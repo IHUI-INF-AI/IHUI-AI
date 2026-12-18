@@ -591,7 +591,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/AskEditScreen.tsx",
       "routes": [
-        "asks/edit/[id]"
+        "community/asks/edit/[id]"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -1774,7 +1774,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx",
       "routes": [
-        "plaza/new"
+        "community/plaza/new"
       ],
       "priorVerdicts": [],
       "decision": {

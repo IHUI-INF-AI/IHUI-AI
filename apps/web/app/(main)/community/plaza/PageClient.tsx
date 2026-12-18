@@ -5,103 +5,78 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { getAskById, updateAsk } from '@ihui/api-client'
-import { AskEditForm } from '../AskEditForm'
+import { Plus } from 'lucide-react'
 
-interface AskDetail {
-  id: string
-  title: string
-  content: string
-  tags?: string[] | null
-}
+import { PlazaHeader } from './PlazaHeader'
+import { CirclesPanel } from './CirclesPanel'
+import { AsksPanel } from './AsksPanel'
+import { getAsks } from '@ihui/api-client'
+import { PREVIEW_SIZE, api } from './helpers'
+import type { CirclesData, AsksData, Tab } from './types'
+import { PageShell } from '@/components/common'
 
-export default function AskEditByIdPage() {
-  const router = useRouter()
-  const params = useParams<{ id: string }>()
-  const qc = useQueryClient()
-  const [title, setTitle] = React.useState('')
-  const [content, setContent] = React.useState('')
-  const [tagsText, setTagsText] = React.useState('')
-  const [formError, setFormError] = React.useState<string | null>(null)
+export default function PlazaPageClient() {
+  const t = useTranslations('plaza')
+  const [tab, setTab] = React.useState<Tab>('circles')
 
-  const { isLoading } = useQuery({
-    queryKey: ['ask', 'edit', params.id],
-    queryFn: async () => {
-      const r = await getAskById(params.id)
-      if (!r.success) return null
-      const ask = r.data.ask as unknown as AskDetail
-      setTitle(ask.title ?? '')
-      setContent(ask.content ?? '')
-      setTagsText((ask.tags ?? []).join(', '))
-      return r.data
-    },
-    enabled: !!params.id,
+  const circlesQuery = useQuery({
+    queryKey: ['plaza-circles'],
+    queryFn: () => api<CirclesData>(`/api/circles?page=1&pageSize=${PREVIEW_SIZE}`),
   })
 
-  const updateMut = useMutation({
-    mutationFn: async () => {
-      setFormError(null)
-      if (!title.trim() || !content.trim()) {
-        setFormError('标题和内容不能为空')
-        throw new Error('标题和内容不能为空')
-      }
-      const tags = tagsText
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean)
-      const r = await updateAsk(params.id, {
-        title: title.trim(),
-        content: content.trim(),
-        tags,
-      })
+  const asksQuery = useQuery({
+    queryKey: ['plaza-asks'],
+    queryFn: async (): Promise<AsksData> => {
+      const r = await getAsks({ page: 1, pageSize: PREVIEW_SIZE })
       if (!r.success) throw new Error(r.error)
-      return r.data
+      return r.data as unknown as AsksData
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['asks'] })
-      qc.invalidateQueries({ queryKey: ['ask', params.id] })
-      router.push(`/asks/${params.id}`)
-    },
-    onError: (e: Error) => setFormError(e.message),
   })
 
-  if (isLoading) {
-    return (
-      <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        加载中...
-      </div>
-    )
-  }
+  const circles = circlesQuery.data?.list ?? []
+  const asks = asksQuery.data?.list ?? []
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
-      <Link
-        href={`/asks/${params.id}`}
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        返回问题详情
-      </Link>
-      <h1 className="page-title">编辑问题</h1>
-      <AskEditForm
-        title={title}
-        setTitle={setTitle}
-        content={content}
-        setContent={setContent}
-        tagsText={tagsText}
-        setTagsText={setTagsText}
-        formError={formError}
-        pending={updateMut.isPending}
-        onSubmit={() => updateMut.mutate()}
-        onCancel={() => router.push(`/asks/${params.id}`)}
-        isEdit={true}
+    <PageShell backFallbackHref="/community" className="mx-auto w-full max-w-6xl space-y-4">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/community/plaza/new"
+          className="inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+        >
+          <Plus className="h-4 w-4" />
+          {t('publish')}
+        </Link>
+      </div>
+      <PlazaHeader
+        tab={tab}
+        setTab={setTab}
+        circlesTotal={circlesQuery.data?.total}
+        asksTotal={asksQuery.data?.total}
       />
-    </div>
+
+      <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
+        {tab === 'circles' && (
+          <CirclesPanel
+            isLoading={circlesQuery.isLoading}
+            error={circlesQuery.error}
+            circles={circles}
+            onRetry={() => void circlesQuery.refetch()}
+          />
+        )}
+
+        {tab === 'asks' && (
+          <AsksPanel
+            isLoading={asksQuery.isLoading}
+            error={asksQuery.error}
+            asks={asks}
+            onRetry={() => void asksQuery.refetch()}
+          />
+        )}
+      </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

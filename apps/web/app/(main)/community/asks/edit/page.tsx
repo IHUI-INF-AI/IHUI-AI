@@ -2,28 +2,70 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import PageClient from './PageClient'
+'use client'
 
-export const metadata: Metadata = {
-  title: '社区圈子 — AI 兴趣小组与主题社区 | 智汇 AI',
-  description:
-    '智汇 AI 社区圈子:加入或创建 AI 兴趣小组,与同行交流 RAG、Agent、MCP、多模态等主题。分享帖子,互助成长。',
-  alternates: { canonical: '/circles' },
-  openGraph: {
-    title: '社区圈子 — AI 兴趣小组与主题社区',
-    description: '加入 AI 兴趣小组,与同行交流成长',
-    url: 'https://www.aizhs.top/circles',
-    type: 'website',
-  },
-}
+import * as React from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft } from 'lucide-react'
+import { createAsk } from '@ihui/api-client'
+import { AskEditForm } from './AskEditForm'
 
-export default function Page() {
+export default function AskCreatePage() {
+  const router = useRouter()
+  const qc = useQueryClient()
+  const [title, setTitle] = React.useState('')
+  const [content, setContent] = React.useState('')
+  const [tagsText, setTagsText] = React.useState('')
+  const [formError, setFormError] = React.useState<string | null>(null)
+
+  const createMut = useMutation({
+    mutationFn: async () => {
+      setFormError(null)
+      if (!title.trim() || !content.trim()) {
+        setFormError('标题和内容不能为空')
+        throw new Error('标题和内容不能为空')
+      }
+      const tags = tagsText
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+      const r = await createAsk({ title: title.trim(), content: content.trim(), tags })
+      if (!r.success) throw new Error(r.error)
+      return r.data as unknown as { ask: { id: string } }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['asks'] })
+      router.push('/community/asks')
+    },
+    onError: (e: Error) => setFormError(e.message),
+  })
+
   return (
-    <Suspense fallback={null}>
-      <PageClient />
-    </Suspense>
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
+      <Link
+        href="/community/asks"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回问答列表
+      </Link>
+      <h1 className="page-title">发布问题</h1>
+      <AskEditForm
+        title={title}
+        setTitle={setTitle}
+        content={content}
+        setContent={setContent}
+        tagsText={tagsText}
+        setTagsText={setTagsText}
+        formError={formError}
+        pending={createMut.isPending}
+        onSubmit={() => createMut.mutate()}
+        onCancel={() => router.push('/community/asks')}
+        isEdit={false}
+      />
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

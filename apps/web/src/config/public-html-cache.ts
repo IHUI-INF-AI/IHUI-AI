@@ -84,7 +84,7 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   // 市场列表壳:内容更新较频繁,2 分钟 + 回退 1 小时。
   { source: '/agents', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/models', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
-  { source: '/plaza', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
+  { source: '/community/plaza', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/community', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/news/ai-world', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/skills/market', value: 'public, s-maxage=120, stale-while-revalidate=3600' },

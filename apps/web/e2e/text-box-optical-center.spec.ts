@@ -86,8 +86,7 @@ function collectTextBoxViolations(threshold: number): TextBoxViolation[] {
     const radius = parseFloat(cs.borderTopLeftRadius) || 0
     if (radius < 4) continue
     const bg = cs.backgroundColor
-    const border =
-      (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
+    const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
     const hasBox = (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') || border > 0
     if (!hasBox) continue
     const range = textRangeOf(el)
@@ -206,7 +205,7 @@ test.describe('全站小文字盒光学居中', () => {
       '/pricing',
       '/vip',
       '/community',
-      '/plaza',
+      '/community/plaza',
     ])
     const violations = await auditRoutes(authenticatedPage, routes)
     expect(
@@ -236,7 +235,10 @@ test.describe('全站小文字盒光学居中', () => {
     // WAIT-POLICY:TIMING-0008 UI 过渡/水合落定窗口,/chat 的 composer 与模型选择器在水合后才挂载
     await authenticatedPage.waitForTimeout(2500)
     const trigger = authenticatedPage.locator('button:has(.model-selector-text)').first()
-    test.skip((await trigger.count()) === 0, '当前账号未渲染模型选择器:空账号/无模型权限时按钮不挂载 [SKIP:SKIP-0239]')
+    test.skip(
+      (await trigger.count()) === 0,
+      '当前账号未渲染模型选择器:空账号/无模型权限时按钮不挂载 [SKIP:SKIP-0239]',
+    )
     await trigger.click({ position: { x: 2, y: 16 } })
     // WAIT-POLICY:TIMING-0001 点击后弹层过渡与异步取数落定窗口:无公开可观察信号
     await authenticatedPage.waitForTimeout(800)

@@ -176,7 +176,7 @@ export function HomeModules() {
         title={t('ask')}
         englishTitle={t('askEn')}
         icon={MessageCircle}
-        href="/asks"
+        href="/community/asks"
         variant="list"
         queryKey={['home', 'asks']}
         queryFn={async () => {
@@ -185,7 +185,7 @@ export function HomeModules() {
             id: a.id,
             title: a.title,
             meta: tUnits('answers', { count: a.answerCount }),
-            href: `/asks/${a.id}`,
+            href: `/community/asks/${a.id}`,
           }))
         }}
       />
@@ -193,7 +193,7 @@ export function HomeModules() {
         title={t('community')}
         englishTitle={t('communityEn')}
         icon={Users}
-        href="/circles"
+        href="/community/circles"
         queryKey={['home', 'circles']}
         queryFn={async () => {
           const d = unwrap(await getCircles({ page: 1, pageSize: 4 }))
@@ -202,7 +202,7 @@ export function HomeModules() {
             title: c.name,
             cover: c.coverImage ?? undefined,
             meta: tUnits('members', { count: c.memberCount }),
-            href: `/circles/${c.id}`,
+            href: `/community/circles/${c.id}`,
           }))
         }}
       />

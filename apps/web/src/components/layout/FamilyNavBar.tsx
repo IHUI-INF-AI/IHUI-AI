@@ -136,14 +136,8 @@ const FAMILIES: Family[] = [
       { href: '/skills/market', label: '技能市场', labelKey: 'skillMarket' },
     ],
   },
-  {
-    ariaLabel: '社区导航',
-    ariaLabelKey: 'communityNavAria',
-    items: [
-      { href: '/community', label: '社区', labelKey: 'communityNav' },
-      { href: '/plaza', label: '广场', labelKey: 'plazaNav' },
-    ],
-  },
+  // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
+  // 社区导航这条旧二级标签条不再重复渲染。
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
   {

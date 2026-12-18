@@ -35,7 +35,7 @@ export function CtaSection() {
             </Link>
           </Button>
           <Button size="lg" asChild variant="outline" className="w-full px-4">
-            <Link href="/circles">
+            <Link href="/community/circles">
               <Users className="mr-1.5 h-4 w-4" />
               {t('cta.community')}
             </Link>

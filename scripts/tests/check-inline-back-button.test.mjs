@@ -109,7 +109,7 @@ test('T5 取材面形状锁:必须走 face-reader,禁止 cwd 定根 / 禁止 exe
 })
 
 test('T6 端到端双向锁:注入一处新私接必红;本次无射程内文件必须回退全量而不是判死', () => {
-  const target = 'apps/web/app/(main)/asks/[id]/PageClient.tsx'
+  const target = 'apps/web/app/(main)/community/asks/[id]/PageClient.tsx'
   const head = execFileSync(GIT, ['-c', 'safe.directory=*', 'show', `HEAD:${target}`], {
     cwd: REPO,
     encoding: 'utf8',

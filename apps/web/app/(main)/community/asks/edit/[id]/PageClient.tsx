@@ -4,92 +4,103 @@
 
 'use client'
 
+import * as React from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { HelpCircle, Loader2, MessageSquare, Eye, CheckCircle2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
-import type { AskItem } from './types'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+import { getAskById, updateAsk } from '@ihui/api-client'
+import { AskEditForm } from '../AskEditForm'
 
-interface Props {
-  list: AskItem[]
-  isLoading: boolean
-  error: Error | null
-  onRetry?: () => void
+interface AskDetail {
+  id: string
+  title: string
+  content: string
+  tags?: string[] | null
 }
 
-export function AsksList({ list, isLoading, error, onRetry }: Props) {
-  const t = useTranslations('asks')
-  const tc = useTranslations('common')
-  if (isLoading)
+export default function AskEditByIdPage() {
+  const router = useRouter()
+  const params = useParams<{ id: string }>()
+  const qc = useQueryClient()
+  const [title, setTitle] = React.useState('')
+  const [content, setContent] = React.useState('')
+  const [tagsText, setTagsText] = React.useState('')
+  const [formError, setFormError] = React.useState<string | null>(null)
+
+  const { isLoading } = useQuery({
+    queryKey: ['ask', 'edit', params.id],
+    queryFn: async () => {
+      const r = await getAskById(params.id)
+      if (!r.success) return null
+      const ask = r.data.ask as unknown as AskDetail
+      setTitle(ask.title ?? '')
+      setContent(ask.content ?? '')
+      setTagsText((ask.tags ?? []).join(', '))
+      return r.data
+    },
+    enabled: !!params.id,
+  })
+
+  const updateMut = useMutation({
+    mutationFn: async () => {
+      setFormError(null)
+      if (!title.trim() || !content.trim()) {
+        setFormError('标题和内容不能为空')
+        throw new Error('标题和内容不能为空')
+      }
+      const tags = tagsText
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+      const r = await updateAsk(params.id, {
+        title: title.trim(),
+        content: content.trim(),
+        tags,
+      })
+      if (!r.success) throw new Error(r.error)
+      return r.data
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['asks'] })
+      qc.invalidateQueries({ queryKey: ['ask', params.id] })
+      router.push(`/community/asks/${params.id}`)
+    },
+    onError: (e: Error) => setFormError(e.message),
+  })
+
+  if (isLoading) {
     return (
       <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
+        加载中...
       </div>
     )
-  if (error)
-    return (
-      // 身份必须走到文案这一层:helpers.api() 交出的 Error 带着 status/errorCode,
-      // 而这里若直读 `error.message` 就把服务端原文(如 "Invalid or expired token")直接摊给用户;
-      // 判序唯一出口 = toUserFriendlyMessage(与 /plaza 的 AsksPanel、RN 端 PlazaScreen 同一份)。
-      <ErrorState
-        message={toUserFriendlyMessage(error)}
-        onRetry={onRetry}
-        retryLabel={tc('retry')}
-      />
-    )
-  if (list.length === 0)
-    return <Empty icon={HelpCircle} title={t('empty')} />
+  }
+
   return (
-    <div className="space-y-3">
-      {list.map((a) => (
-        <Link key={a.id} href={`/asks/${a.id}`}>
-          <Card className="transition-colors hover:bg-accent">
-            <CardHeader className="p-3 pb-2">
-              <div className="flex items-start justify-between gap-3">
-                <CardTitle className="text-base">{a.title}</CardTitle>
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                    a.isResolved
-                      ? 'bg-emerald-500/10 text-emerald-600'
-                      : 'bg-amber-500/10 text-amber-600',
-                  )}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {a.isResolved ? t('resolved') : t('unresolved')}
-                </span>
-              </div>
-              {a.tags && a.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {a.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </CardHeader>
-            <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3 pt-0 text-label text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <MessageSquare className="h-3.5 w-3.5" />
-                {t('answerCount', { count: a.answerCount })}
-              </span>
-              <span className="flex items-center gap-1">
-                <Eye className="h-3.5 w-3.5" />
-                {t('viewCount', { count: a.viewCount })}
-              </span>
-            </CardContent>
-          </Card>
-        </Link>
-      ))}
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
+      <Link
+        href={`/community/asks/${params.id}`}
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回问题详情
+      </Link>
+      <h1 className="page-title">编辑问题</h1>
+      <AskEditForm
+        title={title}
+        setTitle={setTitle}
+        content={content}
+        setContent={setContent}
+        tagsText={tagsText}
+        setTagsText={setTagsText}
+        formError={formError}
+        pending={updateMut.isPending}
+        onSubmit={() => updateMut.mutate()}
+        onCancel={() => router.push(`/community/asks/${params.id}`)}
+        isEdit={true}
+      />
     </div>
   )
 }

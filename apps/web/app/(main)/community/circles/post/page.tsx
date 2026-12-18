@@ -71,7 +71,7 @@ export default function CirclePostPage() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['circle-posts'] })
       void qc.invalidateQueries({ queryKey: ['circles'] })
-      router.push(`/circles/${circleId}`)
+      router.push(`/community/circles/${circleId}`)
     },
     onError: (e: Error) => setError(e.message),
   })
@@ -122,7 +122,7 @@ export default function CirclePostPage() {
       <CirclePostScreen
         t={t}
         colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        onBack={() => router.push('/circles')}
+        onBack={() => router.push('/community/circles')}
         circles={(circlesQ.data?.list ?? []).map((c) => ({ id: c.id, name: c.name }))}
         circlesLoading={circlesQ.isLoading}
         selectedCircleId={circleId}
@@ -138,7 +138,7 @@ export default function CirclePostPage() {
         error={error}
         submitting={createMut.isPending}
         onSubmit={() => createMut.mutate()}
-        onCancel={() => router.push('/circles')}
+        onCancel={() => router.push('/community/circles')}
       />
     </>
   )

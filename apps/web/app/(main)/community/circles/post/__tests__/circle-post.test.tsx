@@ -86,7 +86,9 @@ describe('圈子发帖承载器', () => {
     renderPage()
     await waitFor(() => expect(screen.getByTestId('circles').textContent).toBe('1'))
     screen.getByText('submit').click()
-    await waitFor(() => expect(screen.getByTestId('error').textContent).toContain('errorCircleRequired'))
+    await waitFor(() =>
+      expect(screen.getByTestId('error').textContent).toContain('errorCircleRequired'),
+    )
     expect(mocks.apiOrThrow.mock.calls.filter((c) => c[1]?.method === 'POST')).toHaveLength(0)
   })
 
@@ -119,7 +121,7 @@ describe('圈子发帖承载器', () => {
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled())
     await waitFor(() => expect(screen.getByTestId('images').textContent).toBe('1'))
     expect((mocks.captured?.images as Array<{ uri: string }> | undefined)?.[0]?.uri).toBe(
-      '/uploads/f1'
+      '/uploads/f1',
     )
   })
 })

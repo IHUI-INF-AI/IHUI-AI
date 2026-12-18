@@ -153,8 +153,8 @@ export function MemberCard() {
   const quickLinks = [
     { label: t('allCourses'), href: '/learn' },
     { label: t('featuredArticles'), href: '/news/articles' },
-    { label: t('askCommunity'), href: '/asks' },
-    { label: t('learningCircle'), href: '/circles' },
+    { label: t('askCommunity'), href: '/community/asks' },
+    { label: t('learningCircle'), href: '/community/circles' },
   ]
 
   return (

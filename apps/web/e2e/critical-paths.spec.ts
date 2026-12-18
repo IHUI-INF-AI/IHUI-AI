@@ -48,8 +48,8 @@ async function smokeTest(page: Page, path: string) {
 }
 
 test.describe('社区模块冒烟', () => {
-  test('/circles 圆子列表', async ({ page }) => smokeTest(page, '/circles'))
-  test('/asks 问答列表', async ({ page }) => smokeTest(page, '/asks'))
+  test('/community/circles 圆子列表', async ({ page }) => smokeTest(page, '/community/circles'))
+  test('/community/asks 问答列表', async ({ page }) => smokeTest(page, '/community/asks'))
 })
 
 test.describe('教育模块冒烟', () => {

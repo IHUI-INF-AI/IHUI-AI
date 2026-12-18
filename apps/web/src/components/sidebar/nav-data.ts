@@ -343,7 +343,7 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  * 已真删合并到 /notifications;原消息 children 子菜单与顶层条目一并移除(旧地址 404)。
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
-  { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
+  { href: '/community/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
   // 2026-12-04 修报告 P1-25:资讯/公告/问答/圈子/资源属于内容域,
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
@@ -351,8 +351,8 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 2026-12-18 补登记：/news/articles 文章页此前只有站内跳转、内容域枢纽漏入口
   { href: '/news/articles', labelKey: 'aiArticles', icon: FileText },
   { href: '/news/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/asks', labelKey: 'asks', icon: MessageSquare },
-  { href: '/circles', labelKey: 'circles', icon: Users },
+  { href: '/community/asks', labelKey: 'asks', icon: MessageSquare },
+  { href: '/community/circles', labelKey: 'circles', icon: Users },
   { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
   { href: '/enterprise', labelKey: 'enterprise', icon: Briefcase },
   { href: '/distribution', labelKey: 'distribution', icon: Gift },

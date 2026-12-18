@@ -14,7 +14,7 @@ import { getCircles, createCirclePost, type Circle } from '@ihui/api-client'
  * 1. fetchCircles:拉取用户已加入的圈子列表(供 CommunityPublishDialog 选择)
  * 2. publish:把 AI 回复发布到指定圈子(调 createCirclePost API)
  *
- * 后端契约:POST /circles/:circleId/posts(见 apps/api/src/routes/community/posts.ts)
+ * 后端契约:POST /community/circles/:circleId/posts(见 apps/api/src/routes/community/posts.ts)
  * 前端 api-client:createCirclePost(circleId, { title, content, images? })
  */
 export function useCommunityPublish() {

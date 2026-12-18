@@ -236,7 +236,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI 実務者のためのサークル、Q&A、ディスカッション。エージェント活用と実践知を共有。',
       ko: 'AI 실무자를 위한 서클, Q&A, 토론. 에이전트 활용과 실전 경험 공유.',
     },
-    canonical: '/plaza',
+    canonical: '/community/plaza',
   },
   community: {
     title: {

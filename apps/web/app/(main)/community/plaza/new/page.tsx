@@ -46,7 +46,7 @@ export default function PlazaNewPage() {
       if (peakPrice && peak > 0) body.peakPrice = peak
       await api<PlazaItem>('/plaza', { method: 'POST', body: JSON.stringify(body) })
       toast.success(t('success'))
-      router.push('/plaza')
+      router.push('/community/plaza')
     } catch (e) {
       // 守门 135 的"第二半":helpers.api() 交出的 Error 已带 status/errorCode,这里若直读
       // `(e as Error).message`,就等于把服务端原文(实测 "CSRF 令牌缺失或无效"、会话过期时
@@ -64,7 +64,7 @@ export default function PlazaNewPage() {
   const valid = title.trim().length >= 2 && description.trim().length >= 10
 
   return (
-    <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-2xl">
+    <PageShell backFallbackHref="/community/plaza" className="mx-auto w-full max-w-2xl">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-lg font-medium">{t('title')}</h1>
         <div className="w-10" />

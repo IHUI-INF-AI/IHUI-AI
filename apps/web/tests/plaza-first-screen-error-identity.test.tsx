@@ -23,7 +23,7 @@
  *
  * 本文件钉三层,每层都带反向对照:
  *  ① 广场族唯一出口 `helpers.api()` —— 同一个 401,带 status 与只取 message 两臂必不同形;
- *  ② 发布页 `/plaza/new` 的**上屏**文案(守门 135 明确"不判的第二半":catch 里直读
+ *  ② 发布页 `/community/plaza/new` 的**上屏**文案(守门 135 明确"不判的第二半":catch 里直读
  *     `e.message` 时,即使 throw 换了出口仍然丢身份)—— 断言上屏的是身份档,
  *     且服务端原文没被摊给用户;失败时**不得**出现成功 toast / 跳转(副作用没发生);
  *  ③ 源码锁:广场族只许一份 `api()` 实现,发布页不得再手搓 `throw new Error(r.error)`。
@@ -68,8 +68,8 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => `t:${key}`,
 }))
 
-import { api } from '../app/(main)/plaza/helpers'
-import PlazaNewPage from '../app/(main)/plaza/new/page'
+import { api } from '../app/(main)/community/plaza/helpers'
+import PlazaNewPage from '../app/(main)/community/plaza/new/page'
 
 /** 真机实测响应体逐字搬进来(见文件头注),不是自造夹具。 */
 const REAL_401 = {
@@ -113,7 +113,7 @@ describe('① 广场族唯一出口 helpers.api() 保住失败身份', () => {
   })
 })
 
-describe('② 发布页 /plaza/new 的上屏文案取身份档,不摊服务端原文', () => {
+describe('② 发布页 /community/plaza/new 的上屏文案取身份档,不摊服务端原文', () => {
   beforeEach(() => {
     fetchApiMock.mockReset()
     toastError.mockReset()
@@ -168,7 +168,7 @@ describe('② 发布页 /plaza/new 的上屏文案取身份档,不摊服务端�
     fetchApiMock.mockResolvedValue({ success: true, data: { id: 'x', title: 'ok' } })
     await submit()
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1))
-    expect(pushMock).toHaveBeenCalledWith('/plaza')
+    expect(pushMock).toHaveBeenCalledWith('/community/plaza')
     expect(toastError).not.toHaveBeenCalled()
   })
 })
@@ -176,8 +176,8 @@ describe('② 发布页 /plaza/new 的上屏文案取身份档,不摊服务端�
 describe('③ 源码锁:广场族只有一份 api(),发布页不再手搓丢身份的写法', () => {
   const root = resolve(__dirname, '..')
   const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
-  const pageSource = read('app/(main)/plaza/new/page.tsx')
-  const helpersSource = read('app/(main)/plaza/helpers.ts')
+  const pageSource = read('app/(main)/community/plaza/new/page.tsx')
+  const helpersSource = read('app/(main)/community/plaza/helpers.ts')
 
   it('发布页不得再出现 throw new Error(r.error) / 直读 e.message 上屏', () => {
     expect(pageSource).not.toMatch(/throw new Error\(\s*r\.error\s*\)/)

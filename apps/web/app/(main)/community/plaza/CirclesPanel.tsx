@@ -6,87 +6,70 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Eye, CheckCircle2, HelpCircle, Loader2, ArrowRight } from 'lucide-react'
+import { Users, MessageSquare, Circle, Loader2, ArrowRight } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
-import type { AskItem } from './types'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import type { CircleItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   isLoading: boolean
   error: unknown
-  asks: AskItem[]
+  circles: CircleItem[]
   onRetry?: () => void
 }
 
-export function AsksPanel({ isLoading, error, asks, onRetry }: Props) {
+export function CirclesPanel({ isLoading, error, circles, onRetry }: Props) {
   const t = useTranslations('plaza')
-  const ta = useTranslations('asks')
-  const tc = useTranslations('common')
+  const tc = useTranslations('circles')
+  const tcom = useTranslations('common')
   return (
     <section className="space-y-4">
       {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {ta('loading')}
+          {tc('loading')}
         </div>
       ) : error ? (
-        // 身份必须走到文案这一层:helpers.api() 交出的 Error 带着 status/errorCode,
-        // 而这里若直读 `error.message` 就把服务端原文(如 "Invalid or expired token")直接摊给用户。
-        // 判序唯一出口 = toUserFriendlyMessage(与 RN 端 PlazaScreen 同一份)。
+        // 同 AsksPanel:文案必须经 toUserFriendlyMessage,否则 401 的原文会直接摊给用户,
+        // 而带着 status 的身份在这一步又被丢一次(守门 135 的第二半)。
+        // 容器沿用既有的"染色底 + 完整描边"(bg-destructive/10 + border-stroke-danger-soft),
+        // 不是实底黑块;图标位刻意留空 —— §4 禁止把告警图形当错误态的唯一表达。
         <ErrorState
           message={toUserFriendlyMessage(error)}
           onRetry={onRetry}
-          retryLabel={tc('retry')}
+          retryLabel={tcom('retry')}
         />
-      ) : asks.length === 0 ? (
-        <Empty icon={HelpCircle} title={ta('empty')} />
+      ) : circles.length === 0 ? (
+        <Empty icon={Circle} title={tc('empty')} />
       ) : (
         <>
-          <div className="space-y-3">
-            {asks.map((a) => (
-              <Link key={a.id} href={`/asks/${a.id}`}>
-                <Card className="transition-colors hover:bg-accent">
+          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+            {circles.map((c) => (
+              <Link key={c.id} href={`/community/circles/${c.id}`}>
+                <Card className="h-full transition-colors hover:bg-accent">
                   <CardHeader className="p-3 pb-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <CardTitle className="text-base">{a.title}</CardTitle>
-                      <span
-                        className={cn(
-                          'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          a.isResolved
-                            ? 'bg-emerald-500/10 text-emerald-600'
-                            : 'bg-amber-500/10 text-amber-600',
-                        )}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {a.isResolved ? ta('resolved') : ta('unresolved')}
-                      </span>
+                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Circle className="h-5 w-5" />
                     </div>
-                    {a.tags && a.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {a.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                    <CardTitle className="text-base">{c.name}</CardTitle>
+                    {c.description && (
+                      <CardDescription className="text-label">{c.description}</CardDescription>
                     )}
                   </CardHeader>
-                  <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3 pt-0 text-label text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <MessageSquare className="h-3.5 w-3.5" />
-                      {ta('answerCount', { count: a.answerCount })}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5" />
-                      {ta('viewCount', { count: a.viewCount })}
-                    </span>
+                  <CardContent className="min-[640px]:p-3 p-3 pt-0">
+                    <div className="flex items-center gap-4 text-label text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" />
+                        {tc('memberCount', { count: c.memberCount })}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        {tc('postCount', { count: c.postCount })}
+                      </span>
+                    </div>
                   </CardContent>
                 </Card>
               </Link>
@@ -94,10 +77,10 @@ export function AsksPanel({ isLoading, error, asks, onRetry }: Props) {
           </div>
           <div className="flex justify-end">
             <Link
-              href="/asks"
+              href="/community/circles"
               className="flex items-center gap-1 text-body text-primary hover:underline"
             >
-              {t('viewAllAsks')}
+              {t('viewAllCircles')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

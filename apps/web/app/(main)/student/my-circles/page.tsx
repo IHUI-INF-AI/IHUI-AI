@@ -103,7 +103,7 @@ export default function MyCirclesPage() {
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {list.map((circle) => (
               <Card key={circle.id} className="overflow-hidden transition-colors hover:bg-accent">
-                <Link href={`/circles/${circle.id}`}>
+                <Link href={`/community/circles/${circle.id}`}>
                   <div className="relative aspect-video w-full overflow-hidden bg-muted">
                     {circle.coverImage ? (
                       <Image
@@ -121,7 +121,7 @@ export default function MyCirclesPage() {
                 </Link>
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/circles/${circle.id}`} className="min-w-0 flex-1">
+                    <Link href={`/community/circles/${circle.id}`} className="min-w-0 flex-1">
                       <h3 className="font-medium hover:text-primary">{circle.name}</h3>
                     </Link>
                     <Button
