@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   mergeSetCookieHeaders,
+  mergeSnapshotCookies,
   reconcileSnapshotCookies,
   type TaxCookie,
 } from '../tax-session-renewal.js'
@@ -176,6 +177,47 @@ describe('税局会话续期 Set-Cookie 合并', () => {
     expect(reconciled.cookies.some((c) => c.name === 'token' && c.value === 'tpass-sso-token')).toBe(
       true,
     )
+  })
+})
+
+describe('号池快照并集合并（薄快照不得丢票）', () => {
+  const poolCookies: TaxCookie[] = [
+    { name: 'token', value: 'sso-master', domain: 'tpass.jilin.chinatax.gov.cn', path: '/', expires: 1900000000 },
+    { name: 'tpass_abc', value: 'business-ticket', domain: 'chinatax.gov.cn', path: '/', expires: 1900000000 },
+    { name: 'JSESSIONID', value: 'etax-session', domain: 'etax.jilin.chinatax.gov.cn', path: '/', expires: 1900000000 },
+    { name: 'uePThbGlcxt8O', value: 'waf-once', domain: 'etax.jilin.chinatax.gov.cn', path: '/', expires: 1900000000 },
+  ]
+
+  it('薄快照只带一枚票时，号池其余未过期票全部保留', () => {
+    const merged = mergeSnapshotCookies(poolCookies, [
+      { name: 'token', value: 'sso-master', domain: 'tpass.jilin.chinatax.gov.cn', path: '/' },
+    ])
+    expect(merged.map((c) => c.name).sort()).toEqual(
+      ['JSESSIONID', 'token', 'tpass_abc', 'uePThbGlcxt8O'].sort(),
+    )
+    expect(merged.find((c) => c.name === 'tpass_abc')?.value).toBe('business-ticket')
+  })
+
+  it('同名同域同路径以本次上报值为准，不出现重复票', () => {
+    const merged = mergeSnapshotCookies(poolCookies, [
+      { name: 'tpass_abc', value: 'rotated-ticket', domain: 'chinatax.gov.cn', path: '/' },
+      { name: 'JSESSIONID', value: 'new-etax-session', domain: 'etax.jilin.chinatax.gov.cn', path: '/' },
+    ])
+    expect(merged.filter((c) => c.name === 'tpass_abc')).toHaveLength(1)
+    expect(merged.find((c) => c.name === 'tpass_abc')?.value).toBe('rotated-ticket')
+    expect(merged.find((c) => c.name === 'JSESSIONID')?.value).toBe('new-etax-session')
+  })
+
+  it('号池里已过期的旧票不再补回浏览器', () => {
+    const merged = mergeSnapshotCookies(poolCookies, [
+      { name: 'token', value: 'sso-master', domain: 'tpass.jilin.chinatax.gov.cn', path: '/' },
+    ], 1900000001)
+    expect(merged.map((c) => c.name)).toEqual(['token'])
+  })
+
+  it('号池为空时原样接收本次快照（首次建档）', () => {
+    const incoming = [{ name: 'token', value: 'x', domain: 'tpass.jilin.chinatax.gov.cn', path: '/' }]
+    expect(mergeSnapshotCookies([], incoming)).toHaveLength(1)
   })
 })
 

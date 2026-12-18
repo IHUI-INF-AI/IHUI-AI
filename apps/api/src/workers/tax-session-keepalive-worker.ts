@@ -328,7 +328,9 @@ async function runOfflineFallback(dbError: string): Promise<typeof lastTick> {
       lastAt = probedAt.toISOString()
       let nextCredsRaw = outcome.updatedCreds ?? backup.credentials
       // 离线兜底也顺带维持统一认证主票；税局若轮换 SSO Cookie 一并收回本地备份。
-      if (hasTpassSsoToken(nextCredsRaw) && outcome.result.state !== 'reauth_required') {
+      // 与在线探针一致：业务会话即使处于待重授权，也继续给 SSO 主票续期，
+      // 下一次自动重授权才有可用主票。
+      if (hasTpassSsoToken(nextCredsRaw)) {
         try {
           const sso = await probeTpassSso(nextCredsRaw)
           if (sso.alive && sso.setCookies.length > 0) {

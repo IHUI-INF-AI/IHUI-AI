@@ -257,6 +257,39 @@ function businessSessionSignature(cookies: TaxCookie[], hint?: string): string {
 }
 
 /**
+ * 号池快照并集合并（2026-12-18 立）。
+ *
+ * 现场教训：桌面端隐藏保活窗停在未登录/登录中页面时也会回写快照，这类「薄快照」
+ * 只有十几枚 Cookie，却把号池里完整的登录票整份覆盖掉；下一轮所有端都从这份残票
+ * 恢复，表现就是「刚登录没多久又全端掉线、反复要求重新登录」。
+ *
+ * 号池是会话的权威副本，只允许新增/更新，不允许因为上报方抓得少而丢票：
+ *   - 同名（同域同路径）以本次上报值为准；
+ *   - 本次没带、库里还有且未过期的票原样保留；
+ *   - 已过期的旧票不再补回，避免把死票塞回浏览器。
+ */
+export function mergeSnapshotCookies(
+  poolCookies: TaxCookie[] | undefined,
+  incomingCookies: TaxCookie[] | undefined,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): TaxCookie[] {
+  const pool = Array.isArray(poolCookies) ? poolCookies : []
+  const incoming = Array.isArray(incomingCookies) ? incomingCookies : []
+  if (!pool.length) return incoming.map((c) => ({ ...c }))
+  const keyOf = (c: TaxCookie) => `${c.name}\u0000${(c.domain || '').toLowerCase()}\u0000${c.path || '/'}`
+  const fresh = new Set(incoming.map(keyOf))
+  const expired = (c: TaxCookie) =>
+    typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec
+  const merged = incoming.map((c) => ({ ...c }))
+  for (const c of pool) {
+    if (fresh.has(keyOf(c))) continue
+    if (expired(c)) continue
+    merged.push({ ...c })
+  }
+  return merged
+}
+
+/**
  * 桌面端快照回写时防止旧浏览器快照把服务端刚轮换的 SSO 主票顶回旧值：
  * 若业务会话票值完全没变（说明不是一次新的真实登录），而统一认证 token 不同，
  * 保留号池当前值；若桌面端快照根本没带上 token，也同样保留号池当前值。
