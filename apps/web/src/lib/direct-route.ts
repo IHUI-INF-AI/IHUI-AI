@@ -123,7 +123,10 @@ var ua=String(navigator.userAgent||'');
 if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
 var host=String(loc.hostname||'').toLowerCase();
 if(('__TAURI_INTERNALS__' in window)&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
-if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){loc.replace(WWW+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||''));}
+if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){
+var p=String(loc.pathname||'/');var q=String(loc.search||'');var h=String(loc.hash||'');
+loc.replace(WWW+p+q+(q?'&':'?')+'_ihui_desktop=1'+h);
+}
 return;
 }
 function isFast(){return loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443';}

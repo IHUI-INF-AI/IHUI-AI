@@ -83,6 +83,7 @@ describe('direct-route — URL 切换与爬虫跳过', () => {
     expect(script).toContain('window.top!==window')
     expect(script).toContain('loc.replace')
     expect(script).toContain(DESKTOP_DIRECT_UA_MARKER)
+    expect(script).toContain('_ihui_desktop=1')
   })
 
   it('旧版桌面薄壳(无直连 UA 标记)跳过直连;新版带标记才放行', () => {
