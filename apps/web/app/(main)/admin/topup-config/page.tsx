@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Trash2, Save, Calculator, Loader2, AlertCircle, RefreshCw, X } from 'lucide-react'
+import { Plus, Trash2, Save, Calculator, Loader2, X } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Card,
@@ -22,8 +22,8 @@ import {
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -188,18 +188,12 @@ export default function AdminTopupConfigPage() {
             <AdminPageTitle>充值阶梯折扣配置</AdminPageTitle>
             <p className="text-body text-muted-foreground">管理阶梯折扣规则与自定义充值选项</p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-3 w-3" /> 重试
-          </Button>
         </div>
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <AlertCircle className="h-8 w-8 text-destructive" />
-            <div className="text-body text-muted-foreground">
-              {(error as Error).message || '加载充值配置失败'}
-            </div>
-          </CardContent>
-        </Card>
+        <ErrorState
+          message="充值配置加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       </AdminPageContainer>
     )
   }
@@ -308,7 +302,7 @@ export default function AdminTopupConfigPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md">
+          <div className="rounded-md border border-stroke-default">
             <DataTable<TierRule>
               columns={columns}
               data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}
@@ -469,17 +463,17 @@ export default function AdminTopupConfigPage() {
           </div>
           {previewResult && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-              <div className="rounded-md bg-muted/30 p-3">
+              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">命中倍率</div>
                 <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
-              <div className="rounded-md bg-muted/30 p-3">
+              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">额外赠送</div>
                 <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
-              <div className="rounded-md bg-primary/5 p-3">
+              <div className="rounded-md border border-stroke-default bg-primary/5 p-3">
                 <div className="text-label text-muted-foreground">实际到账</div>
                 <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}

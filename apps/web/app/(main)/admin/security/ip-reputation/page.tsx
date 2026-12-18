@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   fetchIpReputation,
   blockIp,
@@ -61,7 +62,7 @@ export default function IpReputationPage() {
   const [duration, setDuration] = React.useState<number>(DURATION_OPTIONS[0]?.value ?? 3600)
   const [reason, setReason] = React.useState('')
 
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['admin', 'ip-reputation', queryIp],
     queryFn: () => fetchIpReputation(queryIp),
     enabled: !!queryIp,
@@ -147,8 +148,13 @@ export default function IpReputationPage() {
 
       {queryIp && error && !data && (
         <Card>
-          <CardContent className="py-8 text-center text-body text-destructive">
-            {(error as Error).message}
+          <CardContent>
+            <ErrorState
+              dense
+              message="IP 信誉查询失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
           </CardContent>
         </Card>
       )}

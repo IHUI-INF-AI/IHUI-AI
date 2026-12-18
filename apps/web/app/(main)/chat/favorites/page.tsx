@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 async function fetchFavorites(): Promise<Conversation[]> {
   const res = await fetchApi<{ favorites: Conversation[] }>('/api/chat/favorites')
@@ -29,7 +30,7 @@ export default function ChatFavoritesPage() {
   // 2026-09-30 登录态门:与 /chat/history 同型修复(见该页注释),未登录不发注定 401 的请求
   const { ready } = useAuthBootstrap()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['chat', 'favorites'],
     queryFn: fetchFavorites,
     enabled: ready && isAuthenticated,
@@ -73,7 +74,11 @@ export default function ChatFavoritesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <ErrorState
+          message="收藏会话加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Star className="h-8 w-8 opacity-40" />
