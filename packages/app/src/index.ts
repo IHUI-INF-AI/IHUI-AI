@@ -172,6 +172,7 @@ export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAge
 export { FeedbackScreen } from './features/feedback/FeedbackScreen'
 export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
 export { FeedbackDetailScreen } from './features/feedback-detail/FeedbackDetailScreen'
+export { BookmarkScreen } from './features/bookmark/BookmarkScreen'
 export { NotificationListScreen } from './features/notification/NotificationListScreen'
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
@@ -624,9 +625,9 @@ export type { SearchInputProps } from './components'
  * 新增输入框不得在端内再手写一份 `useState(focused)`:那会让"两端取同一档"这件事退回散文约束。
  */
 export { TextField, LabeledField } from './components'
-export { ErrorToast, FieldError } from './components'
-export type { FieldErrorProps } from './components'
 export type { TextFieldProps, LabeledFieldProps } from './components'
+export { FieldError } from './components'
+export type { FieldErrorProps } from './components'
 
 export { PasswordField } from './components'
 export type { PasswordFieldProps } from './components'
@@ -666,6 +667,13 @@ export type { PageHeaderProps, HeaderSurfaceProps } from './components'
 /** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
 export { BarHaloMask } from './components'
 export type { BarHaloMaskProps } from './components'
+/** 悬浮栏真背景模糊的取样容器(2026-12-18):自绘页包一层,再把 ref 交给顶/底栏 */
+export { BarHaloBlurTarget, BarHaloBlurLayer } from './components'
+export type {
+  BarHaloBlurLayerProps,
+  BarHaloBlurTargetProps,
+  BarHaloBlurTargetRef,
+} from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'
@@ -715,6 +723,7 @@ export type {
   FeedbackDetailScreenProps,
   BookmarkTargetType,
   BookmarkItem,
+  BookmarkScreenProps,
   NotificationType,
   NotificationListItem,
   NotificationListScreenProps,
@@ -1553,6 +1562,8 @@ export type { CompanyNativeTarget } from './features/company/company-native-rout
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'
+export { Section } from './components'
+export type { SectionProps } from './components'
 export { BrandHero } from './components'
 export type { BrandHeroMetric, BrandHeroProps } from './components'
 export { CirclePostScreen } from './features/community/CirclePostScreen'
@@ -1646,6 +1657,8 @@ export type { AiAskOpener } from './components/ai-ask-bridge'
 export { useAiAskAvailable } from './components/use-ai-ask'
 export { InlineAiAsk } from './components/InlineAiAsk'
 export type { InlineAiAskProps } from './components/InlineAiAsk'
+export { MoneyCtaButton } from './components/MoneyCtaButton'
+export type { MoneyCtaButtonProps, MoneyCtaTone } from './components/MoneyCtaButton'
 export type {
   AiAskScopeValue,
   EmptyStateProps,
@@ -1653,6 +1666,7 @@ export type {
   PressableCardProps,
   ScreenSkeletonProps,
 } from './components/ScreenStates'
+export { ErrorToast } from './components/ErrorToast'
 
 // API 密钥屏(2026-11-26 接线):此屏此前**从未从包出口导出**,`exports` 通配的
 // `./features/*` 又只覆盖一层目录,所以 RN 与小程序的 `@ihui/rn-app` 都取不到它 ——
@@ -1704,6 +1718,18 @@ export type {
   NewsletterScreenProps,
   NewsletterSubscribeInput,
 } from './features/growth/NewsletterScreen'
+
+// 生态专家包两屏(2026-12-14):web /ecosystem/expert-packs 与 /[slug] 的原生承载。
+// 结构数据在 @ihui/shared/data/ecosystem,文案在 shared 词包的 ecosystem 命名空间。
+export { ExpertPacksScreen, marketCountText } from './features/ecosystem/ExpertPacksScreen'
+export type {
+  ExpertPacksScreenProps,
+  MarketCount,
+  MarketCountMap,
+  MarketCountState,
+} from './features/ecosystem/ExpertPacksScreen'
+export { ExpertPackDetailScreen } from './features/ecosystem/ExpertPackDetailScreen'
+export type { ExpertPackDetailScreenProps } from './features/ecosystem/ExpertPackDetailScreen'
 
 // 下载中心(2026-12-14):web /download/[platform] 的原生承载。
 // 端清单与文案键在 @ihui/shared/data/download;版本/资产读 web 的 /downloads.json 运行期出口。

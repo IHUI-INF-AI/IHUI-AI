@@ -16,7 +16,7 @@
  * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
  * - FloatBox 悬浮提示
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -32,6 +32,7 @@ import {
   type AgentCategoryItem,
 } from '@ihui/api-client'
 import {
+  BarHaloBlurTarget,
   PlazaScreen as SharedPlazaScreen,
   type CategoryItem,
   type PlazaScreenProps,
@@ -60,7 +61,6 @@ import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -68,7 +68,6 @@ import {
   rnCssLight,
   rnSpacing,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
@@ -249,6 +248,11 @@ export function PlazaScreen() {
   }
 
   // ── Drawer 回调 ──
+  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):列表整块作取样目标,
+  // 顶栏 halo 与底栏胶囊 halo 共用同一个 ref;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   const loadDrawerConversations = useCallback(async () => {
     const res = await listConversations({ page: 1, pageSize: 50 })
     if (res.success) {
@@ -341,7 +345,12 @@ export function PlazaScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={StyleSheet.absoluteFill}
+      >
         <SharedPlazaScreen
           t={t}
           items={list.items}
@@ -417,9 +426,9 @@ export function PlazaScreen() {
           onRetry={list.refresh}
           colorScheme={resolvedTheme}
         />
-      </View>
+      </BarHaloBlurTarget>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay>
+      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
         <NavBar
           title={t('plaza.index.title')}
           // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键
@@ -451,9 +460,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <X size={ICON_SIZES.md} color={tokens.text.medium} />
               ) : (
-                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
               )}
             </Button>
           }
@@ -532,7 +541,13 @@ export function PlazaScreen() {
         </Tappable>
       </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="home" onChange={handleTabChange} docked />
+      <TabBar
+        activeTab="home"
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }
@@ -561,8 +576,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     backgroundColor: tokens.surface.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing['2xl'],
     alignItems: 'center',
@@ -591,37 +604,13 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'outline'),
     marginBottom: rnSpacing.xs,
   } as TextStyle,
-  identitySubtext: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.text.medium,
-  },
-  identityButtons: { flexDirection: 'row', gap: rnSpacing.md, width: '100%' },
   identityBtn: {
     flex: 1,
-  },
-  identityBtnTextOutline: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.text.primary,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   identityBtnTextPrimary: {
     fontSize: rnType.strong.size,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
-  },
-  identityFooter: { marginTop: rnSpacing.xl, alignItems: 'center' },
-  identityFooterTitle: {
-    fontSize: rnType.body.size,
-    color: tokens.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
-    marginBottom: rnSpacing['2xs'],
-  },
-  identityFooterText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.medium,
   },
   noticeList: { width: '100%', marginTop: rnSpacing.md, gap: rnSpacing.md },
   noticeItem: {

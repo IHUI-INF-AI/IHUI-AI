@@ -54,7 +54,13 @@ import RecentAgents, { type RecentAgentItem } from '../components/RecentAgents'
 import MyAgents, { type MyAgentItem } from '../components/MyAgents'
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import { SearchOverlay } from '../components/SearchOverlay'
-import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
+import {
+  BarHaloBlurTarget,
+  CategoryMenu,
+  ScrollJumpButton,
+  SegmentedTabs,
+  type CategoryItem,
+} from '@ihui/rn-app'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
@@ -201,6 +207,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const contentScrollRef = useRef<ScrollView>(null)
+  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):正文整块作取样目标,
+  // 顶栏 halo 与底栏胶囊 halo 共用同一个 ref;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   // FloatBox toast 提示
   const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
     visible: false,
@@ -663,7 +674,12 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   return (
     <View style={styles.shell}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={StyleSheet.absoluteFill}
+      >
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -824,9 +840,9 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             </Button>
           ) : null}
         </ScrollView>
-      </View>
+      </BarHaloBlurTarget>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay>
+      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
         <NavBar
           title={t('agentScreen.title')}
           // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
@@ -913,7 +929,15 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
+      {showTabBar ? (
+        <TabBar
+          activeTab="aiShop"
+          onChange={handleTabChange}
+          docked
+          blurTarget={blurRef}
+          blurVersion={blurVersion}
+        />
+      ) : null}
     </View>
   )
 }
@@ -949,7 +973,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rnSpacingFor.cardGap,
+    marginTop: rnSpacing.md,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['sm-loose'],
   },

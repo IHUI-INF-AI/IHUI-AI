@@ -9,6 +9,8 @@ import {
   buildSoftCapsuleFadeStops,
   buildSoftTopBarFadeStops,
 } from '@ihui/shared/ui/bottom-fade-spec'
+import { BarHaloBlurLayer } from './bar-halo-blur'
+import type { BarHaloBlurTargetRef } from './bar-halo-blur'
 
 /**
  * 透明悬浮栏四周柔光遮罩(2026-12-18 李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」)。
@@ -18,6 +20,11 @@ import {
  *   ② `anchor='top'`:页头高度内维持浓度,壳底往下按镜像停点渐隐到 0;
  *   ③ `anchor='bottom'`:胶囊顶沿往上 90px 渐隐,胶囊两侧与悬浮间距维持半透明浓度到屏幕底。
  * 遮罩全宽、`pointerEvents="none"` 穿透点击与滚动;胶囊本身的实底、描边、投影完全不动。
+ *
+ * 2026-12-18 李总「模糊呢?没模糊效果吗」:在页底色渐变下面再垫一层真背景模糊
+ * (`expo-blur` 的 `BlurView`,Android 走 `dimezisBlurViewSdk31Plus` RenderEffect)。
+ * 模糊目标由调用方经 props 传入同一个正文取样 ref:本组件只透传给 `<BarHaloBlurLayer>`,
+ * 不搞全局登记 —— 不传目标(非 Android / 详情页无正文穿栏)时自动只留渐变,与旧行为一致。
  */
 export interface BarHaloMaskProps {
   /** top = 页头四周;bottom = 底栏四周(贴屏幕底) */
@@ -32,6 +39,13 @@ export interface BarHaloMaskProps {
   fadePx?: number
   /** 宿主附加定位/层级样式(如 PageFrame 的 zIndex、NavChrome 的负边距铺满通栏) */
   style?: StyleProp<ViewStyle>
+  /**
+   * 本屏正文取样目标(2026-12-18 真背景模糊)。传入即在该区域做真模糊;
+   * 不传则只有页底色渐变(老行为,详情页非悬浮档等无正文穿过栏下的场景)。
+   */
+  blurTarget?: BarHaloBlurTargetRef | null
+  /** 取样目标就绪代次(变化即重建 BlurView 完成绑定) */
+  blurVersion?: number
   testID?: string
 }
 
@@ -42,6 +56,8 @@ export function BarHaloMask({
   offsetFromBottom = 0,
   fadePx = CAPSULE_FADE_HEIGHT_PX,
   style,
+  blurTarget = null,
+  blurVersion = 0,
   testID,
 }: BarHaloMaskProps) {
   const isTop = anchor === 'top'
@@ -62,6 +78,12 @@ export function BarHaloMask({
         style,
       ]}
     >
+      {/* 先铺真模糊(采样本屏正文),再压页底色渐变:模糊负责质感,渐变负责栏下文字可读 */}
+      <BarHaloBlurLayer
+        target={blurTarget}
+        version={blurVersion}
+        testID={testID ? `${testID}-blur` : undefined}
+      />
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

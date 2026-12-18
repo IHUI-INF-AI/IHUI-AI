@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
 import { tokens } from '../theme/active-tokens'
 import { BarHaloMask } from '@ihui/rn-app'
+import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import {
   EDGE_FADE_HEIGHT_PX,
   CAPSULE_FADE_HEIGHT_PX,
@@ -34,6 +35,10 @@ export interface BottomFadeMaskProps {
   heightPx?: number
   /** 底色覆盖(默认页面背景令牌 tokens.surface.bg;抽屉等面板场景传面板自身底色) */
   color?: string
+  /** 本屏正文取样目标(2026-12-18):传入即在胶囊四周做真背景模糊 */
+  blurTarget?: BarHaloBlurTargetRef | null
+  /** 取样目标就绪代次 */
+  blurVersion?: number
 }
 
 export default function BottomFadeMask({
@@ -42,6 +47,8 @@ export default function BottomFadeMask({
   edge = 'bottom',
   heightPx = EDGE_FADE_HEIGHT_PX,
   color,
+  blurTarget = null,
+  blurVersion = 0,
 }: BottomFadeMaskProps) {
   const bg = color ?? tokens.surface.bg
 
@@ -72,8 +79,15 @@ export default function BottomFadeMask({
     )
   }
 
-  // 悬浮胶囊四周:共享 BarHaloMask 半透明柔光遮罩(页底色封顶 0.68,内容透出可见)
+  // 悬浮胶囊四周:共享 BarHaloMask 半透明柔光遮罩 + 真背景模糊(页底色封顶 0.68,内容透出可见)
   return (
-    <BarHaloMask anchor="bottom" offsetFromBottom={offsetFromBottom} fadePx={height} color={bg} />
+    <BarHaloMask
+      anchor="bottom"
+      offsetFromBottom={offsetFromBottom}
+      fadePx={height}
+      color={bg}
+      blurTarget={blurTarget}
+      blurVersion={blurVersion}
+    />
   )
 }

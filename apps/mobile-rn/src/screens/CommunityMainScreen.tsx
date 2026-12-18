@@ -16,7 +16,7 @@
  * 本屏,课程内容仍由 CourseMain 承载,Drawer「课程」入口不受影响。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
@@ -31,6 +31,7 @@ import {
   type Agent,
 } from '@ihui/api-client'
 import {
+  BarHaloBlurTarget,
   CommunityHomeScreen,
   type CommunityHomeAgent,
   type CommunityHomeBanner,
@@ -102,6 +103,11 @@ export default function CommunityMainScreen(): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
+
+  // 顶/底栏真背景模糊:正文整块作取样目标,顶栏 halo 与底栏 TabBar 共用同一个 ref。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
@@ -337,7 +343,12 @@ export default function CommunityMainScreen(): React.JSX.Element {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.body, StyleSheet.absoluteFill]}>
+      {/* 正文取样容器:顶栏 halo 与底栏 TabBar 的真背景模糊都采这一块(不含 halo 自身) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={[styles.body, StyleSheet.absoluteFill]}
+      >
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -365,12 +376,10 @@ export default function CommunityMainScreen(): React.JSX.Element {
           // 横屏 360dp 屏高下等于一半内容被一段不存在的"预留"挤掉（h5 分类 chip 被切）。
           contentPaddingBottom={tabBarScrollReserve(insets.bottom)}
         />
-      </View>
+      </BarHaloBlurTarget>
 
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome
-        overlay
-      >
+      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
         <NavBar
           // 2026-12-10 真机 h5 实拍：title="" 让整条约 56dp 的玻璃顶栏完全空白，
           // 读起来像渲染失败。顶栏必须有身份字（下方大标题「智汇AI」是内容标题，不冲突）。
@@ -418,7 +427,13 @@ export default function CommunityMainScreen(): React.JSX.Element {
         }}
       />
 
-      <TabBar activeTab="home" onChange={handleTabChange} docked />
+      <TabBar
+        activeTab="home"
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }

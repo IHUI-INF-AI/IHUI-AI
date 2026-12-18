@@ -99,6 +99,7 @@ import {
   HomeScreen as SharedHomeScreen,
   ScrollJumpButton,
   ErrorState,
+  BarHaloBlurTarget,
   type HomeLiveItem,
   type HomeMenuItem,
   type HomeProgressItem,
@@ -803,6 +804,14 @@ export function HomeScreen() {
   // ── toodown 返回顶部(对齐 Uniapp onPageScroll > 阈值显示,RN 端 >600 显示) ──
   const [showBackTop, setShowBackTop] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+
+  // ── 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」)──
+  // 正文整块进取样容器,顶栏 halo 与底栏胶囊 halo 共用同一个 ref:模糊采的就是本屏正文。
+  // 顶栏与底栏都排在取样容器之外(不能把 halo 自己也糊进去)。
+  // 代次只 bump 前两次:首帧 onLayout 与下一轮 commit 各一次,足够让 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   // ── 底部停靠区(2026-10-16 用户定稿:整个底部菜单栏,内容若隐若现)──
   // 输入区 + 底部导航整块绝对定位悬浮;ScrollView 预留 = 停靠区实测高度 + 呼吸距。
@@ -1629,7 +1638,7 @@ export function HomeScreen() {
        *  经 rightAction 挂最右(与小程序 share-image 右上角同位)
        *  (2026-10-20 用户定:原右侧「分类」按钮移除,首页不做赛道分类筛选)
        *  NavBar 置于 ScrollView 外,等价于 Uniapp viscosity=true 粘性效果(始终固定顶部) */}
-      <NavChrome overlay>
+      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
         <NavBar
           title={t('home.brandName')}
           leftActions={navLeftActions}
@@ -1642,7 +1651,8 @@ export function HomeScreen() {
           }
         />
       </NavChrome>
-      <View style={{ flex: 1 }}>
+      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
           style={shellStyles.scroll}
@@ -1753,7 +1763,7 @@ export function HomeScreen() {
             />
           </View>
         </ScrollView>
-      </View>
+      </BarHaloBlurTarget>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
        *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部停靠区实测高度上浮 */}
       {showBackTop ? (
@@ -2225,7 +2235,12 @@ export function HomeScreen() {
         </View>
         {/* 悬浮胶囊让位区:透明,停靠区实底透出;TabBar 绝对定位在其中浮起 */}
         <View style={{ height: tabBarDockSpacer(insets.bottom) }} />
-        <TabBar activeTab="home" onChange={handleTabChange} />
+        <TabBar
+        activeTab="home"
+        onChange={handleTabChange}
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
       </View>
     </View>
   )

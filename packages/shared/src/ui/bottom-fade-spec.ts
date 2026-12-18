@@ -53,6 +53,22 @@ export const CAPSULE_FADE_MID_OPACITY = 0.7
 export const BAR_HALO_MAX_OPACITY = 0.68
 export const BAR_HALO_MID_OPACITY = 0.42
 
+/**
+ * 顶/底悬浮栏「真背景模糊」参数(2026-12-18 李总「模糊呢?没模糊效果吗」)。
+ *
+ * 渐变遮罩只把内容"变淡",不会把内容"糊开"——李总要的是后者。Android 侧改用
+ * `expo-blur` 的 BlurView 采样正文真的做高斯模糊,顶栏与底栏共用这两个数:
+ *   · `intensity`:expo-blur 的强度(0~100)。Android 实现里它同时就是采样半径(px),
+ *     dimezis 库上限 25,取 25 = 该库能做到的最强模糊,背景内容被真正糊开;
+ *   · `reductionFactor`:半径缩减系数(radius = intensity / factor)。取 1 表示不做缩减,
+ *     让顶栏与底栏完全同档,不存在"一边更糊"。
+ *
+ * 有真模糊之后页底色浓度保持 0.68 不变(李总上一轮已认定这一档"看得见"),两者叠加的
+ * 观感 = 毛玻璃:模糊负责把背后内容涂抹开,底色负责让栏下文字仍然读得清。
+ */
+export const BAR_HALO_BLUR_INTENSITY = 25
+export const BAR_HALO_BLUR_REDUCTION = 1
+
 /** 一个渐变停点:百分比位置 + 不透明度(0~1) */
 export interface FadeStop {
   /** 沿渐变方向的百分比位置(0~100) */

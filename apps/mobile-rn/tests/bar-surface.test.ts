@@ -78,7 +78,11 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
   it('Top/Bottom 共用透明柔光遮罩:禁止铺实底或各自再造一份模糊层', () => {
     const view = read('src/components/TabBar.tsx')
     expect(view, 'TabBar 底部柔光遮罩丢失').toMatch(
-      /BottomFadeMask offsetFromBottom=\{capsuleTopOffset\}/,
+      /<BottomFadeMask[\s\S]*?offsetFromBottom=\{capsuleTopOffset\}/,
+    )
+    // 底栏必须把本屏取样目标透传给遮罩,否则只有渐变、没有真模糊(2026-12-18 李总「模糊呢」)
+    expect(view, 'TabBar 未把取样目标交给底部遮罩(模糊会静默失效)').toMatch(
+      /<BottomFadeMask[\s\S]*?blurTarget=\{blurTarget\}/,
     )
     expect(view, 'TabBar 又铺回不透明页面底色').not.toMatch(/tokens\.surface\.bg/)
     expect(view, 'TabBar docked 又改回占位高度').not.toMatch(/position:\s*'relative'/)
@@ -89,12 +93,16 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
 
     const mask = read('src/components/BottomFadeMask.tsx')
     expect(mask, '底栏胶囊遮罩又另写 SVG,未走共享 BarHaloMask').toMatch(
-      /<BarHaloMask anchor="bottom"/,
+      /<BarHaloMask[\s\S]*?anchor="bottom"/,
     )
 
     const chrome = read('src/components/NavChrome.tsx')
     expect(chrome, 'NavChrome overlay 未挂顶栏四周透明柔光遮罩').toMatch(
       /<BarHaloMask[\s\S]*?anchor="top"[\s\S]*?barPx=\{HEADER_HEIGHT_PX\}/,
+    )
+    // 顶栏同样要拿到本屏取样目标,否则只有页底色渐变、看不到背后内容被糊开
+    expect(chrome, 'NavChrome 未把取样目标交给顶栏遮罩(模糊会静默失效)').toMatch(
+      /<BarHaloMask[\s\S]*?blurTarget=\{blurTarget\}/,
     )
     expect(chrome, 'NavChrome 又挂回旧 BottomFadeMask').not.toMatch(/BottomFadeMask/)
     expect(chrome, 'NavChrome 又自铺不透明页面底色').not.toMatch(
@@ -104,6 +112,13 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     const frame = read('../../packages/app/src/components/PageFrame.tsx')
     expect(frame, 'PageFrame 未挂页头四周透明柔光遮罩').toMatch(/<BarHaloMask[\s\S]*?anchor="top"/)
     expect(frame).toMatch(/testID="page-header-halo"/)
+    // 2026-12-18 真模糊:正文必须进取样容器,halo 必须拿到同一枚 ref
+    expect(frame, 'PageFrame 正文未进模糊取样容器').toMatch(
+      /<BarHaloBlurTarget[\s\S]*?targetRef=\{blurRef\}/,
+    )
+    expect(frame, 'PageFrame 页头 halo 未接取样目标').toMatch(
+      /<BarHaloMask[\s\S]*?blurTarget=\{blurRef\}/,
+    )
     expect(frame, 'PageFrame 又引用实底 EdgeFadeMask').not.toMatch(/EdgeFadeMask/)
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)

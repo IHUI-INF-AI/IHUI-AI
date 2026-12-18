@@ -10,7 +10,7 @@
  * - 入口:首页 onNavigateLives → Main LiveMain
  * - 直播非原项目 5 主 Tab:底部 TabBar 常驻无高亮,可切换主 Tab(对齐原内容页底部导航)
  */
-import { useCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,7 +19,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getLiveList, type Live } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { LiveScreen as SharedLiveScreen, type LiveScreenItem } from '@ihui/rn-app'
+import {
+  BarHaloBlurTarget,
+  LiveScreen as SharedLiveScreen,
+  type LiveScreenItem,
+} from '@ihui/rn-app'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -37,6 +41,11 @@ export function LiveScreen() {
   const rootNav = navigation
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
+
+  // 底栏真背景模糊(2026-12-18):共享直播屏整块作取样目标,底栏 TabBar 采它。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   /**
    * 原实现两处漏:上拉连点的互斥靠 `loadingMore` state(同 tick 连点看不出变化 ⇒
@@ -72,7 +81,7 @@ export function LiveScreen() {
 
   return (
     <View style={styles.shell}>
-      <View style={{ flex: 1 }}>
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={{ flex: 1 }}>
         <View style={styles.body}>
           <SharedLiveScreen
             t={t}
@@ -90,9 +99,14 @@ export function LiveScreen() {
             colorScheme={resolvedTheme}
           />
         </View>
-      </View>
+      </BarHaloBlurTarget>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
-      <TabBar onChange={handleTabChange} docked />
+      <TabBar
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }

@@ -12,7 +12,7 @@
  * - 热门课程(PopularCourses 横向卡片,"更多"语义→ CourseDetail)
  * - 全部课程(搜索 + 分页列表)— getCourses
  */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
@@ -107,6 +107,12 @@ export function CourseScreenView({
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
 
+  // 顶/底栏真背景模糊(2026-12-18):正文取样 ref 交给 PageShell 共用(顶栏 halo),
+  // 同一个 ref 再给屏内 TabBar。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
+
   const [courses, setCourses] = useState<Course[]>([])
   // 热门课程独立数据源:首次加载(无关键词、第一页)时缓存,不随搜索/翻页变化(对齐 learn.vue 热门区)
   const [initialCourses, setInitialCourses] = useState<Course[]>([])
@@ -188,6 +194,8 @@ export function CourseScreenView({
           onBack={() => navigation.goBack()}
           backLabel={t('common.back')}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          haloBlurRef={blurRef}
+          onHaloBlurReady={onBlurReady}
         >
           <CourseTabScreen
           t={t}
@@ -215,7 +223,14 @@ export function CourseScreenView({
         </PageShell>
       </View>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
-      {showTabBar ? <TabBar onChange={handleTabChange} docked /> : null}
+      {showTabBar ? (
+        <TabBar
+          onChange={handleTabChange}
+          docked
+          blurTarget={blurRef}
+          blurVersion={blurVersion}
+        />
+      ) : null}
     </View>
   )
 }

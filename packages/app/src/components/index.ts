@@ -14,6 +14,9 @@ export { useFontMultiplier } from './MoreLink'
 export { SectionHeader } from './SectionHeader'
 export type { SectionHeaderProps } from './SectionHeader'
 
+export { Section } from './Section'
+export type { SectionProps } from './Section'
+
 export { BrandHero } from './BrandHero'
 export type { BrandHeroMetric, BrandHeroProps } from './BrandHero'
 
@@ -32,6 +35,18 @@ export type { PageHeaderProps, HeaderSurfaceProps } from './PageHeader'
 /** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
 export { BarHaloMask } from './BarHaloMask'
 export type { BarHaloMaskProps } from './BarHaloMask'
+
+/**
+ * 悬浮栏真背景模糊的取样容器(2026-12-18 李总「模糊呢?没模糊效果吗」)。
+ * 自绘页(不走 PageFrame 的主 tab 屏)用 `BarHaloBlurTarget` 包住滚动内容,再把同一个
+ * ref 交给 `BarHaloMask` / `NavChrome` / `TabBar` 即可让顶底栏真正糊起来。
+ */
+export { BarHaloBlurTarget, BarHaloBlurLayer } from './bar-halo-blur'
+export type {
+  BarHaloBlurLayerProps,
+  BarHaloBlurTargetProps,
+  BarHaloBlurTargetRef,
+} from './bar-halo-blur'
 
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'
@@ -63,9 +78,6 @@ export type { CategoryItem, ColorSchemeName } from './category/types'
 // ActivityIndicator、85 文件 341 处 activeOpacity)。这不是"大家不爱用共享件",
 // 是共享件根本导不出来。本条只补值导出,不动任何一面已导出的类型。
 export { AiAskScope, EmptyState, ErrorState, PressableCard, ScreenSkeleton } from './ScreenStates'
-export { ErrorToast } from './ErrorToast'
-export { FieldError } from './FieldError'
-export type { FieldErrorProps } from './FieldError'
 export type {
   AiAskScopeValue,
   ScreenSkeletonProps,
@@ -73,6 +85,9 @@ export type {
   ErrorStateProps,
   PressableCardProps,
 } from './ScreenStates'
+export { ErrorToast } from './ErrorToast'
+export { FieldError } from './FieldError'
+export type { FieldErrorProps } from './FieldError'
 
 // Toolbar / PayButton / TabBar 三份 DOM 形态副本已于 2026-12-13 连出口摘除(持有者裁决):
 // 全仓零具名消费者;端内各有现役实现(RN TabBar 10 屏、RN PayButton 1 屏、小程序原生 tabBar + PayPopup);

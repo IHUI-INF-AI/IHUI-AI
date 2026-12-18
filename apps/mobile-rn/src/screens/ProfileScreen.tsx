@@ -54,10 +54,12 @@ import {
   ErrorToast,
   ErrorState,
   FieldError,
+  MoneyCtaButton,
   ProfileScreen as SharedProfileScreen,
   ScreenSkeleton,
   ScrollJumpButton,
   TextField,
+  BarHaloBlurTarget,
 } from '@ihui/rn-app'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
@@ -112,6 +114,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Coins,
   Crown,
   Database,
   Download,
@@ -251,6 +254,11 @@ export function ProfileScreen() {
   // 返回顶部按钮(对齐 Uniapp user/index.vue toodown:滚动超过阈值显示,点击回顶)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const profileScrollRef = useRef<ScrollView>(null)
+  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):正文整块作取样目标,
+  // 顶栏 halo 与底栏胶囊 halo 共用同一个 ref;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   const handleProfileScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       setShowBackToTop(e.nativeEvent.contentOffset.y > 300)
@@ -609,7 +617,12 @@ export function ProfileScreen() {
 
   return (
     <View style={styles.profileRoot}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={StyleSheet.absoluteFill}
+      >
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -749,29 +762,17 @@ export function ProfileScreen() {
                 onBack={() => navigation.goBack()}
                 userExtra={
                   user ? (
-                    <View style={styles.accountActions}>
-                      <Button
-                        variant="outline"
-                        size="md"
-                        style={styles.accountAction}
-                        onPress={() => setEditProfileVisible(true)}
-                        accessibilityLabel={t('profile.editProfile')}
-                      >
-                        <Pencil size={ICON_SIZES.md} color={tokens.text.primary} />
-                        {t('profile.editProfile')}
-                      </Button>
-                      {user.isVip === 1 ? (
-                        <>
-                          <Button
-                            variant="default"
-                            size="md"
-                            style={styles.accountAction}
-                            onPress={() => rootNav?.navigate('Wallet')}
-                            accessibilityLabel={t('wallet.recharge')}
-                          >
-                            <Wallet size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            {t('wallet.recharge')}
-                          </Button>
+                    <View style={styles.accountActionStack}>
+                      <View style={styles.accountActions}>
+                        <MoneyCtaButton
+                          tone="obsidian"
+                          title={t('wallet.recharge')}
+                          icon={Coins}
+                          onPress={() => rootNav?.navigate('Wallet')}
+                          accessibilityLabel={t('wallet.recharge')}
+                          style={styles.accountAction}
+                        />
+                        {user.isVip === 1 ? (
                           <Button
                             variant="outline"
                             size="md"
@@ -781,31 +782,28 @@ export function ProfileScreen() {
                           >
                             {t('uiText.unsubscribe')}
                           </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            style={styles.accountAction}
-                            onPress={() => rootNav?.navigate('Wallet')}
-                            accessibilityLabel={t('wallet.recharge')}
-                          >
-                            <Wallet size={ICON_SIZES.md} color={tokens.text.primary} />
-                            {t('wallet.recharge')}
-                          </Button>
-                          <Button
-                            variant="default"
-                            size="md"
-                            style={styles.accountAction}
+                        ) : (
+                          <MoneyCtaButton
+                            tone="gold"
+                            title={t('vipTrader.openTitle')}
+                            icon={Crown}
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
-                          >
-                            <Crown size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            {t('vipTrader.openTitle')}
-                          </Button>
-                        </>
-                      )}
+                            style={styles.accountAction}
+                          />
+                        )}
+                      </View>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        style={styles.editProfileLink}
+                        hitSlop={8}
+                        onPress={() => setEditProfileVisible(true)}
+                        accessibilityLabel={t('profile.editProfile')}
+                      >
+                        <Pencil size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                        {t('profile.editProfile')}
+                      </Button>
                     </View>
                   ) : (
                     <Button
@@ -914,9 +912,9 @@ export function ProfileScreen() {
             </>
           )}
         </ScrollView>
-      </View>
+      </BarHaloBlurTarget>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay>
+      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
         <NavBar
           title={t('profile.title')}
           /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
@@ -1012,7 +1010,13 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="mine" onChange={handleTabChange} docked />
+      <TabBar
+        activeTab="mine"
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }
@@ -2248,20 +2252,26 @@ const styles = StyleSheet.create({
   },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
-  /** 用户卡内账户动作行:编辑资料/充值/开通会员三档同高,商业主操作实底、其余描边/幽灵 */
+  /** 用户卡内账户区:黑金充值 + 金色会员两枚主操作打头,编辑资料降为轻量文字入口 */
+  accountActionStack: {
+    gap: rnSpacing.sm,
+  },
   accountActions: {
-    flexDirection: 'row',
-    gap: rnSpacing.xs,
+    // 2026-12-18 李总定调：资金主操作要「第一眼看到、想点」——
+    // 充值(黑金)/开通会员(金色)各占整行，不再挤成两枚半宽小钮。
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: rnSpacing.sm,
   },
   accountAction: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: rpx(80),
+    width: '100%',
+  },
+  editProfileLink: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 0,
     gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['xs-loose'],
   },
   accountActionGuest: {
-    flex: 0,
     width: '100%',
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
@@ -2802,7 +2812,7 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rnSpacing.xs,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing['sm-loose'],
   },
   levelIntroItemHeader: {
     marginBottom: rnSpacing.sm,
