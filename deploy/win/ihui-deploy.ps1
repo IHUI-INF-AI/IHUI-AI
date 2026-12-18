@@ -1824,7 +1824,7 @@ function Set-BuildCooldown {
 function Get-BuildSrcFingerprint {
     param([string]$Sha)
     if (-not $Sha) { return '' }
-    $out = (& git -C $Root rev-parse "$Sha`:apps" "$Sha`:packages" 2>$null | Out-String)
+    $out = (& git -C $Root rev-parse "$Sha`:apps" "$Sha`:packages" "$Sha`:deploy" 2>$null | Out-String)
     $parts = @($out -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9a-f]{40}$' })
     if ($parts.Count -lt 2) { return '' }
     return ($parts -join '/')
@@ -4657,7 +4657,7 @@ $forcedRemoteTip = ''
 # 处置:本段所有 git 调用一律 `-C $Root`,并把取源仓库打进日志(可一眼看出打到了谁)。
 Log "取源仓库 = $Root"
 Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 2
+$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
 $r.Output.Trim() | Write-Host
 if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
     $fetchSource = 'origin'
