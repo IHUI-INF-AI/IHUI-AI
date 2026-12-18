@@ -28,16 +28,13 @@ import { useNavVisibilityStore } from '@/stores/nav-visibility'
  */
 interface FamilyItem {
   href: string
-  label: string
-  /** i18n 键（nav 命名空间）；缺省用中文 label 原样渲染，逐族迁移不回归 */
-  labelKey?: string
+  /** i18n 键（nav 命名空间） */
+  labelKey: string
 }
 
 interface Family {
-  /** 无障碍标签 */
-  ariaLabel: string
-  /** i18n 键（nav 命名空间）；缺省用中文 ariaLabel */
-  ariaLabelKey?: string
+  /** 无障碍标签 i18n 键（nav 命名空间） */
+  ariaLabelKey: string
   items: FamilyItem[]
   /** 额外的前缀(如 /member 这类多入口前缀),参与「是否属于本族」判定,不出现在导航里 */
   extraPrefixes?: string[]
@@ -49,93 +46,84 @@ interface Family {
 // 故从本表移除;缺失的 /models/contact 与 /user/qr-code 已补进对应布局导航。
 const FAMILIES: Family[] = [
   {
-    ariaLabel: '知识导航',
     ariaLabelKey: 'knowledgeNavAria',
     items: [
-      { href: '/knowledge-base', label: '知识库管理', labelKey: 'knowledgeBaseManage' },
-      { href: '/knowledge-rag', label: '智能检索知识库', labelKey: 'ragKnowledge' },
-      { href: '/knowledge-cards', label: '知识卡片', labelKey: 'knowledgeCards' },
-      { href: '/knowledge-graph', label: '知识图谱', labelKey: 'knowledgeGraph' },
-      { href: '/knowledge-planet', label: '知识星球', labelKey: 'knowledgePlanetNav' },
+      { href: '/knowledge-base', labelKey: 'knowledgeBaseManage' },
+      { href: '/knowledge-rag', labelKey: 'ragKnowledge' },
+      { href: '/knowledge-cards', labelKey: 'knowledgeCards' },
+      { href: '/knowledge-graph', labelKey: 'knowledgeGraph' },
+      { href: '/knowledge-planet', labelKey: 'knowledgePlanetNav' },
     ],
   },
   {
-    ariaLabel: '记忆与上下文导航',
     ariaLabelKey: 'memoryNavAria',
     items: [
-      { href: '/memory', label: '记忆库', labelKey: 'memoryLibrary' },
-      { href: '/context', label: '上下文', labelKey: 'contextNav' },
+      { href: '/memory', labelKey: 'memoryLibrary' },
+      { href: '/context', labelKey: 'contextNav' },
     ],
   },
   {
-    ariaLabel: '工具与连接导航',
     ariaLabelKey: 'toolsNavAria',
     items: [
-      { href: '/tools', label: '工具中心', labelKey: 'toolsCenter' },
-      { href: '/web-tools', label: '网页工具', labelKey: 'webTools' },
-      { href: '/connectors', label: '连接器', labelKey: 'connectorsNav' },
-      { href: '/plugins', label: '插件市场', labelKey: 'pluginMarket' },
-      { href: '/mcp-store', label: '工具扩展', labelKey: 'mcpStore' },
-      { href: '/mcp-projects', label: '扩展工作台', labelKey: 'mcpProjects' },
+      { href: '/tools', labelKey: 'toolsCenter' },
+      { href: '/web-tools', labelKey: 'webTools' },
+      { href: '/connectors', labelKey: 'connectorsNav' },
+      { href: '/plugins', labelKey: 'pluginMarket' },
+      { href: '/mcp-store', labelKey: 'mcpStore' },
+      { href: '/mcp-projects', labelKey: 'mcpProjects' },
     ],
   },
   {
-    ariaLabel: '自动化导航',
     ariaLabelKey: 'automationNavAria',
     items: [
-      { href: '/workflows', label: '工作流', labelKey: 'workflowsNav' },
-      { href: '/automations', label: '自动化', labelKey: 'automationsNav' },
-      { href: '/orchestration', label: '编排', labelKey: 'orchestrationNav' },
-      { href: '/hooks', label: '事件触发器', labelKey: 'hooksNav' },
+      { href: '/workflows', labelKey: 'workflowsNav' },
+      { href: '/automations', labelKey: 'automationsNav' },
+      { href: '/orchestration', labelKey: 'orchestrationNav' },
+      { href: '/hooks', labelKey: 'hooksNav' },
     ],
   },
   {
-    ariaLabel: '能力导航',
     ariaLabelKey: 'capabilityNavAria',
     items: [
-      { href: '/capability-market', label: '能力管理', labelKey: 'capabilityMarket' },
-      { href: '/feature-center', label: '功能中心', labelKey: 'featureCenter' },
+      { href: '/capability-market', labelKey: 'capabilityMarket' },
+      { href: '/feature-center', labelKey: 'featureCenter' },
     ],
   },
   {
-    ariaLabel: '智能体导航',
     ariaLabelKey: 'agentsNavAria',
     items: [
-      { href: '/agents', label: '智能体', labelKey: 'agentsNav' },
-      { href: '/subagents', label: '子智能体', labelKey: 'subagentsNav' },
-      { href: '/cloud-run', label: '云端智能体', labelKey: 'cloudRunAgents' },
-      { href: '/super-agent', label: '超级智能体', labelKey: 'superAgent' },
-      { href: '/agent-workbench', label: '工作台', labelKey: 'agentWorkbench' },
-      { href: '/agent-canvas', label: '画布', labelKey: 'agentCanvas' },
-      { href: '/agent-runtime', label: '运行时', labelKey: 'agentRuntime' },
-      { href: '/agent-plan', label: '计划', labelKey: 'agentPlan' },
-      { href: '/agent-kanban', label: '看板', labelKey: 'agentKanban' },
-      { href: '/agent-timeline', label: '活动时间线', labelKey: 'agentTimeline' },
+      { href: '/agents', labelKey: 'agentsNav' },
+      { href: '/subagents', labelKey: 'subagentsNav' },
+      { href: '/cloud-run', labelKey: 'cloudRunAgents' },
+      { href: '/super-agent', labelKey: 'superAgent' },
+      { href: '/agent-workbench', labelKey: 'agentWorkbench' },
+      { href: '/agent-canvas', labelKey: 'agentCanvas' },
+      { href: '/agent-runtime', labelKey: 'agentRuntime' },
+      { href: '/agent-plan', labelKey: 'agentPlan' },
+      { href: '/agent-kanban', labelKey: 'agentKanban' },
+      { href: '/agent-timeline', labelKey: 'agentTimeline' },
     ],
   },
   {
-    ariaLabel: '团队导航',
     ariaLabelKey: 'teamNavAria',
     items: [
-      { href: '/teams', label: '团队', labelKey: 'teamsNav' },
-      { href: '/team-memory', label: '团队记忆', labelKey: 'teamMemory' },
-      { href: '/team-knowledge', label: '团队知识库', labelKey: 'teamKnowledge' },
+      { href: '/teams', labelKey: 'teamsNav' },
+      { href: '/team-memory', labelKey: 'teamMemory' },
+      { href: '/team-knowledge', labelKey: 'teamKnowledge' },
     ],
   },
   {
-    ariaLabel: '应用导航',
     ariaLabelKey: 'appsNavAria',
     items: [
-      { href: '/apps', label: '我的应用', labelKey: 'myApps' },
-      { href: '/app-square', label: '生成应用广场', labelKey: 'appSquare' },
+      { href: '/apps', labelKey: 'myApps' },
+      { href: '/app-square', labelKey: 'appSquare' },
     ],
   },
   {
-    ariaLabel: '技能导航',
     ariaLabelKey: 'skillsNavAria',
     items: [
-      { href: '/ai-skills', label: 'AI 技能库', labelKey: 'aiSkillLibrary' },
-      { href: '/skills/market', label: '技能市场', labelKey: 'skillMarket' },
+      { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
+      { href: '/skills/market', labelKey: 'skillMarket' },
     ],
   },
   // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
@@ -143,68 +131,64 @@ const FAMILIES: Family[] = [
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
   {
-    ariaLabel: '学员中心导航',
     ariaLabelKey: 'studentNavAria',
     items: [
-      { href: '/student', label: '学员中心', labelKey: 'studentCenter' },
-      { href: '/student/my-lessons', label: '我的课程', labelKey: 'myLessons' },
-      { href: '/student/notes', label: '学习笔记', labelKey: 'studyNotes' },
-      { href: '/student/papers', label: '试卷', labelKey: 'examPapers' },
-      { href: '/student/certificates', label: '证书', labelKey: 'certificates' },
-      { href: '/student/my-articles', label: '我的文章', labelKey: 'myArticlesNav' },
-      { href: '/student/my-asks', label: '我的问答', labelKey: 'myQa' },
-      { href: '/student/my-circles', label: '我的圈子', labelKey: 'myCircles' },
-      { href: '/comments', label: '我的评论', labelKey: 'myComments' },
-      { href: '/student/my-resources', label: '我的资源', labelKey: 'myResources' },
-      { href: '/student/offline-records', label: '线下记录', labelKey: 'offlineRecords' },
+      { href: '/student', labelKey: 'studentCenter' },
+      { href: '/student/my-lessons', labelKey: 'myLessons' },
+      { href: '/student/notes', labelKey: 'studyNotes' },
+      { href: '/student/papers', labelKey: 'examPapers' },
+      { href: '/student/certificates', labelKey: 'certificates' },
+      { href: '/student/my-articles', labelKey: 'myArticlesNav' },
+      { href: '/student/my-asks', labelKey: 'myQa' },
+      { href: '/student/my-circles', labelKey: 'myCircles' },
+      { href: '/comments', labelKey: 'myComments' },
+      { href: '/student/my-resources', labelKey: 'myResources' },
+      { href: '/student/offline-records', labelKey: 'offlineRecords' },
     ],
   },
   {
-    ariaLabel: '分销导航',
     ariaLabelKey: 'distributionNavAria',
     items: [
-      { href: '/distribution', label: '分销总览', labelKey: 'distributionOverview' },
-      { href: '/distribution/orders', label: '分销订单', labelKey: 'distributionOrders' },
-      { href: '/distribution/commission', label: '佣金', labelKey: 'commissionNav' },
+      { href: '/distribution', labelKey: 'distributionOverview' },
+      { href: '/distribution/orders', labelKey: 'distributionOrders' },
+      { href: '/distribution/commission', labelKey: 'commissionNav' },
       // 2026-12-17:/wallet/withdraw 与 /wallet/withdraw/records 归钱包族单主
       // (同 href 挂两族会让两族同时点亮,也违反族表单主约束),分销族不再重复登记。
-      { href: '/distribution/referrer', label: '推荐人', labelKey: 'referrerNav' },
-      { href: '/distribution/team', label: '分销团队', labelKey: 'distributionTeam' },
-      { href: '/distribution/company', label: '公司主体', labelKey: 'companyEntity' },
+      { href: '/distribution/referrer', labelKey: 'referrerNav' },
+      { href: '/distribution/team', labelKey: 'distributionTeam' },
+      { href: '/distribution/company', labelKey: 'companyEntity' },
     ],
   },
   // 2026-12-18 页面治理：原「会员服务导航」与「会员与定价导航」两条并列会员标签条
   // 在 /member 与 /vip、/pricing 之间互不可见、各叫各的「会员」，现合并为一条
   // 「会员与订阅导航」：从任一会员/定价页都能直达概览、权益、订阅、优惠券与定价。
   {
-    ariaLabel: '会员与订阅导航',
     ariaLabelKey: 'membershipNavAria',
     items: [
-      { href: '/vip', label: '会员中心', labelKey: 'membershipCenter' },
-      { href: '/pricing', label: '会员定价', labelKey: 'membershipPricing' },
-      { href: '/models-pricing', label: '模型定价', labelKey: 'modelPricingNav' },
-      { href: '/member/dashboard', label: '会员概览', labelKey: 'memberDashboard' },
-      { href: '/member/benefits', label: '会员权益', labelKey: 'memberBenefits' },
+      { href: '/vip', labelKey: 'membershipCenter' },
+      { href: '/pricing', labelKey: 'membershipPricing' },
+      { href: '/models-pricing', labelKey: 'modelPricingNav' },
+      { href: '/member/dashboard', labelKey: 'memberDashboard' },
+      { href: '/member/benefits', labelKey: 'memberBenefits' },
       // /user/subscription 已收进 user/layout 的 CategoryShell 导航(该布局自身已挂二级导航)
-      { href: '/member/coupons', label: '优惠券', labelKey: 'couponsNav' },
-      { href: '/vip/referral', label: '推广中心', labelKey: 'referralCenter' },
-      { href: '/favorites', label: '我的收藏', labelKey: 'myFavorites' },
-      { href: '/member/history', label: '浏览历史', labelKey: 'browseHistory' },
-      { href: '/member/addresses', label: '收货地址', labelKey: 'shippingAddresses' },
-      { href: '/member/exam/sign-up', label: '考试报名', labelKey: 'examSignup' },
-      { href: '/member/exam/record', labelKey: 'examRecords', label: '考试记录' },
+      { href: '/member/coupons', labelKey: 'couponsNav' },
+      { href: '/vip/referral', labelKey: 'referralCenter' },
+      { href: '/favorites', labelKey: 'myFavorites' },
+      { href: '/member/history', labelKey: 'browseHistory' },
+      { href: '/member/addresses', labelKey: 'shippingAddresses' },
+      { href: '/member/exam/sign-up', labelKey: 'examSignup' },
+      { href: '/member/exam/record', labelKey: 'examRecords' },
     ],
     extraPrefixes: ['/member'],
   },
   {
-    ariaLabel: '钱包导航',
     ariaLabelKey: 'walletNavAria',
     items: [
-      { href: '/assets?tab=zhihui-value', label: '钱包', labelKey: 'walletNav' },
-      { href: '/purchase?tab=topup', label: '充值', labelKey: 'rechargeNav' },
-      { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
-      { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },
-      { href: '/wallet/bank-cards', label: '银行卡', labelKey: 'bankCards' },
+      { href: '/assets?tab=zhihui-value', labelKey: 'walletNav' },
+      { href: '/purchase?tab=topup', labelKey: 'rechargeNav' },
+      { href: '/wallet/withdraw', labelKey: 'withdrawNav' },
+      { href: '/wallet/withdraw/records', labelKey: 'withdrawRecordsNav' },
+      { href: '/wallet/bank-cards', labelKey: 'bankCards' },
     ],
   },
 ]
@@ -302,10 +286,6 @@ export function FamilyNavBar() {
     return !tier || !hiddenTiers.includes(tier)
   })
   if (visibleItems.length <= 1) return null
-  /** 有 i18n 键且键存在才翻译，否则原样中文（逐族迁移的安全网） */
-  const tr = (key: string | undefined, fallback: string) =>
-    key && tn.has(key) ? tn(key) : fallback
-
   /**
    * 2026-12-13：一族里同一时刻只许点亮一个标签。
    * 病灶：`/vip/referral` 既命中 `/vip`（前缀匹配）又命中 `/vip/referral`，
@@ -323,7 +303,7 @@ export function FamilyNavBar() {
   return (
     <nav
       ref={navRef}
-      aria-label={tr(family.ariaLabelKey, family.ariaLabel)}
+      aria-label={tn(family.ariaLabelKey)}
       className="flex shrink-0 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
       {/* 2026-12-13 二次定档：去掉「一层描边容器 + 段内圆角底」的分段控件形态，
@@ -332,7 +312,7 @@ export function FamilyNavBar() {
       <div className="inline-flex items-center gap-1">
         {visibleItems.map((item) => {
           const active = item.href === activeHref
-          const text = tr(item.labelKey, item.label)
+          const text = tn(item.labelKey)
           return active ? (
             <span
               key={item.href}
