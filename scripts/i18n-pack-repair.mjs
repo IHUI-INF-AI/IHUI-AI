@@ -16,6 +16,9 @@
  *   node scripts/i18n-pack-repair.mjs            # 只体检，不落盘（默认）
  *   node scripts/i18n-pack-repair.mjs --write    # 真修（直接改文件，不留备份）
  *   node scripts/i18n-pack-repair.mjs --check    # 只判结构（等价于守门 70c 全量档）
+ *   node scripts/i18n-pack-repair.mjs --dedupe --write
+ *                                                # 同层同名重复键去重（保留首次；键集不变才写）
+ *   node scripts/i18n-pack-repair.mjs --parity   # 只报「五语言键集差」，不写
  *
  * 出口：0 全部可解析（无需修 / 已修好）/ 1 仍有包修不好（附人工线索）/ 2 取材失败
  */
@@ -28,6 +31,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MESSAGES_DIR = join(ROOT, 'packages/i18n/messages')
 const WRITE = process.argv.includes('--write')
 const ONLY_CHECK = process.argv.includes('--check')
+const DEDUPE = process.argv.includes('--dedupe')
+const PARITY = process.argv.includes('--parity')
 const MARKER_RE = /^(?:<{7}|={7}|>{7})/
 const stripBom = (s) => (s.charCodeAt(0) === 0xfeff ? s.slice(1) : s)
 
@@ -189,6 +194,46 @@ function strategyRebuild(lines, blocks) {
   return JSON.stringify(holder, null, 2) + '\n'
 }
 
+/** 对象作用域去重：同层同名键只留首次；数组元素内不碰（那里同名是合法的）。
+ *  2026-12-18 教训：早一版用「缩进 → 全局集合」，把不同命名空间里同名的键（retry/title…）
+ *  当重复删掉，一次错误波及全库；现在按「栈」限定作用域，并用「可见键集不变」自证。 */
+function dedupeText(text) {
+  const lines = text.split('\n')
+  const out = []
+  const stack = []
+  let arrDepth = 0
+  let removed = 0
+  for (const line of lines) {
+    const t = line.trim()
+    const ind = /^\s*/.exec(line)[0].length
+    if (arrDepth === 0 && /^[}\]]/.test(t)) {
+      while (stack.length && stack[stack.length - 1].indent >= ind) stack.pop()
+    }
+    const m = arrDepth === 0 ? /^(\s*)"((?:[^"\\]|\\.)+)"\s*:/.exec(line) : null
+    if (m) {
+      const key = m[2]
+      while (stack.length && stack[stack.length - 1].indent > ind) stack.pop()
+      if (!stack.length || stack[stack.length - 1].indent < ind) stack.push({ indent: ind, keys: new Set() })
+      const top = stack[stack.length - 1]
+      if (top.keys.has(key)) {
+        removed += 1
+        continue
+      }
+      top.keys.add(key)
+    }
+    if (/\[/.test(line) && !/\]/.test(line)) arrDepth += 1
+    if (arrDepth > 0 && /^\s*\]/.test(line)) arrDepth -= 1
+    out.push(line)
+  }
+  for (let i = 0; i < out.length; i++) {
+    if (!/,[ \t]*$/.test(out[i])) continue
+    let j = i + 1
+    while (j < out.length && out[j].trim() === '') j++
+    if (j < out.length && /^[}\]]/.test(out[j].trim())) out[i] = out[i].replace(/,[ \t]*$/, '')
+  }
+  return { text: out.join('\n'), removed }
+}
+
 const packs = listPacks()
 const rows = []
 
@@ -209,6 +254,20 @@ for (const rel of packs) {
   }
 
   if (ok && raw === text && markerCount === 0) {
+    if (DEDUPE) {
+      const d = dedupeText(text)
+      if (d.removed > 0) {
+        const beforeKeys = Object.keys(flatten(JSON.parse(text))).sort().join('\n')
+        const afterKeys = Object.keys(flatten(JSON.parse(d.text))).sort().join('\n')
+        if (beforeKeys !== afterKeys) {
+          rows.push({ rel, state: 'unrepairable', detail: '去重会改变可见键集，已拒绝写入' })
+          continue
+        }
+        if (WRITE) writeFileSync(join(ROOT, rel), d.text, 'utf8')
+        rows.push({ rel, state: WRITE ? 'fixed' : 'fixable', how: `去重 ${d.removed} 行(键集不变)` })
+        continue
+      }
+    }
     rows.push({ rel, state: 'ok' })
     continue
   }
@@ -218,14 +277,24 @@ for (const rel of packs) {
   }
 
   const { blocks, truncated } = findBlocks(lines)
-  const parentText = gitTry(['show', `HEAD:${rel}`])
+  // 丢键核对的基线：优先 HEAD:<file>；HEAD 本身就已坏（本次事故就是这样：
+  // 上一枚提交把冲突块当内容提交，之后所有人都以它为父版）时，向上回溯到
+  // 最近一个**可解析**的祖先 —— 否则基线不可解析 ⇒ 无从核对 ⇒ 修好也可能静默少键。
   const parentKeys = (() => {
-    if (parentText == null) return null
-    try {
-      return Object.keys(flatten(JSON.parse(stripBom(parentText))))
-    } catch {
-      return null
+    const revs = ['HEAD']
+    const list = gitTry(['rev-list', '--max-count=12', 'HEAD'])
+    if (list) for (const line of list.split('\n')) if (line.trim()) revs.push(line.trim())
+    for (const rev of revs) {
+      const t = gitTry(['show', `${rev}:${rel}`])
+      if (t == null) continue
+      try {
+        const obj = JSON.parse(stripBom(t))
+        return { keys: Object.keys(flatten(obj)), from: rev === 'HEAD' ? 'HEAD' : rev.slice(0, 10) }
+      } catch {
+        continue
+      }
     }
+    return null
   })()
 
   const attempts = []
@@ -274,7 +343,7 @@ for (const rel of packs) {
 
   const obj = JSON.parse(stripBom(repaired.text))
   const keys = Object.keys(flatten(obj))
-  const lost = parentKeys ? parentKeys.filter((k) => !keys.includes(k)) : []
+  const lost = parentKeys ? parentKeys.keys.filter((k) => !keys.includes(k)) : []
   // 硬保护(2026-12-18):修完比父版少键 ⇒ 说明这次「修复」会吃掉内容,一律不落盘,
   // 交人工看。宁可报「修不好」,也不许安静地少几个键(端上就是回显键名)。
   if (lost.length) {
@@ -315,11 +384,48 @@ for (const r of rows) {
 
 if (!broken.length) {
   console.log(`✅ 全部 ${rows.length} 个语言包结构完整`)
-  process.exit(0)
-}
-if (broken.every((r) => r.state === 'fixable')) {
+} else if (broken.every((r) => r.state === 'fixable')) {
   console.log(`\n共 ${broken.length} 个可自动修好；加 --write 落盘（直接改，不留备份）后再跑一遍 --check 复核。`)
-  process.exit(0)
+} else {
+  console.log(
+    `\n共 ${broken.length} 个有问题，其中 ${broken.filter((r) => r.state === 'unrepairable').length} 个需人工按提示合并。`,
+  )
 }
-console.log(`\n共 ${broken.length} 个有问题，其中 ${broken.filter((r) => r.state === 'unrepairable').length} 个需人工按提示合并。`)
-process.exit(1)
+
+// ─── --parity：五语言键集差（只报不写）──────────────────────────────────────
+// 事故之后最容易留下的尾巴是「一侧补了键、另一侧没跟上」—— 端上表现是那一条文案
+// 回显键名。这里把「并集 − 各语言」逐条点名，精确到键，可直接照着补。
+if (PARITY) {
+  const byEnd = new Map()
+  for (const rel of packs) {
+    const m = /^packages\/i18n\/messages\/([^/]+)\/([^/]+)\.json$/.exec(rel)
+    if (!m) continue
+    const [, end, locale] = m
+    if (!byEnd.has(end)) byEnd.set(end, new Map())
+    try {
+      byEnd.get(end).set(locale, Object.keys(flatten(JSON.parse(readFileSync(join(ROOT, rel), 'utf8')))))
+    } catch {
+      byEnd.get(end).set(locale, null)
+    }
+  }
+  let gaps = 0
+  for (const [end, map] of byEnd) {
+    const union = new Set()
+    for (const keys of map.values()) if (keys) for (const k of keys) union.add(k)
+    for (const [locale, keys] of map) {
+      if (!keys) {
+        console.log(`❌ [${end}] ${locale}.json 不可解析，跳过比对`)
+        gaps += 1
+        continue
+      }
+      const miss = [...union].filter((k) => !keys.includes(k))
+      if (miss.length) {
+        gaps += miss.length
+        console.log(`⚠ [${end}] ${locale} 缺 ${miss.length} 键:${miss.slice(0, 10).join(', ')}${miss.length > 10 ? ' …' : ''}`)
+      }
+    }
+  }
+  if (gaps === 0) console.log('✅ parity:各端五语言键集齐平')
+}
+
+process.exit(broken.some((r) => r.state === 'unrepairable' || r.state === 'broken') ? 1 : 0)

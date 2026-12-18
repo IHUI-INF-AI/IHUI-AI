@@ -8027,13 +8027,14 @@ const pushGateChecks = [
     label:
       '🧩 i18n 语言包结构完整性:冲突标记 / 不可解析 / BOM(blocking;治"合并把 =======、>>>>>>> 当内容提交"致前端取文案全崩)',
     script: 'check-i18n-pack-syntax.mjs',
-    // args 留空:--staged 由 runner 在 staged 模式统一追加(与 266 同一硬规矩)。
+    // 本门在**推送面**数组里（与 70b 同处）：不带 --staged，按全量档判所有包，
+    // 覆盖「提交时钩子被 --no-verify 跳过」的那一路 —— 推到远端前再拦一次。
     args: [],
     mode: 'blocking',
     stagedTriggers: ['packages/i18n/messages/'],
-    // 判据只有结构(能否解析 + 有没有冲突标记),35 个包全量几十毫秒;面=索引 blob,
-    // 未 add 的半编辑态不参与 ⇒ 红点只可能来自本次提交。
-    // 逃生:HUSKY_SKIP_I18N_PACK_SYNTAX=1(真读该 env,会在账面留痕,不静默)。
+    // 判据只有结构（能否解析 + 有没有冲突标记 + BOM），35 个包全量几十毫秒。
+    // 提交面的同判据门是 [2-pack]（走索引 blob，红点只来自本次提交）。
+    // 逃生:HUSKY_SKIP_I18N_PACK_SYNTAX=1（真读该 env，会在账面留痕，不静默）。
     skipEnv: 'HUSKY_SKIP_I18N_PACK_SYNTAX',
     onFailHint: [
       '  💡 红的意思是:某个语言包已经不是合法 JSON(多半是合并残留的冲突标记),前端取文案会整批失败、界面回显键名。',
