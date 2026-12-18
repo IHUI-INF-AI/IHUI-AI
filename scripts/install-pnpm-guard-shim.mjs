@@ -10,7 +10,9 @@
  *   1. `<corepack>/v1/pnpm/<version>/bin/pnpm.mjs` —— 所有 pnpm/pnpm.cmd/pnpm.ps1/corepack pnpm
  *      入口最终执行的垫片,在 `await import('../dist/pnpm.mjs')` 之前先加载守卫;
  *   2. `<corepack>/v1/pnpm/<version>/dist/pnpm.mjs` —— 兜底覆盖直接执行 dist 的调用,文件开头
- *      先加载同一守卫(已加载过时 ESM 缓存自动跳过)。
+ *      先加载同一守卫(已加载过时 ESM 缓存自动跳过);
+ *   3. `<corepack>/v1/pnpm/<version>/dist/pnpm.cjs` —— pnpm 9.x 的 CJS 入口,用 require() 同步
+ *      加载无顶层 await 的同一守卫(Node >=22.13 原生支持 require(esm))。
  *
  * 守卫脚本 = `scripts/lib/pnpm-entry-guard.mjs`;锁逻辑单一真相源 =
  * `scripts/lib/install-lock.mjs`。只在 IHUI-AI 仓库内且会改动 node_modules 的 pnpm 命令上抢锁,
@@ -58,9 +60,15 @@ function pnpmCacheTargets() {
         path.join('dist', 'pnpm.mjs'),
         // corepack 实际执行的独立发行版入口(实测 11.18.0 走这里,不是 bin/pnpm.mjs)
         path.join('artifacts', 'exe', 'dist', 'pnpm.mjs'),
+        // pnpm 9.x 的 CJS 发行版入口(无 pnpm.mjs;bin/pnpm.cjs 最终 require 到这里)
+        path.join('dist', 'pnpm.cjs'),
       ]) {
         const file = path.join(base, rel)
-        if (fs.existsSync(file)) targets.push({ version: versionEntry.name, file, backup: `${file}${ORIG_SUFFIX}` })
+        if (!fs.existsSync(file)) continue
+        // 同一版本已注入 ./bin/pnpm.mjs 时,bin/pnpm.cjs 只是 import('./pnpm.mjs') 的薄壳,无需重复注入;
+        // pnpm 9.x 没有 .mjs,必须注入 dist/pnpm.cjs 才能覆盖。
+        if (rel === path.join('dist', 'pnpm.cjs') && fs.existsSync(path.join(base, 'dist', 'pnpm.mjs'))) continue
+        targets.push({ version: versionEntry.name, file, backup: `${file}${ORIG_SUFFIX}`, cjs: file.endsWith('.cjs') })
       }
     }
   }
@@ -71,12 +79,16 @@ function guardUrl() {
   return pathToFileURL(GUARD_FILE).href
 }
 
-function injectionBlock() {
+function injectionBlock(cjs = false) {
   // 必须保留 shebang 在 bin/pnpm.mjs 第一行:插入点由 applyInjection 处理
-  const url = guardUrl()
+  // CJS 入口用 require() 同步加载无顶层 await 的 ESM 守卫(Node >=22.13 原生支持 require(esm)),
+  // 保证在 pnpm 读取/清理 node_modules 之前完成抢锁。
+  const load = cjs
+    ? `require(${JSON.stringify(GUARD_FILE)})`
+    : `await import(${JSON.stringify(guardUrl())})`
   return [
     START_MARK,
-    `try { await import(${JSON.stringify(url)}) } catch (err) { console.error('[install-guard] 入口守卫加载失败:', err && err.message ? err.message : err) }`,
+    `try { ${load} } catch (err) { console.error('[install-guard] 入口守卫加载失败:', err && err.message ? err.message : err) }`,
     END_MARK,
   ].join('\n')
 }
@@ -88,9 +100,9 @@ function stripShebang(content) {
   return { shebang: content.slice(0, nl + 1), rest: content.slice(nl + 1) }
 }
 
-function injectedContent(originalContent) {
+function injectedContent(originalContent, cjs = false) {
   const { shebang, rest } = stripShebang(originalContent)
-  return `${shebang}${injectionBlock()}\n${rest}`
+  return `${shebang}${injectionBlock(cjs)}\n${rest}`
 }
 
 function removeInjection(content) {
@@ -128,7 +140,7 @@ function installTarget(t) {
   const current = fs.readFileSync(t.file, 'utf8')
   if (isPatched(t.file)) {
     const stripped = removeInjection(current)
-    const desired = injectedContent(stripped)
+    const desired = injectedContent(stripped, t.cjs)
     if (desired !== current) {
       fs.writeFileSync(t.file, desired, 'utf8')
       return 'updated'
@@ -137,7 +149,7 @@ function installTarget(t) {
   }
   if (!fs.existsSync(t.backup)) fs.copyFileSync(t.file, t.backup)
   const source = fs.existsSync(t.backup) ? fs.readFileSync(t.backup, 'utf8') : current
-  fs.writeFileSync(t.file, injectedContent(source), 'utf8')
+  fs.writeFileSync(t.file, injectedContent(source, t.cjs), 'utf8')
   return 'installed'
 }
 
