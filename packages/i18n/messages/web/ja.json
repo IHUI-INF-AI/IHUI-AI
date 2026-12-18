@@ -852,7 +852,8 @@
         "colStatus": "ステータス",
         "createSuccess": "作成しました",
         "createTitle": "しい",
-        "deleteConfirm": "これ？",
+        "delete": "削除",
+    "deleteConfirm": "これ？",
         "deleteSuccess": "削除しました",
         "disabled": "無効",
         "editTitle": "カテゴリを",
@@ -6720,7 +6721,7 @@
     "wechatClawbotConnect": "接続",
     "wechatClawbotNote": "接続すると WeCom 上ですぐに使えます",
     "wechatClawbotConfigure": "設定へ",
-    "wechatClawbotLoadFailed": "Clawbot チャネルの読み込みに失敗しました",
+    "wechatClawbotLoadFailed": "WeChat チャネルの読み込みに失敗しました",
     "wechatClawbotActionFailed": "操作に失敗しました。しばらくしてからお試しください",
     "refresh": "更新",
     "retry": "再読み込み",
@@ -13706,8 +13707,9 @@
     "exportSuccess": "エクスポートしました",
     "loadFailed": "読み込みに失敗しました",
     "mcp": {
-      "subtitle": "Model Context Protocol プロジェクトを管理",
-      "title": "MCP プロジェクト"
+      "subtitle": "接続済みの外部ツールを管理し、呼び出し・リソース・利用状況をまとめて確認",
+      "title": "拡張ワークベンチ",
+      "loginRequired": "ログインして拡張ワークベンチを利用してください"
     },
     "moreActions": "もっとActions",
     "noData": "データがありません",
@@ -19070,7 +19072,7 @@
     "error": "エラー",
     "executePrompt": "プロンプトを",
     "executing": "実行中...",
-    "managerTitle": "MCPサーバー",
+    "managerTitle": "接続済みツール",
     "namePlaceholder": "ごの",
     "noContent": "なしコンテンツ",
     "noParameters": "このツールにはパラメータがありません",
@@ -19096,6 +19098,9 @@
     "tool": "ツール",
     "totalCalls": "Calls",
     "transport": "メソッド",
+    "transportHttp": "リモート接続（リクエスト）",
+    "transportLocal": "ローカル実行",
+    "transportSse": "リモート接続（ストリーム）",
     "urlPlaceholder": "ごAPI",
     "useTitle": "せる"
   },
@@ -20419,7 +20424,7 @@
     "mainNav": "メインナビゲーション",
     "domainDetail": "機能一覧",
     "maximize": "最大化",
-    "mcpProjects": "MCPプロジェクト",
+    "mcpProjects": "拡張ワークベンチ",
     "member": "メンバー",
     "memberAddresses": "住所",
     "memberBenefits": "特典",
@@ -27214,9 +27219,9 @@
     "backToHome": "ホームに戻る"
   },
   "mcpProjects": {
-    "title": "MCP プロジェクト",
+    "title": "拡張ワークベンチ",
     "store": "ツール拡張",
-    "description": "Model Context Protocol のプロジェクト管理"
+    "description": "外部ツールの接続と呼び出し管理"
   },
   "rules": {
     "totalRulesSorted": "合計 {n} 件のルール、優先度の降順で並べ替え",

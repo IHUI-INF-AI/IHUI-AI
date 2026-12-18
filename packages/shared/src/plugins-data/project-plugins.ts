@@ -25,11 +25,11 @@ import type { ProjectPlugin } from './types'
 export const PROJECT_PLUGINS: ProjectPlugin[] = [
   {
     id: 'mcp-projects',
-    name: 'MCP 项目',
+    name: '扩展工作台',
     description: '统一管理外部工具与数据源，让 AI 能调用更多能力',
     href: '/mcp-projects',
     icon: Cable,
-    tags: ['MCP', '外部工具'],
+    tags: ['外部工具', '工具扩展'],
     category: 'mcp',
   },
   {
@@ -52,11 +52,11 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
   },
   {
     id: 'skills',
-    name: 'AI 技能',
-    description: '管理和配置 AI 可调用的技能模板，按任务按需启用',
+    name: '技能市场',
+    description: '浏览、安装和发布技能模板，按任务启用合适技能',
     href: '/skills/market',
     icon: Sparkles,
-    tags: ['技能', '模板'],
+    tags: ['技能', '市场'],
     category: 'tool',
   },
   {

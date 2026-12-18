@@ -76,7 +76,7 @@ const FAMILIES: Family[] = [
       { href: '/connectors', label: '连接器', labelKey: 'connectorsNav' },
       { href: '/plugins', label: '插件市场', labelKey: 'pluginMarket' },
       { href: '/mcp-store', label: '工具扩展', labelKey: 'mcpStore' },
-      { href: '/mcp-projects', label: 'MCP 项目', labelKey: 'mcpProjects' },
+      { href: '/mcp-projects', label: '扩展工作台', labelKey: 'mcpProjects' },
     ],
   },
   {

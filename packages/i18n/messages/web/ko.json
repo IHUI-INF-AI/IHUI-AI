@@ -6720,7 +6720,7 @@
     "wechatClawbotConnect": "연결",
     "wechatClawbotNote": "연결하면 WeCom에서 바로 사용할 수 있습니다",
     "wechatClawbotConfigure": "설정으로",
-    "wechatClawbotLoadFailed": "Clawbot 채널을 불러오지 못했습니다",
+    "wechatClawbotLoadFailed": "WeChat 채널을 불러오지 못했습니다",
     "wechatClawbotActionFailed": "작업에 실패했습니다. 잠시 후 다시 시도하세요",
     "refresh": "새로고침",
     "retry": "다시 불러오기",
@@ -13706,8 +13706,9 @@
     "exportSuccess": "내보내기 성공",
     "loadFailed": "로딩 실패",
     "mcp": {
-      "subtitle": "Model Context Protocol 프로젝트 관리",
-      "title": "MCP 프로젝트"
+      "subtitle": "연결된 외부 도구를 관리하고 빠른 호출, 리소스, 사용 통계를 확인하세요",
+      "title": "확장 도구 관리",
+      "loginRequired": "로그인 후 확장 도구 관리를 사용하세요"
     },
     "moreActions": "더 보기",
     "noData": "데이터 없음",
@@ -19061,6 +19062,7 @@
     "createSuccess": "서버 생성 성공",
     "days30": "최근 30일",
     "days7": "최근 7일",
+    "delete": "삭제",
     "deleteConfirm": "이 서버를 삭제하시겠습니까?",
     "deleteSuccess": "서버 삭제 성공",
     "disconnect": "연결 해제",
@@ -19070,7 +19072,7 @@
     "error": "오류",
     "executePrompt": "프롬프트 실행",
     "executing": "실행 중",
-    "managerTitle": "MCP 서버 관리",
+    "managerTitle": "연결된 도구",
     "namePlaceholder": "서버 이름을 입력하세요",
     "noContent": "콘텐츠 없음",
     "noParameters": "이 도구에는 매개변수가 없습니다",
@@ -19096,6 +19098,9 @@
     "tool": "도구",
     "totalCalls": "총 호출 수",
     "transport": "전송 방식",
+    "transportHttp": "원격 연결(요청)",
+    "transportLocal": "로컬 실행",
+    "transportSse": "원격 연결(스트림)",
     "urlPlaceholder": "API 주소를 입력하세요",
     "useTitle": "사용 통계"
   },
@@ -20419,7 +20424,7 @@
     "mainNav": "메인 내비게이션",
     "domainDetail": "기능 목록",
     "maximize": "최대화",
-    "mcpProjects": "MCP 프로젝트",
+    "mcpProjects": "확장 도구 관리",
     "member": "멤버",
     "memberAddresses": "주소",
     "memberBenefits": "혜택",
@@ -27208,9 +27213,9 @@
     "backToHome": "홈으로"
   },
   "mcpProjects": {
-    "title": "MCP 프로젝트",
+    "title": "확장 도구 관리",
     "store": "도구 확장",
-    "description": "모델 컨텍스트 프로토콜 프로젝트 관리"
+    "description": "외부 도구 연결 및 호출 관리"
   },
   "rules": {
     "totalRulesSorted": "총 {n}개 규칙, 우선순위 내림차순 정렬",

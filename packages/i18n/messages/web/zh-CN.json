@@ -6690,7 +6690,7 @@
     "wechatClawbotConnect": "连接",
     "wechatClawbotNote": "连接后可在微信中直接使用",
     "wechatClawbotConfigure": "去配置",
-    "wechatClawbotLoadFailed": "加载 Clawbot 渠道失败",
+    "wechatClawbotLoadFailed": "加载微信渠道失败",
     "wechatClawbotActionFailed": "操作失败，请稍后重试",
     "refresh": "刷新",
     "retry": "重新加载",
@@ -13686,8 +13686,9 @@
     "exportSuccess": "导出成功",
     "loadFailed": "加载失败",
     "mcp": {
-      "subtitle": "管理 Model Context Protocol 项目",
-      "title": "MCP 项目"
+      "subtitle": "管理已接入的外部工具，快速调用、查看资源与使用统计",
+      "title": "扩展工作台",
+      "loginRequired": "请先登录后使用扩展工作台"
     },
     "moreActions": "更多操作",
     "noData": "暂无数据",
@@ -19041,6 +19042,7 @@
     "createSuccess": "服务器创建成功",
     "days30": "近30天",
     "days7": "近7天",
+    "delete": "删除",
     "deleteConfirm": "确定删除该服务器吗？",
     "deleteSuccess": "服务器删除成功",
     "disconnect": "断开",
@@ -19050,7 +19052,7 @@
     "error": "错误",
     "executePrompt": "执行提示词",
     "executing": "执行中...",
-    "managerTitle": "MCP 服务器管理",
+    "managerTitle": "已接入工具",
     "namePlaceholder": "请输入服务器名称",
     "noContent": "暂无内容",
     "noParameters": "该工具没有参数",
@@ -19076,6 +19078,9 @@
     "tool": "工具",
     "totalCalls": "总调用次数",
     "transport": "传输方式",
+    "transportHttp": "远程连接（请求）",
+    "transportLocal": "本地运行",
+    "transportSse": "远程连接（推送）",
     "urlPlaceholder": "请输入服务器地址",
     "useTitle": "使用统计"
   },
@@ -20613,7 +20618,7 @@
     "mainNav": "主导航",
     "domainDetail": "功能明细",
     "maximize": "最大化",
-    "mcpProjects": "MCP 项目",
+    "mcpProjects": "扩展工作台",
     "member": "会员中心",
     "memberAddresses": "收货地址",
     "memberBenefits": "会员权益",
@@ -27392,9 +27397,9 @@
     "backToHome": "返回首页"
   },
   "mcpProjects": {
-    "title": "MCP 项目",
+    "title": "扩展工作台",
     "store": "工具扩展",
-    "description": "Model Context Protocol 项目管理"
+    "description": "外部工具接入与调用管理"
   },
   "rules": {
     "totalRulesSorted": "共 {n} 条规则，按优先级降序排列",

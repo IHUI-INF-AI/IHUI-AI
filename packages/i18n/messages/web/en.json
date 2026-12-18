@@ -6690,7 +6690,7 @@
     "wechatClawbotConnect": "Connect",
     "wechatClawbotNote": "Once connected you can use it directly in WeCom",
     "wechatClawbotConfigure": "Configure",
-    "wechatClawbotLoadFailed": "Failed to load Clawbot channels",
+    "wechatClawbotLoadFailed": "Failed to load WeChat channels",
     "wechatClawbotActionFailed": "Action failed, please try again later",
     "refresh": "Refresh",
     "retry": "Reload",
@@ -13686,8 +13686,9 @@
     "exportSuccess": "Export succeeded",
     "loadFailed": "Load Failed",
     "mcp": {
-      "subtitle": "Manage Model Context Protocol projects",
-      "title": "MCP Projects"
+      "subtitle": "Manage connected external tools, call them directly, and review resources and usage",
+      "title": "Extension workbench",
+      "loginRequired": "Sign in to use the extension workbench"
     },
     "moreActions": "MoreActions",
     "noData": "No Data",
@@ -19041,6 +19042,7 @@
     "createSuccess": "Server created successfully",
     "days30": "Last 30 days",
     "days7": "Last 7 days",
+    "delete": "Delete",
     "deleteConfirm": "Are you sure you want to delete this server?",
     "deleteSuccess": "Server deleted successfully",
     "disconnect": "Disconnect",
@@ -19050,7 +19052,7 @@
     "error": "Error",
     "executePrompt": "Execute Prompt",
     "executing": "Executing...",
-    "managerTitle": "MCP Server Management",
+    "managerTitle": "Connected tools",
     "namePlaceholder": "Enter server name",
     "noContent": "No content",
     "noParameters": "This tool has no parameters",
@@ -19076,6 +19078,9 @@
     "tool": "Tool",
     "totalCalls": "Total Calls",
     "transport": "Transport",
+    "transportHttp": "Remote (request)",
+    "transportLocal": "Local",
+    "transportSse": "Remote (streaming)",
     "urlPlaceholder": "Enter server URL",
     "useTitle": "Usage Statistics"
   },
@@ -20614,7 +20619,7 @@
     "mainNav": "Main Navigation",
     "domainDetail": "Features",
     "maximize": "Maximize",
-    "mcpProjects": "MCP Projects",
+    "mcpProjects": "Extension workbench",
     "member": "Member",
     "memberAddresses": "Addresses",
     "memberBenefits": "Benefits",
@@ -27404,9 +27409,9 @@
     "backToHome": "Back to Home"
   },
   "mcpProjects": {
-    "title": "MCP Projects",
+    "title": "Extension workbench",
     "store": "Tool extensions",
-    "description": "Model Context Protocol project management"
+    "description": "Connect and call external tools"
   },
   "rules": {
     "totalRulesSorted": "Total {n} rules, sorted by priority descending",

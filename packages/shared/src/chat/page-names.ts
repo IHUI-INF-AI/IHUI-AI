@@ -68,7 +68,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/agent-timeline': '活动时间线',
   '/app-permissions': '应用权限',
   '/skills/market': '技能市场',
-  '/mcp-projects': 'MCP 项目',
+  '/mcp-projects': '扩展工作台',
   '/models': '模型',
   '/models-pricing': '模型价格',
   '/free-ai': '免费 AI',

@@ -37,6 +37,20 @@ export const CAPABILITY_LABEL_KEY: Record<ConnectorCapability, string> = {
   action: 'capAction',
 }
 
+/** 连接器类型 -> 业务中文名称对应的 i18n key，避免卡片直接露出英文类型名 */
+export const TYPE_LABEL_KEY: Record<string, string> = {
+  yuque: 'yuque',
+  feishu: 'feishu',
+  wecom: 'wecom',
+  dingtalk: 'dingtalk',
+  wechat_mp: 'wechat_mp',
+  custom: 'custom',
+}
+
+export function connectorTypeLabelKey(type: string): string {
+  return TYPE_LABEL_KEY[type] ?? 'custom'
+}
+
 /** 名称转 URL-safe slug(中文等非字母数字压缩成 -,空则空串) */
 export function toSlug(input: string): string {
   return input

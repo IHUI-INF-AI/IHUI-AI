@@ -24,7 +24,7 @@ import {
 import { Badge } from '@/components/data'
 import { Button, Switch } from '@ihui/ui-react'
 
-import { CAPABILITY_LABEL_KEY } from './connector-utils'
+import { CAPABILITY_LABEL_KEY, connectorTypeLabelKey } from './connector-utils'
 import { PlatformIcon } from './platform-icon'
 
 interface ConnectorCardProps {
@@ -71,7 +71,7 @@ export function ConnectorCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="section-title-sm leading-tight text-foreground">{entry.name}</span>
-            <Badge variant="primary">{entry.type}</Badge>
+            <Badge variant="primary">{t(connectorTypeLabelKey(entry.type))}</Badge>
             <Badge variant="default">
               {entry.mode === 'custom' ? t('modeCustom') : t('modePreset')}
             </Badge>

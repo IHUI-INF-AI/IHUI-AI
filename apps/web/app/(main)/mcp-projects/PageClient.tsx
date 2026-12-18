@@ -34,6 +34,7 @@ export default function McpProjectsPageClient() {
   const t = useTranslations('common.mcp')
   const tm = useTranslations('mcp')
   const tc = useTranslations('common')
+  const { allow } = useAuthGate()
 
   return (
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
@@ -45,30 +46,34 @@ export default function McpProjectsPageClient() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <Tabs defaultValue="servers">
-        <TabsList className="flex w-full flex-wrap gap-1">
-          <TabsTrigger value="servers">{tm('managerTitle')}</TabsTrigger>
-          <TabsTrigger value="tools">{tm('quickCallTitle')}</TabsTrigger>
-          <TabsTrigger value="resources">{tc('resources')}</TabsTrigger>
-          <TabsTrigger value="prompts">{tm('promptTitle')}</TabsTrigger>
-          <TabsTrigger value="usage">{tm('useTitle')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="servers">
-          <McpManager />
-        </TabsContent>
-        <TabsContent value="tools">
-          <McpQuickCall />
-        </TabsContent>
-        <TabsContent value="resources">
-          <McpResourceBrowser />
-        </TabsContent>
-        <TabsContent value="prompts">
-          <McpPromptManager />
-        </TabsContent>
-        <TabsContent value="usage">
-          <McpUseManager />
-        </TabsContent>
-      </Tabs>
+      {!allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
+      ) : (
+        <Tabs defaultValue="servers">
+          <TabsList className="flex w-full flex-wrap gap-1">
+            <TabsTrigger value="servers">{tm('managerTitle')}</TabsTrigger>
+            <TabsTrigger value="tools">{tm('quickCallTitle')}</TabsTrigger>
+            <TabsTrigger value="resources">{tc('resources')}</TabsTrigger>
+            <TabsTrigger value="prompts">{tm('promptTitle')}</TabsTrigger>
+            <TabsTrigger value="usage">{tm('useTitle')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="servers">
+            <McpManager />
+          </TabsContent>
+          <TabsContent value="tools">
+            <McpQuickCall />
+          </TabsContent>
+          <TabsContent value="resources">
+            <McpResourceBrowser />
+          </TabsContent>
+          <TabsContent value="prompts">
+            <McpPromptManager />
+          </TabsContent>
+          <TabsContent value="usage">
+            <McpUseManager />
+          </TabsContent>
+        </Tabs>
+      )}
     </PageShell>
   )
 }
@@ -99,11 +104,6 @@ function McpResourceBrowser() {
     } catch {
       jsonData = undefined
     }
-  }
-
-  // 2026-09-30 登录态门:未登录时用登录引导替换个性化数据区
-  if (!allow) {
-    return <AuthGatePrompt message="请先登录后查看 MCP 资源" />
   }
 
   if (isLoading) {

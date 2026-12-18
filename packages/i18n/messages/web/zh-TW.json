@@ -6690,7 +6690,7 @@
     "wechatClawbotConnect": "連線",
     "wechatClawbotNote": "連接後可在微信中直接使用",
     "wechatClawbotConfigure": "去設定",
-    "wechatClawbotLoadFailed": "載入 Clawbot 渠道失敗",
+    "wechatClawbotLoadFailed": "載入微信渠道失敗",
     "wechatClawbotActionFailed": "操作失敗，請稍後再試",
     "refresh": "重新整理",
     "retry": "重新載入",
@@ -13676,8 +13676,9 @@
     "exportSuccess": "導出成功",
     "loadFailed": "加載失敗",
     "mcp": {
-      "subtitle": "管理 Model Context Protocol 項目",
-      "title": "MCP 項目"
+      "subtitle": "管理已接入的外部工具，快速呼叫、檢視資源與使用統計",
+      "title": "擴充工作台",
+      "loginRequired": "請先登入後使用擴充工作台"
     },
     "moreActions": "更多操作",
     "noData": "暫無數據",
@@ -19031,6 +19032,7 @@
     "createSuccess": "服務器創建成功",
     "days30": "近30天",
     "days7": "近7天",
+    "delete": "刪除",
     "deleteConfirm": "確定刪除該服務器嗎?",
     "deleteSuccess": "服務器刪除成功",
     "disconnect": "斷開",
@@ -19040,7 +19042,7 @@
     "error": "錯誤",
     "executePrompt": "執行提示詞",
     "executing": "執行中...",
-    "managerTitle": "MCP 服務器管理",
+    "managerTitle": "已接入工具",
     "namePlaceholder": "請輸入服務器名稱",
     "noContent": "暫無內容",
     "noParameters": "該工具沒有參數",
@@ -19066,6 +19068,9 @@
     "tool": "工具",
     "totalCalls": "總調用次數",
     "transport": "傳輸方式",
+    "transportHttp": "遠端連線（請求）",
+    "transportLocal": "本機執行",
+    "transportSse": "遠端連線（推送）",
     "urlPlaceholder": "請輸入服務器地址",
     "useTitle": "使用統計"
   },
@@ -20603,7 +20608,7 @@
     "mainNav": "主導航",
     "domainDetail": "功能明細",
     "maximize": "最大化",
-    "mcpProjects": "MCP 項目",
+    "mcpProjects": "擴充工作台",
     "member": "會員中心",
     "memberAddresses": "收貨地址",
     "memberBenefits": "會員權益",
@@ -27382,9 +27387,9 @@
     "backToHome": "返回首頁"
   },
   "mcpProjects": {
-    "title": "MCP 項目",
+    "title": "擴充工作台",
     "store": "工具擴充",
-    "description": "Model Context Protocol 項目管理"
+    "description": "外部工具接入與呼叫管理"
   },
   "rules": {
     "totalRulesSorted": "共 {n} 條規則,按優先級降序排列",
