@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-18T16:10:04.045Z",
+  "generatedAt": "2026-12-18T16:30:58.404Z",
   "inputSha256": {
-    "contract": "4fbc0c1d1d1bd32956c546d283924557f1932fd21e1544892ae7a7ff2b8be0d9",
+    "contract": "cdba808aa1edf0dea5517eac5fa5e00ce699be13bf90cdf71f4c4fb8d4d90abb",
     "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
@@ -10,8 +10,8 @@
   "resolvedRows": 709,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 317,
-  "aliasRows": 392,
+  "screenCount": 318,
+  "aliasRows": 391,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -775,12 +775,7 @@
     "OauthPlatform": "oauth/platform",
     "Onboarding": "onboarding",
     "AiOrchestration": "orchestration",
-    "Order": {
-      "path": "orders",
-      "alias": [
-        "settings/billing"
-      ]
-    },
+    "Order": "orders",
     "OrderDetail": "orders/:id",
     "ArtifactPreview": "p/:artifactId",
     "AiPersonas": "personas",
@@ -851,6 +846,7 @@
         "settings/authorizations"
       ]
     },
+    "Invoices": "settings/billing",
     "DataRights": {
       "path": "settings/data-export",
       "alias": [

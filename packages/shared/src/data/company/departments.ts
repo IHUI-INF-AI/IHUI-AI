@@ -574,7 +574,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '发票',
             summary: '开票申请与发票管理。',
-            href: '/settings/billing?tab=invoices',
+            href: '/settings/billing',
           },
         ],
       },
@@ -692,7 +692,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '发票与退款',
             summary: '开票、退款与售后结算。',
-            href: '/settings/billing?tab=invoices',
+            href: '/settings/billing',
             pages: [p('退款', '/refund')],
           },
         ],
@@ -1113,7 +1113,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '订单售后',
             summary: '订单与发票售后。',
             href: '/orders',
-            pages: [p('发票', '/settings/billing?tab=invoices')],
+            pages: [p('账单与发票', '/settings/billing')],
           },
         ],
       },

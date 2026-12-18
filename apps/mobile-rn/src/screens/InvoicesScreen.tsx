@@ -51,7 +51,7 @@ const STATUS_KEYS: Record<string, string> = {
 }
 
 /**
- * 发票管理 —— 对齐 web `/settings/billing?tab=invoices`。
+ * 发票管理 —— 对齐 web `/settings/billing`(账单透明页内发票申请区)。
  *
  * 端点按 apps/api/src/routes/order.ts 现读(前缀 /api,登录态):
  *  - GET  /api/invoices/applications?page&pageSize ⇒ { list, total, page, pageSize }

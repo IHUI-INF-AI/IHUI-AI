@@ -496,7 +496,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/services', spec: { ns: 'services', key: 'title' } },
   { href: '/settings/account-deletion', spec: { ns: 'settings', key: 'accountDeletionCodeSent' } },
   { href: '/settings/api-keys', spec: { ns: 'common', key: 'title' } },
-  { href: '/settings/billing', spec: { ns: 'settings', key: 'billingOrders' } },
+  { href: '/settings/billing', spec: { ns: 'settings', key: 'billingTitle' } },
   {
     href: '/settings/connected-accounts',
     spec: { ns: 'settings', key: 'connectedAccountsUnbindSuccess' },
