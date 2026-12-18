@@ -9,6 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
+  AlertCircle,
   BookOpen,
   CheckCircle2,
   Database,
@@ -42,7 +43,8 @@ import {
 } from '@ihui/api-client'
 import { EMPTY_INGEST, EMPTY_SEARCH, fmtScore, fmtTime } from './helpers'
 import type { IngestForm, KnowledgeChunkPreview, SearchForm } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function KnowledgeRagPage() {
   const qc = useQueryClient()
@@ -185,14 +187,20 @@ export default function KnowledgeRagPage() {
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
         <div className="flex items-center gap-3 rounded-lg bg-card p-3">
-          {healthOk ? (
+          {healthQ.isError ? (
+            <AlertCircle className="h-5 w-5 text-destructive" />
+          ) : healthOk ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
           ) : (
             <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
           )}
           <div>
-            <p className="section-title-sm">{healthOk ? '服务正常' : '检查中...'}</p>
-            <p className="text-label text-muted-foreground">{health?.status ?? '?'}</p>
+            <p className="section-title-sm">
+              {healthQ.isError ? '服务异常' : healthOk ? '服务正常' : '检查中...'}
+            </p>
+            <p className="text-label text-muted-foreground">
+              {healthQ.isError ? '点击右上角刷新重试' : (health?.status ?? '?')}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg bg-card p-3">
@@ -229,10 +237,21 @@ export default function KnowledgeRagPage() {
           <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
+        ) : docsQ.isError ? (
+          <ErrorState
+            dense
+            message="知识库文档加载失败"
+            hint={docsQ.error instanceof Error ? docsQ.error.message : undefined}
+            onRetry={() => void docsQ.refetch()}
+            retryLabel="重试"
+          />
         ) : docs.length === 0 ? (
-          <div className="py-10 text-center text-body text-muted-foreground">
-            暂无文档,点击「文本入库」开始
-          </div>
+          <Empty
+            icon={FileText}
+            title="暂无文档"
+            description="点击「文本入库」开始"
+            variant="dense"
+          />
         ) : (
           <div className="space-y-2">
             {docs.map((d) => (
@@ -451,7 +470,7 @@ export default function KnowledgeRagPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
               </div>
             ) : chunks.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">暂无切片</p>
+              <Empty title="暂无切片" variant="dense" />
             ) : (
               <div className="space-y-2">
                 {chunks.map((c) => (
