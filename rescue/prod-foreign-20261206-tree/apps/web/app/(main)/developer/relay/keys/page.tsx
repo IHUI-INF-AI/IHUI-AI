@@ -157,7 +157,7 @@ export default function RelayKeysPage() {
   const list = data?.list ?? []
 
   // 2026-09-13 修复:原 POST /api/developer/keys + scopes 字段名均错误,
-  // 改为中转站端点 /api/developer/relay/keys + permissions 字段
+  // 改为网关端点 /api/developer/relay/keys + permissions 字段
   const createMut = useMutation({
     mutationFn: () =>
       apiOrThrow<{ apiKey: { id: string; name: string; key: string }; secret: string }>(
@@ -201,7 +201,7 @@ export default function RelayKeysPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   })
-  // 2026-09-13 修复:原 /api/developer/keys/:id/reset 不是中转站端点;
+  // 2026-09-13 修复:原 /api/developer/keys/:id/reset 不是网关端点;
   // 改为 relay 侧新增的 reset 端点,新 secret 仅此一次返回,复用创建成功弹窗展示
   const resetMut = useMutation({
     mutationFn: (id: string) =>

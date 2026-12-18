@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 中转站免费模型上架完整性验证脚本(P0-5f,2026-07-30 立)
+ * 网关免费模型上架完整性验证脚本(P0-5f,2026-07-30 立)
  *
  * 目的:交叉比对 ai-service free_provider_registry 中标记的免费 provider 模型
  *      与 DB ai_model_config_models 表的 is_relay_public=true 记录,
@@ -41,55 +41,171 @@ const EXPECTED_FREE_MODELS = [
   { provider_code: 'zhipu', model_id: 'glm-4-flash', display_name: 'GLM-4 Flash (智谱永久免费)' },
   { provider_code: 'zhipu', model_id: 'glm-4-flashx', display_name: 'GLM-4 FlashX (智谱永久免费)' },
   { provider_code: 'moonshot', model_id: 'kimi-k2', display_name: 'Kimi K2 (8B 永久免费)' },
-  { provider_code: 'moonshot', model_id: 'moonshot-v1-8k', display_name: 'Moonshot v1 8K (15M tokens/月体验)' },
+  {
+    provider_code: 'moonshot',
+    model_id: 'moonshot-v1-8k',
+    display_name: 'Moonshot v1 8K (15M tokens/月体验)',
+  },
   { provider_code: 'qwen', model_id: 'qwen-turbo', display_name: 'Qwen Turbo (100M tokens 免费)' },
   { provider_code: 'ernie', model_id: 'ernie-speed-8k', display_name: 'ERNIE Speed 8K (永久免费)' },
   { provider_code: 'ernie', model_id: 'ernie-lite-8k', display_name: 'ERNIE Lite 8K (永久免费)' },
   { provider_code: 'ernie', model_id: 'ernie-tiny-8k', display_name: 'ERNIE Tiny 8K (永久免费)' },
   { provider_code: 'hunyuan', model_id: 'hunyuan-lite', display_name: 'Hunyuan Lite (永久免费)' },
   { provider_code: 'spark', model_id: 'spark-lite', display_name: 'Spark Lite (永久免费)' },
-  { provider_code: 'siliconcloud', model_id: 'Qwen/Qwen2.5-7B-Instruct', display_name: 'Qwen2.5 7B (SiliconCloud 永久免费)' },
-  { provider_code: 'siliconcloud', model_id: 'deepseek-ai/DeepSeek-V2-Chat', display_name: 'DeepSeek V2 Chat (SiliconCloud 免费)' },
-  { provider_code: 'minimax', model_id: 'abab6.5s-chat', display_name: 'ABAB 6.5s Chat (1M tokens 免费)' },
-  { provider_code: 'deepseek', model_id: 'deepseek-chat', display_name: 'DeepSeek V3 Chat (1元体验额度)' },
-  { provider_code: 'doubao', model_id: 'doubao-pro-32k', display_name: 'Doubao Pro 32K (5M tokens 免费)' },
+  {
+    provider_code: 'siliconcloud',
+    model_id: 'Qwen/Qwen2.5-7B-Instruct',
+    display_name: 'Qwen2.5 7B (SiliconCloud 永久免费)',
+  },
+  {
+    provider_code: 'siliconcloud',
+    model_id: 'deepseek-ai/DeepSeek-V2-Chat',
+    display_name: 'DeepSeek V2 Chat (SiliconCloud 免费)',
+  },
+  {
+    provider_code: 'minimax',
+    model_id: 'abab6.5s-chat',
+    display_name: 'ABAB 6.5s Chat (1M tokens 免费)',
+  },
+  {
+    provider_code: 'deepseek',
+    model_id: 'deepseek-chat',
+    display_name: 'DeepSeek V3 Chat (1元体验额度)',
+  },
+  {
+    provider_code: 'doubao',
+    model_id: 'doubao-pro-32k',
+    display_name: 'Doubao Pro 32K (5M tokens 免费)',
+  },
 
   // ===== 国际 provider(需 key,有免费额度) =====
-  { provider_code: 'groq', model_id: 'llama-3.3-70b-versatile', display_name: 'Llama 3.3 70B (Groq 免费层)' },
-  { provider_code: 'groq', model_id: 'llama-3.1-8b-instant', display_name: 'Llama 3.1 8B Instant (Groq 免费)' },
+  {
+    provider_code: 'groq',
+    model_id: 'llama-3.3-70b-versatile',
+    display_name: 'Llama 3.3 70B (Groq 免费层)',
+  },
+  {
+    provider_code: 'groq',
+    model_id: 'llama-3.1-8b-instant',
+    display_name: 'Llama 3.1 8B Instant (Groq 免费)',
+  },
   { provider_code: 'groq', model_id: 'gemma2-9b-it', display_name: 'Gemma 2 9B (Groq 免费)' },
-  { provider_code: 'mistral', model_id: 'mistral-large-latest', display_name: 'Mistral Large (500K tokens/周免费)' },
-  { provider_code: 'mistral', model_id: 'codestral-latest', display_name: 'Codestral (1M tokens/周免费)' },
+  {
+    provider_code: 'mistral',
+    model_id: 'mistral-large-latest',
+    display_name: 'Mistral Large (500K tokens/周免费)',
+  },
+  {
+    provider_code: 'mistral',
+    model_id: 'codestral-latest',
+    display_name: 'Codestral (1M tokens/周免费)',
+  },
   { provider_code: 'cohere', model_id: 'command-r', display_name: 'Command R (1000 calls/月免费)' },
-  { provider_code: 'openrouter', model_id: 'meta-llama/llama-3.3-70b-instruct:free', display_name: 'Llama 3.3 70B (OpenRouter :free)' },
-  { provider_code: 'openrouter', model_id: 'google/gemini-flash-1.5:free', display_name: 'Gemini Flash 1.5 (OpenRouter :free)' },
-  { provider_code: 'huggingface', model_id: 'meta-llama/Llama-3.3-70B-Instruct', display_name: 'Llama 3.3 70B (HF 1000 req/天免费)' },
-  { provider_code: 'huggingface', model_id: 'mistralai/Mistral-7B-Instruct-v0.3', display_name: 'Mistral 7B (HF 免费)' },
-  { provider_code: 'cloudflare_workers_ai', model_id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', display_name: 'Llama 3.3 70B (CF 10000 neurons/天)' },
-  { provider_code: 'cloudflare_workers_ai', model_id: '@cf/qwen/qwq-32b', display_name: 'Qwen QwQ 32B (CF 免费)' },
-  { provider_code: 'github_models', model_id: 'gpt-4o', display_name: 'GPT-4o (GitHub Models 150 req/天)' },
-  { provider_code: 'github_models', model_id: 'Phi-3.5-mini-instruct', display_name: 'Phi-3.5 Mini (GitHub Models 免费)' },
-  { provider_code: 'nvidia_nim', model_id: 'meta/llama-3.3-70b-instruct', display_name: 'Llama 3.3 70B (NIM 1000 credits)' },
-  { provider_code: 'nvidia_nim', model_id: 'deepseek-ai/deepseek-r1', display_name: 'DeepSeek R1 (NIM 免费)' },
-  { provider_code: 'cerebras', model_id: 'llama3.1-8b', display_name: 'Llama 3.1 8B (Cerebras 2000 RPM 免费)' },
-  { provider_code: 'sambanova', model_id: 'Meta-Llama-3.3-70B-Instruct', display_name: 'Llama 3.3 70B (SambaNova 免费)' },
-  { provider_code: 'sambanova', model_id: 'DeepSeek-R1', display_name: 'DeepSeek R1 (SambaNova 免费)' },
+  {
+    provider_code: 'openrouter',
+    model_id: 'meta-llama/llama-3.3-70b-instruct:free',
+    display_name: 'Llama 3.3 70B (OpenRouter :free)',
+  },
+  {
+    provider_code: 'openrouter',
+    model_id: 'google/gemini-flash-1.5:free',
+    display_name: 'Gemini Flash 1.5 (OpenRouter :free)',
+  },
+  {
+    provider_code: 'huggingface',
+    model_id: 'meta-llama/Llama-3.3-70B-Instruct',
+    display_name: 'Llama 3.3 70B (HF 1000 req/天免费)',
+  },
+  {
+    provider_code: 'huggingface',
+    model_id: 'mistralai/Mistral-7B-Instruct-v0.3',
+    display_name: 'Mistral 7B (HF 免费)',
+  },
+  {
+    provider_code: 'cloudflare_workers_ai',
+    model_id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    display_name: 'Llama 3.3 70B (CF 10000 neurons/天)',
+  },
+  {
+    provider_code: 'cloudflare_workers_ai',
+    model_id: '@cf/qwen/qwq-32b',
+    display_name: 'Qwen QwQ 32B (CF 免费)',
+  },
+  {
+    provider_code: 'github_models',
+    model_id: 'gpt-4o',
+    display_name: 'GPT-4o (GitHub Models 150 req/天)',
+  },
+  {
+    provider_code: 'github_models',
+    model_id: 'Phi-3.5-mini-instruct',
+    display_name: 'Phi-3.5 Mini (GitHub Models 免费)',
+  },
+  {
+    provider_code: 'nvidia_nim',
+    model_id: 'meta/llama-3.3-70b-instruct',
+    display_name: 'Llama 3.3 70B (NIM 1000 credits)',
+  },
+  {
+    provider_code: 'nvidia_nim',
+    model_id: 'deepseek-ai/deepseek-r1',
+    display_name: 'DeepSeek R1 (NIM 免费)',
+  },
+  {
+    provider_code: 'cerebras',
+    model_id: 'llama3.1-8b',
+    display_name: 'Llama 3.1 8B (Cerebras 2000 RPM 免费)',
+  },
+  {
+    provider_code: 'sambanova',
+    model_id: 'Meta-Llama-3.3-70B-Instruct',
+    display_name: 'Llama 3.3 70B (SambaNova 免费)',
+  },
+  {
+    provider_code: 'sambanova',
+    model_id: 'DeepSeek-R1',
+    display_name: 'DeepSeek R1 (SambaNova 免费)',
+  },
 
   // ===== 完全无 key 免费 provider(无需注册,直接可调) =====
-  { provider_code: 'pollinations', model_id: 'openai-fast', display_name: 'OpenAI Fast (Pollinations 永久免费)' },
+  {
+    provider_code: 'pollinations',
+    model_id: 'openai-fast',
+    display_name: 'OpenAI Fast (Pollinations 永久免费)',
+  },
   { provider_code: 'pollinations', model_id: 'gpt-5', display_name: 'GPT-5 (Pollinations 免费)' },
   { provider_code: 'pollinations', model_id: 'claude', display_name: 'Claude (Pollinations 免费)' },
-  { provider_code: 'pollinations', model_id: 'deepseek', display_name: 'DeepSeek (Pollinations 免费)' },
+  {
+    provider_code: 'pollinations',
+    model_id: 'deepseek',
+    display_name: 'DeepSeek (Pollinations 免费)',
+  },
   { provider_code: 'llm7', model_id: 'gpt-4o', display_name: 'GPT-4o (LLM7 免费)' },
   { provider_code: 'llm7', model_id: 'gpt-4o-mini', display_name: 'GPT-4o Mini (LLM7 免费)' },
   { provider_code: 'llm7', model_id: 'gpt-4.1', display_name: 'GPT-4.1 (LLM7 免费)' },
   { provider_code: 'llm7', model_id: 'gpt-5.6', display_name: 'GPT-5.6 (LLM7 免费)' },
-  { provider_code: 'llm7', model_id: 'claude-3.5-sonnet', display_name: 'Claude 3.5 Sonnet (LLM7 免费)' },
-  { provider_code: 'llm7', model_id: 'claude-sonnet-4.5', display_name: 'Claude Sonnet 4.5 (LLM7 免费)' },
+  {
+    provider_code: 'llm7',
+    model_id: 'claude-3.5-sonnet',
+    display_name: 'Claude 3.5 Sonnet (LLM7 免费)',
+  },
+  {
+    provider_code: 'llm7',
+    model_id: 'claude-sonnet-4.5',
+    display_name: 'Claude Sonnet 4.5 (LLM7 免费)',
+  },
   { provider_code: 'llm7', model_id: 'o1-mini', display_name: 'O1 Mini (LLM7 免费)' },
   { provider_code: 'aihorde', model_id: 'auto', display_name: 'Auto (AI Horde 众包模型,免费)' },
-  { provider_code: 'opencode_zen', model_id: 'opencode/big-pickle-stealth', display_name: 'Big Pickle Stealth (OpenCode 免费)' },
-  { provider_code: 'opencode_zen', model_id: 'opencode/deepseek-v4-flash-free', display_name: 'DeepSeek V4 Flash Free (OpenCode)' },
+  {
+    provider_code: 'opencode_zen',
+    model_id: 'opencode/big-pickle-stealth',
+    display_name: 'Big Pickle Stealth (OpenCode 免费)',
+  },
+  {
+    provider_code: 'opencode_zen',
+    model_id: 'opencode/deepseek-v4-flash-free',
+    display_name: 'DeepSeek V4 Flash Free (OpenCode)',
+  },
 ]
 
 // ============================================================================
@@ -101,8 +217,10 @@ async function main() {
   const require = createRequire(import.meta.url)
   const postgres = require('postgres')
 
-  console.log(`\n========== 中转站免费模型上架完整性验证 ${dryRun ? '(DRY-RUN)' : ''} ==========`)
-  console.log(`期望清单:${EXPECTED_FREE_MODELS.length} 个免费模型,来自 ${new Set(EXPECTED_FREE_MODELS.map((m) => m.provider_code)).size} 个免费 provider`)
+  console.log(`\n========== 网关免费模型上架完整性验证 ${dryRun ? '(DRY-RUN)' : ''} ==========`)
+  console.log(
+    `期望清单:${EXPECTED_FREE_MODELS.length} 个免费模型,来自 ${new Set(EXPECTED_FREE_MODELS.map((m) => m.provider_code)).size} 个免费 provider`,
+  )
   console.log('对齐:ai-service free_provider_registry + seed-free-providers.mjs\n')
 
   // 1. 打印期望清单(按 provider 分组)
@@ -178,7 +296,8 @@ async function main() {
       continue
     }
     const multOk = !actual.relay_price_multiplier || actual.relay_price_multiplier === '0.0000'
-    const priceOk = (actual.input_price_per_1k ?? 0) === 0 && (actual.output_price_per_1k ?? 0) === 0
+    const priceOk =
+      (actual.input_price_per_1k ?? 0) === 0 && (actual.output_price_per_1k ?? 0) === 0
     if (!multOk || !priceOk) {
       wrongPrice.push({ ...expected, actual })
       continue
@@ -188,8 +307,12 @@ async function main() {
 
   // 5. 输出表格
   console.log('--- 上架状态表 ---')
-  console.log('provider_code          | model_id                              | relay | mult  | in/out | 状态')
-  console.log('-----------------------+---------------------------------------+-------+-------+--------+------')
+  console.log(
+    'provider_code          | model_id                              | relay | mult  | in/out | 状态',
+  )
+  console.log(
+    '-----------------------+---------------------------------------+-------+-------+--------+------',
+  )
   for (const expected of EXPECTED_FREE_MODELS) {
     const key = `${expected.provider_code}::${expected.model_id}`
     const actual = dbMap.get(key)
@@ -228,7 +351,9 @@ async function main() {
   if (wrongPrice.length > 0) {
     console.log('\n--- ⚠️  已上架但定价非 0 的免费模型(应改为 0/0) ---')
     for (const m of wrongPrice) {
-      console.log(`  ${m.provider_code} / ${m.model_id} — 当前 mult=${m.actual.relay_price_multiplier} in/out=${m.actual.input_price_per_1k}/${m.actual.output_price_per_1k}`)
+      console.log(
+        `  ${m.provider_code} / ${m.model_id} — 当前 mult=${m.actual.relay_price_multiplier} in/out=${m.actual.input_price_per_1k}/${m.actual.output_price_per_1k}`,
+      )
     }
   }
 
@@ -241,7 +366,9 @@ async function main() {
 
   // 7. 退出码:0=全合规 / 1=有缺失或异常
   const hasIssue = missing.length > 0 || wrongPrice.length > 0 || notEnabled.length > 0
-  console.log(`\n========== 验证结果:${hasIssue ? '❌ 有问题(退出码 1)' : '✅ 全合规(退出码 0)'} ==========`)
+  console.log(
+    `\n========== 验证结果:${hasIssue ? '❌ 有问题(退出码 1)' : '✅ 全合规(退出码 0)'} ==========`,
+  )
   if (hasIssue) {
     console.log('修复建议:')
     console.log('  1. 跑 `node scripts/seed-free-providers.mjs` 重新 seed 缺失/未上架的免费模型')

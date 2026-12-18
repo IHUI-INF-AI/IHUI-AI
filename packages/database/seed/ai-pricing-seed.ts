@@ -436,7 +436,7 @@ const embedding: PricingDef[] = [
 ]
 
 // =============================================================================
-// 31. 中转站免费 provider 模型(5 个,完全免费,零成本引流核心)
+// 31. 网关免费 provider 模型(5 个,完全免费,零成本引流核心)
 // pollinations / llm7 无需 API Key,免费用户可直接调用(对齐 free_provider_registry)
 // =============================================================================
 const freeRelay: PricingDef[] = [
@@ -482,7 +482,7 @@ const allDefs: PricingDef[] = [
   ...otherCn, // 14(+1 Spark Lite)
   ...cnInference, // 2
   ...embedding, // 5
-  ...freeRelay, // 5(中转站免费 provider)
+  ...freeRelay, // 5(网关免费 provider)
 ]
 
 const entries: Entry[] = allDefs.map(def)

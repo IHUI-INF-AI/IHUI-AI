@@ -26,7 +26,7 @@ import { users } from './users.js'
  * - 裂变券:referrerGets='duplicate'(分享人得相同券)/ 'credit'(分享人得余额),referralValue=200(余额分)
  *
  * applicableModels: ['gpt-4o','claude-3-5-sonnet'] 或 null=全部模型
- * applicableScope: 'relay'=中转站 / 'subscription'=订阅 / 'all'=全部
+ * applicableScope: 'relay'=网关 / 'subscription'=订阅 / 'all'=全部
  */
 export const promoCoupons = pgTable(
   'promo_coupons',
@@ -47,7 +47,7 @@ export const promoCoupons = pgTable(
     referralValue: integer('referral_value'),
     /** 适用模型列表,null=全部模型 */
     applicableModels: jsonb('applicable_models').$type<string[] | null>(),
-    /** 适用范围:relay=中转站 / subscription=订阅 / all=全部 */
+    /** 适用范围:relay=网关 / subscription=订阅 / all=全部 */
     applicableScope: varchar('applicable_scope', { length: 16 }).default('relay').notNull(),
     /** 总发行量,null=无限 */
     totalQuota: integer('total_quota'),

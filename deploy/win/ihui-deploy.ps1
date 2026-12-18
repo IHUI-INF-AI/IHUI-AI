@@ -4407,13 +4407,13 @@ Update-DeployLockHeartbeat   # 心跳(阶段边界):锁的 writtenAt 之后到�
 # 才不会出现"合法持有者静默 45 分钟 ⇒ 被判陈旧 ⇒ 手工部署抢锁并发构建"。
 if (-not $dryrun) { Invoke-DbMigrate }
 
-# ── DB seed(2026-09-13 加):跑 13 号中转站定价 + 14 号历史存档课程视频草稿(G-921),幂等可重复 ──
+# ── DB seed(2026-09-13 加):跑 13 号网关定价 + 14 号历史存档课程视频草稿(G-921),幂等可重复 ──
 # 14 号只建 lessons/chapters/sections 草稿行(isPublished=false,公开列表按 isPublished 过滤,
 # 不上架不可见),重跑按 title/video_url 查重复用 ⇒ 零重复。此前只跑 --only=13,步骤 14 从未被
 # 执行环触发,这就是"870 枚在桶里、库里零行"的断点。
 # 与 Invoke-DbMigrate 共用 apps/api/.env 的 DATABASE_URL(进程级 env 已设置,这里再兜底一次)
 function Invoke-DbSeedSteps {
-    Log "DB seed(packages/database 中转站定价+历史课程视频草稿+媒体上游成本,--only=13,14,16)"
+    Log "DB seed(packages/database 网关定价+历史课程视频草稿+媒体上游成本,--only=13,14,16)"
     $apiEnv = "$Root\apps\api\.env"
     if (Test-Path $apiEnv) {
         Get-Content $apiEnv | ForEach-Object {

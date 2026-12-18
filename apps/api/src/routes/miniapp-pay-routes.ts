@@ -53,7 +53,7 @@ const COUPON_REASON_TEXT: Record<string, string> = {
 /**
  * 订单业务类型 → 券适用范围(F-310)。
  * orders.orderType:2=VIP / 5=开发者套餐 / 6=API 订阅 / 7=课程 / 8=课程卡。
- * 开发者套餐与 API 订阅属中转站(relay),其余(VIP/课程等)属订阅(subscription)。
+ * 开发者套餐与 API 订阅属网关(relay),其余(VIP/课程等)属订阅(subscription)。
  */
 function couponScopeOfOrder(orderType: number): CouponScope {
   return orderType === 5 || orderType === 6 ? 'relay' : 'subscription'

@@ -279,7 +279,7 @@ async def _get_pool() -> asyncpg.Pool:
     return await get_shared_pool()
 
 
-# P0-5c(2026-07-30):中转站 Key 池选择器(查 ai_relay_key_pool 表,多 key 负载均衡 + 故障转移)
+# P0-5c(2026-07-30):网关 Key 池选择器(查 ai_relay_key_pool 表,多 key 负载均衡 + 故障转移)
 # 模块级导入安全:key_pool_selector.py 内部对 llm_gateway 符号用懒导入,无循环依赖
 from ..services.key_pool_selector import KeyPoolSelector
 from .account_pool_route import (
@@ -3282,13 +3282,13 @@ class LLMGateway:
             cfg = settings.get_provider_config("agnes")
             return cfg.api_key, cfg.api_base, f"openai/{real_model}"
         if m.startswith("workbuddy/"):
-            # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
+            # 项目自有网关(账号池):模型串保持 workbuddy/ 前缀,由网关路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
             # 本机 API 网关的 /v1(client/model 按 model_id 精确查号池渠道)。
-            # 与 workbuddy/ 分支的差别:那边模型串要**保留**前缀(中转站按前缀二次路由),
+            # 与 workbuddy/ 分支的差别:那边模型串要**保留**前缀(网关按前缀二次路由),
             # 这边必须**去掉**(网关只认裸 model_id,带前缀会查不到渠道行)。
             real_model = model.split("/", 1)[1]
             cfg = settings.get_provider_config("ihui_relay")

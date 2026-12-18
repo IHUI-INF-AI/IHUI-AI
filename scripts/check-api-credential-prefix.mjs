@@ -7,7 +7,7 @@
 /**
  * 凭据前缀一致性守门(2026-09-13 立)。
  *
- * 根因案例(2026-09-13 实修 8 处):IHUI 中转站对外 API 的凭据体系是两个字段——
+ * 根因案例(2026-09-13 实修 8 处):IHUI 网关对外 API 的凭据体系是两个字段——
  *   - `key`    形如 `ihui_` + 24 位 hex,**唯一可当 Bearer 用**的凭据
  *   - `secret` 形如 `sk_`  + 32 位 hex,**只走 `X-Api-Secret` 头**的可选二次校验因子
  * 鉴权实现见 `apps/api/src/plugins/api-key-auth.ts`(Bearer → 查 `developer_api_keys.key`;
@@ -50,7 +50,16 @@
  * `scripts/lib/face-reader.mjs` 的读取入口(`catBatch` / `readWorktreeFile`)。
  */
 import { pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  listFacePathsFor,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 

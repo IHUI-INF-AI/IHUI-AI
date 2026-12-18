@@ -2877,7 +2877,7 @@ async def test_byok_empty_api_key_enc_returns_none(monkeypatch):
 
 
 async def test_byok_agnes_prefix_maps_to_openai(monkeypatch):
-    """BYOK:agnes/ 前缀模型 → litellm_model = openai/<real_model>(中转站 OpenAI 兼容)。"""
+    """BYOK:agnes/ 前缀模型 → litellm_model = openai/<real_model>(网关 OpenAI 兼容)。"""
     monkeypatch.setattr(settings, "credentials_encryption_key", _BYOK_TEST_ENC_KEY)
     row = _FakeRow({
         "id": 19,

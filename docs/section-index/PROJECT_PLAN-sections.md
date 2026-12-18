@@ -239,15 +239,15 @@
   - L2 多端维护成本优化阶段5(2026-07-28,P2 类型契约扩散,目标 3.5x->3.3x) | 1514-1515 (2 行) | `sed -n '1514,1515p' PROJECT_PLAN.md`
   - L2 BYOK 体验完善三件套收尾(2026-07-30 立,平台独占:apps/api + apps/web + scripts/ + AGENTS.md) | 1516-1520 (5 行) | `sed -n '1516,1520p' PROJECT_PLAN.md`
     - L3 任务清单(5 项,3 subagent 并行 + 主 agent 收尾) | 1519-1520 (2 行) | `sed -n '1519,1520p' PROJECT_PLAN.md`
-  - L2 P0 中转站造血能力对标 SwiftAPI + New API 批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/database,AGENTS.md §24 用户已确认) | 1521-1532 (12 行) | `sed -n '1521,1532p' PROJECT_PLAN.md`
+  - L2 P0 网关造血能力对标 SwiftAPI + New API 批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/database,AGENTS.md §24 用户已确认) | 1521-1532 (12 行) | `sed -n '1521,1532p' PROJECT_PLAN.md`
     - L3 任务清单(8 项,8 subagent 并行) | 1523-1523 (1 行) | `sed -n '1523,1523p' PROJECT_PLAN.md`
     - L3 跨端契约对齐 + 全链路验证 + commit/push(主 agent) | 1524-1524 (1 行) | `sed -n '1524,1524p' PROJECT_PLAN.md`
     - L3 Git 同步证据 | 1525-1530 (6 行) | `sed -n '1525,1530p' PROJECT_PLAN.md`
     - L3 任务范围内建议(无) | 1531-1532 (2 行) | `sed -n '1531,1532p' PROJECT_PLAN.md`
-  - L2 P0 中转站造血能力极致超越 SwiftAPI + New API 第二批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/database + packages/auth,AGENTS.md §24 用户已确认) | 1533-1536 (4 行) | `sed -n '1533,1536p' PROJECT_PLAN.md`
+  - L2 P0 网关造血能力极致超越 SwiftAPI + New API 第二批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/database + packages/auth,AGENTS.md §24 用户已确认) | 1533-1536 (4 行) | `sed -n '1533,1536p' PROJECT_PLAN.md`
     - L3 任务清单(8 项,8 subagent 并行,均独立新建文件) | 1535-1535 (1 行) | `sed -n '1535,1535p' PROJECT_PLAN.md`
     - L3 主 agent 后续整合(8 subagent 全部交付后) | 1536-1536 (1 行) | `sed -n '1536,1536p' PROJECT_PLAN.md`
-  - L2 P0 中转站造血能力极致超越 SwiftAPI + New API 第三批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/auth + packages/database,AGENTS.md §24 用户已确认) | 1537-1543 (7 行) | `sed -n '1537,1543p' PROJECT_PLAN.md`
+  - L2 P0 网关造血能力极致超越 SwiftAPI + New API 第三批次(2026-07-31 立,8 subagent 并行,平台独占:apps/api + apps/web + packages/auth + packages/database,AGENTS.md §24 用户已确认) | 1537-1543 (7 行) | `sed -n '1537,1543p' PROJECT_PLAN.md`
     - L3 主 agent 后续整合(8 subagent 全部交付后) | 1539-1540 (2 行) | `sed -n '1539,1540p' PROJECT_PLAN.md`
     - L3 主 agent 整合补充(2026-08-01 立,8 subagent 交付文件未集成收尾) | 1541-1543 (3 行) | `sed -n '1541,1543p' PROJECT_PLAN.md`
   - L2 P0-20b 参数覆盖系统转发层集成(2026-08-01 立,平台独占:apps/api + apps/web,AGENTS.md §24 用户已确认) | 1544-1545 (2 行) | `sed -n '1544,1545p' PROJECT_PLAN.md`
@@ -389,7 +389,7 @@
     - L3 第三梯队 P2:拉开身位(竞品没有或很弱的) | 2143-2143 (1 行) | `sed -n '2143,2143p' PROJECT_PLAN.md`
     - L3 对标基线备忘(2026-09-12 摸排结论) | 2144-2147 (4 行) | `sed -n '2144,2147p' PROJECT_PLAN.md`
   - L2 P1 e2e(Playwright)workflow 长期红根治(2026-09-13 立,平台独占:apps/web/e2e + playwright.config.ts + .github/workflows/e2e.yml) | 2148-2155 (8 行) | `sed -n '2148,2155p' PROJECT_PLAN.md`
-  - L2 P0 中转站全链路集成收官——凭据契约与模型名归一化(2026-09-13 立,跨端:apps/api + apps/ai-service + apps/web + apps/cli + docs + scripts) | 2156-2158 (3 行) | `sed -n '2156,2158p' PROJECT_PLAN.md`
+  - L2 P0 网关全链路集成收官——凭据契约与模型名归一化(2026-09-13 立,跨端:apps/api + apps/ai-service + apps/web + apps/cli + docs + scripts) | 2156-2158 (3 行) | `sed -n '2156,2158p' PROJECT_PLAN.md`
   - L2 P0 四竞品深度对标第二轮 V2:对话流程显示细节 22 项增量补齐(2026-09-15 立,跨端:apps/web + apps/ai-service + apps/api + packages/api-client + packages/i18n,AGENTS.md §24 用户确认) | 2159-2178 (20 行) | `sed -n '2159,2178p' PROJECT_PLAN.md`
     - L3 第一梯队 P0:对话流显示层(用户每次对话都感知) | 2162-2162 (1 行) | `sed -n '2162,2162p' PROJECT_PLAN.md`
     - L3 第二梯队 P1:传输健壮性 + 智能可见性(一周内跟上) | 2163-2163 (1 行) | `sed -n '2163,2163p' PROJECT_PLAN.md`
@@ -400,7 +400,7 @@
     - L3 4-1 对外售卖模型 API 产品化补强完成报告(2026-09-16) | 2180-2180 (1 行) | `sed -n '2180,2180p' PROJECT_PLAN.md`
     - L3 4-2 运营平台成熟度待办(2026-09-16 第四轮源码级对标产出,规格已核对竞品 backend/internal/server/routes/admin.go) | 2181-2181 (1 行) | `sed -n '2181,2181p' PROJECT_PLAN.md`
     - L3 4-3 通用高阶能力 + 差异化(2026-09-16 第五轮对标产出;已核对竞品 379 端点/37 路由组) | 2182-2187 (6 行) | `sed -n '2182,2187p' PROJECT_PLAN.md`
-    - L3 4-4 中转站管理端补齐——后端有、前端零消费的 7 项一次性收口(2026-09-17 立,平台独占:仅 apps/web + packages/i18n) | 2188-2205 (18 行) | `sed -n '2188,2205p' PROJECT_PLAN.md`
+    - L3 4-4 网关管理端补齐——后端有、前端零消费的 7 项一次性收口(2026-09-17 立,平台独占:仅 apps/web + packages/i18n) | 2188-2205 (18 行) | `sed -n '2188,2205p' PROJECT_PLAN.md`
   - L2 并发合并回捞(2026-09-23 `merge main`) | 2206-2210 (5 行) | `sed -n '2206,2210p' PROJECT_PLAN.md`
     - L3 来自本地 main `ddb78b1ca66`(14 行) | 2210-2210 (1 行) | `sed -n '2210,2210p' PROJECT_PLAN.md`
   - L2 P1 mobile-rn :8806 Web 预览白屏排查(2026-09-23 部分闭环:消掉一个必然阻塞,预览仍空白,不称已修) | 2211-2215 (5 行) | `sed -n '2211,2215p' PROJECT_PLAN.md`

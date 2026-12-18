@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 //
-// relay-reencrypt-keys.mjs — 中转站凭据重加密修复脚本 (safe / idempotent / dry-run-by-default)
+// relay-reencrypt-keys.mjs — 网关凭据重加密修复脚本 (safe / idempotent / dry-run-by-default)
 //
 // 目的: 把 ai_relay_key_pool / ai_relay_account_pool 中以「旧加密密钥」加密的凭据,
 //       用「当前加密密钥」(CREDENTIALS_ENCRYPTION_KEY) 重新加密。
@@ -33,16 +33,30 @@ import {
 } from './lib/aes-gcm-json.mjs'
 
 function tryDecrypt(stored, key) {
-  if (key === null || key === undefined) return { ok: false, malformed: false, reason: 'OLD key 未提供' }
-  if (stored === null || stored === undefined) return { ok: false, malformed: true, reason: '列值为空' }
+  if (key === null || key === undefined)
+    return { ok: false, malformed: false, reason: 'OLD key 未提供' }
+  if (stored === null || stored === undefined)
+    return { ok: false, malformed: true, reason: '列值为空' }
   let payload
-  try { payload = JSON.parse(stored) } catch { return { ok: false, malformed: true, reason: '不是合法 JSON 字符串' } }
-  if (typeof payload !== 'object' || payload === null ||
-      typeof payload.iv !== 'string' || typeof payload.ciphertext !== 'string' || typeof payload.tag !== 'string') {
+  try {
+    payload = JSON.parse(stored)
+  } catch {
+    return { ok: false, malformed: true, reason: '不是合法 JSON 字符串' }
+  }
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    typeof payload.iv !== 'string' ||
+    typeof payload.ciphertext !== 'string' ||
+    typeof payload.tag !== 'string'
+  ) {
     return { ok: false, malformed: true, reason: '非加密 payload 形态(缺 iv/ciphertext/tag)' }
   }
-  try { return { ok: true, plaintext: decryptJsonLikePayload(payload, key) } }
-  catch (e) { return { ok: false, malformed: false, reason: String(e?.message || e) } }
+  try {
+    return { ok: true, plaintext: decryptJsonLikePayload(payload, key) }
+  } catch (e) {
+    return { ok: false, malformed: false, reason: String(e?.message || e) }
+  }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -51,7 +65,13 @@ function tryDecrypt(stored, key) {
 async function loadPostgres() {
   const attempts = []
   const resolve = async (spec) => {
-    try { const mod = await import(spec); return mod.default || mod } catch (e) { attempts.push(`import('${spec}'): ${e.message}`); return null }
+    try {
+      const mod = await import(spec)
+      return mod.default || mod
+    } catch (e) {
+      attempts.push(`import('${spec}'): ${e.message}`)
+      return null
+    }
   }
   let pg = await resolve('postgres')
   if (!pg) {
@@ -60,8 +80,13 @@ async function loadPostgres() {
     try {
       const { readdirSync } = await import('node:fs')
       const dir = readdirSync(pnpmRoot).find((d) => /^postgres@/.test(d))
-      if (dir) pg = await resolve(`file:///D:/IHUI-AI/node_modules/.pnpm/${dir}/node_modules/postgres/src/index.js`)
-    } catch (e) { attempts.push(`scan .pnpm: ${e.message}`) }
+      if (dir)
+        pg = await resolve(
+          `file:///D:/IHUI-AI/node_modules/.pnpm/${dir}/node_modules/postgres/src/index.js`,
+        )
+    } catch (e) {
+      attempts.push(`scan .pnpm: ${e.message}`)
+    }
   }
   if (!pg) {
     console.error('\n❌ 未找到 `postgres` 模块。请确认 node_modules 已安装(pnpm install)。')
@@ -74,7 +99,12 @@ async function loadPostgres() {
 function loadKeyFromFile(filePath) {
   if (!filePath) return null
   let content
-  try { content = readFileSync(filePath, 'utf8') } catch (e) { console.error(`❌ 读取密钥文件失败 ${filePath}: ${e.message}`); process.exit(2) }
+  try {
+    content = readFileSync(filePath, 'utf8')
+  } catch (e) {
+    console.error(`❌ 读取密钥文件失败 ${filePath}: ${e.message}`)
+    process.exit(2)
+  }
   for (const line of content.split('\n')) {
     const t = line.trim()
     if (t.startsWith('#') || t === '') continue
@@ -84,7 +114,8 @@ function loadKeyFromFile(filePath) {
     // 去除 export 前缀(不应有,但兜底)
     v = v.replace(/^export\s+/, '')
     // 去首尾引号
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1)
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))
+      v = v.slice(1, -1)
     // 去除行内注释
     const hash = v.indexOf('#')
     if (hash >= 0) v = v.slice(0, hash).trim()
@@ -98,14 +129,22 @@ function loadKeyFromFile(filePath) {
 function parseArgs(argv) {
   const args = new Set(argv)
   const pool = args.has('--pool')
-    ? (() => { const eq = argv.find((a) => a.startsWith('--pool=')); if (eq) return eq.split('=')[1]; const i = argv.indexOf('--pool'); return argv[i + 1] || 'key' })()
+    ? (() => {
+        const eq = argv.find((a) => a.startsWith('--pool='))
+        if (eq) return eq.split('=')[1]
+        const i = argv.indexOf('--pool')
+        return argv[i + 1] || 'key'
+      })()
     : 'key'
-  if (pool !== 'key' && pool !== 'account') { console.error(`❌ 未知 --pool 值: ${pool}`); process.exit(2) }
+  if (pool !== 'key' && pool !== 'account') {
+    console.error(`❌ 未知 --pool 值: ${pool}`)
+    process.exit(2)
+  }
   const val = (name) => {
     const eq = argv.find((a) => a.startsWith(`--${name}=`))
     if (eq) return eq.slice(name.length + 3)
     const i = argv.indexOf(`--${name}`)
-    return i >= 0 ? (argv[i + 1] || '') : ''
+    return i >= 0 ? argv[i + 1] || '' : ''
   }
   return {
     pool,
@@ -118,10 +157,18 @@ function parseArgs(argv) {
   }
 }
 
-const COLUMNS_BY_POOL = { key: ['api_key_enc'], account: ['token_enc', 'refresh_token_enc', 'cookies_enc', 'secrets_enc'] }
+const COLUMNS_BY_POOL = {
+  key: ['api_key_enc'],
+  account: ['token_enc', 'refresh_token_enc', 'cookies_enc', 'secrets_enc'],
+}
 
-function pad(s, n) { s = String(s); return s.length >= n ? s : s + ' '.repeat(n - s.length) }
-function fp(k) { return k ? k.slice(0, 8) + '…(len ' + k.length + ')' : '(none)' }
+function pad(s, n) {
+  s = String(s)
+  return s.length >= n ? s : s + ' '.repeat(n - s.length)
+}
+function fp(k) {
+  return k ? k.slice(0, 8) + '…(len ' + k.length + ')' : '(none)'
+}
 
 // ───────────────────────────────────────────────────────────────────────────
 // 旧钥回填通道(2026-11-22 立):manifest 是「平台 → 权威密钥文件 + 验活 URL」的声明表,
@@ -141,7 +188,10 @@ function loadManifest(filePath) {
 
 function readKeyByEntry(entry, keyDir) {
   const path = `${keyDir}/${entry.file}`
-  const lines = readFileSync(path, 'utf8').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'))
+  const lines = readFileSync(path, 'utf8')
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s && !s.startsWith('#'))
   if (entry.pick && entry.pick.startsWith('label:')) {
     const label = entry.pick.slice('label:'.length)
     const line = lines.find((l) => l.startsWith(label))
@@ -156,7 +206,10 @@ function readKeyByEntry(entry, keyDir) {
 async function probeKey(url, key) {
   try {
     const r = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      },
       signal: AbortSignal.timeout(20000),
     })
     return String(r.status)
@@ -169,23 +222,48 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2))
   const DATABASE_URL = requireEnv('DATABASE_URL')
 
-  const currentKeyEnv = process.env.CREDENTIALS_ENCRYPTION_KEY || loadKeyFromFile(process.env.CREDENTIALS_ENCRYPTION_KEY_FILE)
-  const oldKeyEnv = process.env.OLD_CREDENTIALS_ENCRYPTION_KEY || loadKeyFromFile(process.env.OLD_CREDENTIALS_ENCRYPTION_KEY_FILE)
+  const currentKeyEnv =
+    process.env.CREDENTIALS_ENCRYPTION_KEY ||
+    loadKeyFromFile(process.env.CREDENTIALS_ENCRYPTION_KEY_FILE)
+  const oldKeyEnv =
+    process.env.OLD_CREDENTIALS_ENCRYPTION_KEY ||
+    loadKeyFromFile(process.env.OLD_CREDENTIALS_ENCRYPTION_KEY_FILE)
 
-  if (!currentKeyEnv) { console.error('❌ 必须提供 CREDENTIALS_ENCRYPTION_KEY 或其 _FILE。'); process.exit(2) }
+  if (!currentKeyEnv) {
+    console.error('❌ 必须提供 CREDENTIALS_ENCRYPTION_KEY 或其 _FILE。')
+    process.exit(2)
+  }
   let currentKey
-  try { currentKey = credentialEncryptionKey(currentKeyEnv, 'CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) }
+  try {
+    currentKey = credentialEncryptionKey(currentKeyEnv, 'CREDENTIALS_ENCRYPTION_KEY')
+  } catch (e) {
+    console.error('❌ ' + e.message)
+    process.exit(2)
+  }
   let oldKey = null
-  if (oldKeyEnv) { try { oldKey = credentialEncryptionKey(oldKeyEnv, 'OLD_CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) } }
-  else console.warn('⚠️  未提供 OLD 密钥:任何「非当前密钥加密」的行将被标记为 needs_plaintext_key。')
+  if (oldKeyEnv) {
+    try {
+      oldKey = credentialEncryptionKey(oldKeyEnv, 'OLD_CREDENTIALS_ENCRYPTION_KEY')
+    } catch (e) {
+      console.error('❌ ' + e.message)
+      process.exit(2)
+    }
+  } else
+    console.warn('⚠️  未提供 OLD 密钥:任何「非当前密钥加密」的行将被标记为 needs_plaintext_key。')
 
-  if (opts.enableOnSuccess && !opts.apply) console.warn('⚠️  --enable-on-success 仅在 --apply 时生效(dry-run 忽略)。')
+  if (opts.enableOnSuccess && !opts.apply)
+    console.warn('⚠️  --enable-on-success 仅在 --apply 时生效(dry-run 忽略)。')
 
   // --recover:旧钥解不开的行从权威密钥目录回填(manifest 声明,验活通过才写)
   let manifest = {}
   let keyDir = ''
   if (opts.recover) {
-    try { manifest = loadManifest(opts.manifest) } catch (e) { console.error(`❌ 读取 manifest 失败:${e.message}`); process.exit(2) }
+    try {
+      manifest = loadManifest(opts.manifest)
+    } catch (e) {
+      console.error(`❌ 读取 manifest 失败:${e.message}`)
+      process.exit(2)
+    }
     const detail = resolveKeyDirDetailed('模型')
     keyDir = opts.keyDir || detail.path
     if (!keyDir) {
@@ -204,15 +282,24 @@ async function main() {
   console.log('\n=== relay-reencrypt-keys ===')
   console.log(`mode         : ${opts.apply ? 'APPLY (真实写入)' : 'DRY-RUN (仅预览)'}`)
   console.log(`table        : ${table}`)
-  console.log(`current key  : ${fp(process.env.CREDENTIALS_ENCRYPTION_KEY || (process.env.CREDENTIALS_ENCRYPTION_KEY_FILE ? '(from file)' : '(none)'))}`)
-  console.log(`old key      : ${fp(process.env.OLD_CREDENTIALS_ENCRYPTION_KEY || (process.env.OLD_CREDENTIALS_ENCRYPTION_KEY_FILE ? '(from file)' : '(none)'))}`)
+  console.log(
+    `current key  : ${fp(process.env.CREDENTIALS_ENCRYPTION_KEY || (process.env.CREDENTIALS_ENCRYPTION_KEY_FILE ? '(from file)' : '(none)'))}`,
+  )
+  console.log(
+    `old key      : ${fp(process.env.OLD_CREDENTIALS_ENCRYPTION_KEY || (process.env.OLD_CREDENTIALS_ENCRYPTION_KEY_FILE ? '(from file)' : '(none)'))}`,
+  )
 
   const sql = postgres(DATABASE_URL, { max: 1 })
   try {
-    const rows = await sql`SELECT id, provider_code, ${sql(encCols.join(','))} FROM ${sql(table)} ORDER BY provider_code, id`
+    const rows =
+      await sql`SELECT id, provider_code, ${sql(encCols.join(','))} FROM ${sql(table)} ORDER BY provider_code, id`
     console.log(`rows found   : ${rows.length}\n`)
 
-    let scanned = 0, rowsAlreadyCurrent = 0, colsReencrypted = 0, colsNeedsPlaintext = 0, colsMalformed = 0
+    let scanned = 0,
+      rowsAlreadyCurrent = 0,
+      colsReencrypted = 0,
+      colsNeedsPlaintext = 0,
+      colsMalformed = 0
     const pendingWrites = []
 
     console.log(pad('id', 38) + ' | ' + pad('provider_code', 16) + ' | dec_old | upd | reason')
@@ -220,17 +307,29 @@ async function main() {
 
     for (const row of rows) {
       scanned++
-      const id = row.id, provider = row.provider_code ?? ''
+      const id = row.id,
+        provider = row.provider_code ?? ''
       const colStatus = {}
       let anyAlreadyCurrent = false
       for (const col of encCols) {
         const stored = row[col]
-        if (stored === null || stored === undefined) { colStatus[col] = { kind: 'empty' }; continue }
-        if (tryDecrypt(stored, currentKey).ok) { colStatus[col] = { kind: 'already-current' }; anyAlreadyCurrent = true; continue }
+        if (stored === null || stored === undefined) {
+          colStatus[col] = { kind: 'empty' }
+          continue
+        }
+        if (tryDecrypt(stored, currentKey).ok) {
+          colStatus[col] = { kind: 'already-current' }
+          anyAlreadyCurrent = true
+          continue
+        }
         const old = tryDecrypt(stored, oldKey)
-        if (old.ok) { colStatus[col] = { kind: 'reencrypt', plaintext: old.plaintext } }
-        else if (old.malformed) { colStatus[col] = { kind: 'malformed', reason: old.reason } }
-        else { colStatus[col] = { kind: 'needs_plaintext', reason: old.reason } }
+        if (old.ok) {
+          colStatus[col] = { kind: 'reencrypt', plaintext: old.plaintext }
+        } else if (old.malformed) {
+          colStatus[col] = { kind: 'malformed', reason: old.reason }
+        } else {
+          colStatus[col] = { kind: 'needs_plaintext', reason: old.reason }
+        }
       }
       // 旧钥解不开的行:若给 --recover,按 manifest 从权威密钥目录取明文,现场验活通过才改判为可重加密
       let rowEnable = opts.enableOnSuccess
@@ -240,12 +339,18 @@ async function main() {
           const s = colStatus[col]
           if (!s || s.kind !== 'needs_plaintext') continue
           const entry = manifest[provider]
-          if (!entry) { s.reason += ' | manifest 未登记该平台'; continue }
+          if (!entry) {
+            s.reason += ' | manifest 未登记该平台'
+            continue
+          }
           try {
             const key = readKeyByEntry(entry, keyDir)
             const probe = entry.probe || ''
             const status = probe ? await probeKey(probe, key) : 'skip'
-            if (probe && String(status) !== '200') { s.reason += ` | 回填验活 ${status}`; continue }
+            if (probe && String(status) !== '200') {
+              s.reason += ` | 回填验活 ${status}`
+              continue
+            }
             colStatus[col] = { kind: 'reencrypt', plaintext: key, recoveredFrom: entry.file }
             rowEnable = rowEnable || entry.enable === true
             recoveredNote = `recovered: ${entry.file}`
@@ -254,14 +359,21 @@ async function main() {
           }
         }
       }
-      let decryptOldOk = 'no', wouldUpdate = 'no', reason = ''
-      const reencryptCols = [], badCols = []
+      let decryptOldOk = 'no',
+        wouldUpdate = 'no',
+        reason = ''
+      const reencryptCols = [],
+        badCols = []
       for (const col of encCols) {
         const s = colStatus[col]
         if (!s || s.kind === 'empty') continue
-        if (s.kind === 'reencrypt') { decryptOldOk = 'yes'; wouldUpdate = 'yes'; reencryptCols.push(col) }
-        else if (s.kind === 'already-current') { /* skip */ }
-        else if (s.kind === 'malformed') badCols.push(`${col}=malformed(${s.reason})`)
+        if (s.kind === 'reencrypt') {
+          decryptOldOk = 'yes'
+          wouldUpdate = 'yes'
+          reencryptCols.push(col)
+        } else if (s.kind === 'already-current') {
+          /* skip */
+        } else if (s.kind === 'malformed') badCols.push(`${col}=malformed(${s.reason})`)
         else if (s.kind === 'needs_plaintext') badCols.push(`${col}=needs_plaintext(${s.reason})`)
       }
       if (wouldUpdate === 'yes') {
@@ -269,12 +381,36 @@ async function main() {
         if (badCols.length) reason += `; 其余: ${badCols.join('; ')}`
         if (opts.apply) {
           const sets = {}
-          for (const col of reencryptCols) { sets[col] = encryptJsonEnvelope(colStatus[col].plaintext, currentKey); colsReencrypted++ }
+          for (const col of reencryptCols) {
+            sets[col] = encryptJsonEnvelope(colStatus[col].plaintext, currentKey)
+            colsReencrypted++
+          }
           pendingWrites.push({ id, sets, enable: rowEnable, provider, oldEnc: row.api_key_enc })
-        } else { colsReencrypted += reencryptCols.length }
-      } else if (anyAlreadyCurrent && badCols.length === 0) { reason = 'already-current (skip)'; rowsAlreadyCurrent++ }
-      else { reason = badCols.join('; ') || 'nothing to do'; for (const col of encCols) { const s = colStatus[col]; if (s?.kind === 'needs_plaintext') colsNeedsPlaintext++; if (s?.kind === 'malformed') colsMalformed++ } }
-      console.log(pad(String(id), 38) + ' | ' + pad(String(provider), 16) + ' | ' + pad(decryptOldOk, 7) + ' | ' + pad(wouldUpdate, 3) + ' | ' + reason)
+        } else {
+          colsReencrypted += reencryptCols.length
+        }
+      } else if (anyAlreadyCurrent && badCols.length === 0) {
+        reason = 'already-current (skip)'
+        rowsAlreadyCurrent++
+      } else {
+        reason = badCols.join('; ') || 'nothing to do'
+        for (const col of encCols) {
+          const s = colStatus[col]
+          if (s?.kind === 'needs_plaintext') colsNeedsPlaintext++
+          if (s?.kind === 'malformed') colsMalformed++
+        }
+      }
+      console.log(
+        pad(String(id), 38) +
+          ' | ' +
+          pad(String(provider), 16) +
+          ' | ' +
+          pad(decryptOldOk, 7) +
+          ' | ' +
+          pad(wouldUpdate, 3) +
+          ' | ' +
+          reason,
+      )
     }
     console.log('-'.repeat(104))
 
@@ -286,19 +422,24 @@ async function main() {
         mkdirSync('.ihui-agent/state', { recursive: true })
         writeFileSync(backupPath, JSON.stringify(rows, null, 2), 'utf8')
         console.log(`\n→ 备份 ${backupPath}(${rows.length} 行)`)
-      } catch (e) { console.error(`❌ 备份失败,拒绝写库: ${e.message}`); process.exit(2) }
+      } catch (e) {
+        console.error(`❌ 备份失败,拒绝写库: ${e.message}`)
+        process.exit(2)
+      }
       console.log(`\n→ 写入 ${pendingWrites.length} 行 ...`)
       for (const w of pendingWrites) {
         const setCols = Object.keys(w.sets)
         const setStr = setCols.map((c, i) => `${c} = $${i + 1}`).join(', ')
         let q = `UPDATE ${table} SET ${setStr}`
         const params = setCols.map((c) => w.sets[c])
-        if (w.enable) q += `, is_enabled = true, health_status = 'unknown', last_error_message = '', temp_unschedulable = false`
+        if (w.enable)
+          q += `, is_enabled = true, health_status = 'unknown', last_error_message = '', temp_unschedulable = false`
         q += `, updated_at = now() WHERE id = $${params.length + 1} AND api_key_enc = $${params.length + 2}`
         const res = await sql.unsafe(q, [...params, w.id, w.oldEnc])
         // postgres.js unsafe 不返回行数;CAS 命中与否用一次回读判定
         const chk = await sql`select api_key_enc from ${sql(table)} where id = ${w.id}`
-        if (chk.length && chk[0].api_key_enc === w.sets[Object.keys(w.sets)[0]]) console.log(`   ok ${w.provider} ${w.id}`)
+        if (chk.length && chk[0].api_key_enc === w.sets[Object.keys(w.sets)[0]])
+          console.log(`   ok ${w.provider} ${w.id}`)
         else console.log(`   WARN ${w.provider} ${w.id}: CAS 未命中(别人改过这一行)`)
         void res
       }
@@ -307,15 +448,22 @@ async function main() {
 
     console.log('\n=== 汇总 ===')
     console.log(`scanned                 : ${scanned}`)
-    console.log(`re-encrypted            : ${colsReencrypted}${opts.apply ? '' : ' (dry-run 预估)'}`)
+    console.log(
+      `re-encrypted            : ${colsReencrypted}${opts.apply ? '' : ' (dry-run 预估)'}`,
+    )
     console.log(`skipped-already-current : ${rowsAlreadyCurrent}`)
     console.log(`undecryptable-old-key   : ${colsNeedsPlaintext}  (needs_plaintext_key)`)
     console.log(`malformed               : ${colsMalformed}`)
-    console.log(`mode                    : ${opts.apply ? 'APPLY' : 'DRY-RUN (加 --apply 才真正写入)'}`)
+    console.log(
+      `mode                    : ${opts.apply ? 'APPLY' : 'DRY-RUN (加 --apply 才真正写入)'}`,
+    )
   } finally {
     await sql.end({ timeout: 5 })
   }
 }
 
-main().catch((e) => { console.error('❌ 运行失败:', e?.message || e); process.exit(1) })
+main().catch((e) => {
+  console.error('❌ 运行失败:', e?.message || e)
+  process.exit(1)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -291,7 +291,7 @@ function classifyAction(method: string, path: string): string {
   const m = method.toUpperCase()
   const p = path.toLowerCase()
 
-  // 对外开放面(中转站网关):与站内会话链路区分,便于按 action 聚合审计
+  // 对外开放面(网关网关):与站内会话链路区分,便于按 action 聚合审计
   if (isOpenSurfacePath(p)) {
     return m === 'GET' ? 'gateway.read' : 'gateway.invoke'
   }

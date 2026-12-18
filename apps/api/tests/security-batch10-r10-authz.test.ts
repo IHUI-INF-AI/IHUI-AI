@@ -13,7 +13,7 @@
  *
  *  R10-6【P0 无限额度】`POST /api-key-groups` 接受客户端自报 `sharedTokenBalance/-1`，
  *        计费侧把 `-1 && -1` 判为"无限直接放行"；`/recharge` 又是纯加数字不扣任何
- *        资金来源 ⇒ 任意用户建组→充值→无限免费调用中转站。
+ *        资金来源 ⇒ 任意用户建组→充值→无限免费调用网关。
  *
  *  R10-7【P0 改他人结算】`PUT /settlement/:id` 无归属/管理员校验，可改任意结算单的
  *        commissionRate/commissionAmount/status（同文件 `/settlement/settle` 已有闸）。

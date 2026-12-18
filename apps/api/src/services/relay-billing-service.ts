@@ -3,17 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 中转站计费核心 service(P0-5a,2026-07-29 立)。
+ * 网关计费核心 service(P0-5a,2026-07-29 立)。
  *
  * 职责:
  * 1. checkQuota(apiKeyId, estimatedTokens): 调用前检查 API Key 余额,返回是否允许调用
  * 2. recordCall({...}): 调用后写入 llm_call_logs + 扣减 API Key 余额 + 累计已用统计
- * 3. calculateCost(model, promptTokens, completionTokens): 按模型定价 × 中转站倍率计算成本(分)
+ * 3. calculateCost(model, promptTokens, completionTokens): 按模型定价 × 网关倍率计算成本(分)
  *
  * 计费链路:
  *   上游定价(aiPricing.inputTokenPrice / outputTokenPrice,分/千 token)
- *   × 中转站倍率(aiModelConfigModels.relayPriceMultiplier,1.0=原价,1.2=加价20%)
- *   = 中转站成本(分)
+ *   × 网关倍率(aiModelConfigModels.relayPriceMultiplier,1.0=原价,1.2=加价20%)
+ *   = 网关成本(分)
  *
  * 余额规则(developerApiKeys.tokenBalance / costBalanceCents):
  *   -1 = 无限额度(admin 信任的 Key),0 = 余额耗尽,>0 = 可用余额
@@ -207,7 +207,7 @@ export interface RecordCallInput {
   conversationId?: string | null
   /** 额外 metadata(如 upstream_model / provider_code / key_pool_id) */
   metadata?: Record<string, unknown>
-  /** 计费模式:'relay'=中转站(默认,平台扣全额含上游成本+加价) | 'byok'=BYOK(平台只收抽成,不碰大厂成本) */
+  /** 计费模式:'relay'=网关(默认,平台扣全额含上游成本+加价) | 'byok'=BYOK(平台只收抽成,不碰大厂成本) */
   mode?: 'relay' | 'byok'
   /** BYOK 模式下的平台抽成率(0.10=10%),未传时由 getByokCommissionRate 兜底读取全局默认 */
   commissionRate?: number
@@ -215,7 +215,7 @@ export interface RecordCallInput {
   cacheReadTokens?: number
   /** prompt cache 创建写入的 token 数(按 input price × 1.25 计费) */
   cacheCreationTokens?: number
-  /** P0 中转站造血能力批次(2026-08-01):8 个审计/统计字段,写入 llm_call_logs 对应列 */
+  /** P0 网关造血能力批次(2026-08-01):8 个审计/统计字段,写入 llm_call_logs 对应列 */
   /** 调用所用 API Key id(已存在于接口,这里仅声明会写入 api_key_id 列) */
   // apiKeyId 已在上方声明(必填,用于 developerApiKeys 余额扣减)
   /** 上游 provider 代码(如 'openai'/'anthropic'/'stepfun'),未传则不写入 */
@@ -297,7 +297,7 @@ export interface CalculateCostResult {
   cacheReadCostCents: number
   /** prompt cache 创建写入成本(分,= cacheCreationTokens × inputPrice × 1.25 × multiplier) */
   cacheCreationCostCents: number
-  /** 中转站定价倍率(1.0 = 原价) */
+  /** 网关定价倍率(1.0 = 原价) */
   multiplier: number
   /** 基础输入单价(分/千 token,来自 aiPricing 或 aiModelConfigModels 兜底) */
   baseInputPricePer1k: number
@@ -314,7 +314,7 @@ export interface CalculateCostResult {
   callTier?: 'le256k' | 'mid' | 'gt512k'
   /**
    * 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时的倍率因子,未命中为 1。
-   * 注意 multiplier 字段是四段倍率连乘后的总值(中转站 × 分组 × 阶梯 × 分时),
+   * 注意 multiplier 字段是四段倍率连乘后的总值(网关 × 分组 × 阶梯 × 分时),
    * 本字段单独暴露分时段因子,便于日志与账单归因。
    */
   peakMultiplier?: number
@@ -731,7 +731,7 @@ export async function checkQuota(
 }
 
 // =============================================================================
-// 2. calculateCost — 按模型定价 × 中转站倍率计算成本
+// 2. calculateCost — 按模型定价 × 网关倍率计算成本
 // =============================================================================
 
 /**
@@ -772,7 +772,7 @@ export function resolveBillingModel(requestedModel: string, resolvedModel?: stri
  * 2. aiModelConfigModels 表(模型配置兜底,WHERE modelId = ? AND isRelayPublic = true)
  * 3. 默认(0 成本,免费模型)
  *
- * 中转站倍率:从 aiModelConfigModels.relayPriceMultiplier 读取(默认 1.0)
+ * 网关倍率:从 aiModelConfigModels.relayPriceMultiplier 读取(默认 1.0)
  */
 // ── 计费熔断(F,2026-09-16 立):定价查询缓存 + 降级标记,堵死免费敞口 ──
 // 背景:此前 calculateCost 的定价查询失败(如 DB 抖动)时异常上抛,部分调用方
@@ -909,7 +909,7 @@ export async function calculateCost(
     : 1
 
   // 用户计费分组倍率(2026-08-01 立):userId 传入时查分组倍率并叠加
-  // 中转站倍率 × 用户分组倍率 = 实际计费倍率(如 svip 组 gpt-4o = 1.0 × 0.8 = 0.8)
+  // 网关倍率 × 用户分组倍率 = 实际计费倍率(如 svip 组 gpt-4o = 1.0 × 0.8 = 0.8)
   if (userId) {
     // 2026-09-13 修复(回归复现):必须用归一后的 dbModelId 查询,与上方 aiPricing /
     // aiModelConfigModels 及 getCurrentTierMultiplier 同一键空间——否则客户端大小写
@@ -919,14 +919,14 @@ export async function calculateCost(
   }
 
   // 阶梯计价倍率(2026-08-01 立):userId 传入时查当月阶梯倍率并叠加
-  // 中转站倍率 × 用户分组倍率 × 阶梯倍率 = 实际计费倍率(如 gpt-4o 月用 200 万 = 1.0 × 1.0 × 0.9 = 0.9)
+  // 网关倍率 × 用户分组倍率 × 阶梯倍率 = 实际计费倍率(如 gpt-4o 月用 200 万 = 1.0 × 1.0 × 0.9 = 0.9)
   if (userId) {
     const tier = await getCurrentTierMultiplier(userId, dbModelId)
     multiplier *= tier.multiplier
   }
 
   // 分时(高峰/低谷)倍率(2026-09-16 立):按 UTC+8 星期 + 时段命中规则后叠加,命中即用不叠加。
-  // 作为倍率链最后一环(中转站 × 分组 × 阶梯 × 分时),与对外公示的高峰倍率口径一致。
+  // 作为倍率链最后一环(网关 × 分组 × 阶梯 × 分时),与对外公示的高峰倍率口径一致。
   // 无启用规则(或全部未命中)时恒为 1,既有账单金额完全不变;服务异常亦降级为 1。
   const peak = await resolvePeakMultiplier(dbModelId)
   const peakMultiplier = peak.multiplier
@@ -1264,7 +1264,7 @@ export interface ByokCostResult {
  * 计算 BYOK 调用成本(分)。
  *
  * 复用 calculateCost 的定价查询逻辑(aiPricing 优先 → aiModelConfigModels 兜底 → 默认 0),
- * 但**不乘中转站倍率**(BYOK 模式用户用自己的 key,平台不参与上游定价)。
+ * 但**不乘网关倍率**(BYOK 模式用户用自己的 key,平台不参与上游定价)。
  *
  * - upstreamCostCents = roundCents(baseInput × promptTokens/1000 + baseOutput × completionTokens/1000)
  * - isFree = isFreeProvider(model)
@@ -1338,7 +1338,7 @@ export async function calculateByokCost(
 /**
  * 判断指定用户对模型是否走 BYOK 模式。
  * 查 ai_model_config WHERE owner_uuid = userId AND provider_code = modelToProviderCode(model) AND enabled = true,
- * 返回是否有用户私有配置(有 = BYOK 模式,无 = 中转站模式)。
+ * 返回是否有用户私有配置(有 = BYOK 模式,无 = 网关模式)。
  */
 export async function isByokCall(userId: string, model: string): Promise<boolean> {
   const providerCode = modelToProviderCode(model)
@@ -1437,7 +1437,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
 }
 
 async function recordCallInternal(input: RecordCallInput): Promise<RecordCallResult> {
-  // 1. 计算成本(区分 mode:'relay' 中转站 / 'byok' BYOK 平台模式)
+  // 1. 计算成本(区分 mode:'relay' 网关 / 'byok' BYOK 平台模式)
   const mode = input.mode ?? 'relay'
 
   // P0 第二批次(2026-07-31 立):响应缓存命中时成本为 0(未调用上游,无大厂成本)
@@ -1457,7 +1457,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   const failureZeroed = input.status === 'error'
   const billableTokens = isCacheHit || failureZeroed ? 0 : input.totalTokens
 
-  // 中转站模式:全额成本(上游 × 中转站倍率),平台扣全额
+  // 网关模式:全额成本(上游 × 网关倍率),平台扣全额
   // BYOK 模式:平台只收 platformFeeCents(上游原价 × 抽成率),不碰大厂成本 upstreamCostCents
   let costCentsToDeduct: number
   let multiplier = 1
@@ -1487,7 +1487,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     platformFeeCents = byokCost.platformFeeCents
     commissionRate = rate
   } else {
-    // 中转站(默认)
+    // 网关(默认)
     const cost = await calculateCost(
       input.model,
       input.promptTokens,
@@ -1620,7 +1620,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     metadata.discountApplied = discount
   }
 
-  // P0 中转站造血能力批次(2026-08-01):8 个审计/统计字段写入顶层列
+  // P0 网关造血能力批次(2026-08-01):8 个审计/统计字段写入顶层列
   // apiKeyId/costCents 从 metadata 迁移到顶层列(支持索引聚合查询)
   // costCents:未传则用 calculateCost 的 totalCostCents(costCentsToDeduct)自动填充
   const [logRow] = await db
@@ -2416,7 +2416,7 @@ export interface PreDeductInput {
 /**
  * 调用前预扣余额(两段式第一阶段)。
  *
- * - 预估成本 = calculateCost(model, estPrompt, estCompletion)(含中转站/分组/阶梯倍率)
+ * - 预估成本 = calculateCost(model, estPrompt, estCompletion)(含网关/分组/阶梯倍率)
  * - 预扣额封顶当前余额(余额不足按余额全额预扣,尽量覆盖敞口)
  * - tokenBalance 与 costBalanceCents 任一为 -1(无限额度)则该维度不预扣
  * - 两者均无需预扣(无限额度)或预扣额为 0 → 返回 null(调用方无需透传凭证)
