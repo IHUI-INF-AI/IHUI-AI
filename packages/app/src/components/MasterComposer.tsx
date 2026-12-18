@@ -314,6 +314,8 @@ export function MasterComposer({
       includeFontPadding: false,
       color: tk.text.primary,
       backgroundColor: 'transparent',
+      // 外圈描边由 shell 唯一承担，内层 TextField 只禁用自带边框，避免双圈。
+      borderWidth: 0,
     }
     if (Platform.OS === 'web') {
       return [

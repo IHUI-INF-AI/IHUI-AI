@@ -33,7 +33,7 @@ export const masterComposerStyles = StyleSheet.create({
     minHeight: MASTER_COMPOSER_SHELL_STATIC_HEIGHT,
     borderRadius: SPEC.shell.radius,
     borderWidth: SPEC.shell.borderWidth,
-    // 覆盖 TextField 默认 1px 宽的聚焦描边视觉由外层辉光 + 内层 TextField 共同承担
+    // 描边与聚焦反馈只由外层 shell 承担，内层 TextField 在 MasterComposer 内清零边框避免双圈。
     position: 'relative',
   },
   shellVoice: {
