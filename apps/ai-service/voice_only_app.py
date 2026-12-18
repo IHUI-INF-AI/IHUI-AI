@@ -67,15 +67,18 @@ def _pcm_tone(seconds: float = 2.0, hz: float = 440.0, amp: float = 0.3) -> byte
 def _warm_stt_inference() -> None:
     """把模型的真实解码路径一次性跑热。
 
-    静音只覆盖到 VAD 那一层（silero 会把静音和纯音都判成"没有人声"整段过滤，
-    实测 2 秒 440Hz 也是 `VAD filter removed 00:02.000 of audio`），解码器、采样器
-    与后续显存分配根本没走 —— 新进程的第二次真请求因此仍要 7 秒，用户那边就是
-    "第一句说完等七八秒"。所以分两步：静音走完整路由验证 VAD 分支，正弦音
-    显式 vad_filter=False 强行解码一遍（结果是乱码，直接丢弃）。
+    首选 SenseVoice 可用时由 ``warmup_stt_engine`` 加载并跑一段静音解码即可;
+    否则走既有 faster-whisper 两步预热:静音只覆盖到 VAD 那一层（silero 会把静音和
+    纯音都判成"没有人声"整段过滤）,解码器、采样器与后续显存分配根本没走 ——
+    新进程的第二次真请求因此仍要 7 秒,用户那边就是"第一句说完等七八秒"。
     """
     import os
     import tempfile
     import wave
+
+    if voice_stt._sensevoice_configured():
+        voice_stt.warmup_stt_engine()
+        return
 
     model = voice_stt._get_whisper_model()
     path = ''
@@ -121,12 +124,16 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.warning("[voice-app] TTS 预热失败，首段将付冷启动", exc_info=True)
 
     try:
-        await asyncio.to_thread(voice_stt._get_whisper_model)
-        # 只加载模型还不够：CUDA 版 faster-whisper 的真正首跑要现场编译算子图，
-        # 实测这一刀要 2~4 秒，正好落在用户说完第一句的那次转写上。这里喂一段
-        # 1 秒静音把它提前付掉（静音走 VAD 过滤，不产生文本，纯建图）。
-        await asyncio.to_thread(_warm_stt_inference)
-        logger.info("[voice-app] STT 预热完成")
+        if voice_stt._sensevoice_configured():
+            await asyncio.to_thread(voice_stt.warmup_stt_engine)
+            logger.info("[voice-app] STT 预热完成(SenseVoice)")
+        else:
+            await asyncio.to_thread(voice_stt._get_whisper_model)
+            # 只加载模型还不够：CUDA 版 faster-whisper 的真正首跑要现场编译算子图，
+            # 实测这一刀要 2~4 秒，正好落在用户说完第一句的那次转写上。这里喂一段
+            # 1 秒静音把它提前付掉（静音走 VAD 过滤，不产生文本，纯建图）。
+            await asyncio.to_thread(_warm_stt_inference)
+            logger.info("[voice-app] STT 预热完成")
     except Exception:  # noqa: BLE001
         logger.warning("[voice-app] STT 预热失败", exc_info=True)
 

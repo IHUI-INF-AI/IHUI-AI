@@ -13752,37 +13752,23 @@ _AUDIO_STT_MAX_BYTES = 25 * 1024 * 1024  # 25MB,与主流转写接口上限对�
 
 
 def _stt_engine_chain() -> list[str]:
-    """STT 引擎链:仅本地 faster-whisper(零成本、零 key)。"""
+    """STT 引擎链:本地首选 SenseVoice、自动回落 faster-whisper(零成本、零 key)。"""
     return ["local"]
 
 
 async def _stt_once(
     engine: str, audio_bytes: bytes, filename: str, language: str | None
 ) -> tuple[str, str, str, dict[str, Any] | None]:
-    """本地 faster-whisper 转写一次。返回 (text, model_name, provider_name, err)。"""
+    """本地转写一次(优先 SenseVoice,失败自动回落 faster-whisper)。
+
+    返回 (text, model_name, provider_name, err)。
+    """
     try:
-        import asyncio as _asyncio
-        import os as _os
-        import tempfile as _tempfile
+        from ..routers.voice_stt import _SENSEVOICE_MODEL_NAME, transcribe_bytes
 
-        from ..routers.voice_stt import _DEFAULT_STT_MODEL, _get_whisper_model, _transcribe_sync
-
-        suffix = ".wav"
-        dot = filename.rfind(".")
-        if dot >= 0:
-            ext = filename[dot + 1:].lower()
-            if ext.isalnum() and len(ext) <= 6:
-                suffix = f".{ext}"
-        model = await _asyncio.to_thread(_get_whisper_model)
-        tmp_fd, tmp_path = _tempfile.mkstemp(suffix=suffix)
-        try:
-            with _os.fdopen(tmp_fd, "wb") as f:
-                f.write(audio_bytes)
-            text = await _asyncio.to_thread(_transcribe_sync, model, tmp_path, language or None)
-        finally:
-            with contextlib.suppress(OSError):
-                _os.unlink(tmp_path)
-        return text, _DEFAULT_STT_MODEL, "faster-whisper", None
+        text, model_name = await transcribe_bytes(audio_bytes, filename, language or None)
+        provider = "sensevoice" if model_name == _SENSEVOICE_MODEL_NAME else "faster-whisper"
+        return text, model_name, provider, None
     except ImportError:
         return "", "", "faster-whisper", {
             "ok": False, "provider": "faster-whisper",

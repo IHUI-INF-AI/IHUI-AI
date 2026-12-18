@@ -5,8 +5,13 @@
 
 """Voice STT 路由 — 语音转文字(零成本本地推理版)。
 
-POST /api/voice/stt 接收 multipart/form-data 音频文件,调用 faster-whisper 本地
-CTranslate2 推理进行 STT 转写。完全免费、离线可用,不依赖任何付费 API。
+POST /api/voice/stt 接收 multipart/form-data 音频文件,调用本地转写引擎进行 STT。
+完全免费、离线可用,不依赖任何付费 API。
+
+2026-12-18 起首选 SenseVoiceSmall ONNX int8(sherpa-onnx,239MB 本地模型):
+中文/英文/日韩粤多语种自动识别 + 标点 + ITN,本机实测单句约 0.3s;配置不到
+位或推理失败自动回落 faster-whisper(原有链路完整保留)。``transcribe_path_sync``
+是全仓唯一引擎选择入口,``/voice/stt``、实时语音、MCP 工具桥全部复用它。
 
 2026-07-28 重构:从 litellm.atranscription(走 OpenAI Whisper 付费 API)迁移到
 faster-whisper 本地推理(CTranslate2 后端,base 模型 74MB,首次下载后离线)。
@@ -31,6 +36,7 @@ import contextlib
 import io
 import logging
 import os
+import re
 import wave
 from collections.abc import Iterator
 from pathlib import Path
@@ -40,6 +46,10 @@ from typing import Any
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
+# 必须排在任何 os.environ.get 之前:导入即把 .env 同步进 os.environ(SENSEVOICE_* /
+# WHISPER_* 都在本模块导入期读成常量)。不导入 config 的入口(如单独的语音进程)
+# 会静默读不到 .env,这是 2026-12-16 生产 STT 恒 stub 的根因,这里显式兜住。
+from app.core import config as _core_config  # noqa: F401 - 导入副作用:F401 仅为同步环境变量
 from app.utils.atomic_io import write_bytes_to_tempfile
 
 logger = logging.getLogger(__name__)
@@ -88,6 +98,38 @@ _whisper_infer_lock = Lock()
 
 # add_dll_directory 返回的句柄必须一直持有,否则目录会被系统撤销
 _DLL_DIR_HANDLES: list[Any] = []
+
+# ── SenseVoice 本地引擎(2026-12-18 接入) ─────────────────────────────────────
+# 阿里开源 FunASR SenseVoiceSmall 的 ONNX int8 量化版(sherpa-onnx 2.x 推理):
+# 中/英/日/韩/粤多语种自动识别 + 标点 + ITN(逆文本归一化,把"早上九点"写成 9 点),
+# 本机实测官方 zh.wav 单句约 0.29s,比 faster-whisper small(约 2.7~3s)快一个数量级;
+# 模型 239MB,完全离线、零成本。作为**首选引擎**:配置到位且依赖已装时优先走它,
+# 任何异常(解码失败/模型不在位/加载失败)自动回落 faster-whisper,既有链路不断。
+_SENSEVOICE_MODEL_DIR = os.environ.get("SENSEVOICE_MODEL_DIR", "").strip()
+_SENSEVOICE_ENABLED = os.environ.get("SENSEVOICE_ENABLED", "1").strip().lower() not in {
+    "0",
+    "false",
+    "off",
+    "no",
+    "disabled",
+}
+_SENSEVOICE_MODEL_FILE = (
+    os.environ.get("SENSEVOICE_MODEL_FILE", "model.int8.onnx").strip() or "model.int8.onnx"
+)
+_SENSEVOICE_TOKENS_FILE = (
+    os.environ.get("SENSEVOICE_TOKENS_FILE", "tokens.txt").strip() or "tokens.txt"
+)
+_SENSEVOICE_NUM_THREADS = max(1, int(os.environ.get("SENSEVOICE_NUM_THREADS") or "2"))
+# 响应里的模型标识(客户端/日志按它区分实际服务的引擎)
+_SENSEVOICE_MODEL_NAME = "sensevoice-small-local"
+# sherpa-onnx 结果文本里可能残留 <|zh|>/<|NEUTRAL|>/<|Speech|> 这类标签,统一清掉
+_SENSEVOICE_TAG_RE = re.compile(r"<\|[^|>]*\|>")
+
+# SenseVoice 模型单例(懒加载,线程安全);推理同样串行(原生解码器不是线程安全的)
+_sensevoice_model: Any = None
+_sensevoice_model_lock = Lock()
+_sensevoice_infer_lock = Lock()
+_sensevoice_missing_warned = False
 
 
 def _ensure_nvidia_dll_dirs() -> None:
@@ -320,6 +362,100 @@ def _audio_source(tmp_path: str) -> Any:
     return tmp_path
 
 
+def _sensevoice_configured() -> bool:
+    """SenseVoice 是否可用:开关打开 ∧ 模型目录已配 ∧ 两个模型文件都在位。"""
+    global _sensevoice_missing_warned
+    if not _SENSEVOICE_ENABLED or not _SENSEVOICE_MODEL_DIR:
+        return False
+    model_path = os.path.join(_SENSEVOICE_MODEL_DIR, _SENSEVOICE_MODEL_FILE)
+    tokens_path = os.path.join(_SENSEVOICE_MODEL_DIR, _SENSEVOICE_TOKENS_FILE)
+    if os.path.isfile(model_path) and os.path.isfile(tokens_path):
+        return True
+    if not _sensevoice_missing_warned:
+        _sensevoice_missing_warned = True
+        logger.warning(
+            "SENSEVOICE_MODEL_DIR=%s 缺少 %s 或 %s,自动回落 faster-whisper",
+            _SENSEVOICE_MODEL_DIR,
+            _SENSEVOICE_MODEL_FILE,
+            _SENSEVOICE_TOKENS_FILE,
+        )
+    return False
+
+
+def _get_sensevoice_model() -> Any:
+    """懒加载 SenseVoice ONNX 识别器单例(线程安全)。"""
+    global _sensevoice_model
+    if _sensevoice_model is not None:
+        return _sensevoice_model
+    with _sensevoice_model_lock:
+        if _sensevoice_model is not None:
+            return _sensevoice_model
+        try:
+            import sherpa_onnx
+        except ImportError as e:
+            raise ImportError(
+                "sherpa-onnx 未安装,无法使用 SenseVoice。请运行:pip install sherpa-onnx"
+            ) from e
+        model_path = os.path.join(_SENSEVOICE_MODEL_DIR, _SENSEVOICE_MODEL_FILE)
+        tokens_path = os.path.join(_SENSEVOICE_MODEL_DIR, _SENSEVOICE_TOKENS_FILE)
+        try:
+            recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+                model=model_path,
+                tokens=tokens_path,
+                num_threads=_SENSEVOICE_NUM_THREADS,
+                use_itn=True,
+                language="auto",
+                debug=False,
+            )
+        except Exception as e:  # noqa: BLE001 - 模型文件损坏/版本不匹配统一转成可读错误
+            raise RuntimeError(f"SenseVoice 模型加载失败: {e}") from e
+        _sensevoice_model = recognizer
+        logger.info(
+            "SenseVoice 模型加载完成: %s (num_threads=%s)",
+            model_path,
+            _SENSEVOICE_NUM_THREADS,
+        )
+        return _sensevoice_model
+
+
+def _clean_sensevoice_text(text: str) -> str:
+    """去掉 SenseVoice 结果里可能残留的 <|zh|>/<|NEUTRAL|> 控制标签与首尾空白。"""
+    return _SENSEVOICE_TAG_RE.sub("", text or "").strip()
+
+
+def _decode_audio_to_16k_mono(tmp_path: str) -> Any:
+    """把任意支持的音轨解成 16k 单声道 float32 数组(复用既有两条解码腿)。"""
+    last_error: Exception | None = None
+    for decoder in (_decode_wav_to_array, _decode_with_av):
+        try:
+            arr = decoder(tmp_path)
+        except Exception as exc:  # noqa: BLE001 - 换下一条解码腿
+            last_error = exc
+            continue
+        if arr is not None:
+            return arr
+    raise ValueError(f"无法解码音频: {last_error}")
+
+
+def _sensevoice_transcribe_sync(tmp_path: str, language: str | None = None) -> str:
+    """SenseVoice 同步转写(供 asyncio.to_thread 调用),返回干净文本。
+
+    ``language`` 保留与 faster-whisper 路径同形;该 ONNX 模型按音频自动判定语种
+    (实测初始化与流选项里的 language 都不会强制切换),所以以自动识别为准。
+    """
+    del language
+    samples = _decode_audio_to_16k_mono(tmp_path)
+    if getattr(samples, "size", 0) == 0:
+        return ""
+    recognizer = _get_sensevoice_model()
+    with _sensevoice_infer_lock:
+        stream = recognizer.create_stream()
+        stream.accept_waveform(16000, samples)
+        recognizer.decode_stream(stream)
+        raw_text = getattr(stream.result, "text", "") or ""
+    return _clean_sensevoice_text(raw_text)
+
+
 def _transcribe_sync(
     model: Any, tmp_path: str, language: str | None, *, vad: bool = True
 ) -> str:
@@ -348,6 +484,55 @@ def _transcribe_sync(
         )
         # 拼接所有段文本(必须在锁内消费完:生成器是惰性的,出了锁才迭代等于没锁)
         return "".join(segment.text for segment in segments).strip()
+
+
+def transcribe_path_sync(
+    tmp_path: str, language: str | None = None, *, vad: bool = True
+) -> tuple[str, str]:
+    """本地转写统一入口:优先 SenseVoice,失败/不可用回落 faster-whisper。
+
+    返回 ``(text, model_name)``;两个引擎的偏好与回退只在这里判一次,端点、实时语音、
+    工具桥全部复用这一处,避免各写一份路由逻辑导致漂移。
+    """
+    if _sensevoice_configured():
+        try:
+            return _sensevoice_transcribe_sync(tmp_path, language), _SENSEVOICE_MODEL_NAME
+        except Exception as exc:  # noqa: BLE001 - 首选引擎失败必须保住可用性
+            logger.warning("SenseVoice 转写失败,回落 faster-whisper: %s", exc)
+    model = _get_whisper_model()
+    text = _transcribe_sync(model, tmp_path, language, vad=vad)
+    return text, _DEFAULT_STT_MODEL
+
+
+def warmup_stt_engine() -> str:
+    """预热首选转写引擎并返回模型标识(启动/会话预热用,失败向上抛由调用方记日志)。"""
+    if _sensevoice_configured():
+        try:
+            import numpy as np
+
+            recognizer = _get_sensevoice_model()
+            with _sensevoice_infer_lock:
+                stream = recognizer.create_stream()
+                stream.accept_waveform(16000, np.zeros(16000, dtype=np.float32))
+                recognizer.decode_stream(stream)
+            return _SENSEVOICE_MODEL_NAME
+        except Exception as exc:  # noqa: BLE001 - 预热失败退回 whisper 预热
+            logger.warning("SenseVoice 预热失败,回落 faster-whisper: %s", exc)
+    _get_whisper_model()
+    return _DEFAULT_STT_MODEL
+
+
+async def transcribe_bytes(
+    data: bytes, filename: str, language: str | None = None, *, vad: bool = True
+) -> tuple[str, str]:
+    """音频字节 → (文本, 模型标识);写临时文件后走 ``transcribe_path_sync``。"""
+    tmp_path = await asyncio.to_thread(write_bytes_to_tempfile, data, _get_suffix(filename))
+    try:
+        return await asyncio.to_thread(transcribe_path_sync, tmp_path, language, vad=vad)
+    finally:
+        if tmp_path:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
 
 
 def iter_transcribe_segments(
@@ -418,11 +603,11 @@ async def voice_stt(
     ),
     sample_rate: int = Form(16000, ge=8000, le=48000, description="裸 PCM 采样率"),
 ) -> STTResponse:
-    """接收音频文件并用 faster-whisper 本地转写为文本。
+    """接收音频文件并用本地转写引擎转写为文本(SenseVoice 首选,faster-whisper 回落)。
 
     完全免费 + 离线可用:
-      - faster-whisper 基于 CTranslate2,本地 CPU 推理
-      - base 模型 74MB,首次下载后永久离线
+      - SenseVoice ONNX int8(首选,多语种自动识别 + 标点 + ITN,单句约 0.3s)
+      - faster-whisper 基于 CTranslate2,本地 CPU 推理(不可用/失败时自动回落)
       - 无需任何 API key,零成本
 
     Args:
@@ -462,21 +647,19 @@ async def voice_stt(
     # 让 faster-whisper 自由读取,转写完手动删除。
     tmp_path: str = ""
     try:
-        # P1 修复(2026-08-06): 模型加载/转写均为阻塞 CPU 操作,
-        # 用 asyncio.to_thread 包装,避免阻塞事件循环导致服务整体卡顿。
-        model = await asyncio.to_thread(_get_whisper_model)
-
         # 2026-11-05:mkstemp + write + flush + close 收进**同一个工作线程**。
         # 旧实现 fd 在事件循环线程 fdopen、write/close 分散到不同工作线程,
         # 请求被取消时 close 可能与在飞 write 并发(Windows 上 close 异常/fd 泄漏)。
         tmp_path = await asyncio.to_thread(write_bytes_to_tempfile, audio_bytes, suffix)
 
-        text = await asyncio.to_thread(_transcribe_sync, model, tmp_path, language)
+        # 首选 SenseVoice(中文更准、快一个数量级),不可用/失败自动回落 faster-whisper;
+        # 两条阻塞推理腿都在 transcribe_path_sync 内,由 to_thread 挪出事件循环。
+        text, served_model = await asyncio.to_thread(transcribe_path_sync, tmp_path, language)
 
         return STTResponse(
             text=text,
             stub=False,
-            model=_DEFAULT_STT_MODEL,
+            model=served_model,
         )
     except ImportError as e:
         logger.warning("faster-whisper 未安装: %s", e)

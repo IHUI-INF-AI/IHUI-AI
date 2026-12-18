@@ -22,9 +22,7 @@
 - 单回合返回 base64 音频(回合式;客户端流式播放可自行走 /voice/tts)
 """
 
-import asyncio
 import base64
-import contextlib
 import logging
 import os
 import time
@@ -35,7 +33,6 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from pydantic import BaseModel
 
 from ..core.jwt_auth import require_request_user_id, resolve_request_role_id
-from ..utils.atomic_io import write_bytes_to_tempfile
 from .engine import ENGINE, _bind_principal, _mcp_principal_scope
 
 logger = logging.getLogger(__name__)
@@ -127,21 +124,14 @@ def _prune_sessions() -> None:
 async def _transcribe_audio(
     data: bytes, filename: str, language: str | None, *, vad: bool = True
 ) -> str:
-    """音频字节 → 文本(faster-whisper 本地推理;复用 voice_stt 内核)。
+    """音频字节 → 文本(优先 SenseVoice,失败自动回落 faster-whisper;复用 voice_stt 单一入口)。
 
     ``vad=False`` 供实时语音流用:音频已由能量 VAD 切好,不需要再过滤一遍。
     """
-    from .voice_stt import _get_suffix, _get_whisper_model, _transcribe_sync
+    from .voice_stt import transcribe_bytes
 
-    model = await asyncio.to_thread(_get_whisper_model)
-    # 2026-11-05:mkstemp + write + flush + close 收进同一个工作线程,
-    # 避免请求取消时 close 与在飞 write 跨线程竞争。
-    tmp_path = await asyncio.to_thread(write_bytes_to_tempfile, data, _get_suffix(filename))
-    try:
-        return await asyncio.to_thread(_transcribe_sync, model, tmp_path, language, vad=vad)
-    finally:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp_path)
+    text, _model = await transcribe_bytes(data, filename, language, vad=vad)
+    return text
 
 
 async def _synthesize_speech(text: str, voice: str) -> bytes:

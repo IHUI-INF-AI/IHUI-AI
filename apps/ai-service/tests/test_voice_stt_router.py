@@ -31,6 +31,13 @@ def _bypass_jwt(monkeypatch):
     monkeypatch.setattr(settings, "node_env", "development")
 
 
+@pytest.fixture(autouse=True)
+def _disable_sensevoice_for_legacy_cases(monkeypatch):
+    """既有用例验证的是 mock 的 faster-whisper 链路;SenseVoice 路由由
+    test_voice_stt_sensevoice.py 单独钉住,避免测试机上装了真模型时误加载 239MB。"""
+    monkeypatch.setattr(voice_stt, "_sensevoice_configured", lambda: False)
+
+
 @pytest.fixture
 def reset_whisper_singleton(monkeypatch):
     """每个测试前重置全局 _whisper_model 单例,避免测试间污染。"""

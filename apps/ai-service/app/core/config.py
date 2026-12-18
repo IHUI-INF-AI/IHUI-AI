@@ -604,6 +604,13 @@ def _sync_env_file_to_os() -> None:
             "WHISPER_DEVICE",
             "WHISPER_COMPUTE_TYPE",
             "WHISPER_INITIAL_PROMPT",
+            # SenseVoice 本地转写五键(2026-12-18):voice_stt 同样在模块导入期直读
+            # os.environ;不进白名单则 .env 里配好的模型目录静默失效,又回落慢的 whisper。
+            "SENSEVOICE_ENABLED",
+            "SENSEVOICE_MODEL_DIR",
+            "SENSEVOICE_MODEL_FILE",
+            "SENSEVOICE_TOKENS_FILE",
+            "SENSEVOICE_NUM_THREADS",
             # 2026-09-12 2-3 自愈产品化:自愈三键由 routers/self_healing.py、
             # services/agent_loop_v2.py、services/self_healing_llm.py 以
             # os.environ.get 直读,不在白名单则 .env 配置静默失效(门控恒 off)。

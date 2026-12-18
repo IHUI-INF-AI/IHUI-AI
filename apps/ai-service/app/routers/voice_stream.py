@@ -361,7 +361,8 @@ async def _warm_engines() -> None:
     try:
         from app.routers import voice_stt
 
-        await asyncio.to_thread(voice_stt._get_whisper_model)
+        # 预热首选转写引擎:本地已配 SenseVoice 就加载它并跑图,否则加载 faster-whisper
+        await asyncio.to_thread(voice_stt.warmup_stt_engine)
     except Exception:  # noqa: BLE001 - 模型不在位时由真正转写那步报错
         import logging
 
