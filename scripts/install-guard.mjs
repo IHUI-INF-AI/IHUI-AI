@@ -4,153 +4,118 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 安装单例守卫(install singleton guard)。
+ * 安装单例守卫(install singleton guard)命令行入口。
  *
- * 背景(2026-12-04 实测):同机上三个 `pnpm install` 并发时会把 `.pnpm` 互相清空 ——
- * 一个死在 194 秒 CPU 冻结,另两个推进中途互相删目录,结果 150+ 个包实体残缺,
- * 四端类型检查凭空报出几千个假错。pnpm 自身在本机没有可用的跨进程安装锁。
+ * 锁实现单一真相源 = `scripts/lib/install-lock.cjs`;真正的并发闸门装在 pnpm 入口
+ * (`scripts/pnpm-guarded-cli.cjs`,由 `scripts/install-pnpm-guard-shim.mjs` 安装到
+ * Node 的 corepack/dist/pnpm.js),因为 pnpm 9/11 的 preinstall 生命周期在 node_modules
+ * 已被 purge/重新链接之后才执行,单靠 preinstall 挡不住并发安装互相清空 `.pnpm`。
  *
- * 机制:锁目录 + 存活进程复核。
- *   preinstall  -> `node scripts/install-guard.mjs`          抢占锁(记 pnpm 主进程 pid)
- *   postinstall -> `node scripts/install-guard.mjs --release` 安装结束释放
- *   --status     只读查看当前持有者
- *   --prune      回收"进程已死 / 超过 TTL"的过期锁
- *
- * 关键:锁里记的是 **pnpm 主进程** 的 pid(process.ppid),不是本脚本自己的 pid ——
- * 本脚本在 preinstall 阶段执行完就退出,若记自己的 pid 会被下一次检查误判为"持有者已死"。
+ * 本脚本职责:
+ *   --preinstall  package.json preinstall 调用:确认这次安装确实由入口守卫持锁放行
+ *   --status      只读查看当前持有者
+ *   --prune       回收持有者进程已死的失效锁
+ *   --release     释放当前持有者的锁(通常由入口守卫进程退出时自动完成)
+ *   默认           作为独立命令行工具手动抢锁(原 preinstall 语义保留)
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import * as lock from './lib/install-lock.mjs'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '..')
-const LOCK_DIR = path.join(REPO_ROOT, '.ihui-agent', 'state', 'install-guard')
-const TTL_MS = 45 * 60 * 1000
+const REPO_ROOT = lock.findRepoRoot(import.meta.dirname) || process.cwd()
+const LOCK_MARKER = path.join(REPO_ROOT, '.ihui-agent', 'state', 'install-guard', 'enforce-shim')
 
-function readHolders() {
-  if (!fs.existsSync(LOCK_DIR)) return []
-  return fs
-    .readdirSync(LOCK_DIR)
-    .filter((f) => f.endsWith('.lock'))
-    .map((f) => {
-      const p = path.join(LOCK_DIR, f)
-      let meta = {}
-      try {
-        meta = JSON.parse(fs.readFileSync(p, 'utf8'))
-      } catch {
-        meta = { pid: 0, startedAt: 0 }
-      }
-      const st = fs.statSync(p)
-      return { file: p, pid: Number(meta.pid ?? 0), startedAt: Number(meta.startedAt ?? 0), mtimeMs: st.mtimeMs, cwd: meta.cwd ?? '' }
-    })
-}
-
-function isAlive(pid) {
-  if (!pid || pid <= 0) return false
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (err) {
-    return err.code === 'EPERM'
-  }
-}
-
-function pruneStale() {
-  const now = Date.now()
-  const removed = []
-  for (const h of readHolders()) {
-    const expired = now - (h.startedAt || h.mtimeMs) > TTL_MS
-    if (!isAlive(h.pid) || expired) {
-      try {
-        fs.rmSync(h.file, { force: true })
-        removed.push({ pid: h.pid, reason: isAlive(h.pid) ? 'expired' : 'dead' })
-      } catch {
-        /* 并发下别人先回收也算成功 */
-      }
-    }
-  }
-  return removed
-}
-
-const ownerPid = Number(process.ppid) || process.pid
+const envOwner = Number(process.env.IHUI_PNPM_INSTALL_LOCK_OWNER || 0)
 const mode = process.argv.includes('--status')
   ? 'status'
   : process.argv.includes('--prune')
     ? 'prune'
     : process.argv.includes('--release')
       ? 'release'
-      : 'acquire'
+      : process.argv.includes('--preinstall')
+        ? 'preinstall'
+        : 'acquire'
 
 if (mode === 'status') {
-  const holders = readHolders()
-  if (holders.length === 0) {
+  const holder = lock.readLock(REPO_ROOT)
+  if (!holder) {
     console.log('[install-guard] 无持有者,可以开始安装')
     process.exit(0)
   }
-  for (const h of holders) {
-    console.log(
-      `[install-guard] 持有中 pnpm-pid=${h.pid} alive=${isAlive(h.pid)} since=${new Date(h.startedAt || h.mtimeMs).toISOString()} cwd=${h.cwd}`,
-    )
-  }
-  process.exit(2)
+  console.log(`[install-guard] 持有中 ${lock.describeHolder(holder)}`)
+  process.exit(lock.isProcessAlive(holder.pid) ? 2 : 0)
 }
 
 if (mode === 'prune') {
-  const removed = pruneStale()
-  console.log(`[install-guard] 回收 ${removed.length} 个过期/失效锁`)
-  for (const r of removed) console.log(`  - pid=${r.pid} (${r.reason})`)
+  const result = lock.pruneStaleLock(REPO_ROOT)
+  if (result.removed) {
+    console.log(`[install-guard] 已回收失效锁(${result.reason}):${lock.describeHolder(result.holder)}`)
+  } else if (result.holder) {
+    console.log(`[install-guard] 未回收,持有者仍存活:${lock.describeHolder(result.holder)}`)
+  } else {
+    console.log('[install-guard] 当前没有锁文件,无需回收')
+  }
   process.exit(0)
 }
 
 if (mode === 'release') {
-  const target = path.join(LOCK_DIR, `${ownerPid}.lock`)
-  let released = false
-  if (fs.existsSync(target)) {
-    fs.rmSync(target, { force: true })
-    released = true
-  }
-  console.log(`[install-guard] 释放 pnpm-pid=${ownerPid} 的锁 released=${released}`)
+  const owner = envOwner || Number(process.ppid) || process.pid
+  const released = lock.releaseLock(REPO_ROOT, owner)
+  console.log(`[install-guard] 释放 pid=${owner} 的锁 released=${released}`)
   process.exit(0)
 }
 
-// acquire:先回收过期锁,再抢占
-fs.mkdirSync(LOCK_DIR, { recursive: true })
-const pruned = pruneStale()
-for (const r of pruned) console.log(`[install-guard] 回收过期锁 pnpm-pid=${r.pid} (${r.reason})`)
+if (mode === 'preinstall') {
+  const holder = lock.readLock(REPO_ROOT)
+  if (envOwner && holder && Number(holder.pid) === envOwner && lock.isProcessAlive(holder.pid)) {
+    console.log(`[install-guard] pnpm 入口守卫已持锁 pid=${envOwner},preinstall 校验通过`)
+    process.exit(0)
+  }
+  if (holder && lock.isProcessAlive(holder.pid)) {
+    console.error(
+      [
+        '[install-guard] 拒绝安装:另一个安装进程正持有安装锁。',
+        `  持有者:${lock.describeHolder(holder)}`,
+        '  本次 pnpm 没有经过入口守卫(环境变量 IHUI_PNPM_INSTALL_LOCK_OWNER 缺失或与锁不匹配)。',
+        '  处理:等对方结束后重跑,并确认使用的是 `pnpm` 命令且已运行 `node scripts/install-pnpm-guard-shim.mjs`。',
+      ].join('\n'),
+    )
+    process.exit(1)
+  }
+  const enforce = fs.existsSync(LOCK_MARKER)
+  if (enforce) {
+    console.error(
+      [
+        '[install-guard] 拒绝继续:本机已启用 pnpm 入口守卫,但本次安装没有经过守卫(未持有安装锁)。',
+        '  常见原因:绕过 `pnpm` 命令直接执行 pnpm.mjs/垫片被覆盖/入口守卫安装失效。',
+        '  处理:重跑 `node scripts/install-pnpm-guard-shim.mjs`,之后统一用 `pnpm install`。',
+      ].join('\n'),
+    )
+    process.exit(1)
+  }
+  console.log('[install-guard] 本机未启用 pnpm 入口守卫(通常为 CI/全新机器),preinstall 跳过锁校验')
+  process.exit(0)
+}
 
-const held = readHolders().filter((h) => isAlive(h.pid) && h.pid !== ownerPid)
-if (held.length > 0) {
-  const who = held.map((h) => `pnpm-pid=${h.pid}(起于 ${new Date(h.startedAt || h.mtimeMs).toLocaleString('zh-CN')})`).join('; ')
+// acquire:作为独立命令手动抢锁(保留原语义)
+const ownerPid = Number(process.ppid) || process.pid
+const acquired = lock.acquireLock(REPO_ROOT, {
+  pid: ownerPid,
+  cwd: process.cwd(),
+  argv: process.argv.slice(2),
+  command: 'manual-acquire',
+  kind: 'lifecycle',
+})
+if (!acquired.ok) {
   console.error(
     [
       '[install-guard] 拒绝并发安装:已有 install 在跑。',
-      `  持有者:${who}`,
+      `  持有者:${lock.describeHolder(acquired.holder)}`,
       '  原因:同机多个 pnpm install 会互相清空 node_modules/.pnpm,实测造成 150+ 个包实体残缺。',
       '  下一步:等对方结束后重跑;若确认对方已死,执行 node scripts/install-guard.mjs --prune 再重试。',
     ].join('\n'),
   )
   process.exit(1)
 }
-
-const lockFile = path.join(LOCK_DIR, `${ownerPid}.lock`)
-if (fs.existsSync(lockFile)) {
-  console.log(`[install-guard] 本项目 pnpm-pid=${ownerPid} 已持锁(嵌套 install),放行`)
-  process.exit(0)
-}
-
-try {
-  fs.writeFileSync(
-    lockFile,
-    JSON.stringify({ pid: ownerPid, startedAt: Date.now(), cwd: process.cwd(), argv: process.argv.slice(2) }),
-    { flag: 'wx' },
-  )
-} catch (err) {
-  if (err.code === 'EEXIST') {
-    console.error('[install-guard] 抢占锁失败(与他人同时创建),请稍后重试或先跑 --status 查看。')
-    process.exit(1)
-  }
-  throw err
-}
-
-console.log(`[install-guard] 已获得安装锁 pnpm-pid=${ownerPid}`)
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+console.log(`[install-guard] 已获得安装锁 ${lock.describeHolder(acquired.holder)}`)

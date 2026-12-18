@@ -12,7 +12,7 @@
     "bg:close": "node scripts/agent-bg-ledger.mjs close",
     "bg:check": "node scripts/agent-bg-ledger.mjs check --strict",
     "repo:size": "node scripts/report-repo-size.mjs",
-    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-app-version.mjs && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet && node scripts/mobile/patch-rn-gradle-toolchain.mjs",
+    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-app-version.mjs && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet && node scripts/mobile/patch-rn-gradle-toolchain.mjs && node scripts/install-pnpm-guard-shim.mjs --ensure",
     "version:sync": "node scripts/sync-app-version.mjs",
     "version:check": "node scripts/sync-app-version.mjs --check",
     "dev": "turbo run dev",
@@ -280,7 +280,10 @@
     "relay:qoder-sessions": "pnpm --filter @ihui/api relay:qoder-sessions",
     "relay:qoder-models": "pnpm --filter @ihui/api relay:qoder-models",
     "check:i18n-data-keys": "node scripts/check-i18n-data-keys.mjs",
-    "check:i18n-placeholder-arity": "node scripts/check-i18n-placeholder-arity.mjs"
+    "check:i18n-placeholder-arity": "node scripts/check-i18n-placeholder-arity.mjs",
+    "preinstall": "node scripts/install-guard.mjs --preinstall",
+    "pnpm:guard:install": "node scripts/install-pnpm-guard-shim.mjs",
+    "pnpm:guard:status": "node scripts/install-pnpm-guard-shim.mjs --status"
   },
   "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "contributors": [
