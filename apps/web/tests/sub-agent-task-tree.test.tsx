@@ -57,11 +57,33 @@ vi.mock('lucide-react', () => {
   })
 })
 
-// ─── next-intl mock:Checklist 接入 stream-ui 后经 humanizeToolText + useTranslations('taskStatus')
-// 本地化工具码名(read_file → toolReadFile);本文件用例不断言界面文案,键名原样回落即可 ───
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}))
+// ─── next-intl mock:走真实中文词包（ai.pane / taskStatus 命名空间），与真实页面文案一致 ───
+
+vi.mock('next-intl', async () => {
+  const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as Record<string, unknown> & { default?: Record<string, unknown> }
+  const root = mod.default ?? mod
+  const lookup = (ns: string, key: string): string => {
+    let cur: unknown = root
+    for (const seg of [...ns.split('.'), ...key.split('.')]) {
+      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[seg]
+      } else {
+        return key
+      }
+    }
+    return typeof cur === 'string' ? cur : key
+  }
+  return {
+    useTranslations: (ns?: string) => (key: string, values?: Record<string, string | number>) => {
+      let text = lookup(ns ?? '', key)
+      if (values) for (const [k, v] of Object.entries(values)) text = text.replaceAll(`{${k}}`, String(v))
+      return text
+    },
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: (props: { children?: unknown }) => props.children,
+  }
+})
+
 
 // ─── 工厂函数 ──────────────────────────────────────────────────────
 function makeSubagent(overrides: Partial<Subagent> = {}): Subagent {

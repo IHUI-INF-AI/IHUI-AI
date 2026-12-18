@@ -2068,7 +2068,11 @@
     "errAmountMin": "최소 0.01 이상 입력하세요",
     "errAmountMax": "사용 가능 잔액 초과",
     "errAccountRequired": "출금 계정을 입력하세요",
-    "flowPointsExchange": "AI 포인트로 교환"
+    "flowPointsExchange": "AI 포인트로 교환",
+    "permanent": "영구 잔액",
+    "dailyCredit": "오늘 지급",
+    "balanceAfter": "변동 후 잔액",
+    "overviewTitle": "수익 및 출금"
   },
   "courseCatalog": {
     "title": "강의 카탈로그",

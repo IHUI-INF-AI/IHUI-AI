@@ -8573,7 +8573,7 @@
         "title": "Subagent 派單",
         "toolCallsCount": "{n}次",
         "toolCallsTitle": "{n} 次工具調用",
-        "toolsCount": "工具調用({n})"
+        "toolsCount": "工具調用 ({n})"
       },
       "subagentBatch": "子代理批次",
       "tabInline": "對話",
@@ -9691,6 +9691,63 @@
           "retry": "重試",
           "inspect": "檢視詳情"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "限流",
+          "advice": "視窗滑過後重發可能成功"
+        },
+        "transient": {
+          "label": "瞬時故障",
+          "advice": "重發可能成功"
+        },
+        "credentials_rejected": {
+          "label": "憑證被拒",
+          "advice": "同路重發必敗，需重新登入/換憑證"
+        },
+        "endpoint_unavailable": {
+          "label": "端點不可用",
+          "advice": "需換一條路徑，等待無效"
+        },
+        "contract_mismatch": {
+          "label": "契約不匹配",
+          "advice": "確定失敗，重發與換路均無效"
+        },
+        "aborted": {
+          "label": "已放棄",
+          "advice": "呼叫方主動放棄，非失敗"
+        }
+      },
+      "failureSource": {
+        "provider": "上游模型",
+        "runtime": "本機執行環境",
+        "network": "網路",
+        "tool": "工具調用"
+      },
+      "subagentUi": {
+        "bottleneck": "瓶頸:",
+        "elapsed": "已跑",
+        "totalTokens": "總 token:",
+        "avgDuration": "平均耗時:",
+        "failureMode": "失敗模式:",
+        "failureSource": "失敗來源:",
+        "failedBadgeTitle": "{label}×{count} —— {advice}（點擊或按 Enter 定位）",
+        "failedBadgeAria": "{label} 失敗 {count} 個，啟動定位首個",
+        "sourceBadgeTitle": "{label}×{count} —— 失敗發生在「{label}」環節（點擊或按 Enter 定位）",
+        "viewFailedAria": "查看失敗子代理 {handle} 詳情",
+        "moreFailed": "還有 {count} 個失敗（展開查看全部）",
+        "phaseThinking": "思考中",
+        "phaseToolCall": "調用工具",
+        "phaseToolResult": "工具結果",
+        "phaseOutputReady": "輸出就緒",
+        "toolFailedSummary": "工具 {error}/{total} 失敗",
+        "toolError": "失敗: {error}",
+        "weakAttribution": "ⓘ 歸因來自間接線索，僅供參考（待確認）",
+        "toolCallsHeading": "工具調用 ({count})",
+        "successRate": "成功率 {rate}%",
+        "phaseLabel": "階段",
+        "roundLabel": "輪次",
+        "toolLabel": "工具"
       }
     },
     "permissionConfirm": {
@@ -11938,7 +11995,8 @@
         "retry": "重試",
         "saveAudioOnly": "僅儲存音訊",
         "insertToInput": "插入對話",
-        "dismiss": "關閉"
+        "dismiss": "關閉",
+        "delete": "刪除"
       },
       "searchPlaceholder": "搜尋筆記內容",
       "groupAll": "全部"
@@ -12106,7 +12164,15 @@
       "ceilingHint": "建議開始新對話,或減少上下文(如停用不必要的 MCP 工具 / 技能)。",
       "dividerTitle": "上方歷史已壓縮為摘要",
       "dividerDescription": "上下文已從 {before} tokens 壓縮至 {after} tokens,更早的對話被折疊為摘要",
-      "dividerSaved": "節省 {ratio}%"
+      "dividerSaved": "節省 {ratio}%",
+      "compacted": "上下文已自動壓縮",
+      "omittedHistory": "(壓縮 {count} 條歷史為摘要)",
+      "boundaryToggle": "查看壓縮前關鍵片段",
+      "boundaryNotProvided": "未提供",
+      "boundaryAnchorHead": "摘要後首條保留",
+      "boundaryAnchorAnchor": "摘要落點",
+      "boundaryAnchorTail": "摘要前末條被摺疊",
+      "boundaryRemovedRange": "第 {start}–{end} 條被摺疊"
     },
     "contextCompacted": "上下文已自動壓縮",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 條歷史)",
@@ -12477,7 +12543,8 @@
       "ctxNewsTitle": "想幾個標題",
       "ctxNewsTitleContent": "為這篇內容擬 5 個標題：",
       "ctxNewsPost": "改寫成文章",
-      "ctxNewsPostContent": "把這段內容改寫成一篇公眾號文章："
+      "ctxNewsPostContent": "把這段內容改寫成一篇公眾號文章：",
+      "unknownError": "未知錯誤"
     },
     "permissionAlreadyActive": "目前已是 {mode} 模式",
     "permissionLabelAsk": "請求批准",
@@ -13096,7 +13163,29 @@
     "budgetResetTomorrow": "明日 0 點重置",
     "budgetTier": "({tier} 檔)",
     "budgetCriticalTitle": "今日 AI 用量即將耗盡",
-    "budgetWarningTitle": "今日 AI 用量較高"
+    "budgetWarningTitle": "今日 AI 用量較高",
+    "budgetStop": {
+      "fallback": "預算已停止本輪生成",
+      "dailyTokenLimit": "今日 token 額度已用盡，本輪生成已停止。",
+      "dailyCostLimit": "今日費用額度已用盡，本輪生成已停止。",
+      "hourlyTokenLimit": "本小時 token 額度已用盡，本輪生成已停止。",
+      "pillarTokenLimit": "目前能力支柱的 token 額度已用盡，本輪生成已停止。",
+      "requestTokenLimit": "單次請求 token 額度已用盡，本輪生成已停止。",
+      "providerBudgetExhausted": "上游模型帳戶額度已耗盡，本輪生成已停止。"
+    },
+    "budgetStopNotice": {
+      "used": "已用",
+      "limit": "限額",
+      "noUsage": "用量與限額未提供",
+      "percent": "（{percent}%）",
+      "remaining": "剩餘 {remaining}",
+      "hint": "可調整預算或稍後重試。"
+    },
+    "resumeRecoveredTitle": "額度已恢復，是否繼續剛才中斷的任務？",
+    "resumeConfirm": "繼續",
+    "resumeDismiss": "稍後再說",
+    "resumeFreeHint": "免費額度仍可用",
+    "fallbackClose": "關閉"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -23923,7 +24012,69 @@
     "requirementRequired": "請填寫需求描述",
     "smartGenerateFailed": "智慧產生失敗",
     "specDraftGenerated": "spec 草稿已產生",
-    "sectionsDesc": "{count} 個章節"
+    "sectionsDesc": "{count} 個章節",
+    "latest": "最新",
+    "createBranch": "建立分支",
+    "refresh": "重新整理",
+    "basePrefix": "base: {version}",
+    "mergeBranch": "合併",
+    "compareBranch": "對比",
+    "abandonAction": "廢棄",
+    "branchEmptyHint": "點擊「建立分支」從目前 spec 派生新分支，支援 3-way merge + LLM 衝突解決",
+    "mergeConflictsSummary": "合併衝突（{count} 處，已用 LLM 自動解決）",
+    "codegenGenerating": "產生中",
+    "codegenGenerate": "產生 patch",
+    "codegenApply": "套用 patch",
+    "codegenEmptyHint": "點擊「產生 patch」對比新舊 spec 產生程式碼補丁",
+    "enhanceGenerating": "分析中",
+    "enhanceGenerate": "產生智慧分析",
+    "enhanceEmptyHint": "點擊「產生智慧分析」由 LLM 分析 spec，產生功能意圖說明 + 潛在風險點 + 改進建議",
+    "requirementPureText": "純文字",
+    "requirementImageDescription": "截圖描述",
+    "specDraftGenerating": "產生中",
+    "specDraftGenerate": "產生 spec 草稿",
+    "requirementImagePlaceholder": "描述截圖內容（如：登入頁有使用者名稱/密碼輸入框 + 登入按鈕 + 忘記密碼連結）",
+    "requirementTextPlaceholder": "需求描述（支援 markdown，LLM 產生 5 章節 spec 草稿）",
+    "generateEmptyHint": "填寫需求後點擊「產生 spec 草稿」，LLM 產生包含 概述 / 模組結構 / API 契約 / 資料模型 / 測試案例 的 5 章節 spec",
+    "impactAnalyzing": "分析中",
+    "impactAnalyze": "分析影響",
+    "riskScoreLabel": "風險評分：",
+    "affectedFiles": "受影響檔案（{count}）",
+    "affectedTests": "受影響測試（{count}）",
+    "downstreamSpecs": "下游 spec（{count}）",
+    "recommendations": "建議措施",
+    "impactLlmUnavailable": "LLM 無法使用（{error}），僅顯示靜態掃描結果",
+    "impactEmptyHint": "填寫擬修改內容後點擊「分析影響」，LLM + 靜態掃描預測影響範圍 + 風險評分",
+    "pipelineIdPlaceholder": "pipeline ID（查詢用）",
+    "refreshStatus": "更新狀態",
+    "rollback": "回滾",
+    "pipelineEmptyHint": "點擊「啟動全流程」執行 apply_spec → apply_patch → typecheck → test → commit，失敗時自動備份可回滾",
+    "overallLabel": "整體：",
+    "currentStatusLabel": "目前狀態：",
+    "submitReview": "提交評審",
+    "approve": "通過",
+    "reject": "拒絕",
+    "reviewClosedHint": "評審已結束，如需重新評審請先修改 spec 並重新產生",
+    "splitting": "拆分中",
+    "splitTasks": "拆分任務",
+    "exportToPlan": "匯出到 PROJECT_PLAN",
+    "fallbackMode": "降級模式",
+    "tasksEmptyHint": "點擊「拆分任務」從 spec 章節自動產生任務列表",
+    "scopeLabel": "範圍",
+    "scopeAriaLabel": "spec 產生範圍",
+    "scopeFilePlaceholder": "相對路徑，如 apps/api/src/server.ts",
+    "scopeDirPlaceholder": "相對路徑，如 apps/api/src",
+    "generateAction": "產生",
+    "fileStat": "檔案 {count}",
+    "symbolStat": "符號 {count}",
+    "modelStat": "模型 {count}",
+    "durationStat": "耗時 {ms}ms",
+    "compareCurrent": "對比目前",
+    "exportAction": "匯出",
+    "watchLabel": "檔案監聽",
+    "startAction": "啟動",
+    "watchTooltip": "監聽路徑：{path}\n啟動時間：{started}",
+    "noActiveWatch": "無活躍監聽"
   },
   "sso": {
     "alreadyLoggedIn": "已登錄",
@@ -32942,7 +33093,11 @@
     "inputPlaceholder": "給{name}發訊息，或者說說你今天想完成什麼",
     "emptyTitle": "嗨，我是{name}！",
     "emptyHint": "想做什麼事，直接跟我說！拆步驟、派角色、查執行帳本，這些我都接得住。",
-    "masterName": "總管"
+    "masterName": "總管",
+    "relatedAgents": "相關智慧體",
+    "fallbackAgentName": "這隻智慧體",
+    "talkWithAgent": "和{name}單聊",
+    "openFullConfig": "開啟完整設定"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",
@@ -34400,5 +34555,58 @@
     "audioSegments": "音訊 {count} 段",
     "totalDuration": "全程 {ms} 毫秒",
     "testWithAudio": "用音訊檔案測試"
+  },
+  "aiProgress": {
+    "batchProgressAria": "批次進度 {progress}%",
+    "batchIndex": "批次 {index}",
+    "batchRunning": "{count} 個執行中",
+    "batchFailed": "{count} 失敗",
+    "menuAria": "訊息操作選單",
+    "menuEmpty": "無可用操作",
+    "justNow": "剛剛",
+    "secondsAgo": "{count}s 前",
+    "minutesAgo": "{count}m 前",
+    "hoursAgo": "{count}h 前",
+    "daysAgo": "{count}d 前",
+    "rollbackDone": "已回滾",
+    "rollbackAction": "回滾",
+    "rollbackFailed": "回滾失敗",
+    "conflictRejected": "已拒絕覆寫"
+  },
+  "docAnnotations": {
+    "loadFailed": "批注載入失敗",
+    "saveFailed": "批注儲存失敗",
+    "replyFailed": "回覆失敗",
+    "statusUpdateFailed": "狀態更新失敗",
+    "deleteTitle": "刪除批注",
+    "deleteDescription": "刪除這條批注及其全部回覆？",
+    "deleteConfirm": "刪除",
+    "deleteFailed": "刪除失敗",
+    "panelTitle": "文件註解",
+    "handoffAllAria": "把全部 AI 預審結論一次帶回主 AI 對話",
+    "handoffAllText": "AI 全文預審，共 {count} 條\n\n{items}\n\n請根據以上全部 AI 預審結論，給出可執行的修訂方案，並指出需要補充的證據。",
+    "aiFindingFallback": "AI 預審",
+    "handoffAllPrompt": "請根據這份文件的全部 AI 預審結論，逐條給出可執行的修訂方案，並指出需要補充的證據。",
+    "handoffAll": "全部交給主 AI",
+    "refresh": "重新整理批注",
+    "close": "關閉批注面板",
+    "composerPlaceholder": "寫一條文件批注，或先在正文選取文字再新增到任務…",
+    "composerHint": "選取正文後「新增到任務」會自動存為錨點批注",
+    "submit": "發表批注",
+    "loading": "正在載入批注",
+    "emptyTitle": "還沒有批注",
+    "emptyDescription": "點檢視器裡的「AI 預審」讓 AI 自動落點，也可選取文字留下人工脈絡",
+    "resolved": "已解決",
+    "replyPlaceholder": "回覆這條批注…",
+    "cancel": "取消",
+    "send": "傳送",
+    "handoffOneAria": "把這條 AI 結論帶回主 AI 對話繼續處理",
+    "handoffOneText": "[{label}] {body}\n\n請根據這條 AI 預審意見，給出可執行的修訂方案，並指出需要補充的證據。",
+    "handoffOnePrompt": "請根據這條 AI 預審意見，給出可執行的修訂方案，並指出需要補充的證據。",
+    "handoffOne": "交給主 AI",
+    "reply": "回覆",
+    "reopen": "重新開啟",
+    "markResolved": "標記已解決",
+    "deleteAria": "刪除批注"
   }
 }

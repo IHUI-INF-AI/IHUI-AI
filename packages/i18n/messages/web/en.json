@@ -9691,6 +9691,63 @@
           "retry": "Retry",
           "inspect": "View Details"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "Rate limited",
+          "advice": "Retrying after the window passes may succeed"
+        },
+        "transient": {
+          "label": "Transient failure",
+          "advice": "Retrying may succeed"
+        },
+        "credentials_rejected": {
+          "label": "Credentials rejected",
+          "advice": "Retrying the same path will fail; sign in again or switch credentials"
+        },
+        "endpoint_unavailable": {
+          "label": "Endpoint unavailable",
+          "advice": "Use another path; waiting won't help"
+        },
+        "contract_mismatch": {
+          "label": "Contract mismatch",
+          "advice": "Definite failure; retrying or switching paths won't help"
+        },
+        "aborted": {
+          "label": "Aborted",
+          "advice": "Cancelled by the caller; not a failure"
+        }
+      },
+      "failureSource": {
+        "provider": "Upstream model",
+        "runtime": "Local runtime",
+        "network": "Network",
+        "tool": "Tool call"
+      },
+      "subagentUi": {
+        "bottleneck": "Bottleneck:",
+        "elapsed": "Elapsed",
+        "totalTokens": "Total tokens:",
+        "avgDuration": "Avg duration:",
+        "failureMode": "Failure mode:",
+        "failureSource": "Failure source:",
+        "failedBadgeTitle": "{label}×{count} — {advice} (click or press Enter to locate)",
+        "failedBadgeAria": "{label}: {count} failed. Activate to locate the first.",
+        "sourceBadgeTitle": "{label}×{count} — failed at「{label}」(click or press Enter to locate)",
+        "viewFailedAria": "View details for failed subagent {handle}",
+        "moreFailed": "{count} more failed (expand to view all)",
+        "phaseThinking": "Thinking",
+        "phaseToolCall": "Calling tool",
+        "phaseToolResult": "Tool result",
+        "phaseOutputReady": "Output ready",
+        "toolFailedSummary": "Tools {error}/{total} failed",
+        "toolError": "Failed: {error}",
+        "weakAttribution": "ⓘ Attribution comes from indirect clues and is for reference only (to be confirmed)",
+        "toolCallsHeading": "Tool calls ({count})",
+        "successRate": "Success rate {rate}%",
+        "phaseLabel": "Phase",
+        "roundLabel": "Round",
+        "toolLabel": "Tool"
       }
     },
     "permissionConfirm": {
@@ -11942,7 +11999,8 @@
         "retry": "Retry",
         "saveAudioOnly": "Save audio only",
         "insertToInput": "Insert into message",
-        "dismiss": "Close"
+        "dismiss": "Close",
+        "delete": "Delete"
       },
       "searchPlaceholder": "Search notes",
       "groupAll": "All"
@@ -12107,7 +12165,15 @@
       "ceilingHint": "Start a new conversation, or trim the context (e.g. disable unneeded MCP tools / skills).",
       "dividerTitle": "Earlier history compressed to summary",
       "dividerDescription": "Context compressed from {before} to {after} tokens; earlier messages were folded into a summary",
-      "dividerSaved": "{ratio}% saved"
+      "dividerSaved": "{ratio}% saved",
+      "compacted": "Context automatically compacted",
+      "omittedHistory": "({count} history messages compressed into a summary)",
+      "boundaryToggle": "View key segments before compaction",
+      "boundaryNotProvided": "Not provided",
+      "boundaryAnchorHead": "First message kept after summary",
+      "boundaryAnchorAnchor": "Summary anchor",
+      "boundaryAnchorTail": "Last folded message before summary",
+      "boundaryRemovedRange": "Messages {start}–{end} were folded"
     },
     "contextCompacted": "Context auto-compacted",
     "contextCompactedDesc": "{before} → {after} ({removed} history entries removed)",
@@ -12476,7 +12542,8 @@
       "setAsDefault": "Set as global default",
       "setDefaultHint": "Workspaces without explicit config will follow this",
       "setDefaultDone": "Set as global default",
-      "setDefaultFailed": "Failed to save, please retry"
+      "setDefaultFailed": "Failed to save, please retry",
+      "unknownError": "Unknown error"
     },
     "permissionAlreadyActive": "Already in {mode} mode",
     "permissionLabelAsk": "Ask for approval",
@@ -13096,7 +13163,29 @@
     "budgetResetTomorrow": "Resets at midnight tomorrow",
     "budgetTier": "({tier} tier)",
     "budgetCriticalTitle": "Today’s AI quota is nearly used up",
-    "budgetWarningTitle": "Today’s AI usage is high"
+    "budgetWarningTitle": "Today’s AI usage is high",
+    "budgetStop": {
+      "fallback": "This generation was stopped by the budget",
+      "dailyTokenLimit": "Today's token quota is exhausted; this generation has been stopped.",
+      "dailyCostLimit": "Today's cost quota is exhausted; this generation has been stopped.",
+      "hourlyTokenLimit": "This hour's token quota is exhausted; this generation has been stopped.",
+      "pillarTokenLimit": "The token quota for the current capability pillar is exhausted; this generation has been stopped.",
+      "requestTokenLimit": "The token quota for a single request is exhausted; this generation has been stopped.",
+      "providerBudgetExhausted": "The upstream model account quota is exhausted; this generation has been stopped."
+    },
+    "budgetStopNotice": {
+      "used": "Used",
+      "limit": "Limit",
+      "noUsage": "Usage and limit not provided",
+      "percent": "({percent}%)",
+      "remaining": "{remaining} remaining",
+      "hint": "Adjust the budget or try again later."
+    },
+    "resumeRecoveredTitle": "Quota restored. Resume the interrupted task?",
+    "resumeConfirm": "Resume",
+    "resumeDismiss": "Later",
+    "resumeFreeHint": "Free quota remains available",
+    "fallbackClose": "Close"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -23913,7 +24002,69 @@
     "requirementRequired": "Describe the requirement",
     "smartGenerateFailed": "Smart generation failed",
     "specDraftGenerated": "Spec draft generated",
-    "sectionsDesc": "{count} sections"
+    "sectionsDesc": "{count} sections",
+    "latest": "Latest",
+    "createBranch": "Create branch",
+    "refresh": "Refresh",
+    "basePrefix": "base: {version}",
+    "mergeBranch": "Merge",
+    "compareBranch": "Compare",
+    "abandonAction": "Abandon",
+    "branchEmptyHint": "Click \"Create branch\" to derive a new branch from the current spec, with 3-way merge and LLM conflict resolution",
+    "mergeConflictsSummary": "Merge conflicts ({count}, resolved automatically with LLM)",
+    "codegenGenerating": "Generating…",
+    "codegenGenerate": "Generate patch",
+    "codegenApply": "Apply patch",
+    "codegenEmptyHint": "Click \"Generate patch\" to compare the new and old specs and produce a code patch",
+    "enhanceGenerating": "Analyzing…",
+    "enhanceGenerate": "Generate smart analysis",
+    "enhanceEmptyHint": "Click \"Generate smart analysis\" to have the LLM analyze the spec and produce intent notes, potential risks, and improvement suggestions",
+    "requirementPureText": "Plain text",
+    "requirementImageDescription": "Screenshot description",
+    "specDraftGenerating": "Generating…",
+    "specDraftGenerate": "Generate spec draft",
+    "requirementImagePlaceholder": "Describe the screenshot (e.g. login page with username/password inputs, a login button, and a forgot-password link)",
+    "requirementTextPlaceholder": "Requirements (markdown supported; the LLM generates a 5-section spec draft)",
+    "generateEmptyHint": "Fill in the requirements and click \"Generate spec draft\"; the LLM produces a 5-section spec covering overview, module structure, API contract, data model, and test cases",
+    "impactAnalyzing": "Analyzing…",
+    "impactAnalyze": "Analyze impact",
+    "riskScoreLabel": "Risk score:",
+    "affectedFiles": "Affected files ({count})",
+    "affectedTests": "Affected tests ({count})",
+    "downstreamSpecs": "Downstream specs ({count})",
+    "recommendations": "Recommendations",
+    "impactLlmUnavailable": "LLM unavailable ({error}); showing static scan results only",
+    "impactEmptyHint": "Enter the proposed change and click \"Analyze impact\"; the LLM and static scan predict scope and risk",
+    "pipelineIdPlaceholder": "pipeline ID (for status lookup)",
+    "refreshStatus": "Refresh status",
+    "rollback": "Roll back",
+    "pipelineEmptyHint": "Click \"Start pipeline\" to run apply_spec → apply_patch → typecheck → test → commit; a backup is created automatically on failure for rollback",
+    "overallLabel": "Overall:",
+    "currentStatusLabel": "Current status:",
+    "submitReview": "Submit for review",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reviewClosedHint": "Review is closed. To review again, update the spec and regenerate it first.",
+    "splitting": "Splitting…",
+    "splitTasks": "Split tasks",
+    "exportToPlan": "Export to PROJECT_PLAN",
+    "fallbackMode": "Fallback mode",
+    "tasksEmptyHint": "Click \"Split tasks\" to generate a task list automatically from the spec sections",
+    "scopeLabel": "Scope",
+    "scopeAriaLabel": "Spec generation scope",
+    "scopeFilePlaceholder": "Relative path, e.g. apps/api/src/server.ts",
+    "scopeDirPlaceholder": "Relative path, e.g. apps/api/src",
+    "generateAction": "Generate",
+    "fileStat": "Files {count}",
+    "symbolStat": "Symbols {count}",
+    "modelStat": "Models {count}",
+    "durationStat": "Duration {ms}ms",
+    "compareCurrent": "Compare current",
+    "exportAction": "Export",
+    "watchLabel": "File watch",
+    "startAction": "Start",
+    "watchTooltip": "Watch path: {path}\nStarted at: {started}",
+    "noActiveWatch": "No active watches"
   },
   "sso": {
     "alreadyLoggedIn": "Already signed in",
@@ -32932,7 +33083,11 @@
     "inputPlaceholder": "Message {name}, or say what you want to get done today",
     "emptyTitle": "Hi, I’m {name}!",
     "emptyHint": "Tell me what you need. Breaking down steps, assigning roles, checking the run ledger — I can handle all of it.",
-    "masterName": "Supervisor"
+    "masterName": "Supervisor",
+    "relatedAgents": "Related agents",
+    "fallbackAgentName": "This agent",
+    "talkWithAgent": "Chat with {name}",
+    "openFullConfig": "Open full configuration"
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
@@ -34390,5 +34545,58 @@
     "audioSegments": "Audio: {count} segments",
     "totalDuration": "Total: {ms} ms",
     "testWithAudio": "Test with an audio file"
+  },
+  "aiProgress": {
+    "batchProgressAria": "Batch progress {progress}%",
+    "batchIndex": "Batch {index}",
+    "batchRunning": "{count} running",
+    "batchFailed": "{count} failed",
+    "menuAria": "Message actions menu",
+    "menuEmpty": "No actions available",
+    "justNow": "Just now",
+    "secondsAgo": "{count}s ago",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago",
+    "rollbackDone": "Rolled back",
+    "rollbackAction": "Roll back",
+    "rollbackFailed": "Rollback failed",
+    "conflictRejected": "Overwrite rejected"
+  },
+  "docAnnotations": {
+    "loadFailed": "Failed to load annotations",
+    "saveFailed": "Failed to save annotation",
+    "replyFailed": "Failed to reply",
+    "statusUpdateFailed": "Failed to update status",
+    "deleteTitle": "Delete annotation",
+    "deleteDescription": "Delete this annotation and all its replies?",
+    "deleteConfirm": "Delete",
+    "deleteFailed": "Failed to delete",
+    "panelTitle": "Document annotations",
+    "handoffAllAria": "Send all AI review findings back to the main AI chat at once",
+    "handoffAllText": "AI full review: {count} findings\n\n{items}\n\nBased on all the AI review findings above, provide an actionable revision plan and point out any evidence that needs to be added.",
+    "aiFindingFallback": "AI review",
+    "handoffAllPrompt": "Based on all the AI review findings for this document, provide an actionable revision plan for each finding and point out any evidence that needs to be added.",
+    "handoffAll": "Send all to main AI",
+    "refresh": "Refresh annotations",
+    "close": "Close annotations panel",
+    "composerPlaceholder": "Write a document annotation, or select text in the document first and add it to a task…",
+    "composerHint": "Selecting text and choosing “Add to task” saves it automatically as an anchored annotation",
+    "submit": "Post annotation",
+    "loading": "Loading annotations",
+    "emptyTitle": "No annotations yet",
+    "emptyDescription": "Click “AI review” in the viewer to let AI place findings automatically, or select text to add human context",
+    "resolved": "Resolved",
+    "replyPlaceholder": "Reply to this annotation…",
+    "cancel": "Cancel",
+    "send": "Send",
+    "handoffOneAria": "Send this AI finding back to the main AI chat to continue",
+    "handoffOneText": "[{label}] {body}\n\nBased on this AI review finding, provide an actionable revision plan and point out any evidence that needs to be added.",
+    "handoffOnePrompt": "Based on this AI review finding, provide an actionable revision plan and point out any evidence that needs to be added.",
+    "handoffOne": "Send to main AI",
+    "reply": "Reply",
+    "reopen": "Reopen",
+    "markResolved": "Mark as resolved",
+    "deleteAria": "Delete annotation"
   }
 }

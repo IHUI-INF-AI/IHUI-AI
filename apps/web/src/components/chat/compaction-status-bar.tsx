@@ -140,7 +140,7 @@ export function CompactionStatusBar() {
         )}
 
         <span className="shrink-0 font-medium">
-          {isCompacting ? '正在压缩上下文...' : '上下文已自动压缩'}
+          {isCompacting ? t('compaction.compacting') : t('compaction.compacted')}
         </span>
 
         {/* 压缩详情(仅完成态显示)。
@@ -149,7 +149,7 @@ export function CompactionStatusBar() {
         {!isCompacting && (
           <span className="text-muted-foreground">
             {compactionStatus.tokensBefore} → {compactionStatus.tokensAfter} tokens
-            {omittedCount > 0 ? ` (压缩 ${omittedCount} 条历史为摘要)` : ''}
+            {omittedCount > 0 ? ` ${t('compaction.omittedHistory', { count: omittedCount })}` : ''}
           </span>
         )}
 

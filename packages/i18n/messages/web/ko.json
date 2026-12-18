@@ -9721,6 +9721,63 @@
           "retry": "다시 시도",
           "inspect": "상세 보기"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "속도 제한",
+          "advice": "윈도가 지나간 후 다시 보내면 성공할 수 있음"
+        },
+        "transient": {
+          "label": "일시적 오류",
+          "advice": "다시 보내면 성공할 수 있음"
+        },
+        "credentials_rejected": {
+          "label": "자격 증명 거부됨",
+          "advice": "같은 경로로 다시 보내면 실패하므로 다시 로그인하거나 자격 증명을 바꾸세요"
+        },
+        "endpoint_unavailable": {
+          "label": "엔드포인트 사용 불가",
+          "advice": "다른 경로로 전환해야 하며 기다려도 해결되지 않음"
+        },
+        "contract_mismatch": {
+          "label": "계약 불일치",
+          "advice": "확정 실패이며 재전송이나 경로 변경 모두 무효"
+        },
+        "aborted": {
+          "label": "중단됨",
+          "advice": "호출자가 자발적으로 중단함(실패 아님)"
+        }
+      },
+      "failureSource": {
+        "provider": "업스트림 모델",
+        "runtime": "로컬 런타임",
+        "network": "네트워크",
+        "tool": "도구 호출"
+      },
+      "subagentUi": {
+        "bottleneck": "병목:",
+        "elapsed": "경과",
+        "totalTokens": "총 토큰:",
+        "avgDuration": "평균 소요:",
+        "failureMode": "실패 모드:",
+        "failureSource": "실패 출처:",
+        "failedBadgeTitle": "{label}×{count} — {advice}(클릭 또는 Enter로 이동)",
+        "failedBadgeAria": "{label} 실패 {count}개, 활성화하여 첫 항목으로 이동",
+        "sourceBadgeTitle": "{label}×{count} — 「{label}」 단계에서 실패(클릭 또는 Enter로 이동)",
+        "viewFailedAria": "실패한 서브에이전트 {handle} 상세 보기",
+        "moreFailed": "실패 {count}개 더 있음(펼쳐서 모두 보기)",
+        "phaseThinking": "생각 중",
+        "phaseToolCall": "도구 호출",
+        "phaseToolResult": "도구 결과",
+        "phaseOutputReady": "출력 준비 완료",
+        "toolFailedSummary": "도구 {error}/{total} 실패",
+        "toolError": "실패: {error}",
+        "weakAttribution": "ⓘ 추론은 간접 단서에 기반한 참고 정보입니다(확인 대기)",
+        "toolCallsHeading": "도구 호출 ({count})",
+        "successRate": "성공률 {rate}%",
+        "phaseLabel": "단계",
+        "roundLabel": "라운드",
+        "toolLabel": "도구"
       }
     },
     "permissionConfirm": {
@@ -11882,7 +11939,8 @@
         "retry": "다시 시도",
         "saveAudioOnly": "오디오만 저장",
         "insertToInput": "입력창에 삽입",
-        "dismiss": "닫기"
+        "dismiss": "닫기",
+        "delete": "삭제"
       },
       "searchPlaceholder": "노트 내용 검색",
       "groupAll": "전체"
@@ -12047,7 +12105,15 @@
       "ceilingHint": "새 대화를 시작하거나 컨텍스트를 줄이세요(불필요한 MCP 도구 / 스킬 비활성화 등).",
       "dividerTitle": "이전 기록이 요약으로 압축됨",
       "dividerDescription": "컨텍스트가 {before}토큰에서 {after}토큰으로 압축되어 이전 대화가 요약으로 접혔습니다",
-      "dividerSaved": "{ratio}% 절약"
+      "dividerSaved": "{ratio}% 절약",
+      "compacted": "컨텍스트가 자동으로 압축되었습니다",
+      "omittedHistory": "(히스토리 {count}건을 요약으로 압축)",
+      "boundaryToggle": "압축 전 핵심 구간 보기",
+      "boundaryNotProvided": "제공되지 않음",
+      "boundaryAnchorHead": "요약 후 첫 번째 보존 메시지",
+      "boundaryAnchorAnchor": "요약 기준점",
+      "boundaryAnchorTail": "요약 전 마지막으로 접힌 메시지",
+      "boundaryRemovedRange": "{start}–{end}번째 메시지가 접혔습니다"
     },
     "contextCompacted": "컨텍스트가 자동 압축되었습니다",
     "contextCompactedDesc": "{before} → {after}({removed}개 기록 제거)",
@@ -12416,7 +12482,8 @@
       "ctxNewsTitle": "제목 몇 개 제안",
       "ctxNewsTitleContent": "이 콘텐츠에 제목 5개를 제안합니다:",
       "ctxNewsPost": "기사로 바꾸기",
-      "ctxNewsPostContent": "이 내용을 위챗 공식 계정 기사로 다시 씁니다:"
+      "ctxNewsPostContent": "이 내용을 위챗 공식 계정 기사로 다시 씁니다:",
+      "unknownError": "알 수 없는 오류"
     },
     "permissionAlreadyActive": "이미 {mode} 모드입니다",
     "permissionLabelAsk": "승인 요청",
@@ -13126,7 +13193,29 @@
     "budgetResetTomorrow": "내일 0시에 초기화",
     "budgetTier": "({tier} 등급)",
     "budgetCriticalTitle": "오늘 AI 사용량이 곧 소진됩니다",
-    "budgetWarningTitle": "오늘 AI 사용량이 높습니다"
+    "budgetWarningTitle": "오늘 AI 사용량이 높습니다",
+    "budgetStop": {
+      "fallback": "예산으로 인해 이번 생성이 중지되었습니다",
+      "dailyTokenLimit": "오늘 token 한도를 모두 사용하여 이번 생성이 중지되었습니다.",
+      "dailyCostLimit": "오늘 비용 한도를 모두 사용하여 이번 생성이 중지되었습니다.",
+      "hourlyTokenLimit": "이번 시간 token 한도를 모두 사용하여 이번 생성이 중지되었습니다.",
+      "pillarTokenLimit": "현재 기능 기둥의 token 한도를 모두 사용하여 이번 생성이 중지되었습니다.",
+      "requestTokenLimit": "단일 요청 token 한도를 모두 사용하여 이번 생성이 중지되었습니다.",
+      "providerBudgetExhausted": "업스트림 모델 계정 한도가 소진되어 이번 생성이 중지되었습니다."
+    },
+    "budgetStopNotice": {
+      "used": "사용",
+      "limit": "한도",
+      "noUsage": "사용량 및 한도가 제공되지 않음",
+      "percent": "({percent}%)",
+      "remaining": "남은 {remaining}",
+      "hint": "예산을 조정하거나 나중에 다시 시도하세요."
+    },
+    "resumeRecoveredTitle": "할당량이 복구되었습니다. 중단된 작업을 계속할까요?",
+    "resumeConfirm": "계속",
+    "resumeDismiss": "나중에",
+    "resumeFreeHint": "무료 할당량을 계속 사용할 수 있습니다",
+    "fallbackClose": "닫기"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -23736,7 +23825,69 @@
     "requirementRequired": "요구 사항을 입력하세요",
     "smartGenerateFailed": "스마트 생성 실패",
     "specDraftGenerated": "spec 초안이 생성되었습니다",
-    "sectionsDesc": "{count}개 섹션"
+    "sectionsDesc": "{count}개 섹션",
+    "latest": "최신",
+    "createBranch": "브랜치 생성",
+    "refresh": "새로고침",
+    "basePrefix": "base: {version}",
+    "mergeBranch": "병합",
+    "compareBranch": "비교",
+    "abandonAction": "폐기",
+    "branchEmptyHint": "「브랜치 생성」을 클릭해 현재 spec에서 새 브랜치를 파생하세요. 3-way merge와 LLM 충돌 해결을 지원합니다",
+    "mergeConflictsSummary": "병합 충돌({count}건, LLM으로 자동 해결됨)",
+    "codegenGenerating": "생성 중",
+    "codegenGenerate": "patch 생성",
+    "codegenApply": "patch 적용",
+    "codegenEmptyHint": "「patch 생성」을 클릭해 새 spec과 이전 spec을 비교하여 코드 패치를 생성하세요",
+    "enhanceGenerating": "분석 중",
+    "enhanceGenerate": "스마트 분석 생성",
+    "enhanceEmptyHint": "「스마트 분석 생성」을 클릭하면 LLM이 spec을 분석해 기능 의도 설명, 잠재 리스크, 개선 제안을 생성합니다",
+    "requirementPureText": "일반 텍스트",
+    "requirementImageDescription": "스크린샷 설명",
+    "specDraftGenerating": "생성 중",
+    "specDraftGenerate": "spec 초안 생성",
+    "requirementImagePlaceholder": "스크린샷 내용을 설명하세요(예: 로그인 페이지에 사용자 이름/비밀번호 입력란 + 로그인 버튼 + 비밀번호 찾기 링크)",
+    "requirementTextPlaceholder": "요구사항 설명(markdown 지원, LLM이 5장 spec 초안 생성)",
+    "generateEmptyHint": "요구사항을 입력하고 「spec 초안 생성」을 클릭하면 LLM이 개요 / 모듈 구조 / API 계약 / 데이터 모델 / 테스트 케이스의 5장 spec을 생성합니다",
+    "impactAnalyzing": "분석 중",
+    "impactAnalyze": "영향 분석",
+    "riskScoreLabel": "리스크 점수:",
+    "affectedFiles": "영향 파일({count})",
+    "affectedTests": "영향 테스트({count})",
+    "downstreamSpecs": "하위 spec({count})",
+    "recommendations": "권장 조치",
+    "impactLlmUnavailable": "LLM 사용 불가({error}), 정적 스캔 결과만 표시",
+    "impactEmptyHint": "수정할 내용을 입력하고 「영향 분석」을 클릭하면 LLM과 정적 스캔이 영향 범위와 리스크를 예측합니다",
+    "pipelineIdPlaceholder": "pipeline ID(조회용)",
+    "refreshStatus": "상태 새로고침",
+    "rollback": "롤백",
+    "pipelineEmptyHint": "「전체 실행 시작」을 클릭해 apply_spec → apply_patch → typecheck → test → commit을 실행하세요. 실패 시 자동 백업되어 롤백할 수 있습니다",
+    "overallLabel": "전체:",
+    "currentStatusLabel": "현재 상태:",
+    "submitReview": "검토 제출",
+    "approve": "승인",
+    "reject": "거부",
+    "reviewClosedHint": "검토가 종료되었습니다. 다시 검토하려면 spec을 수정하고 재생성하세요",
+    "splitting": "분할 중",
+    "splitTasks": "작업 분할",
+    "exportToPlan": "PROJECT_PLAN으로 내보내기",
+    "fallbackMode": "폴백 모드",
+    "tasksEmptyHint": "「작업 분할」을 클릭하면 spec 섹션에서 작업 목록을 자동 생성합니다",
+    "scopeLabel": "범위",
+    "scopeAriaLabel": "spec 생성 범위",
+    "scopeFilePlaceholder": "상대 경로, 예: apps/api/src/server.ts",
+    "scopeDirPlaceholder": "상대 경로, 예: apps/api/src",
+    "generateAction": "생성",
+    "fileStat": "파일 {count}",
+    "symbolStat": "심볼 {count}",
+    "modelStat": "모델 {count}",
+    "durationStat": "소요 {ms}ms",
+    "compareCurrent": "현재와 비교",
+    "exportAction": "내보내기",
+    "watchLabel": "파일 감시",
+    "startAction": "시작",
+    "watchTooltip": "감시 경로: {path}\n시작 시간: {started}",
+    "noActiveWatch": "활성 감시 없음"
   },
   "sso": {
     "alreadyLoggedIn": "이미 로그인됨",
@@ -32935,7 +33086,11 @@
     "inputPlaceholder": "{name}에게 메시지 보내기, 또는 오늘 하고 싶은 일을 말하세요",
     "emptyTitle": "안녕하세요, {name}입니다!",
     "emptyHint": "하고 싶은 일을 그대로 말하세요. 단계 나누기, 역할 배정, 실행 원장 확인까지 모두 처리합니다.",
-    "masterName": "슈퍼바이저"
+    "masterName": "슈퍼바이저",
+    "relatedAgents": "관련 에이전트",
+    "fallbackAgentName": "이 에이전트",
+    "talkWithAgent": "{name}와 1:1 채팅",
+    "openFullConfig": "전체 설정 열기"
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",
@@ -34393,5 +34548,58 @@
     "audioSegments": "오디오 {count}구간",
     "totalDuration": "전체 {ms}밀리초",
     "testWithAudio": "오디오 파일로 테스트"
+  },
+  "aiProgress": {
+    "batchProgressAria": "배치 진행률 {progress}%",
+    "batchIndex": "배치 {index}",
+    "batchRunning": "{count}개 실행 중",
+    "batchFailed": "{count}개 실패",
+    "menuAria": "메시지 작업 메뉴",
+    "menuEmpty": "사용 가능한 작업 없음",
+    "justNow": "방금 전",
+    "secondsAgo": "{count}초 전",
+    "minutesAgo": "{count}분 전",
+    "hoursAgo": "{count}시간 전",
+    "daysAgo": "{count}일 전",
+    "rollbackDone": "롤백됨",
+    "rollbackAction": "롤백",
+    "rollbackFailed": "롤백 실패",
+    "conflictRejected": "덮어쓰기 거부됨"
+  },
+  "docAnnotations": {
+    "loadFailed": "주석을 불러오지 못했습니다",
+    "saveFailed": "주석을 저장하지 못했습니다",
+    "replyFailed": "답글을 등록하지 못했습니다",
+    "statusUpdateFailed": "상태를 업데이트하지 못했습니다",
+    "deleteTitle": "주석 삭제",
+    "deleteDescription": "이 주석과 모든 답글을 삭제할까요?",
+    "deleteConfirm": "삭제",
+    "deleteFailed": "삭제하지 못했습니다",
+    "panelTitle": "문서 주석",
+    "handoffAllAria": "모든 AI 검토 결과를 메인 AI 대화로 한 번에 가져가기",
+    "handoffAllText": "AI 전체 검토: 총 {count}건\n\n{items}\n\n위의 모든 AI 검토 결과를 바탕으로 실행 가능한 수정안을 제시하고 보완이 필요한 근거를 지적해 주세요.",
+    "aiFindingFallback": "AI 검토",
+    "handoffAllPrompt": "이 문서의 모든 AI 검토 결과를 바탕으로 각 항목별 실행 가능한 수정안을 제시하고 보완이 필요한 근거를 지적해 주세요.",
+    "handoffAll": "모두 메인 AI로 보내기",
+    "refresh": "주석 새로고침",
+    "close": "주석 패널 닫기",
+    "composerPlaceholder": "문서 주석을 작성하거나 본문의 텍스트를 선택해 작업에 추가하세요…",
+    "composerHint": "본문을 선택한 뒤 ‘작업에 추가’하면 앵커 주석으로 자동 저장됩니다",
+    "submit": "주석 게시",
+    "loading": "주석 불러오는 중",
+    "emptyTitle": "아직 주석이 없습니다",
+    "emptyDescription": "뷰어의 ‘AI 검토’를 누르면 AI가 자동으로 위치를 지정합니다. 텍스트를 선택해 사람의 맥락을 남길 수도 있습니다",
+    "resolved": "해결됨",
+    "replyPlaceholder": "이 주석에 답글 작성…",
+    "cancel": "취소",
+    "send": "보내기",
+    "handoffOneAria": "이 AI 의견을 메인 AI 대화로 가져가 계속 처리하기",
+    "handoffOneText": "[{label}] {body}\n\n이 AI 검토 의견을 바탕으로 실행 가능한 수정안을 제시하고 보완이 필요한 근거를 지적해 주세요.",
+    "handoffOnePrompt": "이 AI 검토 의견을 바탕으로 실행 가능한 수정안을 제시하고 보완이 필요한 근거를 지적해 주세요.",
+    "handoffOne": "메인 AI로 보내기",
+    "reply": "답글",
+    "reopen": "다시 열기",
+    "markResolved": "해결됨으로 표시",
+    "deleteAria": "주석 삭제"
   }
 }

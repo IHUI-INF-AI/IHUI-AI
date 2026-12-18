@@ -56,7 +56,9 @@ test('KR 台账结构合法且无重复声明', () => {
     assert.ok(entry.reason.length >= 10, `reason 过短: ${entry.file}`)
     assert.match(entry.until, /^\d{4}-\d{2}-\d{2}$/, `until 格式非法: ${entry.file}`)
     for (const key of entry.keys) {
-      assert.match(key, /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_.-]+)*$/, `键名格式非法: ${entry.file} :: ${key}`)
+      // 历史遗留键名里出现过中文段(如 2026-12-02 清扫掉的 apiSettings.智能体Title),它确实是被删掉的旧键名;
+      // 键名形状规则放行 Unicode 字母/数字,只拦空白与非法标点,别把真实台账改成"不合法"。
+      assert.match(key, /^[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_.-]+)*$/u, `键名格式非法: ${entry.file} :: ${key}`)
       const id = `${entry.file}::${key}`
       assert.ok(!seen.has(id), `重复声明: ${id}`)
       seen.add(id)

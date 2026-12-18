@@ -2182,7 +2182,11 @@
     "withdrawAccount": "提款帳戶",
     "errAmountMin": "金額不得低於 0.01",
     "errAmountMax": "金額超過可用餘額",
-    "errAccountRequired": "請輸入提款帳戶"
+    "errAccountRequired": "請輸入提款帳戶",
+    "permanent": "永久餘額",
+    "dailyCredit": "今日贈送",
+    "balanceAfter": "變動後餘額",
+    "overviewTitle": "收益與提現"
   },
   "courseCatalog": {
     "title": "課程目錄",

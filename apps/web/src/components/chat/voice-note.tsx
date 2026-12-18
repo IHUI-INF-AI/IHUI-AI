@@ -762,7 +762,7 @@ export function VoiceNote({
                           </Tooltip>
                         )}
                         <Button
-                          aria-label="删除"
+                          aria-label={t('action.delete')}
                           variant="ghost"
                           size="icon-sm"
                           data-testid="voice-note-archive-delete"

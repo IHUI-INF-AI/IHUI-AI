@@ -4031,39 +4031,6 @@
     "empty": "暂无智汇值规则",
     "title": "智汇值规则"
   },
-  "pointsRecord": {
-    "title": "智汇值明细",
-    "tabAll": "全部",
-    "tabEarn": "获取",
-    "tabSpend": "消耗",
-    "balance": "当前余额",
-    "empty": "暂无明细记录",
-    "balanceAfter": "变动后余额"
-  },
-  "points": {
-    "title": "智汇值中心",
-    "subtitle": "查看智汇值、等级与签到",
-    "current": "当前智汇值",
-    "totalEarned": "累计获得",
-    "totalSpent": "累计消费",
-    "nextLevel": "距离 {name} 还需 {points} 智汇值",
-    "maxLevel": "已达最高等级",
-    "experience": "经验值",
-    "signIn": {
-      "title": "每日签到",
-      "signedIn": "今日已签到",
-      "notSignedIn": "今日未签到",
-      "todayReward": "今日奖励",
-      "signInBtn": "立即签到",
-      "signing": "签到中..."
-    },
-    "ruleLink": "智汇值规则",
-    "txTitle": "智汇值流水",
-    "empty": "暂无智汇值记录",
-    "loadFailed": "智汇值加载失败",
-    "balance": "余额",
-    "loadMore": "加载更多"
-  },
   "profileEdit": {
     "avatarTip": "点击更换头像",
     "nicknamePlaceholder": "请输入昵称",
@@ -5581,22 +5548,6 @@
       "overdue": "已逾期",
       "paused": "已暂停"
     }
-  },
-  "tokenValue": {
-    "balanceLabel": "智汇值余额",
-    "bonus": "奖励",
-    "empty": "暂无数据",
-    "frozen": "冻结",
-    "packagesTitle": "充值套餐",
-    "popular": "热门",
-    "recordsTitle": "交易记录",
-    "tab": {
-      "cost": "消费",
-      "recharge": "充值"
-    },
-    "title": "智汇值",
-    "tokenUnit": "智汇值",
-    "totalCost": "总消费"
   },
   "vipCompare": {
     "basic": "基础",

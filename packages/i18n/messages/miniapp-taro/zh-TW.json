@@ -4028,39 +4028,6 @@
     "empty": "暫無積分規則",
     "title": "積分規則"
   },
-  "pointsRecord": {
-    "title": "智匯值明細",
-    "tabAll": "全部",
-    "tabEarn": "取得",
-    "tabSpend": "消耗",
-    "balance": "目前餘額",
-    "empty": "暫無明細記錄",
-    "balanceAfter": "變動後餘額"
-  },
-  "points": {
-    "title": "積分中心",
-    "subtitle": "查看積分、等級與簽到",
-    "current": "目前積分",
-    "totalEarned": "累計獲得",
-    "totalSpent": "累計消費",
-    "nextLevel": "距離 {name} 尚需 {points} 積分",
-    "maxLevel": "已達最高等級",
-    "experience": "經驗值",
-    "signIn": {
-      "title": "每日簽到",
-      "signedIn": "今日已簽到",
-      "notSignedIn": "今日未簽到",
-      "todayReward": "今日獎勵",
-      "signInBtn": "立即簽到",
-      "signing": "簽到中..."
-    },
-    "ruleLink": "積分規則",
-    "txTitle": "積分流水",
-    "empty": "尚無積分紀錄",
-    "loadFailed": "積分載入失敗",
-    "balance": "餘額",
-    "loadMore": "載入更多"
-  },
   "profileEdit": {
     "avatarTip": "點擊更換頭像",
     "nicknamePlaceholder": "請輸入暱稱",
@@ -5578,22 +5545,6 @@
       "overdue": "已逾期",
       "paused": "已暫停"
     }
-  },
-  "tokenValue": {
-    "balanceLabel": "智匯值餘額",
-    "bonus": "獎勵",
-    "empty": "暫無資料",
-    "frozen": "凍結",
-    "packagesTitle": "儲值套餐",
-    "popular": "熱門",
-    "recordsTitle": "交易紀錄",
-    "tab": {
-      "cost": "消費",
-      "recharge": "儲值"
-    },
-    "title": "智匯值",
-    "tokenUnit": "智匯值",
-    "totalCost": "總消費"
   },
   "vipCompare": {
     "basic": "基礎",
