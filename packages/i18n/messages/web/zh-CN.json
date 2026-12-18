@@ -20550,7 +20550,7 @@
     "developerLogs": "调用日志",
     "developerNotifications": "开发者通知",
     "developerRelay": "中转站",
-    "developerRelayKeys": "API 密钥",
+    "developerRelayKeys": "中转站 API Key",
     "developerRelayUsage": "用量明细",
     "developerSandbox": "沙箱",
     "developerSettings": "开发者设置",
