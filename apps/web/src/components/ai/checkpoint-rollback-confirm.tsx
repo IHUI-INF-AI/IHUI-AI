@@ -221,7 +221,7 @@ export function CheckpointRollbackConfirm({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-3">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={confirming}>
+          <Button variant="tertiary" size="sm" onClick={onClose} disabled={confirming}>
             {t('rollbackConfirmCancel')}
           </Button>
           <Button

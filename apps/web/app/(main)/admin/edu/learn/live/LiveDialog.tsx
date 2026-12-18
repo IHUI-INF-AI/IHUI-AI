@@ -53,11 +53,7 @@ export function LiveDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="v-title">{t('fieldTitle')}</Label>
             <Input
@@ -102,7 +98,7 @@ export function LiveDialog({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

@@ -121,7 +121,7 @@ export function IntegrationDialog({
               {t('fieldEnabled')}
             </label>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+              <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
                 {tc('cancel')}
               </Button>
               <Button type="submit" disabled={savePending}>
@@ -154,7 +154,7 @@ export function IntegrationDialog({
           )}
           {err && <div className="form-error">{err}</div>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancelDelete} disabled={delPending}>
+            <Button type="button" variant="tertiary" onClick={onCancelDelete} disabled={delPending}>
               {tc('cancel')}
             </Button>
             <Button

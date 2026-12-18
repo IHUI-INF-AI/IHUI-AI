@@ -239,7 +239,7 @@ export function ApiKeyListCard({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeConfirm}
               disabled={confirm.pending}
             >

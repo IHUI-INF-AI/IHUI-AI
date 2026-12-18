@@ -182,7 +182,7 @@ export default function AdminProjectsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDelTarget(null)}
               disabled={delMut.isPending}
             >

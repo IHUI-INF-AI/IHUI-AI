@@ -47,11 +47,7 @@ export function PaperDialog({ open, form, setForm, err, createPending, onSubmit,
             <DialogTitle>{t('upload')}</DialogTitle>
             <DialogDescription>{t('subtitle')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="p-title">{t('paperTitleField')}</Label>
             <Input
@@ -70,7 +66,7 @@ export function PaperDialog({ open, form, setForm, err, createPending, onSubmit,
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={createPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={createPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createPending}>

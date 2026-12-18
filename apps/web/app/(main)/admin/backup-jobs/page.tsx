@@ -428,7 +428,7 @@ export default function BackupJobsPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDialogOpen(false)}
               disabled={runMut.isPending}
             >

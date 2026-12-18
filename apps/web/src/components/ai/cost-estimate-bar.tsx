@@ -56,7 +56,7 @@ export function CostEstimateBar() {
           {t('confirmSend')}
         </Button>
         <Button
-          variant="outline"
+          variant="tertiary"
           type="button"
           onClick={() => {
             pendingConfirm(false)

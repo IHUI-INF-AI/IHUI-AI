@@ -482,7 +482,7 @@ export default function PromptsPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setFormOpen(false)}
                 disabled={formSaving}
               >
@@ -539,7 +539,7 @@ export default function PromptsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setViewOpen(false)}>
+            <Button variant="tertiary" onClick={() => setViewOpen(false)}>
               {t('prompts.detail.close')}
             </Button>
           </DialogFooter>
@@ -632,7 +632,7 @@ export default function PromptsPage() {
           </p>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setRollbackTarget(null)}
               disabled={rollbackPending}
             >
@@ -660,7 +660,7 @@ export default function PromptsPage() {
           </p>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDeleteTarget(null)}
               disabled={deletePending}
             >

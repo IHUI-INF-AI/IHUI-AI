@@ -128,7 +128,7 @@ export function TitleDialog(props: TitleDialogProps) {
             设为默认抬头
           </label>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
               取消
             </Button>
             <Button type="submit" disabled={saving}>

@@ -128,7 +128,7 @@ export function QuestionDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={saving}>

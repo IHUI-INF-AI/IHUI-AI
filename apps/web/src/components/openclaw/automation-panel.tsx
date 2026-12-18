@@ -125,7 +125,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
               <DialogFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => setOpen(false)}
                   disabled={createMutation.isPending}
                 >
@@ -274,7 +274,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
               <DialogFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => setOpen(false)}
                   disabled={createMutation.isPending}
                 >
@@ -410,7 +410,7 @@ function HookSection({ items }: { items: HookItem[] }) {
               <DialogFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => setOpen(false)}
                   disabled={createMutation.isPending}
                 >

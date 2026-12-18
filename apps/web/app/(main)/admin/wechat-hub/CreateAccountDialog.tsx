@@ -166,7 +166,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
           ) : null}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+          <Button variant="tertiary" onClick={() => setOpen(false)} disabled={pending}>
             取消
           </Button>
           <Button onClick={() => void submit()} disabled={pending}>

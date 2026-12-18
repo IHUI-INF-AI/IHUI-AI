@@ -49,11 +49,7 @@ export function PlatformLogDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>{t('platformId')}</Label>
@@ -107,7 +103,7 @@ export function PlatformLogDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

@@ -42,11 +42,7 @@ export function ArticleDialog(props: ArticleDialogProps) {
           <DialogHeader>
             <DialogTitle>{editing ? '编辑文章' : '新建文章'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="art-title">标题</Label>
             <Input
@@ -98,7 +94,7 @@ export function ArticleDialog(props: ArticleDialogProps) {
             </span>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
               取消
             </Button>
             <Button type="submit" disabled={saving}>

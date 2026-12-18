@@ -254,7 +254,7 @@ export default function AdminRelayParamOpsPage() {
     )
   }
 
-  const columns: Column<any>[] = [
+  const columns: Column<ParamOpRule>[] = [
     {
       key: 'c1',
       title: t('name'),
@@ -359,7 +359,7 @@ export default function AdminRelayParamOpsPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-line-container">
-            <DataTable<any>
+            <DataTable<ParamOpRule>
               columns={columns}
               data={rules ?? []}
               rowKey={(r, index) => String(r.id ?? index)}
@@ -456,7 +456,7 @@ export default function AdminRelayParamOpsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
+            <Button variant="tertiary" onClick={() => setEditOpen(false)}>
               {t('cancel')}
             </Button>
             <Button
@@ -519,7 +519,7 @@ export default function AdminRelayParamOpsPage() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDryRunOpen(false)}>
+            <Button variant="tertiary" onClick={() => setDryRunOpen(false)}>
               {t('close')}
             </Button>
           </DialogFooter>

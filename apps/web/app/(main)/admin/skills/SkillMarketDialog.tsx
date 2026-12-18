@@ -260,7 +260,7 @@ export function SkillMarketDialog({ open, onClose }: Props) {
         ) : null}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="tertiary" onClick={onClose}>
             {tc('close')}
           </Button>
         </DialogFooter>

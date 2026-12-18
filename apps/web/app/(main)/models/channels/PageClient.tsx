@@ -362,7 +362,7 @@ export default function PageClient() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               size="sm"
               onClick={() => setDeleteTarget(null)}
               disabled={deleteMut.isPending}

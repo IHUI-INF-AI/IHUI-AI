@@ -459,7 +459,7 @@ export default function AdminRelayKeyPoolPage() {
               />
             </div>
             <DialogFooter className="pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(false)}>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => setAddOpen(false)}>
                 取消
               </Button>
               <Button type="submit" size="sm" disabled={addMutation.isPending}>

@@ -124,7 +124,7 @@ export default function JobLogsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setClearOpen(false)}
               disabled={clearMut.isPending}
             >

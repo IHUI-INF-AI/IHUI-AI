@@ -52,11 +52,7 @@ export function ZhsUserDialog({
           <DialogHeader>
             <DialogTitle>{editing ? '编辑ZHS用户' : '新增ZHS用户'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             {FIELDS.map((f) => (
               <div key={f.key} className="space-y-2">
@@ -72,7 +68,7 @@ export function ZhsUserDialog({
             ))}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>

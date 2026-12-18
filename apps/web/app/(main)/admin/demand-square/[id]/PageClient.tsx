@@ -266,7 +266,7 @@ export default function DemandSquareDetailPage() {
             >
               {tc('confirm')}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>
+            <Button size="sm" variant="tertiary" onClick={() => setConfirmDelete(false)}>
               {tc('cancel')}
             </Button>
           </div>

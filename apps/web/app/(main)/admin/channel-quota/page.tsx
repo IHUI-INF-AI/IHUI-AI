@@ -435,7 +435,7 @@ export default function AdminChannelQuotaPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setBatchOpen(false)}>
+            <Button variant="tertiary" onClick={() => setBatchOpen(false)}>
               取消
             </Button>
             <Button onClick={applyBatch}>应用到选中渠道</Button>

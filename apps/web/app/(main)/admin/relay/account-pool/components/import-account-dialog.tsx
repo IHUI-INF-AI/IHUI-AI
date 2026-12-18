@@ -270,9 +270,7 @@ export function ImportAccountDialog({
               className={
                 textareaClass +
                 ' transition-colors' +
-                (dragOver
-                  ? 'border-line-selected bg-primary/5 ring-1 ring-line-selected'
-                  : '')
+                (dragOver ? 'border-line-selected bg-primary/5 ring-1 ring-line-selected' : '')
               }
             />
             <p className="text-label text-muted-foreground">
@@ -316,7 +314,7 @@ export function ImportAccountDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => {
                 reset()
                 onOpenChange(false)

@@ -120,7 +120,7 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={saveMut.isPending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={saveMut.isPending}>
             取消
           </Button>
           <Button

@@ -45,11 +45,7 @@ export function WithdrawalDetailDialog(props: Props) {
                 : t('withdrawals.detail.dialog.createTitle')}
             </DialogTitle>
           </DialogHeader>
-          {dErr && (
-            <div className="form-error">
-              {dErr}
-            </div>
-          )}
+          {dErr && <div className="form-error">{dErr}</div>}
           <div className="space-y-2">
             <Label>{t('withdrawals.detail.dialog.user')} *</Label>
             <Input
@@ -114,7 +110,7 @@ export function WithdrawalDetailDialog(props: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeDetail}
               disabled={dSaveMut.isPending}
             >

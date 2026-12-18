@@ -488,7 +488,7 @@ export function BannerAdminPage({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={closeDialog}
                 disabled={saveMut.isPending}
               >

@@ -77,7 +77,7 @@ export default function QrLoginDialog({
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             关闭
           </Button>
         </DialogFooter>

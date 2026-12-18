@@ -47,11 +47,7 @@ export function LevelDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editLevel') : t('createLevel')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="lv-name">{t('name')}</Label>
             <Input
@@ -107,7 +103,7 @@ export function LevelDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

@@ -94,7 +94,7 @@ export function RefundDialog({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={onClose}
                 disabled={disabled}
                 className="shrink-0"

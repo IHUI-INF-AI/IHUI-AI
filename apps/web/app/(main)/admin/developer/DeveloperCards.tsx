@@ -295,7 +295,7 @@ export function DeveloperCards({
             」的密钥吗？重置后旧密钥立即失效，需更新所有接入方，确认？
           </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setResetTarget(null)} disabled={resetPending}>
+            <Button variant="tertiary" onClick={() => setResetTarget(null)} disabled={resetPending}>
               {tc('cancel')}
             </Button>
             <Button onClick={handleResetConfirm} disabled={resetPending}>

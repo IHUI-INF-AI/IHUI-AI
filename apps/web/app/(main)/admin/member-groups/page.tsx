@@ -118,7 +118,12 @@ export default function AdminMemberGroupsPage() {
         </span>
       ),
     },
-    { key: 'sort', title: '排序', sortable: true, render: (item) => <span className="tabular-nums">{item.sort}</span> },
+    {
+      key: 'sort',
+      title: '排序',
+      sortable: true,
+      render: (item) => <span className="tabular-nums">{item.sort}</span>,
+    },
     {
       key: 'status',
       title: '状态',
@@ -217,7 +222,7 @@ export default function AdminMemberGroupsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDelId(null)}
               disabled={delMut.isPending}
             >

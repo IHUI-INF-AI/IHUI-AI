@@ -399,7 +399,7 @@ export default function AdminRelayDiscoveryPage() {
               将从 ai-service 拉取上游模型清单,写入 ai_relay_discovery 表(已存在的不会重复)。
             </p>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setScanOpen(false)}>
+              <Button type="button" variant="tertiary" onClick={() => setScanOpen(false)}>
                 取消
               </Button>
               <Button type="submit" disabled={scanMutation.isPending}>
@@ -435,7 +435,7 @@ export default function AdminRelayDiscoveryPage() {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRejectTarget(null)}>
+              <Button type="button" variant="tertiary" onClick={() => setRejectTarget(null)}>
                 取消
               </Button>
               <Button type="submit" disabled={rejectMutation.isPending}>

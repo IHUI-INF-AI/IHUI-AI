@@ -51,11 +51,7 @@ export function UserAgentContextDialog({
           <DialogHeader>
             <DialogTitle>{editing ? '编辑用户Agent上下文' : '新增用户Agent上下文'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>AgentID *</Label>
@@ -109,7 +105,7 @@ export function UserAgentContextDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>

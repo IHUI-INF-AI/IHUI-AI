@@ -250,7 +250,7 @@ export function CrudFormDialog(props: {
           {props.err ? <p className="text-body text-rose-600">{props.err}</p> : null}
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.pending}>
+          <Button variant="tertiary" size="sm" onClick={props.onClose} disabled={props.pending}>
             取消
           </Button>
           <Button size="sm" onClick={submit} disabled={props.pending}>

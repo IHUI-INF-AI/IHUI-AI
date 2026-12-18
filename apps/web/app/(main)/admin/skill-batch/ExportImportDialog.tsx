@@ -159,7 +159,7 @@ export function ExportImportDialog({
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>
             {t('close')}
           </Button>
         </DialogFooter>

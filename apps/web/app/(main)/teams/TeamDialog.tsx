@@ -105,7 +105,7 @@ export function TeamDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >

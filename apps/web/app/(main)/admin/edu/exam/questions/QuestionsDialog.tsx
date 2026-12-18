@@ -146,7 +146,7 @@ export function QuestionsDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

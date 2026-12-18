@@ -182,7 +182,7 @@ export function DeveloperKeyDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
@@ -258,7 +258,7 @@ export function DeveloperWebhookDialog({
             <p className="text-label text-muted-foreground">{t('developer.eventsHint')}</p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>

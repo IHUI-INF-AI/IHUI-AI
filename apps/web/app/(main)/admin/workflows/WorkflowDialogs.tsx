@@ -88,7 +88,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
           </div>
         ) : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="tertiary" onClick={onClose}>
             {tc('cancel')}
           </Button>
         </DialogFooter>
@@ -126,7 +126,7 @@ export function WorkflowDeleteDialog({
           <DialogDescription>{t('deleteConfirm')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
             {tc('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>

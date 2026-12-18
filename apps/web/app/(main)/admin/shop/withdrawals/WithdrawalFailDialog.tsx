@@ -203,7 +203,7 @@ export function WithdrawalFailDialog(props: Props) {
             </div>
           )}
           <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
-            <Button type="button" variant="outline" onClick={closeFail} className="shrink-0">
+            <Button type="button" variant="tertiary" onClick={closeFail} className="shrink-0">
               <span className="whitespace-nowrap">{t('withdrawals.detail.dialog.cancel')}</span>
             </Button>
             <Button

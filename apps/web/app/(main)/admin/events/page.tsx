@@ -196,7 +196,7 @@ export default function AdminEventsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDelTarget(null)}
               disabled={delMut.isPending}
             >

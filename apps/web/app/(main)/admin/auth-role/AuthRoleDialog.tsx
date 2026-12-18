@@ -76,7 +76,7 @@ export function AuthRoleDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -112,7 +112,7 @@ export function AuthRoleDeleteDialog({ delId, pending, onCancel, onConfirm }: De
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={pending}>
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={pending} onClick={onConfirm}>

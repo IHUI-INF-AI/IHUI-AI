@@ -245,7 +245,7 @@ export default function BusinessCardEditPage() {
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => router.push('/business-card')}
                   disabled={saveMut.isPending}
                 >

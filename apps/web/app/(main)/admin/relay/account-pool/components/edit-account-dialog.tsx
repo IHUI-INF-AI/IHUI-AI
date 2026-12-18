@@ -290,7 +290,7 @@ export function EditAccountDialog({
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
               取消
             </Button>
             <Button type="submit" disabled={editMut.isPending}>

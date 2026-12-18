@@ -270,7 +270,7 @@ export function MoveToWorktreeDialog({
           )}
 
           <div className="flex items-center justify-end gap-2 pt-3">
-            <Button variant="outline" size="sm" data-action="cancel" onClick={onClose}>
+            <Button variant="tertiary" size="sm" data-action="cancel" onClick={onClose}>
               {t('cancel')}
             </Button>
             <Button

@@ -272,7 +272,7 @@ export default function AuthorizationsPage() {
           </DialogHeader>
           <p className="text-body text-muted-foreground">{t('sessionRevokeConfirm')}</p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmId(null)} disabled={revoking}>
+            <Button variant="tertiary" onClick={() => setConfirmId(null)} disabled={revoking}>
               {tc('cancel')}
             </Button>
             <Button onClick={handleConfirmRevoke} disabled={revoking}>
@@ -295,7 +295,7 @@ export default function AuthorizationsPage() {
           <p className="text-body text-muted-foreground">{t('sessionLogoutAllDesc')}</p>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setLogoutAllOpen(false)}
               disabled={logoutAllBusy}
             >

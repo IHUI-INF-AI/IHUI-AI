@@ -86,7 +86,7 @@ export function VipFormDialog({
             ))}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
@@ -117,7 +117,7 @@ export function VipDeleteDialog({ open, isPending, onClose, onConfirm }: VipDele
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>

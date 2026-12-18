@@ -54,11 +54,7 @@ export function NewsCategoryDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="cat-name">{t('fieldName')}</Label>
             <Input
@@ -94,7 +90,7 @@ export function NewsCategoryDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

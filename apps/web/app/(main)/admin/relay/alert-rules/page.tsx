@@ -438,7 +438,7 @@ export default function AlertRulesPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >

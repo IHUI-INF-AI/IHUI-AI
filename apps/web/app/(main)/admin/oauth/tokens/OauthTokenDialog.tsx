@@ -85,7 +85,7 @@ export function OauthTokenDialog({
               ))}
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+              <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
                 取消
               </Button>
               <Button type="submit" disabled={savePending}>
@@ -108,7 +108,7 @@ export function OauthTokenDialog({
             <DialogDescription>确定要删除该记录吗？此操作不可撤销。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancelDelete} disabled={delPending}>
+            <Button type="button" variant="tertiary" onClick={onCancelDelete} disabled={delPending}>
               取消
             </Button>
             <Button

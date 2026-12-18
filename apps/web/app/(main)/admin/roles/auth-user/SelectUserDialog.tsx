@@ -136,7 +136,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
       />
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="tertiary" onClick={onClose}>
           取消
         </Button>
         <Button

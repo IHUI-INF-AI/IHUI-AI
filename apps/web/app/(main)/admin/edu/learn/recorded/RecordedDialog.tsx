@@ -62,11 +62,7 @@ export function RecordedDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             {TEXT_FIELDS.map((f) => (
               <div key={f.key} className="space-y-2">
@@ -147,7 +143,7 @@ export function RecordedDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

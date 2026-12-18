@@ -59,11 +59,7 @@ export function CategoryDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('dialog.editTitle') : t('dialog.createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="cd-code">{t('dialog.codeRequired')}</Label>
@@ -132,7 +128,7 @@ export function CategoryDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('dialog.cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

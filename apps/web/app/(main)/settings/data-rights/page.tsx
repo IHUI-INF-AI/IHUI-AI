@@ -493,7 +493,7 @@ export default function DataRightsPage() {
           </div>
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setEraseOpen(false)}
               disabled={erasing}
               className="flex-1 min-[640px]:flex-none"

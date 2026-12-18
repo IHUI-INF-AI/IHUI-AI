@@ -492,7 +492,7 @@ export function AiDiagnosisCard({
             {t('actionConfirmDesc')}
           </p>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setPending(null)}>
+            <Button type="button" size="sm" variant="tertiary" onClick={() => setPending(null)}>
               {t('actionCancel')}
             </Button>
             <Button
@@ -671,7 +671,12 @@ export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?
             {t('planConfirmDesc', { count: writeCount })}
           </p>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setConfirmOpen(false)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              onClick={() => setConfirmOpen(false)}
+            >
               {t('actionCancel')}
             </Button>
             <Button type="button" size="sm" onClick={() => void execute()}>

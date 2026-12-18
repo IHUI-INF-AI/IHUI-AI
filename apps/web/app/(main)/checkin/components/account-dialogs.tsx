@@ -95,7 +95,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={jwt.onClose} disabled={jwt.submitting}>
+            <Button variant="tertiary" onClick={jwt.onClose} disabled={jwt.submitting}>
               {t('cancel')}
             </Button>
             <Button onClick={jwt.onSubmit} disabled={jwt.submitting || !jwt.text.trim()}>
@@ -130,7 +130,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={group.onClose} disabled={group.submitting}>
+            <Button variant="tertiary" onClick={group.onClose} disabled={group.submitting}>
               {t('cancel')}
             </Button>
             <Button onClick={group.onSubmit} disabled={group.submitting}>
@@ -168,7 +168,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={deviceMap.onClose} disabled={deviceMap.submitting}>
+            <Button variant="tertiary" onClick={deviceMap.onClose} disabled={deviceMap.submitting}>
               {t('cancel')}
             </Button>
             <Button onClick={deviceMap.onSubmit} disabled={deviceMap.submitting}>
@@ -186,7 +186,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             <DialogDescription>{t('deleteDescription', { name: remove.name })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={remove.onClose} disabled={remove.deleting}>
+            <Button variant="tertiary" onClick={remove.onClose} disabled={remove.deleting}>
               {t('cancel')}
             </Button>
             <Button variant="destructive" onClick={remove.onConfirm} disabled={remove.deleting}>

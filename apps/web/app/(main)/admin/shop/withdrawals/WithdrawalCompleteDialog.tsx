@@ -46,11 +46,7 @@ export function WithdrawalCompleteDialog(props: Props) {
             <DialogTitle>{t('withdrawals.detail.complete.title')}</DialogTitle>
             <DialogDescription>{t('withdrawals.detail.complete.description')}</DialogDescription>
           </DialogHeader>
-          {completeErr && (
-            <div className="form-error">
-              {completeErr}
-            </div>
-          )}
+          {completeErr && <div className="form-error">{completeErr}</div>}
           {completeForm && (
             <div className="space-y-3 py-2">
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
@@ -80,7 +76,7 @@ export function WithdrawalCompleteDialog(props: Props) {
             </div>
           )}
           <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
-            <Button type="button" variant="outline" onClick={closeComplete} className="shrink-0">
+            <Button type="button" variant="tertiary" onClick={closeComplete} className="shrink-0">
               <span className="whitespace-nowrap">{t('withdrawals.detail.dialog.cancel')}</span>
             </Button>
             <Button type="submit" disabled={completeMut.isPending} className="shrink-0">

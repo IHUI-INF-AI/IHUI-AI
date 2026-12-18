@@ -61,7 +61,7 @@ export function RealnameRejectDialog({
           />
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
             取消
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm} disabled={pending}>
@@ -97,7 +97,7 @@ export function RealnameAutoAuditDialog({ open, pending, onConfirm, onClose }: A
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
             取消
           </Button>
           <Button type="button" onClick={onConfirm} disabled={pending}>

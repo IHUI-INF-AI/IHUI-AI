@@ -47,11 +47,7 @@ export function ChapterDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editChapter') : t('createChapter')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="ch-title">{t('titleLabel')}</Label>
             <Input
@@ -71,7 +67,7 @@ export function ChapterDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

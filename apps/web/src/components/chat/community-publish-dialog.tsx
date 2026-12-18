@@ -127,7 +127,7 @@ export function CommunityPublishDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={publishing}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)} disabled={publishing}>
             {t('communityPublishCancel')}
           </Button>
           <Button

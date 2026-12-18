@@ -52,11 +52,7 @@ export function ZhsAgentDialog({
           <DialogHeader>
             <DialogTitle>{editing ? '编辑ZHS Agent' : '新增ZHS Agent'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label>名称 *</Label>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -115,7 +111,7 @@ export function ZhsAgentDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>

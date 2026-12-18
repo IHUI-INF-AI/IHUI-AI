@@ -637,7 +637,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
 
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDialogOpen(false)}
               disabled={creating}
               type="button"

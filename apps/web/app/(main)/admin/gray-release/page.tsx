@@ -244,7 +244,7 @@ export default function GrayReleasePage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setOpen(false)}
                 disabled={createMut.isPending}
               >

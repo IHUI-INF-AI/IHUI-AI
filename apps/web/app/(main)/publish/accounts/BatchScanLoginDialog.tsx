@@ -837,11 +837,11 @@ export function BatchScanLoginDialog({
           )}
           {running && (
             <>
-              <Button variant="outline" onClick={skipCurrent} disabled={stopping}>
+              <Button variant="tertiary" onClick={skipCurrent} disabled={stopping}>
                 <SkipForward className="h-4 w-4" />
                 {t('accounts.batchScanSkip')}
               </Button>
-              <Button variant="outline" onClick={cancelQueue} disabled={stopping}>
+              <Button variant="tertiary" onClick={cancelQueue} disabled={stopping}>
                 {stopping && <Loader2 className="h-4 w-4 animate-spin" />}
                 {stopping ? t('accounts.batchScanStopping') : t('accounts.batchScanStop')}
               </Button>
@@ -849,7 +849,7 @@ export function BatchScanLoginDialog({
           )}
           {done && (
             <>
-              <Button variant="outline" onClick={restart}>
+              <Button variant="tertiary" onClick={restart}>
                 {t('accounts.batchScanRestart')}
               </Button>
               <Button onClick={() => onOpenChange(false)}>{t('accounts.batchScanClose')}</Button>

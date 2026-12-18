@@ -394,7 +394,7 @@ export default function ErrorRulesPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >

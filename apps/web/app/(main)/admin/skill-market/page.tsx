@@ -572,7 +572,7 @@ export default function AdminSkillMarketPage() {
             {error && <p className="mt-2 text-body text-destructive">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 disabled={refundMutation.isPending}
                 onClick={() => {
@@ -625,7 +625,7 @@ export default function AdminSkillMarketPage() {
             {reviewError && <p className="mt-2 text-body text-destructive">{reviewError}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 disabled={reviewMutation.isPending}
                 onClick={() => {

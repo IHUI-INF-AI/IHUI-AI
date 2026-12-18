@@ -389,7 +389,7 @@ export function ContractOps() {
                 >
                   {t('renewSubmit')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setAction(null)}>
+                <Button size="sm" variant="tertiary" onClick={() => setAction(null)}>
                   {t('cancel')}
                 </Button>
               </div>
@@ -410,7 +410,7 @@ export function ContractOps() {
                 >
                   {t('terminateSubmit')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setAction(null)}>
+                <Button size="sm" variant="tertiary" onClick={() => setAction(null)}>
                   {t('cancel')}
                 </Button>
               </div>

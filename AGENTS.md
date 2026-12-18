@@ -145,9 +145,10 @@
 - 立因、五轮/七轮/八轮/十轮/十一轮/十二轮/十三轮/十四轮迁移取证与 R1–R14 逐条判据全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`「RN 页面留白 R10 与迁移细则」及守门脚本头注。
 - 守门 `scripts/check-rn-page-spacing-roles.mjs`(R1–R14;`--self-test` 96 例;已接 pre-commit `--staged`;Windows 长路径分批 + 读不到一律未判定 exit 2);回归锁 `packages/app/tests/page-frame-spacing-roles.test.tsx`(9 例)、`packages/app/tests/page-frame-wrapper-spacing.test.tsx`(11 例)与 `packages/app/tests/rn-spacing-token-guard.test.tsx`(7 例)。应急 `HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1`(须在提交信息写定向说明)。
 ### 弹层/表单动作按钮层级(强制,2026-12-19 李总定规)
-- 弹层固定底栏(`footer`)与表单成对动作行只有两级:**主操作**走默认档(黑底白字)或 `destructive`;**取消 / 关闭 / 返回编辑 / 次操作**一律走 `variant="tertiary"`(灰底无框)或 `ghost`。**禁止用 `variant="outline"` 表示取消/关闭,禁止 footer 内出现任何 `outline`**。立因:编辑资料弹层取消键曾无依据地选了 `outline`(透明底 + 1px 描边),结果描边抢眼、取消比保存还像主操作;取消键的档位必须由动作角色决定,不凭个人偏好自选描边。
+- 弹层固定底栏(`footer`)与表单成对动作行只有两级:**主操作**走默认档(黑底白字)或 `destructive`;**取消 / 关闭 / 返回编辑 / 次操作**在全端(Web 与 RN)一律走 `variant="tertiary"`(灰底无框)或 `ghost`。**禁止用 `variant="outline"` 表示取消/关闭,禁止 footer 内出现任何 `outline`**。立因:编辑资料弹层取消键曾无依据地选了 `outline`(透明底 + 1px 描边),结果描边抢眼、取消比保存还像主操作;取消键的档位必须由动作角色决定,不凭个人偏好自选描边。
 - `outline` 只留给工具条/并排的独立功能按钮;`ActionButton` 的 `tone="light"` 等价 `outline`,同样受禁。新建弹层时复用 `BottomPops` 的 `footer` 槽位,先选 `tertiary` 不选 `outline`。
-- 守门 `scripts/check-rn-ui-single-source.mjs` **R47**(AST 判据:`footer` 属性内任何 `outline` 命中;成对动作行里主操作是保存/确认/导入族、本按钮是取消族且为 `outline`/`tone="light"` 命中;自测 13 例;随 RN UI 单源门自动进提交链与 guardian,RN 与共享应用屏存量已清零,新增即红;确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`)。
+- RN 守门 `scripts/check-rn-ui-single-source.mjs` **R47**(AST 判据:`footer` 属性内任何 `outline` 命中;成对动作行里主操作是保存/确认/导入族、本按钮是取消族且为 `outline`/`tone="light"` 命中;自测 13 例;随 RN UI 单源门自动进提交链与 guardian,RN 与共享应用屏存量已清零,新增即红;确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`)。
+- Web 守门 `scripts/check-web-dialog-outline.mjs`(门 357,AST 同判据:`Footer` 标签或任意 `footer` 属性内 `outline` 命中;Dialog/Sheet/Drawer/Modal/Alert/Popup 内取消/关闭族 `outline` 命中;成对动作行主操作旁的取消族 `outline` 命中;自测 13 例;已接 pre-commit `--staged` 与 guardian;Web 端 363 处底栏/取消键已迁 `tertiary` 清零,新增即红;逃生舱同为行上方 `cancel-outline-exempt: 原因`)。
 ### Button 高度档位守门(强制)
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
 - **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。

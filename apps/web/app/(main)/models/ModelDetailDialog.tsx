@@ -298,7 +298,7 @@ export function ModelDetailDialog({
         </div>
 
         <div className="flex items-center justify-end gap-2 rounded-b-lg bg-muted/40 px-5 py-3">
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="tertiary" size="sm" onClick={() => onOpenChange(false)}>
             {t('detail.close')}
           </Button>
           {canConfigure && onConfigure && (

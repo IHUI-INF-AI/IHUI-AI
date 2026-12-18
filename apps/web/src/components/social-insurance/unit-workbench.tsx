@@ -347,7 +347,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
             <Button size="sm" onClick={() => void runImport()}>
               开始导入
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(false)}>
+            <Button size="sm" variant="tertiary" onClick={() => setImportOpen(false)}>
               取消
             </Button>
           </div>

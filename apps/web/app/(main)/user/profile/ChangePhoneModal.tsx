@@ -170,7 +170,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
       size="md"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
+          <Button type="button" variant="tertiary" onClick={handleClose} disabled={submitting}>
             {t('cancel')}
           </Button>
           <Button type="button" onClick={onSubmit} disabled={submitting}>
@@ -199,7 +199,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={onSendOldCode}
               disabled={oldCountdown > 0 || sendingOld}
               className="shrink-0 whitespace-nowrap"
@@ -236,7 +236,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={onSendNewCode}
               disabled={newCountdown > 0 || sendingNew}
               className="shrink-0 whitespace-nowrap"

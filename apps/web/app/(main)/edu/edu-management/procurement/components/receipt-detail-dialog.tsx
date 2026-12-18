@@ -296,7 +296,7 @@ export function ReceiptDetailDialog({
               {editable && (
                 <>
                   <Button
-                    variant="outline"
+                    variant="tertiary"
                     size="sm"
                     disabled={busy || !hasImage}
                     onClick={() => verifyMut.mutate()}
@@ -305,7 +305,7 @@ export function ReceiptDetailDialog({
                     {t('detail.reverify')}
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="tertiary"
                     size="sm"
                     disabled={busy || !hasImage}
                     onClick={() => arbitrateMut.mutate()}
@@ -313,7 +313,7 @@ export function ReceiptDetailDialog({
                     <Scale className="h-4 w-4" />
                     {t('detail.arbitrateBtn')}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => onEdit(p.id)}>
+                  <Button variant="tertiary" size="sm" onClick={() => onEdit(p.id)}>
                     <Pencil className="h-4 w-4" />
                     {t('action.edit')}
                   </Button>
@@ -325,7 +325,7 @@ export function ReceiptDetailDialog({
                     <CheckCircle2 className="h-4 w-4" />
                     {t('action.confirm')}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => onAction('void', p)}>
+                  <Button variant="tertiary" size="sm" onClick={() => onAction('void', p)}>
                     <Ban className="h-4 w-4" />
                     {t('action.void')}
                   </Button>

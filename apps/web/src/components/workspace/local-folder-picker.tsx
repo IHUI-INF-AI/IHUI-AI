@@ -1169,7 +1169,7 @@ export function LocalFolderPicker({
                 <Button
                   size="sm"
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => onOpenChange(false)}
                   disabled={openMutation.isPending}
                   className="font-[weight:inherit] px-4 text-body"

@@ -145,7 +145,7 @@ export function AiModelDialog({
             <Label htmlFor="enabled">启用</Label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="tertiary" onClick={onClose}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>

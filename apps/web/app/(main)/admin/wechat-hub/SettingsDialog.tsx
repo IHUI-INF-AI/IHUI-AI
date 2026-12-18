@@ -210,7 +210,7 @@ export default function SettingsDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             取消
           </Button>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>

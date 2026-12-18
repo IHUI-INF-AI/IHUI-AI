@@ -194,7 +194,7 @@ export function EditResendRollbackConfirm({
 
         <div className="flex items-center justify-end gap-2 pt-3">
           <Button
-            variant="outline"
+            variant="tertiary"
             size="sm"
             onClick={onCancel}
             disabled={phase === 'executing'}

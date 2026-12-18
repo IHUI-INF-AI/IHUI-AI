@@ -321,7 +321,7 @@ export default function AdminAiPricingPage() {
 
       <Card>
         <CardContent className="p-0">
-          <DataTable<any>
+          <DataTable<PricingRow>
             columns={columns}
             data={data?.items ?? []}
             rowKey={(row, index) => String(row.id ?? index)}
@@ -492,7 +492,7 @@ export default function AdminAiPricingPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="tertiary" onClick={() => setDialogOpen(false)}>
               取消
             </Button>
             <Button

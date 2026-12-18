@@ -341,7 +341,7 @@ export default function AiSkillsPageClient() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => {
                 setImportOpen(false)
                 setImportJson('')

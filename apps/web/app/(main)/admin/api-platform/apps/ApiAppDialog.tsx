@@ -49,11 +49,7 @@ export function ApiAppCreateDialog({
             <DialogTitle>{t('createTitle')}</DialogTitle>
             <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="ap-name">{t('labelName')}</Label>
             <Input
@@ -73,7 +69,7 @@ export function ApiAppCreateDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={createPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={createPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createPending}>
@@ -150,16 +146,12 @@ export function ApiAppDeleteDialog({
           <DialogTitle>{t('deleteTitle')}</DialogTitle>
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
-        {err && (
-          <div className="form-error">
-            {err}
-          </div>
-        )}
+        {err && <div className="form-error">{err}</div>}
         <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
           <span className="font-medium">{delTarget?.name}</span>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={delPending}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={delPending}>
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>

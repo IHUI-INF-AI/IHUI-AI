@@ -98,7 +98,7 @@ export function HomeworkDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

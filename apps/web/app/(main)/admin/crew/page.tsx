@@ -377,7 +377,7 @@ export default function CrewPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => !createMut.isPending && setOpen(false)}
               >
                 取消

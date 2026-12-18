@@ -318,14 +318,14 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
 
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
           {phase === 'idle' && (
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="shrink-0">
+            <Button variant="tertiary" onClick={() => onOpenChange(false)} className="shrink-0">
               <span className="whitespace-nowrap">{tCommon('cancel')}</span>
             </Button>
           )}
           {phase === 'preview' && (
             <>
               <Button
-                variant="outline"
+                variant="tertiary"
                 onClick={() => {
                   setPhase('idle')
                   setRows([])

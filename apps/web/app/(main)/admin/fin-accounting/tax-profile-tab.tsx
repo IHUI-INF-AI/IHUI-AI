@@ -436,7 +436,7 @@ export function TaxProfileTab({
                   <Save className="h-3.5 w-3.5" />
                   {t('save')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+                <Button size="sm" variant="tertiary" onClick={() => setEditing(null)}>
                   {t('cancel')}
                 </Button>
               </div>

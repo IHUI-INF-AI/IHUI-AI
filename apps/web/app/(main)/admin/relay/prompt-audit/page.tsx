@@ -460,7 +460,7 @@ export default function PromptAuditPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >

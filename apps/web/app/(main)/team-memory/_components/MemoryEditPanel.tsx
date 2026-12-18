@@ -90,7 +90,7 @@ export function MemoryEditPanel({
           aria-label={t('tagsLabel')}
         />
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel}>
             <span>{t('cancelBtn')}</span>
           </Button>
           <Button onClick={onSave} disabled={saving}>

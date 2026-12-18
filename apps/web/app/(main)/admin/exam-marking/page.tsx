@@ -447,13 +447,13 @@ export default function ExamMarkingPage() {
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={closeDialog}>
+            <Button type="button" variant="tertiary" onClick={closeDialog}>
               取消
             </Button>
             {gradeId ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => void runAiReview(gradeId)}
                 disabled={aiLoading}
               >

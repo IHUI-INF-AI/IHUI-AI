@@ -152,7 +152,7 @@ export function CategoryFormDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -189,7 +189,7 @@ export function CategoryDeleteDialog({ delId, delPending, onConfirm, onClose }: 
           <DialogDescription>{t('deleteConfirm')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={delPending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={delPending}>
             {tc('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>

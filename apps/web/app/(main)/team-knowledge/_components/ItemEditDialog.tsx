@@ -129,7 +129,7 @@ export function ItemEditDialog({ space, item, onClose, onSaved }: ItemEditDialog
           />
           {error && <span className="text-body text-red-600 dark:text-red-400">{error}</span>}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="tertiary" onClick={onClose}>
               <span>{t('cancelBtn')}</span>
             </Button>
             <Button onClick={save} disabled={saving}>

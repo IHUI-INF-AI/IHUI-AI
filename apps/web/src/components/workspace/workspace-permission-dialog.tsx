@@ -263,7 +263,7 @@ export function WorkspacePermissionDialog({
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
           <Button
             type="button"
-            variant="outline"
+            variant="tertiary"
             onClick={() => onOpenChange(false)}
             disabled={saveMutation.isPending}
             className="shrink-0"

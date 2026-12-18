@@ -43,11 +43,7 @@ export function NewsInfoDialog(props: Props) {
           <DialogHeader>
             <DialogTitle>{editingInfo ? '编辑信息' : '新增信息'}</DialogTitle>
           </DialogHeader>
-          {infoErr && (
-            <div className="form-error">
-              {infoErr}
-            </div>
-          )}
+          {infoErr && <div className="form-error">{infoErr}</div>}
           <div className="space-y-2">
             <Label htmlFor="info-title">标题 *</Label>
             <Input
@@ -167,7 +163,7 @@ export function NewsInfoDialog(props: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeInfoDialog}
               disabled={saveInfoMut.isPending}
             >

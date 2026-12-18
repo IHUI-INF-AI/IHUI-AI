@@ -279,7 +279,7 @@ export default function MySkillPurchasesPage() {
             {error && <p className="mt-2 text-body text-destructive">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button
-                variant="outline"
+                variant="tertiary"
                 size="xs"
                 disabled={requestMutation.isPending}
                 onClick={() => {

@@ -76,7 +76,7 @@ export function EnvironmentInfoFullDialog() {
         <div className="flex items-center gap-2">
           <Button
             size="xs"
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}

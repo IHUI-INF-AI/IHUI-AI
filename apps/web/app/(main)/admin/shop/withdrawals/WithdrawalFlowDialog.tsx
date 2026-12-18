@@ -99,7 +99,7 @@ export function WithdrawalFlowDialog(props: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeFlow}
               disabled={fSaveMut.isPending}
             >

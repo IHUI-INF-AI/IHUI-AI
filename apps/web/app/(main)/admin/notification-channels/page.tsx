@@ -178,7 +178,7 @@ export default function NotificationChannelsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDelId(null)}
               disabled={delMut.isPending}
             >

@@ -649,7 +649,7 @@ export function GenericCrudPage({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 disabled={saveMutation.isPending}
                 onClick={() => setDialogOpen(false)}
               >
@@ -676,7 +676,7 @@ export function GenericCrudPage({
           </DialogHeader>
           {formError && <div className="font-[weight:inherit] form-error">{formError}</div>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeletingRow(null)}>
+            <Button variant="tertiary" onClick={() => setDeletingRow(null)}>
               {t('common.cancel')}
             </Button>
             <Button

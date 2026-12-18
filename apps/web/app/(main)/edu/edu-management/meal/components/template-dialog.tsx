@@ -322,7 +322,7 @@ export function TemplateDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => setMode('list')}>
+              <Button variant="tertiary" onClick={() => setMode('list')}>
                 {t('template.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={saving || !templateName.trim()}>
@@ -359,7 +359,7 @@ export function TemplateDialog({
               />
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setMode('list')}>
+              <Button variant="tertiary" onClick={() => setMode('list')}>
                 {t('template.cancel')}
               </Button>
               <Button

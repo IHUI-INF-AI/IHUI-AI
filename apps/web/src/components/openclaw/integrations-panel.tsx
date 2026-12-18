@@ -272,7 +272,7 @@ function AddChannelDialog() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setOpen(false)}
               disabled={createMutation.isPending}
             >

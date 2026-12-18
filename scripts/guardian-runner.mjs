@@ -7077,6 +7077,28 @@ const checks = [
       '     应急放行：HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 357:Web 弹层取消键禁描边(2026-12-19 李总定规,与 RN R47 同源)。
+  // 判据:AST 检查 Dialog Footer / footer 属性 / 弹层取消族 / 成对动作行取消键不得 outline;零存量,新增即红。
+  {
+    id: '357',
+    label: '🚫 Web 弹层取消键禁描边(底栏/成对取消键不得用 outline,统一 tertiary/ghost)',
+    script: 'check-web-dialog-outline.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/',
+      'apps/web/src/',
+      'packages/ui-react/src/',
+      'scripts/check-web-dialog-outline.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_WEB_DIALOG_OUTLINE',
+    onFailHint: [
+      '  💡 红 = 弹层底栏(DialogFooter / 任意 footer 属性)或成对动作行的取消/关闭键用了 variant="outline"。',
+      '     改法：取消/关闭/次操作改 `variant="tertiary"`(灰底无框)或 `variant="ghost"`；主操作保持默认档或 destructive。',
+      '     outline 只允许工具条/独立控件；确属工具条特例在命中行上方写 `cancel-outline-exempt: <原因>`。',
+      '     应急放行：HUSKY_SKIP_WEB_DIALOG_OUTLINE=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
   // 334:AI Super App 验收清单(AGENTS §0b 第 5 条)。射程 = docs/acceptance 的交付报告
   // (目录即约定;存量 0 份 ⇒ 不恒红,§12e)。判据数据单源 scripts/data/ai-super-app-acceptance.json。
   {

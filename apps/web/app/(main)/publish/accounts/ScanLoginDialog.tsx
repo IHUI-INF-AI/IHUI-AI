@@ -1043,21 +1043,21 @@ export function ScanLoginDialog({
 
         <DialogFooter>
           {phase === 'idle' && (
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="tertiary" onClick={() => onOpenChange(false)}>
               {tCommon('cancel')}
             </Button>
           )}
           {phase === 'polling' && (
             <>
               {SISTER_CHANNEL[platform] && (
-                <Button variant="outline" onClick={handleSwitchChannel}>
+                <Button variant="tertiary" onClick={handleSwitchChannel}>
                   <RefreshCw className="h-4 w-4" />
                   {SISTER_CHANNEL[platform] === 'toutiao_app'
                     ? t('accounts.switchToAppQr')
                     : t('accounts.switchToWechatQr')}
                 </Button>
               )}
-              <Button variant="outline" onClick={handleCancel}>
+              <Button variant="tertiary" onClick={handleCancel}>
                 {t('accounts.cancelScan')}
               </Button>
             </>
@@ -1066,7 +1066,7 @@ export function ScanLoginDialog({
             <>
               {/* back-label-exempt: 扫码对话框的"上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
               <Button
-                variant="outline"
+                variant="tertiary"
                 onClick={() => {
                   setCookiesInput('')
                   setImportError('')
@@ -1082,7 +1082,7 @@ export function ScanLoginDialog({
             </>
           )}
           {phase === 'chrome-import' && (
-            <Button variant="outline" onClick={cancelChromeImport}>
+            <Button variant="tertiary" onClick={cancelChromeImport}>
               {t('accounts.cancelScan')}
             </Button>
           )}

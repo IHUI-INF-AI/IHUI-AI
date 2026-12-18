@@ -399,7 +399,12 @@ export default function AdminRelayModelsPage() {
               />
             </div>
             <DialogFooter className="pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditTarget(null)}>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={() => setEditTarget(null)}
+              >
                 取消
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>

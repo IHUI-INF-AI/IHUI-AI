@@ -135,7 +135,7 @@ export default function AdminCirclesDynamicsPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDeleteTarget(null)}
               disabled={deleteMut.isPending}
             >

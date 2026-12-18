@@ -724,7 +724,7 @@ export default function RelayKeysPage() {
             </details>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="tertiary" onClick={() => setOpen(false)}>
               {tc('cancel')}
             </Button>
             <Button
@@ -954,7 +954,7 @@ export default function RelayKeysPage() {
               <p className="text-label text-muted-foreground">{t('rechargeHint')}</p>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setRechargeTarget(null)}>
+              <Button variant="tertiary" onClick={() => setRechargeTarget(null)}>
                 {tc('cancel')}
               </Button>
               <Button

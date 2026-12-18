@@ -256,7 +256,7 @@ export default function SmsTemplatesPage() {
         size="lg"
         footer={
           <>
-            <Button variant="outline" size="sm" onClick={close} disabled={saveMut.isPending}>
+            <Button variant="tertiary" size="sm" onClick={close} disabled={saveMut.isPending}>
               取消
             </Button>
             <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>

@@ -263,7 +263,7 @@ export function ResignTab() {
               >
                 {t('settleSubmit')}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => setSettleFor(null)}>
+              <Button size="sm" variant="tertiary" onClick={() => setSettleFor(null)}>
                 {t('cancel')}
               </Button>
             </div>

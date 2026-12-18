@@ -121,11 +121,7 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
           <DialogHeader>
             <DialogTitle>{t('recordTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label>{t('enrollmentLabel')}</Label>
             <Select
@@ -200,7 +196,7 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saveMut.isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={saveMut.isPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={!valid || saveMut.isPending}>

@@ -476,7 +476,7 @@ export function TaskDetailDialog({
           <div className="flex flex-nowrap items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => onOpenChange(false)}
               disabled={submitting || deleting}
               className="shrink-0"

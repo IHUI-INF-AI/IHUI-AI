@@ -91,7 +91,7 @@ export function AuthFindInfoDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -132,7 +132,7 @@ export function AuthFindInfoDeleteDialog({
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={deletePending}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={deletePending}>
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={deletePending} onClick={onConfirm}>

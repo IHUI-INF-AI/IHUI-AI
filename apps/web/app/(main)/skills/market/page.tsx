@@ -9,7 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
+import { Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -461,7 +461,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             <span>{t('cancel')}</span>
           </Button>
           <Button disabled={rateMut.isPending} onClick={() => rateMut.mutate()}>
@@ -605,7 +605,7 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             <span>{t('cancel')}</span>
           </Button>
           <Button disabled={!canSubmit} onClick={() => publishMut.mutate()}>
@@ -671,7 +671,7 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             <span>{t('cancel')}</span>
           </Button>
           <Button

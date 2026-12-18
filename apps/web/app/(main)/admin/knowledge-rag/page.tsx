@@ -426,7 +426,7 @@ export default function KnowledgeRagPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => !ingestMut.isPending && setIngestOpen(false)}
               >
                 取消

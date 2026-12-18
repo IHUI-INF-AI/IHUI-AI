@@ -142,7 +142,7 @@ export function AgreementDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

@@ -117,7 +117,7 @@ export function WorkflowDialog({
           </div>
           {err ? <p className="text-body text-destructive">{err}</p> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>

@@ -124,7 +124,7 @@ export function CloseChoiceDialog() {
           <Button variant="ghost" size="xs" onClick={() => answer('cancel')}>
             {t('desktopAskCancel')}
           </Button>
-          <Button variant="outline" size="xs" onClick={() => answer('quit')}>
+          <Button variant="tertiary" size="xs" onClick={() => answer('quit')}>
             {t('desktopAskQuit')}
           </Button>
           <Button size="xs" onClick={() => answer('hide')}>

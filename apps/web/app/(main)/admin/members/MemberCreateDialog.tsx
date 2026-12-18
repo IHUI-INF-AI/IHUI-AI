@@ -101,11 +101,7 @@ export function MemberCreateDialog({
           <DialogHeader>
             <DialogTitle>{t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="m-username">{t('fieldUsername')}</Label>
@@ -207,7 +203,7 @@ export function MemberCreateDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeDialog}
               disabled={createMut.isPending}
             >

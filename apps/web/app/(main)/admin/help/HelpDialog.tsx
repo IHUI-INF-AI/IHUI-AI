@@ -137,7 +137,7 @@ export function HelpDialog({ open, editing, defaultValues, savePending, onValid,
             {t('fieldPublished')}
           </label>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

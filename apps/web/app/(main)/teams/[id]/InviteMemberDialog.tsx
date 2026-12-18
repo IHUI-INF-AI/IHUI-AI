@@ -57,11 +57,7 @@ export function InviteMemberDialog({
             <DialogTitle>{t('inviteMember')}</DialogTitle>
             <DialogDescription>{t('inviteMemberDesc')}</DialogDescription>
           </DialogHeader>
-          {inviteErr && (
-            <div className="form-error">
-              {inviteErr}
-            </div>
-          )}
+          {inviteErr && <div className="form-error">{inviteErr}</div>}
           <div className="space-y-2">
             <Label htmlFor="invitee">{t('invitee')}</Label>
             <Input
@@ -72,7 +68,7 @@ export function InviteMemberDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel} disabled={invitePending}>
+            <Button type="button" variant="tertiary" onClick={onCancel} disabled={invitePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={invitePending}>

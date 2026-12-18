@@ -324,7 +324,7 @@ export default function AdminOssConfigPage() {
             </div>
             <div className="flex justify-end gap-2">
               <Button
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 onClick={() => {
                   setOpen(false)

@@ -213,7 +213,7 @@ export default function ConversationsPage() {
                             <Button size="sm" onClick={saveEdit} disabled={titleMut.isPending}>
                               保存
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
+                            <Button size="sm" variant="tertiary" onClick={() => setEditingId(null)}>
                               取消
                             </Button>
                           </div>

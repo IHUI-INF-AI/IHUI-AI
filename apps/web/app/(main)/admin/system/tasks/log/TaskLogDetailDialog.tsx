@@ -82,7 +82,7 @@ export function TaskLogDetailDialog({ detail, onClose }: Props) {
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             {t('common.close')}
           </Button>
         </DialogFooter>

@@ -400,7 +400,7 @@ export default function EvalPage() {
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" size="sm" onClick={() => setViewDataset(null)}>
+            <Button type="button" variant="tertiary" size="sm" onClick={() => setViewDataset(null)}>
               {t('eval.datasets.detail.close')}
             </Button>
           </DialogFooter>
@@ -419,7 +419,7 @@ export default function EvalPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               size="sm"
               onClick={() => setDeleteName(null)}
               disabled={deleteMut.isPending}

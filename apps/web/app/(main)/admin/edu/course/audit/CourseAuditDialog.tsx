@@ -122,7 +122,7 @@ export function CourseAuditDialog({
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
           <Button
             type="button"
-            variant="outline"
+            variant="tertiary"
             onClick={onClose}
             disabled={pending}
             className="shrink-0"
@@ -131,7 +131,7 @@ export function CourseAuditDialog({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="tertiary"
             onClick={onRectify}
             disabled={pending || loadingCompare}
             className="text-amber-600 hover:bg-amber-500/10 shrink-0"

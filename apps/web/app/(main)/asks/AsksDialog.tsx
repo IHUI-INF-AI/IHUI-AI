@@ -85,7 +85,7 @@ export function AsksDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setOpen(false)}
               disabled={pending}
             >

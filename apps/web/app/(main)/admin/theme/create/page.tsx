@@ -236,7 +236,7 @@ export default function CreateThemePage() {
             <div className="mt-4 flex justify-end gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 onClick={() => router.back()}
                 disabled={saving}

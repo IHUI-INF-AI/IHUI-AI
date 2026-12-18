@@ -162,7 +162,7 @@ export function McpToolParameterForm({
       {jsonError && <p className="text-label text-destructive">{jsonError}</p>}
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          <Button type="button" variant="tertiary" size="sm" onClick={onCancel}>
             {t('cancel')}
           </Button>
         )}

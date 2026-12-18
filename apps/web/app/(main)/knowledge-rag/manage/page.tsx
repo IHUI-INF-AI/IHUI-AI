@@ -224,7 +224,7 @@ export default function KnowledgeRagManagePage() {
             <DialogDescription>{t('deleteConfirm', { count: selected.size })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+            <Button variant="tertiary" onClick={() => setConfirmOpen(false)}>
               {tCommon('cancel')}
             </Button>
             <Button

@@ -496,7 +496,7 @@ export function BatchOperations() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowUpdateDialog(false)}>
+            <Button variant="tertiary" onClick={() => setShowUpdateDialog(false)}>
               {t('cancel')}
             </Button>
             <Button onClick={handleBatchUpdate} disabled={!updateForm.version && !updateForm.tags}>

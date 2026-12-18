@@ -611,7 +611,7 @@ export function ConnectorConfigDialog({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="tertiary" onClick={() => onOpenChange(false)}>
               {t('cancel')}
             </Button>
             <Button onClick={submit} disabled={saving}>
@@ -735,7 +735,7 @@ export function ConnectorConfigDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpOpen(false)}>
+            <Button variant="tertiary" onClick={() => setOpOpen(false)}>
               {t('cancel')}
             </Button>
             <Button onClick={saveOperation}>{t('operationSave')}</Button>
@@ -772,7 +772,7 @@ export function ConnectorConfigDialog({
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenapiOpen(false)}>
+            <Button variant="tertiary" onClick={() => setOpenapiOpen(false)}>
               {t('cancel')}
             </Button>
             <Button onClick={() => void handleImport()} disabled={parsing}>

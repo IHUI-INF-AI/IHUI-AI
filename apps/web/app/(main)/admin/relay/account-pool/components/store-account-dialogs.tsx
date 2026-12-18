@@ -128,7 +128,7 @@ export function StoreAddDialog({
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={close}>
+          <Button variant="tertiary" onClick={close}>
             取消
           </Button>
           <Button
@@ -244,7 +244,7 @@ export function StoreProbeDialog({
         </div>
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="tertiary"
             onClick={async () => {
               if (!probe) return
               try {

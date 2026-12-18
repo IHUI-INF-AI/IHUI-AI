@@ -353,7 +353,7 @@ export function KanbanBoard() {
                 <DialogFooter>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="tertiary"
                     onClick={() => handleCreateOpenChange(false)}
                     disabled={createMutation.isPending}
                   >

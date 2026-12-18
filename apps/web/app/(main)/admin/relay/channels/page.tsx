@@ -767,7 +767,7 @@ export default function AdminRelayChannelsPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="tertiary" onClick={() => setCreateOpen(false)}>
                 取消
               </Button>
               <Button type="submit" disabled={actMut.isPending}>
@@ -807,7 +807,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setAddForm(null)}>
+                <Button type="button" variant="tertiary" onClick={() => setAddForm(null)}>
                   取消
                 </Button>
                 <Button type="submit" disabled={actMut.isPending}>
@@ -891,7 +891,7 @@ export default function AdminRelayChannelsPage() {
                 </div>
               )}
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setTestTarget(null)}>
+                <Button type="button" variant="tertiary" onClick={() => setTestTarget(null)}>
                   关闭
                 </Button>
                 <Button type="submit" disabled={testChannelMut.isPending}>

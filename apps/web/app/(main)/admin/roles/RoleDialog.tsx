@@ -70,11 +70,7 @@ export function RoleDialog({
               <DialogTitle>{mode === 'edit' ? t('edit') : t('add')}</DialogTitle>
               <DialogDescription>{t('subtitle')}</DialogDescription>
             </DialogHeader>
-            {formErr && (
-              <div className="form-error">
-                {formErr}
-              </div>
-            )}
+            {formErr && <div className="form-error">{formErr}</div>}
             <div className="space-y-2">
               <Label htmlFor="r-name">{t('name')}</Label>
               <Input
@@ -123,7 +119,7 @@ export function RoleDialog({
               </Select>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+              <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
                 {tc('cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
@@ -146,11 +142,7 @@ export function RoleDialog({
             <DialogTitle>{t('deleteTitle')}</DialogTitle>
             <DialogDescription>{t('deleteDesc')}</DialogDescription>
           </DialogHeader>
-          {formErr && (
-            <div className="form-error">
-              {formErr}
-            </div>
-          )}
+          {formErr && <div className="form-error">{formErr}</div>}
           <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
             <span className="font-medium">{delTarget?.displayName}</span>
             <span className="ml-2 text-label text-muted-foreground">{delTarget?.name}</span>
@@ -158,7 +150,7 @@ export function RoleDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={onDeleteCancel}
               disabled={deletePending}
             >

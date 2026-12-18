@@ -583,7 +583,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="tertiary"
                     disabled={acting !== null}
                     onClick={() => {
                       setRescheduling(false)

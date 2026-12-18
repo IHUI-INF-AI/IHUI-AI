@@ -394,7 +394,7 @@ export default function AdminDocsPage() {
               )}
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={close} disabled={saveMut.isPending}>
+              <Button type="button" variant="tertiary" onClick={close} disabled={saveMut.isPending}>
                 {tc('cancel')}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
