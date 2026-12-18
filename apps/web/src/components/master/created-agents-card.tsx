@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'
