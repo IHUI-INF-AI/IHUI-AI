@@ -141,22 +141,6 @@ const FAMILIES: Family[] = [
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
   {
-    ariaLabel: '会员服务导航',
-    ariaLabelKey: 'memberServiceNavAria',
-    items: [
-      { href: '/member/dashboard', label: '会员概览', labelKey: 'memberDashboard' },
-      { href: '/member/benefits', label: '会员权益', labelKey: 'memberBenefits' },
-      { href: '/user/subscription', label: '订阅管理', labelKey: 'subscriptionManage' },
-      { href: '/member/coupons', label: '优惠券', labelKey: 'couponsNav' },
-      { href: '/favorites', label: '我的收藏', labelKey: 'myFavorites' },
-      { href: '/member/history', label: '浏览历史', labelKey: 'browseHistory' },
-      { href: '/member/addresses', label: '收货地址', labelKey: 'shippingAddresses' },
-      { href: '/member/exam/sign-up', label: '考试报名', labelKey: 'examSignup' },
-      { href: '/member/exam/record', label: '考试记录', labelKey: 'examRecords' },
-    ],
-    extraPrefixes: ['/member'],
-  },
-  {
     ariaLabel: '学员中心导航',
     ariaLabelKey: 'studentNavAria',
     items: [
@@ -188,15 +172,28 @@ const FAMILIES: Family[] = [
       { href: '/distribution/company', label: '公司主体', labelKey: 'companyEntity' },
     ],
   },
+  // 2026-12-18 页面治理：原「会员服务导航」与「会员与定价导航」两条并列会员标签条
+  // 在 /member 与 /vip、/pricing 之间互不可见、各叫各的「会员」，现合并为一条
+  // 「会员与订阅导航」：从任一会员/定价页都能直达概览、权益、订阅、优惠券与定价。
   {
-    ariaLabel: '会员与定价导航',
+    ariaLabel: '会员与订阅导航',
     ariaLabelKey: 'membershipNavAria',
     items: [
       { href: '/vip', label: '会员中心', labelKey: 'membershipCenter' },
       { href: '/pricing', label: '会员定价', labelKey: 'membershipPricing' },
       { href: '/models-pricing', label: '模型定价', labelKey: 'modelPricingNav' },
+      { href: '/member/dashboard', label: '会员概览', labelKey: 'memberDashboard' },
+      { href: '/member/benefits', label: '会员权益', labelKey: 'memberBenefits' },
+      { href: '/user/subscription', label: '订阅管理', labelKey: 'subscriptionManage' },
+      { href: '/member/coupons', label: '优惠券', labelKey: 'couponsNav' },
       { href: '/vip/referral', label: '推广中心', labelKey: 'referralCenter' },
+      { href: '/favorites', label: '我的收藏', labelKey: 'myFavorites' },
+      { href: '/member/history', label: '浏览历史', labelKey: 'browseHistory' },
+      { href: '/member/addresses', label: '收货地址', labelKey: 'shippingAddresses' },
+      { href: '/member/exam/sign-up', label: '考试报名', labelKey: 'examSignup' },
+      { href: '/member/exam/record', labelKey: 'examRecords', label: '考试记录' },
     ],
+    extraPrefixes: ['/member'],
   },
   {
     ariaLabel: '钱包导航',
