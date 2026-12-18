@@ -9,6 +9,7 @@
  */
 
 import { Activity, AlertTriangle, ChevronRight, ShieldCheck } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
@@ -27,10 +28,11 @@ export function MasterPulseTiles({
   failedCount: number | null
   onOpen: MasterPulseRailProps['onOpen']
 }) {
+  const t = useTranslations('masterPulse')
   const tiles = [
     {
       key: 'active',
-      label: '在跑',
+      label: t('active'),
       value: activeCount,
       icon: Activity,
       tone: 'text-master-green',
@@ -39,7 +41,7 @@ export function MasterPulseTiles({
     },
     {
       key: 'pending',
-      label: '待确认',
+      label: t('pending'),
       value: pending,
       icon: ShieldCheck,
       tone: 'text-master-gold',
@@ -48,7 +50,7 @@ export function MasterPulseTiles({
     },
     {
       key: 'failed',
-      label: '失败',
+      label: t('failed'),
       value: failedCount,
       icon: AlertTriangle,
       tone: 'text-master-red',
@@ -63,12 +65,12 @@ export function MasterPulseTiles({
     const n = tile.value
     const has = typeof n === 'number'
     if (tile.key === 'pending') {
-      return has ? `待确认 ${n} 件，去审批处理` : '待确认条数暂未取到，去审批处理'
+      return has ? t('tilePendingAria', { count: n }) : t('tilePendingUnknownAria')
     }
     if (tile.key === 'failed') {
-      return has ? `失败 ${n} 条，查看任务` : '失败条数暂未取到，查看任务'
+      return has ? t('tileFailedAria', { count: n }) : t('tileFailedUnknownAria')
     }
-    return has ? `在跑 ${n} 条，查看任务` : '在跑条数暂未取到，查看任务'
+    return has ? t('tileActiveAria', { count: n }) : t('tileActiveUnknownAria')
   }
 
   return (
