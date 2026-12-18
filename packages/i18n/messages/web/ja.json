@@ -852,7 +852,6 @@
         "colStatus": "ステータス",
         "createSuccess": "作成しました",
         "createTitle": "しい",
-        "delete": "削除",
     "deleteConfirm": "これ？",
         "deleteSuccess": "削除しました",
         "disabled": "無効",
@@ -8480,6 +8479,8 @@
         "selectedSummary": "{accepted}/{total} 選択中",
         "stageFile": "すべてステージ",
         "unstageFile": "すべてステージ解除",
+        "accept": "承認",
+        "reject": "拒否",
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
@@ -14344,6 +14345,9 @@
     "navTools": "ツール",
     "noData": "データなし",
     "notifications": {
+    "loadErrorTitle": "通知設定の読み込みに失敗しました",
+    "saveErrorTitle": "通知設定の保存に失敗しました",
+    "retrySave": "再保存",
       "loading": "読み込み中...",
       "saveBtn": "設定を保存",
       "saved": "設定を保存しました",
@@ -19063,6 +19067,7 @@
     }
   },
   "mcp": {
+    "delete": "削除",
     "addServer": "外部ツールを追加",
     "avgDuration": "平均時間",
     "calls": "呼び出し回数",
@@ -19496,7 +19501,24 @@
       "businessAction": "企業向けお問い合わせを送信",
       "supportTitle": "カスタマーサポート",
       "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
-      "supportAction": "ヘルプセンターへ"
+      "supportAction": "ヘルプセンターへ",
+      "channels": {
+        "qq": "QQ サポート",
+        "qqDesc": "サポート QQ を追加してオンライン相談",
+        "wechat": "公式 WeChat",
+        "wechatDesc": "公式 WeChat を追加してサポートを受ける",
+        "email": "メール",
+        "emailDesc": "メールで提携やサポートをご相談",
+        "phone": "電話",
+        "phoneDesc": "サポート窓口へ直接お電話"
+      },
+      "hours": {
+        "title": "対応時間",
+        "weekday": "平日",
+        "weekend": "週末",
+        "holiday": "祝日",
+        "closed": "休業"
+      }
     },
     "contextLength": "コンテキスト：",
     "detail": {

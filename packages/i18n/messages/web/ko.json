@@ -8479,6 +8479,8 @@
         "selectedSummary": "{accepted}/{total} 선택됨",
         "stageFile": "전체 스테이징",
         "unstageFile": "전체 스테이징 해제",
+        "accept": "수락",
+        "reject": "거부",
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
@@ -14343,6 +14345,9 @@
     "navTools": "도구",
     "noData": "데이터 없음",
     "notifications": {
+    "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+    "saveErrorTitle": "알림 설정 저장에 실패했습니다",
+    "retrySave": "다시 저장",
       "loading": "로딩 중...",
       "saveBtn": "설정 저장",
       "saved": "설정이 저장되었습니다",
@@ -19496,7 +19501,24 @@
       "businessAction": "기업 문의 제출",
       "supportTitle": "고객 지원",
       "supportDesc": "계정, 결제 및 사용 문제는 도움말 센터에서 티켓을 제출해 주세요",
-      "supportAction": "도움말 센터로 이동"
+      "supportAction": "도움말 센터로 이동",
+      "channels": {
+        "qq": "QQ 고객지원",
+        "qqDesc": "고객지원 QQ를 추가해 온라인 상담",
+        "wechat": "공식 위챗",
+        "wechatDesc": "공식 위챗을 추가해 지원 받기",
+        "email": "이메일",
+        "emailDesc": "이메일로 제휴 및 지원 문의",
+        "phone": "전화",
+        "phoneDesc": "고객지원 전화로 직접 문의"
+      },
+      "hours": {
+        "title": "운영 시간",
+        "weekday": "평일",
+        "weekend": "주말",
+        "holiday": "공휴일",
+        "closed": "휴무"
+      }
     },
     "contextLength": "컨텍스트:",
     "detail": {
