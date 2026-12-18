@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
+import { getNavVisibilityTier } from '@/components/sidebar/nav-data'
+import { useNavVisibilityStore } from '@/stores/nav-visibility'
 
 /**
  * 同族页面横向切换条(2026-12-10 立)
@@ -274,8 +276,16 @@ const TAB_IDLE: CSSProperties = {
 export function FamilyNavBar() {
   const pathname = stripLocale(usePathname() ?? '/')
   const tn = useTranslations('nav')
+  const hiddenTiers = useNavVisibilityStore((s) => s.hiddenTiers)
   const family = findFamily(pathname)
   if (!family) return null
+  // 2026-12-18 页面治理:简单模式下侧栏已隐藏的档位入口(如知识卡片、Agent 工作台/画布、
+  // 网页工具等),不能又从同族页面的二级标签条里露出来;只剩一个可见标签时整条不渲染。
+  const visibleItems = family.items.filter((item) => {
+    const tier = getNavVisibilityTier(item.href)
+    return !tier || !hiddenTiers.includes(tier)
+  })
+  if (visibleItems.length <= 1) return null
   /** 有 i18n 键且键存在才翻译，否则原样中文（逐族迁移的安全网） */
   const tr = (key: string | undefined, fallback: string) =>
     key && tn.has(key) ? tn(key) : fallback
@@ -287,7 +297,7 @@ export function FamilyNavBar() {
    * 用户看不出自己在哪一页（实测子页两项同时高亮）。
    * 改为整族先选出**最长匹配前缀**那一项，其余一律按未选中渲染。
    */
-  const activeHref = family.items
+  const activeHref = visibleItems
     .filter((item) => isActive(pathname, item))
     .reduce<string | null>(
       (best, item) => (best === null || item.href.length > best.length ? item.href : best),
@@ -303,7 +313,7 @@ export function FamilyNavBar() {
           （那版在 34px 条上仍被读成胶囊）；改成一排纯文字标签，选中项只留底部指示线。
           容器只保留整条导航的下边界（结构性收口，不是分隔线）。 */}
       <div className="inline-flex items-center gap-1">
-        {family.items.map((item) => {
+        {visibleItems.map((item) => {
           const active = item.href === activeHref
           const text = tr(item.labelKey, item.label)
           return active ? (
