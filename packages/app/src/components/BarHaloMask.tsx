@@ -15,8 +15,9 @@ import { EdgeFadeMask } from './EdgeFadeMask'
  * 再在栏的外沿留 24px 由页底色 100% 渐隐到同色透明。不另画柔光停点、不走背景取样模糊。
  *
  *   ① `anchor='top'`:高 `barPx + 24` —— 页头整块页底色实底,壳底往下 24px 渐隐到透明;
- *   ② `anchor='bottom'`:高 `24 + offsetFromBottom` —— 胶囊顶沿往上 24px 由透明渐浓到
- *      页底色,胶囊四周与屏幕底铺页底色实底。
+ *   ② `anchor='bottom'`:只有 24px 渐隐带,底边贴在 `offsetFromBottom`(胶囊顶沿)——
+ *      胶囊顶沿往上 24px 由透明渐浓到页底色,胶囊下方与屏幕底保持全透明(内容可透出),
+ *      不再铺页底色实底挡住胶囊下面的滚动内容。
  * 遮罩 `pointerEvents="none"` 穿透点击与滚动;胶囊本身的实底、描边、投影完全不动。
  */
 export interface BarHaloMaskProps {
@@ -42,18 +43,15 @@ export function BarHaloMask({
   testID,
 }: BarHaloMaskProps) {
   const isTop = anchor === 'top'
-  const total = isTop ? barPx + EDGE_FADE_HEIGHT_PX : EDGE_FADE_HEIGHT_PX + offsetFromBottom
+  const box = isTop
+    ? { top: 0, height: barPx + EDGE_FADE_HEIGHT_PX }
+    : { bottom: offsetFromBottom, height: EDGE_FADE_HEIGHT_PX }
 
   return (
     <View
       pointerEvents="none"
       testID={testID}
-      style={[
-        styles.mask,
-        isTop ? styles.top : styles.bottom,
-        { height: total, pointerEvents: 'none' },
-        style,
-      ]}
+      style={[styles.mask, box, { pointerEvents: 'none' }, style]}
     >
       {isTop ? (
         <>
@@ -61,10 +59,7 @@ export function BarHaloMask({
           <EdgeFadeMask edge="top" color={color} />
         </>
       ) : (
-        <>
-          <EdgeFadeMask edge="bottom" color={color} />
-          <View style={{ height: offsetFromBottom, backgroundColor: color }} />
-        </>
+        <EdgeFadeMask edge="bottom" color={color} />
       )}
     </View>
   )
@@ -72,6 +67,4 @@ export function BarHaloMask({
 
 const styles = StyleSheet.create({
   mask: { position: 'absolute', left: 0, right: 0 },
-  top: { top: 0 },
-  bottom: { bottom: 0 },
 })

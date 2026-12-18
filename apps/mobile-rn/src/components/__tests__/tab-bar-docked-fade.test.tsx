@@ -8,13 +8,14 @@
  * 李总「底部菜单栏区域的上下左右能不能变成透明的,让页面内容可以滚动到下面时也能看到,
  * 顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」→「底部菜单栏上下左右的模糊遮罩为啥
  * 给我弄没了」→「那怎么不透明呢」→「现成的左侧侧边栏上下都有渐变遮罩啊」。
- * 终态:保留透明悬浮与统一投影,胶囊四周遮罩直接复用左侧侧边栏那套现成的边缘渐变
- * (共享 bottom-fade-spec / buildEdgeFadeStops):胶囊顶沿往上 24px 由透明渐浓到页底色,
- * 胶囊四周与屏幕底铺页底色实底。不再有柔光停点,也不再垫 expo-blur 真模糊层。
+ * 终态:保留透明悬浮与统一投影,胶囊上方渐隐带直接复用左侧侧边栏那套现成的边缘渐变
+ * (共享 bottom-fade-spec / buildEdgeFadeStops):只有一条 24px 高渐变带,底边贴胶囊顶沿,
+ * 由透明渐浓到页底色;胶囊下方与四周保持全透明,滚动内容可透出(不再铺页底色实底挡内容)。
  *
  * 本套件钉住:
  *   ① docked 与普通态一样是绝对悬浮的透明覆盖层(root/wrapper 无底色、无实底垫片、无占位高度);
- *   ② 两种态都渲染胶囊四周遮罩,高 = 24px 渐隐 + 胶囊顶距,渐变为 0→1 两停点,层级在胶囊之下;
+ *   ② 两种态都渲染 24px 边缘渐变带,渐变为 0→1 两停点,底边距 = 胶囊顶沿,层级在胶囊之下,
+ *      且遮罩内只有渐变一层、没有任何实底铺块;
  *   ③ 只有胶囊本身是实底并挂统一悬浮投影(FLOATING_BAR_ELEVATION,见 bar-surface.test.ts 同锁)。
  */
 import { describe, expect, it } from 'vitest'
@@ -52,9 +53,9 @@ describe('TabBar 透明悬浮底栏与四周遮罩(现成 EdgeFadeMask 24px 边�
     expect(wrapper!.firstElementChild).toBe(capsule)
     expect(capsule!.style.height).toBe(`${tabBarHeightFor()}px`)
 
-    // 胶囊四周遮罩在胶囊之下(先渲染遮罩,后渲染 wrapper):渐变走现成的 EdgeFadeMask 两停点
+    // 胶囊上方渐隐带在胶囊之下(先渲染遮罩,后渲染 wrapper):走现成 EdgeFadeMask 两停点
     const gradient = container.querySelector('linearGradient#ihuiEdgeFadeMask-bottom')
-    expect(gradient, '底部四周遮罩缺失').not.toBeNull()
+    expect(gradient, '底部渐隐带缺失').not.toBeNull()
     expect(container.querySelector('linearGradient#ihuiEdgeFade-bottom')).toBeNull()
     const stops = Array.from(gradient!.querySelectorAll('stop'))
     expect(stops).toHaveLength(2)
@@ -66,17 +67,19 @@ describe('TabBar 透明悬浮底栏与四周遮罩(现成 EdgeFadeMask 24px 边�
     const fadeView = svg.parentElement as HTMLElement
     expect(fadeView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
     const maskView = fadeView.parentElement as HTMLElement
-    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX + offset}px`)
+    // 只有 24px 渐隐带,底边贴胶囊顶沿;胶囊下方与四周保持全透明(不再有页底色实底铺块)
+    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
+    expect(maskView.style.bottom).toBe(`${offset}px`)
+    expect(maskView.style.backgroundColor).toBe('')
+    expect(maskView.children).toHaveLength(1)
+    expect(maskView.firstElementChild).toBe(fadeView)
+    expect(fadeView.style.backgroundColor).toBe('')
     expect(maskView.style.pointerEvents).toBe('none')
-    // 遮罩下半:页底色实底托住胶囊四周与屏幕底(高度 = 胶囊顶距)
-    const plate = maskView.children[1] as HTMLElement
-    expect(plate.style.height).toBe(`${offset}px`)
-    expect(plate.style.backgroundColor).toBeTruthy()
     expect(root!.firstElementChild).toBe(maskView)
     expect(root!.lastElementChild).toBe(wrapper)
   })
 
-  it('普通悬浮态与 docked 态同构:透明覆盖层 + 单枚胶囊 + 同一枚四周遮罩', () => {
+  it('普通悬浮态与 docked 态同构:透明覆盖层 + 单枚胶囊 + 同一枚上方渐隐带', () => {
     const { container } = renderTabBar(false)
     const root = container.querySelector('[data-testid="tabbar-root"]') as HTMLElement | null
     const wrapper = container.querySelector('[data-testid="tabbar-wrapper"]') as HTMLElement | null
@@ -87,12 +90,14 @@ describe('TabBar 透明悬浮底栏与四周遮罩(现成 EdgeFadeMask 24px 边�
     expect(container.querySelector('[data-testid="tabbar-capsule"]')).not.toBeNull()
 
     const gradient = container.querySelector('linearGradient#ihuiEdgeFadeMask-bottom')
-    expect(gradient, '悬浮态底部四周遮罩缺失').not.toBeNull()
+    expect(gradient, '悬浮态底部渐隐带缺失').not.toBeNull()
     const svg = gradient!.closest('svg')!
     const maskView = svg.parentElement!.parentElement as HTMLElement
-    expect(maskView.style.height).toBe(
-      `${EDGE_FADE_HEIGHT_PX + tabBarHeightFor() + tabBarFloatGap(0, false)}px`,
+    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
+    expect(maskView.style.bottom).toBe(
+      `${tabBarHeightFor() + tabBarFloatGap(0, false)}px`,
     )
+    expect(maskView.style.backgroundColor).toBe('')
     expect(root!.firstElementChild).toBe(maskView)
     expect(root!.lastElementChild).toBe(wrapper)
   })
