@@ -396,6 +396,32 @@ describe('csrf — 双提交 Cookie 模式', () => {
       expect(res.statusCode).toBe(403)
       expect(res.json().message).toContain('CSRF')
     })
+
+    it('税局会话设备凭证可通过 CSRF 校验，错令牌仍被拦截', async () => {
+      const prev = process.env.TAX_DESKTOP_POOL_TOKEN
+      const secret = 'd'.repeat(48)
+      process.env.TAX_DESKTOP_POOL_TOKEN = secret
+      try {
+        const ok = await server.inject({
+          method: 'POST',
+          url: '/api/protected',
+          headers: { authorization: `Bearer ${secret}` },
+          payload: {},
+        })
+        expect(ok.statusCode).toBe(200)
+        const bad = await server.inject({
+          method: 'POST',
+          url: '/api/protected',
+          headers: { authorization: `Bearer ${secret.slice(0, 47)}x` },
+          payload: {},
+        })
+        expect(bad.statusCode).toBe(403)
+        expect(bad.json().message).toContain('CSRF')
+      } finally {
+        if (prev === undefined) delete process.env.TAX_DESKTOP_POOL_TOKEN
+        else process.env.TAX_DESKTOP_POOL_TOKEN = prev
+      }
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
