@@ -98,6 +98,7 @@ import {
   removeVoucherAttachment,
 } from '../services/fin-accounting/voucher-attachment-service.js'
 import { verifyInvoice } from '../services/fin-accounting/invoice-verify-service.js'
+import { autoVoucherForPayroll } from '../services/fin-accounting/payroll-auto-voucher.js'
 import {
   assetSummary,
   createAsset,
@@ -287,6 +288,21 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       await guard(reply, () => createVoucher(id, parsed.data, userIdOf(request)))
+    },
+  )
+
+  // 人事交割→财务:把某月已审批的工资交割结果落成**草稿**凭证(幂等,不自动过账)
+  server.post(
+    '/ledgers/:id/payroll-voucher',
+    async (request, reply) => {
+      const parsed = z
+        .object({ periodMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, '月份必须是 YYYY-MM') })
+        .safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      await guard(reply, () =>
+        autoVoucherForPayroll(id, parsed.data.periodMonth, userIdOf(request)),
+      )
     },
   )
 
