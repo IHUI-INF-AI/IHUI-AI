@@ -14,6 +14,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// 唯一搜索框已收口到共享 SearchInput（点击展开面板，输入本体在面板里），面板本体由该组件
+// 自己的单测覆盖；本文件只验业务筛选行为，故用总管域共用替身（search-input-stub）退化成受控 input。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', async () => ({
+  SearchInput: (await import('./search-input-stub')).SearchInputStub,
+}))
+
 // next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')

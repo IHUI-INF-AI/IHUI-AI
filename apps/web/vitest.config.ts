@@ -76,8 +76,18 @@ export default defineConfig({
         ),
       },
       {
-        find: /^react-native$/, replacement: 'react-native-web' },
-      { find: /^lucide-react-native$/, replacement: 'lucide-react' },
+        find: /^react-native$/,
+        replacement: 'react-native-web',
+      },
+      // lucide-react-native 在 Web 单测里指向 lucide-react：裸名 'lucide-react' 只装在 apps/web，
+      // 从 packages/ui-native 往上找会落空；显式钉到 apps/web 的 ESM 入口（与下一条同源）。
+      {
+        find: /^lucide-react-native$/,
+        replacement: path.resolve(
+          __dirname,
+          './node_modules/lucide-react/dist/esm/lucide-react.mjs',
+        ),
+      },
       // lucide-react 1.x 只发 ESM(main 指向 dist/cjs 已不存在,module 才是 dist/esm),
       // 而 vitest 的 SSR 解析走 main ⇒ 报 "Failed to resolve entry for package lucide-react"。
       // 显式钉到 esm 入口,与 package.json 的 module 字段同源(2026-12-13 实测)。

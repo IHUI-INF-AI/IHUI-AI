@@ -3,9 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+// 唯一搜索框已收口到共享 SearchInput（点击展开面板，输入本体在面板里），面板本体由该组件
+// 自己的单测覆盖；本文件只验业务筛选行为，故用总管域共用替身（search-input-stub）退化成受控 input。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', async () => ({
+  SearchInput: (await import('./search-input-stub')).SearchInputStub,
+}))
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -1028,15 +1034,19 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.queryByText('每日早报')).toBeNull()
     expect(screen.getByRole('button', { name: /^全部\s*1$/ })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '清空' }))
+    // 搜索框自带的清空钮与空态里的「清空搜索」动作同名：先按搜索框范围点前者。
+    const box = searchInput.parentElement as HTMLElement
+    fireEvent.click(within(box).getByRole('button', { name: '清空搜索' }))
     expect(screen.getByText('每日早报')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '清空' })).toBeNull()
+    expect(within(box).queryByRole('button', { name: '清空搜索' })).toBeNull()
 
     fireEvent.change(searchInput, { target: { value: '查无此项' } })
     expect(
       screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
     ).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '清空搜索' }))
+    // 空态里的「清空搜索」按钮渲染在搜索框之后，取最后一个即空态动作。
+    const clearButtons = screen.getAllByRole('button', { name: '清空搜索' })
+    fireEvent.click(clearButtons[clearButtons.length - 1]!)
     expect(screen.getByText('每日早报')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^执行成功\s*0$/ }))
     expect(screen.getByText('这个筛选下没有值班汇报，切回「全部」看看。')).toBeTruthy()

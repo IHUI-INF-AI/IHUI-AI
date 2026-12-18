@@ -34,28 +34,10 @@ const toastMock = vi.hoisted(() => ({
 }))
 vi.mock('@/components/common/Toaster', () => ({ toast: toastMock }))
 
-// 唯一搜索框已收口到共享 SearchInput（点击展开面板、输入本体在面板里），面板本身由该组件
-// 自己的单测覆盖；本文件只验历史下拉的筛选/分页行为，故把它退化成受控 input。
-vi.mock('@ihui/rn-app/components/SearchInputWeb', () => ({
-  SearchInput: (props: {
-    value?: string
-    onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void
-    placeholder?: string
-    'aria-label'?: string
-  }): React.ReactElement => (
-    <input
-      type="search"
-      value={props.value}
-      aria-label={props['aria-label'] ?? props.placeholder}
-      onChange={(e) =>
-        props.onChange?.({
-          target: { value: e.target.value },
-          currentTarget: { value: e.target.value },
-        })
-      }
-      placeholder={props.placeholder}
-    />
-  ),
+// 唯一搜索框已收口到共享 SearchInput（点击展开面板，输入本体在面板里），面板本体由该组件
+// 自己的单测覆盖；本文件只验业务筛选行为，故用总管域共用替身（search-input-stub）退化成受控 input。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', async () => ({
+  SearchInput: (await import('./search-input-stub')).SearchInputStub,
 }))
 
 import { MasterSessionBar } from '../master-session-bar'

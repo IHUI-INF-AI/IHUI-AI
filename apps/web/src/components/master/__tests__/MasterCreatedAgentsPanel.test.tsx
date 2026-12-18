@@ -5,6 +5,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// 唯一搜索框已收口到共享 SearchInput（点击展开面板，输入本体在面板里），面板本体由该组件
+// 自己的单测覆盖；本文件只验业务筛选行为，故用总管域共用替身（search-input-stub）退化成受控 input。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', async () => ({
+  SearchInput: (await import('./search-input-stub')).SearchInputStub,
+}))
+
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
 import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -31,7 +37,6 @@ vi.mock('next-intl', async () => {
     NextIntlClientProvider: ({ children }: { children: unknown }) => children,
   }
 })
-
 
 // O71 只验「建完即派活」的接缝：派活抽屉替身只回显对准的智能体，不跑真聊天流。
 vi.mock('../MasterAgentChatDrawer', () => ({
