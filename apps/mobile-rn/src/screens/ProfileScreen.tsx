@@ -2311,7 +2311,8 @@ const styles = StyleSheet.create({
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
   quickStack: {
-    gap: rnSpacing['xs-loose'],
+    // 与页面其它白色卡片之间统一走卡片间距角色(原 xs-loose=6 导致远程控制卡与宫格卡贴得比别处近一半)
+    gap: rnSpacingFor.cardGap,
   },
   /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
   remoteCard: {
@@ -2410,7 +2411,7 @@ const styles = StyleSheet.create({
   },
   contentSection: {
     // 共享屏 body 已给水平内边距 ⇒ 本段不再叠加第二层(membershipCard 同)
-    paddingBottom: rnSpacing.md,
+    // 底部不再自带 padding:与退出登录按钮的间距统一由共享屏 body 的 cardGap 提供
   },
   /** 会员权益折叠卡:标题行与「等级介绍」并列,展开内容不再单独长出一张卡 */
   membershipCard: {
@@ -2553,13 +2554,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabBarWrap: {
-    // 对齐 Uniapp 20rpx(≈10px)Tab 区下方间距
-    marginBottom: rnSpacing['sm-loose'],
+    // 分类条到下方创作卡片的间距与卡片之间统一走 cardGap 角色
+    marginBottom: rnSpacingFor.cardGap,
   },
   contentDisplayArea: {
-    // 对齐 Uniapp(删除大容器圆角,改 minHeight + marginBottom + 紧凑 padding)
+    // 对齐 Uniapp(删除大容器圆角,改 minHeight + 紧凑 padding)
+    // 不再自带 marginBottom:避免与共享屏 body 间距叠加,导致末张卡片到退出按钮被撑大
     minHeight: 100,
-    marginBottom: rnSpacing['sm-loose'],
     paddingHorizontal: rnSpacing.none,
     paddingVertical: rnSpacing.none,
   },

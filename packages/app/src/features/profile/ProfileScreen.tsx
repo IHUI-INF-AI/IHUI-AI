@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     userCard: {
       ...cardSurface(tk),
@@ -437,7 +437,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     /** 统计之后的快捷入口区(会员/创作之前,保证高频路径在首屏) */
     quickActionsSlot: { width: '100%' },
     /** 菜单分节之后的附加区(会员权益/创作内容);分节间距由 body 的 gap 提供 */
-    childrenSlot: { width: '100%', gap: rnSpacing.md },
+    childrenSlot: { width: '100%', gap: rnSpacingFor.cardGap },
     statsValue: {
       fontSize: rnType.titleLg.size,
       lineHeight: rnType.titleLg.lineHeight,
@@ -478,7 +478,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
     },
     logoutBtn: {
-      marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['md-loose'],
     },
