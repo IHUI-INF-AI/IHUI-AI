@@ -4,6 +4,8 @@
 /** 「我的智能体」装配层：取数层 + 动作层 + 派生，组合成对外 ctx（组件只 import 这个入口）。 */
 'use client'
 
+import { useTranslations } from 'next-intl'
+
 import { isTestDefinition, } from './master-utils'
 import type { } from './MasterAgentChatDrawer'
 import { useCreatedAgentsSource } from './created-agents-source'
@@ -11,6 +13,7 @@ import { createLifecycleActions } from './created-agents-actions'
 import { createDeleteActions } from './created-agents-delete-actions'
 
 export function useCreatedAgents(className = '') {
+  const t = useTranslations('createdAgentsActions')
   const src = useCreatedAgentsSource()
 
   const visibleDefinitions = src.definitions.filter((item) => !isTestDefinition(item.name))
@@ -32,7 +35,7 @@ export function useCreatedAgents(className = '') {
     ...src.definitions.map((item) => [item.id, item] as const),
   ])
 
-  const lifecycle = createLifecycleActions(src, selectableDefinitions, defById)
+  const lifecycle = createLifecycleActions(src, selectableDefinitions, defById, t)
   const deletion = createDeleteActions(src)
 
   return {
