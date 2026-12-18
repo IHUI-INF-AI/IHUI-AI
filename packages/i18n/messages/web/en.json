@@ -8456,9 +8456,7 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged",
-        "accept": "Accept",
-        "reject": "Reject"
+        "unstaged": "Unstaged"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -13340,7 +13338,6 @@
     "sourceClaudeAiHint": "Supports .json files"
   },
   "commandPalette": {
-    "searchAll": "Search all results for \"{query}\"",
     "groups": {
       "mode": "Mode",
       "navigate": "Navigate",
@@ -14292,9 +14289,6 @@
     "navTools": "Tools",
     "noData": "No data available",
     "notifications": {
-    "loadErrorTitle": "Failed to load notification settings",
-    "saveErrorTitle": "Failed to save notification settings",
-    "retrySave": "Save again",
       "loading": "Loading...",
       "saveBtn": "Save Settings",
       "saved": "Settings saved",

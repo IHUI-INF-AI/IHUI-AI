@@ -8456,9 +8456,7 @@
         "stageHunk": "暂存",
         "unstageHunk": "取消暂存",
         "staged": "已暂存",
-        "unstaged": "未暂存",
-        "accept": "接受",
-        "reject": "拒绝"
+        "unstaged": "未暂存"
       },
       "dragHandle": "拖动以调整面板位置",
       "elapsedTitle": "已耗时 {time}",
@@ -13340,7 +13338,6 @@
     "sourceClaudeAiHint": "支持 .json 文件"
   },
   "commandPalette": {
-    "searchAll": "搜索「{query}」的全部结果",
     "groups": {
       "mode": "模式",
       "navigate": "导航",
@@ -14292,9 +14289,6 @@
     "navTools": "工具",
     "noData": "暂无数据",
     "notifications": {
-    "loadErrorTitle": "通知设置加载失败",
-    "saveErrorTitle": "通知设置保存失败",
-    "retrySave": "重新保存",
       "loading": "加载中...",
       "saveBtn": "保存设置",
       "saved": "设置已保存",

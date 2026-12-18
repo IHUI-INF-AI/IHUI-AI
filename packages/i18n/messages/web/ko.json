@@ -8486,9 +8486,7 @@
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
-        "unstaged": "미스테이징",
-        "accept": "수락",
-        "reject": "거부"
+        "unstaged": "미스테이징"
       },
       "dragHandle": "드래그하여 위치 조정",
       "elapsedTitle": "경과 {time}",
@@ -13360,7 +13358,6 @@
     "noValidContent": "가져올 수 있는 유효한 콘텐츠가 없습니다"
   },
   "commandPalette": {
-    "searchAll": "\"{query}\" 전체 결과 검색",
     "groups": {
       "mode": "모드",
       "navigate": "탐색",
@@ -14312,9 +14309,6 @@
     "navTools": "도구",
     "noData": "데이터 없음",
     "notifications": {
-    "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
-    "saveErrorTitle": "알림 설정 저장에 실패했습니다",
-    "retrySave": "다시 저장",
       "loading": "로딩 중...",
       "saveBtn": "설정 저장",
       "saved": "설정이 저장되었습니다",
