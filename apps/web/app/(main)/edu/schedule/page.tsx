@@ -13,10 +13,10 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ScheduleItem {
   id: string
@@ -34,7 +34,7 @@ export default function EduSchedulePage() {
   const tc = useTranslations('common')
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'schedule'],
     queryFn: () =>
       apiOrThrow<{ list: ScheduleItem[] }>('/api/edu/schedule').then((d) => d.list ?? []),
@@ -75,16 +75,14 @@ export default function EduSchedulePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.schedule.error' }}
-          variant="danger"
-          description={tc('loadFailed')}
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       ) : (data ?? []).length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <CalendarDays className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={CalendarDays} title={t('empty')} variant="dense" />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4 min-[1280px]:grid-cols-7">
           {weekdays.map((day, idx) => (

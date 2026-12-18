@@ -14,7 +14,7 @@ import { eduAttendanceQrcode, eduAttendanceRuleRotateQrSecret } from '@ihui/api-
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { ClassSelect } from './ClassSelect'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * `GET /api/edu-ai-management/attendance/qrcode` 出参(现读 edu-ai-management.ts):
@@ -164,20 +164,20 @@ export function CheckInQrPanel({
             </div>
           </>
         ) : (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-            variant="danger"
-            description={String((qrQuery.error as Error | null)?.message ?? t('qrLoadFailed'))}
-            action={<p className="font-[weight:inherit] text-label">{t('qrNeedSetup')}</p>}
+          <ErrorState
+            message={t('qrLoadFailed')}
+            hint={String((qrQuery.error as Error | null)?.message ?? '')}
+            onRetry={() => void qrQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         )}
 
         {rotateMutation.error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-            variant="danger"
-            description={String((rotateMutation.error as Error).message)}
-            action={<p className="font-[weight:inherit] text-label">{t('qrNeedSetup')}</p>}
+          <ErrorState
+            message="签到二维码刷新失败"
+            hint={String((rotateMutation.error as Error).message)}
+            dense
           />
         ) : null}
       </CardContent>

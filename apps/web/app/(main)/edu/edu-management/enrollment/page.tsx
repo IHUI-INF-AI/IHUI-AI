@@ -50,7 +50,7 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── Types ─── */
 
@@ -332,10 +332,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {leadQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
-              variant="danger"
-              description="加载线索数据失败，请稍后重试"
+            <ErrorState
+              message="加载线索数据失败，请稍后重试"
+              onRetry={() => void leadQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : leadQuery.isLoading ? (
             <Card>
@@ -460,10 +461,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {trialQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
-              variant="danger"
-              description="加载试听预约数据失败，请稍后重试"
+            <ErrorState
+              message="加载试听预约数据失败，请稍后重试"
+              onRetry={() => void trialQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : trialQuery.isLoading ? (
             <Card>
@@ -657,10 +659,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {enrollQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
-              variant="danger"
-              description="加载报名记录失败，请稍后重试"
+            <ErrorState
+              message="加载报名记录失败，请稍后重试"
+              onRetry={() => void enrollQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : enrollQuery.isLoading ? (
             <Card>
@@ -829,10 +832,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {rosterQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
-              variant="danger"
-              description="加载学生名册失败，请稍后重试"
+            <ErrorState
+              message="加载学生名册失败，请稍后重试"
+              onRetry={() => void rosterQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : rosterQuery.isLoading ? (
             <Card>
