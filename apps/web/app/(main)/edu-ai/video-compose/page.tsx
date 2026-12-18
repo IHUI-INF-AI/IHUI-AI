@@ -69,9 +69,9 @@ const STATUS_BADGE: Record<ComposeStepStatus, string> = {
 
 const STATUS_NODE: Record<ComposeStepStatus, string> = {
   pending: 'border-stroke-default bg-muted text-muted-foreground',
-  running: 'border-stroke-info-soft bg-sky-500/10 text-sky-600',
-  succeeded: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600',
-  failed: 'border-stroke-danger-soft bg-rose-500/10 text-rose-600',
+  running: 'bg-sky-500/10 text-sky-600',
+  succeeded: 'bg-emerald-500/10 text-emerald-600',
+  failed: 'bg-rose-500/10 text-rose-600',
 }
 
 // pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。

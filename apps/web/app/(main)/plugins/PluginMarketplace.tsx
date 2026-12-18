@@ -975,7 +975,7 @@ function MarketPluginCard({
                 className={cn(
                   'flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
                   isAddedToChat
-                    ? 'border-stroke-selected-soft bg-cta/10 text-primary'
+                    ? 'bg-cta/10 text-primary'
                     : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
                 )}
               >

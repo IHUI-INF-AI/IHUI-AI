@@ -485,7 +485,7 @@ export default function ForgePage() {
                     onClick={() => void selectRun(run.run_id)}
                     className={cn(
                       'w-full rounded-md border border-stroke-default p-3 text-left transition hover:bg-muted/50',
-                      selectedId === run.run_id && 'border-stroke-info bg-sky-500/5',
+                      selectedId === run.run_id && 'bg-sky-500/5',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">

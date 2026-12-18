@@ -303,7 +303,7 @@ export default function AiDraftPage() {
       )}
 
       {result && !success && (
-        <Card className="border-stroke-warning-soft">
+        <Card className="">
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center gap-2 text-body font-medium">
               <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
@@ -349,7 +349,7 @@ export default function AiDraftPage() {
       )}
 
       {success && (
-        <Card className="border-stroke-success-soft">
+        <Card className="">
           <CardContent className="space-y-4 p-4">
             <div className="flex items-center gap-2 text-body font-medium">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden />

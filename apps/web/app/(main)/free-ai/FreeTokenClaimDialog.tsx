@@ -151,7 +151,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
       aria-label={t('claimAgentTitle')}
       data-testid="free-token-claim-dialog"
     >
-      <div className="w-full max-w-lg rounded-xl border border-stroke-brand-ai-soft bg-card p-4 shadow-elevation-xl">
+      <div className="w-full max-w-lg rounded-xl bg-card p-4 shadow-elevation-xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-size-badge text-muted-foreground">{offer.provider}</div>
@@ -170,7 +170,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         </header>
 
         {(capability || offer.agentClaim?.capability) && (
-          <p className="mt-2 rounded-md border border-stroke-brand-ai-soft bg-violet-500/5 px-2.5 py-2 text-size-badge leading-relaxed text-violet-200">
+          <p className="mt-2 rounded-md bg-violet-500/5 px-2.5 py-2 text-size-badge leading-relaxed text-violet-200">
             {capability || offer.agentClaim?.capability}
           </p>
         )}
@@ -196,7 +196,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         {/* 状态 */}
         <div className="mt-3" data-testid="free-token-claim-status">
           {serverError && (
-            <div className="flex items-start gap-2 rounded-md border border-stroke-danger-soft bg-rose-500/10 px-2.5 py-2 text-size-badge leading-relaxed text-rose-200">
+            <div className="flex items-start gap-2 rounded-md bg-rose-500/10 px-2.5 py-2 text-size-badge leading-relaxed text-rose-200">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{serverError}</span>
             </div>
@@ -217,7 +217,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'needs_login' && (
-            <div className="rounded-md border border-stroke-warning-soft bg-amber-500/10 p-2.5">
+            <div className="rounded-md bg-amber-500/10 p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-200">
                 <LogIn className="h-3.5 w-3.5" />
                 {t('claimAgentNeedsLogin')}
@@ -229,7 +229,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'needs_human' && (
-            <div className="rounded-md border border-stroke-warning-soft bg-amber-500/10 p-2.5">
+            <div className="rounded-md bg-amber-500/10 p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-200">
                 <ShieldQuestion className="h-3.5 w-3.5" />
                 {t('claimAgentNeedsHuman')}
@@ -241,7 +241,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'succeeded' && (
-            <div className="rounded-md border border-stroke-success-soft bg-emerald-500/10 p-2.5">
+            <div className="rounded-md bg-emerald-500/10 p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-emerald-200">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t('claimAgentSuccess')}
@@ -255,7 +255,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'failed' && (
-            <div className="rounded-md border border-stroke-danger-soft bg-rose-500/10 p-2.5">
+            <div className="rounded-md bg-rose-500/10 p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-rose-200">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 {t('claimAgentFailed')}

@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       marginBottom: rnSpacing.sm,
     },
-    optionSelected: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
+    optionSelected: { borderColor: tk.stroke.selected, backgroundColor: tk.success.light },
     optionText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

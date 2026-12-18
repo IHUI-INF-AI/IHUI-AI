@@ -64,31 +64,31 @@ const STATE_TONE: Record<
     soft: 'bg-amber-400',
     core: 'bg-amber-400',
     dot: 'bg-amber-400',
-    line: 'border-stroke-warning-soft',
+    line: '',
   },
   listening: {
     soft: 'bg-emerald-400',
     core: 'bg-emerald-500',
     dot: 'bg-emerald-500',
-    line: 'border-stroke-success-soft',
+    line: '',
   },
   thinking: {
     soft: 'bg-sky-400',
     core: 'bg-sky-500',
     dot: 'bg-sky-500',
-    line: 'border-stroke-info-soft',
+    line: '',
   },
   speaking: {
     soft: 'bg-violet-500',
     core: 'bg-violet-500',
     dot: 'bg-violet-500',
-    line: 'border-stroke-brand-ai-soft',
+    line: '',
   },
   error: {
     soft: 'bg-destructive',
     core: 'bg-destructive',
     dot: 'bg-destructive',
-    line: 'border-stroke-danger-soft',
+    line: '',
   },
 }
 

@@ -75,11 +75,11 @@ interface PatrolStatus {
 }
 
 const STATUS_META: Record<LedgerStatus, { label: string; className: string }> = {
-  ok: { label: '一致', className: 'border-stroke-success bg-emerald-50 text-emerald-700' },
-  missing: { label: '缺账本', className: 'border-stroke-warning bg-amber-50 text-amber-700' },
+  ok: { label: '一致', className: 'bg-emerald-50 text-emerald-700' },
+  missing: { label: '缺账本', className: 'bg-amber-50 text-amber-700' },
   corrupt: { label: '账本损坏', className: 'border-stroke-danger bg-red-50 text-red-700' },
-  ahead: { label: '账本领先', className: 'border-stroke-warning bg-orange-50 text-orange-700' },
-  behind: { label: '账本落后', className: 'border-stroke-warning bg-amber-50 text-amber-700' },
+  ahead: { label: '账本领先', className: 'bg-orange-50 text-orange-700' },
+  behind: { label: '账本落后', className: 'bg-amber-50 text-amber-700' },
   mismatch: { label: '内容不一致', className: 'border-stroke-danger bg-red-50 text-red-700' },
 }
 
@@ -365,7 +365,7 @@ export default function GenUiAuditLedgerPage() {
               </div>
               <p className="mt-2 text-display font-semibold">{query.data.ledgerFiles}</p>
             </div>
-            <div className="rounded-lg border border-stroke-success bg-emerald-50 p-4">
+            <div className="rounded-lg bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 一致

@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
-    noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.stroke.success },
+    noticeSuccess: { backgroundColor: tk.success.lighter },
     noticeText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

@@ -98,11 +98,11 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-info-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
 ]
 
-/** 容器描边角色层(2026-12-18 并档,11 基础角色 + 6 状态淡边档跨端共用语义名)。
- *  中性三档(subtle/default/strong)+ 表面适配一档(inverse)+ 交互两档(focus/selected)+ 状态四档 + 品牌 AI 一档;
- *  状态淡边档(-soft)固定 35% 透明度,只给带浅底的状态块/标签用,页面禁再写 /N。
- *  历史别名 --color-border / --color-input / --color-border-medium / --color-ring 与旧档 field 已全量清零,
- *  产品代码只允许引用 --color-stroke-*;守门 check-border-system 白名单强校验。 */
+/** 容器描边 7 角色(2026-12-18 三层模型收敛 17→7):
+ *  结构层级 neutrals(subtle/default/strong/inverse)+ 交互态(focus/selected)+ 状态仅 danger。
+ *  原 warning/success/info/brand-ai 与 6 个固定 35% 的 -soft 淡边档已删除:状态容器用浅底色 +
+ *  图标/文字色表达,不画描边;历史别名 --color-border / --color-input / --color-border-medium /
+ *  --color-ring 与旧档 field 已全量清零;产品代码只允许引用 --color-stroke-*,守门 check-border-system 白名单强校验。 */
 const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-stroke-subtle',
@@ -144,67 +144,7 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
     name: '--color-stroke-danger',
     type: 'color',
     defaultValue: '#dc2626',
-    description: '错误态容器描边(亮#dc2626/暗#ef4444)',
-  },
-  {
-    name: '--color-stroke-warning',
-    type: 'color',
-    defaultValue: '#f59f0a',
-    description: '警告态容器描边(亮#f59f0a/暗#eea62b)',
-  },
-  {
-    name: '--color-stroke-success',
-    type: 'color',
-    defaultValue: '#21c45d',
-    description: '成功态容器描边(亮#21c45d/暗#2dd269)',
-  },
-  {
-    name: '--color-stroke-info',
-    type: 'color',
-    defaultValue: '#0da2e7',
-    description: '信息态容器描边(亮#0da2e7/暗#30aee8)',
-  },
-  {
-    name: '--color-stroke-brand-ai',
-    type: 'color',
-    defaultValue: '#7c3aed',
-    description: 'AI 创作品牌强调描边(亮#7c3aed/暗#a78bfa)',
-  },
-  {
-    name: '--color-stroke-selected-soft',
-    type: 'color',
-    defaultValue: 'rgba(69, 111, 136, 0.35)',
-    description: '选中态淡边档(固定 35%):带浅底的选中块/标签',
-  },
-  {
-    name: '--color-stroke-danger-soft',
-    type: 'color',
-    defaultValue: 'rgba(220, 38, 38, 0.35)',
-    description: '错误态淡边档(固定 35%):带浅底的错误块/标签',
-  },
-  {
-    name: '--color-stroke-warning-soft',
-    type: 'color',
-    defaultValue: 'rgba(245, 159, 10, 0.35)',
-    description: '警告态淡边档(固定 35%):带浅底的警告块/标签',
-  },
-  {
-    name: '--color-stroke-success-soft',
-    type: 'color',
-    defaultValue: 'rgba(33, 196, 93, 0.35)',
-    description: '成功态淡边档(固定 35%):带浅底的成功块/标签',
-  },
-  {
-    name: '--color-stroke-info-soft',
-    type: 'color',
-    defaultValue: 'rgba(13, 162, 231, 0.35)',
-    description: '信息态淡边档(固定 35%):带浅底的信息块/标签',
-  },
-  {
-    name: '--color-stroke-brand-ai-soft',
-    type: 'color',
-    defaultValue: 'rgba(124, 58, 237, 0.35)',
-    description: 'AI 品牌淡边档(固定 35%):带浅底的 AI 块/标签',
+    description: '错误态页面描边(亮#dc2626/暗#ef4444;状态容器本身不画描边,仅错误控件态使用)',
   },
 ]
 

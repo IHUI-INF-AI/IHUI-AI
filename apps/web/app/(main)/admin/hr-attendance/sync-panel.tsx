@@ -128,7 +128,7 @@ export function SyncPanel({ t }: { t: TFunc }) {
           </div>
 
           {hasErrors && (
-            <div className="mt-2 rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2">
+            <div className="mt-2 rounded-md bg-destructive/5 px-3 py-2">
               <div className="font-medium text-destructive">
                 {t('syncErrors', { count: last.errors.length })}
               </div>

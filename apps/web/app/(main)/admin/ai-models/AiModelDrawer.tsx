@@ -110,7 +110,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   className={cn(
                     'rounded-md border border-stroke-default px-1.5 py-0.5',
                     row?.enabled
-                      ? 'border-stroke-success-soft text-emerald-700'
+                      ? 'text-emerald-700'
                       : 'border-stroke-default text-muted-foreground',
                   )}
                 >
@@ -240,7 +240,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                               <span className="truncate font-mono">{item.model}</span>
                             )}
                             {item.isRelayPublic && (
-                              <span className="rounded border border-stroke-success-soft px-1 text-emerald-700 dark:text-emerald-400">
+                              <span className="rounded px-1 text-emerald-700 dark:text-emerald-400">
                                 公开
                               </span>
                             )}
@@ -250,7 +250,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                               </span>
                             )}
                             {item.configured === false && (
-                              <span className="rounded border border-stroke-warning-soft px-1 text-amber-700 dark:text-amber-400">
+                              <span className="rounded px-1 text-amber-700 dark:text-amber-400">
                                 未登记
                               </span>
                             )}
@@ -356,8 +356,8 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                         className={cn(
                           'inline-flex rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption',
                           call.status === 'success'
-                            ? 'border-stroke-success-soft text-emerald-700 dark:text-emerald-400'
-                            : 'border-stroke-danger-soft text-destructive',
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-destructive',
                         )}
                       >
                         {call.status}

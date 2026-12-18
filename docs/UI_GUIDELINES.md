@@ -502,7 +502,7 @@ export function UserCard() {
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | 基础面     | background / foreground / card / popover / muted / secondary / accent / sidebar 族 / shell-panel / chrome / screen-canvas / surface-light / glass-bg / muted-soft | ✅            |
 | 品牌主色   | primary / primary-foreground / brand-accent-deep / cta / cta-foreground / link / link-bg / selection / selection-foreground                                       | ✅            |
-| 描边       | 随肤:stroke-subtle/default/strong/selected/selected-soft;全局固定:stroke-inverse/focus/danger/warning/success/info/brand-ai 及其 *-soft 淡边档 | 部分          |
+| 描边       | 随肤:stroke-subtle/default/strong/selected;全局固定:stroke-inverse/focus/danger(2026-12-18 三层模型 17→7,原 warning/success/info/brand-ai 与 *-soft 淡边档已删,状态容器改浅底色 + 图标/文字色) | 部分          |
 | 容器底     | streamed-container-bg(+hover) / float-indicator-bg / tag-inactive-bg / pinned-tag-bg / track-active-bg                                                            | ✅            |
 | 文字       | text-medium / text-tertiary / muted-foreground                                                                                                                    | ✅            |
 | 语义       | success / warning / danger / destructive / info 全族                                                                                                              | ❌ 语义恒定   |

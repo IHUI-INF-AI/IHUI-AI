@@ -440,7 +440,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="筛选面板…"
-                className="h-7 w-32 rounded-md border border-stroke-default bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:border-stroke-info-soft focus:outline-none"
+                className="h-7 w-32 rounded-md border border-stroke-default bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </div>
             <div className="flex h-7 items-center overflow-hidden rounded-md bg-muted/40">
@@ -469,7 +469,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 '',
                 'flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
-                  ? 'border-stroke-info-soft text-info-text'
+                  ? 'text-info-text'
                   : 'border-stroke-default text-muted-foreground hover:text-foreground',
               )}
             >
@@ -485,7 +485,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="rounded-md border border-stroke-default px-2 text-size-caption text-foreground transition-colors hover:border-stroke-info-soft hover:text-info-text disabled:opacity-50"
+              className="rounded-md border border-stroke-default px-2 text-size-caption text-foreground transition-colors hover:text-info-text disabled:opacity-50"
             >
               刷新
             </Button>
@@ -498,7 +498,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </div>
 
         {pageError && (
-          <div className="border border-stroke-warning-soft bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
+          <div className="bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
             {pageError}
           </div>
         )}

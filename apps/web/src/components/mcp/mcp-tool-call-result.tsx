@@ -33,7 +33,7 @@ export function McpToolCallResult({
   const isSuccess = status === 'success'
 
   return (
-    <Card className={cn('overflow-hidden', !isSuccess && 'border-stroke-danger-soft')}>
+    <Card className={cn('overflow-hidden', !isSuccess && '')}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-body">
@@ -66,7 +66,7 @@ export function McpToolCallResult({
       </CardHeader>
       <CardContent className="pt-0">
         {!isSuccess && error ? (
-          <pre className="overflow-auto rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-label whitespace-pre-wrap text-destructive">
+          <pre className="overflow-auto rounded-md bg-destructive/5 p-3 text-label whitespace-pre-wrap text-destructive">
             {error}
           </pre>
         ) : (

@@ -37,7 +37,7 @@ const STEP_META: Record<
   done: {
     icon: semanticIconComponent('success'),
     cls: 'text-emerald-500',
-    ring: 'border-stroke-success',
+    ring: '',
   },
   error: {
     icon: semanticIconComponent('error'),

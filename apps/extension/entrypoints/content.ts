@@ -214,9 +214,9 @@ function insertTranslation(_original: string, translated: string) {
   style.textContent = `
     :host { all: initial; }
     .tx {
-      /* design-tokens 无 teal,shadow DOM 隔离环境内保留品牌强调色,但描边走 stroke 角色 */
+      /* shadow DOM 隔离环境内保留品牌强调色;左侧分隔线走本地 accent 变量 */
       --color-info: #14b8a6;
-      --color-stroke-info: #30aee8;
+      --color-stroke-selected: #30aee8;
       --color-info-foreground: #0f766e;
       --color-info-muted: rgba(20, 184, 166, 0.08);
       display: block;
@@ -224,7 +224,7 @@ function insertTranslation(_original: string, translated: string) {
       padding: 6px 10px;
       background: var(--color-info-muted);
       color: var(--color-info-foreground);
-      border-left: 2px solid var(--color-stroke-info);
+      border-left: 2px solid var(--color-stroke-selected);
       border-radius: ${RADIUS_CSS_PX.md};
       font-size: var(--text-label, 12px);
       line-height: 1.5;

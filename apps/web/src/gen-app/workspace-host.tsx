@@ -420,8 +420,8 @@ export function GenAppWorkspaceHost() {
             className={cn(
               'rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium',
               app.status === 'published'
-                ? 'border-stroke-success bg-emerald-50 text-emerald-700'
-                : 'border-stroke-warning bg-amber-50 text-amber-700',
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700',
             )}
           >
             {app.status === 'published'

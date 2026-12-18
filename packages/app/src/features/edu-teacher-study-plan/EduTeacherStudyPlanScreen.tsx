@@ -1002,7 +1002,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     metaChipWarn: {
-      borderColor: tk.stroke.warning,
+      borderColor: 'transparent',
       color: tk.warning.amberText,
       backgroundColor: tk.warning.light,
     },

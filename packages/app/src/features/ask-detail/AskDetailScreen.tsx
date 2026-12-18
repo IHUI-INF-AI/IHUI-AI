@@ -175,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacingFor.cardGap,
     },
-    accepted: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
+    accepted: { backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     acceptedTag: {
       fontSize: rnType.caption.size,

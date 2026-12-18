@@ -648,7 +648,7 @@ export function StreamCode({
       className={cn(
         'max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 font-mono text-label leading-relaxed text-foreground/75',
         // 流式进行中:左侧 accent 边(teal)强化"正在生成"的视觉锚点;非流式保持中性无边
-        streaming && 'border-l-2 border-l-stroke-success-soft dark:border-l-stroke-success-soft',
+        streaming && 'border-l-2 border-l-stroke-selected',
         className,
       )}
       data-testid={testId}

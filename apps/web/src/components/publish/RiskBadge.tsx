@@ -89,7 +89,7 @@ export function RiskBadge({
           'inline-flex items-center gap-1 rounded-md font-medium',
           isSm ? 'px-1.5 py-0.5 text-size-badge' : 'px-2 py-0.5 text-label',
           style.className,
-          inCooldown && 'ring-1 ring-stroke-warning-soft',
+          inCooldown && 'ring-1 ring-stroke-selected',
         )}
       >
         <Icon className={isSm ? 'h-2.5 w-2.5' : 'h-3 w-3'} />

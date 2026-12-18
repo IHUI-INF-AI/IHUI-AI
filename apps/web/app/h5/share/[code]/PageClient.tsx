@@ -136,7 +136,7 @@ export default function H5SharePage(): React.JSX.Element {
         className={cn(
           'h-auto',
           'flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stroke-default px-4 py-2.5 text-body transition-colors',
-          copied ? 'border-stroke-success text-emerald-500' : 'hover:bg-muted',
+          copied ? 'text-emerald-500' : 'hover:bg-muted',
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}

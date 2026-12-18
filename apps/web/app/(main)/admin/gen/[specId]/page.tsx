@@ -91,7 +91,7 @@ export default function GeneratedSpecPage() {
                   'font-[weight:inherit] flex items-start gap-3 rounded-lg border border-stroke-default px-4 py-3 text-body',
                   driftBlocking
                     ? 'border-stroke-danger bg-red-50 text-red-700'
-                    : 'border-stroke-warning bg-amber-50 text-amber-700',
+                    : 'bg-amber-50 text-amber-700',
                 )}
               >
                 {driftBlocking ? (

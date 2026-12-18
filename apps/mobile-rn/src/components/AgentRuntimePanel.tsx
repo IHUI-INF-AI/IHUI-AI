@@ -94,7 +94,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
 
         {permission ? (
           <View
-            className="mb-3 rounded-md border border-stroke-warning p-3"
+            className="mb-3 rounded-md p-3"
             style={{ backgroundColor: tokens.warning.amberLight }}
           >
             <Text

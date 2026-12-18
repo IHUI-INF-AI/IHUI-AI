@@ -59,9 +59,9 @@ export function CanvasTaskNode({ data, selected }: NodeProps<Node<CanvasNodeData
         'min-w-[190px] ui-card rounded-lg border-2 bg-card px-3.5 py-2.5 shadow-elevation-sm transition-shadow',
         meta.border,
         meta.bg,
-        selected && 'shadow-elevation-md ring-2 ring-stroke-selected-soft',
-        data.status === 'running' && 'border-stroke-info-soft',
-        data.status === 'failed' && 'border-stroke-danger-soft',
+        selected && 'shadow-elevation-md ring-2 ring-stroke-selected',
+        data.status === 'running' && '',
+        data.status === 'failed' && '',
       )}
     >
       <Handle

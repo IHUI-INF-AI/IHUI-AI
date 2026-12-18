@@ -105,7 +105,7 @@ export function UnifiedAgentRow({
               {isMaster && (
                 <span
                   data-testid="master-self-badge"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-warning-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
                 >
                   <ShieldCheck className="h-3 w-3" />
                   总管本人
@@ -186,7 +186,7 @@ export function UnifiedAgentRow({
           {isMaster ? (
             <span
               data-testid="master-permanent"
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-warning-soft bg-master-gold-soft px-2 py-1 text-size-caption text-master-gold"
+              className="inline-flex items-center gap-1 rounded-md bg-master-gold-soft px-2 py-1 text-size-caption text-master-gold"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               常驻不可停

@@ -592,7 +592,8 @@ const MAPPINGS = [
   // 已分叉成两条合同,登记在 BASE_CONFLICTS(见 R4),由 R4 按同名 CSS 变量推导对账;
   // 留在这里会让"手工映射"和"登记分歧"互相打架,且每次 sync 都想把 RN 改回 CSS 值。
   // 2026-11-15 容器描边角色层(stroke.*):web tokens.css 首次落角色档,RN 同步。
-  // 2026-12-18 并档:field 并入 default(输入控件不再独占一档),新增 6 个状态淡边档(*-soft,固定 35%)。
+  // 2026-12-18 三层模型收敛 17→7:只留 subtle/default/strong/inverse/focus/selected/danger;
+  // 原 warning/success/info/brand-ai 与 6 个 *-soft 淡边档已删除(状态容器改浅底色 + 文字/图标色,不画描边)。
   // 角色值多是 var() 链(subtle/default/strong/focus/selected/danger),守门按 CSS 变量链解析后比对。
   {
     label: 'stroke.subtle ↔ --color-stroke-subtle',
@@ -656,102 +657,6 @@ const MAPPINGS = [
     },
     css: { light: '--color-stroke-danger', dark: '--color-stroke-danger' },
     basis: '2026-11-15 立:错误态容器描边(亮 #dc2626 / 暗 #ef4444)',
-  },
-  {
-    label: 'stroke.warning ↔ --color-stroke-warning',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'warning'],
-      dark: ['rnDarkTokens', 'stroke', 'warning'],
-    },
-    css: { light: '--color-stroke-warning', dark: '--color-stroke-warning' },
-    basis: '2026-12-17 立:警示/临期/高亮态容器描边(亮 #f59f0a / 暗 #eea62b)',
-  },
-  {
-    label: 'stroke.success ↔ --color-stroke-success',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'success'],
-      dark: ['rnDarkTokens', 'stroke', 'success'],
-    },
-    css: { light: '--color-stroke-success', dark: '--color-stroke-success' },
-    basis: '2026-12-17 立:成功/完成态容器描边(亮 #21c45d / 暗 #2dd269)',
-  },
-  {
-    label: 'stroke.info ↔ --color-stroke-info',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'info'],
-      dark: ['rnDarkTokens', 'stroke', 'info'],
-    },
-    css: { light: '--color-stroke-info', dark: '--color-stroke-info' },
-    basis: '2026-12-17 立:信息/提示态容器描边(亮 #0da2e7 / 暗 #30aee8)',
-  },
-  {
-    label: 'stroke.brandAi ↔ --color-stroke-brand-ai',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'brandAi'],
-      dark: ['rnDarkTokens', 'stroke', 'brandAi'],
-    },
-    css: { light: '--color-stroke-brand-ai', dark: '--color-stroke-brand-ai' },
-    basis: '2026-12-17 立:AI 能力/智能生成选中描边(亮 #7c3aed / 暗 #a78bfa)',
-  },
-  {
-    label: 'stroke.selectedSoft ↔ --color-stroke-selected-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'selectedSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'selectedSoft'],
-    },
-    css: { light: '--color-stroke-selected-soft', dark: '--color-stroke-selected-soft' },
-    basis:
-      '2026-12-18 立:选中态淡边档(固定 35%,亮 rgba(69,111,136,.35) / 暗 rgba(163,196,214,.35)),替代页面自写 /N',
-  },
-  {
-    label: 'stroke.dangerSoft ↔ --color-stroke-danger-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'dangerSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'dangerSoft'],
-    },
-    css: { light: '--color-stroke-danger-soft', dark: '--color-stroke-danger-soft' },
-    basis:
-      '2026-12-18 立:错误态淡边档(固定 35%,亮 rgba(220,38,38,.35) / 暗 rgba(239,68,68,.35)),替代页面自写 /N',
-  },
-  {
-    label: 'stroke.warningSoft ↔ --color-stroke-warning-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'warningSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'warningSoft'],
-    },
-    css: { light: '--color-stroke-warning-soft', dark: '--color-stroke-warning-soft' },
-    basis:
-      '2026-12-18 立:警告态淡边档(固定 35%,亮 rgba(245,159,10,.35) / 暗 rgba(238,166,43,.35)),替代页面自写 /N',
-  },
-  {
-    label: 'stroke.successSoft ↔ --color-stroke-success-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'successSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'successSoft'],
-    },
-    css: { light: '--color-stroke-success-soft', dark: '--color-stroke-success-soft' },
-    basis:
-      '2026-12-18 立:成功态淡边档(固定 35%,亮 rgba(33,196,93,.35) / 暗 rgba(45,210,105,.35)),替代页面自写 /N',
-  },
-  {
-    label: 'stroke.infoSoft ↔ --color-stroke-info-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'infoSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'infoSoft'],
-    },
-    css: { light: '--color-stroke-info-soft', dark: '--color-stroke-info-soft' },
-    basis:
-      '2026-12-18 立:信息态淡边档(固定 35%,亮 rgba(13,162,231,.35) / 暗 rgba(48,174,232,.35)),替代页面自写 /N',
-  },
-  {
-    label: 'stroke.brandAiSoft ↔ --color-stroke-brand-ai-soft',
-    rn: {
-      light: ['rnLightTokens', 'stroke', 'brandAiSoft'],
-      dark: ['rnDarkTokens', 'stroke', 'brandAiSoft'],
-    },
-    css: { light: '--color-stroke-brand-ai-soft', dark: '--color-stroke-brand-ai-soft' },
-    basis:
-      '2026-12-18 立:AI 品牌淡边档(固定 35%,亮 rgba(124,58,237,.35) / 暗 rgba(167,139,250,.35)),替代页面自写 /N',
   },
   {
     label: 'vip.gold ↔ --color-vip-gold-start',

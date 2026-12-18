@@ -156,10 +156,10 @@ export function SpecAuditPanel({
           className={cn(
             'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
             integrity.status === 'ok'
-              ? 'border-stroke-success bg-emerald-50 text-emerald-700'
+              ? 'bg-emerald-50 text-emerald-700'
               : BAD_INTEGRITY.includes(integrity.status)
                 ? 'border-stroke-danger bg-red-50 text-red-700'
-                : 'border-stroke-warning bg-amber-50 text-amber-700',
+                : 'bg-amber-50 text-amber-700',
           )}
         >
           <span className="font-medium">
@@ -181,7 +181,7 @@ export function SpecAuditPanel({
           variant="bare"
           type="button"
           data-testid="gen-ui-audit-reconcile"
-          className="h-auto rounded-md border border-stroke-warning bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          className="h-auto rounded-md bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           disabled={reconciling}
           onClick={onReconcile}
         >

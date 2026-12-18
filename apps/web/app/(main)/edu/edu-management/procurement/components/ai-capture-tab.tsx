@@ -276,12 +276,12 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               </div>
 
               {p.status === 'ai_conflict' && (
-                <div className="rounded-md border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800 dark:border-stroke-warning dark:bg-amber-950 dark:text-amber-200">
+                <div className="rounded-md bg-amber-50 px-4 py-3 text-body text-amber-800 dark:bg-amber-950 dark:text-amber-200">
                   {t('ai.conflictNote')}
                 </div>
               )}
               {p.status === 'ai_verified' && (
-                <div className="rounded-md border border-stroke-success bg-emerald-50 px-4 py-3 text-body text-emerald-800 dark:border-stroke-success dark:bg-emerald-950 dark:text-emerald-200">
+                <div className="rounded-md bg-emerald-50 px-4 py-3 text-body text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                   {t('ai.verifiedNote')}
                 </div>
               )}

@@ -174,17 +174,17 @@ export function AiModelsTable({
               if (meta.duplicateName)
                 badges.push({
                   text: '重名配置',
-                  tone: 'border-stroke-warning-soft text-amber-700 dark:text-amber-400',
+                  tone: 'text-amber-700 dark:text-amber-400',
                 })
               if (meta.aliasConflictModels.length > 0)
                 badges.push({
                   text: `别名冲突 ${meta.aliasConflictModels.length}`,
-                  tone: 'border-stroke-danger-soft text-destructive',
+                  tone: 'text-destructive',
                 })
               if (meta.publicModelCount > 0 && !item.enabled)
                 badges.push({
                   text: '公开但停用',
-                  tone: 'border-stroke-danger-soft text-destructive',
+                  tone: 'text-destructive',
                 })
               if (
                 meta.publicModelCount > 0 &&
@@ -193,7 +193,7 @@ export function AiModelsTable({
               )
                 badges.push({
                   text: '无运营号',
-                  tone: 'border-stroke-danger-soft text-destructive',
+                  tone: 'text-destructive',
                 })
               if (badges.length === 0) return null
               return (
@@ -233,7 +233,7 @@ export function AiModelsTable({
             <span>{item.providerCode}</span>
             {item.isRelayProvider && (
               <Tooltip content={t('providerRelayHint')}>
-                <span className="cursor-help whitespace-nowrap rounded border border-stroke-brand-ai bg-violet-50 px-1 py-0.5 font-sans text-size-badge font-medium leading-4 text-violet-700 dark:border-stroke-brand-ai dark:bg-violet-950/50 dark:text-violet-300">
+                <span className="cursor-help whitespace-nowrap rounded bg-violet-50 px-1 py-0.5 font-sans text-size-badge font-medium leading-4 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
                   {t('providerRelay')}
                 </span>
               </Tooltip>

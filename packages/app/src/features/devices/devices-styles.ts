@@ -120,7 +120,7 @@ export function createStyles(tokens: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
     },
-    badgeOn: { borderColor: tokens.stroke.success },
+    badgeOn: { borderColor: tokens.stroke.selected },
     badgeOff: { borderColor: tokens.stroke.strong },
     badgeText: {
       ...badgeTextStyle,

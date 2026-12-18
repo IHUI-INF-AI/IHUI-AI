@@ -191,7 +191,7 @@ export default function VipCreditsPage() {
   if (order && order.payInfo?.mock) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-4 text-body text-amber-700">
+        <div className="rounded-lg bg-amber-500/10 p-4 text-body text-amber-700">
           {t('payChannelUnavailable')} {tc('orderNoLabel')}: {order.orderNo}
         </div>
         <Button asChild>
@@ -204,7 +204,7 @@ export default function VipCreditsPage() {
   if (order && order.payInfo?.error) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
           {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -296,7 +296,7 @@ export default function VipCreditsPage() {
                     </span>
                     <span className="text-body text-muted-foreground">{t('creditsOneTime')}</span>
                   </div>
-                  <div className="rounded-md border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+                  <div className="rounded-md bg-amber-500/10 px-3 py-2 text-body text-amber-700">
                     {t('creditsPointsIncluded', {
                       points: new Intl.NumberFormat().format(product.pointsIncluded ?? 0),
                     })}

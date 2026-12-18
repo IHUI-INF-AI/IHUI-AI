@@ -76,11 +76,13 @@ export type RnAgentNameTokens = {
 }
 
 /**
- * 描边角色档(8 角色,2026-11-15 立;2026-11-19 补具名类型)。
+ * 描边角色档(7 角色,2026-11-15 立;2026-12-18 三层模型收敛 17→7)。
  *
  * 立因:守门 323 的 R5「三端角色齐全」要求 tokens.css / tailwind-preset.js / rn-tokens.ts
  * **三张表都具名可查**;此前本表只有内联字面量,判据在 RN 侧看不见"表在不在",
  * 于是"三端同源"这条只能在 web 两张表上成立。类型名是本表的机器可查锚点,改名等于撤表。
+ * 保留 = 结构层级 subtle/default/strong/inverse + 交互态 focus/selected + 状态 danger;
+ * 原 warning/success/info/brand-ai 与 6 个 -soft 淡边档已删除(状态容器改为浅底色 + 文字/图标色)。
  */
 export type RnStrokeTokens = {
   subtle: string
@@ -90,16 +92,6 @@ export type RnStrokeTokens = {
   focus: string
   selected: string
   danger: string
-  warning: string
-  success: string
-  info: string
-  brandAi: string
-  selectedSoft: string
-  dangerSoft: string
-  warningSoft: string
-  successSoft: string
-  infoSoft: string
-  brandAiSoft: string
 }
 
 /**
@@ -232,7 +224,7 @@ export const rnTokens = {
   agentName: { DEFAULT: '#517bff' } satisfies RnAgentNameTokens,
   /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
   glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
-  /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生 */
+  /* 描边角色档(7 角色):值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*) */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
     default: 'rgba(0,0,0,0.12)',
@@ -241,16 +233,6 @@ export const rnTokens = {
     focus: '#000000',
     selected: '#456f88',
     danger: '#dc2626',
-    warning: '#f59f0a',
-    success: '#21c45d',
-    info: '#0da2e7',
-    brandAi: '#7c3aed',
-    selectedSoft: 'rgba(69, 111, 136, 0.35)',
-    dangerSoft: 'rgba(220, 38, 38, 0.35)',
-    warningSoft: 'rgba(245, 159, 10, 0.35)',
-    successSoft: 'rgba(33, 196, 93, 0.35)',
-    infoSoft: 'rgba(13, 162, 231, 0.35)',
-    brandAiSoft: 'rgba(124, 58, 237, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光:唯一效果源 --color-ai-input-glow-*;明暗同值 */
   aiInputGlow: {
@@ -443,7 +425,7 @@ export const rnLightTokens: RnThemeTokens = {
   agentName: { DEFAULT: '#517bff' },
   /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
   glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
-  /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
+  /* 描边角色档(7 角色):值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
     default: 'rgba(0,0,0,0.12)',
@@ -452,16 +434,6 @@ export const rnLightTokens: RnThemeTokens = {
     focus: '#000000',
     selected: '#456f88',
     danger: '#dc2626',
-    warning: '#f59f0a',
-    success: '#21c45d',
-    info: '#0da2e7',
-    brandAi: '#7c3aed',
-    selectedSoft: 'rgba(69, 111, 136, 0.35)',
-    dangerSoft: 'rgba(220, 38, 38, 0.35)',
-    warningSoft: 'rgba(245, 159, 10, 0.35)',
-    successSoft: 'rgba(33, 196, 93, 0.35)',
-    infoSoft: 'rgba(13, 162, 231, 0.35)',
-    brandAiSoft: 'rgba(124, 58, 237, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -571,7 +543,7 @@ export const rnDarkTokens: RnThemeTokens = {
   agentName: { DEFAULT: '#517bff' },
   /* AI 微光族暗档(2026-12-12 品牌 AI 质感):深底上更亮,0.14 / 0.34;派生自 tokens.css */
   glow: { goldSoft: 'rgba(230, 201, 134, 0.14)', goldStrong: 'rgba(230, 201, 134, 0.34)' },
-  /* 描边角色档:值与 rnCssDark.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
+  /* 描边角色档(7 角色):值与 rnCssDark.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(255, 255, 255, 0.08)',
     default: 'rgba(255,255,255,0.14)',
@@ -580,16 +552,6 @@ export const rnDarkTokens: RnThemeTokens = {
     focus: '#FFFFFF',
     selected: '#a3c4d6',
     danger: '#ef4444',
-    warning: '#eea62b',
-    success: '#2dd269',
-    info: '#30aee8',
-    brandAi: '#a78bfa',
-    selectedSoft: 'rgba(163, 196, 214, 0.35)',
-    dangerSoft: 'rgba(239, 68, 68, 0.35)',
-    warningSoft: 'rgba(238, 166, 43, 0.35)',
-    successSoft: 'rgba(45, 210, 105, 0.35)',
-    infoSoft: 'rgba(48, 174, 232, 0.35)',
-    brandAiSoft: 'rgba(167, 139, 250, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -811,16 +773,6 @@ export const rnCssLight = {
   strokeFocus: '#000000',
   strokeSelected: '#456f88',
   strokeDanger: '#dc2626',
-  strokeWarning: '#f59f0a',
-  strokeSuccess: '#21c45d',
-  strokeInfo: '#0da2e7',
-  strokeBrandAi: '#7c3aed',
-  strokeSelectedSoft: 'rgba(69, 111, 136, 0.35)',
-  strokeDangerSoft: 'rgba(220, 38, 38, 0.35)',
-  strokeWarningSoft: 'rgba(245, 159, 10, 0.35)',
-  strokeSuccessSoft: 'rgba(33, 196, 93, 0.35)',
-  strokeInfoSoft: 'rgba(13, 162, 231, 0.35)',
-  strokeBrandAiSoft: 'rgba(124, 58, 237, 0.35)',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#0da2e7',
@@ -1062,16 +1014,6 @@ export const rnCssDark = {
   strokeFocus: '#ffffff',
   strokeSelected: '#a3c4d6',
   strokeDanger: '#ef4444',
-  strokeWarning: '#eea62b',
-  strokeSuccess: '#2dd269',
-  strokeInfo: '#30aee8',
-  strokeBrandAi: '#a78bfa',
-  strokeSelectedSoft: 'rgba(163, 196, 214, 0.35)',
-  strokeDangerSoft: 'rgba(239, 68, 68, 0.35)',
-  strokeWarningSoft: 'rgba(238, 166, 43, 0.35)',
-  strokeSuccessSoft: 'rgba(45, 210, 105, 0.35)',
-  strokeInfoSoft: 'rgba(48, 174, 232, 0.35)',
-  strokeBrandAiSoft: 'rgba(167, 139, 250, 0.35)',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#30aee8',

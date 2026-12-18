@@ -151,7 +151,7 @@ export default function DemandSquareDetailPage() {
               {demand.description?.trim() || t('noDescription')}
             </p>
             {demand.rejectReason && (
-              <div className="mt-4 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3">
+              <div className="mt-4 rounded-lg bg-destructive/5 p-3">
                 <p className="text-label font-medium text-destructive">{t('rejectTitle')}</p>
                 <p className="font-[weight:inherit] mt-1 whitespace-pre-wrap text-body">
                   {demand.rejectReason}
@@ -259,7 +259,7 @@ export default function DemandSquareDetailPage() {
             {tc('delete')}
           </Button>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-destructive/5 p-3">
             <span className="font-[weight:inherit] text-body">{t('deleteConfirm')}</span>
             <Button
               size="sm"

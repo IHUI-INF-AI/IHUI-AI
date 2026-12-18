@@ -73,12 +73,12 @@ const STATUS_META: Record<DriftStatus, { label: string; className: string; dotCl
   {
     ok: {
       label: '一致',
-      className: 'border-stroke-success bg-emerald-50 text-emerald-700',
+      className: 'bg-emerald-50 text-emerald-700',
       dotClassName: 'bg-emerald-500',
     },
     warning: {
       label: '有警告',
-      className: 'border-stroke-warning bg-amber-50 text-amber-700',
+      className: 'bg-amber-50 text-amber-700',
       dotClassName: 'bg-amber-500',
     },
     error: {
@@ -88,7 +88,7 @@ const STATUS_META: Record<DriftStatus, { label: string; className: string; dotCl
     },
     unavailable: {
       label: '读取失败',
-      className: 'border-stroke-warning bg-orange-50 text-orange-700',
+      className: 'bg-orange-50 text-orange-700',
       dotClassName: 'bg-orange-500',
     },
   }
@@ -251,7 +251,7 @@ export default function GenUiDriftPage() {
           last?.blockingCount || last?.unavailableCount || last?.error
             ? 'border-stroke-danger'
             : last?.warningCount
-              ? 'border-stroke-warning'
+              ? ''
               : 'border-stroke-default',
         )}
       >
@@ -337,7 +337,7 @@ export default function GenUiDriftPage() {
         {last && !last.error && last.blockingCount === 0 && last.unavailableCount > 0 && (
           <div
             data-testid="gen-ui-drift-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-warning bg-orange-50 px-3 py-2 text-label text-orange-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md bg-orange-50 px-3 py-2 text-label text-orange-700"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -358,7 +358,7 @@ export default function GenUiDriftPage() {
           last.warningCount > 0 && (
             <div
               data-testid="gen-ui-drift-patrol-warning"
-              className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 text-label text-amber-700"
+              className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-label text-amber-700"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
@@ -398,7 +398,7 @@ export default function GenUiDriftPage() {
               </div>
               <p className="mt-2 text-display font-semibold">{last.applicable}</p>
             </div>
-            <div className="rounded-lg border border-stroke-success bg-emerald-50 p-4">
+            <div className="rounded-lg bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 通过
@@ -411,7 +411,7 @@ export default function GenUiDriftPage() {
                 last.blockingCount || last.unavailableCount
                   ? 'border-stroke-danger bg-red-50'
                   : last.warningCount
-                    ? 'border-stroke-warning bg-amber-50'
+                    ? 'bg-amber-50'
                     : 'border-stroke-default bg-shell-panel',
               )}
             >

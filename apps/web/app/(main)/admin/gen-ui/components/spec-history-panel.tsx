@@ -171,7 +171,7 @@ export function SpecHistoryPanel({
       {pendingRollback && (
         <div
           data-testid="gen-ui-history-confirm-panel"
-          className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-2"
+          className="space-y-2 rounded-md bg-amber-500/5 p-2"
         >
           <p className="text-size-caption">
             确认回滚到 v{pendingRollback.version}「

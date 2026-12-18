@@ -315,7 +315,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         )}
 
         {permission && (
-          <section className="px-2.5 py-2 border border-stroke-warning rounded-md text-xs bg-warning/10">
+          <section className="px-2.5 py-2 rounded-md text-xs bg-warning/10">
             <div className="text-xs text-muted-foreground mb-1 font-medium">
               <span>{t('agent.permissionDecision') + ': '}</span>
               {/* decision 取值经共享 permissionDecisionWord 取词(D55②):

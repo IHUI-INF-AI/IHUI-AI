@@ -42,17 +42,17 @@ interface InsightsResult {
 const SEV_STYLE: Record<Severity, { badge: string; border: string; label: string }> = {
   critical: {
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    border: 'border-stroke-danger-soft',
+    border: '',
     label: '严重',
   },
   warning: {
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    border: 'border-stroke-warning-soft',
+    border: '',
     label: '警告',
   },
   info: {
     badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    border: 'border-stroke-info-soft',
+    border: '',
     label: '提示',
   },
 }

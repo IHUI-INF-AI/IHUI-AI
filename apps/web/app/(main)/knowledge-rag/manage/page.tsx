@@ -150,7 +150,7 @@ export default function KnowledgeRagManagePage() {
             'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
             feedback.type === 'success'
               ? 'border-stroke-selected bg-primary/10 text-primary'
-              : 'border-stroke-danger-soft bg-destructive/10 text-destructive',
+              : 'bg-destructive/10 text-destructive',
           )}
         >
           <AlertCircle className="h-4 w-4 shrink-0" />

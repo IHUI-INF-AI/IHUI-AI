@@ -99,7 +99,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-body text-destructive">
+        <div className="rounded-md bg-destructive/5 px-3 py-2 text-body text-destructive">
           {error}
         </div>
       )}

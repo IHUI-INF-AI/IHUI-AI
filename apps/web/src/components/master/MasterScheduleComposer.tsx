@@ -310,7 +310,7 @@ export function MasterScheduleComposer({
                   'h-auto',
                   'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-badge transition',
                   active
-                    ? 'border-stroke-warning bg-master-gold-soft text-master-gold'
+                    ? 'bg-master-gold-soft text-master-gold'
                     : 'border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft',
                 )}
               >

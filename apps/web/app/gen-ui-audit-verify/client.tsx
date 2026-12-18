@@ -131,7 +131,7 @@ export function VerifyClient() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-10 text-center transition hover:border-stroke-selected-soft hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-10 text-center transition hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
@@ -143,7 +143,7 @@ export function VerifyClient() {
 
           <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
-              className="rounded-md border border-stroke-default px-3 py-1.5 text-foreground hover:border-stroke-selected-soft"
+              className="rounded-md border border-stroke-default px-3 py-1.5 text-foreground"
               href="/api/gen-ui/spec-events/public-key"
               target="_blank"
               rel="noreferrer"
@@ -193,7 +193,7 @@ export function VerifyClient() {
               <div
                 className={
                   result.valid
-                    ? 'rounded-lg border border-stroke-success bg-emerald-50 px-4 py-4'
+                    ? 'rounded-lg bg-emerald-50 px-4 py-4'
                     : 'rounded-lg border border-stroke-danger bg-red-50 px-4 py-4'
                 }
               >

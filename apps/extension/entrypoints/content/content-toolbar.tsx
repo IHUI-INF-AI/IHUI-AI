@@ -261,7 +261,7 @@ export class ContentToolbar {
       #${TOOLBAR_ID}, .ihui-ctx-popup {
         --color-card: hsl(0 0% 10%);
         --color-foreground: hsl(0 0% 98%);
-        --color-stroke-default: rgba(255, 255, 255, 0.12);
+        --color-stroke-default: rgba(255, 255, 255, 0.14);
         --color-stroke-selected: #a3c4d6;
         --color-accent: hsl(0 0% 19%);
         --color-accent-strong: #404040;

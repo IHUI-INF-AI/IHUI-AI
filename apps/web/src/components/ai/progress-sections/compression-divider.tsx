@@ -44,7 +44,7 @@ export const CompressionDivider = React.memo(function CompressionDivider({
         role="status"
         data-testid={testId ?? 'compaction-ceiling'}
         className={cn(
-          'my-1 flex flex-col gap-0.5 rounded-md border border-stroke-danger-soft bg-destructive/10 px-2.5 py-2 text-size-caption text-destructive',
+          'my-1 flex flex-col gap-0.5 rounded-md bg-destructive/10 px-2.5 py-2 text-size-caption text-destructive',
           className,
         )}
       >

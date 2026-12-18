@@ -62,12 +62,12 @@ type KeeperStatus = {
 const POOL_STATUS: Record<string, { label: string; className: string; icon: LucideIcon }> = {
   healthy: {
     label: '健康',
-    className: 'text-emerald-600 bg-emerald-50 border-stroke-success',
+    className: 'text-emerald-600 bg-emerald-50',
     icon: ShieldCheck,
   },
   degraded: {
     label: '需补号',
-    className: 'text-amber-600 bg-amber-50 border-stroke-warning',
+    className: 'text-amber-600 bg-amber-50',
     icon: ShieldAlert,
   },
   empty: {
@@ -77,7 +77,7 @@ const POOL_STATUS: Record<string, { label: string; className: string; icon: Luci
   },
   pending: {
     label: '待体检',
-    className: 'text-sky-600 bg-sky-50 border-stroke-info',
+    className: 'text-sky-600 bg-sky-50',
     icon: Clock3,
   },
   paused: {
@@ -87,7 +87,7 @@ const POOL_STATUS: Record<string, { label: string; className: string; icon: Luci
   },
   active: {
     label: '运行中',
-    className: 'text-emerald-600 bg-emerald-50 border-stroke-success',
+    className: 'text-emerald-600 bg-emerald-50',
     icon: ShieldCheck,
   },
 }
@@ -255,10 +255,10 @@ export default function AccountPoolPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              'font-[weight:inherit] flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label',
+              'font-[weight:inherit] flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label',
               keeper?.active
-                ? 'border-stroke-success bg-emerald-50 text-emerald-700'
-                : 'border-stroke-warning bg-amber-50 text-amber-700',
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700',
             )}
           >
             <Activity className="h-3.5 w-3.5" />

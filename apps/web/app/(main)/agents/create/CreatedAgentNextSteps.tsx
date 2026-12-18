@@ -20,7 +20,7 @@ export function CreatedAgentNextSteps({ agentId, agentName }: Props) {
   return (
     <section
       aria-labelledby="created-agent-next-steps-title"
-      className="space-y-4 rounded-lg border border-stroke-selected-soft bg-primary/5 p-5"
+      className="space-y-4 rounded-lg bg-primary/5 p-5"
     >
       <div className="flex items-start gap-3">
         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />

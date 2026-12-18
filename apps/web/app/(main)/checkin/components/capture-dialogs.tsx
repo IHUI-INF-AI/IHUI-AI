@@ -365,7 +365,7 @@ export function WorkbuddyCaptureDialog({
                         : ''}
                     </span>
                     {item.encrypted && (
-                      <span className="rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+                      <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
                         {t('captureWbEncrypted')}
                       </span>
                     )}

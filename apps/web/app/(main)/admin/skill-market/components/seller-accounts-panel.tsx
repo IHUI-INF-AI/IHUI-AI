@@ -177,7 +177,7 @@ export function SellerAccountsPanel({
       )}
 
       {s && s.mismatchCount > 0 && (
-        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.mismatchCount}{' '}
           个卖家的有效技能佣金与作者分成存在差额，可能是佣金流水缺失或退款未冲正，请先人工核查再打款。
         </div>

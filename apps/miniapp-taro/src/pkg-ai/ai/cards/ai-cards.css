@@ -456,15 +456,6 @@
 .ai-card-subagent-item.is-neutral {
   border-left-color: var(--color-stroke-strong);
 }
-.ai-card-subagent-item.is-info {
-  border-left-color: var(--color-stroke-info);
-}
-.ai-card-subagent-item.is-success {
-  border-left-color: var(--color-stroke-success);
-}
-.ai-card-subagent-item.is-warning {
-  border-left-color: var(--color-stroke-warning);
-}
 .ai-card-subagent-item.is-danger {
   border-left-color: var(--color-stroke-danger);
 }

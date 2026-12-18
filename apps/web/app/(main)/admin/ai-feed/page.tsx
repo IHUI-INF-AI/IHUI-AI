@@ -205,7 +205,7 @@ export default function AiFeedHealthPage() {
 
 function SummaryCard({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
   return (
-    <Card className={danger ? 'border-stroke-danger-soft' : undefined}>
+    <Card className={danger ? '' : undefined}>
       <CardContent className="py-3">
         <p className="text-label text-muted-foreground">{label}</p>
         <p className={`mt-1 text-display font-semibold ${danger ? 'text-destructive' : ''}`}>

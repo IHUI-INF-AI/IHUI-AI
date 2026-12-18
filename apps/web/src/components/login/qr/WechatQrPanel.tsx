@@ -147,7 +147,7 @@ export function UnconfiguredState({ platform }: { platform: string }) {
 export function ErrorState({ message }: { message: string }) {
   const t = useTranslations('auth')
   return (
-    <div className={`${QR_PANEL_STATE_BOX} gap-2 border-stroke-danger-soft bg-destructive/5`}>
+    <div className={`${QR_PANEL_STATE_BOX} gap-2 bg-destructive/5`}>
       <p className="text-body text-destructive">{t('qrSdkLoadFailed')}</p>
       <p className="text-label text-muted-foreground">{message}</p>
     </div>

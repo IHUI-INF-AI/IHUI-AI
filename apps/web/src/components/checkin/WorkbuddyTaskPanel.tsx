@@ -104,11 +104,11 @@ const WB_SWEEP_MESSAGE_KEYS: Record<WbSweepMessageKey, string> = {
 
 /** 判定档位 → 本端配色(类名留在可扫描文件里:shared 只出数值,不出样式)。 */
 const WB_SWEEP_TONE_CLASS: Record<WbSweepTone, string> = {
-  on: 'border-stroke-success-soft bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
-  dry: 'border-stroke-warning-soft bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'cron-blocked': 'border-stroke-warning-soft bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  on: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
+  dry: 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  'cron-blocked': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
   // 配置已开却没跑起来:与"被总闸拦"同族(都得动服务端配置并重启),同为琥珀告警档。
-  'not-registered': 'border-stroke-warning-soft bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  'not-registered': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
   'tasks-off': 'border-stroke-default bg-muted/40 text-muted-foreground',
   loading: 'border-stroke-default bg-muted/40 text-muted-foreground',
   unknown: 'border-stroke-default bg-muted/40 text-muted-foreground',

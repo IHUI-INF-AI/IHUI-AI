@@ -584,14 +584,14 @@ export function PermissionModePopover({
                           'bg-primary/5',
                           // 高风险:琥珀色 outline(替代普通 border,避免双层边框)
                           opt.risk === 'high'
-                            ? 'outline outline-1 outline-stroke-warning-soft bg-amber-500/5'
+                            ? 'outline outline-1 outline-stroke-focus bg-amber-500/5'
                             : 'border border-stroke-selected',
                         )
                       : cn(
                           'border border-stroke-default',
                           isFocused && 'outline outline-2 outline-offset-0 outline-stroke-focus',
                           opt.risk === 'high'
-                            ? 'hover:border-stroke-danger-soft hover:bg-red-500/5'
+                            ? 'hover:bg-red-500/5'
                             : 'hover:border-stroke-strong hover:bg-muted/30',
                         ),
                   )}
@@ -650,8 +650,8 @@ export function PermissionModePopover({
             className={cn(
               'mt-1 flex w-full items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-left transition-colors',
               currentMode === 'bypass-permissions'
-                ? 'border-stroke-warning-soft bg-amber-500/5'
-                : 'border-stroke-subtle hover:border-stroke-warning-soft hover:bg-amber-500/5',
+                ? 'bg-amber-500/5'
+                : 'border-stroke-subtle hover:bg-amber-500/5',
               'disabled:cursor-not-allowed disabled:opacity-60',
             )}
           >

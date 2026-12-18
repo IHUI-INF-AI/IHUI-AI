@@ -642,20 +642,6 @@ progress {
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
   --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
-
-  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-warning: #f59f0a;
-  --color-stroke-success: #21c45d;
-  --color-stroke-info: #0da2e7;
-  --color-stroke-brand-ai: #7c3aed;
-
-  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
-  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
-  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
-  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
-  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
-  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -1001,20 +987,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
   --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
-
-  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-warning: #f59f0a;
-  --color-stroke-success: #21c45d;
-  --color-stroke-info: #0da2e7;
-  --color-stroke-brand-ai: #7c3aed;
-
-  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
-  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
-  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
-  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
-  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
-  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1287,22 +1259,8 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-orange-line: #5b4530;
   --color-master-drawer-shadow: rgba(0, 0, 0, 0.45);
 
-  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-warning: #eea62b;
-  --color-stroke-success: #2dd269;
-  --color-stroke-info: #30aee8;
-  --color-stroke-brand-ai: #a78bfa;
-
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 239, 68, 68;
-
-  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-stroke-selected-soft: rgba(163, 196, 214, 0.35);
-  --color-stroke-danger-soft: rgba(239, 68, 68, 0.35);
-  --color-stroke-warning-soft: rgba(238, 166, 43, 0.35);
-  --color-stroke-success-soft: rgba(45, 210, 105, 0.35);
-  --color-stroke-info-soft: rgba(48, 174, 232, 0.35);
-  --color-stroke-brand-ai-soft: rgba(167, 139, 250, 0.35);
 }
 
 /* ===== 通用工具类 ===== */

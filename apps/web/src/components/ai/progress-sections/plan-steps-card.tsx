@@ -462,7 +462,7 @@ function PlanStepItem({
         // 组间分隔(空隙,非分割线)
         isGroupBoundary && 'mt-1.5',
         // 被对应消息 hover 时反向高亮
-        isHighlightedByHover && 'bg-accent/20 ring-1 ring-stroke-selected-soft',
+        isHighlightedByHover && 'bg-accent/20 ring-1 ring-stroke-selected',
       )}
       aria-label={rowAriaLabel}
       data-status={s.status}

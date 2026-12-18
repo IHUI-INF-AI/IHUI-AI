@@ -96,8 +96,8 @@ export function GenAppResultCard({ result }: { result: unknown }) {
   }
 
   return (
-    <section className="mt-2 overflow-hidden rounded-lg border border-stroke-success-soft bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
-      <header className="flex items-start gap-3 border-b border-stroke-success-soft px-4 py-3.5">
+    <section className="mt-2 overflow-hidden rounded-lg bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
+      <header className="flex items-start gap-3 border-b px-4 py-3.5">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-elevation-sm">
           <Sparkles className="h-4.5 w-4.5" />
         </span>
@@ -169,7 +169,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         )}
 
         {data.publishWarning && (
-          <p className="rounded-lg border border-stroke-warning bg-amber-50 px-2.5 py-2 text-caption leading-5 text-amber-700">
+          <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-caption leading-5 text-amber-700">
             发布未完成：{data.publishWarning}。应用已保存，可在工作区设置里重试发布。
           </p>
         )}
@@ -188,7 +188,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             <>
               <Link
                 href={publicPath}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:border-stroke-success hover:text-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:text-emerald-700"
               >
                 打开公开页
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -197,7 +197,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 variant="bare"
                 type="button"
                 onClick={() => void copyPublic()}
-                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:border-stroke-success hover:text-emerald-700"
+                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:text-emerald-700"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -216,7 +216,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             value={copyFallback}
             onFocus={(event) => event.currentTarget.select()}
             onClick={(event) => event.currentTarget.select()}
-            className="w-full rounded-md border border-stroke-warning bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
+            className="w-full rounded-md bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
           />
         )}
         {!app?.id && (

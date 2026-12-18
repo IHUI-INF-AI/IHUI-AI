@@ -267,7 +267,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-danger-soft px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>

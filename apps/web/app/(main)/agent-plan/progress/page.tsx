@@ -291,7 +291,7 @@ export default function AgentPlanProgressPage() {
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border border-stroke-default ${
                       t.status === 'done'
-                        ? 'border-stroke-success bg-emerald-500 text-white'
+                        ? 'bg-emerald-500 text-white'
                         : 'border-stroke-strong text-transparent'
                     }`}
                   >

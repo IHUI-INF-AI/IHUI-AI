@@ -43,30 +43,30 @@ import type { Hook, HookActionType, HookLog, HookTriggerEvent, TestHookResult } 
 
 const EVENT_BADGE_CLASS: Record<HookTriggerEvent, string> = {
   'tool.before':
-    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
+    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   'tool.after':
-    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
+    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   'message.send':
-    'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success',
+    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   'message.receive':
-    'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success',
+    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   'session.start':
-    'bg-amber-50 text-amber-700 border-stroke-warning dark:bg-amber-950 dark:text-amber-300 dark:border-stroke-warning',
+    'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   'session.end':
-    'bg-amber-50 text-amber-700 border-stroke-warning dark:bg-amber-950 dark:text-amber-300 dark:border-stroke-warning',
+    'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   error:
     'bg-red-50 text-red-700 border-stroke-danger dark:bg-red-950 dark:text-red-300 dark:border-stroke-danger',
 }
 
 const ACTION_BADGE_CLASS: Record<HookActionType, string> = {
   webhook:
-    'bg-purple-50 text-purple-700 border-stroke-brand-ai dark:bg-purple-950 dark:text-purple-300 dark:border-stroke-brand-ai',
+    'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
   script:
-    'bg-orange-50 text-orange-700 border-stroke-warning dark:bg-orange-950 dark:text-orange-300 dark:border-stroke-warning',
+    'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
   // 2026-08-17 P3:dark 模式徽章统一 zinc-950(深一档,与代码块 token 对齐)
   log: 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong',
   notify:
-    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
+    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
 }
 
 /** 动作徽章文案 → 存 `hooks` 命名空间下的 i18n 键名,渲染处 `t(key)` 取词 */
@@ -481,7 +481,7 @@ function HookEditor({
                 <Badge
                   className={
                     testResult.triggered
-                      ? 'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                       : 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong'
                   }
                 >
@@ -737,7 +737,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
           className={cn(
             'inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium',
             log.success
-              ? 'border-stroke-success bg-emerald-50 text-emerald-700 dark:border-stroke-success dark:bg-emerald-950 dark:text-emerald-300'
+              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
               : 'border-stroke-danger bg-red-50 text-red-700 dark:border-stroke-danger dark:bg-red-950 dark:text-red-300',
           )}
         >

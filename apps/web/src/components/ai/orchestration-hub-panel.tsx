@@ -121,13 +121,13 @@ interface Trace {
 // 2026-11-28:字色补亮色 -600 档(面板容器 bg-background/80 随主题变亮,原深色主题 -400 字色
 // 在浅色模式下 critical 警告等近不可读),dark: 保留 -400
 const PILLAR_STYLE: Record<string, string> = {
-  rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-stroke-info-soft',
-  hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-stroke-success-soft',
-  spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-stroke-brand-ai-soft',
-  context: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-stroke-info-soft',
-  subagent: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-stroke-warning-soft',
-  terminal: 'text-pink-600 dark:text-pink-400 bg-pink-500/10 border-stroke-brand-ai-soft',
-  budget: 'text-red-600 dark:text-red-400 bg-red-500/10 border-stroke-danger-soft',
+  rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
+  hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
+  spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10',
+  context: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10',
+  subagent: 'text-orange-600 dark:text-orange-400 bg-orange-500/10',
+  terminal: 'text-pink-600 dark:text-pink-400 bg-pink-500/10',
+  budget: 'text-red-600 dark:text-red-400 bg-red-500/10',
 }
 
 const PILLAR_ORDER = ['rules', 'hook', 'spec', 'context', 'subagent', 'terminal', 'budget']
@@ -562,7 +562,7 @@ function DecisionsTab() {
                   {d.playbook && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="rounded border border-stroke-brand-ai-soft bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
+                      <span className="rounded bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
                         {d.playbook}
                       </span>
                     </>
@@ -583,8 +583,8 @@ function DecisionsTab() {
                           className={cn(
                             'inline-flex items-center gap-1 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
                             ok
-                              ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-400'
-                              : 'border-stroke-danger-soft bg-red-500/10 text-red-400',
+                              ? 'bg-emerald-500/10 text-emerald-400'
+                              : 'bg-red-500/10 text-red-400',
                           )}
                         >
                           {ok ? (
@@ -643,7 +643,7 @@ function DecisionsTab() {
                     'h-auto',
                     'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-default px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
-                      ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-400'
+                      ? 'bg-emerald-500/10 text-emerald-400'
                       : 'border-stroke-default bg-muted/40 text-muted-foreground hover:bg-muted',
                   )}
                 >
@@ -1051,7 +1051,7 @@ export function OrchestrationHubPanel() {
           <Activity className="h-3.5 w-3.5" />
         </div>
         <span className="section-title-sm">{t('title')}</span>
-        <span className="inline-flex items-center gap-1 rounded border border-stroke-success-soft bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
+        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>{t('status.running')}</span>
         </span>

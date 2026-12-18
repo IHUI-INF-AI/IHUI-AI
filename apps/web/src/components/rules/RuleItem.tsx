@@ -89,7 +89,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
           'h-auto',
           'shrink-0 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge transition-colors',
           rule.enabled
-            ? 'border-stroke-success-soft bg-green-500/10 text-green-600 hover:bg-green-500/20'
+            ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20'
             : 'border-stroke-default bg-muted text-muted-foreground hover:bg-accent',
         )}
       >

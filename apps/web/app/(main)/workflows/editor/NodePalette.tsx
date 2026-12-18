@@ -33,15 +33,15 @@ const PALETTE_ITEMS: { type: StepType; icon: LucideIcon; desc: string }[] = [
 
 const ITEM_COLORS: Record<StepType, string> = {
   echo: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
-  skill: 'border-stroke-brand-ai dark:border-stroke-brand-ai text-violet-600 dark:text-violet-300',
-  llm: 'border-stroke-success dark:border-stroke-success text-emerald-600 dark:text-emerald-300',
-  condition: 'border-stroke-warning dark:border-stroke-warning text-amber-600 dark:text-amber-300',
+  skill: 'text-violet-600 dark:text-violet-300',
+  llm: 'text-emerald-600 dark:text-emerald-300',
+  condition: 'text-amber-600 dark:text-amber-300',
   delay: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
-  loop: 'border-stroke-info dark:border-stroke-info text-blue-600 dark:text-blue-300',
+  loop: 'text-blue-600 dark:text-blue-300',
   parallel:
-    'border-stroke-brand-ai dark:border-stroke-brand-ai text-violet-600 dark:text-violet-300',
-  tool: 'border-stroke-warning dark:border-stroke-warning text-amber-600 dark:text-amber-300',
-  trigger: 'border-stroke-info dark:border-stroke-info text-blue-600 dark:text-blue-300',
+    'text-violet-600 dark:text-violet-300',
+  tool: 'text-amber-600 dark:text-amber-300',
+  trigger: 'text-blue-600 dark:text-blue-300',
 }
 
 interface Props {

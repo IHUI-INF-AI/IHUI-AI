@@ -273,7 +273,7 @@ export function SearchInput({
               ? {
                   backgroundColor: tokens.success.lightest,
                   borderWidth: STROKE_WIDTH.base,
-                  borderColor: tokens.stroke.success,
+                  borderColor: tokens.stroke.selected,
                 }
               : null,
           ]}

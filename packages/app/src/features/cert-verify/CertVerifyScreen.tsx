@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
 
       backgroundColor: tk.surface.card,
     },
-    validCard: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
+    validCard: { borderColor: 'transparent', backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
     resultTitle: {
       fontSize: rnType.subtitle.size,

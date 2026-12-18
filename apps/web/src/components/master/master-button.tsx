@@ -58,14 +58,14 @@ const masterButtonVariants = cva(
           'border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2',
         // 描边删除:危险但还没到最后一步
         danger:
-          'border-stroke-danger-soft bg-master-surface text-master-red hover:bg-master-red-soft',
+          'bg-master-surface text-master-red hover:bg-master-red-soft',
         // 实底删除:对话框的最终确认(不可逆那一下)
         dangerSolid:
           'border-stroke-danger bg-master-red font-medium text-master-red-foreground hover:bg-master-red',
         // 金标:审批类主操作
-        gold: 'border-stroke-warning-soft bg-master-gold-soft text-master-gold hover:opacity-90',
+        gold: 'bg-master-gold-soft text-master-gold hover:opacity-90',
         // 金线:偏好档的"已选中"态(线是实金,字是正文墨)
-        goldLine: 'border-stroke-warning bg-master-gold-soft text-master-ink hover:bg-master-soft',
+        goldLine: 'bg-master-gold-soft text-master-ink hover:bg-master-soft',
         // 淡线:偏好档的"未选中"态,以及恢复默认这类不去强调的动作
         line3: 'border-stroke-subtle bg-master-surface text-master-ink-muted hover:bg-master-soft',
         // 实底墨:域内主操作(新建/保存/派活/对话)。前景**只能**用 ink-foreground ——

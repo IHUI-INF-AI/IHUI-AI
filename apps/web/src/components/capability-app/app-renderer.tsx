@@ -73,10 +73,10 @@ export function CapabilityAppIcon({ name, className }: { name?: string; classNam
 }
 
 const TONE_CLASS: Record<CapabilityAppTone, string> = {
-  info: 'border-stroke-info-soft bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  success: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  warn: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  error: 'border-stroke-danger-soft bg-red-500/10 text-red-700 dark:text-red-300',
+  info: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  warn: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  error: 'bg-red-500/10 text-red-700 dark:text-red-300',
 }
 
 // ===========================================================================

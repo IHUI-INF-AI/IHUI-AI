@@ -34,10 +34,10 @@ const ACTION_LABELS: Record<Action, string> = {
 
 const ACTION_STYLES: Record<Action, string> = {
   pause:
-    'border-stroke-warning-soft bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+    'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
   resume:
-    'border-stroke-success-soft bg-master-green-soft text-master-green hover:bg-master-green-soft',
-  stop: 'border-stroke-danger-soft bg-master-red-soft text-master-red hover:bg-master-red-soft',
+    'bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  stop: 'bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
 interface MasterRunControlPanelProps {

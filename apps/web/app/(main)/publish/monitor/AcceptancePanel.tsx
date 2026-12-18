@@ -42,12 +42,12 @@ interface AcceptanceData {
 }
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
-  verified: { label: '已验证', className: 'text-emerald-700 bg-emerald-50 border-stroke-success' },
-  ready_unverified: { label: '可发·未验', className: 'text-sky-700 bg-sky-50 border-stroke-info' },
-  browser_likely: { label: '浏览器可发', className: 'text-sky-700 bg-sky-50 border-stroke-info' },
+  verified: { label: '已验证', className: 'text-emerald-700 bg-emerald-50' },
+  ready_unverified: { label: '可发·未验', className: 'text-sky-700 bg-sky-50' },
+  browser_likely: { label: '浏览器可发', className: 'text-sky-700 bg-sky-50' },
   login_only: {
     label: '仅登录·不可发',
-    className: 'text-amber-700 bg-amber-50 border-stroke-warning',
+    className: 'text-amber-700 bg-amber-50',
   },
   reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-stroke-danger' },
   untested: { label: '待验', className: 'text-muted-foreground bg-muted border-stroke-default' },
@@ -118,19 +118,19 @@ export function AcceptancePanel() {
             label="已验证"
             value={summary.verified ?? 0}
             icon={ShieldCheck}
-            tone="text-emerald-700 bg-emerald-50 border-stroke-success"
+            tone="text-emerald-700 bg-emerald-50"
           />
           <Chip
             label="可发未验"
             value={(summary.readyUnverified ?? 0) + (summary.browserLikely ?? 0)}
             icon={ShieldAlert}
-            tone="text-sky-700 bg-sky-50 border-stroke-info"
+            tone="text-sky-700 bg-sky-50"
           />
           <Chip
             label="仅登录"
             value={summary.loginOnly ?? 0}
             icon={KeyRound}
-            tone="text-amber-700 bg-amber-50 border-stroke-warning"
+            tone="text-amber-700 bg-amber-50"
           />
           <Chip
             label="需重登"

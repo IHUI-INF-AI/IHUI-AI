@@ -387,7 +387,7 @@ export default function AiSkillDetailPage() {
                       rows={key === 'content' || key === 'text' ? 4 : 3}
                       className={cn(
                         'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
+                        isMissing ? '' : 'border-stroke-default',
                       )}
                     />
                   ) : (
@@ -412,7 +412,7 @@ export default function AiSkillDetailPage() {
                       aria-label={t(labelKey)}
                       className={cn(
                         'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
+                        isMissing ? '' : 'border-stroke-default',
                       )}
                     />
                   )}
@@ -422,7 +422,7 @@ export default function AiSkillDetailPage() {
           </div>
 
           {invokeError && (
-            <div className="flex items-center gap-1.5 rounded-md border border-stroke-danger-soft bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
+            <div className="flex items-center gap-1.5 rounded-md bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
               <XCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{invokeError}</span>
             </div>

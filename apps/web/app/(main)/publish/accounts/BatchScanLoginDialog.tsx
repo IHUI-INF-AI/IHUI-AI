@@ -680,7 +680,7 @@ export function BatchScanLoginDialog({
 
         <div className="space-y-3">
           {popupBlocked && (
-            <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-2 text-label text-destructive">
+            <div className="rounded-md bg-destructive/5 p-2 text-label text-destructive">
               {t('accounts.batchScanPopupBlocked')}
             </div>
           )}
@@ -801,7 +801,7 @@ export function BatchScanLoginDialog({
                   className={cn(
                     'flex items-center gap-2 rounded-md px-2 py-1 text-label',
                     ITEM_STATUS_STYLE[it.status],
-                    it.status === 'active' && 'ring-1 ring-stroke-selected-soft',
+                    it.status === 'active' && 'ring-1 ring-stroke-selected',
                   )}
                 >
                   <span className="w-8 shrink-0 text-right text-size-badge opacity-70">

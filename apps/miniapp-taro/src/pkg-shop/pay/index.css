@@ -157,7 +157,7 @@
   padding: var(--spacing-xs) var(--spacing-sm-loose);
   font-size: var(--text-label);
   color: var(--color-success);
-  border: 2rpx solid var(--color-stroke-success);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
 }
 .py-radio {

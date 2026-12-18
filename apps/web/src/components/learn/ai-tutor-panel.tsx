@@ -217,7 +217,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-body">
           {error && (
-            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-label text-destructive">
+            <div className="rounded-md bg-destructive/10 p-3 text-label text-destructive">
               {error}
             </div>
           )}

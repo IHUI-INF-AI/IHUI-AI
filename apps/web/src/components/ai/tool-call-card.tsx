@@ -250,17 +250,17 @@ const ROLLBACK_BADGE_STYLE: Record<
   { chip: string; key: 'rollbackAdded' | 'rollbackModified' | 'rollbackDeleted'; testId: string }
 > = {
   added: {
-    chip: 'border-stroke-success-soft bg-green-500/10 text-green-700 dark:text-green-400',
+    chip: 'bg-green-500/10 text-green-700 dark:text-green-400',
     key: 'rollbackAdded',
     testId: 'rollback-badge-added',
   },
   modified: {
-    chip: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
     key: 'rollbackModified',
     testId: 'rollback-badge-modified',
   },
   deleted: {
-    chip: 'border-stroke-danger-soft bg-red-500/10 text-red-700 dark:text-red-400',
+    chip: 'bg-red-500/10 text-red-700 dark:text-red-400',
     key: 'rollbackDeleted',
     testId: 'rollback-badge-deleted',
   },
@@ -579,7 +579,7 @@ function CitationsBlock({ citations }: { citations: string[] }) {
         {shown.map((c) => {
           const url = c.match(CITATION_URL_RE)?.[0]
           const chipCls =
-            'rounded-md border border-stroke-warning-soft bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
+            'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
           return url ? (
             <Tooltip key={c} content={url}>
               <a

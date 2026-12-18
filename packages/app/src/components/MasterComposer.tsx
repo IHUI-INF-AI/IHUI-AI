@@ -481,7 +481,7 @@ export function MasterComposer({
         variant="default"
         size="sm"
         testID="master-composer-stop"
-        style={[styles.sendInShell, { backgroundColor: tk.stroke.info }]}
+        style={[styles.sendInShell, { backgroundColor: rnCssLight.info }]}
         onPress={onStop}
         accessibilityRole="button"
         accessibilityLabel={stopLabel}

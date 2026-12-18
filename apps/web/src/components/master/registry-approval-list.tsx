@@ -99,7 +99,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   variant="bare"
                   type="button"
                   onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                  className="h-auto rounded-md border border-stroke-warning-soft bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                  className="h-auto rounded-md bg-master-surface px-2 py-1 text-size-caption text-master-gold"
                 >
                   加载更多
                 </Button>

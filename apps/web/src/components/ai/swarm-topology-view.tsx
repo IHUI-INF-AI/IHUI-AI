@@ -1152,7 +1152,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       {/* 最新版本的变更详情 */}
       {history.versions.length > 0 &&
         history.versions[history.versions.length - 1]!.changes.length > 0 && (
-          <div className="space-y-0.5 rounded-md border border-stroke-warning-soft bg-amber-500/5 px-2 py-1">
+          <div className="space-y-0.5 rounded-md bg-amber-500/5 px-2 py-1">
             <div className="text-size-badge font-medium text-amber-700 dark:text-amber-400">
               {t('latestPatches', {
                 version: history.versions[history.versions.length - 1]!.version,

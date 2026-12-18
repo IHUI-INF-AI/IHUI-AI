@@ -14,7 +14,7 @@ export function LoginErrorAlert({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-md border border-stroke-danger-soft bg-red-500/5 px-3 py-2 text-xs text-red-500"
+      className="flex items-start gap-2 rounded-md bg-red-500/5 px-3 py-2 text-xs text-red-500"
     >
       <AlertTriangle size={16} className="shrink-0 leading-none" />
       <span className="flex-1">{message}</span>

@@ -92,7 +92,7 @@ export function StudyPlanList({
                           {isUnsplitted && (
                             <Badge
                               variant="outline"
-                              className="border-stroke-warning text-amber-600"
+                              className="text-amber-600"
                             >
                               {t('unsplitted')}
                             </Badge>

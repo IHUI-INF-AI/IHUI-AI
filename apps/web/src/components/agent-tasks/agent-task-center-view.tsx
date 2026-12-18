@@ -64,17 +64,17 @@ const STATUS_META = {
   running: {
     labelKey: 'statusRunning',
     dot: 'bg-amber-500',
-    chip: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
   },
   completed: {
     labelKey: 'statusCompleted',
     dot: 'bg-emerald-500',
-    chip: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    chip: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   },
   failed: {
     labelKey: 'statusFailed',
     dot: 'bg-destructive',
-    chip: 'border-stroke-danger-soft bg-destructive/10 text-destructive',
+    chip: 'bg-destructive/10 text-destructive',
   },
   canceled: {
     labelKey: 'statusCanceled',
@@ -339,7 +339,7 @@ export function GuideCard() {
           </div>
         ))}
       </div>
-      <div className="mt-5 flex items-start gap-2 rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+      <div className="mt-5 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p>{t('guidePendingHint')}</p>
       </div>
@@ -496,7 +496,7 @@ export function TaskDetail({
         </div>
 
         {pending ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="min-w-0 flex-1 text-caption leading-relaxed">
               <p className="font-medium">{t('approvalBannerTitle')}</p>
@@ -509,7 +509,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'result' ? (
-          <div className="mt-4 rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3">
+          <div className="mt-4 rounded-lg bg-emerald-500/10 p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {ta('result')}
@@ -519,7 +519,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'error' ? (
-          <div className="mt-4 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
+          <div className="mt-4 rounded-lg bg-destructive/10 p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-destructive">
               <XCircle className="h-3.5 w-3.5" />
               {ta('error')}

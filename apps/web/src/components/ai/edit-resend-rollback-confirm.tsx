@@ -105,7 +105,7 @@ export function EditResendRollbackConfirm({
           {failure && (
             <p
               data-edit-resend-failure={phase}
-              className="mt-2 rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-label text-destructive"
+              className="mt-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
             >
               {t(`failure.${phase}`)}
             </p>
@@ -133,7 +133,7 @@ export function EditResendRollbackConfirm({
           {warning && (
             <p
               data-edit-resend-warning="partialRollback"
-              className="mt-2 flex items-start gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 px-3 py-2 text-label text-amber-600"
+              className="mt-2 flex items-start gap-2 rounded-md bg-amber-500/5 px-3 py-2 text-label text-amber-600"
             >
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">{t('warning.partialRollback')}</span>

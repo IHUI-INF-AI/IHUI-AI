@@ -452,7 +452,7 @@ export function RemoteFloatingPanel({
           <button
             type="button"
             onClick={onDisconnect}
-            className="mt-0.5 rounded-md border border-stroke-danger-soft bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
+            className="mt-0.5 rounded-md bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
           >
             断开连接
           </button>

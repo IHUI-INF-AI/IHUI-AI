@@ -98,7 +98,7 @@ function PlanCard({
 
   return (
     <Card
-      className={cn('flex flex-col', isCurrent && 'border-stroke-success-soft bg-emerald-500/5')}
+      className={cn('flex flex-col', isCurrent && 'bg-emerald-500/5')}
     >
       <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
         <div className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export function SubscribeTab() {
       )}
 
       {subscription ? (
-        <Card className="border-stroke-success-soft bg-emerald-500/5">
+        <Card className="bg-emerald-500/5">
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

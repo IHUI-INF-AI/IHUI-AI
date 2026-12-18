@@ -1339,7 +1339,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const cheaper = officialIn > 0 && paidIn > 0 && paidIn < officialIn
 
   return (
-    <div className="space-y-1 rounded-md border border-stroke-info-soft bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md bg-sky-500/5 px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t('relay.officialPrice')}</span>
@@ -1438,7 +1438,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
   const minuteLabel = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
-    <div className="rounded-md border border-stroke-info-soft bg-sky-500/5 px-3 py-2">
+    <div className="rounded-md bg-sky-500/5 px-3 py-2">
       <p className="flex items-center gap-1.5 text-label font-medium text-sky-700 dark:text-sky-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>

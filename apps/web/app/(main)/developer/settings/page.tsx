@@ -216,7 +216,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-stroke-danger-soft">
+      <Card className="">
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <p className="flex items-center gap-2 pb-2 section-title-sm text-rose-600 dark:text-rose-400">
             <AlertTriangle className="h-4 w-4" />

@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     planOptionActive: {
-      borderColor: tk.stroke.warning,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
     planBadge: {

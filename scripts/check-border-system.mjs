@@ -4,38 +4,40 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立,2026-12-18 并档:11 基础角色 + 6 状态淡边档 + 宽度三档白名单)
+ * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立;2026-12-18 三层模型收敛:7 角色 + 宽度三档白名单)
  *
  * 集成位置: scripts/guardian-runner.mjs 第 **323** 项(blocking)
  *
- * 单一真相源:
- *   - 基础角色 11 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
- *     (subtle/default/strong/inverse/focus/selected/danger/warning/success/info/brand-ai)
- *   - 状态淡边档 6 个(固定 35%): selected-soft/danger-soft/warning-soft/success-soft/info-soft/brand-ai-soft
- *     (原 field 已并入 default;页面禁再写 /N,要淡边只能取 -soft 档)
+ * 单一真相源(2026-12-18 三层模型:页面不选色,只共享组件选):
+ *   - 角色 7 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
+ *     (subtle/default/strong/inverse/focus/selected/danger)
+ *     alpha 角色 4 个(subtle/default/strong/inverse)只允许 rgba(),不透明状态色三个(focus/selected/danger)
+ *     已删 10 个: warning/success/info/brand-ai 与 6 个 -soft 淡边档(状态容器改「浅底色 + 图标/文字色」,不画描边)
  *   - 宽度三档: packages/design-tokens/src/stroke.ts 的 STROKE_WIDTH(hairline 0.5 / base 1 / emphasis 2)
+ *   - 分层: L1 区域容器无框(靠间距/底色分区)、L2 卡片无框(bg-card + 圆角)、L3 浮层/弹层/控件 1px default(强调 strong)、
+ *     列表/表格单边分割线 subtle、反色 inverse、交互态 focus(2px 墨线)/selected、错误控件态 danger
  *
  * 判据(白名单制,不在名单内一律判红):
- *   R1  token 源头:11 基础 + 6 淡边角色在 :root 与 .dark 都齐;alpha 角色(subtle/default/strong/inverse + 6 淡边)
+ *   R1  token 源头:7 角色在 :root 与 .dark 都齐;alpha 角色(subtle/default/strong/inverse)
  *       只允许 rgba(),不透明角色允许 hex/rgb/rgba;禁止 var() 指向别的色板。
  *   R2  历史别名/旧类已全量清零:border-border / border-input / border-ring / border-light /
  *       border-master-*、stroke-field(已并入 default)、--color-border/input/ring/border-medium/border-light/master-* 全仓产品代码禁入,
  *       tokens.css 也不保留兼容别名;@theme / Tailwind preset / globals / 小程序/RN 生成区不得出现。
- *   R3  描边颜色只认角色:border/ring/outline 的颜色类只能是 *-stroke-<role>;禁止原始调色板、主色/前景/背景类、
+ *   R3  描边颜色只认角色:border/ring/outline 的颜色类只能是 *-stroke-<role>(7 角色);禁止原始调色板、主色/前景/背景类、
  *       任意值颜色 border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-stroke-*;禁止裸色值。
  *   R4  宽度只认三档:Web/Tailwind 只允许默认 border / border-0 / border-2 与小程序 hero 显式 2rpx/4rpx;
  *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.*、
  *       共享规格里 AST 证实静态派生自 STROKE_WIDTH 三档的 <SPEC>.<path>.borderWidth 或 0
  *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
- *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 17 个角色;
+ *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 7 个角色;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
- *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边只能取 -soft 档(唯一固定 35%),要边界取原值。
+ *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边改用浅底色 bg-xxx/N + 图标/文字色,不要画描边;要边界取原值。
  *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
  *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
- *   R8  区域容器禁中性四边描边(L1 区域容器 / L2 卡片无框,2026-12-18 立并收紧):结构标签(div/section/
+ *   R8  区域容器禁四边描边(L1 区域容器 / L2 卡片无框,2026-12-18 三层模型收紧到全部 7 角色):结构标签(div/section/
  *       article/aside/header/footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现
- *       「四边 border + 中性 border-stroke-(subtle|default|strong)」即判区域框违规(含无圆角/无内边距/虚线框)。
- *       浮层(absolute/fixed/bg-popover)、交互控件(tabIndex/contentEditable/cursor-pointer/状态描边/hover·focus
+ *       「四边 border + 任意 border-stroke-<role>」即判区域框违规(含状态色四边框、无圆角/无内边距/虚线框)。
+ *       浮层(absolute/fixed/bg-popover)、交互控件(tabIndex/contentEditable/cursor-pointer/hover·focus
  *       边框/ring-stroke/扩展 role)、加载 Spinner(animate-spin)、条件分支描边与带 stroke-exempt: <理由> 的豁免除外。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R9  输入壳内控件禁双描边(2026-12-18 立):同时具备描边与 focus-within 聚焦态的外壳(含 .ai-input-shell)
@@ -43,8 +45,8 @@
  *       即为「外层一圈 + 内层一圈」双圈回归。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R10 静态区域壳 CSS 禁回潮(2026-12-18 立):globals.css 的 .table-shell 与 surfaces.css 的
  *       .shell-page-fallback 基础规则禁止出现非零 border 声明(静态壳靠圆角/底色/间距分层,不画四边描边)。
- *   R11 RN 静息卡面禁中性描边(2026-12-18 立):RN 样式对象同时含 backgroundColor 为 surface.card、
- *       borderWidth: STROKE_WIDTH.* 与静态中性 borderColor(*.stroke.default|subtle|strong) 即判手写卡面回潮;
+ *   R11 RN 静息卡面禁描边(2026-12-18 立;三层模型收紧到全部 7 角色):RN 样式对象同时含 backgroundColor 为 surface.card、
+ *       borderWidth: STROKE_WIDTH.* 与静态 borderColor(*.stroke.<role>)即判手写卡面回潮;
  *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)/带 stroke-exempt: <理由> 的显式豁免除外。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *
@@ -80,38 +82,10 @@ if (picked.error) {
 const face = picked.face
 const isStaged = face === 'staged'
 
-const ROLES = [
-  'subtle',
-  'default',
-  'strong',
-  'inverse',
-  'focus',
-  'selected',
-  'danger',
-  'warning',
-  'success',
-  'info',
-  'brand-ai',
-  'selected-soft',
-  'danger-soft',
-  'warning-soft',
-  'success-soft',
-  'info-soft',
-  'brand-ai-soft',
-]
+/** 7 角色(2026-12-18 三层模型:页面不选色;原 warning/success/info/brand-ai 与 6 个 -soft 档已删) */
+const ROLES = ['subtle', 'default', 'strong', 'inverse', 'focus', 'selected', 'danger']
 const ROLE_SET = new Set(ROLES)
-const ALPHA_ROLES = new Set([
-  'subtle',
-  'default',
-  'strong',
-  'inverse',
-  'selected-soft',
-  'danger-soft',
-  'warning-soft',
-  'success-soft',
-  'info-soft',
-  'brand-ai-soft',
-])
+const ALPHA_ROLES = new Set(['subtle', 'default', 'strong', 'inverse'])
 const roleKeyOf = (role) => role.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
 const LEGACY_VAR = /--color-(stroke-field|border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
@@ -173,7 +147,7 @@ const STRUCTURAL_OUTLINE = new Set([
   'outline-transparent',
 ])
 const INLINE_VALUE_ALLOW =
-  /STROKE_WIDTH|stroke|Stroke|wrapFocusInk|FOCUS_INK_BORDER|inputBorder|primaryColor|transparent|currentColor|none|inherit|string\b|number\b|ColorValue|^\s*$/
+  /STROKE_WIDTH|stroke|Stroke|masterGoldLine|VIP_GOLD|wrapFocusInk|FOCUS_INK_BORDER|inputBorder|primaryColor|transparent|currentColor|none|inherit|string\b|number\b|ColorValue|^\s*$/
 
 /**
  * 本门读仓库内容的**唯一**出口:按判定面走取材层(与守门 70/77/83 同口径)。
@@ -463,11 +437,11 @@ function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
 
 function roleSuffixCheck(utilKind, role, opacity, file, no, token) {
   if (!ROLE_SET.has(role)) {
-    add('R3', file, no, `${token} 角色 ${role} 不在描边角色名单(11 基础 + 6 淡边)`)
+    add('R3', file, no, `${token} 角色 ${role} 不在描边角色名单(7 角色:subtle/default/strong/inverse/focus/selected/danger)`)
     return
   }
   if (opacity !== undefined) {
-    add('R6', file, no, `${token} 描边角色禁叠 /${opacity}(要淡边请改用 -soft 档,要边界用原值)`)
+    add('R6', file, no, `${token} 描边角色禁叠 /${opacity}(淡边改浅底色 bg-xxx/N + 图标/文字色,不画描边;要边界用原值)`)
     return
   }
 }
@@ -553,7 +527,7 @@ function checkToken(rawToken, file, no, line) {
   }
 }
 
-// R1 · 角色源头:17 角色(11 基础 + 6 状态淡边)× 亮/暗两套,alpha 角色只允许 rgba(),不允许转指其他色板
+// R1 · 角色源头:7 角色(alpha 4 个 + 不透明 3 个)× 亮/暗两套,alpha 角色只允许 rgba(),不允许转指其他色板
 {
   const css = readBlob('packages/design-tokens/src/styles/tokens.css')
   if (css === null) {
@@ -927,7 +901,7 @@ for (const file of filesToScan) {
   }
 }
 
-// R8 · 区域容器禁描边(L1 区域容器 / L2 卡片不画四边框;差值棘轮:锚点 = 该文件 HEAD 违规数)
+// R8 · 区域容器禁四边描边(L1 区域容器 / L2 卡片不画四边框;2026-12-18 三层模型:全部 7 角色都不许写成四边框)
 // 判据与 .ihui-agent/tmp/stroke-region-audit 同源:TS AST 取结构标签的 className 字符串字面量 token。
 const R8_REGION_TAGS = new Set([
   'div',
@@ -946,7 +920,11 @@ const R8_REGION_TAGS = new Set([
   'figure',
   'details',
 ])
-const R8_NEUTRAL = /^!?(?:dark:|hover:)?border-stroke-(?:subtle|default|strong)$/
+/** 去变体前缀与 important,取 utility 本体(如 dark:hover:!border-stroke-danger → border-stroke-danger) */
+const r8BareToken = (t) => {
+  const idx = t.lastIndexOf(':')
+  return (idx === -1 ? t : t.slice(idx + 1)).replace(/^!/, '')
+}
 
 function r8CollectText(node, parts) {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) parts.push(node)
@@ -981,7 +959,7 @@ function r8HasBorderToken(node) {
 
 function r8FramesOf(rel, src) {
   const frames = []
-  if (!/border-stroke-(?:subtle|default|strong)/.test(src)) return frames
+  if (!/border-stroke-[a-z-]+/.test(src)) return frames
   if (
     !/<(?:div|section|article|aside|header|footer|main|nav|form|fieldset|ul|ol|dl|figure|details)[\s>]/.test(
       src,
@@ -1014,8 +992,8 @@ function r8FramesOf(rel, src) {
           const joined = textParts.map((p) => p.text).join(' ')
           const toks = joined.split(/\s+/).filter(Boolean)
           const openText = node.getText(sf)
-          const hasAllBorder = toks.some((t) => /^!?(?:dark:)?border(?:-2)?$/.test(t))
-          const hasStroke = toks.some((t) => /^!?(?:dark:)?border-stroke-(?:subtle|default|strong)$/.test(t))
+          const hasAllBorder = toks.some((t) => /^border(?:-2)?$/.test(r8BareToken(t)))
+          const hasStroke = toks.some((t) => /^border-stroke-[a-z-]+$/.test(r8BareToken(t)))
           if (hasAllBorder && hasStroke) {
             const keep =
               /\bbg-popover\b/.test(joined) ||
@@ -1024,7 +1002,6 @@ function r8FramesOf(rel, src) {
               toks.includes('cursor-pointer') ||
               toks.includes('animate-spin') ||
               /\bonClick\b|\bonMouseDown\b|\bonDrop\b|tabIndex=|contentEditable/.test(openText) ||
-              toks.some((t) => /border-stroke-/.test(t) && !R8_NEUTRAL.test(t)) ||
               /(?:hover|focus|focus-visible|focus-within|active|data-\[|group-|peer-|aria-)[^\s]*:border/.test(
                 joined,
               ) ||
@@ -1095,7 +1072,7 @@ if (r8Current.length) {
         'R8',
         rel,
         frames[0].line,
-        `区域容器中性四边描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁画四边描边,靠间距/底色分区,浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
+        `区域容器四边描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁画四边描边(含状态色),状态容器改浅底色 + 图标/文字色,浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
       )
     }
   }
@@ -1238,7 +1215,7 @@ for (const { rel, sel } of R10_SHELL_RULES) {
   }
 }
 
-// R11 · RN 静息卡面禁中性描边(2026-12-18 立;差值棘轮:锚点 = 该文件 HEAD 违规数)
+// R11 · RN 静息卡面禁描边(2026-12-18 立;三层模型:7 角色均不许写成静息卡面边框;差值棘轮:锚点 = 该文件 HEAD 违规数)
 const R11_RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 // 浮层/弹层/停靠条/共享弹窗表面组件：L3 允许描边;键名豁免只认已审计的控件/选择/停靠角色
 const R11_FILE_ALLOW = new Set([
@@ -1319,7 +1296,7 @@ function r11FramesOf(rel, src) {
           /^STROKE_WIDTH\.(?:base|hairline|emphasis)$/.test(bw) &&
           /\.surface\.card\b/.test(bg) &&
           !/[?:]|\|\||&&/.test(bg) &&
-          /\.stroke\.(?:subtle|default|strong)$/.test(bc) &&
+          /\.stroke\.(?:subtle|default|strong|inverse|focus|selected|danger)$/.test(bc) &&
           !/[?:]|\|\||&&/.test(bc)
         ) {
           const owner = r11OwnerOf(node)
@@ -1374,7 +1351,7 @@ if (r11Current.length) {
         'R11',
         rel,
         frames[0].line,
-        `RN 静息卡面中性描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};静息卡面用无框 cardSurface,浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
+        `RN 静息卡面描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};静息卡面用无框 cardSurface(状态容器改浅底色),浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
       )
     }
   }
@@ -1387,14 +1364,14 @@ if (violations.length === 0) {
   process.exit(0)
 }
 console.error(`[check-border-system] ❌ 发现 ${violations.length} 条描边违规:`)
-const shown = violations.slice(0, 100)
+const shown = violations.slice(0, 200)
 for (const v of shown) {
   console.error(`  ${v.rule} ${v.file}${v.line ? `:${v.line}` : ''} — ${v.detail}`)
 }
 if (violations.length > shown.length)
   console.error(`  … 另有 ${violations.length - shown.length} 条`)
 console.error(
-  '修复:颜色只认 11 基础 + 6 状态淡边描边角色(border-stroke-*/ring-stroke-*/outline-stroke-* / --color-stroke-*),描边禁叠 /N(淡边用 *-soft 档),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
+  '修复:颜色只认 7 个描边角色(subtle/default/strong/inverse/focus/selected/danger;border-stroke-*/ring-stroke-*/outline-stroke-* / --color-stroke-*),描边禁叠 /N(淡边用浅底色 bg-xxx/N + 图标/文字色,不画描边),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

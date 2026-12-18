@@ -50,22 +50,22 @@ function StatusBadge({ status }: { status: CertStatus }) {
       variant: 'default',
       label: t('status.healthy'),
       className:
-        'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     },
     warning: {
       variant: 'outline',
       label: t('status.warning'),
-      className: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
     },
     critical: {
       variant: 'outline',
       label: t('status.critical'),
-      className: 'border-stroke-warning-soft bg-orange-500/10 text-orange-700 dark:text-orange-400',
+      className: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
     },
     expired: {
       variant: 'destructive',
       label: t('status.expired'),
-      className: 'border-stroke-danger-soft bg-rose-500/10 text-rose-700 dark:text-rose-400',
+      className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
     },
   }
   const { variant, label, className } = map[status]
@@ -197,7 +197,7 @@ export default function CertificatesPage() {
 
       {/* acme 状态提示 */}
       {!acmeExists ? (
-        <div className="rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-4 py-3 text-body text-amber-700 dark:text-amber-400">
+        <div className="rounded-lg bg-amber-500/10 px-4 py-3 text-body text-amber-700 dark:text-amber-400">
           <CenteredText>{t('acmeMissing', { path: acmePath })}</CenteredText>
         </div>
       ) : null}
@@ -292,10 +292,10 @@ function StatCard({
   tone?: 'healthy' | 'warning' | 'critical' | 'expired'
 }) {
   const toneClass: Record<string, string> = {
-    healthy: 'border-stroke-success-soft',
-    warning: 'border-stroke-warning-soft',
-    critical: 'border-stroke-warning-soft',
-    expired: 'border-stroke-danger-soft',
+    healthy: '',
+    warning: '',
+    critical: '',
+    expired: '',
   }
   return (
     <Card className={tone ? toneClass[tone] : ''}>

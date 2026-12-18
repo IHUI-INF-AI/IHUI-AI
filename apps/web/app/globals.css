@@ -1265,7 +1265,6 @@ html[data-accent],
 html.dark[data-accent],
 html.dark [data-accent-preview] {
   --color-stroke-selected: var(--color-brand-accent-deep);
-  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
 }
 
 /* ---- v3:全量自定义主题(2026-11-15)--------------------------------------
@@ -1304,7 +1303,6 @@ html[data-custom-theme='true'] {
     var(--custom-light-card)
   );
   --color-stroke-selected: var(--color-brand-accent-deep);
-  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
   --color-secondary: var(--custom-light-muted);
   --color-secondary-foreground: var(--custom-light-foreground);
   --color-accent: var(--custom-light-muted);
@@ -1359,7 +1357,6 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-card)
   );
   --color-stroke-selected: var(--color-brand-accent-deep);
-  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
   --color-secondary: var(--custom-dark-muted);
   --color-secondary-foreground: var(--custom-dark-foreground);
   --color-accent: var(--custom-dark-muted);
@@ -1414,14 +1411,8 @@ html.dark[data-high-contrast='true'] {
   --color-stroke-default: var(--color-master-line);
   --color-stroke-subtle: var(--color-master-line-3);
   --color-stroke-strong: var(--color-master-line);
-  --color-stroke-warning: var(--color-master-gold);
   --color-stroke-danger: var(--color-master-red);
-  --color-stroke-success: var(--color-master-green);
   --color-stroke-selected: var(--color-master-gold);
-  --color-stroke-warning-soft: color-mix(in srgb, var(--color-master-gold) 35%, transparent);
-  --color-stroke-danger-soft: color-mix(in srgb, var(--color-master-red) 35%, transparent);
-  --color-stroke-success-soft: color-mix(in srgb, var(--color-master-green) 35%, transparent);
-  --color-stroke-selected-soft: color-mix(in srgb, var(--color-master-gold) 35%, transparent);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
@@ -3773,7 +3764,6 @@ html.high-contrast .ink-scenery {
   /* 表格容器：191 处页面各写 overflow-x-auto rounded-lg border。 */
   .table-shell {
     overflow-x: auto;
-    border: 1px solid var(--color-stroke-default);
     border-radius: var(--radius-lg);
   }
 

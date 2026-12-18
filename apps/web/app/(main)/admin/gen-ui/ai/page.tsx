@@ -614,7 +614,7 @@ export default function GenUiAiPage() {
         {loadStatus && (
           <div
             data-testid="gen-ui-ai-load-status"
-            className="rounded-md border border-stroke-selected-soft bg-primary/5 px-2 py-1 text-size-caption text-primary"
+            className="rounded-md bg-primary/5 px-2 py-1 text-size-caption text-primary"
           >
             {loadStatus}
           </div>
@@ -811,7 +811,7 @@ export default function GenUiAiPage() {
         )}
 
         {pendingDiff && (
-          <div className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3">
+          <div className="space-y-2 rounded-md bg-amber-500/5 p-3">
             <p className="flex items-center gap-1 text-label font-medium">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               发布前确认：{summarizeDiff(pendingDiff)}
@@ -890,10 +890,10 @@ export default function GenUiAiPage() {
                 className={cn(
                   'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
-                    ? 'border-stroke-danger-soft bg-destructive/10 text-destructive'
+                    ? 'bg-destructive/10 text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                      ? 'border-stroke-warning-soft bg-amber-500/5 text-amber-700'
-                      : 'border-stroke-selected-soft bg-primary/5 text-primary',
+                      ? 'bg-amber-500/5 text-amber-700'
+                      : 'bg-primary/5 text-primary',
                 )}
               >
                 <span className="font-medium">
@@ -985,7 +985,7 @@ export default function GenUiAiPage() {
         {parsed?.ok && parsed.spec && (
           <div
             data-testid="gen-ui-ai-revision-panel"
-            className="space-y-2 rounded-md border border-stroke-selected-soft bg-primary/5 p-3"
+            className="space-y-2 rounded-md bg-primary/5 p-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-label font-medium">AI 增量修改（基于当前通过校验的 spec）</span>

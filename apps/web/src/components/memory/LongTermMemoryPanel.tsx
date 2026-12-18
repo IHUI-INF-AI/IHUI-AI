@@ -305,7 +305,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => deleteMemoryEntry(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-danger-soft px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

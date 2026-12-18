@@ -230,7 +230,7 @@ export default function PersonasPage() {
                 className={cn(
                   'transition-colors',
                   isSelected
-                    ? 'border-stroke-selected ring-1 ring-stroke-selected-soft'
+                    ? 'border-stroke-selected ring-1 ring-stroke-selected'
                     : 'cursor-pointer hover:border-stroke-strong hover:bg-accent/40',
                 )}
               >

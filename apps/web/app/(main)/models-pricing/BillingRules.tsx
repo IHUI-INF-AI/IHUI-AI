@@ -81,7 +81,7 @@ export function BillingRules(): React.JSX.Element {
         </div>
 
         {/* 计费说明 */}
-        <div className="flex items-start gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3">
+        <div className="flex items-start gap-2 rounded-md bg-amber-500/5 p-3">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="space-y-1 text-label text-muted-foreground">
             <p>{t('noteRegion')}</p>
@@ -91,7 +91,7 @@ export function BillingRules(): React.JSX.Element {
         </div>
 
         {/* 免费模型不收费说明(BYOK) */}
-        <div className="flex items-start gap-2 rounded-md border border-stroke-success-soft bg-emerald-500/5 p-3">
+        <div className="flex items-start gap-2 rounded-md bg-emerald-500/5 p-3">
           <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div className="space-y-1 text-label text-muted-foreground">
             <p className="font-medium text-emerald-700 dark:text-emerald-400">

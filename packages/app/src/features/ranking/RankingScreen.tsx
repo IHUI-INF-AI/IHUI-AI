@@ -10,7 +10,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnRadius,
@@ -249,8 +248,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.warning,
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {

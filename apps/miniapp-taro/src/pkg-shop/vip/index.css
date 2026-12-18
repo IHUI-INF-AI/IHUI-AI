@@ -190,7 +190,7 @@
 }
 
 /* VipPriceSelector 选中态已在组件内用 brand-accent token(border/bg/text),
-   原浅色父级覆盖(border-stroke-warning/bg-yellow-50/text-yellow-700)已删除 */
+   原浅色父级覆盖(旧黄色描边/bg-yellow-50/text-yellow-700)已删除 */
 /* 类名刻意不叫 bg-card / border-stroke-default / text-foreground / text-muted-foreground:
    那四个是 Tailwind 档名,同名会让本页在色档 utility 到端后被换色。声明体保持逐字不变。 */
 .vip-page .vip-border {

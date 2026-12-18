@@ -744,7 +744,7 @@ export default function CheckinPage() {
       {jwtNotice && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-stroke-success bg-green-500/10 p-3 text-body text-green-600"
+          className="mb-4 rounded-md bg-green-500/10 p-3 text-body text-green-600"
         >
           {jwtNotice}
         </div>
@@ -753,7 +753,7 @@ export default function CheckinPage() {
       {batchNotice && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-stroke-info-soft bg-blue-500/10 p-3 text-body text-blue-600"
+          className="mb-4 rounded-md bg-blue-500/10 p-3 text-body text-blue-600"
         >
           {batchNotice}
         </div>

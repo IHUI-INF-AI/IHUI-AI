@@ -455,7 +455,7 @@ export function RemoteConsole() {
   return (
     <div className="flex h-full flex-col gap-2">
       {!accessChecked && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           {accessError ? (
             <>
               远程终端权限状态读取失败({accessError})。为安全起见,确认开通前不发起任何连接。
@@ -485,7 +485,7 @@ export function RemoteConsole() {
       )}
 
       {accessChecked && access && !access.enabled && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           远程终端是生产服务器上的一条真 shell,默认只对管理员开放。当前账号还未开通:
           请管理员在「用户管理」里为你的账号打开「远程终端」开关,开通后刷新本页即可使用。
         </div>

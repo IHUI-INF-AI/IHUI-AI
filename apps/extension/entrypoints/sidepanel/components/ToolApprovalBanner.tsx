@@ -126,7 +126,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
 
   return (
     <section
-      className="rounded-md border border-stroke-warning bg-warning/10 px-2.5 py-2 text-xs"
+      className="rounded-md bg-warning/10 px-2.5 py-2 text-xs"
       role="group"
       aria-label={t('agent.permission')}
       data-testid="tool-approval-banner"

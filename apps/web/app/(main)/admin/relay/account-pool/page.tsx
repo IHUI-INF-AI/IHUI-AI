@@ -1661,7 +1661,7 @@ export default function AdminRelayAccountPoolPage() {
 
         <TabsContent value="accounts" className="space-y-4">
           {showRefillBanner && (
-            <div className="flex items-center gap-2 rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
+            <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
               <TriangleAlert className="h-4 w-4 shrink-0" />
               <span>
                 已过期 {poolHealth?.expiredCount ?? 0} 个,可用 {poolHealth?.availableCount ?? 0}{' '}

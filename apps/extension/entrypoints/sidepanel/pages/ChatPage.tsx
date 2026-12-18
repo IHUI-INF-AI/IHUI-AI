@@ -1486,7 +1486,7 @@ export default function ChatPage() {
             <button
               type="button"
               data-testid="retry-last-turn"
-              className="ml-2 rounded-md border border-stroke-danger-soft px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
+              className="ml-2 rounded-md px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
               onClick={() => {
                 setError('')
                 void onSend(retryText)

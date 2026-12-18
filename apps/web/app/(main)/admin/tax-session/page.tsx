@@ -66,9 +66,9 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 const STATE_CLASS: Record<string, string> = {
-  healthy: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'border-stroke-warning-soft bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  reauth_required: 'border-stroke-danger-soft bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  reauth_required: 'bg-red-500/10 text-red-600 dark:text-red-400',
   unknown: 'border-stroke-default bg-muted text-muted-foreground',
 }
 
@@ -323,7 +323,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="font-[weight:inherit] rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}

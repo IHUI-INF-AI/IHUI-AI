@@ -183,7 +183,7 @@ export default function KnowledgeGraphPage() {
           className={cn(
             'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
             feedback.type === 'success'
-              ? 'border-stroke-success bg-green-50 text-green-800 dark:border-stroke-success dark:bg-green-950 dark:text-green-200'
+              ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200'
               : 'border-stroke-danger bg-red-50 text-red-800 dark:border-stroke-danger dark:bg-red-950 dark:text-red-200',
           )}
         >

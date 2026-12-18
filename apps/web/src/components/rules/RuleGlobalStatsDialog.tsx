@@ -103,7 +103,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
             {tCommon('loading')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : stats ? (

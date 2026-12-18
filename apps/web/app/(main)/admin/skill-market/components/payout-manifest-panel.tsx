@@ -164,7 +164,7 @@ export function PayoutManifestPanel({
       </div>
 
       {data && (
-        <div className="rounded-lg border border-stroke-info bg-sky-50 px-4 py-3 text-body text-sky-800">
+        <div className="rounded-lg bg-sky-50 px-4 py-3 text-body text-sky-800">
           {data.disclaimer}
         </div>
       )}
@@ -182,7 +182,7 @@ export function PayoutManifestPanel({
       )}
 
       {s && (s.needsReviewCount > 0 || s.notWithdrawableCount > 0) && (
-        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.needsReviewCount} 个卖家需先核查佣金/扣回，{s.notWithdrawableCount}{' '}
           个卖家当前无可提现余额；这些行不应直接进入打款。
         </div>

@@ -19,10 +19,10 @@ import { TapTarget } from '@ihui/ui-react'
 export type MasterInlineNoticeTone = 'error' | 'warning' | 'success' | 'info'
 
 const TONE_CLASS: Record<MasterInlineNoticeTone, string> = {
-  error: 'border-stroke-danger-soft bg-master-red-soft text-master-red',
-  warning: 'border-stroke-warning-soft bg-master-gold-soft text-master-gold',
-  success: 'border-stroke-success-soft bg-master-green-soft text-master-ink',
-  info: 'border-stroke-info-soft bg-master-soft-2 text-master-ink-muted',
+  error: 'bg-master-red-soft text-master-red',
+  warning: 'bg-master-gold-soft text-master-gold',
+  success: 'bg-master-green-soft text-master-ink',
+  info: 'bg-master-soft-2 text-master-ink-muted',
 }
 
 export interface MasterInlineNoticeProps {

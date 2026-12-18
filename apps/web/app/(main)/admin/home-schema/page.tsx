@@ -345,28 +345,28 @@ export default function HomeSchemaEditorPage() {
 
       {/* 错误提示 */}
       {err && (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 px-4 py-2.5 text-body text-destructive">
+        <div className="rounded-lg bg-destructive/5 px-4 py-2.5 text-body text-destructive">
           {err}
         </div>
       )}
 
       {/* 成功提示 */}
       {info && !err && (
-        <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/5 px-4 py-2 text-body text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-lg bg-emerald-500/5 px-4 py-2 text-body text-emerald-600 dark:text-emerald-400">
           {info}
         </div>
       )}
 
       {/* 未保存改动提示 */}
       {hasUnsavedChanges && (
-        <div className="rounded-lg border border-stroke-warning-soft bg-amber-500/5 px-4 py-2 text-body text-amber-600 dark:text-amber-400">
+        <div className="rounded-lg bg-amber-500/5 px-4 py-2 text-body text-amber-600 dark:text-amber-400">
           有未保存的改动(预览前请先&ldquo;保存草稿&rdquo;)
         </div>
       )}
 
       {/* 草稿与生产差异提示 */}
       {hasDraftDiff && !hasUnsavedChanges && (
-        <div className="rounded-lg border border-stroke-info-soft bg-blue-500/5 px-4 py-2 text-body text-blue-600 dark:text-blue-400">
+        <div className="rounded-lg bg-blue-500/5 px-4 py-2 text-body text-blue-600 dark:text-blue-400">
           草稿已保存,与生产存在差异 → 可&ldquo;预览&rdquo;确认,或直接&ldquo;发布&rdquo;生效
         </div>
       )}

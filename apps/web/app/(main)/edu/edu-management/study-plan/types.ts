@@ -76,8 +76,8 @@ export const PLAN_STATUS_KEYS: Record<PlanStatus, string> = {
 
 export const PLAN_STATUS_VARIANTS: Record<PlanStatus, string> = {
   draft: 'bg-gray-200 text-gray-700 border-stroke-strong',
-  active: 'bg-blue-100 text-blue-700 border-stroke-info',
-  completed: 'bg-green-100 text-green-700 border-stroke-success',
+  active: 'bg-blue-100 text-blue-700',
+  completed: 'bg-green-100 text-green-700',
   archived: 'bg-gray-100 text-gray-500 border-stroke-default',
 }
 

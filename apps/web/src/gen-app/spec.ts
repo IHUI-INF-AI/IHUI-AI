@@ -90,13 +90,13 @@ export function statusLabel(status: string): string {
 export function statusTone(status: string): string {
   switch (status) {
     case 'approved':
-      return 'border-stroke-success bg-emerald-50 text-emerald-700'
+      return 'bg-emerald-50 text-emerald-700'
     case 'rejected':
       return 'border-stroke-danger bg-rose-50 text-rose-700'
     case 'cancelled':
       return 'border-stroke-default bg-slate-50 text-slate-600'
     default:
-      return 'border-stroke-warning bg-amber-50 text-amber-700'
+      return 'bg-amber-50 text-amber-700'
   }
 }
 

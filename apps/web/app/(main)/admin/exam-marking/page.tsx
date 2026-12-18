@@ -293,7 +293,7 @@ export default function ExamMarkingPage() {
                 </div>
               ) : aiError ? (
                 <div className="space-y-3">
-                  <p className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
+                  <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
                     AI 批改失败：{aiError}
                   </p>
                   <p className="text-label text-muted-foreground">

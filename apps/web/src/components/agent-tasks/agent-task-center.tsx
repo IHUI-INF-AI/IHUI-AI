@@ -482,7 +482,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               </div>
 
               {loadError ? (
-                <div className="flex items-start gap-2 rounded-xl border border-stroke-danger-soft bg-destructive/10 p-3 text-label text-destructive">
+                <div className="flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-label text-destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{t('loadFailed')}</p>
@@ -629,7 +629,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               <WorkspaceCard compact />
             </div>
 
-            <div className="flex items-start gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-md bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <p className="min-w-0 flex-1">{t('permissionNote')}</p>
             </div>

@@ -141,7 +141,7 @@ export function MoveToWorktreeDialog({
 
           {view.blockKey === 'existingWorktreeRunning' ? (
             <p
-              className="rounded-md border border-stroke-warning-soft bg-amber-500/5 px-3 py-2 text-label text-amber-600 dark:text-amber-500"
+              className="rounded-md bg-amber-500/5 px-3 py-2 text-label text-amber-600 dark:text-amber-500"
               data-block="existingWorktreeRunning"
             >
               {t('existingWorktreeRunning')}

@@ -376,7 +376,7 @@ export default function TeamDocsPage() {
               <li>邮件支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-primary/5 p-3 ring-1 ring-stroke-selected-soft">
+          <div className="rounded-lg border border-stroke-default bg-primary/5 p-3 ring-1 ring-stroke-selected">
             <p className="section-title-sm"> Business</p>
             <p className="mt-2 text-display font-bold">¥1299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 20 人</p>

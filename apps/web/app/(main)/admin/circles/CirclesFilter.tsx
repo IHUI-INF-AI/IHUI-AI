@@ -44,7 +44,7 @@ export function CirclesFilter({ search, setSearch, onCreate, loadFailed }: Props
       {loadFailed && (
         <div
           role="alert"
-          className="w-full rounded-md border border-stroke-danger-soft bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
+          className="w-full rounded-md bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
         >
           {t('loadFailed')}
         </div>

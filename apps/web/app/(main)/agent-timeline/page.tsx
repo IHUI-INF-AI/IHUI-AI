@@ -260,7 +260,7 @@ export default function AgentTimelinePage() {
                       className={cn(
                         'w-full rounded-md border border-stroke-default p-3 text-left transition',
                         isError
-                          ? 'border-stroke-danger-soft hover:bg-destructive/5'
+                          ? 'hover:bg-destructive/5'
                           : 'hover:bg-muted/40',
                       )}
                     >

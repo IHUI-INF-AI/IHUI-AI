@@ -83,7 +83,7 @@ export function AgentDefinitionCard({
     <li
       className={`rounded-lg border border-stroke-default bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
         selected
-          ? 'border-stroke-warning-soft'
+          ? ''
           : health
             ? health.borderClass
             : 'border-stroke-subtle hover:border-stroke-default'

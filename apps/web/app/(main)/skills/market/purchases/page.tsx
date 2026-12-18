@@ -113,7 +113,7 @@ export default function MySkillPurchasesPage() {
       </header>
 
       {banner && (
-        <div className="rounded-lg border border-stroke-success bg-emerald-50 px-4 py-3 text-body text-emerald-800">
+        <div className="rounded-lg bg-emerald-50 px-4 py-3 text-body text-emerald-800">
           {banner}
         </div>
       )}

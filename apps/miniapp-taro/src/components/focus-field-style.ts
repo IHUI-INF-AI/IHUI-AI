@@ -29,7 +29,7 @@ export type FieldInlineStyle = { borderWidth?: string; borderStyle?: string; bor
 
 /**
  * 调用方这一串 class 里是否已经自己画了描边(有 ⇒ 常态不得覆盖它,否则可见边框会消失)。
- * 工具类可能带变体前缀(`focus:border-stroke-focus`)、染色后缀(`border-stroke-selected-soft`)、裸 rpx 任意值
+ * 工具类可能带变体前缀(`focus:border-stroke-focus`)、染色后缀、裸 rpx 任意值
  * (不带 `length:` 提示的那种),所以按 `:` 切段后判"某段以 border 开头";`rounded-*`/`divide-*` 不是本元素的描边。
  */
 export function hasRestingBorder(className?: string): boolean {

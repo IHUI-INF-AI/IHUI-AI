@@ -164,7 +164,7 @@ export function FullAccessConfirmDialog({
         </ul>
 
         {/* 复选框区:必须勾选"我了解"才能继续 */}
-        <div className="space-y-1.5 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-2.5">
+        <div className="space-y-1.5 rounded-md bg-amber-500/5 p-2.5">
           <label className="flex cursor-pointer items-start gap-2 text-body">
             <input
               type="checkbox"

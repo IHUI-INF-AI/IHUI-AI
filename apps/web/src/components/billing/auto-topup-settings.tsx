@@ -268,7 +268,7 @@ export function AutoTopupSettings({
         <div
           role="alert"
           data-failure={failureInfo.messageKey}
-          className="flex flex-col gap-1 rounded-md border border-stroke-danger-soft p-2"
+          className="flex flex-col gap-1 rounded-md p-2"
         >
           <span className="text-size-caption font-medium text-destructive">
             {t('immediateTopUpFailure.title')}
@@ -302,7 +302,7 @@ export function AutoTopupSettings({
           aria-modal="true"
           aria-label={t('dialog.title')}
           data-dialog={state.dialogContext ?? 'enable'}
-          className="flex flex-col gap-2 rounded-md border border-stroke-warning-soft bg-background p-3"
+          className="flex flex-col gap-2 rounded-md bg-background p-3"
         >
           <span className="text-label font-medium">{t('dialog.title')}</span>
           <p className="text-size-caption text-muted-foreground">{t('dialog.description')}</p>

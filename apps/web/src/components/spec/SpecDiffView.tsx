@@ -16,7 +16,7 @@ function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: s
     case 'added':
       return {
         label: '新增',
-        cls: 'bg-emerald-50 text-emerald-700 border-l-2 border-stroke-success',
+        cls: 'bg-emerald-50 text-emerald-700 border-l-2',
       }
     case 'removed':
       return {
@@ -26,7 +26,7 @@ function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: s
     case 'modified':
       return {
         label: '修改',
-        cls: 'bg-amber-50 text-amber-700 border-l-2 border-stroke-warning',
+        cls: 'bg-amber-50 text-amber-700 border-l-2',
       }
     case 'unchanged':
       return { label: '不变', cls: 'bg-slate-50 text-slate-500' }

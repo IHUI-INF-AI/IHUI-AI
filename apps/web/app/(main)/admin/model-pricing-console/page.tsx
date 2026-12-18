@@ -783,7 +783,7 @@ export default function PricingConsolePage() {
 
       {unpricedAlerts.data &&
       (unpricedAlerts.data.publishedUnpriced > 0 || unpricedAlerts.data.callingUnpriced > 0) ? (
-        <Card className="border-stroke-warning-soft">
+        <Card className="">
           <CardHeader className="pb-2">
             <CardTitle className="font-[weight:inherit] text-body text-amber-600 dark:text-amber-500">
               定价缺口告警

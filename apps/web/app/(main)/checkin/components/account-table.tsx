@@ -115,7 +115,7 @@ export function AccountTable({
     const remainingMs = expMs - Date.now()
     if (remainingMs <= 0) {
       return (
-        <span className="inline-flex items-center rounded-md border border-stroke-danger-soft bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
+        <span className="inline-flex items-center rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
           {t('jwtExpired')}
         </span>
       )
@@ -123,7 +123,7 @@ export function AccountTable({
     const days = Math.ceil(remainingMs / DAY_MS)
     if (days <= 7) {
       return (
-        <span className="inline-flex items-center rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
           {t('jwtExpiresSoon', { days })}
         </span>
       )
@@ -137,7 +137,7 @@ export function AccountTable({
     const untilMs = Date.parse(cooldownUntil)
     if (Number.isNaN(untilMs) || untilMs <= Date.now()) return null
     return (
-      <span className="inline-flex items-center rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+      <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
         {t('cooldownUntil', { time: formatShortTime(cooldownUntil) })}
       </span>
     )
@@ -151,14 +151,14 @@ export function AccountTable({
     <span
       className={`inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'border-stroke-brand-ai-soft bg-purple-500/10 text-purple-600'
+          ? 'bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
-            ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600'
+            ? 'bg-emerald-500/10 text-emerald-600'
             : platform === 'minimax'
-              ? 'border-stroke-success-soft bg-teal-500/10 text-teal-600'
+              ? 'bg-teal-500/10 text-teal-600'
               : platform === 'doubao'
-                ? 'border-stroke-info-soft bg-sky-500/10 text-sky-600'
-                : 'border-stroke-warning-soft bg-orange-500/10 text-orange-600'
+                ? 'bg-sky-500/10 text-sky-600'
+                : 'bg-orange-500/10 text-orange-600'
       }`}
     >
       {platform === 'qoder'
@@ -175,7 +175,7 @@ export function AccountTable({
 
   const renderGroupBadge = (group: string) =>
     group ? (
-      <span className="inline-flex items-center rounded-md border border-stroke-info-soft bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
+      <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
         {group}
       </span>
     ) : null
@@ -323,7 +323,7 @@ export function AccountTable({
                     {renderJwtBadge(account.jwt_exp)}
                     {renderCooldownBadge(account.cooldown_until)}
                     {isCheckedInToday(account) && (
-                      <span className="inline-flex items-center rounded-md border border-stroke-success-soft bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
+                      <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
                         {t('checkedInToday')}
                       </span>
                     )}

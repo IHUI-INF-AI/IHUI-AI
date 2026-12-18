@@ -154,7 +154,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
   return (
     <div className="flex flex-col items-center gap-3">
       {error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-1.5 text-label text-destructive">
+        <div className="rounded-md bg-destructive/5 px-3 py-1.5 text-label text-destructive">
           {error}
         </div>
       )}

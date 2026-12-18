@@ -161,13 +161,22 @@ test('T5 反向对照:同一份判据吃派生态必须零红(证明它不是恒
   assert.ok(r.counts.derived > 0, '至少要真的比对了派生档(0 = 判据没跑起来)')
 })
 
-test('T6 不吞内容:相对 HEAD,只允许已登记的历史别名迁移与 stroke 角色新增,其余受管键零丢失', () => {
-  const RENAMED = new Map([['--color-border', '--color-stroke-default']])
-  const ADDED = new Set(['--color-stroke-selected', '--color-stroke-info'])
+test('T6 不吞内容:相对 HEAD,只允许已登记的历史别名迁移、stroke 角色新增与 2026-12-18 描边三层模型 17→7 的角色收敛,其余受管键零丢失', () => {
+  // 2026-12-18:content.ts 隔离色板的左缘线随描边三层模型从 --color-stroke-info 改名 --color-stroke-selected
+  const RENAMED = new Map([
+    ['--color-border', '--color-stroke-default'],
+    ['--color-stroke-info', '--color-stroke-selected'],
+  ])
+  const ADDED = new Set()
+  // 2026-12-18 描边三层模型收敛:17→7 删除 10 个角色(warning/success/info/brand-ai + 6 个 -soft 淡边档),
+  // 副本里这些键随源头一并退场,属唯一合法删除面
+  const REMOVED_STROKE = /^--color-stroke-(?:warning|success|info|brand-ai|selected-soft|danger-soft|warning-soft|success-soft|info-soft|brand-ai-soft)$/
   for (const rel of S.COPY_FILES) {
     const before = S.colorDecls(GIT(`HEAD:${rel}`))
     const after = S.colorDecls(post[rel])
-    const expected = before.map((d) => RENAMED.get(d.name) ?? d.name).filter((n) => !RENAMED.has(n))
+    const expected = before
+      .map((d) => RENAMED.get(d.name) ?? d.name)
+      .filter((n) => !RENAMED.has(n) && !REMOVED_STROKE.test(n))
     const actual = after.map((d) => d.name).filter((n) => !ADDED.has(n))
     assert.deepEqual(
       actual,

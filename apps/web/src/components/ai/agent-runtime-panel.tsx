@@ -233,7 +233,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {permission && (
-            <section className="mb-3 rounded-md border border-stroke-warning bg-yellow-50 p-3 dark:border-stroke-warning dark:bg-yellow-950/30">
+            <section className="mb-3 rounded-md bg-yellow-50 p-3 dark:bg-yellow-950/30">
               <div className="mb-1.5 flex items-center gap-1.5 text-label font-medium">
                 <Shield className="h-3 w-3" />
                 {t('permissionDecision', {
@@ -302,7 +302,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           {status === 'paused' && (
             <section
               data-testid="paused-banner"
-              className="mb-3 rounded-md border border-stroke-warning bg-amber-50/60 p-3 dark:border-stroke-warning dark:bg-amber-950/30"
+              className="mb-3 rounded-md bg-amber-50/60 p-3 dark:bg-amber-950/30"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-700 dark:text-amber-400">
                 <Pause className="h-3 w-3" />

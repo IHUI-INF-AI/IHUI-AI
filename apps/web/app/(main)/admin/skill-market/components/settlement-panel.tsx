@@ -157,7 +157,7 @@ export function SettlementPanel({
       )}
 
       {s && s.clawbackMissingCount > 0 && (
-        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.clawbackMissingCount}{' '}
           笔历史退款未记录卖家扣回金额，平台承担额需按原始余额流水人工复核。
         </div>

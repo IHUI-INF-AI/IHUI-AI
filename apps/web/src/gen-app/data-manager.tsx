@@ -244,7 +244,7 @@ export function AppDataManager({
             'font-[weight:inherit] flex items-center gap-2 rounded-xl border border-stroke-default px-4 py-3 text-body',
             error
               ? 'border-stroke-danger bg-rose-50 text-rose-700'
-              : 'border-stroke-success bg-emerald-50 text-emerald-700',
+              : 'bg-emerald-50 text-emerald-700',
           )}
         >
           {error ? <CircleAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}

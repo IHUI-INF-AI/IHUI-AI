@@ -195,7 +195,7 @@ export function MasterCockpitHeader({
         aria-label="打开总管对话（右侧 AI 面板）"
         // 墨底条上不能再放墨底主按钮（同色融掉），这一处翻成金底墨字：
         // 用的仍是域内令牌，不写裸色；悬停走基座的 opacity-90。
-        className="h-8 shrink-0 gap-1 border-stroke-warning bg-master-gold px-2 text-master-ink dark:text-master-canvas @[520px]:px-3"
+        className="h-8 shrink-0 gap-1 bg-master-gold px-2 text-master-ink dark:text-master-canvas @[520px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[520px]:inline">总管对话</span>

@@ -127,7 +127,7 @@ export function BrowserCheckpointNotice() {
     <div
       data-testid="browser-checkpoint-notice"
       role="status"
-      className="mx-3 mb-2 flex items-start gap-2 rounded-xl border border-stroke-warning-soft bg-amber-500/[0.08] px-3 py-2 text-amber-950 dark:text-amber-100"
+      className="mx-3 mb-2 flex items-start gap-2 rounded-xl bg-amber-500/[0.08] px-3 py-2 text-amber-950 dark:text-amber-100"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-amber-500" />
       <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export function BrowserCheckpointNotice() {
         variant="bare"
         type="button"
         onClick={onHandle}
-        className="h-auto mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg border border-stroke-warning-soft bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
+        className="h-auto mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
       >
         {t('checkpointChatAction')}
         <ArrowUpRight className="h-3 w-3" />

@@ -1158,8 +1158,8 @@ function VisualSlideView({
               key={`annotation-shape-${shapeIndex}`}
               className={
                 hasOpen
-                  ? 'pointer-events-none absolute z-10 border-2 border-stroke-brand-ai-soft bg-violet-500/5'
-                  : 'pointer-events-none absolute z-10 border-2 border-stroke-success-soft bg-emerald-500/5'
+                  ? 'pointer-events-none absolute z-10 bg-violet-500/5'
+                  : 'pointer-events-none absolute z-10 bg-emerald-500/5'
               }
               style={{
                 left: `${shape.x * 100}%`,
@@ -1203,9 +1203,9 @@ function VisualSlideView({
               className={cn(
                 '',
                 [
-                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-brand-ai',
+                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus',
                   pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-brand-ai-soft' : '',
+                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-selected' : '',
                 ].join(' '),
               )}
               style={{ left: `${left}%`, top: `${top}%` }}
@@ -1472,7 +1472,7 @@ export function PptxPreview({
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label="AI 全文预审"
-            className="h-auto flex items-center gap-1 rounded-md border border-stroke-brand-ai px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

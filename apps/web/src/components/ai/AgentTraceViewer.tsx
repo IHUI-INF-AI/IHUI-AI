@@ -79,10 +79,10 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
       {/* 总体摘要 */}
       <div
         className={cn(
-          'rounded-xl border border-stroke-default p-3',
+          'rounded-xl p-3',
           trace.success
-            ? 'border-stroke-success-soft bg-emerald-500/5'
-            : 'border-stroke-danger-soft bg-destructive/5',
+            ? 'bg-emerald-500/5'
+            : 'bg-destructive/5',
         )}
       >
         <div className="flex items-center justify-between">
@@ -128,7 +128,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
           return (
             <div
               key={idx}
-              className={cn('rounded-lg bg-card', hasErrorInIter && 'border-stroke-danger-soft')}
+              className={cn('rounded-lg bg-card', hasErrorInIter && '')}
             >
               <button
                 type="button"
@@ -211,9 +211,9 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                             <div
                               key={tc.id}
                               className={cn(
-                                'rounded-md border border-stroke-default px-3 py-2',
+                                'rounded-md px-3 py-2',
                                 result?.error
-                                  ? 'border-stroke-danger-soft bg-destructive/5'
+                                  ? 'bg-destructive/5'
                                   : 'bg-muted/20',
                               )}
                             >

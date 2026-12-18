@@ -79,7 +79,7 @@ export interface GenericCrudPageProps {
 
 function SpecFallback({ result }: { result: ValidateResult }) {
   return (
-    <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4">
+    <div className="rounded-lg bg-destructive/10 p-4">
       <p className="text-body font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
       <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (

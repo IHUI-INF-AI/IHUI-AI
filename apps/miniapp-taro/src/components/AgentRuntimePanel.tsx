@@ -77,7 +77,7 @@ export default function AgentRuntimePanel({ sessionId: initialSessionId }: Agent
           )}
 
           {permission && (
-            <View className="mb-md p-md rounded-md bg-[var(--color-warning-light)] border border-stroke-warning">
+            <View className="mb-md p-md rounded-md bg-[var(--color-warning-light)]">
               <Text className="block mb-[12rpx] text-label font-medium text-[var(--color-warning-amber-text)]">
                 {t('ai.agentDetail.runtimePermission')}:{' '}
                 {permissionDecisionWord(permission.decision, (k) => t(`stepDecision.${k}`))}

@@ -77,7 +77,7 @@ export default function RelaySubscriptionsPage() {
       </div>
 
       {activePlan && (
-        <Card className="bg-emerald-500/5 border-stroke-success-soft">
+        <Card className="bg-emerald-500/5">
           <CardContent className="min-[640px]:p-3 flex items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600 dark:text-emerald-400">
@@ -119,7 +119,7 @@ export default function RelaySubscriptionsPage() {
                 key={plan.id}
                 className={cn(
                   'flex flex-col',
-                  isCurrent && 'border-stroke-success-soft bg-emerald-500/5',
+                  isCurrent && 'bg-emerald-500/5',
                 )}
               >
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">

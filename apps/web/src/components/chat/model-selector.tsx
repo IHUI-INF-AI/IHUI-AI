@@ -1663,7 +1663,7 @@ export function ModelSelector({
                             'inline-flex cursor-pointer select-none items-center rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption font-medium outline-none',
                             'focus:bg-accent focus:text-accent-foreground',
                             on
-                              ? 'border-stroke-brand-ai-soft bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
+                              ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
                               : 'border-stroke-default bg-muted/50 text-muted-foreground',
                           )}
                         >

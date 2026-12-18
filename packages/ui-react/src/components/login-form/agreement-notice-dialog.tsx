@@ -126,7 +126,7 @@ export function AgreementNoticeDialog({
           <div
             className={cn(
               'mb-4 flex h-12 w-12 items-center justify-center rounded-lg',
-              'bg-primary/10 text-primary ring-1 ring-stroke-selected-soft',
+              'bg-primary/10 text-primary ring-1 ring-stroke-selected',
             )}
           >
             <Shield className="h-6 w-6" strokeWidth={2} aria-hidden="true" />

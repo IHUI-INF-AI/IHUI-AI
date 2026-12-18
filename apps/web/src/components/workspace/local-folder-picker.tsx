@@ -1089,7 +1089,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-danger-soft bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}

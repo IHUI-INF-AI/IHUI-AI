@@ -223,7 +223,7 @@ export function AtomicRollbackPanel() {
       )}
 
       {plan && (
-        <div className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3">
+        <div className="space-y-2 rounded-md bg-amber-500/5 p-3">
           <div className="text-body font-medium">{t('planTitle')}</div>
           <div className="flex flex-wrap gap-2 text-label">
             <Badge className="border-transparent bg-primary/10 text-primary hover:bg-primary/10">

@@ -202,12 +202,12 @@ export default function LearnTopicPage() {
                           aria-label={t(TYPE_LABEL_KEY[topic.type])}
                         >
                           {topic.type === 'premium' ? (
-                            <span className="inline-flex items-center gap-1 rounded-md border-stroke-warning-soft bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
                               <Sparkles className="h-3 w-3" />
                               {t('type.premium.label')}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md border-stroke-info-soft bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
                               <Info className="h-3 w-3" />
                               {t('type.lesson.label')}
                             </span>

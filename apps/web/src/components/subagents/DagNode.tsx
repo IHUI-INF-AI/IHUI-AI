@@ -36,10 +36,10 @@ const ROLE_LABEL: Record<AgentRole, string> = {
 
 /** 角色 accent 配色(text + bg tint + border),subtle 不发光 */
 const ROLE_ACCENT: Record<AgentRole, { text: string; bg: string; border: string }> = {
-  researcher: { text: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-stroke-brand-ai' },
-  coder: { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-stroke-success' },
-  reviewer: { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-stroke-warning' },
-  architect: { text: 'text-violet-600', bg: 'bg-violet-50', border: 'border-stroke-brand-ai' },
+  researcher: { text: 'text-indigo-600', bg: 'bg-indigo-50', border: '' },
+  coder: { text: 'text-emerald-600', bg: 'bg-emerald-50', border: '' },
+  reviewer: { text: 'text-amber-600', bg: 'bg-amber-50', border: '' },
+  architect: { text: 'text-violet-600', bg: 'bg-violet-50', border: '' },
   debugger: { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-stroke-danger' },
 }
 

@@ -483,7 +483,7 @@ export default function GenUiConsolePage() {
                         {id}
                       </span>
                       {hasDraft && (
-                        <span className="rounded-md border border-dashed border-stroke-selected-soft px-1.5 py-0.5 text-size-badge text-primary">
+                        <span className="rounded-md px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
                         </span>
                       )}
@@ -507,7 +507,7 @@ export default function GenUiConsolePage() {
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
-                  <span className="rounded-md border border-dashed border-stroke-selected-soft px-2 py-0.5 text-size-badge text-primary">
+                  <span className="rounded-md px-2 py-0.5 text-size-badge text-primary">
                     有草稿
                   </span>
                 )}
@@ -588,12 +588,12 @@ export default function GenUiConsolePage() {
               </p>
 
               {message && (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-selected-soft bg-primary/10 px-3 py-2 text-label text-primary">
+                <div className="font-[weight:inherit] rounded-md bg-primary/10 px-3 py-2 text-label text-primary">
                   {message}
                 </div>
               )}
               {error && (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
                   {error}
                 </div>
               )}
@@ -603,8 +603,8 @@ export default function GenUiConsolePage() {
                   className={cn(
                     'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
                     validation.ok
-                      ? 'border-stroke-selected-soft bg-primary/5 text-primary'
-                      : 'border-stroke-danger-soft bg-destructive/10 text-destructive',
+                      ? 'bg-primary/5 text-primary'
+                      : 'bg-destructive/10 text-destructive',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">
@@ -633,7 +633,7 @@ export default function GenUiConsolePage() {
                   )}
                 </div>
               ) : (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
                   JSON 解析失败：{parsed.ok ? '' : parsed.error}
                 </div>
               )}
@@ -654,10 +654,10 @@ export default function GenUiConsolePage() {
                     !drift.report.applicable
                       ? 'border-stroke-default text-muted-foreground'
                       : drift.report.status === 'error'
-                        ? 'border-stroke-danger-soft bg-destructive/10 text-destructive'
+                        ? 'bg-destructive/10 text-destructive'
                         : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                          ? 'border-stroke-warning-soft bg-amber-500/5 text-amber-700'
-                          : 'border-stroke-selected-soft bg-primary/5 text-primary',
+                          ? 'bg-amber-500/5 text-amber-700'
+                          : 'bg-primary/5 text-primary',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">

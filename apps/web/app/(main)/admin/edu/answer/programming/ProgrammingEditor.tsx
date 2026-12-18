@@ -77,10 +77,10 @@ export function ProgrammingEditor({
         {runResult && (
           <div
             className={cn(
-              'rounded-md border border-stroke-default p-3 text-body',
+              'rounded-md p-3 text-body',
               runResult.pass
-                ? 'border-stroke-success-soft bg-emerald-500/5'
-                : 'border-stroke-danger-soft bg-rose-500/5',
+                ? 'bg-emerald-500/5'
+                : 'bg-rose-500/5',
             )}
           >
             <div className="mb-1 flex items-center gap-1 font-medium">

@@ -46,8 +46,8 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'success-soft': 'bg-success/10 text-success',
       // 警告/二次确认态统一档:替代各屏用 className 手拼 bg-warning / bg-warning/10
       warning: 'bg-warning text-warning-foreground',
-      'warning-soft': 'border border-stroke-warning bg-warning/10 text-warning-text',
-      'success-outline': 'border border-stroke-success bg-transparent text-success',
+      'warning-soft': 'bg-warning/10 text-warning-text',
+      'success-outline': 'bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',
       // 图标按钮弱化档(与 Web 同名同义):透明底 + 图标本体自带主题色,按压统一走 active:opacity-60。
@@ -190,7 +190,7 @@ const BUTTON_VARIANT_STYLE: Partial<Record<string, ViewStyle>> = {
   'vip-outline': {
     backgroundColor: 'transparent',
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnTokens.stroke.warning,
+    borderColor: VIP_GOLD,
   },
   overlay: {
     backgroundColor: rnCssLight.black40,

@@ -246,7 +246,7 @@ export default function AdminDemandSquarePage() {
       {rejectTarget && (
         <form
           onSubmit={submitReject}
-          className="space-y-2 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3"
+          className="space-y-2 rounded-lg bg-destructive/5 p-3"
         >
           <p className="text-body font-medium">
             {t('rejectTitle')}：{rejectTarget.title}

@@ -298,7 +298,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 </div>
               </div>
               {result.errors.length > 0 && (
-                <div className="max-h-32 overflow-y-auto rounded-md border border-stroke-danger-soft bg-rose-500/5 p-2">
+                <div className="max-h-32 overflow-y-auto rounded-md bg-rose-500/5 p-2">
                   {result.errors.map((e, i) => (
                     <div
                       key={i}

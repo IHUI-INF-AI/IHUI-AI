@@ -199,7 +199,7 @@ export function MasterTierPicker({
                           : active
                             ? palette.masterGoldSoft
                             : palette.masterSurface,
-                        borderColor: active ? tk.stroke.warning : tk.stroke.subtle,
+                        borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
                       },
                     ]}
                   >

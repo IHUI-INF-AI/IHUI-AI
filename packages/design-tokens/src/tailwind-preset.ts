@@ -176,7 +176,7 @@ export default {
           DEFAULT: 'var(--color-brand-accent)',
           foreground: 'var(--color-brand-accent-foreground)',
         },
-        /* 容器描边角色层(2026-11-15 立):v3 两端(miniapp-taro / mobile-rn)写
+        /* 容器描边 7 角色(2026-11-15 立,2026-12-18 三层模型收敛):v3 两端(miniapp-taro / mobile-rn)写
          * border-stroke-* / ring-stroke-* 时必须有对应键,否则静默生成不出规则。
          * 值统一指向 tokens.css 的角色变量,单一源头不变。 */
         stroke: {
@@ -187,16 +187,6 @@ export default {
           focus: 'var(--color-stroke-focus)',
           selected: 'var(--color-stroke-selected)',
           danger: 'var(--color-stroke-danger)',
-          warning: 'var(--color-stroke-warning)',
-          success: 'var(--color-stroke-success)',
-          info: 'var(--color-stroke-info)',
-          'brand-ai': 'var(--color-stroke-brand-ai)',
-          'selected-soft': 'var(--color-stroke-selected-soft)',
-          'danger-soft': 'var(--color-stroke-danger-soft)',
-          'warning-soft': 'var(--color-stroke-warning-soft)',
-          'success-soft': 'var(--color-stroke-success-soft)',
-          'info-soft': 'var(--color-stroke-info-soft)',
-          'brand-ai-soft': 'var(--color-stroke-brand-ai-soft)',
         },
       },
       borderRadius: RADIUS_REM,

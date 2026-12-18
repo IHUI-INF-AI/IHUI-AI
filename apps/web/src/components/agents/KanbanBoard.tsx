@@ -396,7 +396,7 @@ export function KanbanBoard() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : isError ? (
-        <div className="flex items-start gap-3 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3">
+        <div className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium text-destructive">{tc('errorTitle')}</p>

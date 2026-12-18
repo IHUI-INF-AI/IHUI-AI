@@ -108,8 +108,8 @@ export function HubInboxPanel(): React.ReactElement {
       label: t('groupNeedsPerson'),
       tone: 'border-stroke-danger bg-rose-50',
     },
-    { key: 'working' as const, label: t('groupWorking'), tone: 'border-stroke-info bg-sky-50' },
-    { key: 'idle' as const, label: t('groupIdle'), tone: 'border-stroke-warning bg-amber-50' },
+    { key: 'working' as const, label: t('groupWorking'), tone: 'bg-sky-50' },
+    { key: 'idle' as const, label: t('groupIdle'), tone: 'bg-amber-50' },
     { key: 'ended' as const, label: t('groupEnded'), tone: 'border-stroke-strong bg-slate-50' },
   ]
 
@@ -156,7 +156,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {feedback !== null ? (
         <p
-          className="mt-3 rounded-md border border-stroke-success bg-emerald-50 px-3 py-2 text-body text-emerald-900"
+          className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-body text-emerald-900"
           data-testid="hub-feedback"
         >
           {feedback}
@@ -165,7 +165,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {failure !== null && view !== undefined ? (
         <p
-          className="mt-3 rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 text-body text-amber-900"
+          className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-body text-amber-900"
           data-testid="hub-stale"
         >
           {t('staleWarning', { message: failure.message })}

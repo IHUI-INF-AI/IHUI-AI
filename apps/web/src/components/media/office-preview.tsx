@@ -553,14 +553,13 @@ function DocxBody({
         'width:16px',
         'height:16px',
         'border-radius:6px',
-        'border:1px solid var(--color-stroke-brand-ai)',
         'background:#ede9fe',
         'color:#6d28d9',
         'font-size:9px',
         'line-height:1',
         'cursor:pointer',
         // 豁免类别: xlsx 网格内嵌 pin 的聚焦环(动态 DOM,不在 Tailwind class 体系;
-        // 环形投影仿 React 侧 ring-stroke-brand-ai-soft 的选中反馈,非 elevation)
+        // 环形投影做选中反馈,非 elevation)
         pin.id === focusedAnnotationId ? 'box-shadow:0 0 0 2px rgba(124,58,237,.45)' : '',
       ].join(';')
       marker.addEventListener('click', (event) => {
@@ -789,8 +788,8 @@ function XlsxGrid({
       }}
       className={cn(
         'h-auto',
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-stroke-brand-ai-soft bg-violet-100 text-[9px] leading-none text-violet-700',
-        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-brand-ai-soft',
+        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[9px] leading-none text-violet-700',
+        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-selected',
       )}
     >
       {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
@@ -866,7 +865,7 @@ function XlsxGrid({
                   className={cn(
                     'border border-stroke-default bg-muted/50 px-2 py-1 text-left font-medium',
                     cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                      'ring-2 ring-inset ring-stroke-brand-ai-soft',
+                      'ring-2 ring-inset ring-stroke-selected',
                   )}
                 >
                   {h}
@@ -902,7 +901,7 @@ function XlsxGrid({
                     className={cn(
                       'cursor-pointer border border-stroke-default px-2 py-1 hover:bg-muted/50',
                       cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                        'bg-violet-50 ring-2 ring-inset ring-stroke-brand-ai-soft dark:bg-violet-950/20',
+                        'bg-violet-50 ring-2 ring-inset ring-stroke-selected dark:bg-violet-950/20',
                     )}
                   >
                     {c}
@@ -1172,7 +1171,7 @@ export function OfficePreview({
                   ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
                   : 'AI 通读全文并把结论落到段落/单元格'
               }
-              className="h-auto flex items-center gap-1 rounded-md border border-stroke-brand-ai px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
+              className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
             >
               {aiReviewBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -129,7 +129,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (!data.config.enabled) {
     return (
       <div
-        className={`rounded-lg border border-stroke-warning-soft bg-amber-500/5 p-4 ${className ?? ''}`}
+        className={`rounded-lg bg-amber-500/5 p-4 ${className ?? ''}`}
         data-testid="keepalive-center-disabled"
       >
         <div className="flex items-center gap-2 text-body font-medium text-amber-700 dark:text-amber-400">

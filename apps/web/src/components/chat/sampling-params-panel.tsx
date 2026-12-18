@@ -391,7 +391,7 @@ export function SamplingParamsButton({
           onClick={onOpen}
           className={cn(
             'relative bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            activeCount > 0 && 'text-primary ring-1 ring-stroke-selected-soft',
+            activeCount > 0 && 'text-primary ring-1 ring-stroke-selected',
           )}
           variant="icon-muted"
         >

@@ -210,7 +210,7 @@ export function ByokWizard() {
                     s < step
                       ? 'flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600 text-white'
                       : s === step
-                        ? 'flex h-7 w-7 items-center justify-center rounded-md border-2 border-stroke-success text-emerald-600 dark:text-emerald-400'
+                        ? 'flex h-7 w-7 items-center justify-center rounded-md text-emerald-600 dark:text-emerald-400'
                         : 'flex h-7 w-7 items-center justify-center rounded-md border border-stroke-default text-muted-foreground'
                   }
                 >
@@ -239,8 +239,8 @@ export function ByokWizard() {
                       className={cn(
                         'h-auto',
                         selected?.code === p.code
-                          ? 'flex flex-col items-start gap-1 rounded-md border-2 border-stroke-success bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
-                          : 'flex flex-col items-start gap-1 rounded-md border border-stroke-default p-2.5 text-left transition-colors hover:border-stroke-success hover:bg-accent',
+                          ? 'flex flex-col items-start gap-1 rounded-md bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
+                          : 'flex flex-col items-start gap-1 rounded-md border border-stroke-default p-2.5 text-left transition-colors hover:bg-accent',
                       )}
                     >
                       <span className="text-body font-medium">{p.name}</span>

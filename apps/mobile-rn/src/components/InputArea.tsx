@@ -1353,7 +1353,7 @@ const styles = StyleSheet.create({
   /** 停止钮：对齐 Web Stop 天蓝底白图标（不取 destructive 红）。 */
   // button-exempt: 流式停止钮专属状态色（对齐 Web 天蓝 Stop），共享 Button 暂无 info 实底语义档
   stopInShell: {
-    backgroundColor: tokens.stroke.info,
+    backgroundColor: rnCssLight.info,
   },
   /** 打断并发送：对齐 Web 紫罗兰底白图标。 */
   // button-exempt: 流式打断并发送专属状态色（对齐 Web 紫罗兰），共享 Button 暂无该实底语义档

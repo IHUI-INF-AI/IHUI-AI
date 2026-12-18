@@ -609,7 +609,7 @@ export default function LoginSecurityPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="gap-1 border-stroke-success-soft text-emerald-600 dark:text-emerald-400"
+                  className="gap-1 text-emerald-600 dark:text-emerald-400"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {s('mfaEnabled')}

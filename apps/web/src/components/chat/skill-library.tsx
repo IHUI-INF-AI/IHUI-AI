@@ -1268,7 +1268,7 @@ export function AiSkillInvokeDialog({
                 rows={key === 'content' || key === 'text' ? 3 : 2}
                 className={cn(
                   'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
+                  isMissing ? '' : 'border-stroke-default',
                 )}
               />
             ) : (
@@ -1293,7 +1293,7 @@ export function AiSkillInvokeDialog({
                 aria-label={td(labelKey)}
                 className={cn(
                   'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
+                  isMissing ? '' : 'border-stroke-default',
                 )}
               />
             )}

@@ -856,7 +856,7 @@ function FieldInput({
   onChange: (value: unknown) => void
 }) {
   const base =
-    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected-soft'
+    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected'
   if (field.type === 'long_text' || field.type === 'json') {
     return (
       <Textarea
@@ -992,7 +992,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
 
   if (!collection) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-stroke-warning bg-amber-50 p-5 text-body text-amber-700">
+      <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] bg-amber-50 p-5 text-body text-amber-700">
         <CircleAlert className="h-4 w-4" />
         表单区块缺少有效的集合配置（{collectionKey || '未填写'}）
       </div>
@@ -1382,7 +1382,7 @@ export function EmptyAppState({ message = '这个页面还没有内容' }: { mes
 
 export function BlockFallback({ type }: { type: string }) {
   return (
-    <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-stroke-warning bg-amber-50 p-4 text-body text-amber-700">
+    <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] bg-amber-50 p-4 text-body text-amber-700">
       <CircleAlert className="h-4 w-4" />
       暂不支持的区块类型：{type}
     </div>

@@ -254,7 +254,7 @@ export function AppsClient() {
             />
           </label>
           {issues.length > 0 ? (
-            <ul className="font-[weight:inherit] space-y-1 rounded-md border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
+            <ul className="font-[weight:inherit] space-y-1 rounded-md bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
               {issues.map((item, index) => (
                 <li key={index}>{item}</li>
               ))}
@@ -282,7 +282,7 @@ export function AppsClient() {
       ) : null}
 
       {!authenticated && !loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
+        <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
           {t('loginHint')}
         </div>
       ) : null}

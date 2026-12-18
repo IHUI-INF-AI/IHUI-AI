@@ -227,7 +227,7 @@ export default function HistoryPage() {
               id={`publish-task-${task.id}`}
               className={
                 focusedTask?.id === task.id
-                  ? 'rounded-lg ring-2 ring-stroke-selected-soft'
+                  ? 'rounded-lg ring-2 ring-stroke-selected'
                   : undefined
               }
             >

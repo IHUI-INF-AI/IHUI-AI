@@ -90,7 +90,7 @@ export function ClientConfigGenerator() {
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-stroke-selected-soft bg-primary/5 p-3">
+    <div className="space-y-3 rounded-lg bg-primary/5 p-3">
       <div className="text-label font-medium">一键生成配置（选客户端 → 出配置 → 复制）</div>
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect

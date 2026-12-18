@@ -298,7 +298,7 @@ export function EmptyState({
   // 2026-12-17 美化细化:空态图标砖改「暖纸底 + 细金线 + 金图标」,与 BrandHero 同一套品牌语言
   // (明暗两档走 masterSoft / masterGoldLine / masterGold 三槽,暗档自动提亮)
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
-  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.strokeWarning }
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
@@ -431,7 +431,7 @@ export function ErrorState({
   const styles = useMemo(() => createStyles(tk), [tk])
   // 2026-12-17 美化细化:错误态图标砖与空态同壳(暖纸底 + 细金线),图标用错误语义红,不再借蓝灰强调色
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
-  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.strokeWarning }
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current

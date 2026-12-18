@@ -106,7 +106,7 @@ export function AccountStatusCard({
             <Button
               variant="outline"
               type="button"
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-danger-soft px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
               onClick={onLogout}
               disabled={loggingOut}
             >

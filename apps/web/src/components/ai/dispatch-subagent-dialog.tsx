@@ -431,7 +431,7 @@ function DispatchForm({
   if (successDispatchId) {
     return (
       <div className="space-y-3 py-4 text-label">
-        <div className="rounded-md border border-stroke-success-soft bg-emerald-500/5 px-3 py-2.5">
+        <div className="rounded-md bg-emerald-500/5 px-3 py-2.5">
           <div className="font-medium text-emerald-700 dark:text-emerald-400">
             {t('dispatchSuccess')}
           </div>
@@ -707,7 +707,7 @@ function DispatchForm({
                   className={
                     'h-6 w-6 rounded-md border border-stroke-default text-size-caption font-medium transition-colors ' +
                     (maxAttempts === n
-                      ? 'border-stroke-success bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       : 'border-stroke-default bg-background text-muted-foreground hover:bg-muted')
                   }
                 >
@@ -1060,7 +1060,7 @@ function CustomRolesPanel() {
   return (
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
       {/* 自动生成 */}
-      <div className="space-y-1.5 rounded-md border border-stroke-brand-ai-soft bg-violet-500/5 px-2.5 py-2">
+      <div className="space-y-1.5 rounded-md bg-violet-500/5 px-2.5 py-2">
         <div className="text-size-caption font-medium text-violet-700 dark:text-violet-400">
           {t('autoGenTitle')}
         </div>
@@ -1473,7 +1473,7 @@ function EvolutionPanel() {
           </Button>
 
           {analysis && (
-            <div className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 px-2.5 py-2">
+            <div className="space-y-2 rounded-md bg-amber-500/5 px-2.5 py-2">
               <div className="text-size-caption font-medium text-amber-700 dark:text-amber-400">
                 {analysis.needsEvolution
                   ? t('evolutionSuggestEvolve', { n: analysis.patches.length })

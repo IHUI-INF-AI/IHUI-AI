@@ -610,11 +610,9 @@ function createStyles(tk: AppThemeTokens) {
     keyLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
       ...badgeBox,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
     },
-    badgeOn: { borderColor: tk.stroke.success },
-    badgeOff: { borderColor: tk.stroke.strong },
+    badgeOn: { backgroundColor: tk.success.light },
+    badgeOff: { backgroundColor: tk.surface.muted },
     badgeText: {
       ...badgeTextStyle,
     },

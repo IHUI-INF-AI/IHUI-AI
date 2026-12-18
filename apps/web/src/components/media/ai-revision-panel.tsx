@@ -6,8 +6,8 @@
  * AI 修订稿面板(2026-11-28 立,统一查看器里的「AI 修订」)。
  *
  * button-exempt-file: 本文件是**紫色语义域**（AI 修订专属视觉身份）——
- *   预设 chip 用 `border-stroke-brand-ai-soft bg-violet-50/60`、导出按钮用 `bg-violet-600`、
- *   保存按钮用 `border-stroke-brand-ai-soft text-violet-700`，三处都带 `dark:` 对应暗档。
+ *   预设 chip 用 `bg-violet-50/60`（浅底色，无描边）、导出按钮用 `bg-violet-600`、
+ *   保存按钮用 `text-violet-700`，三处都带 `dark:` 对应暗档。
  *   通用 Button 的 primary/outline 是主站品牌档，迁入会把「AI 修订」染成主站主色，
  *   丢掉这个功能自己的识别色。复核期限 @2027-06-30。
  *
@@ -484,11 +484,11 @@ export function AiRevisionPanel({
       data-testid="revision-panel"
       aria-label={t('reviseTitle')}
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-brand-ai-soft bg-gradient-to-b from-violet-50/70 via-background to-background dark:border-stroke-brand-ai-soft dark:from-violet-950/25',
+        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/70 via-background to-background dark:from-violet-950/25',
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-2 border-b border-stroke-brand-ai-soft px-3 py-2.5 dark:border-stroke-brand-ai-soft">
+      <header className="flex items-start justify-between gap-2 border-b px-3 py-2.5">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <MagicIcon className="h-3.5 w-3.5" />
@@ -532,7 +532,7 @@ export function AiRevisionPanel({
           rows={2}
           maxLength={800}
           placeholder={t('reviseInstructionPlaceholder')}
-          className="font-[weight:inherit] w-full resize-y rounded-md border bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-brand-ai"
+          className="font-[weight:inherit] w-full resize-y rounded-md bg-background px-2 py-1.5 text-label leading-relaxed outline-none"
         />
 
         <div className="flex flex-wrap gap-1.5">
@@ -546,7 +546,7 @@ export function AiRevisionPanel({
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="rounded-md border border-stroke-brand-ai-soft bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:border-stroke-brand-ai hover:bg-violet-100 disabled:opacity-40 dark:border-stroke-brand-ai-soft dark:bg-violet-950/30 dark:text-violet-300"
+              className="rounded-md bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </button>
@@ -585,12 +585,12 @@ export function AiRevisionPanel({
       </div>
 
       {error ? (
-        <div className="font-[weight:inherit] m-3 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-label text-destructive">
+        <div className="font-[weight:inherit] m-3 rounded-lg bg-destructive/5 p-3 text-label text-destructive">
           <p>{error}</p>
           <Button
             variant="outline"
             type="button"
-            className="mt-2 rounded-md border border-stroke-danger-soft px-2 py-1 text-size-caption hover:bg-destructive/10"
+            className="mt-2 rounded-md px-2 py-1 text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
           >
             {t('retry')}
@@ -865,7 +865,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={continueRevision}
-                className="rounded-md border border-stroke-brand-ai-soft px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="rounded-md px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {t('reviseContinue')}
               </Button>
@@ -875,7 +875,7 @@ export function AiRevisionPanel({
                 type="button"
                 onClick={() => void startSave()}
                 disabled={accepted.size === 0 || saving || exporting}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-brand-ai-soft px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {saving ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -1036,9 +1036,9 @@ function HunkBar({
       data-accepted={accepted ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-y border-stroke-brand-ai-soft bg-violet-50/70 px-3 py-1.5 text-size-caption dark:border-stroke-brand-ai-soft dark:bg-violet-950/25',
+        'flex flex-wrap items-center justify-between gap-2 border-y bg-violet-50/70 px-3 py-1.5 text-size-caption dark:bg-violet-950/25',
         compact && 'pl-9',
-        active && 'ring-2 ring-inset ring-stroke-brand-ai-soft',
+        active && 'ring-2 ring-inset ring-stroke-selected',
       )}
     >
       <span className="text-violet-700 dark:text-violet-300">
@@ -1053,8 +1053,8 @@ function HunkBar({
           className={cn(
             'rounded-md border border-stroke-default px-2 py-0.5 transition-colors',
             accepted
-              ? 'border-stroke-success bg-emerald-600 text-white'
-              : 'border-stroke-default bg-background text-muted-foreground hover:border-stroke-success',
+              ? 'bg-emerald-600 text-white'
+              : 'border-stroke-default bg-background text-muted-foreground',
           )}
         >
           {acceptLabel}

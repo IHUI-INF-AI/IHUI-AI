@@ -240,8 +240,8 @@ export default function DataExportPage() {
         <div
           className={
             toast.type === 'success'
-              ? 'fixed bottom-4 right-4 z-notification rounded-md border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-700 shadow-elevation-md dark:text-emerald-400'
-              : 'fixed bottom-4 right-4 z-notification rounded-md border border-stroke-danger-soft bg-red-500/10 p-3 text-body text-red-700 shadow-elevation-md dark:text-red-400'
+              ? 'fixed bottom-4 right-4 z-notification rounded-md bg-emerald-500/10 p-3 text-body text-emerald-700 shadow-elevation-md dark:text-emerald-400'
+              : 'fixed bottom-4 right-4 z-notification rounded-md bg-red-500/10 p-3 text-body text-red-700 shadow-elevation-md dark:text-red-400'
           }
         >
           {toast.msg}

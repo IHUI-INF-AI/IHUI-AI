@@ -331,12 +331,12 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   return (
     <section
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-brand-ai-soft bg-gradient-to-b from-violet-50/80 via-background to-background dark:border-stroke-brand-ai-soft dark:from-violet-950/30',
+        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/80 via-background to-background dark:from-violet-950/30',
         className,
       )}
       aria-label={t('aiTitle')}
     >
-      <header className="flex items-start justify-between gap-2 border-b border-stroke-brand-ai-soft px-3 py-2.5 dark:border-stroke-brand-ai-soft">
+      <header className="flex items-start justify-between gap-2 border-b px-3 py-2.5">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <Sparkles className="h-3.5 w-3.5" />
@@ -373,8 +373,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               'h-auto',
               'rounded-md border border-stroke-default px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
-                ? 'border-stroke-brand-ai bg-violet-600 text-white'
-                : 'border-stroke-default bg-background text-muted-foreground hover:border-stroke-brand-ai hover:text-foreground',
+                ? 'bg-violet-600 text-white'
+                : 'border-stroke-default bg-background text-muted-foreground hover:text-foreground',
             )}
           >
             {tab.label}
@@ -391,12 +391,12 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {error ? (
-          <div className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-lg bg-destructive/5 p-3 text-label text-destructive">
             <p>{error}</p>
             <Button
               variant="outline"
               type="button"
-              className="mt-2 rounded-md border border-stroke-danger-soft px-2 py-1 text-size-caption hover:bg-destructive/10"
+              className="mt-2 rounded-md px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
@@ -453,7 +453,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
           void run('qa', question)
         }}
       >
-        <div className="flex items-center gap-1.5 rounded-lg border bg-background p-1.5 focus-within:border-stroke-brand-ai">
+        <div className="flex items-center gap-1.5 rounded-lg bg-background p-1.5">
           <input
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
