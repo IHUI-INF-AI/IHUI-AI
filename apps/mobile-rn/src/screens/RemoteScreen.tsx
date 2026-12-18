@@ -31,7 +31,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BrandHero, PageShell, InlineAiAsk } from '@ihui/rn-app'
+import { BrandHero, PageShell, InlineAiAsk, ErrorToast } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -358,11 +358,7 @@ export function RemoteScreen() {
           ))
         )}
 
-        {error ? (
-          <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
-            {error}
-          </Text>
-        ) : null}
+        <ErrorToast message={error} />
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}

@@ -24,10 +24,16 @@
  *   D 变量声明名字含 ICON|GLYPH|QR_SIZE|EMOJI_SIZE|DIAMOND_FONT_SIZE|QR_CLOSE_FONT_SIZE 的常量不得写死数字或取 rnType.*.size;
  *   E 样式键含 Icon|Glyph|Emoji 的 `fontSize` 不得取 rnType.*.size 或数字字面量(Text/emoji 字形也走 token);
  *   F `<Button>` 内图标尺寸按按钮档位收口:mini / icon-3xs → ICON_SIZES.sm(14),
- *     icon-xl → ICON_SIZES.xl(20),其余 → ICON_SIZES.md(16),
- *     顶栏纯图标动作例外白名单 ICON_SIZES['4xl'](32) 或共享顶栏规格 NAVBAR_ACTION_GLYPH_PX(24)。
+ *     icon-xl → ICON_SIZES.xl(20),其余 → ICON_SIZES.md(16);
+ *     顶栏按钮不再允许 ICON_SIZES['4xl'](32),顶栏图标由 H 统一收敛到 NAVBAR_ACTION_GLYPH_PX(24)。
  *   G `<Avatar>` 的 size 是头像盒直径,组件契约允许逻辑 px 数字或 xs/sm/md/lg/xl 档,
  *     不按图标字形尺寸判(避免把头像盒当成 lucide 图标)。
+ *   H 顶栏单一真相源: `<PageShell.Header>`、`PageShell` 的 `actions` / `header` 插槽与
+ *     RN `<NavBar rightAction={...}>` 内的所有 JSX `size={...}` 图标尺寸必须严格为
+ *     `NAVBAR_ACTION_GLYPH_PX`(24dp),唯一例外是 `<Avatar size={...}>` 头像盒;
+ *     禁止 ICON_SIZES['4xl']/ICON_SIZES.md/裸数字/任何别名。
+ *     这样并发提交把总管页或任意 PageShell.actions 顶栏回退成 32dp 会在
+ *     pre-commit(--staged)与 guardian(HEAD)双面拦红。
  *
  * 取材纪律:与 check-rn-ui-single-source 同面 —— `--staged` 判索引面、默认 HEAD 面、
  * `--worktree` 仅人工复核;取不到输入 exit 2 显式未判定。`--dir <path>` 可对任意目录做本地审计。
@@ -214,6 +220,34 @@ function scanSource(rel, text) {
   }
   const push = (node, msg) => out.push(`${rel}:${lineCol(sf, node.getStart(sf))} ${msg}`)
 
+  /** 顶栏块归属:PageShell.Header 或 RN NavBar.rightAction 插槽;返回上下文名,否则空串。 */
+  function topbarContextOf(node) {
+    let cur = node.parent
+    while (cur) {
+      if (ts.isJsxElement(cur)) {
+        const tag = cur.openingElement.tagName.getText(sf).replace(/\s+/g, '')
+        if (tag === 'PageShell.Header') return 'PageShell.Header'
+      } else if (ts.isJsxSelfClosingElement(cur)) {
+        const tag = cur.tagName.getText(sf).replace(/\s+/g, '')
+        if (tag === 'PageShell.Header') return 'PageShell.Header'
+      } else if (ts.isJsxAttribute(cur)) {
+        const attrName = cur.name.getText(sf)
+        const attrs = cur.parent
+        const holder = attrs ? attrs.parent : null
+        if (holder && (ts.isJsxOpeningElement(holder) || ts.isJsxSelfClosingElement(holder))) {
+          const rawTag = holder.tagName.getText(sf).replace(/\s+/g, '')
+          const base = rawTag.split('.').pop() || ''
+          if (attrName === 'rightAction' && base === 'NavBar') return 'NavBar.rightAction'
+          if ((attrName === 'actions' || attrName === 'header') && rawTag === 'PageShell') {
+            return `PageShell.${attrName}`
+          }
+        }
+      }
+      cur = cur.parent
+    }
+    return ''
+  }
+
   function checkButtonIcons(buttonOpening) {
     const open = buttonOpening
     let sizeAttr = null
@@ -245,12 +279,10 @@ function scanSource(rel, text) {
             if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'size' || !a.initializer || !ts.isJsxExpression(a.initializer)) continue
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
-            const isHeader = txt === "ICON_SIZES['4xl']" || txt === 'NAVBAR_ACTION_GLYPH_PX'
-            // 移动更新卡的小钮图标取 UPDATE_PROMPT.mini.iconSize(与 md 同为 16),属跨端契约 token。
-            const isUpdateMini = txt === 'UPDATE_PROMPT.mini.iconSize' && expectedIcon === 'ICON_SIZES.md'
-            const ok = isHeader || isUpdateMini || txt === expectedIcon
+            const isTopbarGlyph = txt === 'NAVBAR_ACTION_GLYPH_PX'
+            const ok = isTopbarGlyph || txt === expectedIcon
             if (!ok) {
-              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'] 或 NAVBAR_ACTION_GLYPH_PX)`)
+              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`)
             }
           }
         }
@@ -275,6 +307,7 @@ function scanSource(rel, text) {
       const baseTag = tag.split('.').pop() || tag
       const iconish = isIconishTag(tag, lucideNames, loadingNames)
       const qr = isQrTag(tag)
+      const topbar = topbarContextOf(node)
       for (const a of node.attributes.properties) {
         if (!ts.isJsxAttribute(a) || !a.initializer || !ts.isJsxExpression(a.initializer)) continue
         const prop = a.name.getText(sf)
@@ -283,6 +316,13 @@ function scanSource(rel, text) {
         if (prop === 'size') {
           // Avatar 的 size 是头像盒直径(组件契约允许逻辑 px),不是图标字形尺寸。
           if (baseTag === 'Avatar') continue
+          if (topbar) {
+            const topbarTxt = expr.getText(sf).replace(/\s+/g, '')
+            if (topbarTxt !== 'NAVBAR_ACTION_GLYPH_PX') {
+              push(expr, `${topbar} 顶栏 <${tag}> size={${expr.getText(sf)}} 必须走 NAVBAR_ACTION_GLYPH_PX(24dp),不得写死数字/取其他尺寸档`)
+            }
+            continue
+          }
           const nums = collectNumericLiterals(expr)
           const hasTypeOrGeo = containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))
           if (qr) {
@@ -302,7 +342,7 @@ function scanSource(rel, text) {
           if (containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))) push(expr, `<${tag}> ${prop} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
         }
       }
-      if (baseTag === 'Button') checkButtonIcons(node)
+      if (baseTag === 'Button' && !topbar) checkButtonIcons(node)
     }
     if (ts.isObjectLiteralExpression(node)) {
       let sizeProp = null
@@ -525,14 +565,64 @@ export function __test__() {
       want: 1,
     },
     {
-      name: 'Button 顶栏动作 4xl 例外不红',
+      name: 'Button 顶栏旧档 4xl 必须红',
       src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['4xl']} /></Button>`,
-      want: 0,
+      want: 1,
     },
     {
       name: 'Button 顶栏共享 24dp 规格例外不红',
       src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="icon-lg"><Plus size={NAVBAR_ACTION_GLYPH_PX} /></Button>`,
       want: 0,
+    },
+    {
+      name: 'PageShell.Header 顶栏统一 NAVBAR_ACTION_GLYPH_PX 不红',
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <PageShell.Header><Button size="icon-lg"><Plus size={NAVBAR_ACTION_GLYPH_PX} /></Button></PageShell.Header>`,
+      want: 0,
+    },
+    {
+      name: 'PageShell.Header 顶栏 4xl 必须红(总管页回退形态)',
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <PageShell.Header><Button size="icon-lg"><Plus size={ICON_SIZES['4xl']} /></Button></PageShell.Header>`,
+      want: 1,
+    },
+    {
+      name: 'PageShell.Header 顶栏 ICON_SIZES.md 必须红',
+      src: `import { Loading } from '@ihui/ui-native'\nexport const A = () => <PageShell.Header><Loading size={ICON_SIZES.md} /></PageShell.Header>`,
+      want: 1,
+    },
+    {
+      name: 'PageShell.Header 顶栏裸数字必须红',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <PageShell.Header><X size={36} /></PageShell.Header>`,
+      want: 1,
+    },
+    {
+      name: 'PageShell.Header 内 Avatar 头像盒尺寸豁免',
+      src: `export const A = () => <PageShell.Header><Avatar size={36} /></PageShell.Header>`,
+      want: 0,
+    },
+    {
+      name: 'NavBar rightAction 顶栏 4xl 必须红',
+      src: `import { Search } from 'lucide-react-native'\nexport const A = () => <NavBar rightAction={<Button size="icon-lg"><Search size={ICON_SIZES['4xl']} /></Button>} />`,
+      want: 1,
+    },
+    {
+      name: 'NavBar rightAction 顶栏统一 NAVBAR_ACTION_GLYPH_PX 不红',
+      src: `import { Search } from 'lucide-react-native'\nexport const A = () => <NavBar rightAction={<Button size="icon-lg"><Search size={NAVBAR_ACTION_GLYPH_PX} /></Button>} />`,
+      want: 0,
+    },
+    {
+      name: 'PageShell actions 顶栏统一 NAVBAR_ACTION_GLYPH_PX 不红',
+      src: `import { RefreshCw } from 'lucide-react-native'\nexport const A = () => <PageShell actions={<Button size="icon-lg"><RefreshCw size={NAVBAR_ACTION_GLYPH_PX} /></Button>}>x</PageShell>`,
+      want: 0,
+    },
+    {
+      name: 'PageShell actions 顶栏 4xl 必须红',
+      src: `import { RefreshCw } from 'lucide-react-native'\nexport const A = () => <PageShell actions={<Button size="icon-lg"><RefreshCw size={ICON_SIZES['4xl']} /></Button>}>x</PageShell>`,
+      want: 1,
+    },
+    {
+      name: 'PageShell header 自定义头 4xl 必须红',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <PageShell header={<View><X size={ICON_SIZES['4xl']} /></View>}>x</PageShell>`,
+      want: 1,
     },
     {
       name: 'Button 顶栏动作回落 3xl 必须红',
@@ -607,7 +697,7 @@ function main() {
   }
   console.error('❌ 发现未走统一 token 的图标尺寸:')
   for (const v of res.violations) console.error('  ' + v)
-  console.error('改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md、顶栏动作→4xl;禁止裸数字/rnGeometry.glyph*/rnType.*.size。')
+  console.error('改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md;顶栏(PageShell.Header 与 NavBar rightAction)统一取 NAVBAR_ACTION_GLYPH_PX(24dp);禁止裸数字/rnGeometry.glyph*/rnType.*.size/ICON_SIZES[\'4xl\'] 顶栏旧档。')
   return 1
 }
 

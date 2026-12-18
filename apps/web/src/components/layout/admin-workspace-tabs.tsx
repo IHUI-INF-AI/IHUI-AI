@@ -178,11 +178,11 @@ export const TAX_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/tax-session', label: '会话托管' },
 ]
 
-/** 中转站:全部运营子页统一入口，避免侧栏收敛后子页失去导航入口。 */
+/** 网关:全部运营子页统一入口，避免侧栏收敛后子页失去导航入口。 */
 export const RELAY_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/relay', label: '中转站' },
+  { href: '/admin/relay', label: '网关' },
   { href: '/admin/relay/overview', label: '运行总览' },
-  { href: '/admin/relay/models', label: '中转模型' },
+  { href: '/admin/relay/models', label: '网关模型' },
   { href: '/admin/relay/channels', label: '渠道映射' },
   { href: '/admin/relay/key-pool', label: '密钥池' },
   { href: '/admin/relay/account-pool', label: '账号池' },
@@ -190,7 +190,7 @@ export const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay/auth-sessions', label: '授权会话' },
   { href: '/admin/relay/tasks', label: '任务管理' },
   { href: '/admin/relay/discovery', label: '动态发现' },
-  { href: '/admin/relay/logs', label: '中转日志' },
+  { href: '/admin/relay/logs', label: '网关日志' },
   { href: '/admin/relay/alert-rules', label: '告警规则' },
   { href: '/admin/relay/error-rules', label: '错误透传' },
   { href: '/admin/relay/capacity', label: '容量与趋势' },
@@ -269,7 +269,6 @@ export const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
 /** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
 export const LEARN_CONTENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/learn', label: '学习内容' },
-  { href: '/admin/edu/learn/live', label: '直播' },
   { href: '/admin/edu/learn/recorded', label: '录播' },
   { href: '/admin/edu/learn/materials', label: '资料' },
   { href: '/admin/edu/learn/homework', label: '作业' },

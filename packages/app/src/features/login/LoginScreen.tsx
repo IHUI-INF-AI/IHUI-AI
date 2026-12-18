@@ -279,6 +279,7 @@ interface AgreementRowProps {
   t: TFunction
   styles: StyleSet
   tk: AppThemeTokens
+  colorScheme: AppThemeMode
   agreed: boolean
   onAgreedChange: (v: boolean) => void
   onOpenTerms?: () => void
@@ -310,6 +311,7 @@ interface ThirdPartyLoginAreaProps {
 function AgreementRow({
   t,
   styles,
+  colorScheme,
   agreed,
   onAgreedChange,
   onOpenTerms,
@@ -349,7 +351,9 @@ function AgreementRow({
         </Text>
         {rightNode}
       </View>
-      {showAgreeErr && !agreed ? <FieldError message={t('auth.agreeRequired')} /> : null}
+      {showAgreeErr && !agreed ? (
+        <FieldError colorScheme={colorScheme} message={t('auth.agreeRequired')} />
+      ) : null}
     </View>
   )
 }
@@ -690,6 +694,7 @@ function EmailTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -892,6 +897,7 @@ function PhoneTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -1006,6 +1012,7 @@ function PasswordTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -1375,6 +1382,7 @@ export function LoginScreen(props: LoginScreenProps) {
           // error-presentation-exempt: 登录表单本地校验错误（邮箱/手机号必填与格式、账号/密码长度等），三分类第3类留在提交区旁
           <View style={styles.errorAlert}>
             <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+            {/* error-presentation-exempt: 登录表单本地校验错误文案本身（三分类第3类），非接口提示 */}
             <Text style={styles.validationText}>{error}</Text>
           </View>
         ) : null}
@@ -1978,13 +1986,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
       backgroundColor: rnCssLight.white98,
       // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
-      // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
+      // 未注入时由 qrBoxPlaceholder 提供浅灰占位底(条件应用)。
     },
-    // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景
+    // 占位状态专用样式(未注入 renderQrPanel 时应用):浅灰占位底
     qrBoxPlaceholder: {
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     qrPlaceholderText: {

@@ -24,7 +24,6 @@ import {
   ErrorToast,
 } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -212,9 +211,7 @@ export function McpProjectsScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
-                      borderColor: tk.stroke.default,
                     },
                   ]}
                 >
@@ -264,9 +261,7 @@ export function McpProjectsScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.default,
                   },
                 ]}
               >
@@ -302,9 +297,7 @@ export function McpProjectsScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.default,
                   },
                 ]}
               >
@@ -345,7 +338,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  list: { gap: rnSpacing.sm },
+  list: { gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
     fontSize: rnType.body.size,

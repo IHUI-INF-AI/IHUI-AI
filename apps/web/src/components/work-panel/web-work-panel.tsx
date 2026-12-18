@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget, Button, Input } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget, Button, Input, SearchInput } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -15,17 +15,14 @@ import {
   PictureInPicture2,
   Plus,
   X,
-  Search,
   ChevronUp,
-  ChevronDown,
   Download,
   Printer,
   ShieldCheck,
   FolderOpen,
   FileText,
-  ExternalLink,
 } from 'lucide-react'
-import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
+import { ChevronDown, ExternalLink, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -1637,8 +1634,7 @@ export function WebWorkPanel() {
             }
           }}
         >
-          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <input
+          <SearchInput
             ref={findInputRef}
             value={findText}
             onChange={(e) => {
@@ -1647,7 +1643,7 @@ export function WebWorkPanel() {
             }}
             placeholder="在页面中查找"
             aria-label="在页面中查找"
-            className="h-7 w-44 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
+            wrapperClassName="w-44 shrink-0"
           />
           <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
             {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
@@ -1686,6 +1682,7 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setDownloadsOpen(false)
           }}
         >
+          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
@@ -1821,6 +1818,7 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setPermissionsOpen(false)
           }}
         >
+          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">

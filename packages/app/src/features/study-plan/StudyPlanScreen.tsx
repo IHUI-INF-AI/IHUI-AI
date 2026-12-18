@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     },
     cardHead: {
       flexDirection: 'row',

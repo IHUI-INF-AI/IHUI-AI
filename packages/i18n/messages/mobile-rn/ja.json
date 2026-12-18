@@ -252,7 +252,6 @@
     "a11yCloseModels": "モデル一覧を閉じる",
     "a11yModelSearch": "モデル検索",
     "a11yModelSearchInput": "モデル検索入力欄",
-    "a11yClearQuery": "検索をクリア",
     "a11yCloseMatList": "素材一覧を閉じる",
     "noAgentsHint": "エージェントはまだいません",
     "matDetailFallback": "素材詳細",
@@ -308,7 +307,6 @@
     "phdBundledAv": "動画・音声一体化",
     "phdOtherType": "その他タイプモデル",
     "phdKbSearch": "ナレッジベース検索",
-    "retryText": "再試行",
     "pubTip": "お知らせ",
     "pubOk": "OK",
     "pubPermAlbumImage": "カバー選択にフォトライブラリ権限が必要です",
@@ -1927,7 +1925,6 @@
     "imageHint": "画像検索は利用できません。テキストで検索してください"
   },
   "coupon": {
-    "retry": "再試行",
     "empty": "クーポンがありません",
     "loadFailed": "読み込みに失敗",
     "minSpend": "{amount} 以上で利用可能",
@@ -1991,7 +1988,6 @@
     "priceRange": "価格帯",
     "reset": "リセット",
     "apply": "確定",
-    "retry": "再試行",
     "empty": "該当するコースがありません",
     "instructor": "講師",
     "free": "無料",
@@ -2184,10 +2180,6 @@
   },
   "favorite": {
     "title": "お気に入り",
-    "tabAll": "すべて",
-    "tabCourse": "コース",
-    "tabLive": "ライブ",
-    "tabArticle": "記事",
     "empty": "お気に入りはありません",
     "loadFailed": "お気に入り読込失敗",
     "deleteTitle": "お気に入り削除",
@@ -3339,7 +3331,6 @@
     "langJa": "日本語",
     "transcribe": "文字起こしを開始",
     "transcribing": "文字起こし中...",
-    "retry": "再試行",
     "noFile": "先に音声ファイルを選択してください",
     "pickFailed": "ファイルを選択できませんでした",
     "clear": "クリア",
@@ -3675,7 +3666,6 @@
   "taskCenter": {
     "title": "タスクセンター",
     "subtitle": "タスクを達成して報酬を獲得",
-    "retry": "再試行",
     "empty": "実行可能なタスクはありません",
     "claimed": "受け取り済み",
     "claim": "受け取る",
@@ -3978,21 +3968,10 @@
     "twoFactorCancelled": "二段階認証をキャンセルしました"
   },
   "bookmark": {
-    "empty": "しおりがありません",
-    "loadFailed": "読み込みに失敗",
-    "loadMore": "さらに読み込む",
-    "loadingMore": "読み込み中...",
-    "remove": "削除",
     "title": "マイしおり",
     "type": {
-      "article": "記事",
-      "course": "コース",
-      "note": "ノート",
-      "other": "その他",
-      "post": "投稿"
-    },
-    "heroSubtitle": "あとで見返したいコンテンツをここに保存",
-    "heroCountLabel": "件のしおり"
+      "other": "その他"
+    }
   },
   "certificate": {
     "empty": "証明書がありません",
@@ -4136,9 +4115,6 @@
     "viewList": "試験一覧を見る",
     "share": "結果を共有",
     "shareTitle": "試験結果：{n}点"
-  },
-  "favorites": {
-    "remove": "favorite"
   },
   "feedback": {
     "contact": "連絡先",
@@ -4893,8 +4869,7 @@
     "statusFailed": "失敗"
   },
   "webView": {
-    "loadFailed": "ページの読み込みに失敗",
-    "retry": "再試行"
+    "loadFailed": "ページの読み込みに失敗"
   },
   "settingsActivity": {
     "title": "アカウントアクティビティ",
@@ -6279,8 +6254,6 @@
     "removeAttach": "添付削除",
     "stop": "停止",
     "holdAsk": "長押しで話す",
-    "zoomOut": "入力縮小",
-    "zoomIn": "入力拡大",
     "addFile": "画像/ファイル追加"
   },
   "bab": {
@@ -8619,9 +8592,6 @@
       "viewDocs": "ドキュメントをる",
       "download": "ダウンロード"
     }
-  },
-  "modelsPricing": {
-    "retry": "再読み込み"
   },
   "examRegistration": {
     "title": "試験申込",

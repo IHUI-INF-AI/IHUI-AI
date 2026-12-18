@@ -177,7 +177,9 @@ describe('MasterAssistantPanel', () => {
   it('更多菜单支持上下键循环与 Home/End 跳首尾', async () => {
     render(<MasterAssistantPanel />)
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
-    fireEvent.click(screen.getByTestId('master-more-links'))
+    const trigger = screen.getByTestId('master-more-links')
+    fireEvent.click(trigger)
+    trigger.focus()
     const menu = screen.getByTestId('master-more-menu')
     const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'))
     expect(items.length).toBeGreaterThan(2)
@@ -193,6 +195,11 @@ describe('MasterAssistantPanel', () => {
     expect(document.activeElement).toBe(items[items.length - 1])
     fireEvent.keyDown(document, { key: 'Home' })
     expect(document.activeElement).toBe(items[0])
+    // 焦点已 Tab 到菜单外时，方向键不能被菜单截走。
+    const outside = screen.getByTestId('master-open-artifacts')
+    outside.focus()
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(outside)
   })
 
   it('扩编 / 变现 / 定时任务也有快捷入口，直接落到工作区对应深链', async () => {

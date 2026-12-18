@@ -208,7 +208,7 @@ export function WithdrawScreen({
             </>
           ) : null}
 
-          {error ? <FieldError message={error} /> : null}
+          {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
           {toastError ? <ErrorToast message={toastError} /> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
           <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={busy}>

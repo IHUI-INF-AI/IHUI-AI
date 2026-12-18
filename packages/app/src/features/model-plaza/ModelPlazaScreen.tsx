@@ -14,14 +14,7 @@ import type {
 } from '../../types'
 import { sortModelProviders, MODEL_PLAZA_ALL_PROVIDERS } from '@ihui/types'
 
-import {
-  rnRadius,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-  rnSpacingFor,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -389,8 +382,8 @@ function createStyles(tk: AppThemeTokens) {
     providerTabIconText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
-      // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
-      color: rnCssLight.primaryForeground,
+      // 品牌底上的文字走主题 onBrand 档(浅色白字 / 深色黑字),不写死浅色 token
+      color: tk.surface.onBrand,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {
@@ -398,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     providerHeader: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)

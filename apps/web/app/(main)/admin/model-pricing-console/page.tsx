@@ -17,7 +17,6 @@ import {
   Coins,
   Loader2,
   RefreshCw,
-  Search,
   ShieldCheck,
   TrendingUp,
   Wallet,
@@ -34,6 +33,7 @@ import {
   CardTitle,
   SelectableChip,
   NativeSelect,
+  SearchInput,
 } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -1104,15 +1104,12 @@ export default function PricingConsolePage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="搜模型名"
-                className="font-[weight:inherit] h-8 w-56 rounded-md border border-stroke-default bg-transparent pl-7 pr-2 text-label"
-              />
-            </div>
+            <SearchInput
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="搜模型名"
+              wrapperClassName="w-56"
+            />
             <NativeSelect
               value={provider}
               onChange={(e) => setProvider(e.target.value)}

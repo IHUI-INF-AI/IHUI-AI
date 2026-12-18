@@ -245,9 +245,7 @@ export function PublishAiDraftScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.subtle,
                 },
               ]}
             >
@@ -331,7 +329,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
-    marginTop: rnSpacing.md,
+    marginTop: rnSpacingFor.cardGap,
   },
   draftTitle: {
     fontSize: rnType.titleLg.size,

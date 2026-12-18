@@ -382,7 +382,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             'font-[weight:inherit] flex items-center gap-2 rounded-xl border border-stroke-default px-4 py-3 text-body',
             error
               ? 'border-stroke-danger bg-rose-50 text-rose-700'
-              : 'border-stroke-success bg-emerald-50 text-emerald-700',
+              : 'bg-emerald-50 text-emerald-700',
           )}
         >
           {error ? <CircleAlert className="h-4 w-4" /> : <Check className="h-4 w-4" />}
@@ -864,7 +864,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               className={cn(
                                 'rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium',
                                 existing?.enabled
-                                  ? 'border-stroke-success bg-emerald-50 text-emerald-700'
+                                  ? 'bg-emerald-50 text-emerald-700'
                                   : 'border-stroke-default bg-white text-slate-500',
                               )}
                             >
@@ -1262,9 +1262,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         className={cn(
                           'rounded-md border border-stroke-default px-2 py-0.5 text-caption',
                           item.status === 'pending'
-                            ? 'border-stroke-warning bg-amber-50 text-amber-700'
+                            ? 'bg-amber-50 text-amber-700'
                             : item.status === 'approved'
-                              ? 'border-stroke-success bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-50 text-emerald-700'
                               : 'border-stroke-default bg-slate-50 text-slate-500',
                         )}
                       >

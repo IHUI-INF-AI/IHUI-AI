@@ -19,9 +19,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Gauge } from 'lucide-react'
+import { Gauge } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { MasterChatPanel } from './MasterChatPanel'
+import { MASTER_FOCUS_RING } from './master-form-fields'
+import { moveMenuFocus } from './menu-arrow-keys'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { modelTierLabel } from './master-persona-options'
@@ -37,6 +40,9 @@ import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterLayerEscape } from './use-master-layer-escape'
+
+const MORE_MENU_OVERLAY_ID = 'master-assistant-more-menu'
 
 interface MasterProfileView {
   displayName: string
@@ -104,6 +110,7 @@ export function MasterAssistantPanel() {
   const quickNavRef = useRef<HTMLDivElement | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLDivElement | null>(null)
+  const moreMenuRef = useRef<HTMLDivElement | null>(null)
   const moreButtonRef = useRef<HTMLButtonElement | null>(null)
   const [quickNavEdges, setQuickNavEdges] = useState({ left: false, right: false })
   const syncQuickNavEdges = useCallback(() => {
@@ -160,6 +167,11 @@ export function MasterAssistantPanel() {
   }, [])
 
   // 「更多」分组菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；收起后不占 Tab 序。
+  // Esc 由共享捕获钩子先接管，不再连带触发底层 AI 侧栏的关闭。
+  useMasterLayerEscape(moreOpen, MORE_MENU_OVERLAY_ID, () => {
+    setMoreOpen(false)
+    moreButtonRef.current?.focus()
+  })
   useEffect(() => {
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
@@ -167,10 +179,9 @@ export function MasterAssistantPanel() {
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      setMoreOpen(false)
-      moreButtonRef.current?.focus()
+      // 菜单打开后焦点可能已 Tab 到别处，方向键不该被这个菜单截走。
+      if (!moreRef.current?.contains(document.activeElement)) return
+      if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -306,7 +317,7 @@ export function MasterAssistantPanel() {
                     key={link.key}
                     href={link.href}
                     data-testid={link.testId}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {link.label}
@@ -347,7 +358,7 @@ export function MasterAssistantPanel() {
                 aria-expanded={moreOpen}
                 aria-controls="master-more-menu"
                 onClick={() => setMoreOpen((value) => !value)}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink"
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
               >
                 更多
                 <ChevronDown
@@ -355,6 +366,7 @@ export function MasterAssistantPanel() {
                 />
               </button>
               <div
+                ref={moreMenuRef}
                 id="master-more-menu"
                 role="menu"
                 aria-label="更多工作区入口"
@@ -381,7 +393,7 @@ export function MasterAssistantPanel() {
                           role="menuitem"
                           data-testid={link.testId}
                           onClick={() => setMoreOpen(false)}
-                          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                          className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                         >
                           <Icon className="h-3.5 w-3.5" />
                           {link.label}

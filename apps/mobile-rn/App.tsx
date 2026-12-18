@@ -38,7 +38,6 @@ import { OfflineBanner } from './src/components/OfflineBanner'
 import { LaunchScreen } from './src/components/LaunchScreen'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
-import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { registerAiAskOpener } from '@ihui/rn-app'
 // 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色」:
 // PageHeaderProvider / PageFrameBackdropProvider / PageHeaderBackdrop /
@@ -633,8 +632,6 @@ function AppInner({
         {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
             [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}
         <UpdatePrompt />
-        {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
-        <UpdateReadyMiniGlobal />
       </SafeAreaView>
       {/* 网络档位浮层(2026-12-06):从页面流内的"一行"改成顶部覆盖层 —— absolute + 滑下淡入,
           不占高度、不再把下面的导航容器整体下推。刻意挂在 SafeAreaView **之外**,与 HostToastLayer

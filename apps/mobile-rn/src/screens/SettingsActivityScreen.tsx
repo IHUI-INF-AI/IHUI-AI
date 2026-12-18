@@ -7,14 +7,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -102,9 +95,7 @@ export function SettingsActivityScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -143,7 +134,7 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   hint: {
     fontSize: rnType.bodySm.size,

@@ -284,7 +284,9 @@
     "check:i18n-placeholder-arity": "node scripts/check-i18n-placeholder-arity.mjs",
     "preinstall": "node scripts/install-guard.mjs --preinstall",
     "pnpm:guard:install": "node scripts/install-pnpm-guard-shim.mjs",
-    "pnpm:guard:status": "node scripts/install-pnpm-guard-shim.mjs --status"
+    "pnpm:guard:status": "node scripts/install-pnpm-guard-shim.mjs --status",
+    "check:node-modules": "node scripts/check-node-modules-integrity.mjs",
+    "repair:node-modules": "node scripts/repair-node-modules-from-store.mjs"
   },
   "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "contributors": [

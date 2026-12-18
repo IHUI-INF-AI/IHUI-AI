@@ -316,7 +316,6 @@ export function MasterNoticeBars({
         <View style={styles.memoryBar}>
           <Text style={styles.memoryBarText} numberOfLines={2}>
             {added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`}
-            {undoError ? ` · ${undoError}` : ''}
           </Text>
           {canUndo ? (
             <Button
@@ -340,6 +339,7 @@ export function MasterNoticeBars({
         </View>
       ) : null}
 
+      <ErrorToast message={undoError} />
       {voiceErrorText ? <ErrorToast message={voiceErrorText} /> : null}
       {voiceStatusText ? (
         <View style={styles.voiceStatusBar}>

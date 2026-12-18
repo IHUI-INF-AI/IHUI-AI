@@ -311,7 +311,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 渲染失败,显示错误降级块 + 源码
   if (error) {
     return (
-      <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-label">
+      <div className="rounded-md bg-destructive/5 p-3 text-label">
         <p className="text-destructive">{error.message}</p>
         <pre className="mt-2 text-label text-muted-foreground">{code}</pre>
       </div>
@@ -432,7 +432,7 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.ReactElement {
   return (
     <MermaidErrorBoundary
       fallback={
-        <div className="ui-card rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-label">
+        <div className="ui-card rounded-lg bg-destructive/5 p-3 text-label">
           <p className="text-destructive">{t('mermaidRenderFailed')}</p>
           <pre className="mt-2 text-label text-muted-foreground">{props.code}</pre>
         </div>

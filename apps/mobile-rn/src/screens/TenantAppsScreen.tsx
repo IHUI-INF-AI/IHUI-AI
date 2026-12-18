@@ -276,9 +276,7 @@ export function TenantAppsScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -333,9 +331,7 @@ export function TenantAppsScreen() {
             style={[
               styles.banner,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >
@@ -355,9 +351,7 @@ export function TenantAppsScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -466,7 +460,7 @@ export function TenantAppsScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

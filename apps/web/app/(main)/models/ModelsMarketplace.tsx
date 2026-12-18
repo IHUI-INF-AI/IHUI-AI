@@ -40,6 +40,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SearchInput,
   TapTarget,
 } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
@@ -385,16 +386,12 @@ export function ModelsMarketplace({
     <div className="space-y-4">
       {/* 工具栏:搜索 + 排序 + 视图切换 */}
       <div className="flex flex-col gap-3 min-[1024px]:flex-row min-[1024px]:items-center min-[1024px]:justify-between">
-        <div className="relative w-full min-[1024px]:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('market.searchPlaceholder')}
-            className="h-10 w-full rounded-md border border-stroke-default bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-default/30"
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('market.searchPlaceholder')}
+          wrapperClassName="w-full min-[1024px]:max-w-sm"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
@@ -1339,7 +1336,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const cheaper = officialIn > 0 && paidIn > 0 && paidIn < officialIn
 
   return (
-    <div className="space-y-1 rounded-md border border-stroke-info-soft bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md bg-sky-500/5 px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t('relay.officialPrice')}</span>
@@ -1438,7 +1435,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
   const minuteLabel = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
-    <div className="rounded-md border border-stroke-info-soft bg-sky-500/5 px-3 py-2">
+    <div className="rounded-md bg-sky-500/5 px-3 py-2">
       <p className="flex items-center gap-1.5 text-label font-medium text-sky-700 dark:text-sky-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>

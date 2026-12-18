@@ -14,6 +14,7 @@ import {
   Badge,
   Button,
   Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -186,11 +187,11 @@ export default function SmsTemplatesPage() {
             setSearch(keyword.trim())
           }}
         >
-          <Input
+          <SearchInput
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="按模板编码或标题搜索"
-            className="font-[weight:inherit] h-8 w-full max-w-xs text-label"
+            wrapperClassName="w-full max-w-xs"
             aria-label="按模板编码或标题搜索"
           />
           <Button type="submit" size="sm" variant="outline">

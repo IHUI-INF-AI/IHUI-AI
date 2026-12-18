@@ -1,0 +1,90 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { mergeMessages } from '@ihui/i18n/loader'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next-themes', () => ({
+  useTheme: () => ({ resolvedTheme: 'light' }),
+}))
+vi.mock('next/dynamic', () => ({
+  default: () => () => null,
+}))
+
+const webMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const sharedMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const messages = mergeMessages(sharedMessages as never, webMessages as never) as unknown as Record<
+  string,
+  unknown
+>
+
+import { WebMasterComposer } from '../web-master-composer'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+function renderComposer(overrides: Partial<React.ComponentProps<typeof WebMasterComposer>> = {}) {
+  const onSend = vi.fn(() => true)
+  const onStop = vi.fn()
+  const utils = render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <WebMasterComposer
+        placeholder="给总管发消息"
+        isStreaming={false}
+        onSend={onSend}
+        onStop={onStop}
+        {...overrides}
+      />
+    </NextIntlClientProvider>,
+  )
+  return { ...utils, onSend, onStop }
+}
+
+describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', () => {
+  it('通过 react-native-web 渲染共享输入卡，可输入并点击发送', () => {
+    const { onSend } = renderComposer()
+    const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement
+    expect(screen.getByTestId('master-composer-plus')).toBeTruthy()
+    expect(screen.getByTestId('master-composer-voice')).toBeTruthy()
+    fireEvent.change(input, { target: { value: '  你好总管  ' } })
+    const send = screen.getByTestId('master-composer-send')
+    fireEvent.click(send)
+    expect(onSend).toHaveBeenCalledWith('你好总管', undefined)
+  })
+
+  it('Enter 发送、Shift+Enter 换行，发送成功后清空草稿', () => {
+    const { onSend } = renderComposer()
+    const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: '第一条' } })
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+    expect(onSend).not.toHaveBeenCalled()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(1)
+    expect((input as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('流式态显示停止，草稿非空时显示打断并发送', () => {
+    const onInterruptAndSend = vi.fn(() => true)
+    const { onStop } = renderComposer({ isStreaming: true, onInterruptAndSend })
+    const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement
+    expect(screen.getByTestId('master-composer-stop')).toBeTruthy()
+    expect(screen.queryByTestId('master-composer-interrupt')).toBeNull()
+    fireEvent.change(input, { target: { value: '换个问题' } })
+    const interrupt = screen.getByTestId('master-composer-interrupt')
+    fireEvent.click(interrupt)
+    expect(onInterruptAndSend).toHaveBeenCalledWith('换个问题', undefined)
+    fireEvent.click(screen.getByTestId('master-composer-stop'))
+    expect(onStop).toHaveBeenCalledTimes(1)
+  })
+})

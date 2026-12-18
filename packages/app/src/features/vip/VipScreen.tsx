@@ -237,7 +237,7 @@ export function VipScreen({
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
           <Button variant="vip" size="touch" style={styles.buyBtn} onPress={buyBar.onPress}>
-            <Text style={styles.buyBtnText}>{buyBar.label}</Text>
+            {buyBar.label}
           </Button>
         </View>
       ) : null}
@@ -322,7 +322,7 @@ export function VipScreen({
               </View>
             ) : null}
             <Button variant="vip" style={styles.overlayPrimary} onPress={overlay.onPrimary}>
-              <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
+              {overlay.primaryLabel}
             </Button>
           </View>
         </View>
@@ -425,12 +425,6 @@ function createStyles(tk: AppThemeTokens) {
     buyBtn: {
       minWidth: 140,
       paddingHorizontal: rnSpacing.lg,
-    },
-    buyBtnText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.gray['800'],
     },
     overlay: {
       position: 'absolute',
@@ -536,7 +530,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
     },
-    methodCardActive: { borderColor: tk.stroke.warning, backgroundColor: tk.surface.muted },
+    methodCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     methodBadge: {
       minWidth: 26,
       minHeight: 26,
@@ -560,11 +554,6 @@ function createStyles(tk: AppThemeTokens) {
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,
-    },
-    overlayPrimaryText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.gray['800'],
     },
     body: { paddingBottom: rnSpacingFor.pageBottom },
     title: {

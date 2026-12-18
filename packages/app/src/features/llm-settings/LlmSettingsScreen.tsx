@@ -460,7 +460,7 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
-                      <FieldError message={p.lastTestError} />
+                      <FieldError colorScheme={colorScheme} message={p.lastTestError} />
                     ) : null}
 
                     {/* 模型区 */}
@@ -823,12 +823,11 @@ export function LlmSettingsScreen({
                   </View>
                 ) : null}
                 {verifyState === 'failed' || verifyState === 'unavailable' ? (
-                  <View style={styles.centerRow}>
-                    <X size={ICON_SIZES.md} color={tk.danger.deepText} />
-                    <Text style={[styles.label, { color: tk.danger.deepText }]}>
-                      {verifyMsg || t('byok.verifyFailed')}
-                    </Text>
-                  </View>
+                  <ErrorState
+                    dense
+                    colorScheme={colorScheme}
+                    message={verifyMsg || t('byok.verifyFailed')}
+                  />
                 ) : null}
               </View>
             ) : null}
@@ -1006,8 +1005,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -1039,9 +1036,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
       paddingVertical: rnSpacing.md,
     },
     modelEmptyText: {

@@ -256,6 +256,7 @@ export function GenUiAuditVerifyScreen({
 
           {result ? (
             <View style={styles.resultBox}>
+              {/* error-presentation-exempt: 生成式 UI 审计校验的通过/失败结论词，属于校验结果数据 */}
               <Text
                 style={[styles.verdict, { color: result.valid ? tk.brand.cta : tk.stroke.danger }]}
               >
@@ -294,7 +295,7 @@ const createStyles = (tk: AppThemeTokens) =>
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     kicker: {
       color: tk.brand.cta,

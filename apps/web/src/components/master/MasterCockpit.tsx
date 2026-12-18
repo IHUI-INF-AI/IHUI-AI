@@ -20,6 +20,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
@@ -59,6 +60,7 @@ type CockpitOverlay = ConsoleView | 'schedule'
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
 
 export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
+  const t = useTranslations('masterCockpit')
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
@@ -203,7 +205,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
-          aria-label="智能体库"
+          aria-label={t('libraryAria')}
         >
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
@@ -252,11 +254,11 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           className="fixed inset-0 z-modal flex bg-black/25"
           role="dialog"
           aria-modal="true"
-          aria-label="总管工作区"
+          aria-label={t('workspaceAria')}
         >
           <button
             type="button"
-            aria-label="关闭工作区"
+            aria-label={t('closeWorkspaceAria')}
             className="min-w-0 flex-1 cursor-default"
             onClick={closeOps}
           />
@@ -266,18 +268,18 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
               从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
           <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-body font-medium">总管工作区</span>
+              <span className="text-body font-medium">{t('workspaceTitle')}</span>
               <div className="flex items-center gap-2">
                 <Link
                   href="/workspace"
                   className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
                 >
-                  回工作空间
+                  {t('backToWorkspace')}
                 </Link>
                 <TapTarget
                   type="button"
                   onClick={closeOps}
-                  aria-label="收起工作区"
+                  aria-label={t('collapseWorkspaceAria')}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
                 >
                   <X className="h-4 w-4" aria-hidden />

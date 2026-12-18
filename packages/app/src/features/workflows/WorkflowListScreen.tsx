@@ -16,6 +16,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -160,7 +161,7 @@ export function WorkflowListScreen({
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
-        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </Button>
     </PageShell.Header>
@@ -245,7 +246,7 @@ export function WorkflowListScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <FieldError message={formErr} /> : null}
+            {formErr ? <FieldError colorScheme={colorScheme} message={formErr} /> : null}
             {formToastErr ? <ErrorToast message={formToastErr} /> : null}
 
             <View style={styles.formActions}>
@@ -360,7 +361,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     card: {
       ...cardSurface(tk),
@@ -459,9 +460,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.medium,
     },
     emptyBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',

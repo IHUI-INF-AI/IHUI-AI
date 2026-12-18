@@ -442,7 +442,8 @@ export function InputArea({
   const longPressStartedRef = useRef(false)
 
   const hasImages = (images?.length ?? 0) > 0
-  const hasModelSelect = onOpenModelSelect !== undefined || modelSlot != null
+  const hasModelSelect =
+    onOpenModelSelect !== undefined || (modelSlot !== null && modelSlot !== undefined)
   const showAddBtn = onImageAdd !== undefined
   const voiceUiActive = voiceRecording || voiceTranscribing
 
@@ -575,11 +576,12 @@ export function InputArea({
   const hasExplicitModel = modelDisplayName !== null
   const modelButtonNode = hasModelSelect ? (
     <View style={styles.modelRow}>
-      <Tappable
+      <Button
+        variant="ghost"
+        size="md"
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
-        accessibilityRole="button"
         accessibilityLabel={modelDisplayName ?? t('chat.modelAuto')}
         accessibilityState={{ selected: hasExplicitModel }}
       >
@@ -592,7 +594,7 @@ export function InputArea({
           {modelDisplayName ?? t('chat.modelAuto')}
         </Text>
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
-      </Tappable>
+      </Button>
       {hasExplicitModel && onClearModel ? (
         <Button
           variant="icon-muted"
@@ -690,7 +692,7 @@ export function InputArea({
                     </View>
                   ) : (
                     <View style={styles.voiceRecordingRow}>
-                      <VoiceWaveform active level={voiceLevel} />
+                      <VoiceWaveform active level={voiceLevel} color={tokens.text.primary} />
                       <View style={styles.voiceRecordingMeta}>
                         <Text style={styles.voiceRecordingText} numberOfLines={1}>
                           {voiceRecordingLabel ?? tStatic('uiText.releaseToFinish')}
@@ -1141,7 +1143,7 @@ const styles = StyleSheet.create({
     // 2026-10-15 用户定档:原 control(4) 实拍「圆角生硬」→ 收 panel(xl=12),
     // 与 web 输入壳 rounded-xl(message-input.tsx 'ai-input-shell')同档
     borderRadius: MASTER_COMPOSER_SPEC.shell.radius,
-    borderWidth: STROKE_WIDTH.base,
+    borderWidth: MASTER_COMPOSER_SPEC.shell.borderWidth,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.stroke.default,
@@ -1292,6 +1294,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
+  // button-exempt: 模型触发钮沿用输入条统一控件圆角
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1350,7 +1353,7 @@ const styles = StyleSheet.create({
   /** 停止钮：对齐 Web Stop 天蓝底白图标（不取 destructive 红）。 */
   // button-exempt: 流式停止钮专属状态色（对齐 Web 天蓝 Stop），共享 Button 暂无 info 实底语义档
   stopInShell: {
-    backgroundColor: tokens.stroke.info,
+    backgroundColor: rnCssLight.info,
   },
   /** 打断并发送：对齐 Web 紫罗兰底白图标。 */
   // button-exempt: 流式打断并发送专属状态色（对齐 Web 紫罗兰），共享 Button 暂无该实底语义档
@@ -1392,6 +1395,7 @@ const styles = StyleSheet.create({
   },
   // 清除钮（对齐 Web 文本区右上角 Brush，24 方钮、卡片底遮字）：移动端无 hover 常显。
   // button-exempt: 输入区绝对定位清除钮需用卡片底遮住下方文字，位置与遮字底色由输入区布局决定
+  // button-exempt: 清除钮悬浮在输入文字上方，需要卡片底色遮挡文字
   clearInTextRow: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.clearRight,

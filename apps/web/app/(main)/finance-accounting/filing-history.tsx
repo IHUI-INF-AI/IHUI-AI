@@ -124,7 +124,7 @@ export function FilingHistory({ clients }: { clients: FinClient[] }) {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-t border-border/50 align-top">
+                  <tr key={r.id} className="border-t border-stroke-default align-top">
                     <td className="py-1 pr-3">{nameOf.get(r.clientId) ?? r.clientId.slice(0, 8)}</td>
                     <td className="py-1 pr-3 whitespace-nowrap">{taxLabel(r.taxType)}</td>
                     <td className="py-1 pr-3 tabular-nums whitespace-nowrap">{r.period}</td>

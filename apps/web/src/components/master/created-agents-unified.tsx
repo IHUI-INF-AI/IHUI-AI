@@ -9,12 +9,12 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PauseCircle, PlayCircle, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
@@ -27,9 +27,10 @@ import {
   UNIFIED_SOURCE_TITLE,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, SearchInput } from '@ihui/ui-react'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
+  const t = useTranslations('createdAgentsAll')
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
   const unifiedError = ctx.unifiedError
@@ -55,6 +56,14 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
     const reg = ctx.defById.get(id)
     return Boolean(reg) && !isMasterAgent({ name: reg?.name ?? '' })
   }
+  const pickedIds = [...picked]
+  const pickedActiveCount = pickedIds.filter(
+    (id) => ctx.defById.get(id)?.status === 'active',
+  ).length
+  const pickedStoppedCount = pickedIds.filter((id) => {
+    const def = ctx.defById.get(id)
+    return Boolean(def) && def?.status !== 'active'
+  }).length
   const togglePicked = (id: string) =>
     setPicked((prev) => {
       const next = new Set(prev)
@@ -99,7 +108,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
     <div className="pt-5">
       {unifiedLoading && !unified ? (
         <p className="py-16 text-center text-size-label text-master-ink-faint">
-          正在把三套体系的智能体汇到一起…
+          {t('loading')}
         </p>
       ) : unifiedError ? (
         <MasterInlineNotice
@@ -107,13 +116,13 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           className="mb-4"
           action={
             <MasterButton size="caption" type="button" onClick={() => void ctx.loadUnified(false)}>
-              重试
+              {t('retry')}
             </MasterButton>
           }
         >
-          <p>三套体系这次没汇到一起：{unifiedError}</p>
+          <p>{t('mergeError', { reason: unifiedError })}</p>
           <p className="mt-1">
-            可以先切到「日常」逐个看，修好后这里自动恢复；也可以点右侧「重试」。
+            {t('mergeHint')}
           </p>
         </MasterInlineNotice>
       ) : unified ? (
@@ -124,8 +133,8 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             <div className="inline-flex rounded-md bg-master-surface p-0.5">
               {(
                 [
-                  { key: 'list', label: '清单' },
-                  { key: 'org', label: '组织' },
+                  { key: 'list', label: t('layoutList') },
+                  { key: 'org', label: t('layoutOrg') },
                 ] as const
               ).map((option) => (
                 <TapTarget
@@ -150,10 +159,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             <div className="mb-3 flex flex-wrap items-center gap-1">
               {(
                 [
-                  { key: 'all', label: '全部' },
-                  { key: 'dispatchable', label: '能派活' },
-                  { key: 'stopped', label: '已停用' },
-                  { key: 'failed', label: '最新一次跑挂' },
+                  { key: 'all', label: t('filterAll') },
+                  { key: 'dispatchable', label: t('filterDispatchable') },
+                  { key: 'stopped', label: t('filterStopped') },
+                  { key: 'failed', label: t('filterFailed') },
                 ] as const
               ).map((option) => (
                 <TapTarget
@@ -178,32 +187,46 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           {picked.size > 0 ? (
             <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md bg-master-soft px-3 py-2">
               <span className="text-size-label font-semibold text-master-ink">
-                已选 {picked.size} 个
+                {t('picked', { count: picked.size })}
               </span>
               <span className="text-size-caption text-master-ink-subtle">
-                逐条改同样合法，批量只是省事；任何一条失败都不影响其余各条。
+                {t('pickedHint')}
               </span>
               <div className="ml-auto flex items-center gap-1.5">
-                <Button
-                  variant="ghost"
-                  size="2xs"
-                  disabled={ctx.bulkBusy}
-                  onClick={() => void ctx.bulkApplyByIds([...picked], 'enable')}
-                  className="px-1.5 text-size-caption"
-                >
-                  <PlayCircle className="h-3 w-3" aria-hidden />
-                  全部启用
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="2xs"
-                  disabled={ctx.bulkBusy}
-                  onClick={() => void ctx.bulkApplyByIds([...picked], 'disable')}
-                  className="px-1.5 text-size-caption"
-                >
-                  <PauseCircle className="h-3 w-3" aria-hidden />
-                  全部停用
-                </Button>
+                {pickedStoppedCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="2xs"
+                    disabled={ctx.bulkBusy}
+                    onClick={() =>
+                      void ctx.bulkApplyByIds(
+                        pickedIds.filter((id) => ctx.defById.get(id)?.status !== 'active'),
+                        'enable',
+                      )
+                    }
+                    className="px-1.5 text-size-caption"
+                  >
+                    <PlayCircle className="h-3 w-3" aria-hidden />
+                    {t('enableAll', { count: pickedStoppedCount })}
+                  </Button>
+                )}
+                {pickedActiveCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="2xs"
+                    disabled={ctx.bulkBusy}
+                    onClick={() =>
+                      void ctx.bulkApplyByIds(
+                        pickedIds.filter((id) => ctx.defById.get(id)?.status === 'active'),
+                        'disable',
+                      )
+                    }
+                    className="px-1.5 text-size-caption"
+                  >
+                    <PauseCircle className="h-3 w-3" aria-hidden />
+                    {t('disableAll', { count: pickedActiveCount })}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="2xs"
@@ -211,20 +234,19 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   onClick={() => setPicked(new Set())}
                   className="px-1.5 text-size-caption text-master-ink-subtle"
                 >
-                  {ctx.bulkBusy ? `处理中 ${ctx.bulkDone}/${picked.size}` : '取消选择'}
+                  {ctx.bulkBusy ? t('processing', { done: ctx.bulkDone, total: picked.size }) : t('clearPick')}
                 </Button>
               </div>
             </div>
           ) : null}
           {ctx.unifiedStale && (
             <MasterInlineNotice tone="warning" className="mb-4">
-              这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
+              {t('stale')}
             </MasterInlineNotice>
           )}
           {ctx.layout === 'list' && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <input
-                type="search"
+              <SearchInput
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
                 onKeyDown={(event) => {
@@ -233,21 +255,21 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     setKeyword('')
                   }
                 }}
-                placeholder="搜名字、描述或来源"
-                aria-label="搜索全部智能体"
-                className={`h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchAria')}
+                wrapperClassName="w-full max-w-[260px]"
               />
               {keywordLc && (
                 <span className="text-size-caption text-master-ink-faint">
-                  筛出 {shownItems.length}/{unified.items.length} 个
+                  {t('hitCount', { shown: shownItems.length, total: unified.items.length })}
                 </span>
               )}
             </div>
           )}
           {unified.degraded.length > 0 && (
             <MasterInlineNotice tone="warning" className="mb-4">
-              {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
-              暂时读不到，下面只显示读到的部分。
+              {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}
+              {t('degradedSuffix')}
             </MasterInlineNotice>
           )}
           {unified.items.length === 0 ? (
@@ -256,16 +278,16 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               // 用户会以为智能体丢了。只报事实，并指回上面的重试入口。
               <div className="rounded-md bg-master-soft px-4 py-6 text-center">
                 <p className="text-size-label font-semibold text-master-ink">
-                  读到的部分里还没有智能体
+                  {t('partialEmptyTitle')}
                 </p>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-faint">
-                  有来源暂时读不到，没法确认三套体系是不是真的都空；修好后这里会自动补全。
+                  {t('partialEmptyBody')}
                 </p>
               </div>
             ) : (
               <EmptyState
-                title="三套体系里都还没有智能体"
-                body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
+                title={t('emptyTitle')}
+                body={t('emptyBody')}
                 ctx={{ channel: 'list' }}
               />
             )
@@ -274,10 +296,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           ) : shownItems.length === 0 ? (
             <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
               {keywordLc
-                ? `没有匹配「${keyword.trim()}」的智能体。换个词，或清空搜索看全部。`
+                ? t('noMatch', { keyword: keyword.trim() })
                 : statusFilter === 'all'
-                  ? '三套体系这次都没读到条目。'
-                  : '这一档现在没有条目；点「全部」看全量，或换一档。'}
+                  ? t('noneAtAll')
+                   : t('noneInFilter')}
             </p>
           ) : (
             UNIFIED_SOURCE_ORDER.map((source) => {
@@ -325,7 +347,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                               }
                               className="px-1.5 text-size-caption text-master-ink-subtle"
                             >
-                              {allPicked ? '清空本组' : '全选本组'}
+                              {allPicked ? t('clearGroup') : t('selectGroup')}
                             </Button>
                           )
                         })()
@@ -336,7 +358,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                         className="ml-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                       >
                         <Plus className="h-3 w-3" />
-                        新建智能体
+                        {t('newAgent')}
                       </Link>
                     )}
                   </div>
@@ -372,9 +394,9 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       }
                       className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                     >
-                      再显示 {Math.min(pageSize, group.length - shownCount)} 个
+                      {t('showMore', { count: Math.min(pageSize, group.length - shownCount) })}
                       <span className="text-master-ink-faint">
-                        已显示 {shownCount}/{group.length}
+                        {t('shownProgress', { shown: shownCount, total: group.length })}
                       </span>
                     </Button>
                   )}

@@ -134,7 +134,7 @@ export function TeamsScreen({
       {createOpen ? (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>{t('teamsPage.createTeamDesc')}</Text>
-          {formError ? <FieldError message={formError} /> : null}
+          {formError ? <FieldError colorScheme={colorScheme} message={formError} /> : null}
           <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
           <TextField
             colorScheme={colorScheme}
@@ -353,9 +353,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
     },
     listBody: {
       paddingTop: 0,

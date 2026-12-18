@@ -69,7 +69,7 @@ export function CertVerifyScreen({
           onChangeText={setCertNo}
           placeholder={t('certVerify.placeholder')}
           placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
+          returnKeyType="done"
           onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
         />
         <Button
@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
 
       backgroundColor: tk.surface.card,
     },
-    validCard: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
+    validCard: { borderColor: 'transparent', backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
     resultTitle: {
       fontSize: rnType.subtitle.size,

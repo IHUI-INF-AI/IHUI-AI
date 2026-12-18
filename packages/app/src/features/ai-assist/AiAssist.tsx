@@ -9,10 +9,9 @@
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
+import { Check, Sparkles, ArrowRight, RotateCw } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -24,7 +23,7 @@ import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/typ
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
-import { Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
@@ -76,7 +75,7 @@ export function AiAssistButton({
       ) : (
         <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
       )}
-      <Text style={styles.buttonText}>{label}</Text>
+      {label}
       <ArrowRight size={ICON_SIZES.md} color={tk.text.secondary} />
     </Button>
   )
@@ -166,8 +165,8 @@ export function AiDiagnosisCard({
         <Text style={styles.hintText}>{labels.anonymousHint}</Text>
         <View style={styles.actionRow}>
           {onLogin ? (
-            <Button variant="outline" size="sm" style={styles.ghostBtn} onPress={onLogin}>
-              <Text style={styles.ghostBtnText}>{labels.loginAction}</Text>
+            <Button variant="outline" size="sm" onPress={onLogin}>
+              {labels.loginAction}
             </Button>
           ) : null}
           <AiAssistButton
@@ -190,8 +189,9 @@ export function AiDiagnosisCard({
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (
-            <Button variant="outline" size="sm" style={styles.ghostBtn} onPress={onRetry}>
-              <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
+            <Button variant="outline" size="sm" onPress={onRetry}>
+              <RotateCw size={ICON_SIZES.md} color={tk.text.primary} />
+              {labels.retry}
             </Button>
           ) : null}
           <AiAssistButton
@@ -256,8 +256,9 @@ export function AiDiagnosisCard({
           colorScheme={colorScheme}
         />
         {diagnosis.retryable && onRetry ? (
-          <Button variant="outline" size="sm" style={styles.ghostBtn} onPress={onRetry}>
-            <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
+          <Button variant="outline" size="sm" onPress={onRetry}>
+            <RotateCw size={ICON_SIZES.md} color={tk.text.primary} />
+            {labels.retry}
           </Button>
         ) : null}
       </View>
@@ -277,8 +278,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
@@ -332,21 +331,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     button: {
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-    },
-    buttonText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: buttonForeground(tk, 'outline'),
-    },
-    ghostBtn: {
-      paddingHorizontal: rnSpacing.md,
-    },
-    ghostBtnText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: buttonForeground(tk, 'outline'),
     },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     settledText: {

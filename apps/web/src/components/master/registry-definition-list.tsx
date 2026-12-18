@@ -9,28 +9,30 @@
 'use client'
 
 import { LayoutTemplate, Plus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import { MASTER_FOCUS_RING } from './master-form-fields'
-import { masterRoleLabel } from './master-utils'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import type { RegistryConsoleData } from './registry-console-data'
-import { statusText } from './registry-console-shared'
 import { MasterButton } from '@/components/master/master-button'
 import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
 
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
+  const t = useTranslations('masterAgentList')
+  const tForm = useTranslations('masterAgentForm')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
         <div>
-          <h2 className="text-size-headline font-semibold leading-8 text-master-ink">智能体库</h2>
+          <h2 className="text-size-headline font-semibold leading-8 text-master-ink">{t('title')}</h2>
           <p className="mt-1 text-size-label text-master-ink-subtle">
-            挑一个角色，把活交给它。删除前会先找你确认。
+            {t('subtitle')}
           </p>
         </div>
         <MasterButton tone="inkSolid" size="label" onClick={ctx.toggleCreate}>
           <Plus className="h-3.5 w-3.5" />
-          {ctx.showCreate ? '收起新建' : '新建智能体'}
+          {ctx.showCreate ? t('collapseCreate') : t('newAgent')}
         </MasterButton>
       </div>
 
@@ -49,8 +51,8 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
 
       <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
         <SearchInput
-          placeholder="搜名称、描述或能力，比如「写周报」"
-          aria-label="搜索智能体"
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchAria')}
           value={ctx.query}
           onChange={(event) => ctx.setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -61,13 +63,13 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
         <NativeSelect
           value={ctx.status}
           onChange={(event) => ctx.setStatus(event.target.value)}
-          aria-label="按状态筛选智能体"
+          aria-label={t('filterAria')}
           className={`rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted ${MASTER_FOCUS_RING}`}
         >
-          <option value="active">可用</option>
-          <option value="disabled">已停用</option>
-          <option value="deleted">已删除</option>
-          <option value="">全部</option>
+          <option value="active">{t('statusActive')}</option>
+          <option value="disabled">{t('statusDisabled')}</option>
+          <option value="deleted">{t('statusDeleted')}</option>
+          <option value="">{t('statusAll')}</option>
         </NativeSelect>
         <Button
           variant="bare"
@@ -75,16 +77,16 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           onClick={() => void ctx.reload()}
           className="h-auto rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
-          刷新
+          {t('refresh')}
         </Button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">
         {ctx.loading ? (
-          <p className="py-14 text-center text-size-label text-master-ink-faint">加载中…</p>
+          <p className="py-14 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
         ) : ctx.visibleItems.length === 0 ? (
           <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
-            这里还没有智能体
+            {t('empty')}
           </p>
         ) : (
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
@@ -99,17 +101,17 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="line-clamp-2 text-size-strong font-semibold leading-6 text-master-ink">
-                      {item.displayName || '未命名智能体'}
+                      {item.displayName || t('unnamed')}
                     </h3>
                   </div>
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
                   <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
-                    {masterRoleLabel(item.role)}
+                    {tForm(masterRoleLabelKey(item.role))}
                   </span>
-                  <span>{item.scope === 'team' ? '团队' : '个人'}</span>
-                  {item.isBuiltin && <span>内置</span>}
+                  <span>{item.scope === 'team' ? t('scopeTeam') : t('scopePersonal')}</span>
+                  {item.isBuiltin && <span>{t('builtin')}</span>}
                 </div>
 
                 <div className="mt-auto flex items-center justify-between pt-3">
@@ -123,7 +125,13 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
                             : 'bg-master-line-3'
                       }`}
                     />
-                    {statusText(item.status)}
+                    {item.status === 'active'
+                      ? t('statusActive')
+                      : item.status === 'disabled'
+                        ? t('statusDisabled')
+                        : item.status === 'deleted'
+                          ? t('statusDeleted')
+                          : item.status}
                   </span>
                   <div className="flex items-center gap-2.5 text-size-label">
                     <button
@@ -131,7 +139,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
                       className="text-master-ink-muted transition hover:text-master-ink"
                       onClick={() => void ctx.inspect(item)}
                     >
-                      详情
+                      {t('details')}
                     </button>
                     {item.status !== 'deleted' && (
                       <button
@@ -139,7 +147,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
                         className="text-master-ink-muted transition hover:text-master-ink"
                         onClick={() => void ctx.toggle(item)}
                       >
-                        {item.status === 'active' ? '停用' : '启用'}
+                        {item.status === 'active' ? t('disable') : t('enable')}
                       </button>
                     )}
                     {item.status !== 'deleted' && !item.isBuiltin && (
@@ -148,7 +156,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
                         className="text-master-red transition hover:text-master-red"
                         onClick={() => void ctx.startDelete(item)}
                       >
-                        删除
+                        {t('delete')}
                       </button>
                     )}
                   </div>

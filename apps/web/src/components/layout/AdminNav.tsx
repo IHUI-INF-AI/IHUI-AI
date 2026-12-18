@@ -8,9 +8,9 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid, Search } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid } from 'lucide-react'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { useAdminRouters } from '@/hooks/use-admin-routers'
@@ -345,7 +345,7 @@ const SIDEBAR_HIDDEN_GROUP_HREFS = new Set<string>([
   '/admin/private-letters',
   '/admin/circles/dynamics',
   '/admin/news/categories',
-  ])
+])
 const VISIBLE_ADMIN_GROUPS = ADMIN_NAV_GROUPS.map((g) => ({
   ...g,
   items: g.items.filter((i) => !SIDEBAR_HIDDEN_GROUP_HREFS.has(i.href)),
@@ -588,17 +588,13 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
               </TapTarget>
               {showAllFlat && (
                 <div id="admin-nav-more" className="ml-2 space-y-1 rounded-md bg-muted/30 p-1.5">
-                  <div className="relative px-0.5 pb-1">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="search"
-                      value={flatQuery}
-                      onChange={(event) => setFlatQuery(event.target.value)}
-                      placeholder={t('common.search')}
-                      aria-label={t('common.search')}
-                      className="h-8 w-full rounded-md border border-stroke-default bg-background pl-8 pr-2 text-label outline-none focus:border-stroke-focus"
-                    />
-                  </div>
+                  <SearchInput
+                    value={flatQuery}
+                    onChange={(event) => setFlatQuery(event.target.value)}
+                    placeholder={t('common.search')}
+                    aria-label={t('common.search')}
+                    wrapperClassName="px-0.5 pb-1"
+                  />
                   {visibleMoreSections.map((section) => (
                     <div key={section.groupKey} className="space-y-0.5">
                       <div className="flex items-center justify-between px-2 pb-0.5 pt-1.5 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground/70">

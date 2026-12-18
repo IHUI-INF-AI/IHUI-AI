@@ -63,7 +63,7 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
 
   return (
     <div
-      className="mx-2 my-1.5 rounded-md border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-size-label leading-relaxed text-amber-900 dark:text-amber-200"
+      className="mx-2 my-1.5 rounded-md bg-amber-500/10 px-3 py-2 text-size-label leading-relaxed text-amber-900 dark:text-amber-200"
       data-testid="budget-stop-notice"
       data-reason-known={isKnownReason ? 'true' : 'false'}
     >

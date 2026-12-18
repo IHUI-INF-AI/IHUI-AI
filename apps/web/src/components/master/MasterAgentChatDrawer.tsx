@@ -5,21 +5,21 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { History, Loader2, MessageSquarePlus, Search, Sparkles, X } from 'lucide-react'
+import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
 
 import { AgentAvatar } from './agent-avatar'
+import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-manage-menu'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { TapTarget } from '@ihui/ui-react'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
@@ -29,9 +29,12 @@ export type { AgentChatTarget }
 export function MasterAgentChatDrawer({
   agent,
   onClose,
+  manageItems,
 }: {
   agent: AgentChatTarget
   onClose: () => void
+  /** 2026-12-18：列表那一侧传入的管理项（看履历/配置/停用启用/删除）；不传就不显示「管理」。 */
+  manageItems?: AgentChatManageItem[]
 }) {
   const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -203,7 +206,10 @@ export function MasterAgentChatDrawer({
         <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
           <AgentAvatar name={displayName} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
+              <AgentChatManageMenu items={manageItems ?? []} />
+            </div>
             <p className="truncate text-size-caption text-master-ink-subtle">
               单独对话 · 能直接动手 · 治理与发布回总管
             </p>
@@ -297,32 +303,20 @@ export function MasterAgentChatDrawer({
               </p>
             ) : sessions.length === 0 ? null : (
               <>
-                <div className="mb-1.5 flex items-center gap-1.5 rounded-md bg-master-surface px-2 py-1.5">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                  <input
-                    value={sessionFilter}
-                    onChange={(event) => setSessionFilter(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && sessionFilter) {
-                        event.stopPropagation()
-                        setSessionFilter('')
-                      }
-                    }}
-                    placeholder="搜索对话标题或内容"
-                    aria-label="搜索历史对话"
-                    className={`w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
-                  />
-                  {sessionFilter ? (
-                    <TapTarget
-                      type="button"
-                      onClick={() => setSessionFilter('')}
-                      aria-label="清空搜索"
-                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition hover:text-master-ink"
-                    >
-                      <X className="h-3 w-3" aria-hidden />
-                    </TapTarget>
-                  ) : null}
-                </div>
+                <SearchInput
+                  value={sessionFilter}
+                  onChange={(event) => setSessionFilter(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && sessionFilter) {
+                      event.stopPropagation()
+                      setSessionFilter('')
+                    }
+                  }}
+                  placeholder="搜索对话标题或内容"
+                  aria-label="搜索历史对话"
+                  clearAriaLabel="清空搜索"
+                  wrapperClassName="mb-1.5 w-full"
+                />
                 <MasterSessionList
                   sessions={visibleSessions}
                   sessionId={sessionId}

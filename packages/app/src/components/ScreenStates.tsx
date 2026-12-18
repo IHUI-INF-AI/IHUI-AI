@@ -46,7 +46,7 @@ import {
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Inbox, TriangleAlert } from 'lucide-react-native'
+import { Inbox, Sparkles, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { cardSurface, Button, useReduceMotionEnabled } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
@@ -298,7 +298,7 @@ export function EmptyState({
   // 2026-12-17 美化细化:空态图标砖改「暖纸底 + 细金线 + 金图标」,与 BrandHero 同一套品牌语言
   // (明暗两档走 masterSoft / masterGoldLine / masterGold 三槽,暗档自动提亮)
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
-  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.strokeWarning }
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
@@ -379,8 +379,15 @@ export function EmptyState({
         </Button>
       ) : null}
       {askSlot ? (
-        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
-          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
+        <Button
+          variant="outline"
+          size="md"
+          style={styles.stateAskBtn}
+          accessibilityLabel={askSlot.label}
+          onPress={askSlot.handler}
+        >
+          <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -424,7 +431,7 @@ export function ErrorState({
   const styles = useMemo(() => createStyles(tk), [tk])
   // 2026-12-17 美化细化:错误态图标砖与空态同壳(暖纸底 + 细金线),图标用错误语义红,不再借蓝灰强调色
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
-  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.strokeWarning }
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current
@@ -461,8 +468,15 @@ export function ErrorState({
         </Button>
       ) : null}
       {askSlot ? (
-        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
-          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
+        <Button
+          variant="outline"
+          size="md"
+          style={styles.stateAskBtn}
+          accessibilityLabel={askSlot.label}
+          onPress={askSlot.handler}
+        >
+          <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -654,20 +668,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则);
-    // button-exempt: 三端同脸几何(门 128 SCREEN_STATES_STATE_BTN_PAD_X_PX)与描边取 stroke.subtle
-    // 而非 outline 默认的 stroke.default,两处都是跨端约定,保留覆盖。
-    stateGhostBtn: {
+    // 「问 AI」按钮:外观完全走共享 Button(outline/md)与共享图标,
+    // 只留布局(responsive 间距与图标-文字 gap),不再自绘内衬/描边/文字。
+    stateAskBtn: {
       marginTop: rnSpacing['xs-loose'],
-      paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderColor: tk.stroke.subtle,
-    },
-    stateGhostBtnText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.medium,
+      gap: rnSpacing.xs,
     },
     // 按压卡片
     pressCard: {

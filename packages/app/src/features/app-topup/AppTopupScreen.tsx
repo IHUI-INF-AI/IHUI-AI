@@ -193,7 +193,7 @@ export function AppTopupScreen({
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
         >
-          <Text style={styles.submitBtnText}>{submitLabel}</Text>
+          {submitLabel}
         </Button>
       </ScrollView>
 
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     rateBox: {
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.card,
@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     payList: {
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
     },
     payItem: {
       flexDirection: 'row',
@@ -359,12 +359,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginBottom: rnSpacing.md,
-    },
-    submitBtnText: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
     },
     modalOverlay: {
       flex: 1,

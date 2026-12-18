@@ -15,7 +15,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -104,9 +103,7 @@ export function ModelsEvalScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -132,9 +129,7 @@ export function ModelsEvalScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -181,7 +176,7 @@ export function ModelsEvalScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

@@ -17,6 +17,7 @@ export function isFailureRun(status: string): boolean {
   return FAILURE_STATUSES.has(status)
 }
 
+const timeFmtCache = new Map<string, Intl.DateTimeFormat>()
 const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   month: 'numeric',
   day: 'numeric',
@@ -24,20 +25,41 @@ const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit',
 })
 
-export function whenText(iso: string | null): string {
+export function whenText(iso: string | null, locale = 'zh-CN'): string {
   if (!iso) return '—'
   const t = new Date(iso)
-  return Number.isNaN(t.getTime()) ? '—' : timeFmt.format(t)
+  if (Number.isNaN(t.getTime())) return '—'
+  if (locale === 'zh-CN') return timeFmt.format(t)
+  let fmt = timeFmtCache.get(locale)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    timeFmtCache.set(locale, fmt)
+  }
+  return fmt.format(t)
 }
 
-export function durationText(run: {
-  startedAt: string | null
-  endedAt: string | null
-}): string {
+/** 时长文案：传 t 时按词条出（agentBrief.durationMin/durationSec），不传保持旧中文口径。 */
+export function durationText(
+  run: {
+    startedAt: string | null
+    endedAt: string | null
+  },
+  t?: (key: string, values?: Record<string, string | number>) => string,
+): string {
   if (!run.startedAt || !run.endedAt) return ''
   const ms = new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()
   if (!Number.isFinite(ms) || ms <= 0) return ''
   const sec = Math.round(ms / 1000)
+  if (t) {
+    return sec >= 60
+      ? t('durationMin', { m: Math.floor(sec / 60), s: sec % 60 })
+      : t('durationSec', { s: sec })
+  }
   return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`
 }
 

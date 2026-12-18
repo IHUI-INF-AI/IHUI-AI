@@ -732,9 +732,12 @@ export function EduTeacherStudyPlanScreen({
                     : t('eduTeacherStudyPlan.createPlanTitle')}
                 </Text>
 
-                {error ? <FieldError message={error} /> : null}
+                {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
                 {!canCreate ? (
-                  <FieldError message={t('eduTeacherStudyPlan.selectClassFirst')} />
+                  <FieldError
+                    colorScheme={colorScheme}
+                    message={t('eduTeacherStudyPlan.selectClassFirst')}
+                  />
                 ) : null}
 
                 {form ? (
@@ -999,7 +1002,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     metaChipWarn: {
-      borderColor: tk.stroke.warning,
+      borderColor: 'transparent',
       color: tk.warning.amberText,
       backgroundColor: tk.warning.light,
     },
