@@ -11,9 +11,10 @@ import { FundsAccountsTable } from './FundsAccountsTable'
 import { apiOrThrow } from '@/lib/api'
 import type { FundAccount } from './types'
 import { AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminShopFundsPage() {
-  const { data: accounts = [], isLoading } = useQuery({
+  const { data: accounts = [], isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'shop', 'funds', 'accounts'],
     queryFn: () =>
       apiOrThrow<{ list: FundAccount[] }>('/api/admin/shop/funds/accounts').then(
@@ -23,8 +24,18 @@ export default function AdminShopFundsPage() {
 
   return (
     <AdminPageContainer>
-      <FundsHeader accounts={accounts} />
-      <FundsAccountsTable accounts={accounts} isLoading={isLoading} />
+      {error ? (
+        <ErrorState
+          message="资金账户加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <>
+          <FundsHeader accounts={accounts} />
+          <FundsAccountsTable accounts={accounts} isLoading={isLoading} />
+        </>
+      )}
     </AdminPageContainer>
   )
 }

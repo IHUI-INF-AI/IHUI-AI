@@ -16,6 +16,7 @@ import { apiOrThrow } from '@/lib/api'
 import { slugify } from '@/lib/content'
 import type { HelpArticle, HelpForm } from './types'
 import { AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useConfirm } from '@/hooks/use-confirm'
 
 export default function AdminHelpPage() {
@@ -25,7 +26,7 @@ export default function AdminHelpPage() {
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<HelpArticle | null>(null)
 
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'help'],
     queryFn: fetchList,
   })
@@ -82,13 +83,21 @@ export default function AdminHelpPage() {
     <AdminPageContainer>
       <HelpFilter onCreate={openCreate} />
 
-      <HelpTable
-        list={list}
-        isLoading={isLoading}
-        deletePending={delMut.isPending}
-        onEdit={openEdit}
-        onDelete={handleDelete}
-      />
+      {error ? (
+        <ErrorState
+          message="帮助文章加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <HelpTable
+          list={list}
+          isLoading={isLoading}
+          deletePending={delMut.isPending}
+          onEdit={openEdit}
+          onDelete={handleDelete}
+        />
+      )}
 
       <HelpDialog
         open={open}

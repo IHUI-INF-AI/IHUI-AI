@@ -330,16 +330,51 @@ describe('税局会话统一认证 SSO 自动复活', () => {
     expect(url).toContain('state=abc123')
   })
 
+  it('授权响应轮换统一认证 SSO 主票时，换发业务会话一并收回新主票', async () => {
+    let calls = 0
+    const get: RecoveryHttpGet = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) {
+        return ok({
+          status: 302,
+          location:
+            'https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code?code=fresh-code&state=test',
+          setCookies: [
+            'token=rotated-sso-token; Path=/; Domain=tpass.jilin.chinatax.gov.cn; HttpOnly; Secure',
+          ],
+        })
+      }
+      return ok({
+        status: 302,
+        location: 'https://etax.jilin.chinatax.gov.cn:8443/loginb/',
+        setCookies: [
+          'tpass_weadc9f99bf545dabaf46dwc6b249fp5=new-etax-jwt; Path=/; Domain=.chinatax.gov.cn; HttpOnly; Secure',
+        ],
+      })
+    })
+    const res = await recoverEtaxSessionViaSso(makeCreds(), { get, state: 'test' })
+    expect(res.recovered).toBe(true)
+    const tpassToken = res.updatedCreds?.cookies?.find(
+      (c) => c.name === 'token' && c.domain === 'tpass.jilin.chinatax.gov.cn',
+    )
+    expect(tpassToken?.value).toBe('rotated-sso-token')
+  })
+
   it('SSO 探针：带 code 的电子税务局回调判为存活，登录页跳转判为已失效', async () => {
     const aliveGet: RecoveryHttpGet = vi.fn(async () =>
       ok({
         status: 302,
         location:
           'https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code?code=ok&state=s',
+        setCookies: [
+          'token=probe-rotated-token; Path=/; Domain=tpass.jilin.chinatax.gov.cn; HttpOnly; Secure',
+        ],
       }),
     )
     const alive = await probeTpassSso(makeCreds(), { get: aliveGet, state: 's' })
     expect(alive.alive).toBe(true)
+    expect(alive.setCookies).toHaveLength(1)
+    expect(alive.setCookies[0]).toContain('token=probe-rotated-token')
 
     const deadGet: RecoveryHttpGet = vi.fn(async () =>
       ok({ status: 302, location: 'https://tpass.jilin.chinatax.gov.cn:8443/#/login' }),

@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface StageStat {
   stage: string
@@ -55,7 +56,7 @@ const labelOf = (stage: string) => STAGE_LABEL[stage] ?? stage
 export default function AdminVipFunnelPage() {
   const [days, setDays] = useState(7)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['vip-funnel-summary', days],
     queryFn: () => apiOrThrow<FunnelSummary>(`/api/admin/vip/funnel/summary?days=${days}`),
   })
@@ -87,9 +88,12 @@ export default function AdminVipFunnelPage() {
               读取中
             </div>
           ) : error ? (
-            <div className="font-[weight:inherit] text-body text-danger">
-              {(error as Error).message}
-            </div>
+            <ErrorState
+              dense
+              message="会员转化漏斗加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
           ) : (
             <>
               <div className="space-y-3">

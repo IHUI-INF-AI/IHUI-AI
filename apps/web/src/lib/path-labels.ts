@@ -188,11 +188,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
     spec: { ns: 'admin', key: 'members.title' },
     dynamicLabel: '班级成员',
   },
-  {
-    href: '/admin/edu/learn/live',
-    spec: { ns: 'admin', key: 'live.title' },
-    dynamicLabel: '直播学习',
-  },
   { href: '/admin/exchange-rates', spec: { ns: 'admin', key: 'exchangeRates.title' } },
   { href: '/admin/edu/learn', spec: { ns: 'admin', key: 'learn.title' } },
   { href: '/admin/menu', spec: { ns: 'admin', key: 'menu.title' } },
@@ -263,7 +258,11 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/wallet/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
   { href: '/workspace/permissions', spec: { ns: 'workspace', key: 'permissionsPage.title' } },
   { href: '/self-media/automation', spec: { ns: 'selfMedia', key: 'automation' } },
-  { href: '/activities/[slug]', spec: { ns: 'activities', key: 'viewDetail' }, dynamicLabel: '活动详情' },
+  {
+    href: '/activities/[slug]',
+    spec: { ns: 'activities', key: 'viewDetail' },
+    dynamicLabel: '活动详情',
+  },
   {
     href: '/admin/ai-skills',
     spec: { ns: 'adminAiSkills', key: 'skillName' },
@@ -374,7 +373,11 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/news/ai-world/create', spec: { ns: 'aiWorldCreatePage', key: 'toastCreated' } },
   { href: '/news/ai-world/edit/[id]', spec: { ns: 'aiWorldEditPage', key: 'toastUpdated' } },
   { href: '/news/ai-world/share/[id]', spec: { ns: 'aiWorldSharePage', key: 'linkCopied' } },
-  { href: '/news/announcements/[id]', spec: { ns: 'announcements', key: 'title' }, dynamicLabel: '公告详情' },
+  {
+    href: '/news/announcements/[id]',
+    spec: { ns: 'announcements', key: 'title' },
+    dynamicLabel: '公告详情',
+  },
   { href: '/app-permissions', spec: { ns: 'appPermission', key: 'title' } },
   { href: '/apple/callback', spec: { ns: 'apple', key: 'callback' } },
   { href: '/community/asks/[id]', spec: { ns: 'asks', key: 'detail' } },

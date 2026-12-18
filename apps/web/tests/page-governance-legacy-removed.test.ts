@@ -72,6 +72,8 @@ const legacyPageDirs = [
   'messages/[type]',
   'student/wrong-book',
   'edu/parent/children',
+  // 2026-12-18 后台直播管理收口：旧 edu/learn/live 与 /admin/live 同接口重复，旧页真删
+  'admin/edu/learn/live',
 ] as const
 
 const legacyPageFiles = [
@@ -972,5 +974,96 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
     expect(page.match(/href="\/assets\?tab=wallet"/g)?.length ?? 0).toBe(3)
+  })
+})
+
+describe('扩展侧栏打开网页端不得再指向已下线地址', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+
+  function collectSources(dir: string): string[] {
+    const out: string[] = []
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...collectSources(full))
+      else if (/\.(tsx?|jsx?)$/.test(entry.name)) out.push(full)
+    }
+    return out
+  }
+
+  it('openInWeb/openItemInWeb 的字符串字面量目标均命中 web 路由清单', () => {
+    const routes = UI_ROUTES.map((route) => route.path)
+    const matches = (target: string): boolean => {
+      const got = target.split('/').filter(Boolean)
+      return routes.some((route) => {
+        const want = route.split('/').filter(Boolean)
+        if (want.length !== got.length) return false
+        return want.every((seg, i) => seg.startsWith(':') || seg === got[i])
+      })
+    }
+    const broken: string[] = []
+    for (const file of collectSources(join(repoRoot, 'apps', 'extension', 'entrypoints'))) {
+      const src = readFileSync(file, 'utf8')
+      for (const match of src.matchAll(/open(?:Item)?InWeb\(\s*([`'"])([^`'"]+)\1/g)) {
+        const raw = match[2]
+        if (!raw.startsWith('/') || raw.startsWith('//')) continue
+        const target =
+          raw
+            .replace(/\$\{[^}]*\}/g, '__param__')
+            .split('?')[0]
+            .split('#')[0]
+            .replace(/\/$/, '') || '/'
+        if (!matches(target)) broken.push(`${file.split('/extension/')[1]}: ${raw}`)
+      }
+    }
+    expect(broken).toEqual([])
+  })
+
+  it('会员详情页协议链接使用实际存在的 /agreement/[type] 路径', () => {
+    const src = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/vip/details/PageClient.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('href="/agreement/user-agreement"')
+    expect(src).not.toContain('href="/agreement?type=')
+  })
+})
+
+describe('用户可见文案禁用词守卫', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+
+  function walkTextFiles(dir: string): string[] {
+    const out: string[] = []
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '__tests__' || entry.name === 'tests' || entry.name === 'node_modules')
+        continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...walkTextFiles(full))
+      else if (/\.(ts|tsx|json|js|mjs)$/.test(entry.name)) out.push(full)
+    }
+    return out
+  }
+
+  it('网页端、跨端与词库中不得生成「中转站」文案', () => {
+    const roots = [
+      'apps/web/app',
+      'apps/web/src',
+      'apps/extension/entrypoints',
+      'apps/mobile-rn/src',
+      'apps/miniapp-taro/src',
+      'packages/i18n/messages/web',
+      'packages/i18n/messages/shared',
+    ]
+    const hits: string[] = []
+    for (const root of roots) {
+      const abs = join(repoRoot, root)
+      if (!existsSync(abs)) continue
+      for (const file of walkTextFiles(abs)) {
+        const src = readFileSync(file, 'utf8')
+        if (src.includes('中转站') || src.includes('中轉站')) {
+          hits.push(file.slice(repoRoot.length + 1))
+        }
+      }
+    }
+    expect(hits).toEqual([])
   })
 })

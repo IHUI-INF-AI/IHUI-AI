@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
@@ -52,7 +53,7 @@ export default function AdminMemberBlacklistPage() {
   const [search, setSearch] = React.useState('')
   const [type, setType] = React.useState('all')
 
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'member', 'blacklist', search, type],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -225,6 +226,16 @@ export default function AdminMemberBlacklistPage() {
         data={list}
         rowKey={(b, index) => String(b.id ?? index)}
         loading={isLoading}
+        errorState={
+          error ? (
+            <ErrorState
+              dense
+              message="黑名单加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
+          ) : undefined
+        }
         emptyState={<>暂无黑名单记录</>}
         rowClassName="hover:bg-muted/30"
       />

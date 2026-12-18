@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { getNavVisibilityTier } from '@/components/sidebar/nav-data'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
 
@@ -277,6 +277,23 @@ export function FamilyNavBar() {
   const pathname = stripLocale(usePathname() ?? '/')
   const tn = useTranslations('nav')
   const hiddenTiers = useNavVisibilityStore((s) => s.hiddenTiers)
+  const navRef = useRef<HTMLElement | null>(null)
+  const activeTabRef = useRef<HTMLSpanElement | null>(null)
+
+  // 2026-12-18:长标签条(会员/学员等)在窄屏可横向滚动;直接打开靠后的子页时,
+  // 把当前选中标签自动滚到可视区中间,避免用户看不到自己所在的位置。
+  useEffect(() => {
+    const scroller = navRef.current
+    const active = activeTabRef.current
+    if (!scroller || !active) return
+    const target = active.offsetLeft - scroller.clientWidth / 2 + active.clientWidth / 2
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
+    } else {
+      scroller.scrollLeft = Math.max(0, target)
+    }
+  }, [pathname, hiddenTiers])
+
   const family = findFamily(pathname)
   if (!family) return null
   // 2026-12-18 页面治理:简单模式下侧栏已隐藏的档位入口(如知识卡片、Agent 工作台/画布、
@@ -306,6 +323,7 @@ export function FamilyNavBar() {
 
   return (
     <nav
+      ref={navRef}
       aria-label={tr(family.ariaLabelKey, family.ariaLabel)}
       className="flex shrink-0 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
@@ -319,6 +337,7 @@ export function FamilyNavBar() {
           return active ? (
             <span
               key={item.href}
+              ref={activeTabRef}
               aria-current="page"
               className="text-body-sm font-semibold"
               style={TAB_ACTIVE}

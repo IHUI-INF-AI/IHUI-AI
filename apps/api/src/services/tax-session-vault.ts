@@ -15,14 +15,23 @@
  */
 import https from 'node:https'
 
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { taxSessionVault } from './tax-session-tables.js'
 import { fetchEtaxTaxProfilesRaw } from './fin-accounting/etax-pull.js'
-import { recoverEtaxSessionViaSso } from './tax-session-recovery.js'
-import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
+import {
+  hasTpassSsoToken,
+  probeTpassSso,
+  recoverEtaxSessionViaSso,
+  TAX_TPASS_HOST,
+} from './tax-session-recovery.js'
+import {
+  mergeSetCookieHeaders,
+  reconcileSnapshotCookies,
+  type TaxCookie,
+} from './tax-session-renewal.js'
 
 export type { TaxCookie } from './tax-session-renewal.js'
 
@@ -211,7 +220,7 @@ export async function pushTaxSessionSnapshot(
     nsrsbh: '',
     note: '首次登录电子税务局，由桌面端快照自动建档',
   }
-  const cookies: TaxCookie[] = (input.cookies ?? [])
+  let cookies: TaxCookie[] = (input.cookies ?? [])
     .filter((c) => c && typeof c.name === 'string' && c.name.trim() && typeof c.value === 'string')
     .map((c) => ({
       name: c.name.trim().slice(0, 120),
@@ -240,6 +249,13 @@ export async function pushTaxSessionSnapshot(
   ) {
     return { ok: false, reason: '快照不含税局登录令牌，拒绝覆盖号池', cookieCount: cookies.length, localStorageCount: lsCount }
   }
+  // 防旧浏览器快照顶掉服务端刚轮换的统一认证主票；只有真正重新登录换发了
+  // 新业务会话票时，才接受桌面端带来的新 SSO 主票。
+  cookies = reconcileSnapshotCookies(
+    creds.cookies ?? [],
+    creds.localStorage?.xwcj_tpass_token,
+    cookies,
+  ).cookies
   const parsedMs = input.savedAt ? Date.parse(input.savedAt) : NaN
   const incomingMs = Number.isFinite(parsedMs)
     ? parsedMs
@@ -605,7 +621,39 @@ export async function probeTaxSession(
 
   const outcome = await probeTaxCredentials(creds, { lastOkAt: row.lastOkAt })
   const result = outcome.result
-  const mergedCredsEnc = outcome.updatedCreds ? JSON.stringify(encryptJSON(outcome.updatedCreds)) : null
+  let finalCreds = outcome.updatedCreds
+
+  // 每个账号的业务探活同一轮也顺带触达统一认证 SSO：所有用户的 SSO 主票都与业务票
+  // 一样按 3~5 分钟节奏滑动续期，而不是等业务票失效时才想起 SSO，避免主票先过期。
+  // 税局若在 authorize 响应轮换/续期 SSO 主票，必须立即收回号池。
+  if (hasTpassSsoToken(finalCreds ?? creds) && result.state !== 'reauth_required') {
+    try {
+      const sso = await probeTpassSso(finalCreds ?? creds)
+      if (sso.alive && sso.setCookies.length > 0) {
+        const base = finalCreds ?? creds
+        const mergedSso = mergeSetCookieHeaders(base.cookies ?? [], sso.setCookies, {
+          host: TAX_TPASS_HOST,
+          defaultPath: '/',
+        })
+        if (mergedSso.changed) {
+          finalCreds = { ...base, cookies: mergedSso.cookies }
+        }
+      }
+    } catch {
+      // 统一认证巡检异常不影响本账号业务会话的正常续期判定。
+    }
+  }
+
+  // 服务端如果轮换或自动换发了新的业务/SSO 票据值，推进快照时间，
+  // 让桌面端下次打开税局页面时按「号池更新」自动拉取新票，而不是被旧时间戳挡住。
+  if (
+    finalCreds &&
+    cookieValueFingerprint(finalCreds.cookies) !== cookieValueFingerprint(creds.cookies)
+  ) {
+    finalCreds = { ...finalCreds, savedAt: now.toISOString() }
+  }
+
+  const mergedCredsEnc = finalCreds ? JSON.stringify(encryptJSON(finalCreds)) : null
 
   // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
   // 以前配置了更长的 8/15 分钟间隔也强制收敛到 5 分钟上限）；网络/WAF 异常 1 分钟重试；
@@ -631,6 +679,63 @@ export async function probeTaxSession(
     .set(updateSet)
     .where(eq(taxSessionVault.accountKey, accountKey))
   return result
+}
+
+/**
+ * Cookie 业务值指纹（只比较域/路径/名/值，不比较过期时间）：
+ * 用来判断服务端续期或 SSO 自动换票是否真的改变了票据值；只有值变了才推进快照时间，
+ * 让桌面端下次打开税局页面时能自动拉取服务端换到的新票。
+ */
+function cookieValueFingerprint(cookies: TaxCookie[] | undefined): string {
+  return (cookies ?? [])
+    .map((c) =>
+      [c.name, (c.domain || '').replace(/^\./, '').toLowerCase(), c.path || '/', c.value].join('|'),
+    )
+    .sort()
+    .join('; ')
+}
+
+/**
+ * 只合并税局返回的 SSO Set-Cookie 轮换，不改会话状态与探活时间。
+ * 用 credentialsEnc 做乐观锁，避免本进程合并 SSO 票时覆盖另一个进程刚轮换的业务票。
+ */
+export async function mergeTaxSessionCookies(
+  accountKey: string,
+  setCookies: string[],
+): Promise<TaxCredentials | null> {
+  if (!setCookies.length) return null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { row, creds } = await readTaxSession(accountKey)
+    if (!row || !creds) return null
+    const merged = mergeSetCookieHeaders(creds.cookies ?? [], setCookies, {
+      host: TAX_TPASS_HOST,
+      defaultPath: '/',
+    })
+    if (!merged.changed) return null
+    const valueChanged =
+      cookieValueFingerprint(merged.cookies) !== cookieValueFingerprint(creds.cookies)
+    const nowIso = new Date().toISOString()
+    const nextCreds: TaxCredentials = {
+      ...creds,
+      cookies: merged.cookies,
+      ...(valueChanged ? { savedAt: nowIso } : {}),
+    }
+    const updated = await db
+      .update(taxSessionVault)
+      .set({
+        credentialsEnc: JSON.stringify(encryptJSON(nextCreds)),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(taxSessionVault.accountKey, accountKey),
+          eq(taxSessionVault.credentialsEnc, row.credentialsEnc),
+        ),
+      )
+      .returning({ accountKey: taxSessionVault.accountKey })
+    if (updated.length > 0) return nextCreds
+  }
+  return null
 }
 
 /**
@@ -675,6 +780,19 @@ export async function syncTaxSessionBackupToDb(
     .set(updateSet)
     .where(eq(taxSessionVault.accountKey, accountKey))
   return { applied: true }
+}
+
+/**
+ * 独立保活进程内部用：一次取出全部账号的解密凭据，用于为每个账号刷新本地加密备份。
+ * 只供服务端进程内调用，不经过任何对外路由，不返回给客户端。
+ */
+export async function listTaxSessionCredentials() {
+  const rows = await db.select().from(taxSessionVault)
+  return rows.map((row) => ({
+    accountKey: row.accountKey,
+    row,
+    creds: readCreds(row.credentialsEnc),
+  }))
 }
 
 export async function listTaxSessions() {

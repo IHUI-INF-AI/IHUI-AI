@@ -1824,7 +1824,7 @@ function Set-BuildCooldown {
 function Get-BuildSrcFingerprint {
     param([string]$Sha)
     if (-not $Sha) { return '' }
-    $out = (& git -C $Root rev-parse "$Sha`:apps" "$Sha`:packages" 2>$null | Out-String)
+    $out = (& git -C $Root rev-parse "$Sha`:apps" "$Sha`:packages" "$Sha`:deploy" 2>$null | Out-String)
     $parts = @($out -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9a-f]{40}$' })
     if ($parts.Count -lt 2) { return '' }
     return ($parts -join '/')
@@ -2948,8 +2948,7 @@ function Build-Web {
                 $bgCfgObj = @{
                     root = $Root
                     wt = $wtRoot
-                    pnpm = (Join-Path $DevEnvRoot 'tools
-pm-globalpnpm.cmd')
+                    pnpm = (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd')
                     outLog = $distBgLog
                     packages = $bgItems
                 }
@@ -2964,8 +2963,7 @@ pm-globalpnpm.cmd')
                     $rel = $script:DistPkgToPath[$pkg]; $stamp = $stampTable[$pkg]
                     $mainDist = Join-Path $Root (Join-Path $rel 'dist'); $cleanDist = Join-Path $wtRoot (Join-Path $rel 'dist')
                     if (-not ($stamp -and (Test-Path -LiteralPath $mainDist) -and ((Get-DistStampOf -DistDir $mainDist) -eq $stamp) -and (Copy-DistDirTree -From $mainDist -To $cleanDist))) {
-                        & (Join-Path $DevEnvRoot 'tools
-pm-globalpnpm.cmd') --filter $pkg run build
+                        & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') --filter $pkg run build
                         if ($LASTEXITCODE -ne 0) { throw "workspace 包 $pkg dist 重建失败(exit $LASTEXITCODE)" }
                     }
                     if ($stamp) { Set-DistStampOf -DistDir $cleanDist -Stamp $stamp }
@@ -3162,9 +3160,10 @@ pm-globalpnpm.cmd') --filter $pkg run build
                             foreach ($gl in @($biGuardOut)) { if ("$gl".Trim()) { Log "[TYPE-PARALLEL] $("$gl".Trim())" } }
                         } catch { Log "[TYPE-PARALLEL] WARN buildinfo 预检异常(交给 tsc 自愈):$_" }
                     }
-                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null
@@ -3175,6 +3174,7 @@ pm-globalpnpm.cmd') --filter $pkg run build
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
+                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
                 if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
                     Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
@@ -3213,7 +3213,7 @@ pm-globalpnpm.cmd') --filter $pkg run build
                     Remove-Item -LiteralPath $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
                     $rSw = [Diagnostics.Stopwatch]::StartNew()
                     try {
-                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                             -WorkingDirectory $bwd -NoNewWindow -PassThru `
                             -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                         if (-not $rProc.WaitForExit(20 * 60 * 1000)) {
@@ -4657,7 +4657,7 @@ $forcedRemoteTip = ''
 # 处置:本段所有 git 调用一律 `-C $Root`,并把取源仓库打进日志(可一眼看出打到了谁)。
 Log "取源仓库 = $Root"
 Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 2
+$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
 $r.Output.Trim() | Write-Host
 if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
     $fetchSource = 'origin'

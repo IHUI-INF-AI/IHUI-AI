@@ -15,6 +15,7 @@ import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 
 interface MemberUser {
@@ -48,7 +49,7 @@ export default function AdminMemberUnauditedPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'member', 'unaudited', debounced, page],
     queryFn: () => {
       const qs = new URLSearchParams({
@@ -184,7 +185,12 @@ export default function AdminMemberUnauditedPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">{(error as Error).message}</div>
+            <ErrorState
+              dense
+              message="待审核会员加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
           ) : (
             <div className="py-3">
               <Users className="empty-state-icon" />

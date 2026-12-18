@@ -155,7 +155,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/edu/finance/statistics': '财务统计',
   '/admin/edu/learn/community': '学习社区',
   '/admin/edu/learn/homework': '作业学习',
-  '/admin/edu/learn/live': '直播学习',
   '/admin/edu/learn/maps': '学习地图',
   '/admin/edu/learn/materials': '资料学习',
   '/admin/edu/learn/plan': '学习计划',

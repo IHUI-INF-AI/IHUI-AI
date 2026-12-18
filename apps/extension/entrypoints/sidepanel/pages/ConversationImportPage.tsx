@@ -505,7 +505,7 @@ export default function ConversationImportPage() {
                   data-testid="import-open-conversation"
                   onClick={() =>
                     openItemInWeb(
-                      `/chat/${encodeURIComponent(outcome.firstConversationId as string)}`,
+                      `/chat?conversationId=${encodeURIComponent(outcome.firstConversationId as string)}`,
                     )
                   }
                   className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"

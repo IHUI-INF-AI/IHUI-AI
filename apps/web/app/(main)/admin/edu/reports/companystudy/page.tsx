@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { eduApi } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   BarChart3,
   Building2,
@@ -38,7 +39,7 @@ interface CompanyStudyResponse {
 }
 
 export default function EduReportsCompanyStudyPage() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'reports', 'companystudy'],
     queryFn: () => eduApi<CompanyStudyResponse>('/api/admin/learn/reports/company-study'),
     retry: false,
@@ -112,9 +113,11 @@ export default function EduReportsCompanyStudyPage() {
           报表接口未配置
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-4 text-destructive">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message="公司学习报表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {cards.map((c) => (
