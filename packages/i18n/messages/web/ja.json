@@ -14666,11 +14666,11 @@
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
       "testHttpFailed": "接続失敗（HTTP {status}）。リセット後に再試行するか、サポートにお問い合わせください。",
-      "testNetworkError": "ネットワーク異常：{message}"
-    ,
+      "testNetworkError": "ネットワーク異常：{message}",
       "statsLoadFailed": "接続成功率ダッシュボードの読み込みに失敗しました",
       "keyLoadFailed": "APIキーの読み込みに失敗しました",
-      "balanceReadFailed": "残高の取得に失敗しました。クリックで再試行"},
+      "balanceReadFailed": "残高の取得に失敗しました。クリックで再試行"
+    },
     "relayUsage": {
       "title": "使用量の詳細",
       "subtitle": "モデル別・日別でリレーと BYOK の呼び出し統計を確認",
@@ -14712,10 +14712,10 @@
       "allApiKeys": "すべての API Key",
       "cacheRead": "読み込み {count}",
       "cacheWrite": "書き込み {count}",
-      "needLogin": "ログイン後、利用量と分析を表示します"
-    ,
+      "needLogin": "ログイン後、利用量と分析を表示します",
       "dataLoadFailed": "使用量データの読み込みに失敗しました",
-      "analysisLoadFailed": "使用量分析の読み込みに失敗しました"}
+      "analysisLoadFailed": "使用量分析の読み込みに失敗しました"
+    }
   },
   "developerApiDocsPage": {
     "colDesc": "説明",
@@ -14795,9 +14795,9 @@
       "rerankDesc": ":input tokens のみ課金、output tokens は 0。",
       "unit": "課金単位は Token、1 Token ≈ 0.75 文字(中国語)、残高不足の場合は",
       "unitSuffix": "を返します。"
-    }
-  ,
-    "loadFailed": "APIドキュメントの読み込みに失敗しました"},
+    },
+    "loadFailed": "APIドキュメントの読み込みに失敗しました"
+  },
   "developerBillingPage": {
     "add": "追加",
     "billRecords": "請求記録",
@@ -21483,9 +21483,9 @@
     "grades": {
       "detail": "成績詳細",
       "examCount": "合計 {count} 回の試験"
-    }
-  ,
-    "bindApplySubmitFailed": "紐付け申請の送信に失敗しました"},
+    },
+    "bindApplySubmitFailed": "紐付け申請の送信に失敗しました"
+  },
   "payment": {
     "checkout": {
       "alipay": "い",
@@ -24705,9 +24705,9 @@
     "updatedAt": "更新日時",
     "message": "メッセージ",
     "noVideoUrlExtracted": "タスクは完了とマークされましたが、動画 URL を抽出できませんでした",
-    "syncingStatus": "ステータス同期中..."
-  ,
-    "loadFailed": "読み込みに失敗しました"},
+    "syncingStatus": "ステータス同期中...",
+    "loadFailed": "読み込みに失敗しました"
+  },
   "vip": {
     "active": "アクティブ",
     "benefitList": {
@@ -28757,9 +28757,9 @@
     "totalFeeLabel": "納付予定合計",
     "paidLabel": "納付済み合計",
     "overdueLabel": "期限超過",
-    "needLogin": "保護者画面を見るにはログインしてください"
-  ,
-    "submitBindFailed": "紐付けの送信に失敗しました"},
+    "needLogin": "保護者画面を見るにはログインしてください",
+    "submitBindFailed": "紐付けの送信に失敗しました"
+  },
   "eduSchedule": {
     "title": "時間割管理",
     "description": "学期の授業スケジュールを管理。週表示と月表示に対応",
@@ -29338,12 +29338,12 @@
     "trendChartHint": "過去 30 日",
     "trendCountAxisLabel": "人数",
     "trendChartAria": "{scope} の出席トレンドチャート",
-    "selfCheckInFailed": "チェックインに失敗しました"
-  ,
+    "selfCheckInFailed": "チェックインに失敗しました",
     "ruleLoadFailed": "勤怠ルールの読み込みに失敗しました",
     "ruleSaveFailed": "勤怠ルールの保存に失敗しました",
     "qrRefreshFailed": "チェックインQRコードの更新に失敗しました",
-    "selfCheckOutFailed": "セルフチェックアウトに失敗しました"},
+    "selfCheckOutFailed": "セルフチェックアウトに失敗しました"
+  },
   "eduCertificates": {
     "certificateNo": "番号：{no}",
     "empty": "証明書はありません",
@@ -32652,7 +32652,6 @@
     "kindModified": "変更",
     "kindUnchanged": "変更なし",
     "roundLabel": "第 {round} 回"
-<<<<<<< 24925bf3ef0acbc637b9d147eb900893aaa5202c
   },
   "masterAgentForm": {
     "createTitle": "新しいエージェント",
@@ -32801,7 +32800,6 @@
     "collapse": "閉じる",
     "expand": "残り {count} 体を表示",
     "promptHint": "誰に頼むか迷ったら、目標をそのままスーパーバイザーに伝えれば選んでくれます。次の3つから始めることもできます（タップで入力欄に反映、送信はしません）："
-<<<<<<< c570b1e414187d0049649eb1e629744159ab34fa
   },
   "createdAgentsAll": {
     "loading": "3体系のエージェントを統合しています…",
@@ -32837,9 +32835,99 @@
     "newAgent": "エージェントを作成",
     "showMore": "さらに {count} 件表示",
     "shownProgress": "{shown}/{total} 件表示"
-=======
-=======
->>>>>>> fdd4cfc49646ce5d9e3c1648793af32bf2af3f31
->>>>>>> 9bf738179b5d17facae6db8fb9dda419a6b2ae4a
+  },
+  "createdAgentsRow": {
+    "selectAria": "「{name}」を一括有効化/停止のため選択",
+    "briefAria": "「{name}」の履歴を見る",
+    "masterSelf": "スーパーバイザー本人",
+    "updatedAt": "{time} 更新",
+    "chat": "会話",
+    "view": "表示",
+    "edit": "編集",
+    "copy": "複製",
+    "neverStop": "常時稼働",
+    "disable": "停止",
+    "enable": "有効化",
+    "delete": "削除",
+    "attached": "派遣接続済み",
+    "notAttached": "未接続",
+    "attach": "スーパーバイザーに接続",
+    "openWorkspace": "ワークスペースで開く",
+    "editPrompt": "プロンプトとモデルを編集",
+    "editRole": "役割を編集",
+    "deleteRole": "役割を削除",
+    "detailMissing": "詳細を取得できません。",
+    "retry": "再試行",
+    "sourceRegistry": "レジストリ",
+    "sourceWorkspace": "ワークスペース",
+    "sourceRole": "サブエージェント役割"
+  },
+  "agentCard": {
+    "statsNever": "まだタスク未派遣",
+    "stats7d": "7日間 {count} 回",
+    "statsSuccess": "成功率 {pct}%",
+    "statsLast": "最近 {time}",
+    "lastSucceeded": "前回は成功",
+    "lastFailed": "前回は失敗",
+    "lastTimeout": "前回はタイムアウト",
+    "lastCanceled": "前回はキャンセル",
+    "lastPaused": "前回は途中で停止",
+    "lastBlocked": "前回は承認待ちで停止",
+    "retentionToday": "本日失効",
+    "retentionDays": "復元可能まで残り {days} 日",
+    "watchLabel": "要注意 · 成功率 {pct}%",
+    "watchHint": "直近7日で {runs} 回派遣され、成功率が半分未満です。開いて失敗理由を確認するか、制約を追加してから再派遣してください。",
+    "dormantLabel": "休眠 {days} 日",
+    "dormantHint": "このエージェントは2週間以上派遣されていません。必要ならスーパーバイザーに伝えるか、停止を検討してください。"
+  },
+  "masterCockpit": {
+    "libraryAria": "エージェントライブラリ",
+    "workspaceAria": "スーパーバイザーワークスペース",
+    "closeWorkspaceAria": "ワークスペースを閉じる",
+    "workspaceTitle": "スーパーバイザーワークスペース",
+    "backToWorkspace": "ワークスペースに戻る",
+    "collapseWorkspaceAria": "ワークスペースを折りたたむ"
+  },
+  "agentBrief": {
+    "statusSucceeded": "完了",
+    "statusFailed": "失敗",
+    "statusTimeout": "タイムアウト",
+    "statusCanceled": "キャンセル",
+    "statusRunning": "実行中",
+    "statusQueued": "待機中",
+    "statusPaused": "一時停止",
+    "statusBlocked": "ブロック",
+    "closeAria": "履歴を閉じる",
+    "close": "閉じる",
+    "briefAria": "{name} の履歴",
+    "lastRun": " · 最近 {time}",
+    "totalRuns": "累計実行",
+    "runsCount": "{count} 回",
+    "last7d": "過去7日",
+    "successRate7d": "過去7日の成功率",
+    "recent": "最近の実行",
+    "refresh": "更新",
+    "loading": "履歴を読み込み中…",
+    "loadError": "履歴を読み込めませんでした（{reason}）。",
+    "retry": "再試行",
+    "readError": "読み込み失敗",
+    "roleNoRuns": "これはカスタムのサブエージェント役割（保存済み）で、独自の実行履歴はありません。直接タスクを派遣できません。「すべて（3体系）」で編集を押すと、プロンプト・能力・得意分野を変更できます。",
+    "notLinked": "このエージェントはまだスーパーバイザーに接続されていないため、実行履歴がありません。先に接続すると、派遣したタスクがここに記録されます。",
+    "neverRan": "まだ一度も実行していません — 記録が空でも不出来ではなく、まだタスクを割り当てられていないだけです。",
+    "artifactCount": "· 成果物 {count} 件",
+    "noGoal": "（目標未設定）",
+    "whyFailedAria": "「{name}」の今回の実行がなぜ失敗したか確認",
+    "whyFailed": "今回失敗した理由を確認",
+    "dispatch": "タスクを派遣",
+    "roleCantDispatch": "サブエージェント役割は直接タスクを派遣できません。一覧で「役割を編集」を押すとプロンプトを変更できます。",
+    "linkFirst": "まず一覧で「スーパーバイザーに接続」を押してください。接続後にタスクを派遣できます。",
+    "chat": "会話",
+    "openTasks": "タスクページで全て見る",
+    "durationMin": "{m} 分 {s} 秒",
+    "durationSec": "{s} 秒",
+    "statusActive": "利用可能",
+    "statusDisabled": "停止中",
+    "statusDeleted": "削除済み",
+    "statusUnknown": "状態不明"
   }
 }

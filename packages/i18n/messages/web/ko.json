@@ -9919,7 +9919,12 @@
       "targetPlaceholder": "예:명문 고등학교, 985대학"
     },
     "options": {
-      "classLevel": ["우수(학급 상위 10%)", "양호(10-30%)", "보통(30-70%)", "미흡(하위 30%)"],
+      "classLevel": [
+        "우수(학급 상위 10%)",
+        "양호(10-30%)",
+        "보통(30-70%)",
+        "미흡(하위 30%)"
+      ],
       "difficulty": [
         "국어 독해",
         "영어 청취·회화",
@@ -9936,7 +9941,12 @@
         "시험 불안",
         "가정 환경 영향"
       ],
-      "school": ["주요 중학교", "일반 중학교", "국제 학교", "사립 학교"]
+      "school": [
+        "주요 중학교",
+        "일반 중학교",
+        "국제 학교",
+        "사립 학교"
+      ]
     },
     "result": {
       "failed": "AI 분석 실패",
@@ -13406,197 +13416,381 @@
       "slashDiff": {
         "label": "세션 변경 요약",
         "description": "이 세션에서 AI가 변경한 파일 확인",
-        "keywords": ["diff", "변경", "검토"]
+        "keywords": [
+          "diff",
+          "변경",
+          "검토"
+        ]
       },
       "slashStatus": {
         "label": "세션 상태",
         "description": "모델, 컨텍스트, 권한 모드, 사용량 표시",
-        "keywords": ["status", "상태", "컨텍스트"]
+        "keywords": [
+          "status",
+          "상태",
+          "컨텍스트"
+        ]
       },
       "slashModel": {
         "label": "모델 전환",
         "description": "모델 선택기 열기",
-        "keywords": ["model", "모델", "전환"]
+        "keywords": [
+          "model",
+          "모델",
+          "전환"
+        ]
       },
       "slashMcp": {
         "label": "MCP 마켓",
         "description": "MCP 서버 마켓 열기",
-        "keywords": ["mcp", "플러그인", "마켓"]
+        "keywords": [
+          "mcp",
+          "플러그인",
+          "마켓"
+        ]
       },
       "slashCompact": {
         "label": "컨텍스트 압축",
         "description": "세션 기록을 압축해 컨텍스트 확보",
-        "keywords": ["compact", "압축", "컨텍스트"]
+        "keywords": [
+          "compact",
+          "압축",
+          "컨텍스트"
+        ]
       },
       "steerPrompt": {
         "label": "프롬프트 스티어",
         "description": "실행 중인 답변에 현재 입력을 가이드로 주입합니다",
-        "keywords": ["스티어", "가이드", "steer"]
+        "keywords": [
+          "스티어",
+          "가이드",
+          "steer"
+        ]
       },
       "queuePrompt": {
         "label": "프롬프트를 대기열에 추가",
         "description": "현재 입력을 대기열에 추가하여 현재 답변이 끝나면 자동으로 전송합니다",
-        "keywords": ["대기열", "큐", "queue"]
+        "keywords": [
+          "대기열",
+          "큐",
+          "queue"
+        ]
       },
       "agent": {
         "description": "AI 에이전트 관리 및 디스패치",
-        "keywords": ["에이전트", "agent", "bot"],
+        "keywords": [
+          "에이전트",
+          "agent",
+          "bot"
+        ],
         "label": "AI 에이전트"
       },
       "browser": {
         "description": "작업 공간에서 웹 탐색",
-        "keywords": ["브라우저", "웹", "browser"],
+        "keywords": [
+          "브라우저",
+          "웹",
+          "browser"
+        ],
         "label": "내장 브라우저"
       },
       "capabilityMarket": {
         "description": "기능 팩 탐색 및 설치",
-        "keywords": ["기능", "마켓", "market", "플러그인"],
+        "keywords": [
+          "기능",
+          "마켓",
+          "market",
+          "플러그인"
+        ],
         "label": "기능 마켓"
       },
       "codeChanges": {
         "description": "작업 공간 코드 변경 확인",
-        "keywords": ["코드", "변경", "diff", "수정"],
+        "keywords": [
+          "코드",
+          "변경",
+          "diff",
+          "수정"
+        ],
         "label": "코드 변경"
       },
       "connectors": {
         "description": "외부 서비스 연결 관리",
-        "keywords": ["커넥터", "연결", "connector"],
+        "keywords": [
+          "커넥터",
+          "연결",
+          "connector"
+        ],
         "label": "커넥터"
       },
       "document": {
         "description": "작업 공간 문서 편집",
-        "keywords": ["문서", "편집", "doc"],
+        "keywords": [
+          "문서",
+          "편집",
+          "doc"
+        ],
         "label": "문서"
       },
       "editor": {
         "description": "코드 에디터 열기",
-        "keywords": ["에디터", "코드", "editor"],
+        "keywords": [
+          "에디터",
+          "코드",
+          "editor"
+        ],
         "label": "에디터"
       },
       "mcp": {
         "description": "MCP 서버 및 도구 관리",
-        "keywords": ["MCP", "서버", "도구"],
+        "keywords": [
+          "MCP",
+          "서버",
+          "도구"
+        ],
         "label": "MCP 관리"
       },
       "mcpStore": {
         "description": "내장 도구를 찾아 설치해 대화 기능 확장",
-        "keywords": ["도구","확장","MCP","store"],
+        "keywords": [
+          "도구",
+          "확장",
+          "MCP",
+          "store"
+        ],
         "label": "도구 확장"
       },
       "modeAsk": {
         "description": "질문 모드로 전환(도구 비활성)",
-        "keywords": ["질문", "ask", "모드"],
+        "keywords": [
+          "질문",
+          "ask",
+          "모드"
+        ],
         "label": "질문 모드"
       },
       "modeBuild": {
         "description": "AI가 직접 빌드하고 수정",
-        "keywords": ["빌드", "모드", "build"],
+        "keywords": [
+          "빌드",
+          "모드",
+          "build"
+        ],
         "label": "빌드 모드"
       },
       "modePlan": {
         "description": "계획 수립 후 실행",
-        "keywords": ["계획", "모드", "plan"],
+        "keywords": [
+          "계획",
+          "모드",
+          "plan"
+        ],
         "label": "계획 모드"
       },
       "modeReview": {
         "description": "기존 코드 검토",
-        "keywords": ["리뷰", "모드", "review"],
+        "keywords": [
+          "리뷰",
+          "모드",
+          "review"
+        ],
         "label": "리뷰 모드"
       },
       "modeSpec": {
         "description": "스펙에서 구현 생성",
-        "keywords": ["스펙", "모드", "spec"],
+        "keywords": [
+          "스펙",
+          "모드",
+          "spec"
+        ],
         "label": "스펙 모드"
       },
       "skill": {
         "description": "AI 스킬 관리 및 호출",
-        "keywords": ["스킬", "skill", "능력"],
+        "keywords": [
+          "스킬",
+          "skill",
+          "능력"
+        ],
         "label": "스킬"
       },
       "terminal": {
         "description": "통합 터미널 열기",
-        "keywords": ["터미널", "콘솔", "terminal"],
+        "keywords": [
+          "터미널",
+          "콘솔",
+          "terminal"
+        ],
         "label": "터미널"
       },
       "ai-world": {
         "description": "AI 애플리케이션 세계 탐색",
-        "keywords": ["AI", "월드", "앱"],
+        "keywords": [
+          "AI",
+          "월드",
+          "앱"
+        ],
         "label": "AI 월드"
       },
       "chat": {
         "description": "AI 어시스턴트와 대화",
-        "keywords": ["채팅", "대화", "AI", "chat"],
+        "keywords": [
+          "채팅",
+          "대화",
+          "AI",
+          "chat"
+        ],
         "label": "AI 채팅"
       },
       "drama": {
         "description": "AI 생성 단편 드라마",
-        "keywords": ["드라마", "비디오", "AI", "drama"],
+        "keywords": [
+          "드라마",
+          "비디오",
+          "AI",
+          "drama"
+        ],
         "label": "AI 드라마"
       },
       "profile": {
         "description": "프로필 및 설정 관리",
-        "keywords": ["프로필", "사용자", "설정"],
+        "keywords": [
+          "프로필",
+          "사용자",
+          "설정"
+        ],
         "label": "프로필"
       },
       "search": {
         "description": "전역 콘텐츠 검색",
-        "keywords": ["검색", "찾기", "search"],
+        "keywords": [
+          "검색",
+          "찾기",
+          "search"
+        ],
         "label": "검색"
       },
       "settings": {
         "description": "시스템 환경 설정 및 구성",
-        "keywords": ["설정", "환경설정", "구성"],
+        "keywords": [
+          "설정",
+          "환경설정",
+          "구성"
+        ],
         "label": "설정"
       },
       "skillsMarket": {
         "description": "자가 진화 스킬 탐색 및 설치",
-        "keywords": ["skill", "스킬", "마켓", "market"],
+        "keywords": [
+          "skill",
+          "스킬",
+          "마켓",
+          "market"
+        ],
         "label": "스킬 마켓"
       },
       "automations": {
         "label": "예약 자동화",
         "description": "일정에 따라 자동 실행되는 에이전트 작업을 관리",
-        "keywords": ["자동화", "예약", "스케줄"]
+        "keywords": [
+          "자동화",
+          "예약",
+          "스케줄"
+        ]
       },
       "imageGen": {
         "label": "AI 이미지 생성",
         "description": "텍스트 설명으로 이미지 생성",
-        "keywords": ["이미지", "생성", "그리기"]
+        "keywords": [
+          "이미지",
+          "생성",
+          "그리기"
+        ]
       },
       "aiMaster": {
         "label": "AI 마스터",
         "description": "마스터 조종석 열기: 모든 에이전트의 파견, 대화, 추가, 삭제, 제어",
-        "keywords": ["마스터", "에이전트", "master", "agent"]
+        "keywords": [
+          "마스터",
+          "에이전트",
+          "master",
+          "agent"
+        ]
       },
       "masterTasks": {
         "label": "내 작업",
         "description": "마스터가 파견한 모든 작업의 실행 상태와 결과물 보기",
-        "keywords": ["작업", "실행", "파견", "master"]
+        "keywords": [
+          "작업",
+          "실행",
+          "파견",
+          "master"
+        ]
       },
       "masterApprovals": {
         "label": "승인 대기",
         "description": "삭제, 게시, 변경 등 마스터가 결정을 기다리는 요청 처리",
-        "keywords": ["승인", "확인", "대기", "master"]
+        "keywords": [
+          "승인",
+          "확인",
+          "대기",
+          "master"
+        ]
       },
       "masterSchedule": {
         "label": "예약 작업",
         "description": "마스터의 예약 알림과 자동 파견을 확인하고 관리",
-        "keywords": ["예약", "알림", "스케줄", "자동 파견", "master"]
+        "keywords": [
+          "예약",
+          "알림",
+          "스케줄",
+          "자동 파견",
+          "master"
+        ]
       },
       "masterLedger": {
         "label": "경영 장부",
         "description": "최근 7일의 산출과 비용을 확인: 실행 횟수, 성공률, 소모된 포인트와 토큰, 어떤 직원이 성과를 내는지",
-        "keywords": ["장부", "비용", "포인트", "산출", "지출", "ledger", "token", "master"]
+        "keywords": [
+          "장부",
+          "비용",
+          "포인트",
+          "산출",
+          "지출",
+          "ledger",
+          "token",
+          "master"
+        ]
       },
       "masterExpand": {
         "label": "팀 확장",
         "description": "업무별 기성 팀으로 빈 직책을 채우기: 콘텐츠 제작, 이커머스, 시장 조사, 소프트웨어 납품, 사장실 — 실행 가능한 디지털 직원을 원클릭으로 생성",
-        "keywords": ["확장", "채용", "직책", "팀", "인원", "expand", "hire", "master"]
+        "keywords": [
+          "확장",
+          "채용",
+          "직책",
+          "팀",
+          "인원",
+          "expand",
+          "hire",
+          "master"
+        ]
       },
       "masterMonetize": {
         "label": "수익화 경로",
         "description": "산출물을 돈으로 바꾸기: 납품물과 등록 기록을 점검하고, 총관이 수익화 방안을 쓰면 해당 페이지에서 실행",
-        "keywords": ["수익화", "돈", "수익", "등록", "가격", "입금", "monetize", "money", "sell", "master"]
+        "keywords": [
+          "수익화",
+          "돈",
+          "수익",
+          "등록",
+          "가격",
+          "입금",
+          "monetize",
+          "money",
+          "sell",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",
@@ -14345,9 +14539,9 @@
     "navTools": "도구",
     "noData": "데이터 없음",
     "notifications": {
-    "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
-    "saveErrorTitle": "알림 설정 저장에 실패했습니다",
-    "retrySave": "다시 저장",
+      "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+      "saveErrorTitle": "알림 설정 저장에 실패했습니다",
+      "retrySave": "다시 저장",
       "loading": "로딩 중...",
       "saveBtn": "설정 저장",
       "saved": "설정이 저장되었습니다",
@@ -14471,11 +14665,11 @@
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
       "testHttpFailed": "연결 실패(HTTP {status}). 재설정 후 다시 시도하거나 고객 지원에 문의하세요.",
-      "testNetworkError": "네트워크 오류: {message}"
-    ,
+      "testNetworkError": "네트워크 오류: {message}",
       "statsLoadFailed": "접속 성공률 대시보드를 불러오지 못했습니다",
       "keyLoadFailed": "API 키를 불러오지 못했습니다",
-      "balanceReadFailed": "잔액을 읽지 못했습니다. 클릭하여 재시도"},
+      "balanceReadFailed": "잔액을 읽지 못했습니다. 클릭하여 재시도"
+    },
     "relayUsage": {
       "title": "사용량 상세",
       "subtitle": "모델별·일별로 릴레이와 BYOK 호출 통계 확인",
@@ -14517,10 +14711,10 @@
       "allApiKeys": "모든 API 키",
       "cacheRead": "읽기 {count}",
       "cacheWrite": "쓰기 {count}",
-      "needLogin": "로그인 후 사용량 확인"
-    ,
+      "needLogin": "로그인 후 사용량 확인",
       "dataLoadFailed": "사용량 데이터를 불러오지 못했습니다",
-      "analysisLoadFailed": "사용량 분석을 불러오지 못했습니다"}
+      "analysisLoadFailed": "사용량 분석을 불러오지 못했습니다"
+    }
   },
   "developerApiDocsPage": {
     "colDesc": "설명",
@@ -14600,9 +14794,9 @@
       "rerankDesc": ": input tokens 기준 과금, output tokens 는 0 입니다.",
       "unit": "과금 단위는 Token, 1 Token ≈ 0.75 자 (중국어), 잔액이 부족하면",
       "unitSuffix": "를 반환합니다."
-    }
-  ,
-    "loadFailed": "API 문서를 불러오지 못했습니다"},
+    },
+    "loadFailed": "API 문서를 불러오지 못했습니다"
+  },
   "developerBillingPage": {
     "add": "추가",
     "billRecords": "청구 기록",
@@ -16296,25 +16490,37 @@
       "quadrants": [
         {
           "description": "단순 결정 + 단순 실행, 고빈도 앱 신속 배포",
-          "examples": ["지식 Q&A", "프로세스 자동화"],
+          "examples": [
+            "지식 Q&A",
+            "프로세스 자동화"
+          ],
           "tag": "Q1",
           "title": "효율적 어시스턴트"
         },
         {
           "description": "복잡한 결정 + 단순 실행, 심층 분석 및 제안 제공",
-          "examples": ["데이터 분석", "의사결정 지원"],
+          "examples": [
+            "데이터 분석",
+            "의사결정 지원"
+          ],
           "tag": "Q2",
           "title": "스마트 어드바이저"
         },
         {
           "description": "단순 결정 + 복잡한 실행, 크로스시스템 복잡 작업 처리",
-          "examples": ["회의 일정", "승인 프로세스"],
+          "examples": [
+            "회의 일정",
+            "승인 프로세스"
+          ],
           "tag": "Q3",
           "title": "실행 전문가"
         },
         {
           "description": "복잡한 결정 + 복잡한 실행, 자율 기획 및 멀티에이전트 협업",
-          "examples": ["마케팅 자동화", "멀티에이전트 협업"],
+          "examples": [
+            "마케팅 자동화",
+            "멀티에이전트 협업"
+          ],
           "tag": "Q4",
           "title": "올라운드 전문가"
         }
@@ -16448,19 +16654,31 @@
       "items": [
         {
           "description": "오프라인 과정, 탐구 활동, 상호 지원 커뮤니티로 뜻이 맞는 의사결정자와 깊이 연결",
-          "features": ["체계적 과정", "실천 탐구", "커뮤니티 상호 지원"],
+          "features": [
+            "체계적 과정",
+            "실천 탐구",
+            "커뮤니티 상호 지원"
+          ],
           "tag": "MODULE 01",
           "title": "오프라인 커뮤니티"
         },
         {
           "description": "편리한 온라인 소통 플랫폼, 언제 어디서나 정보와 지원 획득",
-          "features": ["소통 플랫폼", "경험 공유", "자원 연결"],
+          "features": [
+            "소통 플랫폼",
+            "경험 공유",
+            "자원 연결"
+          ],
           "tag": "MODULE 02",
           "title": "온라인 커뮤니티"
         },
         {
           "description": "전문 대형 모델과 에이전트 서비스, 심층 AI화 컨설팅 및 지원 제공",
-          "features": ["전문 대형 모델", "에이전트 서비스", "컨설팅 서비스"],
+          "features": [
+            "전문 대형 모델",
+            "에이전트 서비스",
+            "컨설팅 서비스"
+          ],
           "tag": "MODULE 03",
           "title": "AI 전문 서비스"
         }
@@ -16717,11 +16935,11 @@
     "q9Question": "자체 호스팅이 지원되나요?"
   },
   "favorites": {
-      "moreTitle": "다른 유형의 즐겨찾기",
-      "otherChat": "대화 즐겨찾기",
-      "otherImage": "이미지 즐겨찾기",
-      "otherCard": "명함 즐겨찾기",
-      "otherAiWorld": "AI 월드 즐겨찾기",
+    "moreTitle": "다른 유형의 즐겨찾기",
+    "otherChat": "대화 즐겨찾기",
+    "otherImage": "이미지 즐겨찾기",
+    "otherCard": "명함 즐겨찾기",
+    "otherAiWorld": "AI 월드 즐겨찾기",
     "empty": "즐겨찾기가 없습니다",
     "loading": "로딩 중...",
     "remove": "즐겨찾기 삭제",
@@ -19354,7 +19572,15 @@
       "title": "Top 5 페이지",
       "visitsHeader": "방문수"
     },
-    "weekdays": ["월", "화", "수", "목", "금", "토", "일"]
+    "weekdays": [
+      "월",
+      "화",
+      "수",
+      "목",
+      "금",
+      "토",
+      "일"
+    ]
   },
   "models": {
     "relay": {
@@ -20968,7 +21194,7 @@
     "metaTime": "시간",
     "nextStepsTitle": "다음 단계",
     "pageEyebrow": "인증 센터",
-    "progressLabel": "ログイン 진행 상황",
+    "progressLabel": "로그인 진행 상황",
     "provider": {
       "apple": "Apple",
       "google": "Google",
@@ -21256,9 +21482,9 @@
     "grades": {
       "detail": "성적 상세",
       "examCount": "총 {count}회 시험"
-    }
-  ,
-    "bindApplySubmitFailed": "연결 신청 제출에 실패했습니다"},
+    },
+    "bindApplySubmitFailed": "연결 신청 제출에 실패했습니다"
+  },
   "payment": {
     "checkout": {
       "alipay": "알리페이",
@@ -21294,7 +21520,13 @@
       "enterprise": {
         "contactSales": "문의하기",
         "cta": "문의하기",
-        "features": ["무제한 크레딧", "사설 배포", "SSO/SAML 2.0", "감사 로그", "전담 기술 지원"],
+        "features": [
+          "무제한 크레딧",
+          "사설 배포",
+          "SSO/SAML 2.0",
+          "감사 로그",
+          "전담 기술 지원"
+        ],
         "name": "기업판"
       },
       "free": {
@@ -24472,9 +24704,9 @@
     "updatedAt": "업데이트 시간",
     "message": "메시지",
     "noVideoUrlExtracted": "작업이 완료로 표시되었지만 동영상 URL을 추출하지 못했습니다",
-    "syncingStatus": "상태 동기화 중..."
-  ,
-    "loadFailed": "불러오지 못했습니다"},
+    "syncingStatus": "상태 동기화 중...",
+    "loadFailed": "불러오지 못했습니다"
+  },
   "vip": {
     "active": "활성",
     "benefitList": {
@@ -28524,9 +28756,9 @@
     "totalFeeLabel": "납부 예정 합계",
     "paidLabel": "납부 완료 합계",
     "overdueLabel": "기간 초과",
-    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요"
-  ,
-    "submitBindFailed": "연결 제출에 실패했습니다"},
+    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요",
+    "submitBindFailed": "연결 제출에 실패했습니다"
+  },
   "eduSchedule": {
     "title": "시간표 관리",
     "description": "학기별 수업 편성을 관리하며 주 보기와 월 보기를 지원합니다",
@@ -29105,12 +29337,12 @@
     "trendChartHint": "최근 30일",
     "trendCountAxisLabel": "인원",
     "trendChartAria": "{scope} 출석 추이 차트",
-    "selfCheckInFailed": "체크인 실패"
-  ,
+    "selfCheckInFailed": "체크인 실패",
     "ruleLoadFailed": "출퇴근 규칙을 불러오지 못했습니다",
     "ruleSaveFailed": "출퇴근 규칙 저장에 실패했습니다",
     "qrRefreshFailed": "체크인 QR 코드 새로고침에 실패했습니다",
-    "selfCheckOutFailed": "셀프 퇴근 체크에 실패했습니다"},
+    "selfCheckOutFailed": "셀프 퇴근 체크에 실패했습니다"
+  },
   "eduCertificates": {
     "certificateNo": "번호: {no}",
     "empty": "자격증 없음",
@@ -29321,8 +29553,7 @@
       "allCategories": "전체 분류",
       "empty": "문서가 없습니다"
     },
-    "detail": {
-    },
+    "detail": {},
     "search": {
       "backToKb": "지식 베이스로 돌아가기",
       "title": "검색 결과",
@@ -32420,7 +32651,6 @@
     "kindModified": "수정",
     "kindUnchanged": "변경 없음",
     "roundLabel": "{round}회차"
-<<<<<<< 24925bf3ef0acbc637b9d147eb900893aaa5202c
   },
   "masterAgentForm": {
     "createTitle": "새 에이전트",
@@ -32569,7 +32799,6 @@
     "collapse": "접기",
     "expand": "나머지 {count}개 펼치기",
     "promptHint": "누구에게 맡길지 모르겠다면 목표를 슈퍼바이저에게 말하면 알아서 고릅니다. 아래 세 문장으로 시작해도 됩니다(누르면 대화에 채워지고 바로 전송되지 않습니다):"
-<<<<<<< c570b1e414187d0049649eb1e629744159ab34fa
   },
   "createdAgentsAll": {
     "loading": "세 체계의 에이전트를 하나로 모으는 중…",
@@ -32605,9 +32834,99 @@
     "newAgent": "에이전트 만들기",
     "showMore": "{count}개 더 보기",
     "shownProgress": "{shown}/{total} 표시"
-=======
-=======
->>>>>>> fdd4cfc49646ce5d9e3c1648793af32bf2af3f31
->>>>>>> 9bf738179b5d17facae6db8fb9dda419a6b2ae4a
+  },
+  "createdAgentsRow": {
+    "selectAria": "일괄 사용/중지를 위해 “{name}” 선택",
+    "briefAria": "“{name}”의 이력 보기",
+    "masterSelf": "슈퍼바이저 본인",
+    "updatedAt": "{time} 수정",
+    "chat": "대화",
+    "view": "보기",
+    "edit": "편집",
+    "copy": "복제",
+    "neverStop": "상시 가동",
+    "disable": "중지",
+    "enable": "사용",
+    "delete": "삭제",
+    "attached": "배차 연결됨",
+    "notAttached": "미연결",
+    "attach": "슈퍼바이저 배차에 연결",
+    "openWorkspace": "워크스페이스에서 보기",
+    "editPrompt": "프롬프트와 모델 편집",
+    "editRole": "역할 편집",
+    "deleteRole": "역할 삭제",
+    "detailMissing": "상세를 가져오지 못했습니다.",
+    "retry": "재시도",
+    "sourceRegistry": "레지스트리",
+    "sourceWorkspace": "워크스페이스",
+    "sourceRole": "서브에이전트 역할"
+  },
+  "agentCard": {
+    "statsNever": "아직 작업 배차 없음",
+    "stats7d": "7일간 {count}회",
+    "statsSuccess": "성공률 {pct}%",
+    "statsLast": "최근 {time}",
+    "lastSucceeded": "지난 실행 성공",
+    "lastFailed": "지난 실행 실패",
+    "lastTimeout": "지난 실행 시간 초과",
+    "lastCanceled": "지난 실행 취소됨",
+    "lastPaused": "지난 실행 중간 정지",
+    "lastBlocked": "지난 실행 승인 대기",
+    "retentionToday": "오늘 만료",
+    "retentionDays": "복원까지 {days}일 남음",
+    "watchLabel": "주의 필요 · 성공률 {pct}%",
+    "watchHint": "최근 7일간 {runs}회 배차되었고 성공률이 절반 미만입니다. 열어서 실패 원인을 보거나 제약을 추가한 뒤 다시 배차하세요.",
+    "dormantLabel": "휴면 {days}일",
+    "dormantHint": "이 에이전트는 2주 넘게 배차되지 않았습니다. 필요할 때 슈퍼바이저에게 말하거나 중지를 고려하세요."
+  },
+  "masterCockpit": {
+    "libraryAria": "에이전트 라이브러리",
+    "workspaceAria": "슈퍼바이저 워크스페이스",
+    "closeWorkspaceAria": "워크스페이스 닫기",
+    "workspaceTitle": "슈퍼바이저 워크스페이스",
+    "backToWorkspace": "워크스페이스로 돌아가기",
+    "collapseWorkspaceAria": "워크스페이스 접기"
+  },
+  "agentBrief": {
+    "statusSucceeded": "완료",
+    "statusFailed": "실패",
+    "statusTimeout": "시간 초과",
+    "statusCanceled": "취소됨",
+    "statusRunning": "실행 중",
+    "statusQueued": "대기 중",
+    "statusPaused": "일시정지",
+    "statusBlocked": "차단됨",
+    "closeAria": "이력 닫기",
+    "close": "닫기",
+    "briefAria": "{name}의 이력",
+    "lastRun": " · 최근 {time}",
+    "totalRuns": "누적 실행",
+    "runsCount": "{count}회",
+    "last7d": "최근 7일",
+    "successRate7d": "최근 7일 성공률",
+    "recent": "최근 실행",
+    "refresh": "새로고침",
+    "loading": "이력을 읽는 중…",
+    "loadError": "이력을 읽지 못했습니다({reason}).",
+    "retry": "재시도",
+    "readError": "읽기 실패",
+    "roleNoRuns": "이것은 저장된 사용자 정의 서브에이전트 역할로 자체 실행 기록이 없습니다. 직접 작업을 배차할 수 없으며, '전체(3체계)'에서 편집을 눌러 프롬프트·능력·특기를 바꿀 수 있습니다.",
+    "notLinked": "이 에이전트는 아직 슈퍼바이저 배차에 연결되지 않아 실행 기록이 없습니다. 먼저 연결하면 배차한 작업이 여기에 기록됩니다.",
+    "neverRan": "아직 한 번도 실행하지 않았습니다 — 기록이 비어 있다고 해서 못하는 것이 아니라 아직 작업을 맡기지 않은 것입니다.",
+    "artifactCount": "· 산출물 {count}개",
+    "noGoal": "(목표 미기재)",
+    "whyFailedAria": "“{name}”의 이번 실행 실패 이유 확인",
+    "whyFailed": "이번에 왜 실패했는지 확인",
+    "dispatch": "작업 배차",
+    "roleCantDispatch": "서브에이전트 역할은 직접 작업을 배차할 수 없습니다. 목록에서 '역할 편집'을 눌러 프롬프트를 바꾸세요.",
+    "linkFirst": "먼저 목록에서 '슈퍼바이저 배차에 연결'을 누르세요. 연결 후에 작업을 배차할 수 있습니다.",
+    "chat": "대화",
+    "openTasks": "작업 페이지에서 전체 보기",
+    "durationMin": "{m}분 {s}초",
+    "durationSec": "{s}초",
+    "statusActive": "사용 가능",
+    "statusDisabled": "중지됨",
+    "statusDeleted": "삭제됨",
+    "statusUnknown": "상태 알 수 없음"
   }
 }

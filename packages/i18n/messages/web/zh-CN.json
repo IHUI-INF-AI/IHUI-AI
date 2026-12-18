@@ -9889,7 +9889,12 @@
       "targetPlaceholder": "如:重点高中、985大学"
     },
     "options": {
-      "classLevel": ["优秀(班级前 10%)", "良好(10-30%)", "中等(30-70%)", "一般(后 30%)"],
+      "classLevel": [
+        "优秀(班级前 10%)",
+        "良好(10-30%)",
+        "中等(30-70%)",
+        "一般(后 30%)"
+      ],
       "difficulty": [
         "语文阅读理解",
         "英语听力口语",
@@ -9906,7 +9911,12 @@
         "考试焦虑",
         "家庭环境影响"
       ],
-      "school": ["重点中学", "普通中学", "国际学校", "私立学校"]
+      "school": [
+        "重点中学",
+        "普通中学",
+        "国际学校",
+        "私立学校"
+      ]
     },
     "result": {
       "failed": "AI 分析失败",
@@ -13386,197 +13396,388 @@
       "slashDiff": {
         "label": "会话改动总览",
         "description": "查看本次会话 AI 改动的文件(diff 总览)",
-        "keywords": ["diff", "改动", "审查"]
+        "keywords": [
+          "diff",
+          "改动",
+          "审查"
+        ]
       },
       "slashStatus": {
         "label": "会话状态",
         "description": "查看当前模型、上下文占用、权限模式与用量",
-        "keywords": ["status", "状态", "上下文"]
+        "keywords": [
+          "status",
+          "状态",
+          "上下文"
+        ]
       },
       "slashModel": {
         "label": "切换模型",
         "description": "打开模型选择器",
-        "keywords": ["model", "模型", "切换"]
+        "keywords": [
+          "model",
+          "模型",
+          "切换"
+        ]
       },
       "slashMcp": {
         "label": "MCP 市场",
         "description": "打开 MCP 服务器市场",
-        "keywords": ["mcp", "插件", "市场"]
+        "keywords": [
+          "mcp",
+          "插件",
+          "市场"
+        ]
       },
       "slashCompact": {
         "label": "压缩上下文",
         "description": "压缩当前会话历史，释放上下文窗口",
-        "keywords": ["compact", "压缩", "上下文"]
+        "keywords": [
+          "compact",
+          "压缩",
+          "上下文"
+        ]
       },
       "steerPrompt": {
         "label": "引导提示",
         "description": "向正在运行的回复中途插入引导，无需等待当前轮完成",
-        "keywords": ["引导", "插话", "steer"]
+        "keywords": [
+          "引导",
+          "插话",
+          "steer"
+        ]
       },
       "queuePrompt": {
         "label": "将提示加入队列",
         "description": "把当前输入加入 W27 预备消息队列，流式结束后自动依次发送",
-        "keywords": ["队列", "排队", "queue"]
+        "keywords": [
+          "队列",
+          "排队",
+          "queue"
+        ]
       },
       "agent": {
         "description": "管理并调度 AI 智能体",
-        "keywords": ["智能体", "调度", "agent"],
+        "keywords": [
+          "智能体",
+          "调度",
+          "agent"
+        ],
         "label": "AI 智能体"
       },
       "browser": {
         "description": "在工作区内浏览网页",
-        "keywords": ["浏览器", "网页", "browser"],
+        "keywords": [
+          "浏览器",
+          "网页",
+          "browser"
+        ],
         "label": "内置浏览器"
       },
       "capabilityMarket": {
         "description": "发现并安装能力包",
-        "keywords": ["能力", "市场", "插件", "market"],
+        "keywords": [
+          "能力",
+          "市场",
+          "插件",
+          "market"
+        ],
         "label": "能力市场"
       },
       "codeChanges": {
         "description": "查看工作区代码改动",
-        "keywords": ["代码", "变更", "改动", "diff"],
+        "keywords": [
+          "代码",
+          "变更",
+          "改动",
+          "diff"
+        ],
         "label": "代码变更"
       },
       "connectors": {
         "description": "管理外部服务连接",
-        "keywords": ["连接", "外部服务", "connector"],
+        "keywords": [
+          "连接",
+          "外部服务",
+          "connector"
+        ],
         "label": "连接器"
       },
       "document": {
         "description": "编辑工作区文档",
-        "keywords": ["文档", "编辑", "doc"],
+        "keywords": [
+          "文档",
+          "编辑",
+          "doc"
+        ],
         "label": "文档"
       },
       "editor": {
         "description": "打开代码编辑器",
-        "keywords": ["编辑器", "代码", "code"],
+        "keywords": [
+          "编辑器",
+          "代码",
+          "code"
+        ],
         "label": "编辑器"
       },
       "mcp": {
         "description": "管理 MCP 服务器与工具",
-        "keywords": ["MCP", "服务器", "工具"],
+        "keywords": [
+          "MCP",
+          "服务器",
+          "工具"
+        ],
         "label": "MCP 管理"
       },
       "mcpStore": {
         "description": "浏览并安装内置工具，扩展对话能力",
-        "keywords": ["工具","扩展","插件","MCP","store"],
+        "keywords": [
+          "工具",
+          "扩展",
+          "插件",
+          "MCP",
+          "store"
+        ],
         "label": "工具扩展"
       },
       "modeAsk": {
         "description": "切换到纯问答模式，禁用工具",
-        "keywords": ["问答", "ask", "模式"],
+        "keywords": [
+          "问答",
+          "ask",
+          "模式"
+        ],
         "label": "问答模式"
       },
       "modeBuild": {
         "description": "让 AI 直接构建与修改",
-        "keywords": ["构建", "模式", "build"],
+        "keywords": [
+          "构建",
+          "模式",
+          "build"
+        ],
         "label": "构建模式"
       },
       "modePlan": {
         "description": "先制定计划再执行",
-        "keywords": ["规划", "计划", "plan"],
+        "keywords": [
+          "规划",
+          "计划",
+          "plan"
+        ],
         "label": "规划模式"
       },
       "modeReview": {
         "description": "审查与评审现有代码",
-        "keywords": ["审查", "评审", "review"],
+        "keywords": [
+          "审查",
+          "评审",
+          "review"
+        ],
         "label": "审查模式"
       },
       "modeSpec": {
         "description": "从规格生成实现",
-        "keywords": ["规格", "spec", "模式"],
+        "keywords": [
+          "规格",
+          "spec",
+          "模式"
+        ],
         "label": "规格模式"
       },
       "skill": {
         "description": "管理与调用 AI 技能",
-        "keywords": ["技能", "skill", "能力"],
+        "keywords": [
+          "技能",
+          "skill",
+          "能力"
+        ],
         "label": "技能"
       },
       "terminal": {
         "description": "打开集成终端",
-        "keywords": ["终端", "命令行", "terminal"],
+        "keywords": [
+          "终端",
+          "命令行",
+          "terminal"
+        ],
         "label": "终端"
       },
       "ai-world": {
         "description": "探索 AI 应用世界",
-        "keywords": ["AI", "世界", "应用"],
+        "keywords": [
+          "AI",
+          "世界",
+          "应用"
+        ],
         "label": "AI 世界"
       },
       "chat": {
         "description": "与 AI 助手开始对话",
-        "keywords": ["对话", "聊天", "AI", "chat"],
+        "keywords": [
+          "对话",
+          "聊天",
+          "AI",
+          "chat"
+        ],
         "label": "AI 对话"
       },
       "drama": {
         "description": "AI 生成的精彩短剧",
-        "keywords": ["短剧", "视频", "AI", "drama"],
+        "keywords": [
+          "短剧",
+          "视频",
+          "AI",
+          "drama"
+        ],
         "label": "AI 短剧"
       },
       "profile": {
         "description": "管理个人资料和设置",
-        "keywords": ["个人", "资料", "设置"],
+        "keywords": [
+          "个人",
+          "资料",
+          "设置"
+        ],
         "label": "个人中心"
       },
       "search": {
         "description": "全局内容搜索",
-        "keywords": ["搜索", "查找", "search"],
+        "keywords": [
+          "搜索",
+          "查找",
+          "search"
+        ],
         "label": "搜索"
       },
       "settings": {
         "description": "系统偏好与配置",
-        "keywords": ["设置", "偏好", "配置"],
+        "keywords": [
+          "设置",
+          "偏好",
+          "配置"
+        ],
         "label": "系统设置"
       },
       "skillsMarket": {
         "description": "浏览并安装自进化 Skill",
-        "keywords": ["skill", "技能", "市场", "market"],
+        "keywords": [
+          "skill",
+          "技能",
+          "市场",
+          "market"
+        ],
         "label": "Skill 市场"
       },
       "automations": {
         "label": "定时自动化",
         "description": "查看并按计划管理自动运行的 Agent 任务",
-        "keywords": ["自动化", "定时", "计划任务"]
+        "keywords": [
+          "自动化",
+          "定时",
+          "计划任务"
+        ]
       },
       "imageGen": {
         "label": "AI 图片生成",
         "description": "用文字描述生成图片",
-        "keywords": ["图片", "生成", "绘图"]
+        "keywords": [
+          "图片",
+          "生成",
+          "绘图"
+        ]
       },
       "aiMaster": {
         "label": "AI 总管",
         "description": "打开总管驾驶舱：调度、对话、增删、操控全部智能体",
-        "keywords": ["总管", "智能体", "master", "agent", "AI 总管"]
+        "keywords": [
+          "总管",
+          "智能体",
+          "master",
+          "agent",
+          "AI 总管"
+        ]
       },
       "masterTasks": {
         "label": "我的任务",
         "description": "查看总管派出去的所有任务、运行状态与产物",
-        "keywords": ["任务", "运行", "派活", "master", "tasks"]
+        "keywords": [
+          "任务",
+          "运行",
+          "派活",
+          "master",
+          "tasks"
+        ]
       },
       "masterApprovals": {
         "label": "待你确认",
         "description": "处理总管等你拿主意的请求：删除、发布、改动确认",
-        "keywords": ["确认", "审批", "待办", "approval", "master"]
+        "keywords": [
+          "确认",
+          "审批",
+          "待办",
+          "approval",
+          "master"
+        ]
       },
       "masterSchedule": {
         "label": "定时任务",
         "description": "查看与管理总管的定时提醒和自动派活：到点提醒你，或按时让智能体干活",
-        "keywords": ["定时", "提醒", "计划", "自动派活", "schedule", "master"]
+        "keywords": [
+          "定时",
+          "提醒",
+          "计划",
+          "自动派活",
+          "schedule",
+          "master"
+        ]
       },
       "masterLedger": {
         "label": "经营账本",
         "description": "看近 7 天的产出与成本：派了多少活、成功率、消耗的积分与 Token、每个员工谁在产出",
-        "keywords": ["账本", "成本", "积分", "产出", "花费", "ledger", "token", "master"]
+        "keywords": [
+          "账本",
+          "成本",
+          "积分",
+          "产出",
+          "花费",
+          "ledger",
+          "token",
+          "master"
+        ]
       },
       "masterExpand": {
         "label": "扩编团队",
         "description": "按现成业务班组补齐缺的岗位：内容创作、电商带货、市场调研、软件交付、老板办公室，一键建成可派活的数字员工",
-        "keywords": ["扩编", "招聘", "岗位", "班组", "套件", "团队", "员工", "expand", "hire", "master"]
+        "keywords": [
+          "扩编",
+          "招聘",
+          "岗位",
+          "班组",
+          "套件",
+          "团队",
+          "员工",
+          "expand",
+          "hire",
+          "master"
+        ]
       },
       "masterMonetize": {
         "label": "变现路径",
         "description": "把手里的产出变成钱：盘点交付物与上架记录，让总管写变现方案，再去对应页面落地",
-        "keywords": ["变现", "赚钱", "上架", "报价", "收款", "收入", "monetize", "money", "sell", "master"]
+        "keywords": [
+          "变现",
+          "赚钱",
+          "上架",
+          "报价",
+          "收款",
+          "收入",
+          "monetize",
+          "money",
+          "sell",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",
@@ -14325,9 +14526,9 @@
     "navTools": "工具",
     "noData": "暂无数据",
     "notifications": {
-    "loadErrorTitle": "通知设置加载失败",
-    "saveErrorTitle": "通知设置保存失败",
-    "retrySave": "重新保存",
+      "loadErrorTitle": "通知设置加载失败",
+      "saveErrorTitle": "通知设置保存失败",
+      "retrySave": "重新保存",
       "loading": "加载中...",
       "saveBtn": "保存设置",
       "saved": "设置已保存",
@@ -14451,11 +14652,11 @@
       "testOk": "连接正常，平台可用模型 {count} 个",
       "testInsufficientBalance": "密钥有效，但余额不足：请先点「充值」再使用",
       "testHttpFailed": "连接失败（HTTP {status}），请重置后重试或联系客服",
-      "testNetworkError": "网络异常：{message}"
-    ,
+      "testNetworkError": "网络异常：{message}",
       "statsLoadFailed": "接入成功率看板加载失败",
       "keyLoadFailed": "API Key 加载失败",
-      "balanceReadFailed": "余额读取失败，点击重试"},
+      "balanceReadFailed": "余额读取失败，点击重试"
+    },
     "relayUsage": {
       "title": "用量明细",
       "subtitle": "按模型或按日查看中转站 / BYOK 调用统计",
@@ -14497,10 +14698,10 @@
       "allApiKeys": "全部 API Key",
       "cacheRead": "读 {count}",
       "cacheWrite": "写 {count}",
-      "needLogin": "请先登录后查看用量明细与分析"
-    ,
+      "needLogin": "请先登录后查看用量明细与分析",
       "dataLoadFailed": "用量数据加载失败",
-      "analysisLoadFailed": "用量分析加载失败"}
+      "analysisLoadFailed": "用量分析加载失败"
+    }
   },
   "developerApiDocsPage": {
     "colDesc": "说明",
@@ -14580,9 +14781,9 @@
       "rerankDesc": ":按 input tokens 计费，output tokens 为 0。",
       "unit": "计费单位为 Token,1 Token ≈ 0.75 字符(中文);余额不足返回",
       "unitSuffix": "。"
-    }
-  ,
-    "loadFailed": "接口文档加载失败"},
+    },
+    "loadFailed": "接口文档加载失败"
+  },
   "developerBillingPage": {
     "add": "添加",
     "billRecords": "账单记录",
@@ -16276,25 +16477,37 @@
       "quadrants": [
         {
           "description": "简单决策 + 简单执行，快速部署高频应用",
-          "examples": ["知识问答", "流程自动化"],
+          "examples": [
+            "知识问答",
+            "流程自动化"
+          ],
           "tag": "Q1",
           "title": "高效助手"
         },
         {
           "description": "复杂决策 + 简单执行，提供深度分析与建议",
-          "examples": ["数据分析", "决策支持"],
+          "examples": [
+            "数据分析",
+            "决策支持"
+          ],
           "tag": "Q2",
           "title": "智慧顾问"
         },
         {
           "description": "简单决策 + 复杂执行，处理跨系统复杂任务",
-          "examples": ["会议安排", "审批流程"],
+          "examples": [
+            "会议安排",
+            "审批流程"
+          ],
           "tag": "Q3",
           "title": "执行专家"
         },
         {
           "description": "复杂决策 + 复杂执行，自主规划与多智能体协作",
-          "examples": ["营销自动化", "多智能体协同"],
+          "examples": [
+            "营销自动化",
+            "多智能体协同"
+          ],
           "tag": "Q4",
           "title": "全能专家"
         }
@@ -16428,19 +16641,31 @@
       "items": [
         {
           "description": "线下课程、探索活动与互助社群，深度链接志同道合的决策者",
-          "features": ["系统化课程", "实践探索", "社群互助"],
+          "features": [
+            "系统化课程",
+            "实践探索",
+            "社群互助"
+          ],
           "tag": "MODULE 01",
           "title": "在地社群"
         },
         {
           "description": "便捷的在线交流平台，随时随地获取信息与支持",
-          "features": ["交流平台", "经验共享", "资源对接"],
+          "features": [
+            "交流平台",
+            "经验共享",
+            "资源对接"
+          ],
           "tag": "MODULE 02",
           "title": "线上社群"
         },
         {
           "description": "专业大模型与智能体服务，提供深度AI化咨询与支持",
-          "features": ["专业大模型", "智能体服务", "咨询服务"],
+          "features": [
+            "专业大模型",
+            "智能体服务",
+            "咨询服务"
+          ],
           "tag": "MODULE 03",
           "title": "AI专业服务"
         }
@@ -16697,11 +16922,11 @@
     "q9Question": "支持私有化部署吗？"
   },
   "favorites": {
-      "moreTitle": "其他类型的收藏",
-      "otherChat": "会话收藏",
-      "otherImage": "图片收藏",
-      "otherCard": "名片收藏",
-      "otherAiWorld": "AI 世界收藏",
+    "moreTitle": "其他类型的收藏",
+    "otherChat": "会话收藏",
+    "otherImage": "图片收藏",
+    "otherCard": "名片收藏",
+    "otherAiWorld": "AI 世界收藏",
     "empty": "暂无收藏内容",
     "loading": "加载中...",
     "remove": "取消收藏",
@@ -19334,7 +19559,15 @@
       "title": "Top 5 页面",
       "visitsHeader": "访问数"
     },
-    "weekdays": ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+    "weekdays": [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日"
+    ]
   },
   "models": {
     "relay": {
@@ -21446,9 +21679,9 @@
     "grades": {
       "detail": "成绩明细",
       "examCount": "共 {count} 次考试"
-    }
-  ,
-    "bindApplySubmitFailed": "绑定申请提交失败"},
+    },
+    "bindApplySubmitFailed": "绑定申请提交失败"
+  },
   "payment": {
     "checkout": {
       "alipay": "支付宝",
@@ -21484,12 +21717,24 @@
       "enterprise": {
         "contactSales": "联系销售",
         "cta": "联系销售",
-        "features": ["不限积分", "私有化部署", "SSO/SAML 2.0", "审计日志", "专属技术支持"],
+        "features": [
+          "不限积分",
+          "私有化部署",
+          "SSO/SAML 2.0",
+          "审计日志",
+          "专属技术支持"
+        ],
         "name": "企业版"
       },
       "free": {
         "cta": "立即开始",
-        "features": ["每天 100 点", "所有 AI 模型", "所有 6 个客户端", "API 访问", "社区支持"],
+        "features": [
+          "每天 100 点",
+          "所有 AI 模型",
+          "所有 6 个客户端",
+          "API 访问",
+          "社区支持"
+        ],
         "name": "免费版"
       },
       "pro": {
@@ -24656,9 +24901,9 @@
     "updatedAt": "更新时间",
     "message": "消息",
     "noVideoUrlExtracted": "任务标记为完成但未提取到视频 URL",
-    "syncingStatus": "同步状态中..."
-  ,
-    "loadFailed": "加载失败"},
+    "syncingStatus": "同步状态中...",
+    "loadFailed": "加载失败"
+  },
   "vip": {
     "active": "生效中",
     "benefitList": {
@@ -28708,9 +28953,9 @@
     "confirmDelete": "确认删除",
     "confirmDeleteContent": "确定要解除该绑定关系吗？此操作不可撤销。",
     "cancel": "取消",
-    "needLogin": "请先登录后查看家长端"
-  ,
-    "submitBindFailed": "提交绑定失败"},
+    "needLogin": "请先登录后查看家长端",
+    "submitBindFailed": "提交绑定失败"
+  },
   "eduSchedule": {
     "title": "课程表管理",
     "description": "管理学期的课程安排，支持周视图和月视图",
@@ -29289,12 +29534,12 @@
     "trendChartHint": "最近 30 天",
     "trendCountAxisLabel": "人数",
     "trendChartAria": "{scope} 出勤趋势图表",
-    "selfCheckInFailed": "签到失败，请稍后重试"
-  ,
+    "selfCheckInFailed": "签到失败，请稍后重试",
     "ruleLoadFailed": "考勤规则加载失败",
     "ruleSaveFailed": "考勤规则保存失败",
     "qrRefreshFailed": "签到二维码刷新失败",
-    "selfCheckOutFailed": "自助签退失败"},
+    "selfCheckOutFailed": "自助签退失败"
+  },
   "eduCertificates": {
     "certificateNo": "编号：{no}",
     "empty": "暂无证书",
@@ -29505,8 +29750,7 @@
       "allCategories": "全部分类",
       "empty": "暂无文章"
     },
-    "detail": {
-    },
+    "detail": {},
     "search": {
       "backToKb": "返回知识库",
       "title": "搜索结果",
@@ -32414,7 +32658,6 @@
     "kindModified": "修改",
     "kindUnchanged": "未变化",
     "roundLabel": "第 {round} 轮"
-<<<<<<< 24925bf3ef0acbc637b9d147eb900893aaa5202c
   },
   "masterAgentForm": {
     "createTitle": "新建智能体",
@@ -32563,7 +32806,6 @@
     "collapse": "收起来",
     "expand": "展开剩下 {count} 只",
     "promptHint": "不知道派给谁？直接跟总管说目标，它会自己挑人。也可以照这三句说（点一下填进对话，不直接发）："
-<<<<<<< c570b1e414187d0049649eb1e629744159ab34fa
   },
   "createdAgentsAll": {
     "loading": "正在把三套体系的智能体汇到一起…",
@@ -32599,9 +32841,99 @@
     "newAgent": "新建智能体",
     "showMore": "再显示 {count} 个",
     "shownProgress": "已显示 {shown}/{total}"
-=======
-=======
->>>>>>> fdd4cfc49646ce5d9e3c1648793af32bf2af3f31
->>>>>>> 9bf738179b5d17facae6db8fb9dda419a6b2ae4a
+  },
+  "createdAgentsRow": {
+    "selectAria": "选中「{name}」，用于批量启停",
+    "briefAria": "看「{name}」的履历",
+    "masterSelf": "总管本人",
+    "updatedAt": "改于 {time}",
+    "chat": "对话",
+    "view": "查看",
+    "edit": "编辑",
+    "copy": "复制",
+    "neverStop": "常驻不可停",
+    "disable": "停用",
+    "enable": "启用",
+    "delete": "删除",
+    "attached": "已接调度",
+    "notAttached": "未接调度",
+    "attach": "接进总管调度",
+    "openWorkspace": "去工作台看这个智能体",
+    "editPrompt": "编辑提示词与模型",
+    "editRole": "编辑角色",
+    "deleteRole": "删除角色",
+    "detailMissing": "详情没取到，先",
+    "retry": "重试",
+    "sourceRegistry": "注册表",
+    "sourceWorkspace": "工作台",
+    "sourceRole": "子智能体角色"
+  },
+  "agentCard": {
+    "statsNever": "还没派过活",
+    "stats7d": "7 天 {count} 次",
+    "statsSuccess": "成功率 {pct}%",
+    "statsLast": "最近 {time}",
+    "lastSucceeded": "上次跑成了",
+    "lastFailed": "上次没跑成",
+    "lastTimeout": "上次超时",
+    "lastCanceled": "上次被取消",
+    "lastPaused": "上次停在半路",
+    "lastBlocked": "上次卡在等你确认",
+    "retentionToday": "今天到期",
+    "retentionDays": "剩 {days} 天可恢复",
+    "watchLabel": "需关注 · 成功率 {pct}%",
+    "watchHint": "近 7 天派单 {runs} 次，成功率不足一半。建议点开看失败原因，或给它补一条约束再派。",
+    "dormantLabel": "沉睡 {days} 天",
+    "dormantHint": "这个智能体已经两周以上没接到派单。需要它时直接跟总管说，或考虑停用。"
+  },
+  "masterCockpit": {
+    "libraryAria": "智能体库",
+    "workspaceAria": "总管工作区",
+    "closeWorkspaceAria": "关闭工作区",
+    "workspaceTitle": "总管工作区",
+    "backToWorkspace": "回工作空间",
+    "collapseWorkspaceAria": "收起工作区"
+  },
+  "agentBrief": {
+    "statusSucceeded": "完成",
+    "statusFailed": "失败",
+    "statusTimeout": "超时",
+    "statusCanceled": "取消",
+    "statusRunning": "在跑",
+    "statusQueued": "排队",
+    "statusPaused": "暂停",
+    "statusBlocked": "受阻",
+    "closeAria": "关闭履历",
+    "close": "关闭",
+    "briefAria": "{name}的履历",
+    "lastRun": " · 最近 {time}",
+    "totalRuns": "累计跑了",
+    "runsCount": "{count} 次",
+    "last7d": "近 7 天",
+    "successRate7d": "近 7 天成功率",
+    "recent": "最近跑过什么",
+    "refresh": "刷新",
+    "loading": "正在读履历…",
+    "loadError": "这次没读到履历（{reason}）。",
+    "retry": "重试",
+    "readError": "读取失败",
+    "roleNoRuns": "这是自定义子智能体角色（落库保存），没有自己的运行记录；它不能直接派活，在「全部（三套）」里点编辑可以改提示词、能力和擅长任务。",
+    "notLinked": "这只还没接进总管调度，所以没有自己的运行记录。先接调度，派过的活才会记在这。",
+    "neverRan": "一次都没跑过 —— 战绩栏空着不代表它不行，是还没派过活。",
+    "artifactCount": "· {count} 个产物",
+    "noGoal": "（没说目标）",
+    "whyFailedAria": "查「{name}」这次运行为什么失败",
+    "whyFailed": "查这次为什么失败",
+    "dispatch": "派一件活",
+    "roleCantDispatch": "子智能体角色不能直接派活，回清单里点「编辑角色」可以改它的提示词。",
+    "linkFirst": "先在清单里点「接进总管调度」，接过之后才能派活。",
+    "chat": "对话",
+    "openTasks": "去任务页看全部",
+    "durationMin": "{m} 分 {s} 秒",
+    "durationSec": "{s} 秒",
+    "statusActive": "可用",
+    "statusDisabled": "已停用",
+    "statusDeleted": "已删除",
+    "statusUnknown": "状态未知"
   }
 }

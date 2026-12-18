@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Activity, ArrowRight, Loader2, MessageCircle, X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -29,7 +30,7 @@ import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
 import { MasterRunErrorNotice } from './master-run-error'
-import { unifiedRowLabel, unifiedStatusText } from './created-agents-unified-label'
+import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import type { UnifiedAgentItem } from './master-types'
@@ -47,19 +48,19 @@ interface DefinitionRun {
   artifactCount?: number
 }
 
-/** 结论 → 人话 + 颜色。没登记的结论原样显示，不吞掉信息。 */
-const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
-  succeeded: { label: '完成', tone: 'text-master-green' },
-  failed: { label: '失败', tone: 'text-master-red' },
-  timeout: { label: '超时', tone: 'text-master-red' },
+/** 结论 → 词条键 + 颜色。没登记的结论原样显示，不吞掉信息。 */
+const STATUS_KEYS: Record<string, { key: string; tone: string }> = {
+  succeeded: { key: 'statusSucceeded', tone: 'text-master-green' },
+  failed: { key: 'statusFailed', tone: 'text-master-red' },
+  timeout: { key: 'statusTimeout', tone: 'text-master-red' },
   // 后端落库用的是单 l 的 `canceled`（见 agent-registry-runs-service 的终态集合），
   // 写 `cancelled` 会漏成一个英文原文，实测踩到过一次。
-  canceled: { label: '取消', tone: 'text-master-ink-faint' },
-  cancelled: { label: '取消', tone: 'text-master-ink-faint' },
-  running: { label: '在跑', tone: 'text-master-gold' },
-  queued: { label: '排队', tone: 'text-master-ink-subtle' },
-  paused: { label: '暂停', tone: 'text-master-gold' },
-  blocked: { label: '受阻', tone: 'text-master-gold' },
+  canceled: { key: 'statusCanceled', tone: 'text-master-ink-faint' },
+  cancelled: { key: 'statusCanceled', tone: 'text-master-ink-faint' },
+  running: { key: 'statusRunning', tone: 'text-master-gold' },
+  queued: { key: 'statusQueued', tone: 'text-master-ink-subtle' },
+  paused: { key: 'statusPaused', tone: 'text-master-gold' },
+  blocked: { key: 'statusBlocked', tone: 'text-master-gold' },
 }
 
 export function MasterAgentBriefDrawer({
@@ -71,8 +72,29 @@ export function MasterAgentBriefDrawer({
   ctx: CreatedAgentsCtx
   onClose: () => void
 }) {
+  const t = useTranslations('agentBrief')
+  const tRow = useTranslations('createdAgentsRow')
+  const locale = useLocale()
   const label = unifiedRowLabel(item)
   // registry 项的 id 就是定义 id；工作台项的定义另挂在 definitionId 上。
+  const sourceLabel = (source: string) =>
+    source === 'registry'
+      ? tRow('sourceRegistry')
+      : source === 'workspace'
+        ? tRow('sourceWorkspace')
+        : source === 'subagent-role'
+          ? tRow('sourceRole')
+          : source
+  const statusTextOf = (status?: string | null) => {
+    const key = (status ?? '').trim().toLowerCase()
+    return key === 'active'
+      ? t('statusActive')
+      : key === 'disabled'
+        ? t('statusDisabled')
+        : key === 'deleted'
+          ? t('statusDeleted')
+          : t('statusUnknown')
+  }
   const definitionId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
   const reg = ctx.defById.get(definitionId) ?? ctx.defById.get(item.id)
 
@@ -98,7 +120,7 @@ export function MasterAgentBriefDrawer({
       setRuns(Array.isArray(payload?.items) ? payload.items : [])
     } catch (err) {
       // 履历读不到不影响别的操作：说清原因、给重试，不挡「派一件活」。
-      setError(describeMasterError(err, '读取失败'))
+      setError(describeMasterError(err, t('readError')))
     } finally {
       setLoading(false)
     }
@@ -143,7 +165,7 @@ export function MasterAgentBriefDrawer({
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label="关闭履历"
+        aria-label={t('closeAria')}
         className="absolute inset-0 bg-black/35"
         onClick={onClose}
       />
@@ -152,7 +174,7 @@ export function MasterAgentBriefDrawer({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`${label.title}的履历`}
+        aria-label={t('briefAria', { name: label.title })}
         data-testid="agent-brief-drawer"
         className="relative flex h-full w-full max-w-[520px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
       >
@@ -168,13 +190,13 @@ export function MasterAgentBriefDrawer({
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              {item.sourceLabel} · {unifiedStatusText(item.status)}
-              {stats?.lastRunAt ? ` · 最近 ${whenText(stats.lastRunAt)}` : ''}
+              {sourceLabel(item.source)} · {statusTextOf(item.status)}
+              {stats?.lastRunAt ? t('lastRun', { time: whenText(stats.lastRunAt, locale) }) : ''}
             </p>
           </div>
           <TapTarget
             type="button"
-            aria-label="关闭"
+            aria-label={t('close')}
             onClick={onClose}
             className="rounded-md p-1 text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
           >
@@ -189,19 +211,19 @@ export function MasterAgentBriefDrawer({
 
           <div className="mt-3 grid grid-cols-3 gap-2">
             <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">累计跑了</p>
+              <p className="text-size-badge text-master-ink-faint">{t('totalRuns')}</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
-                {stats ? `${stats.runsTotal} 次` : '—'}
+                {stats ? t('runsCount', { count: stats.runsTotal }) : '—'}
               </p>
             </div>
             <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">近 7 天</p>
+              <p className="text-size-badge text-master-ink-faint">{t('last7d')}</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
-                {stats ? `${stats.runs7d} 次` : '—'}
+                {stats ? t('runsCount', { count: stats.runs7d }) : '—'}
               </p>
             </div>
             <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">近 7 天成功率</p>
+              <p className="text-size-badge text-master-ink-faint">{t('successRate7d')}</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
                 {stats && stats.runs7d > 0 ? `${Math.round(stats.successRate * 100)}%` : '—'}
               </p>
@@ -211,48 +233,48 @@ export function MasterAgentBriefDrawer({
           <div className="mt-4 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-size-caption font-medium text-master-ink-muted">
               <Activity className="h-3.5 w-3.5" aria-hidden />
-              最近跑过什么
+              {t('recent')}
             </span>
             <TapTarget
               type="button"
               onClick={() => void load()}
               className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
-              刷新
+              {t('refresh')}
             </TapTarget>
           </div>
 
           {loading && !runs ? (
             <p className="mt-3 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              正在读履历…
+              {t('loading')}
             </p>
           ) : error ? (
             <p className="mt-3 text-size-caption text-master-ink-faint">
-              这次没读到履历（{error}）。
+              {t('loadError', { reason: error })}
               <TapTarget
                 type="button"
                 onClick={() => void load()}
                 className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
               >
-                重试
+                {t('retry')}
               </TapTarget>
             </p>
           ) : !definitionId ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
               {item.source === 'subagent-role'
-                ? '这是自定义子智能体角色（落库保存），没有自己的运行记录；它不能直接派活，在「全部（三套）」里点编辑可以改提示词、能力和擅长任务。'
-                : '这只还没接进总管调度，所以没有自己的运行记录。先接调度，派过的活才会记在这。'}
+? t('roleNoRuns')
+                : t('notLinked')}
             </p>
           ) : runs && runs.length === 0 ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
-              一次都没跑过 —— 战绩栏空着不代表它不行，是还没派过活。
+              {t('neverRan')}
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5">
               {(runs ?? []).map((run) => {
-                const meta = STATUS_TEXT[run.status] ?? {
-                  label: run.status,
+                const meta = STATUS_KEYS[run.status] ?? {
+                  key: '',
                   tone: 'text-master-ink-subtle',
                 }
                 return (
@@ -262,31 +284,31 @@ export function MasterAgentBriefDrawer({
                     className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2"
                   >
                     <div className="flex items-center gap-2 text-size-caption">
-                      <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.label}</span>
+                      <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.key ? t(meta.key) : run.status}</span>
                       <span className="shrink-0 text-master-ink-faint">
-                        {whenText(run.startedAt ?? run.createdAt)}
+                        {whenText(run.startedAt ?? run.createdAt, locale)}
                       </span>
-                      {durationText(run) ? (
-                        <span className="shrink-0 text-master-ink-faint">{durationText(run)}</span>
+                      {durationText(run, t) ? (
+                        <span className="shrink-0 text-master-ink-faint">{durationText(run, t)}</span>
                       ) : null}
                       {(run.artifactCount ?? 0) > 0 ? (
                         <span className="shrink-0 text-master-ink-faint">
-                          {`· ${run.artifactCount} 个产物`}
+                          {t('artifactCount', { count: run.artifactCount ?? 0 })}
                         </span>
                       ) : null}
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
-                      {run.goal || '（没说目标）'}
+                      {run.goal || t('noGoal')}
                     </p>
                     <MasterRunErrorNotice message={run.errorMessage} lines={2} className="mt-1" />
                     {isFailureRun(run.status) ? (
                       <TapTarget
                         type="button"
                         onClick={() => reviewFailure(run)}
-                        aria-label={`查「${label.title}」这次运行为什么失败`}
+                        aria-label={t('whyFailedAria', { name: label.title })}
                         className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-gold transition hover:underline"
                       >
-                        查这次为什么失败
+                        {t('whyFailed')}
                         <ArrowRight className="h-3 w-3" aria-hidden />
                       </TapTarget>
                     ) : null}
@@ -302,16 +324,16 @@ export function MasterAgentBriefDrawer({
             <MasterDispatchButton
               agentName={label.title}
               tone="inkSolid"
-              label="派一件活"
+              label={t('dispatch')}
               onSubmitted={onClose}
             />
           ) : item.source === 'subagent-role' ? (
             <span className="text-size-caption leading-5 text-master-ink-faint">
-              子智能体角色不能直接派活，回清单里点「编辑角色」可以改它的提示词。
+              {t('roleCantDispatch')}
             </span>
           ) : (
             <span className="text-size-caption leading-5 text-master-ink-faint">
-              先在清单里点「接进总管调度」，接过之后才能派活。
+              {t('linkFirst')}
             </span>
           )}
           {reg ? (
@@ -325,14 +347,14 @@ export function MasterAgentBriefDrawer({
               disabled={reg.status !== 'active'}
             >
               <MessageCircle className="h-3.5 w-3.5" />
-              对话
+              {t('chat')}
             </MasterButton>
           ) : null}
           <Link
             href="/master?view=tasks"
             className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
           >
-            去任务页看全部
+            {t('openTasks')}
           </Link>
         </footer>
       </section>
