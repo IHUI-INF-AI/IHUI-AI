@@ -86,21 +86,45 @@ export function EmptyState({
       ? [
           {
             id: 'news-summary',
-            name: t('ctxNewsSummary'),
-            content: t('ctxNewsSummaryContent'),
+            name: t('permission.ctxNewsSummary'),
+            content: t('permission.ctxNewsSummaryContent'),
           },
-          { id: 'news-title', name: t('ctxNewsTitle'), content: t('ctxNewsTitleContent') },
-          { id: 'news-post', name: t('ctxNewsPost'), content: t('ctxNewsPostContent') },
+          {
+            id: 'news-title',
+            name: t('permission.ctxNewsTitle'),
+            content: t('permission.ctxNewsTitleContent'),
+          },
+          {
+            id: 'news-post',
+            name: t('permission.ctxNewsPost'),
+            content: t('permission.ctxNewsPostContent'),
+          },
         ]
       : null
   const templates =
     showTemplates && onTemplateSelect
       ? (contextualTemplates ?? [
-          { id: 'summary', name: t('tplSummary'), content: t('tplSummaryContent') },
-          { id: 'translate', name: t('tplTranslate'), content: t('tplTranslateContent') },
-          { id: 'explain', name: t('tplExplain'), content: t('tplExplainContent') },
-          { id: 'code', name: t('tplCode'), content: t('tplCodeContent') },
-          { id: 'polish', name: t('tplPolish'), content: t('tplPolishContent') },
+          {
+            id: 'summary',
+            name: t('permission.tplSummary'),
+            content: t('permission.tplSummaryContent'),
+          },
+          {
+            id: 'translate',
+            name: t('permission.tplTranslate'),
+            content: t('permission.tplTranslateContent'),
+          },
+          {
+            id: 'explain',
+            name: t('permission.tplExplain'),
+            content: t('permission.tplExplainContent'),
+          },
+          { id: 'code', name: t('permission.tplCode'), content: t('permission.tplCodeContent') },
+          {
+            id: 'polish',
+            name: t('permission.tplPolish'),
+            content: t('permission.tplPolishContent'),
+          },
         ])
       : []
   // 容器高度观测(2026-12-09)：compact 阈值取实测值 —— 完整空态内容约 323px
@@ -134,11 +158,7 @@ export function EmptyState({
           </div>
         )}
         {!isLoading && brandSlogan && (
-          <BrandSlogan
-            text={brandSlogan}
-            size="panel"
-            className="ihui-empty-slogan -mt-1"
-          />
+          <BrandSlogan text={brandSlogan} size="panel" className="ihui-empty-slogan -mt-1" />
         )}
         {!isLoading && extra}
         {!isLoading && templates.length > 0 && (

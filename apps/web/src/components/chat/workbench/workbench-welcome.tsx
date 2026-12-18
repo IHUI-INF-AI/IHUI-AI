@@ -55,11 +55,23 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
   // 模板五件套与 EmptyState(内核空态)同一构造口径与同一组词键,不留第二份数据源语义
   const templates = React.useMemo(
     () => [
-      { id: 'summary', name: t('tplSummary'), content: t('tplSummaryContent') },
-      { id: 'translate', name: t('tplTranslate'), content: t('tplTranslateContent') },
-      { id: 'explain', name: t('tplExplain'), content: t('tplExplainContent') },
-      { id: 'code', name: t('tplCode'), content: t('tplCodeContent') },
-      { id: 'polish', name: t('tplPolish'), content: t('tplPolishContent') },
+      {
+        id: 'summary',
+        name: t('permission.tplSummary'),
+        content: t('permission.tplSummaryContent'),
+      },
+      {
+        id: 'translate',
+        name: t('permission.tplTranslate'),
+        content: t('permission.tplTranslateContent'),
+      },
+      {
+        id: 'explain',
+        name: t('permission.tplExplain'),
+        content: t('permission.tplExplainContent'),
+      },
+      { id: 'code', name: t('permission.tplCode'), content: t('permission.tplCodeContent') },
+      { id: 'polish', name: t('permission.tplPolish'), content: t('permission.tplPolishContent') },
     ],
     [t],
   )

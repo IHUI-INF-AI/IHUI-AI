@@ -403,10 +403,12 @@ function serveCoreChunkStub(req, res, started) {
   if (!coreChunkStubBody) {
     coreChunkStubBody = Buffer.from('(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push([document.currentScript,{otherChunks:[],runtimeModuleIds:[]}]);\n', 'utf8')
   }
+  // R36：注册桩只对「按合并包改写过 HTML」的请求有意义；绝不能给桩打上一年 immutable 缓存，
+  // 否则一旦在切流瞬间误发，浏览器会把空桩缓存一整年、后续新构建即使修好也永远缺模块不水合。
   const headers = {
     'content-type': 'application/javascript; charset=utf-8',
     'content-length': String(coreChunkStubBody.length),
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
     'x-ihui-edge-cache': 'CHUNK-STUB',
   }
@@ -937,26 +939,34 @@ const ACTIVE_WEB_BG_FILE = process.env.IHUI_LOCAL_EDGE_WEB_BG_FILE || resolve(HE
 const ACTIVE_WEB_DIR = process.env.IHUI_LOCAL_EDGE_WEB_DIR || resolve(HERE, '..', '..', 'apps', 'web')
 const BUILD_SIGNATURE_CHECK_MS = Number(process.env.IHUI_LOCAL_EDGE_BUILD_CHECK_MS || 1000)
 let activeWebBuildSignature = ''
+let activeWebBuildMtimeMs = 0
 let activeWebBuildCheckedAt = 0
 let loginCacheEpoch = 0
 
-function readActiveWebBuildSignature() {
+function readActiveWebBuildInfo() {
   try {
     const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
     const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
-    if (!color) return ''
+    if (!color) return { signature: '', mtimeMs: 0 }
     const shaFile = join(ACTIVE_WEB_DIR, `.next-${color}`, 'IHUI_BUILD_SHA')
     let sha = ''
-    try { sha = readFileSync(shaFile, 'utf8').trim() } catch {
-      try {
-        const st = statSync(shaFile)
-        sha = `${Math.round(st.mtimeMs)}:${st.size}`
-      } catch {}
-    }
-    return `${color}:${sha || 'nosha'}`
+    let mtimeMs = 0
+    try { sha = readFileSync(shaFile, 'utf8').trim() } catch {}
+    try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch {}
+    if (!sha && mtimeMs) sha = `${Math.round(mtimeMs)}:0`
+    return { signature: `${color}:${sha || 'nosha'}`, mtimeMs }
   } catch {
-    return ''
+    return { signature: '', mtimeMs: 0 }
   }
+}
+
+function edgeManifestIsFresh(manifest, stampField) {
+  if (!manifest) return false
+  if (!activeWebBuildMtimeMs) return true
+  const stamp = Date.parse(String(manifest[stampField] || ''))
+  if (!Number.isFinite(stamp)) return false
+  // 合并包必须在当前活跃构建落盘后生成；早于/缺失时间戳的一律视为旧构建产物，先禁用优化回退原始资源。
+  return stamp >= activeWebBuildMtimeMs - 2000
 }
 
 function reloadEdgeManifestsForBuild() {
@@ -964,14 +974,35 @@ function reloadEdgeManifestsForBuild() {
     jsBundleCache.clear()
     jsBundleCoreChunks = null
     jsBundleManifest = loadJsBundleManifest()
+    if (jsBundleManifest && !edgeManifestIsFresh(jsBundleManifest, 'builtAt')) {
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${jsBundleManifest.builtAt}) -> raw chunks until watcher rebuilds`)
+      }
+      jsBundleCache.clear()
+      jsBundleCoreChunks = null
+      jsBundleManifest = null
+    }
   } catch {}
   try {
     cssBundleCache.clear()
     cssBundleManifest = loadCssBundleManifest()
+    if (cssBundleManifest && !edgeManifestIsFresh(cssBundleManifest, 'builtAt')) {
+      cssBundleCache.clear()
+      cssBundleManifest = null
+    }
   } catch {}
   try {
     publicFontCache.clear()
     publicFontManifest = loadPublicFontManifest()
+  } catch {}
+  try {
+    // R37：构建切换时公开页词库裁剪配置（键路径掩码 / 白名单）也按新构建重新判定新鲜度。
+    publicKeyMasks = null
+    publicKeyMasksLoaded = false
+    publicI18nKeys = null
+    publicI18nKeysLoaded = false
+    publicI18nMasks.clear()
+    publicSelfMediaCache.clear()
   } catch {}
 }
 
@@ -979,15 +1010,21 @@ function syncActiveWebBuild(force = false) {
   const now = Date.now()
   if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
   activeWebBuildCheckedAt = now
-  const next = readActiveWebBuildSignature()
+  const info = readActiveWebBuildInfo()
+  const next = info.signature
   if (!next) return false
   if (!activeWebBuildSignature) {
     activeWebBuildSignature = next
+    activeWebBuildMtimeMs = info.mtimeMs
     return false
   }
-  if (next === activeWebBuildSignature) return false
+  if (next === activeWebBuildSignature) {
+    activeWebBuildMtimeMs = info.mtimeMs
+    return false
+  }
   const prev = activeWebBuildSignature
   activeWebBuildSignature = next
+  activeWebBuildMtimeMs = info.mtimeMs
   loginCacheEpoch += 1
   loginCache.clear()
   loginInflight.clear()
@@ -1728,10 +1765,47 @@ function loadPublicSelfMedia(locale) {
   return ns
 }
 
+const publicShellExtrasCache = new Map()
+// 公共壳组件（ConnectivityBanner / CurrencySwitcher / SidebarUserRow）会用到
+// connectivity 与 fxStatus 两个命名空间，但公开页上游 initialMessages 不一定下发；
+// 首屏缺词会在顶部弹出「文案暂不可用」。按语言预置这两个小命名空间（各 <1KB）。
+function loadPublicShellExtras(locale) {
+  if (publicShellExtrasCache.has(locale)) return publicShellExtrasCache.get(locale)
+  let extras = null
+  try {
+    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, 'public-shell', `${locale}.json`), 'utf8'))
+    if (parsed && typeof parsed === 'object') extras = parsed
+  } catch {}
+  publicShellExtrasCache.set(locale, extras)
+  return extras
+}
+
 function injectPublicSelfMedia(picked, routePath, locale) {
+  if (picked) {
+    const extras = loadPublicShellExtras(locale)
+    if (extras) {
+      for (const [ns, value] of Object.entries(extras)) {
+        if (!picked[ns]) picked[ns] = value
+      }
+    }
+  }
   if (routePath !== '/self-media/automation' || !picked || picked.selfMedia) return picked
   const ns = loadPublicSelfMedia(locale)
   if (ns) picked.selfMedia = ns
+  return picked
+}
+
+// 空工作区快捷模板键在 chat.permission 下，但 EmptyState / WorkbenchWelcome 用
+// chat 命名空间直接取 tpl*/ctx*，原构建首屏会显示「文案暂不可用」。边缘按原始
+// 词库补齐同名顶层别名，零重建即可修复首屏；源码头已同步改为 permission.*。
+function injectChatTemplateAliases(picked, orig) {
+  if (!picked || !orig || !orig.chat || !orig.chat.permission) return picked
+  if (!picked.chat || typeof picked.chat !== 'object') return picked
+  for (const [key, value] of Object.entries(orig.chat.permission)) {
+    if (/^(?:ctx|tpl)/.test(key) && !Object.prototype.hasOwnProperty.call(picked.chat, key)) {
+      picked.chat[key] = value
+    }
+  }
   return picked
 }
 
@@ -1758,7 +1832,21 @@ function loadPublicKeyMasks() {
   if (publicKeyMasksLoaded) return publicKeyMasks
   publicKeyMasksLoaded = true
   try {
-    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, PUBLIC_KEY_MASKS_FILE), 'utf8'))
+    const masksPath = resolve(PUBLIC_I18N_TRIM_ROOT, PUBLIC_KEY_MASKS_FILE)
+    // R37：键路径掩码和 JS/CSS 合并包一样是「按构建源码静态提取」的派生产物。
+    // 蓝绿切流后若还拿旧掩码裁剪新构建词库，首屏会缺一批新本地化的词条并触发
+    // React #418（水合文本不一致）。掩码早于当前构建落盘就整份停用，回退到
+    // keys.json 的整命名空间白名单（publicShell + routeExtras），绝不拿旧掩码硬裁。
+    if (activeWebBuildMtimeMs > 0) {
+      const mtimeMs = statSync(masksPath).mtimeMs || 0
+      if (mtimeMs < activeWebBuildMtimeMs - 2000) {
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} public i18n key masks stale (mtime=${new Date(mtimeMs).toISOString()}) -> namespace whitelist fallback`)
+        }
+        return null
+      }
+    }
+    const parsed = JSON.parse(readFileSync(masksPath, 'utf8'))
     const routes = parsed && parsed.routes && typeof parsed.routes === 'object' ? parsed.routes : null
     if (routes) {
       const compiled = {}
@@ -1822,7 +1910,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
   // 第九轮：按路由键路径掩码裁剪（首屏水合实际取用的键 + 其完整父对象），
   // HTML Brotli 再降 56%~78%；缺键仍由客户端 /i18n-messages?ns= 定向补丁自愈。
   const keyMasked = pickPublicKeyMaskedMessages(orig, routePath)
-  if (keyMasked) return keyMasked
+  if (keyMasked) return injectChatTemplateAliases(keyMasked, orig)
   // 2026-12-17 第四轮：线上 CORE 切片把 shared 全量 187 个命名空间都塞进公开页 RSC
   // （/pricing 原始 initialMessages 212 个命名空间、Brotli 112.8KB，占整页 HTML 85%）。
   // 按「全局壳实测命名空间 + 本页 route-ns-map + WEB_SHELL_KEYS」整命名空间白名单裁剪；
@@ -1835,7 +1923,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
     for (const ns of Object.keys(orig)) {
       if (allowed.has(ns)) picked[ns] = orig[ns]
     }
-    return picked
+    return injectChatTemplateAliases(picked, orig)
   }
   if (Array.isArray(config.globalShell)) {
     const allowed = new Set([...config.fullBase, ...(config.routeExtras[routePath] || []), ...config.globalShell])
@@ -1843,7 +1931,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
     for (const ns of Object.keys(orig)) {
       if (allowed.has(ns)) picked[ns] = orig[ns]
     }
-    return picked
+    return injectChatTemplateAliases(picked, orig)
   }
   const mask = loadPublicI18nMask(locale)
   if (!mask) return null
@@ -1860,7 +1948,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
     if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) continue
     picked[ns] = value
   }
-  return picked
+  return injectChatTemplateAliases(picked, orig)
 }
 
 // /self-media/automation 首屏 SSR 在上游拿不到 selfMedia 命名空间，会把 5 处文案渲染成
@@ -3005,6 +3093,9 @@ function warmAll() {
 
 function handle(req, res) {
   const started = Date.now()
+  // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
+  // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
+  syncActiveWebBuild()
   if (isDirectDownloadPath(req.url)) {
     serveEdgeApkDownload(req, res, {
       rootDir: SERVER_ROOT,
@@ -3164,6 +3255,7 @@ if (cssBundleManifest) console.log(`IHUI edge css bundles loaded: routes=${Objec
 publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 syncActiveWebBuild(true)
+reloadEdgeManifestsForBuild()
 if (activeWebBuildSignature) console.log(`IHUI edge active web build: ${activeWebBuildSignature}`)
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
