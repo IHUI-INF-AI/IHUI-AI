@@ -33992,5 +33992,19 @@
     "expandPrompt": "See which roles are missing and use Expand to fill a functional solo-company team",
     "monetizeLabel": "See monetization paths",
     "monetizePrompt": "Review my current outputs and agents, plan how to monetize them, and give an actionable first step"
+  },
+  "masterTierPicker": {
+    "switched": "Model tier switched to {label}",
+    "switchedDesc": "The supervisor and every agent it dispatches use this tier from the next message",
+    "failed": "Could not switch tier",
+    "retryLater": "Try again later"
+  },
+  "masterContextCapsule": {
+    "labelOff": "Without this page",
+    "labelOn": "Viewing",
+    "alertAria": "This page has a visible note: {alert}",
+    "restoreAria": "Reattach page context for “{page}”",
+    "restore": "Restore",
+    "dismissAria": "Do not attach page context for “{page}” this time"
   }
 }

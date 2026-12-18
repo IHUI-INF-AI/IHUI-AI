@@ -34002,5 +34002,19 @@
     "expandPrompt": "幫我看看還缺哪些崗位，用擴編補齊一套能幹活的一人公司班組",
     "monetizeLabel": "看看變現路徑",
     "monetizePrompt": "盤點一下我現在的產物和智慧體，幫我規劃怎麼變現，給出可落地的第一步"
+  },
+  "masterTierPicker": {
+    "switched": "模型檔位已切到{label}",
+    "switchedDesc": "總管和它派出去的智慧體都按這一檔跑，下一句就生效",
+    "failed": "檔位沒切成",
+    "retryLater": "稍後再試"
+  },
+  "masterContextCapsule": {
+    "labelOff": "這次不帶頁面",
+    "labelOn": "正在看",
+    "alertAria": "這一頁有可見提示：{alert}",
+    "restoreAria": "重新帶上「{page}」的頁面上下文",
+    "restore": "恢復",
+    "dismissAria": "這次不帶「{page}」的頁面上下文"
   }
 }

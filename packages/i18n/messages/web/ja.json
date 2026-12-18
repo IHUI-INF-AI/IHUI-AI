@@ -33996,5 +33996,19 @@
     "expandPrompt": "不足している職種を確認し、拡張で動ける一人会社チームを補って",
     "monetizeLabel": "収益化の道筋を見る",
     "monetizePrompt": "今の成果物とエージェントを棚卸しし、収益化の計画と実行可能な第一歩を出して"
+  },
+  "masterTierPicker": {
+    "switched": "モデル段階を{label}に切り替えました",
+    "switchedDesc": "スーパーバイザーと派遣されたエージェントは次のメッセージからこの段階で動作します",
+    "failed": "段階を切り替えられませんでした",
+    "retryLater": "後でもう一度お試しください"
+  },
+  "masterContextCapsule": {
+    "labelOff": "このページは付けない",
+    "labelOn": "閲覧中",
+    "alertAria": "このページに表示中の注意：{alert}",
+    "restoreAria": "「{page}」のページ文脈を再び付ける",
+    "restore": "復元",
+    "dismissAria": "今回は「{page}」のページ文脈を付けない"
   }
 }

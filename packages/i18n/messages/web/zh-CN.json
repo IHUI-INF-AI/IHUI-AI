@@ -34002,5 +34002,19 @@
     "expandPrompt": "帮我看看还缺哪些岗位，用扩编补齐一套能干活的一人公司班组",
     "monetizeLabel": "看看变现路径",
     "monetizePrompt": "盘点一下我现在的产物和智能体，帮我规划怎么变现，给出可落地的第一步"
+  },
+  "masterTierPicker": {
+    "switched": "模型档位已切到{label}",
+    "switchedDesc": "总管和它派出去的智能体都按这一档跑，下一句就生效",
+    "failed": "档位没切成",
+    "retryLater": "稍后再试"
+  },
+  "masterContextCapsule": {
+    "labelOff": "这次不带页面",
+    "labelOn": "正在看",
+    "alertAria": "这一页有可见提示：{alert}",
+    "restoreAria": "重新带上「{page}」的页面上下文",
+    "restore": "恢复",
+    "dismissAria": "这次不带「{page}」的页面上下文"
   }
 }

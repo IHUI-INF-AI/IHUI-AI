@@ -33995,5 +33995,19 @@
     "expandPrompt": "어떤 직무가 부족한지 보고 확장으로 일할 수 있는 1인 기업 팀을 채워 줘",
     "monetizeLabel": "수익화 경로 보기",
     "monetizePrompt": "지금 산출물과 에이전트를 점검하고 수익화 계획과 실행 가능한 첫 단계를 제시해 줘"
+  },
+  "masterTierPicker": {
+    "switched": "모델 등급을 {label}(으)로 바꿨습니다",
+    "switchedDesc": "슈퍼바이저와 배정된 에이전트가 다음 메시지부터 이 등급으로 실행됩니다",
+    "failed": "등급을 바꾸지 못했습니다",
+    "retryLater": "나중에 다시 시도"
+  },
+  "masterContextCapsule": {
+    "labelOff": "이번에는 페이지 제외",
+    "labelOn": "보는 중",
+    "alertAria": "이 페이지에 표시된 알림: {alert}",
+    "restoreAria": "「{page}」 페이지 맥락 다시 연결",
+    "restore": "복원",
+    "dismissAria": "이번에는 「{page}」 페이지 맥락 제외"
   }
 }
