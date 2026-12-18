@@ -578,9 +578,11 @@ function PushClickBridge(): null {
 function AppInner({
   privacyResolved,
   onAppReady,
+  topInsetBackground,
 }: {
   privacyResolved: boolean
   onAppReady: () => void
+  topInsetBackground: string
 }) {
   // G-1113920:横幅按**档位**说话(offline / slow / unconfirmed / none),不再接一个布尔。
   // 旧写法 `isOnline={isOnline}` 把"探测目标不可达""慢网""真断网"三种结论渲染成同一句红色
@@ -612,9 +614,18 @@ function AppInner({
      * padding 盒定位,故其 top 也同步去掉状态栏高度。
      * 不经过这里的:Drawer / SideMenu / BottomPops / HandPlatePops / PrivacyPolicyModal ——
      * 它们走 RN <Modal>,渲染在本树之外的原生窗口,各自的 insets.top 必须保留。
+     *
+     * 2026-12-18(李总真机实拍「顶部状态栏单独有一块背景色,跟下面不符」):SafeAreaView
+     * 自身必须铺 topInsetBackground(由 AppContent 传入的 rootBackground)。此前它是透明的,
+     * 状态栏 inset 带透出根 View 上的 InkBackdrop 底纹(水墨亮档量得 #E4DDD2,页底 #F6F2E7),
+     * 形成一条独立色带;铺同色后状态栏带与页底同档,沉浸播放器仍随 rootBackground 取纯黑。
      */
     <>
-      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <SafeAreaView
+        edges={['top']}
+        testID="app-top-inset"
+        style={{ flex: 1, backgroundColor: topInsetBackground }}
+      >
         <PushClickBridge />
         <PushRegistrar />
         <ThemedNavigation onNavReady={() => setNavReady(true)} />
@@ -787,7 +798,11 @@ function AppContent({
         <SafeAreaProvider>
           <AuthProvider>
             <NetworkProvider>
-              <AppInner privacyResolved={privacyResolved} onAppReady={onAppReady} />
+              <AppInner
+                privacyResolved={privacyResolved}
+                onAppReady={onAppReady}
+                topInsetBackground={rootBackground}
+              />
             </NetworkProvider>
           </AuthProvider>
           {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,

@@ -107,6 +107,9 @@ vi.mock('@ihui/ui-native', () => ({
   // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 modalScrim + Provider/Surface)。
   // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
   ModalHost: ({ children }: { children?: unknown }) => children,
+  // App.tsx 根节点用 ModalOverlayHostContext 提供同窗提示宿主;整包 mock 必须给 Provider 替身。
+  ModalOverlayHostContext: { Provider: ({ children }: { children?: unknown }) => children },
+  CloseButton: () => null,
   ModalPanel: ({ children }: { children?: unknown }) => children,
   modalScrim: () => 'rgba(0,0,0,0.3)',
   // 2026-12-14:按钮基座与同窗弹层宿主同属 ui-native 公共出口。
@@ -576,7 +579,11 @@ describe('④ 反向锁(判据失效的表现永远是安静,这三格只能用�
     // 才是真分叉 ⇒ 判红。(只数次数会被"同色兜底屏"误判,也会漏掉"两处都写 rootBackground")
     const painted = [...src.matchAll(/backgroundColor:\s*([^,\n}]+)/g)].map((m) => m[1]!.trim())
     expect(painted.filter((v) => v === 'rootBackground')).toHaveLength(1)
-    expect(painted.every((v) => v === 'rootBackground' || v === 'tokens.surface.bg')).toBe(true)
+    // 2026-12-18:状态栏 inset 带由 SafeAreaView 自身的 topInsetBackground 铺色(来源仍是同枚
+    // rootBackground,不是第二个色源) —— 否则水墨皮肤下透出 InkBackdrop 底纹,状态栏带与页底两截色。
+    expect(painted.every((v) => v === 'rootBackground' || v === 'tokens.surface.bg' || v === 'topInsetBackground')).toBe(true)
+    expect(src).toContain('topInsetBackground={rootBackground}')
+    expect(/<SafeAreaView[\s\S]{0,220}backgroundColor:\s*topInsetBackground/.test(src)).toBe(true)
     expect(/rootBackground[\s\S]{0,160}gray\.black[\s\S]{0,160}surface\.bg/.test(src)).toBe(true)
   })
 

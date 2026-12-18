@@ -53,6 +53,9 @@
 | `18-home-ink-dark-carousel-title-clearance.png` | AI 应用首页·水墨暗档（第 12 批修复后真机重拍） | 轮播标题「单词闯关游戏-IHUI AI」在黑色标题条内、指示点行在标题下方不再压字；「充值」按钮白底黑字（同屏复验 CTA 修复） |
 | `19-home-ink-dark-carousel-long-title.png` | AI 应用首页·水墨暗档（长标题轮播项） | 长标题「[视频]生成治愈视频-IHUI AI」完整可读，与居中指示点行上下分离 |
 | `20-news-hero-removed-light.png` | AI 资讯·浅色（第 13 批修复后真机实拍） | 顶栏「AI资讯」下直接是搜索框与资讯列表；不再露出被悬浮顶栏压住的 BrandHero 金色下边框，顶栏与搜索框之间的大空白带消失 |
+| `21-status-bar-inset-ink-light.png` | AI 资讯·水墨浅档（第 14 批修复后真机实拍） | 顶部状态栏带与纸色页底同档（y=5..60 均采样 `(246,242,231)`，与页底一致），不再出现底纹灰米色带 |
+| `22-status-bar-inset-home-ink-light.png` | AI 应用首页·水墨浅档（第 14 批） | 状态栏带与页面纸底色一致，品牌主卡上沿留白连续 |
+| `23-status-bar-inset-dark.png` | AI 应用首页·深色（第 14 批） | 深色档状态栏带 `(36,36,36)` 与根底色同档，无独立色带 |
 
 ## 发现的问题（真机实拍发现；同批追补修复并真机复验）
 
@@ -77,6 +80,13 @@
 - 修法（单一源）：`ArticleListScreen` 改为 `{!hideHeader ? <BrandHero ... /> : null}`，与 `FeedbackScreen` / `SupportScreen` / `ToolsScreen` 既有口径一致（宿主自带页头时不再渲染品牌主卡，避免被顶栏压住、也避免与宿主标题「AI资讯」重复）；搜索 + 列表的 `contentTopPadding` 让位容器不动，隐藏主卡后搜索框自然回到顶栏下方 6dp 的既定位置。
 - 回归锁：`packages/app/tests/article-list-news-segments.test.tsx` 新增第 6 例（替身 `rnEl` 将 `testID` 映射为 `data-testid`，并用 container 局部查询避开该文件其它用例未 cleanup 的 DOM）——默认模式渲染 `article-list-hero`；`hideHeader + contentTopPadding=62` 后该节点数为 0，且搜索框祖先容器仍带 `paddingTop: 62`。整套 6 例通过。
 - 真机复验（2026-12-18 09:26 重打 1.34.2 APK 覆盖安装并登录后切「资讯」Tab）：顶栏「AI资讯」下直接是搜索框与置顶/列表卡，列表正常加载，不再露金边、大空白带消失（`20` 图）。构建期间工作树里存在并发半成品（暂存区复活了已下线的 `ExpertPackDetailScreen` 导出，而 `packages/shared/src/master/schedule.ts` 被从工作树误删），Metro 两次解析失败；为了完成本批真机复验，仅在工作树本地临时补了 `./data/ecosystem` 解析映射并恢复了按 HEAD 原样的 `schedule.ts`，随后 `BUILD SUCCESSFUL`。这两处是并发环境噪声，**不纳入本批提交**（提交前已把 `packages/shared/package.json` 还原，避免把已下线生态导出复活进版本库）。
+
+**手机顶部系统状态栏多出一条独立背景色带，与页面底色不符**（证据：`20-news-hero-removed-light.png` 中 y=0..55 状态栏带采样为 `(228,221,210)`，y=80 以下纸色页底为 `(246,242,231)`）。
+
+- 直接原因：`apps/mobile-rn/App.tsx` 的 `AppInner` 顶部 `SafeAreaView edges={['top']}` 原本背景透明；其下方根 View 上叠了 `InkBackdrop`（`ink-scroll.jpg`，亮档 opacity 0.26），状态栏 inset 带透出底纹后形成一条灰米色带，与纸色 `surface.bg` 两截色。常规深色档同样由透明 inset 透出根层，存在同源风险。
+- 修法（单一色源）：`AppInner` 新增 `topInsetBackground: string`，`SafeAreaView` 铺 `backgroundColor: topInsetBackground` 并加 `testID="app-top-inset"`；`AppContent` 传入 `topInsetBackground={rootBackground}`，与根 View 用同一枚 `rootBackground`（普通/皮肤页为 `tokens.surface.bg`，沉浸播放仍为纯黑），不新增第二个色源。
+- 回归锁：`apps/mobile-rn/tests/video-immersive-band.test.tsx` 的反向锁 allowlist 增加 `topInsetBackground`，并断言 `topInsetBackground={rootBackground}` 与 `<SafeAreaView ... backgroundColor: topInsetBackground` 的接线；同文件补齐 `ModalOverlayHostContext`/`CloseButton` 整包 mock 替身。`video-immersive-band.test.tsx` 14 例与 `app-root-background-focused-route.test.tsx` 4 例共 18 例全过。
+- 真机复验（2026-12-18 10:40 重打 1.34.2 APK `BUILD SUCCESSFUL`，10:42 覆盖安装并登录）：切「水墨山河」浅档后首页与资讯页状态栏带均采样 `(246,242,231)`，与纸色页底一致（`21`、`22` 图）；常规深色档首页状态栏带 `(36,36,36)` 与根底色一致（`23` 图）。
 
 ## AI 增量
 
@@ -105,4 +115,5 @@
 - 无遗留项：上文「水墨山河 × 深色 CTA 撞色」已按方向②修复（皮肤不染 CTA 档 + 4 处同型面收编 + 回归单测），并用新 APK 在真机同皮肤深色档复拍确认（17 图）。
 - 第 12 批「轮播标题被指示点压住」已修复（`carousel-spec` 新增指示点行实占高度 + RN 标题条底部留白派生 + 2 例回归单测），并用 04:41 新 APK 在真机水墨暗档复拍确认（18、19 图）；无遗留项。
 - 第 13 批「AI 资讯页品牌主卡被悬浮顶栏压住」已修复（`ArticleListScreen` 在 `hideHeader` 下不渲染 BrandHero + 1 例回归单测），并用 09:26 新 APK 真机复拍确认（20 图）；无遗留项。
+- 第 14 批「状态栏独立色带」已修复（`AppInner` 顶部 SafeAreaView 铺 `topInsetBackground={rootBackground}` 同色 + 接线回归锁），并用 10:42 新 APK 在真机水墨浅档（首页、资讯页）与常规深色档复拍确认（21、22、23 图）；无遗留项。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
