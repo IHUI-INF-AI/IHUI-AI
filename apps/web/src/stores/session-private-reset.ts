@@ -28,6 +28,8 @@
  * 故**刻意不清**。清的是跨用户可见的私有内容与其私有引用。
  */
 
+'use client'
+
 import { useChatStore } from './chat'
 import { cancelCoalescedPersistWrites } from './persist-helpers'
 import { resetChatPaneStores } from './chat-panes'
