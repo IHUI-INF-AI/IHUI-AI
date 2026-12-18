@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "다음 페이지"
   },
   "onboarding": {
-    "capabilityMarket": "기능 관리",
+    "capabilityMarket": "기능 마켓",
     "deployNote": "자체 호스팅: 저장소 docs/ONBOARDING.md 참조(제로 컨피그 절차).",
     "go": "이동",
     "markDone": "완료 표시",
@@ -973,11 +973,7 @@
         "settleSuccess": "정산 완료",
         "subtitle": "포괄적인의개발문서및API참조",
         "title": "AI인마음페이스테스트",
-        "total": "총 {total}건",
-        "summary_totalAmount": "누적 금액",
-        "summary_settledAmount": "정산 완료 금액",
-        "summary_pendingAmount": "정산 대기 금액",
-        "summary_unknown": "알 수 없는 집계"
+        "total": "총 {total}건"
       },
       "subtitle": "포괄적인의개발문서및API참조",
       "title": "에이전트 관리",
@@ -4307,16 +4303,7 @@
       "reject": "거절",
       "searchPlaceholder": "메뉴 이름 검색",
       "title": "메뉴 및 권한",
-      "total": "총 {total}건",
-      "type_menu": "메뉴",
-      "type_button": "버튼",
-      "type_group": "그룹",
-      "type_api": "API",
-      "type_unknown": "알 수 없는 유형",
-      "status_draft": "초안",
-      "status_pending": "검토 대기",
-      "status_published": "게시됨",
-      "status_rejected": "반려됨"
+      "total": "총 {total}건"
     },
     "messageTemplates": {
       "colActions": "작업",
@@ -4900,10 +4887,7 @@
             "critical": "심각",
             "expired": "만료됨",
             "healthy": "정상",
-            "warning": "경고",
-            "refunding": "환불 처리 중",
-            "completed": "완료",
-            "failed": "실패"
+            "warning": "경고"
           },
           "subject": "주체",
           "subtitle": "인증서 발급 출처 및 상태",
@@ -8482,14 +8466,12 @@
       "copyPlan": "계획 복사",
       "copyThinking": "사고 내용 복사",
       "diffHunk": {
-        "accept": "수락",
         "acceptBlock": "이 변경 수락",
         "accepted": "수락됨",
         "applySelected": "선택 항목 적용({count})",
         "applyingSelected": "적용 중",
         "changeBlock": "변경 {index}/{total}",
         "clearSelection": "모두 해제",
-        "reject": "거부",
         "rejectBlock": "이 변경 거부",
         "rejected": "거부됨",
         "resetSelection": "선택 초기화",
@@ -11779,10 +11761,6 @@
       "avatar": {
         "label": "프로필",
         "placeholder": "프로필 선택"
-      },
-      "title": {
-        "label": "직책",
-        "placeholder": "직책을 입력하세요"
       }
     }
   },
@@ -13320,16 +13298,7 @@
     "title": "CLI 설정 가져오기",
     "upload": "파일 업로드",
     "uploadHint": "로컬 설정 파일 선택(.db / .json / .toml / .yaml / .env)",
-    "warning": "경고",
-    "statusPartial": "부분 성공",
-    "statusUnknown": "알 수 없는 상태",
-    "overwrite": "덮어쓰기",
-    "skip": "건너뛰기",
-    "clone": "사본으로 저장",
-    "overwriteDesc": "같은 이름의 공급자가 있으면 새 설정으로 덮어씁니다",
-    "skipDesc": "같은 이름의 공급자가 있으면 기존 설정을 유지하고 건너뜁니다",
-    "cloneDesc": "같은 이름의 공급자가 있으면 새 설정을 사본으로 저장합니다",
-    "unknownDesc": "알 수 없는 처리 방식"
+    "warning": "경고"
   },
   "conversationImport": {
     "commit": "선택 항목 가져오기",
@@ -13472,9 +13441,9 @@
         "label": "내장 브라우저"
       },
       "capabilityMarket": {
-        "description": "플랫폼이 제공하는 MCP 기능을 확인하고 활성화·비활성화합니다",
-        "keywords": ["기능", "관리", "MCP", "market"],
-        "label": "기능 관리"
+        "description": "기능 팩 탐색 및 설치",
+        "keywords": ["기능", "마켓", "market", "플러그인"],
+        "label": "기능 마켓"
       },
       "codeChanges": {
         "description": "작업 공간 코드 변경 확인",
@@ -13626,7 +13595,6 @@
     "noResults": "일치하는 명령이 없습니다",
     "resultCount": "{count}개 결과",
     "searchPlaceholder": "명령 검색...",
-    "searchAll": "검색 페이지에서 “{query}” 검색",
     "recentGroup": "최근 사용",
     "agentsGroup": "에이전트",
     "agentsActionHint": "대화 열기"
@@ -14337,10 +14305,10 @@
     "lastUsed": "마지막 사용",
     "namePlaceholder": "이름 입력",
     "nameRequired": "이름을 입력하세요",
-    "navApiKeys": "릴레이 API 키",
+    "navApiKeys": "API 키",
     "navDeveloper": "개발자",
     "navIde": "온라인 IDE",
-    "navLogs": "호출 로그",
+    "navLogs": "로그",
     "navOverview": "개요",
     "navTeam": "팀",
     "navEnterprise": "기업 서비스",
@@ -14374,22 +14342,7 @@
       "saved": "설정이 저장되었습니다",
       "savedTag": "저장됨",
       "subtitle": "개발자 이벤트 알림 환경설정 관리",
-      "title": "알림 설정",
-      "apiErrorLabel": "API 호출 오류",
-      "apiErrorDesc": "API가 계속 오류를 반환하거나 비정상 상태일 때 알림",
-      "quotaWarningLabel": "사용량 경고",
-      "quotaWarningDesc": "사용 한도나 잔액이 한도에 가까워질 때 알림",
-      "webhookFailureLabel": "Webhook 전송 실패",
-      "webhookFailureDesc": "콜백 URL로 전송이 계속 실패할 때 알림",
-      "weeklyReportLabel": "주간 리포트",
-      "weeklyReportDesc": "사용량, 비용, 오류 주간 요약 전송",
-      "versionUpdateLabel": "버전 업데이트",
-      "versionUpdateDesc": "API 또는 플랫폼 새 버전 출시 시 알림",
-      "billingReminderLabel": "청구 알림",
-      "billingReminderDesc": "청구서 생성, 과금 또는 만료 전에 알림",
-      "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
-      "saveErrorTitle": "알림 설정을 저장하지 못했습니다",
-      "retrySave": "다시 저장"
+      "title": "알림 설정"
     },
     "openNow": "바로 열기",
     "processing": "처리 중...",
@@ -14444,7 +14397,7 @@
       "enabledToast": "Key 활성화됨",
       "resetToast": "Key 재설정됨, 새 Secret을 저장하세요",
       "windowsCleared": "창 카운터 {count}개를 지웠습니다",
-      "title": "릴레이 API 키",
+      "title": "API 키 관리",
       "subtitle": "릴레이 API 키의 생성·폐기·재설정",
       "createKey": "새 Key",
       "statusActive": "활성",
@@ -14769,7 +14722,7 @@
     "renew": "갱신",
     "renewSuccess": "갱신 성공",
     "subtitle": "현재 플랜, 갱신 및 업그레이드 관리",
-    "title": "개발자 요금제 구독",
+    "title": "구독 관리",
     "upgrade": "업그레이드",
     "upgradePlans": "업그레이드 가능 플랜",
     "upgradeSuccess": "플랜이 업그레이드되었습니다"
@@ -15069,12 +15022,7 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "출금",
     "withdrawnAmount": "출금된 금액",
-    "withdrawnCommission": "Withdrawn커미션",
-    "commissionType0": "추천 커미션",
-    "commissionType1": "VIP 커미션",
-    "commissionType2": "트레이더 커미션",
-    "commissionType3": "스킬 수익 배분",
-    "commissionTypeUnknown": "기타 커미션"
+    "withdrawnCommission": "Withdrawn커미션"
   },
   "distributionCompany": {
     "activeMembers": "활성 멤버",
@@ -15824,9 +15772,7 @@
       "refreshRemoved": "제거됨",
       "refreshChanged": "변경됨",
       "refreshUnchanged": "변경 없음",
-      "refreshNoChange": "변경된 항목 없음",
-      "running": "실행 중",
-      "skipped": "건너뜀"
+      "refreshNoChange": "변경된 항목 없음"
     },
     "orch": {
       "dashboard": "대시보드",
@@ -19752,7 +19698,7 @@
       "viewAllModels": "모든 모델 보기",
       "viewRanking": "순위 보기"
     },
-    "navApiKeys": "릴레이 API 키",
+    "navApiKeys": "API 키",
     "navAriaLabel": "공급사별 필터",
     "navChats": "채팅",
     "navEval": "평가",
@@ -20091,12 +20037,6 @@
       "pop": "팝",
       "rock": "록",
       "unknown": "알 수 없음"
-    },
-    "duration": {
-      "15": "15초",
-      "30": "30초",
-      "60": "60초",
-      "unknown": "알 수 없는 길이"
     }
   },
   "myArticles": {
@@ -20414,11 +20354,11 @@
     "developerGroup": "개발자",
     "developerKeys": "API 키",
     "developerLimits": "속도 제한",
-    "developerLogs": "개발자 호출 로그",
+    "developerLogs": "호출 로그",
     "developerNotifications": "개발자 알림",
     "developerRelay": "API 릴레이",
-    "developerRelayKeys": "릴레이 API 키",
-    "developerRelayUsage": "릴레이 사용량",
+    "developerRelayKeys": "API 키",
+    "developerRelayUsage": "사용량",
     "developerSandbox": "샌드박스",
     "developerSettings": "설정",
     "developerSubscription": "개발자 플랜",
@@ -20528,7 +20468,7 @@
     "modelsEval": "평가",
     "modelsGroups": "그룹",
     "modelsKeys": "키",
-    "modelsLogs": "모델 호출 로그",
+    "modelsLogs": "로그",
     "modelsOverview": "개요",
     "modelsPrompts": "프롬프트 관리",
     "modelsRedeem": "교환",
@@ -20783,7 +20723,7 @@
     "orchestrationNav": "오케스트레이션",
     "hooksNav": "이벤트 트리거",
     "capabilitiesOverview": "역량 개요",
-    "capabilityMarket": "기능 관리",
+    "capabilityMarket": "역량 마켓",
     "reaCapabilities": "REA 역량",
     "featureCenter": "기능 센터",
     "agentsNav": "에이전트",
@@ -21442,8 +21382,7 @@
     "invokeToast": "AI 채팅 패널을 열고 {name}을(를) 사용하고 있습니다",
     "loadMoreCount": "더 불러오기 (남은 {count}개)",
     "marketAiSkills": "AI 스킬 라이브러리",
-    "marketCapabilityMarket": "기능 관리",
-    "marketSkillsMarket": "스킬 마켓",
+    "marketCapabilityMarket": "역량 마켓",
     "modelIntegrated": "설정 필요",
     "mutationError": "작업 실패, 다시 시도하세요",
     "open": "열기",
@@ -22214,14 +22153,7 @@
       "expiringSoon": "{count}개 곧 만료",
       "expiresAt": "{time}에 만료",
       "rate7d": "최근 7일 성공률",
-      "rateUnknown": "미상",
-      "healthHealthy": "정상",
-      "healthWarning": "주의 필요",
-      "healthCritical": "심각",
-      "healthUnknown": "알 수 없음",
-      "sourceCookie": "게시 Cookie",
-      "sourceToken": "게시 토큰",
-      "sourceCheckin": "출석 증빙"
+      "rateUnknown": "미상"
     },
     "workspace": {
       "title": "Douyin 작품 보관함",
@@ -23194,6 +23126,7 @@
     "themeSystem": "시스템 따르기",
     "title": "설정",
     "twofa": {
+      "actionFailed": "작업에 실패했습니다. 다시 시도해 주세요",
       "backupDesc": "다음 복구 코드를 안전하게 보관하세요. 2단계 인증 기기를 분실한 경우 로그인에 사용할 수 있습니다",
       "codeInvalid": "인증코드 오류",
       "codesCopied": "복구 코드가 복사되었습니다",
@@ -23206,6 +23139,7 @@
       "enterCode": "인증 앱의 6자리 코드 입력",
       "previewCode": "현재 데모 인증코드",
       "scanQR": "인증 앱으로 QR 코드를 스캔하세요",
+      "statusLoadFailed": "2단계 인증 상태를 불러오지 못했습니다",
       "title": "2단계 인증",
       "verify": "인증 및 활성화"
     },
@@ -23659,12 +23593,6 @@
     "myAnswer": "내 답변: ",
     "myCertsTitle": "나 인증서",
     "myLessonsTitle": "내이익",
-    "myLessons": "내 코스",
-    "myNotes": "내 노트",
-    "myCertificates": "내 수료증",
-    "wrongBook": "오답 노트",
-    "offlineRecords": "오프라인 학습 기록",
-    "myPapers": "내 시험지",
     "next": "다음",
     "page": "{page} / {total} 페이지",
     "passedExams": "통과",
@@ -24488,12 +24416,6 @@
       "one-click": "원클릭 생성",
       "qwen": "Qwen",
       "unknown": "알 수 없음"
-    },
-    "duration": {
-      "5": "5초",
-      "10": "10초",
-      "30": "30초",
-      "unknown": "알 수 없는 길이"
     }
   },
   "videoTasksPage": {
@@ -29322,7 +29244,7 @@
     "publishSubmit": "콘텐츠 게시 제출"
   },
   "apiKeysPage": {
-    "title": "플랫폼 API 키",
+    "title": "내 API 키",
     "createKey": "키 생성",
     "loadFailedDetail": "로딩 실패: {message}",
     "emptyTitle": "아직 API 키가 없습니다",
@@ -29768,11 +29690,7 @@
     "restored": "복원했습니다",
     "restoreFailed": "복원 실패",
     "myApps": "내 앱",
-    "myAppsDesc": "AI 생성 페이지는 설치나 재시작이 필요 없습니다. 선언형 정의를 저장하면 즉시 여기에 표시됩니다.",
-    "slotSidebarRight": "오른쪽 사이드바",
-    "slotSidebarLeft": "왼쪽 페이지",
-    "slotChatDock": "입력창 도크",
-    "slotShellOverlay": "전역 오버레이"
+    "myAppsDesc": "AI 생성 페이지는 설치나 재시작이 필요 없습니다. 선언형 정의를 저장하면 즉시 여기에 표시됩니다."
   },
   "collab": {
     "invitationAcceptDone": "초대 수락 완료",
@@ -30619,11 +30537,7 @@
     "batchPendingReview": "검토 대기",
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
-    "batchUnknown": "알 수 없음",
-    "kindAttendance": "근태",
-    "kindLeave": "휴가",
-    "kindOvertime": "초과근무",
-    "kindOutgoing": "외출"
+    "batchUnknown": "알 수 없음"
   },
   "adminOrgGovernance": {
     "version": "버전",
@@ -30637,7 +30551,7 @@
     "modeBlock": "차단",
     "flagsHint": "라인당 플래그 1개, 형식: name=value",
     "flagsInvalid": "잘못된 플래그 형식",
-    "spendBudgetHint": "일일 지출 예산 상한",
+    "spendBudgetHint": "월별 지출 예산 상한",
     "retentionHint": "데이터 보존 일수",
     "saving": "저장 중",
     "save": "저장",
@@ -30671,11 +30585,7 @@
     "policyTrail": "정책 기록",
     "trailNote": "정책 행의 업데이트 시간과 상태 표시",
     "emptyTrail": "기록 없음",
-    "policyKey": "정책 키",
-    "policyModelAllowlist": "모델 허용 목록",
-    "policyFeatureFlags": "기능 플래그",
-    "policySpendBudgetDaily": "일일 지출 예산",
-    "policyDataRetentionDays": "데이터 보존 일수"
+    "policyKey": "정책 키"
   },
   "superAgent": {
     "verdictAct": "조치",

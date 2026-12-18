@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "次のページ"
   },
   "onboarding": {
-    "capabilityMarket": "機能管理",
+    "capabilityMarket": "機能マーケット",
     "deployNote": "自ホスト:リポジトリの docs/ONBOARDING.md を参照(ゼロコンフィグ手順)。",
     "go": "移動",
     "markDone": "完了にする",
@@ -974,11 +974,7 @@
         "settleSuccess": "しました",
         "subtitle": "のなドキュメントとAPIリファレンス",
         "title": "APIテスト",
-        "total": "合計 {total} 件",
-        "summary_totalAmount": "合計金額",
-        "summary_settledAmount": "精算済み金額",
-        "summary_pendingAmount": "精算待ち金額",
-        "summary_unknown": "不明な集計"
+        "total": "合計 {total} 件"
       },
       "subtitle": "のなドキュメントとAPIリファレンス",
       "title": "エージェント",
@@ -4308,16 +4304,7 @@
       "reject": "却下",
       "searchPlaceholder": "メニュー名を検索",
       "title": "メニューと権限",
-      "total": "合計 {total} 件",
-      "type_menu": "メニュー",
-      "type_button": "ボタン",
-      "type_group": "グループ",
-      "type_api": "API",
-      "type_unknown": "不明な種類",
-      "status_draft": "下書き",
-      "status_pending": "審査待ち",
-      "status_published": "公開済み",
-      "status_rejected": "却下"
+      "total": "合計 {total} 件"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -4901,10 +4888,7 @@
             "critical": "重大",
             "expired": "期限切れ",
             "healthy": "正常",
-            "warning": "警告",
-            "refunding": "返金処理中",
-            "completed": "完了",
-            "failed": "失敗"
+            "warning": "警告"
           },
           "subject": "サブジェクト",
           "subtitle": "証明書の発行元と状態",
@@ -8483,14 +8467,12 @@
       "copyPlan": "計画をコピー",
       "copyThinking": "思考内容をコピー",
       "diffHunk": {
-        "accept": "承認",
         "acceptBlock": "この変更を承認",
         "accepted": "承認済み",
         "applySelected": "選択分を適用({count})",
         "applyingSelected": "適用中",
         "changeBlock": "変更 {index}/{total}",
         "clearSelection": "すべて解除",
-        "reject": "拒否",
         "rejectBlock": "この変更を拒否",
         "rejected": "拒否済み",
         "resetSelection": "選択をリセット",
@@ -11780,10 +11762,6 @@
       "avatar": {
         "label": "アバター",
         "placeholder": "アバターを選択してください"
-      },
-      "title": {
-        "label": "役職",
-        "placeholder": "役職を入力"
       }
     }
   },
@@ -13321,16 +13299,7 @@
     "title": "CLI 設定インポート",
     "upload": "ファイルアップロード",
     "uploadHint": "ローカル設定ファイルを選択(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告",
-    "statusPartial": "一部成功",
-    "statusUnknown": "不明な状態",
-    "overwrite": "上書き",
-    "skip": "スキップ",
-    "clone": "コピーとして保存",
-    "overwriteDesc": "同じ名前のプロバイダーが存在する場合は新しい設定で上書きします",
-    "skipDesc": "同じ名前のプロバイダーが存在する場合は既存の設定を残してスキップします",
-    "cloneDesc": "同じ名前のプロバイダーが存在する場合は新しい設定をコピーとして保存します",
-    "unknownDesc": "不明な処理方法"
+    "warning": "警告"
   },
   "conversationImport": {
     "commit": "選択をインポート",
@@ -13473,9 +13442,9 @@
         "label": "組み込みブラウザ"
       },
       "capabilityMarket": {
-        "description": "プラットフォームが提供する MCP 機能を確認し、有効化・無効化する",
-        "keywords": ["ケイパビリティ", "管理", "MCP", "market"],
-        "label": "機能管理"
+        "description": "ケイパビリティパックの発見とインストール",
+        "keywords": ["ケイパビリティ", "マーケット", "market", "プラグイン"],
+        "label": "ケイパビリティマーケット"
       },
       "codeChanges": {
         "description": "ワークスペースのコード変更を確認",
@@ -13627,7 +13596,6 @@
     "noResults": "一致するコマンドが見つかりません",
     "resultCount": "{count} 件の結果",
     "searchPlaceholder": "コマンドを検索...",
-    "searchAll": "検索ページで「{query}」を検索",
     "recentGroup": "最近使用",
     "agentsGroup": "エージェント",
     "agentsActionHint": "チャットを開く"
@@ -14338,10 +14306,10 @@
     "lastUsed": "最終使用",
     "namePlaceholder": "名前を入力",
     "nameRequired": "名前を入力してください",
-    "navApiKeys": "リレー API キー",
+    "navApiKeys": "APIキー",
     "navDeveloper": "デベロッパー",
     "navIde": "オンラインIDE",
-    "navLogs": "呼び出しログ",
+    "navLogs": "ログ",
     "navOverview": "概要",
     "navTeam": "チーム",
     "navEnterprise": "エンタープライズ",
@@ -14375,22 +14343,7 @@
       "saved": "設定を保存しました",
       "savedTag": "保存済み",
       "subtitle": "開発者イベントの通知設定を管理",
-      "title": "通知設定",
-      "apiErrorLabel": "API 呼び出しエラー",
-      "apiErrorDesc": "API が継続的にエラーまたは異常な状態を返したときに通知",
-      "quotaWarningLabel": "利用枠アラート",
-      "quotaWarningDesc": "利用枠または残高が上限に近づいたときに通知",
-      "webhookFailureLabel": "Webhook 送信失敗",
-      "webhookFailureDesc": "コールバック URL への送信が続けて失敗したときに通知",
-      "weeklyReportLabel": "週次レポート",
-      "weeklyReportDesc": "利用量、費用、エラーの週次サマリーを送信",
-      "versionUpdateLabel": "バージョン更新",
-      "versionUpdateDesc": "API またはプラットフォームの新バージョン公開時に通知",
-      "billingReminderLabel": "請求リマインダー",
-      "billingReminderDesc": "請求書の発行、課金、期限前に通知",
-      "loadErrorTitle": "通知設定の読み込みに失敗しました",
-      "saveErrorTitle": "通知設定の保存に失敗しました",
-      "retrySave": "保存を再試行"
+      "title": "通知設定"
     },
     "openNow": "今すぐ開く",
     "processing": "処理中...",
@@ -14445,7 +14398,7 @@
       "enabledToast": "Key を有効化しました",
       "resetToast": "Key をリセットしました。新しい Secret を保存してください",
       "windowsCleared": "ウィンドウカウンタを {count} 件クリアしました",
-      "title": "リレー API キー",
+      "title": "API キー管理",
       "subtitle": "リレー API キーの作成・失効・リセット",
       "createKey": "Key を新規作成",
       "statusActive": "有効",
@@ -14770,7 +14723,7 @@
     "renew": "更新",
     "renewSuccess": "更新が成功しました",
     "subtitle": "現在のプラン、更新、アップグレードを管理",
-    "title": "開発者プラン",
+    "title": "サブスクリプション管理",
     "upgrade": "アップグレード",
     "upgradePlans": "アップグレード可能プラン",
     "upgradeSuccess": "プランをアップグレードしました"
@@ -15070,12 +15023,7 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "出金",
     "withdrawnAmount": "み",
-    "withdrawnCommission": "Withdrawnコミッション",
-    "commissionType0": "紹介コミッション",
-    "commissionType1": "VIP コミッション",
-    "commissionType2": "トレーダーコミッション",
-    "commissionType3": "スキル収益分配",
-    "commissionTypeUnknown": "その他のコミッション"
+    "withdrawnCommission": "Withdrawnコミッション"
   },
   "distributionCompany": {
     "activeMembers": "アクティブメンバー",
@@ -15825,9 +15773,7 @@
       "refreshRemoved": "削除",
       "refreshChanged": "変更",
       "refreshUnchanged": "不変",
-      "refreshNoChange": "新しい変更はありません",
-      "running": "実行中",
-      "skipped": "スキップ"
+      "refreshNoChange": "新しい変更はありません"
     },
     "orch": {
       "dashboard": "ダッシュボード",
@@ -19752,7 +19698,7 @@
       "viewAllModels": "すべてのモデルを表示",
       "viewRanking": "ランキングを見る"
     },
-    "navApiKeys": "リレー API キー",
+    "navApiKeys": "APIキー",
     "navAriaLabel": "プロバイダーでフィルター",
     "navChats": "チャット",
     "navEval": "評価",
@@ -20091,12 +20037,6 @@
       "pop": "ポップ",
       "rock": "ロック",
       "unknown": "不明"
-    },
-    "duration": {
-      "15": "15秒",
-      "30": "30秒",
-      "60": "60秒",
-      "unknown": "不明な長さ"
     }
   },
   "myArticles": {
@@ -20414,11 +20354,11 @@
     "developerGroup": "開発者",
     "developerKeys": "APIキー",
     "developerLimits": "レート制限",
-    "developerLogs": "開発者呼び出しログ",
+    "developerLogs": "呼び出しログ",
     "developerNotifications": "開発者通知",
     "developerRelay": "API リレー",
-    "developerRelayKeys": "リレー API キー",
-    "developerRelayUsage": "リレー使用量",
+    "developerRelayKeys": "APIキー",
+    "developerRelayUsage": "使用量",
     "developerSandbox": "サンドボックス",
     "developerSettings": "設定",
     "developerSubscription": "開発者プラン",
@@ -20528,7 +20468,7 @@
     "modelsEval": "評価",
     "modelsGroups": "グループ",
     "modelsKeys": "キー",
-    "modelsLogs": "モデル呼び出しログ",
+    "modelsLogs": "ログ",
     "modelsOverview": "概要",
     "modelsPrompts": "プロンプト管理",
     "modelsRedeem": "引き換え",
@@ -20783,7 +20723,7 @@
     "orchestrationNav": "オーケストレーション",
     "hooksNav": "イベントトリガー",
     "capabilitiesOverview": "ケイパビリティ概要",
-    "capabilityMarket": "機能管理",
+    "capabilityMarket": "ケイパビリティマーケット",
     "reaCapabilities": "REAケイパビリティ",
     "featureCenter": "機能センター",
     "agentsNav": "エージェント",
@@ -21448,8 +21388,7 @@
     "invokeToast": "AI チャットパネルを開き、{name} を使用しています",
     "loadMoreCount": "さらに読み込む（残り {count} 件）",
     "marketAiSkills": "AI スキルライブラリ",
-    "marketCapabilityMarket": "機能管理",
-    "marketSkillsMarket": "スキルマーケット",
+    "marketCapabilityMarket": "ケイパビリティマーケット",
     "modelIntegrated": "設定が必要",
     "mutationError": "操作に失敗しました。再試行してください",
     "open": "開く",
@@ -22220,14 +22159,7 @@
       "expiringSoon": "{count}件まもなく期限切れ",
       "expiresAt": "{time}に期限切れ",
       "rate7d": "直近7日の成功率",
-      "rateUnknown": "不明",
-      "healthHealthy": "正常",
-      "healthWarning": "注意",
-      "healthCritical": "重大",
-      "healthUnknown": "不明",
-      "sourceCookie": "配信 Cookie",
-      "sourceToken": "配信トークン",
-      "sourceCheckin": "チェックイン認証情報"
+      "rateUnknown": "不明"
     },
     "workspace": {
       "title": "Douyin 作品ライブラリ",
@@ -23200,6 +23132,7 @@
     "themeSystem": "システム",
     "title": "設定",
     "twofa": {
+      "actionFailed": "操作に失敗しました。もう一度お試しください",
       "backupDesc": "のコードをセキュリティにしてください。2デバイスをしたにログインにせるできます",
       "codeInvalid": "コードがっています",
       "codesCopied": "コードをコピーしました",
@@ -23212,6 +23145,7 @@
       "enterCode": "アプリの6のコードを",
       "previewCode": "のデモコード",
       "scanQR": "アプリでQRコードをスキャンしてください",
+      "statusLoadFailed": "二要素認証の状態の読み込みに失敗しました",
       "title": "二要素認証",
       "verify": "してあり"
     },
@@ -23665,12 +23599,6 @@
     "myAnswer": "の:",
     "myCertsTitle": "の",
     "myLessonsTitle": "のコース",
-    "myLessons": "マイコース",
-    "myNotes": "マイノート",
-    "myCertificates": "マイ証明書",
-    "wrongBook": "間違いノート",
-    "offlineRecords": "オフライン学習記録",
-    "myPapers": "マイ試験用紙",
     "next": "次のページ",
     "page": "第 {page} / {total} ページ",
     "passedExams": "合格",
@@ -24494,12 +24422,6 @@
       "one-click": "ワンクリック生成",
       "qwen": "Qwen",
       "unknown": "不明"
-    },
-    "duration": {
-      "5": "5秒",
-      "10": "10秒",
-      "30": "30秒",
-      "unknown": "不明な長さ"
     }
   },
   "videoTasksPage": {
@@ -29328,7 +29250,7 @@
     "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
-    "title": "プラットフォーム API キー",
+    "title": "マイ API キー",
     "createKey": "キーを作成",
     "loadFailedDetail": "読み込み失敗: {message}",
     "emptyTitle": "API キーはまだありません",
@@ -29774,11 +29696,7 @@
     "restored": "復元しました",
     "restoreFailed": "復元に失敗",
     "myApps": "マイアプリ",
-    "myAppsDesc": "AI 生成ページはインストールも再起動も不要。宣言的な定義を保存すると、すぐここに表示されます。",
-    "slotSidebarRight": "右サイドバー",
-    "slotSidebarLeft": "左ナビページ",
-    "slotChatDock": "入力欄ドック",
-    "slotShellOverlay": "グローバルオーバーレイ"
+    "myAppsDesc": "AI 生成ページはインストールも再起動も不要。宣言的な定義を保存すると、すぐここに表示されます。"
   },
   "collab": {
     "invitationAcceptDone": "招待を受け入れました",
@@ -30625,11 +30543,7 @@
     "batchPendingReview": "確認待ち",
     "batchVerified": "確認済み",
     "batchRejected": "却下済み",
-    "batchUnknown": "不明",
-    "kindAttendance": "勤怠",
-    "kindLeave": "休暇",
-    "kindOvertime": "残業",
-    "kindOutgoing": "外出"
+    "batchUnknown": "不明"
   },
   "adminOrgGovernance": {
     "version": "バージョン",
@@ -30643,7 +30557,7 @@
     "modeBlock": "ブロック",
     "flagsHint": "1行1フラグ、形式: name=value",
     "flagsInvalid": "無効なフラグ形式",
-    "spendBudgetHint": "1日の支出予算の上限",
+    "spendBudgetHint": "月間支出予算の上限",
     "retentionHint": "データ保持日数",
     "saving": "保存中",
     "save": "保存",
@@ -30677,11 +30591,7 @@
     "policyTrail": "ポリシー履歴",
     "trailNote": "ポリシー行の更新時刻と状態を表示",
     "emptyTrail": "追跡記録なし",
-    "policyKey": "ポリシーキー",
-    "policyModelAllowlist": "モデル許可リスト",
-    "policyFeatureFlags": "機能フラグ",
-    "policySpendBudgetDaily": "1日の支出予算",
-    "policyDataRetentionDays": "データ保持日数"
+    "policyKey": "ポリシーキー"
   },
   "superAgent": {
     "verdictAct": "対応",

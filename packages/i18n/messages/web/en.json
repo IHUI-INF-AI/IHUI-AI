@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "Next page"
   },
   "onboarding": {
-    "capabilityMarket": "Capability Management",
+    "capabilityMarket": "Capability Market",
     "deployNote": "Self-hosting: see docs/ONBOARDING.md in the repo for the zero-config quickstart.",
     "go": "Go",
     "markDone": "Mark done",
@@ -943,11 +943,7 @@
         "settleSuccess": "Settled successfully",
         "subtitle": "Manage agent order settlements",
         "title": "Agent Settlement",
-        "total": "Total {total}",
-        "summary_totalAmount": "Total amount",
-        "summary_settledAmount": "Settled amount",
-        "summary_pendingAmount": "Pending settlement",
-        "summary_unknown": "Unknown summary"
+        "total": "Total {total}"
       },
       "subtitle": "Manage all platform agents",
       "title": "Agent Management",
@@ -4277,16 +4273,7 @@
       "reject": "Reject",
       "searchPlaceholder": "Search menu name",
       "title": "Menus & permissions",
-      "total": "Total {total}",
-      "type_menu": "Menu",
-      "type_button": "Button",
-      "type_group": "Group",
-      "type_api": "API",
-      "type_unknown": "Unknown type",
-      "status_draft": "Draft",
-      "status_pending": "Pending review",
-      "status_published": "Published",
-      "status_rejected": "Rejected"
+      "total": "Total {total}"
     },
     "messageTemplates": {
       "colActions": "Actions",
@@ -4870,10 +4857,7 @@
             "critical": "Critical",
             "expired": "Expired",
             "healthy": "Healthy",
-            "warning": "Warning",
-            "refunding": "Refunding",
-            "completed": "Completed",
-            "failed": "Failed"
+            "warning": "Warning"
           },
           "subject": "Subject",
           "subtitle": "Issuance source and status of certificates",
@@ -8452,14 +8436,12 @@
       "copyPlan": "Copy plan",
       "copyThinking": "Copy thinking content",
       "diffHunk": {
-        "accept": "Accept",
         "acceptBlock": "Accept this change",
         "accepted": "Accepted",
         "applySelected": "Apply selected ({count})",
         "applyingSelected": "Applying",
         "changeBlock": "Change {index}/{total}",
         "clearSelection": "Deselect all",
-        "reject": "Reject",
         "rejectBlock": "Reject this change",
         "rejected": "Rejected",
         "resetSelection": "Reset selection",
@@ -11759,10 +11741,6 @@
       "avatar": {
         "label": "Avatar",
         "placeholder": "Select avatar"
-      },
-      "title": {
-        "label": "Job title",
-        "placeholder": "Enter your job title"
       }
     }
   },
@@ -13300,16 +13278,7 @@
     "title": "CLI Config Import",
     "upload": "Upload File",
     "uploadHint": "Select local config file (.db / .json / .toml / .yaml / .env)",
-    "warning": "Warning",
-    "statusPartial": "Partial success",
-    "statusUnknown": "Unknown status",
-    "overwrite": "Overwrite",
-    "skip": "Skip",
-    "clone": "Save as copy",
-    "overwriteDesc": "Replace the existing provider with the newly imported configuration",
-    "skipDesc": "Keep the existing provider and skip this one",
-    "cloneDesc": "Keep both by saving the new configuration as a copy",
-    "unknownDesc": "Unknown strategy"
+    "warning": "Warning"
   },
   "conversationImport": {
     "commit": "Import Selected",
@@ -13452,9 +13421,9 @@
         "label": "Built-in Browser"
       },
       "capabilityMarket": {
-        "description": "View and enable or disable the MCP capabilities the platform provides",
-        "keywords": ["capability", "manage", "MCP", "market"],
-        "label": "Capability Management"
+        "description": "Discover and install capability packs",
+        "keywords": ["capability", "市场", "插件", "market"],
+        "label": "Capability Market"
       },
       "codeChanges": {
         "description": "Review workspace code changes",
@@ -13606,7 +13575,6 @@
     "noResults": "No matching commands found",
     "resultCount": "{count} results",
     "searchPlaceholder": "Search commands...",
-    "searchAll": "Search “{query}” on the search page",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
     "agentsActionHint": "Open chat"
@@ -14317,10 +14285,10 @@
     "lastUsed": "Last Used",
     "namePlaceholder": "Enter name",
     "nameRequired": "Please enter a name",
-    "navApiKeys": "Relay API Keys",
+    "navApiKeys": "API Keys",
     "navDeveloper": "Developer",
     "navIde": "Online IDE",
-    "navLogs": "Call Logs",
+    "navLogs": "Logs",
     "navOverview": "Overview",
     "navTeam": "Team",
     "navEnterprise": "Enterprise Services",
@@ -14354,22 +14322,7 @@
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings",
-      "apiErrorLabel": "API errors",
-      "apiErrorDesc": "Notify me when API calls keep failing or return an abnormal status",
-      "quotaWarningLabel": "Quota warnings",
-      "quotaWarningDesc": "Remind me when usage quota or balance is close to its limit",
-      "webhookFailureLabel": "Webhook delivery failures",
-      "webhookFailureDesc": "Notify me when callbacks to my endpoint keep failing",
-      "weeklyReportLabel": "Weekly report",
-      "weeklyReportDesc": "Send a weekly summary of usage, costs, and errors",
-      "versionUpdateLabel": "Version updates",
-      "versionUpdateDesc": "Notify me when the API or platform releases a new version",
-      "billingReminderLabel": "Billing reminders",
-      "billingReminderDesc": "Remind me when bills are generated, charged, or due soon",
-      "loadErrorTitle": "Failed to load notification preferences",
-      "saveErrorTitle": "Failed to save notification preferences",
-      "retrySave": "Retry save"
+      "title": "Notification Settings"
     },
     "openNow": "Open Now",
     "processing": "Processing...",
@@ -14433,7 +14386,7 @@
       "enabledToast": "Key enabled",
       "resetToast": "Key reset. Please save the new Secret",
       "windowsCleared": "Cleared {count} window counters",
-      "title": "Relay API Keys",
+      "title": "API Key Management",
       "subtitle": "Create, revoke and reset relay API Keys",
       "createKey": "New Key",
       "statusActive": "Active",
@@ -14749,7 +14702,7 @@
     "renew": "Renew",
     "renewSuccess": "Renewal successful",
     "subtitle": "Manage current plan, renewal, and upgrades",
-    "title": "Developer Plan Subscription",
+    "title": "Subscription",
     "upgrade": "Upgrade",
     "upgradePlans": "Available upgrades",
     "upgradeSuccess": "Plan upgraded"
@@ -15049,12 +15002,7 @@
     "withdrawSummary": "Withdraw records",
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
-    "withdrawnCommission": "Withdrawn commission",
-    "commissionType0": "Referral commission",
-    "commissionType1": "VIP commission",
-    "commissionType2": "Trader commission",
-    "commissionType3": "Skill revenue share",
-    "commissionTypeUnknown": "Other commission"
+    "withdrawnCommission": "Withdrawn commission"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -15804,9 +15752,7 @@
       "refreshRemoved": "Removed",
       "refreshChanged": "Changed",
       "refreshUnchanged": "Unchanged",
-      "refreshNoChange": "No new changes",
-      "running": "Running",
-      "skipped": "Skipped"
+      "refreshNoChange": "No new changes"
     },
     "orch": {
       "dashboard": "Dashboard",
@@ -19732,7 +19678,7 @@
       "viewAllModels": "View all models",
       "viewRanking": "View Ranking"
     },
-    "navApiKeys": "Relay API Keys",
+    "navApiKeys": "API Keys",
     "navAriaLabel": "Filter by provider",
     "navChats": "Chats",
     "navEval": "Evaluation",
@@ -20071,12 +20017,6 @@
       "pop": "Pop",
       "rock": "Rock",
       "unknown": "Unknown"
-    },
-    "duration": {
-      "15": "15 sec",
-      "30": "30 sec",
-      "60": "60 sec",
-      "unknown": "Unknown duration"
     }
   },
   "myArticles": {
@@ -20607,11 +20547,11 @@
     "developerGroup": "Developer",
     "developerKeys": "API Keys",
     "developerLimits": "Rate Limits",
-    "developerLogs": "Developer Call Logs",
+    "developerLogs": "Call Logs",
     "developerNotifications": "Developer Notifications",
     "developerRelay": "Relay",
-    "developerRelayKeys": "Relay API Keys",
-    "developerRelayUsage": "Relay Usage",
+    "developerRelayKeys": "API Keys",
+    "developerRelayUsage": "Usage",
     "developerSandbox": "Sandbox",
     "developerSettings": "Developer Settings",
     "developerSubscription": "Developer Subscription",
@@ -20728,7 +20668,7 @@
     "modelsEval": "Evaluation",
     "modelsGroups": "Groups",
     "modelsKeys": "Keys",
-    "modelsLogs": "Model Call Logs",
+    "modelsLogs": "Logs",
     "modelsOverview": "Overview",
     "modelsPrompts": "Prompt Management",
     "modelsRedeem": "Redeem",
@@ -20973,7 +20913,7 @@
     "orchestrationNav": "Orchestration",
     "hooksNav": "Event triggers",
     "capabilitiesOverview": "Capabilities",
-    "capabilityMarket": "Capability Management",
+    "capabilityMarket": "Capability market",
     "reaCapabilities": "REA capabilities",
     "featureCenter": "Feature center",
     "agentsNav": "Agents",
@@ -21638,8 +21578,7 @@
     "invokeToast": "Opened the AI chat panel and started using {name}",
     "loadMoreCount": "Load more ({count} remaining)",
     "marketAiSkills": "AI skill library",
-    "marketCapabilityMarket": "Capability Management",
-    "marketSkillsMarket": "Skill Marketplace",
+    "marketCapabilityMarket": "Capability Market",
     "modelIntegrated": "Setup required",
     "mutationError": "Operation failed, please retry",
     "open": "Open",
@@ -22410,14 +22349,7 @@
       "expiringSoon": "{count} Expiring Soon",
       "expiresAt": "Expires at {time}",
       "rate7d": "7-Day Success Rate",
-      "rateUnknown": "Unknown",
-      "healthHealthy": "Healthy",
-      "healthWarning": "Needs attention",
-      "healthCritical": "Critical",
-      "healthUnknown": "Unknown",
-      "sourceCookie": "Publish cookie",
-      "sourceToken": "Publish token",
-      "sourceCheckin": "Check-in credential"
+      "rateUnknown": "Unknown"
     },
     "workspace": {
       "title": "Douyin Workspace",
@@ -23390,6 +23322,7 @@
     "themeSystem": "System",
     "title": "Settings",
     "twofa": {
+      "actionFailed": "Operation failed, please try again",
       "backupDesc": "Save these backup codes safely. Use them to log in if you lose your 2FA device.",
       "codeInvalid": "Invalid code",
       "codesCopied": "Backup codes copied",
@@ -23402,6 +23335,7 @@
       "enterCode": "Enter the 6-digit code",
       "previewCode": "Current demo code",
       "scanQR": "Scan the QR code with an authenticator app",
+      "statusLoadFailed": "Failed to load two-factor authentication status",
       "title": "Two-Factor Authentication",
       "verify": "Verify & enable"
     },
@@ -23856,12 +23790,6 @@
     "myAnswer": "My Answer",
     "myCertsTitle": "My Certificates",
     "myLessonsTitle": "My Lessons",
-    "myLessons": "My Lessons",
-    "myNotes": "My Notes",
-    "myCertificates": "My Certificates",
-    "wrongBook": "Wrong Question Book",
-    "offlineRecords": "Offline Records",
-    "myPapers": "My Papers",
     "next": "Next",
     "page": "Page {page} / {total}",
     "passedExams": "Passed",
@@ -24684,12 +24612,6 @@
       "one-click": "One-Click",
       "qwen": "Qwen",
       "unknown": "Unknown"
-    },
-    "duration": {
-      "5": "5 sec",
-      "10": "10 sec",
-      "30": "30 sec",
-      "unknown": "Unknown duration"
     }
   },
   "videoTasksPage": {
@@ -29518,7 +29440,7 @@
     "publishSubmit": "Submit content for publishing"
   },
   "apiKeysPage": {
-    "title": "Platform API Keys",
+    "title": "My API Keys",
     "createKey": "Create Key",
     "loadFailedDetail": "Load failed: {message}",
     "emptyTitle": "No API keys yet",
@@ -29964,11 +29886,7 @@
     "restored": "Restored",
     "restoreFailed": "Restore failed",
     "myApps": "My apps",
-    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save.",
-    "slotSidebarRight": "Right sidebar",
-    "slotSidebarLeft": "Left nav page",
-    "slotChatDock": "Composer dock",
-    "slotShellOverlay": "Global overlay"
+    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save."
   },
   "collab": {
     "invitationAcceptDone": "Invitation accepted",
@@ -30815,11 +30733,7 @@
     "batchPendingReview": "Pending review",
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
-    "batchUnknown": "Unknown",
-    "kindAttendance": "Attendance",
-    "kindLeave": "Leave",
-    "kindOvertime": "Overtime",
-    "kindOutgoing": "Out-of-office"
+    "batchUnknown": "Unknown"
   },
   "adminOrgGovernance": {
     "version": "Version",
@@ -30833,7 +30747,7 @@
     "modeBlock": "Block",
     "flagsHint": "One flag per line, format: name=value",
     "flagsInvalid": "Invalid flag format",
-    "spendBudgetHint": "Daily spending budget cap",
+    "spendBudgetHint": "Monthly spending budget cap",
     "retentionHint": "Data retention days",
     "saving": "Saving",
     "save": "Save",
@@ -30867,11 +30781,7 @@
     "policyTrail": "Policy Trail",
     "trailNote": "Shows update time and status of policy rows",
     "emptyTrail": "No trail records",
-    "policyKey": "Policy Key",
-    "policyModelAllowlist": "Model allowlist",
-    "policyFeatureFlags": "Feature flags",
-    "policySpendBudgetDaily": "Daily spend budget",
-    "policyDataRetentionDays": "Data retention days"
+    "policyKey": "Policy Key"
   },
   "superAgent": {
     "verdictAct": "Act",

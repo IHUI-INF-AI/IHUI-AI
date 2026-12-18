@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "下一頁"
   },
   "onboarding": {
-    "capabilityMarket": "能力管理",
+    "capabilityMarket": "能力市場",
     "deployNote": "自部署用戶:零配置跑通見倉庫 docs/ONBOARDING.md。",
     "go": "前往",
     "markDone": "標記完成",
@@ -1244,11 +1244,7 @@
         "settleSuccess": "結算成功",
         "subtitle": "管理智能體訂單結算",
         "title": "智能體結算",
-        "total": "共 {total} 條",
-        "summary_totalAmount": "累計金額",
-        "summary_settledAmount": "已結算金額",
-        "summary_pendingAmount": "待結算金額",
-        "summary_unknown": "未知彙總"
+        "total": "共 {total} 條"
       },
       "subtitle": "管理平臺所有智能體",
       "title": "智能體管理",
@@ -4578,16 +4574,7 @@
       "reject": "駁回",
       "searchPlaceholder": "搜索",
       "title": "菜單權限",
-      "total": "共 {total} 條",
-      "type_menu": "選單",
-      "type_button": "按鈕",
-      "type_group": "分組",
-      "type_api": "介面",
-      "type_unknown": "未知類型",
-      "status_draft": "草稿",
-      "status_pending": "待審核",
-      "status_published": "已發布",
-      "status_rejected": "已駁回"
+      "total": "共 {total} 條"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5171,10 +5158,7 @@
             "critical": "嚴重",
             "expired": "已過期",
             "healthy": "正常",
-            "warning": "警告",
-            "refunding": "退款中",
-            "completed": "已完成",
-            "failed": "失敗"
+            "warning": "警告"
           },
           "subject": "主題",
           "subtitle": "證書簽發來源與狀態",
@@ -8452,14 +8436,12 @@
       "copyPlan": "復制任務計劃",
       "copyThinking": "復制思考內容",
       "diffHunk": {
-        "accept": "接受",
         "acceptBlock": "接受此改動塊",
         "accepted": "已接受",
         "applySelected": "套用所選({count})",
         "applyingSelected": "套用中",
         "changeBlock": "改動 {index}/{total}",
         "clearSelection": "全不選",
-        "reject": "拒絕",
         "rejectBlock": "拒絕此改動塊",
         "rejected": "已拒絕",
         "resetSelection": "重設選擇",
@@ -10644,9 +10626,9 @@
       "speedError": "超時",
       "speedTest": "測速",
       "speedTesting": "測速中...",
-      "subtitle": "主流 API 聚合平臺 + 個人網關風險提示,支持一鍵導入到 Provider 配置",
+      "subtitle": "主流 API 聚合平臺 + 個人中轉站風險提示,支持一鍵導入到 Provider 配置",
       "tipsTitle": "使用建議",
-      "title": "API 網關"
+      "title": "API 中轉站"
     },
     "articleSchema": {
       "articleBody": "智匯 AI 資訊頻道提供 7×24 自動化的 AI 行業資訊聚合,覆蓋國內外主流媒體、社交平臺與一手技術博客,通過自然語言處理對每條資訊進行主題歸類(模型/產品/行業/論文)與情緒標記,並提供訂閱、收藏、分享、趨勢熱榜等讀者側能力,幫助開發者、產品經理與決策者一站式掌握 AI 行業脈搏。",
@@ -11749,10 +11731,6 @@
       "avatar": {
         "label": "頭像",
         "placeholder": "請選擇頭像"
-      },
-      "title": {
-        "label": "職位",
-        "placeholder": "請輸入職位"
       }
     }
   },
@@ -13290,16 +13268,7 @@
     "title": "CLI 配置導入",
     "upload": "上傳文件",
     "uploadHint": "選擇本地配置文件(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告",
-    "statusPartial": "部分成功",
-    "statusUnknown": "未知狀態",
-    "overwrite": "覆蓋",
-    "skip": "略過",
-    "clone": "另存副本",
-    "overwriteDesc": "同名供應商已存在時以新設定覆蓋",
-    "skipDesc": "同名供應商已存在時保留原設定並略過",
-    "cloneDesc": "同名供應商已存在時將新設定另存為副本",
-    "unknownDesc": "未知處理方式"
+    "warning": "警告"
   },
   "conversationImport": {
     "commit": "導入所選",
@@ -13442,9 +13411,9 @@
         "label": "內建瀏覽器"
       },
       "capabilityMarket": {
-        "description": "查看並啟用或停用平臺已提供的 MCP 能力",
-        "keywords": ["能力", "管理", "MCP", "market"],
-        "label": "能力管理"
+        "description": "發現並安裝能力包",
+        "keywords": ["能力", "市集", "外掛", "market"],
+        "label": "能力市場"
       },
       "codeChanges": {
         "description": "查看工作區程式碼變更",
@@ -13596,7 +13565,6 @@
     "noResults": "未找到匹配的命令",
     "resultCount": "{count} 個結果",
     "searchPlaceholder": "搜索命令...",
-    "searchAll": "去搜尋頁搜「{query}」",
     "recentGroup": "最近使用",
     "agentsGroup": "智慧體",
     "agentsActionHint": "開啟對話"
@@ -14307,10 +14275,10 @@
     "lastUsed": "最後使用",
     "namePlaceholder": "請輸入名稱",
     "nameRequired": "請輸入名稱",
-    "navApiKeys": "網關 API Key",
+    "navApiKeys": "API 密鑰",
     "navDeveloper": "開發者",
     "navIde": "在線 IDE",
-    "navLogs": "調用日誌",
+    "navLogs": "日誌",
     "navOverview": "概覽",
     "navTeam": "團隊",
     "navEnterprise": "企業服務",
@@ -14344,22 +14312,7 @@
       "saved": "設置已保存",
       "savedTag": "已保存",
       "subtitle": "管理開發者事件通知偏好",
-      "title": "通知設置",
-      "apiErrorLabel": "API 呼叫異常",
-      "apiErrorDesc": "介面持續報錯或出現異常狀態時傳送通知",
-      "quotaWarningLabel": "額度預警",
-      "quotaWarningDesc": "呼叫額度或餘額接近上限時提醒",
-      "webhookFailureLabel": "Webhook 推送失敗",
-      "webhookFailureDesc": "回呼網址連續推送失敗時通知",
-      "weeklyReportLabel": "每週報告",
-      "weeklyReportDesc": "每週傳送呼叫量、費用與異常彙總",
-      "versionUpdateLabel": "版本更新",
-      "versionUpdateDesc": "介面或平台發布新版本時通知",
-      "billingReminderLabel": "帳單提醒",
-      "billingReminderDesc": "帳單產生、扣費或到期前提醒",
-      "loadErrorTitle": "通知偏好載入失敗",
-      "saveErrorTitle": "通知偏好儲存失敗",
-      "retrySave": "重試儲存"
+      "title": "通知設置"
     },
     "openNow": "立即開啟",
     "processing": "處理中...",
@@ -14423,8 +14376,8 @@
       "enabledToast": "Key 已啟用",
       "resetToast": "Key 已重置,請保存新的 Secret",
       "windowsCleared": "已清除 {count} 條視窗計數",
-      "title": "網關 API Key",
-      "subtitle": "建立、吊銷與重置網關 API Key",
+      "title": "API Key 管理",
+      "subtitle": "建立、吊銷與重置中轉站 API Key",
       "createKey": "新增 Key",
       "statusActive": "啟用",
       "enableAction": "啟用",
@@ -14481,9 +14434,9 @@
     },
     "relayUsage": {
       "title": "用量明細",
-      "subtitle": "按模型或按日查看網關 / BYOK 呼叫統計",
+      "subtitle": "按模型或按日查看中轉站 / BYOK 呼叫統計",
       "modeAll": "全部",
-      "modeRelay": "網關",
+      "modeRelay": "中轉站",
       "modeMixed": "混合",
       "callMode": "呼叫模式",
       "grouping": "分組",
@@ -14511,7 +14464,7 @@
       "csvPromptTokens": "PromptToken",
       "csvCompletionTokens": "CompletionToken",
       "csvByokCalls": "BYOK 呼叫",
-      "csvRelayCalls": "網關呼叫",
+      "csvRelayCalls": "中轉站呼叫",
       "exportedCsv": "已匯出 CSV",
       "exportFailed": "匯出失敗",
       "modelOptional": "模型(可選)",
@@ -14560,7 +14513,7 @@
       "apiKeyShares": "API Key 臨時分享(限時 token)",
       "exportOrdersCsv": "充值訂單 CSV 導出",
       "exportRelayLogsCsv": "調用日誌 CSV 導出",
-      "developerConversations": "網關會話歷史列表"
+      "developerConversations": "中轉站會話歷史列表"
     },
     "sections": {
       "quickStart": "快速開始(5 分鐘接入)",
@@ -14739,7 +14692,7 @@
     "renew": "續費",
     "renewSuccess": "續費成功",
     "subtitle": "管理當前套餐與續費升級",
-    "title": "開發者套餐訂閱",
+    "title": "訂閱管理",
     "upgrade": "升級",
     "upgradePlans": "可升級套餐",
     "upgradeSuccess": "套餐已升級"
@@ -15039,12 +14992,7 @@
     "withdrawSummary": "提現記錄",
     "withdrawTitle": "提現",
     "withdrawnAmount": "已提現金額",
-    "withdrawnCommission": "已提現傭金",
-    "commissionType0": "推薦佣金",
-    "commissionType1": "VIP 佣金",
-    "commissionType2": "操盤手佣金",
-    "commissionType3": "技能分成",
-    "commissionTypeUnknown": "其他佣金"
+    "withdrawnCommission": "已提現傭金"
   },
   "distributionCompany": {
     "activeMembers": "活躍成員",
@@ -15794,9 +15742,7 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未變",
-      "refreshNoChange": "無新變更",
-      "running": "執行中",
-      "skipped": "已跳過"
+      "refreshNoChange": "無新變更"
     },
     "orch": {
       "dashboard": "儀表盤",
@@ -18661,7 +18607,7 @@
         "welcomeTitle": "歡迎使用 BYOK 平臺模式",
         "welcomeDesc": "自帶 API Key 調用大廠模型,平臺僅收 5-20% 服務費",
         "whyTitle": "為什麼選擇 BYOK?",
-        "whyDesc": "BYOK(Bring Your Own Key)讓你自帶大廠 API Key 調用模型,大廠直接扣你的賬戶,平臺只收 5-20% 服務費。相比傳統網關,你無需付中間商加價。",
+        "whyDesc": "BYOK(Bring Your Own Key)讓你自帶大廠 API Key 調用模型,大廠直接扣你的賬戶,平臺只收 5-20% 服務費。相比傳統中轉站,你無需付中間商加價。",
         "freeProvidersTitle": "免費 Provider 推薦",
         "cfDesc": "@cf/ · 免費,無需 API Key",
         "githubDesc": "github/ · 免費,用 GitHub token",
@@ -19706,13 +19652,13 @@
       "outputPrice": "輸出價",
       "providerEmptyHint": "該廠商未配置 API Key 或上游通道暫不可用，可切換其他廠商或查看全部模型。",
       "providerEmptyTitle": "該廠商暫無可用模型",
-      "relayAvailable": "網關可用",
-      "relayAvailableHint": "該模型已上架網關,可使用平臺 API Key 直接調用,無需自行配置上游 Key。",
-      "relayBadgeTooltip": "網關可用 · 無需自配 Key",
-      "relayBadgeTooltipMultiplier": "網關可用 · 定價倍率 ×{multiplier}",
-      "relayInputPrice": "網關輸入價",
-      "relayOutputPrice": "網關輸出價",
-      "relayPricingTitle": "網關定價",
+      "relayAvailable": "中轉站可用",
+      "relayAvailableHint": "該模型已上架中轉站,可使用平臺 API Key 直接調用,無需自行配置上游 Key。",
+      "relayBadgeTooltip": "中轉站可用 · 無需自配 Key",
+      "relayBadgeTooltipMultiplier": "中轉站可用 · 定價倍率 ×{multiplier}",
+      "relayInputPrice": "中轉站輸入價",
+      "relayOutputPrice": "中轉站輸出價",
+      "relayPricingTitle": "中轉站定價",
       "releasedAt": "上架時間",
       "resetFilters": "重置篩選",
       "resultCount": "共 {count} / {total} 個模型",
@@ -19722,7 +19668,7 @@
       "viewAllModels": "查看全部模型",
       "viewRanking": "查看排名"
     },
-    "navApiKeys": "網關 API Key",
+    "navApiKeys": "API 密鑰",
     "navAriaLabel": "按廠商篩選",
     "navChats": "對話",
     "navEval": "評測",
@@ -20061,12 +20007,6 @@
       "pop": "流行",
       "rock": "搖滾",
       "unknown": "未知"
-    },
-    "duration": {
-      "15": "15 秒",
-      "30": "30 秒",
-      "60": "60 秒",
-      "unknown": "未知時長"
     }
   },
   "myArticles": {
@@ -20596,11 +20536,11 @@
     "developerGroup": "開發者",
     "developerKeys": "API 密鑰",
     "developerLimits": "限流",
-    "developerLogs": "開發者調用日誌",
+    "developerLogs": "調用日誌",
     "developerNotifications": "開發者通知",
-    "developerRelay": "API 網關",
-    "developerRelayKeys": "網關 API Key",
-    "developerRelayUsage": "網關用量明細",
+    "developerRelay": "API 中轉站",
+    "developerRelayKeys": "API 密鑰",
+    "developerRelayUsage": "用量明細",
     "developerSandbox": "沙箱",
     "developerSettings": "開發者設置",
     "developerSubscription": "開發者訂閱",
@@ -20717,7 +20657,7 @@
     "modelsEval": "評測",
     "modelsGroups": "分組",
     "modelsKeys": "密鑰管理",
-    "modelsLogs": "模型調用日誌",
+    "modelsLogs": "調用日誌",
     "modelsOverview": "模型總覽",
     "modelsPrompts": "提示詞管理",
     "modelsRedeem": "兌換碼",
@@ -20963,7 +20903,7 @@
     "orchestrationNav": "編排",
     "hooksNav": "事件觸發器",
     "capabilitiesOverview": "能力總覽",
-    "capabilityMarket": "能力管理",
+    "capabilityMarket": "能力市場",
     "reaCapabilities": "REA 能力",
     "featureCenter": "功能中心",
     "agentsNav": "智慧體",
@@ -21616,8 +21556,7 @@
     "invokeToast": "已開啟 AI 對話面板，正在使用 {name}",
     "loadMoreCount": "載入更多（還有 {count} 個）",
     "marketAiSkills": "AI 技能庫",
-    "marketCapabilityMarket": "能力管理",
-    "marketSkillsMarket": "技能市場",
+    "marketCapabilityMarket": "能力市場",
     "modelIntegrated": "需設定",
     "mutationError": "操作失敗,請重試",
     "open": "進入",
@@ -22388,14 +22327,7 @@
       "expiringSoon": "{count} 項即將到期",
       "expiresAt": "到期於 {time}",
       "rate7d": "過去 7 天成功率",
-      "rateUnknown": "未知",
-      "healthHealthy": "正常",
-      "healthWarning": "需注意",
-      "healthCritical": "異常",
-      "healthUnknown": "未知",
-      "sourceCookie": "發布 Cookie",
-      "sourceToken": "發布金鑰",
-      "sourceCheckin": "簽到憑證"
+      "rateUnknown": "未知"
     },
     "workspace": {
       "title": "抖音作品庫",
@@ -23368,6 +23300,7 @@
     "themeSystem": "跟隨系統",
     "title": "設置",
     "twofa": {
+      "actionFailed": "操作失敗，請重試",
       "backupDesc": "請妥善保存以下恢復碼，丟失二因素設備時可用於登錄",
       "codeInvalid": "驗證碼無效",
       "codesCopied": "恢復碼已復制",
@@ -23380,6 +23313,7 @@
       "enterCode": "輸入 6 位驗證碼",
       "previewCode": "當前演示驗證碼",
       "scanQR": "使用 authenticator 掃描二維碼",
+      "statusLoadFailed": "雙因素認證狀態載入失敗",
       "title": "雙因素認證",
       "verify": "驗證並啟用"
     },
@@ -23481,7 +23415,7 @@
       "simpleModeDesc": "隱藏進階功能入口，只保留常用選單",
       "developer": "開發者工具",
       "developerDesc": "API 金鑰、模型設定與除錯工具",
-      "relayOps": "模型網關營運",
+      "relayOps": "模型中轉站營運",
       "relayOpsDesc": "號池、通道與計費營運後臺",
       "advancedAi": "進階 AI 工具",
       "advancedAiDesc": "編排、評估與實驗能力",
@@ -23834,12 +23768,6 @@
     "myAnswer": "我的答案",
     "myCertsTitle": "我的證書",
     "myLessonsTitle": "我的課程",
-    "myLessons": "我的課程",
-    "myNotes": "我的筆記",
-    "myCertificates": "我的證書",
-    "wrongBook": "錯題本",
-    "offlineRecords": "線下學習記錄",
-    "myPapers": "我的試卷",
     "next": "下一頁",
     "page": "第 {page} / {total} 頁",
     "passedExams": "已通過",
@@ -24662,12 +24590,6 @@
       "one-click": "一鍵生成",
       "qwen": "通義千問",
       "unknown": "未知"
-    },
-    "duration": {
-      "5": "5 秒",
-      "10": "10 秒",
-      "30": "30 秒",
-      "unknown": "未知時長"
     }
   },
   "videoTasksPage": {
@@ -29496,7 +29418,7 @@
     "publishSubmit": "提交發布內容"
   },
   "apiKeysPage": {
-    "title": "平台 API 密鑰",
+    "title": "我的 API 密鑰",
     "createKey": "創建密鑰",
     "loadFailedDetail": "加載失敗:{message}",
     "emptyTitle": "尚未創建 API 密鑰",
@@ -29942,11 +29864,7 @@
     "restored": "已還原",
     "restoreFailed": "還原失敗",
     "myApps": "我的應用",
-    "myAppsDesc": "AI 生成的頁面不裝軟體、不重啟:一份宣告式定義,儲存後立刻在這裡顯示和使用。",
-    "slotSidebarRight": "對話右側欄",
-    "slotSidebarLeft": "左側獨立頁",
-    "slotChatDock": "輸入框工具區",
-    "slotShellOverlay": "全域浮層"
+    "myAppsDesc": "AI 生成的頁面不裝軟體、不重啟:一份宣告式定義,儲存後立刻在這裡顯示和使用。"
   },
   "collab": {
     "invitationAcceptDone": "已接受邀請",
@@ -30793,11 +30711,7 @@
     "batchPendingReview": "待確認",
     "batchVerified": "已核對",
     "batchRejected": "已駁回",
-    "batchUnknown": "未知狀態",
-    "kindAttendance": "考勤",
-    "kindLeave": "請假",
-    "kindOvertime": "加班",
-    "kindOutgoing": "外出"
+    "batchUnknown": "未知狀態"
   },
   "adminOrgGovernance": {
     "version": "版本",
@@ -30811,7 +30725,7 @@
     "modeBlock": "阻止",
     "flagsHint": "每行一個標記，格式：name=value",
     "flagsInvalid": "無效的標記格式",
-    "spendBudgetHint": "每日花費預算上限",
+    "spendBudgetHint": "每月花費預算上限",
     "retentionHint": "數據保留天數",
     "saving": "正在儲存",
     "save": "儲存",
@@ -30845,11 +30759,7 @@
     "policyTrail": "策略留痕",
     "trailNote": "此處展示策略行的更新時間與狀態",
     "emptyTrail": "暫無追蹤記錄",
-    "policyKey": "策略金鑰",
-    "policyModelAllowlist": "模型白名單",
-    "policyFeatureFlags": "功能開關",
-    "policySpendBudgetDaily": "每日花費預算",
-    "policyDataRetentionDays": "資料保留天數"
+    "policyKey": "策略金鑰"
   },
   "superAgent": {
     "verdictAct": "需處理",
