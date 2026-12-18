@@ -33230,7 +33230,7 @@
     "failedMissing": "Could not find the latest definition for the failed items, refresh and try again",
     "skippedFailed": "{count} failed items are no longer in the current list and were skipped; refresh to check again.",
     "undoMissing": "Could not find the latest definitions for that batch of agents, refresh and check again.",
-    "undoDone": "Undid the last bulk action: {next} {count}.",
+    "undoDone": "Undid the last bulk action ({prev}): {next} {count}.",
     "undoPartial": "Undo partly failed: {count} reverted, {failed} failed (reasons are listed below).",
     "skippedTargets": "{count} targets are no longer in the current list and were skipped; refresh to check again.",
     "restored": "Restored “{name}”.",
