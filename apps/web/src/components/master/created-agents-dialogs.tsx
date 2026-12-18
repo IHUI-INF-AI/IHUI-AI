@@ -8,13 +8,84 @@
  */
 'use client'
 
+import { useState } from 'react'
+import { History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
+
+import { Eye } from '@/components/icons/lucide-safe'
+import type { AgentChatManageItem } from './agent-chat-manage-menu'
+import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { CreatedAgentsDeleteDialogs } from './created-agents-delete-dialogs'
+import { isMasterAgent } from './created-agents-unified-label'
 import { MasterRoleEditDialog } from './master-role-edit-dialog'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import type { UnifiedAgentItem } from './master-types'
 
 export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
+  // 2026-12-18：单聊抽屉头部「管理」——看履历要先把单聊关掉再开履历抽屉，避免三层面板叠罗汉。
+  const [chatBriefItem, setChatBriefItem] = useState<UnifiedAgentItem | null>(null)
+  const chatTarget = ctx.chatTarget
+  const chatManageItems: AgentChatManageItem[] = []
+  if (chatTarget) {
+    const def = ctx.defById.get(chatTarget.id)
+    const unifiedItems = ctx.unified?.items ?? []
+    const unifiedItem =
+      unifiedItems.find((item) => item.source === 'registry' && item.id === chatTarget.id) ??
+      unifiedItems.find((item) => item.definitionId === chatTarget.id) ??
+      null
+    const isMaster = isMasterAgent({ name: def?.name ?? chatTarget.name ?? '' })
+    if (unifiedItem) {
+      chatManageItems.push({
+        key: 'brief',
+        label: '看履历',
+        testId: 'agent-chat-manage-brief',
+        icon: History,
+        onSelect: () => {
+          ctx.setChatTarget(null)
+          setChatBriefItem(unifiedItem)
+        },
+      })
+    }
+    if (def) {
+      chatManageItems.push({
+        key: 'config',
+        label: def.isBuiltin ? '查看配置' : '编辑配置',
+        testId: 'agent-chat-manage-config',
+        icon: def.isBuiltin ? Eye : Pencil,
+        onSelect: () => {
+          ctx.setChatTarget(null)
+          if (def.isBuiltin) ctx.setViewingId(def.id)
+          else ctx.setEditingId(def.id)
+        },
+      })
+    }
+    if (def && !isMaster) {
+      const active = def.status === 'active'
+      chatManageItems.push({
+        key: 'toggle',
+        label: active ? '停用' : '启用',
+        testId: 'agent-chat-manage-toggle',
+        icon: active ? PauseCircle : PlayCircle,
+        onSelect: () => {
+          void ctx.toggleDefinition(def)
+        },
+      })
+    }
+    if (def && !def.isBuiltin) {
+      chatManageItems.push({
+        key: 'delete',
+        label: '删除',
+        testId: 'agent-chat-manage-delete',
+        icon: Trash2,
+        tone: 'danger',
+        onSelect: () => {
+          ctx.setChatTarget(null)
+          ctx.openDelete(def)
+        },
+      })
+    }
+  }
   return (
     <>
       {ctx.viewingId && (
@@ -66,6 +137,15 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role: ctx.chatTarget.role,
           }}
           onClose={() => ctx.setChatTarget(null)}
+          manageItems={chatManageItems}
+        />
+      )}
+
+      {chatBriefItem && (
+        <MasterAgentBriefDrawer
+          item={chatBriefItem}
+          ctx={ctx}
+          onClose={() => setChatBriefItem(null)}
         />
       )}
 

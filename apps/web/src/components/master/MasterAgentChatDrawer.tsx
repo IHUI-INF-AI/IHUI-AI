@@ -11,6 +11,7 @@ import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
 
 import { AgentAvatar } from './agent-avatar'
+import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-manage-menu'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
@@ -29,9 +30,12 @@ export type { AgentChatTarget }
 export function MasterAgentChatDrawer({
   agent,
   onClose,
+  manageItems,
 }: {
   agent: AgentChatTarget
   onClose: () => void
+  /** 2026-12-18：列表那一侧传入的管理项（看履历/配置/停用启用/删除）；不传就不显示「管理」。 */
+  manageItems?: AgentChatManageItem[]
 }) {
   const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -204,9 +208,12 @@ export function MasterAgentChatDrawer({
           <AgentAvatar name={displayName} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
-            <p className="truncate text-size-caption text-master-ink-subtle">
-              单独对话 · 能直接动手 · 治理与发布回总管
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="min-w-0 truncate text-size-caption text-master-ink-subtle">
+                单独对话 · 能直接动手 · 治理与发布回总管
+              </p>
+              <AgentChatManageMenu items={manageItems ?? []} />
+            </div>
           </div>
           {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
           {/* 交给总管（2026-12-16）：单聊里聊清楚了、该派活了，不用自己再开面板敲 @名字 ——

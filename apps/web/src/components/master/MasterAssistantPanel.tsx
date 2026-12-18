@@ -23,6 +23,7 @@ import { Gauge } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { MasterChatPanel } from './MasterChatPanel'
+import { moveMenuFocus } from './menu-arrow-keys'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { modelTierLabel } from './master-persona-options'
@@ -105,6 +106,7 @@ export function MasterAssistantPanel() {
   const quickNavRef = useRef<HTMLDivElement | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLDivElement | null>(null)
+  const moreMenuRef = useRef<HTMLDivElement | null>(null)
   const moreButtonRef = useRef<HTMLButtonElement | null>(null)
   const [quickNavEdges, setQuickNavEdges] = useState({ left: false, right: false })
   const syncQuickNavEdges = useCallback(() => {
@@ -168,10 +170,13 @@ export function MasterAssistantPanel() {
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      setMoreOpen(false)
-      moreButtonRef.current?.focus()
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setMoreOpen(false)
+        moreButtonRef.current?.focus()
+        return
+      }
+      if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -356,6 +361,7 @@ export function MasterAssistantPanel() {
                 />
               </button>
               <div
+                ref={moreMenuRef}
                 id="master-more-menu"
                 role="menu"
                 aria-label="更多工作区入口"

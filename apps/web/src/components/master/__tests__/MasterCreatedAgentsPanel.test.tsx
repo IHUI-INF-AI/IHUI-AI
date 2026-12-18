@@ -17,11 +17,18 @@ vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
 vi.mock('../MasterAgentChatDrawer', () => ({
   MasterAgentChatDrawer: ({
     agent,
+    manageItems,
   }: {
     agent: { id: string; displayName?: string; name?: string }
+    manageItems?: Array<{ key: string; label: string; testId: string; onSelect: () => void }>
   }) => (
     <div role="dialog" aria-label="派活对话抽屉">
       {agent.displayName || agent.name || agent.id}
+      {manageItems?.map((item) => (
+        <button key={item.key} type="button" data-testid={item.testId} onClick={item.onSelect}>
+          {item.label}
+        </button>
+      ))}
     </div>
   ),
 }))
@@ -204,6 +211,10 @@ beforeEach(() => {
           name: 'shelf-bot',
           displayName: '上架机器人',
         })
+      }
+      // 单聊抽屉「管理」入口用：按定义 id 拉 d-active 详情。
+      if (url.endsWith('/definitions/d-active') && (!init?.method || init.method === 'GET')) {
+        return ok(activeDefinition)
       }
       // 2026-12-17：命令面板「智能体直达」——?talk= 按 id 拉定义详情后直接开单聊抽屉。
       if (url.endsWith('/definitions/d-talk')) {
@@ -1462,6 +1473,21 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent(window, new CustomEvent('master:talk-definition', { detail: { id: 'd-talk' } }))
     const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
     expect(drawer.textContent).toContain('口播写手')
+  })
+
+  it('2026-12-18 单聊抽屉「管理」入口：看履历/编辑配置/停用/删除，删除先关抽屉再弹确认框', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent(window, new CustomEvent('master:talk-definition', { detail: { id: 'd-active' } }))
+    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
+    expect(within(drawer).getByTestId('agent-chat-manage-brief').textContent).toBe('看履历')
+    expect(within(drawer).getByTestId('agent-chat-manage-config').textContent).toBe('编辑配置')
+    expect(within(drawer).getByTestId('agent-chat-manage-toggle').textContent).toBe('停用')
+    expect(within(drawer).getByTestId('agent-chat-manage-delete').textContent).toBe('删除')
+    fireEvent.click(within(drawer).getByTestId('agent-chat-manage-delete'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull())
+    const confirm = await screen.findByRole('dialog')
+    expect(within(confirm).getByRole('button', { name: '确认删除' })).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

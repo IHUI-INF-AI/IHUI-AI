@@ -63,6 +63,7 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
 import { takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { MasterAgentChatDrawer } from '../MasterAgentChatDrawer'
+import type { AgentChatManageItem } from '../agent-chat-manage-menu'
 
 afterEach(() => {
   cleanup()
@@ -81,7 +82,7 @@ function sseResponse(frames: string[]): Response {
   return { ok: true, status: 200, body } as Response
 }
 
-function renderDrawer(onClose: () => void = () => undefined) {
+function renderDrawer(onClose: () => void = () => undefined, manageItems?: AgentChatManageItem[]) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <TooltipProvider>
@@ -93,6 +94,7 @@ function renderDrawer(onClose: () => void = () => undefined) {
             description: '只看代码',
           }}
           onClose={onClose}
+          manageItems={manageItems}
         />
       </TooltipProvider>
     </NextIntlClientProvider>,
@@ -466,6 +468,30 @@ describe('MasterAgentChatDrawer', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('2026-12-18 头部「管理」菜单：默认收起，键盘可上下移动，点条目触发回调并收起', async () => {
+    stubHistoryFetch()
+    const onDelete = vi.fn()
+    renderDrawer(undefined, [
+      { key: 'brief', label: '看履历', testId: 't-brief', icon: () => null, onSelect: vi.fn() },
+      { key: 'delete', label: '删除', testId: 't-delete', icon: () => null, onSelect: onDelete },
+    ])
+    await screen.findByText('第二段的问题')
+    const trigger = screen.getByTestId('agent-chat-manage')
+    const menu = screen.getByTestId('agent-chat-manage-menu')
+    expect(menu.hidden).toBe(true)
+    fireEvent.click(trigger)
+    expect(menu.hidden).toBe(false)
+    const first = screen.getByTestId('t-brief')
+    const second = screen.getByTestId('t-delete')
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(first)
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(second)
+    fireEvent.click(second)
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(menu.hidden).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

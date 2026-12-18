@@ -174,6 +174,27 @@ describe('MasterAssistantPanel', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('更多菜单支持上下键循环与 Home/End 跳首尾', async () => {
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    fireEvent.click(screen.getByTestId('master-more-links'))
+    const menu = screen.getByTestId('master-more-menu')
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    expect(items.length).toBeGreaterThan(2)
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[0])
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[1])
+    fireEvent.keyDown(document, { key: 'End' })
+    expect(document.activeElement).toBe(items[items.length - 1])
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(items[0])
+    fireEvent.keyDown(document, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(items[items.length - 1])
+    fireEvent.keyDown(document, { key: 'Home' })
+    expect(document.activeElement).toBe(items[0])
+  })
+
   it('扩编 / 变现 / 定时任务也有快捷入口，直接落到工作区对应深链', async () => {
     render(<MasterAssistantPanel />)
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
