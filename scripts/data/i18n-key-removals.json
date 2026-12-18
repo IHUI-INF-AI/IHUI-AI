@@ -19901,6 +19901,186 @@
       ],
       "reason": "2026-12-19 页面治理：旧开发者订阅页 /developer/subscription 与 API 订阅包重复，已统一到 /developer/relay/subscriptions；同批摘除五语言旧页命名空间 developerSubscriptionPage 及旧导航键 nav.developerSubscription，在线路径改由网关订阅页承载。",
       "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "user.subscription.activated",
+        "user.subscription.alipay",
+        "user.subscription.autoRenew",
+        "user.subscription.current",
+        "user.subscription.days",
+        "user.subscription.error",
+        "user.subscription.expireTime",
+        "user.subscription.manage",
+        "user.subscription.notSubscribed",
+        "user.subscription.notSubscribedHint",
+        "user.subscription.openNow",
+        "user.subscription.openTitle",
+        "user.subscription.paymentMethod",
+        "user.subscription.planRequired",
+        "user.subscription.renewNow",
+        "user.subscription.renewTitle",
+        "user.subscription.success",
+        "user.subscription.title",
+        "user.subscription.subtitle",
+        "user.subscription.wechat",
+        "nav.userSubscription"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，自动续费管理迁入 /vip 并用公开套餐接口补齐签约能力；摘除五语言旧表单专用文案键与旧侧栏导航键 nav.userSubscription，登录态门控由 useSubscriptionStatus(enabled) 承担。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "user.subscription.activated",
+        "user.subscription.alipay",
+        "user.subscription.autoRenew",
+        "user.subscription.current",
+        "user.subscription.days",
+        "user.subscription.error",
+        "user.subscription.expireTime",
+        "user.subscription.manage",
+        "user.subscription.notSubscribed",
+        "user.subscription.notSubscribedHint",
+        "user.subscription.openNow",
+        "user.subscription.openTitle",
+        "user.subscription.paymentMethod",
+        "user.subscription.planRequired",
+        "user.subscription.renewNow",
+        "user.subscription.renewTitle",
+        "user.subscription.success",
+        "user.subscription.title",
+        "user.subscription.subtitle",
+        "user.subscription.wechat",
+        "nav.userSubscription"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，自动续费管理迁入 /vip 并用公开套餐接口补齐签约能力；摘除五语言旧表单专用文案键与旧侧栏导航键 nav.userSubscription，登录态门控由 useSubscriptionStatus(enabled) 承担。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "user.subscription.activated",
+        "user.subscription.alipay",
+        "user.subscription.autoRenew",
+        "user.subscription.current",
+        "user.subscription.days",
+        "user.subscription.error",
+        "user.subscription.expireTime",
+        "user.subscription.manage",
+        "user.subscription.notSubscribed",
+        "user.subscription.notSubscribedHint",
+        "user.subscription.openNow",
+        "user.subscription.openTitle",
+        "user.subscription.paymentMethod",
+        "user.subscription.planRequired",
+        "user.subscription.renewNow",
+        "user.subscription.renewTitle",
+        "user.subscription.success",
+        "user.subscription.title",
+        "user.subscription.subtitle",
+        "user.subscription.wechat",
+        "nav.userSubscription"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，自动续费管理迁入 /vip 并用公开套餐接口补齐签约能力；摘除五语言旧表单专用文案键与旧侧栏导航键 nav.userSubscription，登录态门控由 useSubscriptionStatus(enabled) 承担。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "user.subscription.activated",
+        "user.subscription.alipay",
+        "user.subscription.autoRenew",
+        "user.subscription.current",
+        "user.subscription.days",
+        "user.subscription.error",
+        "user.subscription.expireTime",
+        "user.subscription.manage",
+        "user.subscription.notSubscribed",
+        "user.subscription.notSubscribedHint",
+        "user.subscription.openNow",
+        "user.subscription.openTitle",
+        "user.subscription.paymentMethod",
+        "user.subscription.planRequired",
+        "user.subscription.renewNow",
+        "user.subscription.renewTitle",
+        "user.subscription.success",
+        "user.subscription.title",
+        "user.subscription.subtitle",
+        "user.subscription.wechat",
+        "nav.userSubscription"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，自动续费管理迁入 /vip 并用公开套餐接口补齐签约能力；摘除五语言旧表单专用文案键与旧侧栏导航键 nav.userSubscription，登录态门控由 useSubscriptionStatus(enabled) 承担。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "user.subscription.activated",
+        "user.subscription.alipay",
+        "user.subscription.autoRenew",
+        "user.subscription.current",
+        "user.subscription.days",
+        "user.subscription.error",
+        "user.subscription.expireTime",
+        "user.subscription.manage",
+        "user.subscription.notSubscribed",
+        "user.subscription.notSubscribedHint",
+        "user.subscription.openNow",
+        "user.subscription.openTitle",
+        "user.subscription.paymentMethod",
+        "user.subscription.planRequired",
+        "user.subscription.renewNow",
+        "user.subscription.renewTitle",
+        "user.subscription.success",
+        "user.subscription.title",
+        "user.subscription.subtitle",
+        "user.subscription.wechat",
+        "nav.userSubscription"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，自动续费管理迁入 /vip 并用公开套餐接口补齐签约能力；摘除五语言旧表单专用文案键与旧侧栏导航键 nav.userSubscription，登录态门控由 useSubscriptionStatus(enabled) 承担。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-CN.json",
+      "keys": [
+        "personalHub.entries.mySubscription.label"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-TW.json",
+      "keys": [
+        "personalHub.entries.mySubscription.label"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/en.json",
+      "keys": [
+        "personalHub.entries.mySubscription.label"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ja.json",
+      "keys": [
+        "personalHub.entries.mySubscription.label"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ko.json",
+      "keys": [
+        "personalHub.entries.mySubscription.label"
+      ],
+      "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
+      "until": "2027-06-30"
     }
   ]
 }

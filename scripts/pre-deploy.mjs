@@ -336,7 +336,6 @@ function checkR65FrontendPages() {
   header('6. R65 必建前端页面')
   const pages = [
     'apps/web/app/(main)/user/realname/page.tsx',
-    'apps/web/app/(main)/user/subscription/page.tsx',
     'apps/web/app/(main)/admin/agent-rules/page.tsx',
   ]
   for (const p of pages) {

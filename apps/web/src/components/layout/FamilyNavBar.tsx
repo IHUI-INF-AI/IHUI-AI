@@ -161,7 +161,6 @@ const FAMILIES: Family[] = [
       { href: '/models-pricing', labelKey: 'modelPricingNav' },
       { href: '/member/dashboard', labelKey: 'memberDashboard' },
       { href: '/member/benefits', labelKey: 'memberBenefits' },
-      // /user/subscription 已收进 user/layout 的 CategoryShell 导航(该布局自身已挂二级导航)
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
       { href: '/member/history', labelKey: 'browseHistory' },

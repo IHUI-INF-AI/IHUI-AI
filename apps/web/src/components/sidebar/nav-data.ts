@@ -185,7 +185,6 @@ const USER_CHILDREN: NavItem[] = [
   { href: '/settings/login-security', labelKey: 'userSecurity', icon: Shield },
   { href: '/notifications', labelKey: 'userNotifications', icon: Bell },
   { href: '/user/realname', labelKey: 'userRealname', icon: ShieldCheck },
-  { href: '/user/subscription', labelKey: 'userSubscription', icon: CreditCard },
   // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与
   // /student/my-lessons(逐条报名课程,带封面/分页/状态)不同,两者均保留
   { href: '/student/my-lessons', labelKey: 'userLearnRecord', icon: BookOpen },

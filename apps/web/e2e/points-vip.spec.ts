@@ -93,13 +93,11 @@ test.describe('积分和会员', () => {
     if (await subscribeBtn.isVisible()) {
       const href = await subscribeBtn.getAttribute('href')
       // 2026-08-26 修复:页面实际链接到订阅页(原期望 /payment/checkout 过时)
-      // 2026-12-10 收敛:会员订阅重复页已下线,统一指向 /user/subscription
-      // 2026-10-20 修复:再补 /vip/details —— 这是订阅 CTA 今天的真实落点
+      // 2026-12-19 页面治理:/user/subscription 已退役,自动续费并入 /vip,订阅 CTA 只认 /vip/details
       // (apps/web/app/(main)/vip/page.tsx:230 与 pricing/PricingContent.tsx:192 同口径),
       // 而 /vip/details 本身就是结账页(details/PageClient.tsx:319 下单、:72-73 微信/支付宝)。
       // CI 实测 href=/vip/details?levelId=… ⇒ 旧白名单在结账页上"取不到输入"(不是产品坏了)。
-      // 2026-12-17:旧 /payment/checkout 结账页已删,订阅 CTA 只认 /vip/details(或订阅管理页)。
-      const allowed = href?.includes('/user/subscription') || href?.includes('/vip/details')
+      const allowed = Boolean(href?.includes('/vip/details'))
       expect(allowed, `订阅链接应指向结账/订阅页,实际 ${href}`).toBeTruthy()
       // 覆盖点不丢:落到 /vip/details 必须真提供下单动作(订阅按钮 + 两种支付方式)。
       // 只验渲染,绝不点击下单(会真建订单)。

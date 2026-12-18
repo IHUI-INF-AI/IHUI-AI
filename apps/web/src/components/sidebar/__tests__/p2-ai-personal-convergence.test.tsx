@@ -107,9 +107,6 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/agents/featured',
   '/agents/stats',
   '/ai-generation/video-tasks',
-  '/news/ai-world',
-  '/news/ai-world/create',
-  '/news/ai-world/favorites',
   '/available-channels',
   '/chat/history',
   '/chat/settings',
@@ -138,6 +135,9 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/models/prompts',
   '/models/trajectory',
   '/models/usage',
+  '/news/ai-world',
+  '/news/ai-world/create',
+  '/news/ai-world/favorites',
   '/orchestration',
   '/personas',
   '/plan',
@@ -184,7 +184,6 @@ const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/user/profile',
   '/user/realname',
   '/user/sign-up',
-  '/user/subscription',
 ]
 
 /** Sidebar 侧引用组合:与 useNavVisibilityFilter 回调体逐字同序(先 role 后 tier) */
@@ -354,7 +353,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
-  it('② href 多重集逐字守恒(AI 55 条 / 个人 21 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 54 条 / 个人 26 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)

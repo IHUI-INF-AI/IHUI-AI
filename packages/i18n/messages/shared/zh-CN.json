@@ -172,9 +172,6 @@
       "securitySettings": {
         "label": "安全设置"
       },
-      "mySubscription": {
-        "label": "订阅管理"
-      },
       "settings": {
         "label": "设置"
       },

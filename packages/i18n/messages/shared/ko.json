@@ -6021,9 +6021,6 @@
       "securitySettings": {
         "label": "보안 설정"
       },
-      "mySubscription": {
-        "label": "구독 관리"
-      },
       "settings": {
         "label": "설정"
       },
