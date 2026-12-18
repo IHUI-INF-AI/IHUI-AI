@@ -91,7 +91,7 @@ export default function MySkillPurchasesPage() {
             <h1 className="page-title">我的购买</h1>
           </div>
           <p className="text-label text-muted-foreground">
-            查看已购 Skill 与退款进度；提交申请后由运营审核，通过后原路退回钱包。
+            查看已购技能与退款进度；提交申请后由运营审核，通过后原路退回钱包。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label">
@@ -100,7 +100,7 @@ export default function MySkillPurchasesPage() {
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回 Skill 市场
+            返回技能市场
           </Link>
           <Link
             href="/skills/market/earnings"
@@ -133,13 +133,13 @@ export default function MySkillPurchasesPage() {
           <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
           <p className="text-body font-medium">还没有购买记录</p>
           <p className="mt-1 text-label text-muted-foreground">
-            在 Skill 市场购买付费技能后，这里会显示订单与退款入口。
+            在技能市场购买付费技能后，这里会显示订单与退款入口。
           </p>
           <Link
             href="/skills/market"
             className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
           >
-            去 Skill 市场看看
+            去技能市场看看
           </Link>
           <div className="mt-3 flex justify-center">
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'skills.purchases_empty' }} />
@@ -212,7 +212,7 @@ export default function MySkillPurchasesPage() {
                         </div>
                       ) : (
                         <span className="rounded bg-emerald-50 px-2 py-0.5 text-label text-emerald-700">
-                          在购
+                          已购买
                         </span>
                       )}
                     </td>
@@ -270,6 +270,7 @@ export default function MySkillPurchasesPage() {
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
             <Textarea
+              aria-label="退款原因"
               className="mt-3 min-h-24 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
               maxLength={500}
