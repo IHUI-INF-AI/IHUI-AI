@@ -16,10 +16,10 @@
  * 图标按钮走 @ihui/ui-native 的 Tappable + 内联 token 几何(不依赖 NativeWind className),
  * 这样 Web/扩展在没有 NativeWind 的 DOM 环境也能拿到同一套尺寸与配色。
  *
- * 面板内输入井结构:
- * - 左侧:搜索图标(color text.secondary);传了 onSearchIconPress 时它是"立即重查"入口
- * - 中间:TextInput flex 1,fontSize 14,color text.primary,placeholderTextColor text.secondary
- * - 右侧:清除按钮(有值时显示)+ 语音切换按钮(可选)+ trailingSlot
+ * 面板内输入行结构(2026-12-19 第 12 轮定稿:无框、无填充、与卡片同底的大字号输入行):
+ * - 左侧:搜索图标(color text.secondary,20);传了 onSearchIconPress 时它是"立即重查"入口
+ * - 中间:TextInput flex 1,fontSize 17,color text.primary,placeholderTextColor text.tertiary
+ * - 右侧:清除按钮(有值时显示)+ 语音切换按钮(可选)+ trailingSlot + 「取消」文字钮
  *
  * Props:
  * - value:受控值
@@ -153,9 +153,10 @@ const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
 // 顶部搜索面板 = 一张居中的独立小卡片(2026-12-18 李总定档:不要横跨整屏的通栏,要小一些的独立弹窗)
 const PANEL_FLOATING_WIDTH = 520
-// 面板内比常驻条更从容一档:高度 44、字号 15,输入区是这张卡片唯一的主角
+// 面板内比常驻条更从容一档:高度 44、字号 17、放大镜 20,输入区是这张卡片唯一的主角
+// (2026-12-19 第 12 轮:去掉灰底输入井,改成无框大字号输入行 —— 见 panelInputArea 注释)
 const PANEL_ROW_HEIGHT = 44
-const PANEL_INPUT_FONT_SIZE = 15
+const PANEL_INPUT_FONT_SIZE = 17
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -203,14 +204,25 @@ const WEB_CONTAINER_GEOMETRY: ViewStyle = {
   borderColor: 'transparent',
   gap: CONTAINER_GAP,
 }
+const WEB_PANEL_INPUT_AREA_GEOMETRY: ViewStyle = {
+  display: 'flex',
+  flexDirection: 'row',
+  alignItems: 'center',
+  height: PANEL_ROW_HEIGHT,
+  paddingHorizontal: 0,
+  borderWidth: 0,
+  backgroundColor: 'transparent',
+  gap: CONTAINER_GAP,
+}
 const WEB_INPUT_STYLE: TextStyle = {
   flex: 1,
-  fontSize: INPUT_FONT_SIZE,
   paddingVertical: 0,
   margin: 0,
   // web/react-native-web:浏览器默认会给 input 画一圈 focus outline,叠在输入井描边上
   // 变成双层黑框。聚焦反馈统一由外层容器(useWrapFocus)承担,输入本体不再自绘。
   outlineStyle: 'none',
+  // 字号不在这里写死:常驻条 14(styles.input)与面板 17(styles.panelInput)各自定档,
+  // 这个兜底对象排在最后,写死会像第 11 轮那样把面板的 17 又压回 14。
 } as unknown as TextStyle
 const WEB_VOICE_BUTTON_GEOMETRY: ViewStyle = {
   width: rnControlHeight.compact,
@@ -494,13 +506,12 @@ export function SearchInput({
           <View style={styles.panelRow}>
             <View
               style={[
-                styles.container,
-                Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
-                // 面板输入行(2026-12-19 重做):一个无描边的浅灰填充井(亮 #EBEBEB/暗 #262626),
-                // 把输入区从卡片底上托出来 —— 之前「白卡上一行散字」就是李总说的输入框不好看。
-                // 仍然只此一层:不套边框、不叠聚焦圈(里一圈外一圈已否决),聚焦只由光标表达。
-                styles.panelWell,
-                { backgroundColor: tokens.surface.muted },
+                // 面板输入行(2026-12-19 第 12 轮重做):无描边、无底色、无圆角井,与卡片同底。
+                // 第 11 轮的浅灰圆角井(亮 #EBEBEB/暗 #262626)被李总否掉「还是不好看」:
+                // 卡片里再嵌一个灰块就是"里一圈",暗档更明显。这一轮去掉填充,靠 44 高让位、
+                // 20 放大镜 + 17 大字 + 20 内容线把输入区立成主角(命令面板式),不再层层套框。
+                styles.panelInputArea,
+                Platform.OS === 'web' ? WEB_PANEL_INPUT_AREA_GEOMETRY : null,
                 containerStyle,
                 disabled ? styles.disabled : null,
               ]}
@@ -513,10 +524,10 @@ export function SearchInput({
                   accessibilityRole="button"
                   accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
                 >
-                  <Search size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                  <Search size={ICON_SIZES.xl} color={tokens.text.secondary} />
                 </Tappable>
               ) : (
-                <Search size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                <Search size={ICON_SIZES.xl} color={tokens.text.secondary} />
               )}
 
               {isVoiceMode ? (
@@ -629,7 +640,7 @@ export function SearchInput({
             </Tappable>
           </View>
           {/* 2026-12-19 李总:面板里不许有任何分割线 —— 原 panelDivider 发丝线已删。
-              输入行与列表只靠间距 + 输入井的灰底分层(能用间距/底色分,不用线)。 */}
+              输入行与列表只靠留白 + 字号层级分层(能用间距分,不用线、不用底色块)。 */}
           {panelExtra ? <View style={styles.panelExtra}>{panelExtra}</View> : null}
           {/* 键盘提示:面板是浮层,Esc 能收、方向键能在列表里走 —— 只写真的能按的键。
               RN 端没有物理键盘,不渲染这段。 */}
@@ -704,12 +715,16 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 0,
   },
+  // 列表与底栏:Sheet 浮空卡四周自留 16,这里统一补 4 —— 与输入行一起落在距卡片边 20 的内容线上
+  // (标题、词条、清空、取消、底栏提示的左右边缘同一条线,2026-12-19 第 12 轮实测对齐)。
   panelExtra: {
     width: '100%',
-    marginTop: rnSpacing.sm,
+    marginTop: rnSpacing['sm-loose'],
+    paddingHorizontal: rnSpacing.xs,
   },
   panelFooter: {
     paddingTop: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
@@ -742,14 +757,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: CONTAINER_GAP,
+    // Sheet 浮空卡四周自留 16,这里再补 2 上/2 下 + 4 左右:输入行距卡片上沿 18、左右落 20 内容线
+    paddingTop: rnSpacing['2xs'],
+    paddingBottom: rnSpacing['2xs'],
+    paddingHorizontal: rnSpacing.xs,
   },
-  panelWell: {
+  panelInputArea: {
     flex: 1,
-    // 输入井 = 无描边浅灰填充块(底色由调用点注入 tokens.surface.muted,这里只兜透明不落 RN 缺省);
-    // 圆角/水平内距继承 container(control 圆角 + rnSpacing.md),输入文字不贴井边。
+    flexDirection: 'row',
+    alignItems: 'center',
+    // 无框无填充:输入区不再套灰底圆角井(2026-12-19 第 12 轮),与卡片同底;
+    // 内距交给 panelRow 的 20 内容线,放大镜直接起点对齐列表标题。
+    height: PANEL_ROW_HEIGHT,
+    paddingHorizontal: 0,
     borderWidth: 0,
     backgroundColor: 'transparent',
-    height: PANEL_ROW_HEIGHT,
+    gap: CONTAINER_GAP,
   },
   panelInput: {
     fontSize: PANEL_INPUT_FONT_SIZE,
@@ -759,7 +782,9 @@ const styles = StyleSheet.create({
     minWidth: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: rnSpacing.md,
+    // 文字右缘对齐列表「清空」/底栏提示的 20 内容线;悬停底向外多留 4 作呼吸(仍距卡片边 16)
+    paddingHorizontal: rnSpacing.xs,
+    marginRight: -rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
   },
   panelCloseText: {
