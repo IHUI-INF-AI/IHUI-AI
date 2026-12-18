@@ -101,6 +101,8 @@ export default function IntelligentAssistant({
             {isLoggedIn && onRecharge ? (
               <MoneyCtaButton
                 tone="obsidian"
+                size="sm"
+                fullWidth={false}
                 title={t('ia.recharge')}
                 icon={Coins}
                 onPress={onRecharge}
@@ -166,15 +168,21 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   limitContent: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
+    // 2026-12-19 李总定调：剩余智汇值在左、充值小钮同行贴右，不再整行铺大按钮。
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
     marginTop: IA_TOKEN_ROW_GAP_PX,
     // 与上方文本块同档(两行左缘必须对齐,裁决依据见 IA_TEXT_INDENT_PX)
     marginLeft: IA_TEXT_INDENT_PX,
   },
   limitText: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     // label 与数值的分隔(取代旧代码里硬拼的半角冒号,见渲染处注释)
     gap: rnSpacing['2xs'],
   },
@@ -189,7 +197,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   rechargeAction: {
-    marginTop: rnSpacing.sm,
+    flexShrink: 0,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

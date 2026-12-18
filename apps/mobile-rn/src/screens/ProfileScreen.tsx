@@ -750,6 +750,7 @@ export function ProfileScreen() {
                       <View style={styles.accountActions}>
                         <MoneyCtaButton
                           tone="obsidian"
+                          size="sm"
                           title={t('wallet.recharge')}
                           icon={Coins}
                           onPress={() => rootNav?.navigate('Wallet')}
@@ -759,7 +760,7 @@ export function ProfileScreen() {
                         {user.isVip === 1 ? (
                           <Button
                             variant="outline"
-                            size="md"
+                            size="touch"
                             style={styles.accountAction}
                             onPress={() => setUnsubscribeVisible(true)}
                             accessibilityLabel={t('uiText.unsubscribe')}
@@ -769,6 +770,7 @@ export function ProfileScreen() {
                         ) : (
                           <MoneyCtaButton
                             tone="gold"
+                            size="sm"
                             title={t('vipTrader.openTitle')}
                             icon={Crown}
                             onPress={() => rootNav?.navigate('Vip')}
@@ -2230,19 +2232,19 @@ const styles = StyleSheet.create({
   },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
-  /** 用户卡内账户区:黑金充值 + 金色会员两枚主操作打头,编辑资料降为轻量文字入口 */
+  /** 用户卡内账户区:充值 + 开通会员同行等宽(44dp 紧凑主钮),编辑资料降为轻量文字入口 */
   accountActionStack: {
     gap: rnSpacing.sm,
   },
   accountActions: {
-    // 2026-12-18 李总定调：资金主操作要「第一眼看到、想点」——
-    // 充值(黑金)/开通会员(金色)各占整行，不再挤成两枚半宽小钮。
-    flexDirection: 'column',
+    // 2026-12-19 李总定调：两枚大钮太占首屏，充值/开通会员同行等宽；首页余额行另收成行内小钮。
+    flexDirection: 'row',
     alignItems: 'stretch',
     gap: rnSpacing.sm,
   },
   accountAction: {
-    width: '100%',
+    flex: 1,
+    minWidth: 0,
   },
   editProfileLink: {
     alignSelf: 'flex-start',

@@ -38,6 +38,10 @@ export interface MoneyCtaButtonProps {
   onPress?: () => void
   disabled?: boolean
   loading?: boolean
+  /** md = 56dp 资金主操作(默认);sm = 44dp 紧凑同行/余额行小钮 */
+  size?: 'md' | 'sm'
+  /** 默认 true 铺满父容器;false 时按内容收缩(仅用于余额行右侧小钮) */
+  fullWidth?: boolean
   accessibilityLabel?: string
   style?: StyleProp<ViewStyle>
   testID?: string
@@ -66,15 +70,29 @@ const styles = StyleSheet.create({
     backgroundColor: INK,
     shadowColor: GOLD,
   },
+  shellCompact: {
+    borderRadius: rnRadiusFor.card,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    shadowOpacity: 0.22,
+    elevation: 2,
+  },
   button: {
     width: '100%',
     height: rnControlHeight.touch + rnSpacing.md,
     borderRadius: RADIUS,
     overflow: 'hidden',
-    // 基座 size="md" 自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
+    // 基座自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
     // 绝对定位的 Svg 背景(width:100%)也跟着只铺到 90% 宽 —— 真机右侧一道硬边。
     // 置 0 后 stripOverriddenButtonClasses 会把 px-4 摘掉,背景铺满整条按钮。
     paddingHorizontal: 0,
+  },
+  buttonCompact: {
+    height: rnControlHeight.touch,
+    borderRadius: rnRadiusFor.card,
+  },
+  buttonCompactAuto: {
+    width: 'auto',
   },
   // 基座自带 items-center / justify-center,行内布局交给这层满宽 row 承担,
   // 不跟 className 抢 justifyContent(NativeWind 会把 className 排在 style 之后)。
@@ -86,6 +104,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing.md,
+  },
+  rowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing['xs-loose'],
+    paddingHorizontal: rnSpacing['sm-loose'],
+  },
+  rowCompactFill: {
+    width: '100%',
   },
   backdrop: {
     position: 'absolute',
@@ -110,6 +138,11 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
   },
+  iconTileCompact: {
+    width: rnControlHeight.mini,
+    height: rnControlHeight.mini,
+    borderRadius: rnRadiusFor.chip,
+  },
   iconTileGold: {
     backgroundColor: INK,
   },
@@ -121,6 +154,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontSize: rnType.titleLg.size,
     lineHeight: rnType.titleLg.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
+  titleCompact: {
+    flexShrink: 1,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
   },
   titleGold: {
@@ -162,6 +201,8 @@ export function MoneyCtaButton({
   onPress,
   disabled,
   loading,
+  size = 'md',
+  fullWidth = true,
   accessibilityLabel,
   style,
   testID,
@@ -172,6 +213,9 @@ export function MoneyCtaButton({
   const shineId = `mcbShine${uid}`
   const tileId = `mcbTile${uid}`
   const gold = tone === 'gold'
+  const compact = size === 'sm'
+  // 矢量底板的绘制高度随档位走:56dp 主钮 / 44dp 紧凑钮,避免细高光与描边被拉伸。
+  const artH = compact ? rnControlHeight.touch : rnControlHeight.touch + rnSpacing.md
   const reduceMotion = useReduceMotionEnabled()
   const breathe = useRef(new Animated.Value(0)).current
   const pressScale = useRef(new Animated.Value(1)).current
@@ -219,6 +263,7 @@ export function MoneyCtaButton({
       style={[
         styles.shell,
         gold ? styles.shellGold : styles.shellObsidian,
+        compact ? styles.shellCompact : null,
         { transform: [{ scale: pressScale }] },
         style,
       ]}
@@ -227,8 +272,12 @@ export function MoneyCtaButton({
       {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调) */}
       <Button
         variant="ghost"
-        size="md"
-        style={styles.button}
+        size={compact ? 'mini' : 'md'}
+        style={[
+          styles.button,
+          compact ? styles.buttonCompact : null,
+          compact && !fullWidth ? styles.buttonCompactAuto : null,
+        ]}
         onPress={onPress}
         onPressIn={() => animatePress(0.97)}
         onPressOut={() => animatePress(1)}
@@ -242,7 +291,7 @@ export function MoneyCtaButton({
           style={styles.backdrop}
           width="100%"
           height="100%"
-          viewBox="0 0 320 56"
+          viewBox={`0 0 320 ${artH}`}
           preserveAspectRatio="none"
         >
           <Defs>
@@ -253,7 +302,7 @@ export function MoneyCtaButton({
                   x1="0"
                   y1="0"
                   x2="320"
-                  y2="56"
+                  y2={artH}
                   gradientUnits="userSpaceOnUse"
                 >
                   <Stop offset="0" stopColor={GOLD} />
@@ -273,14 +322,20 @@ export function MoneyCtaButton({
                   x1="0"
                   y1="0"
                   x2="320"
-                  y2="56"
+                  y2={artH}
                   gradientUnits="userSpaceOnUse"
                 >
                   <Stop offset="0" stopColor={rnTokens.gray['800']} />
                   <Stop offset="0.45" stopColor={INK} />
                   <Stop offset="1" stopColor={rnTokens.gray.black} />
                 </LinearGradient>
-                <RadialGradient id={glowId} cx="302" cy="54" r="168" gradientUnits="userSpaceOnUse">
+                <RadialGradient
+                  id={glowId}
+                  cx="302"
+                  cy={artH - 2}
+                  r="168"
+                  gradientUnits="userSpaceOnUse"
+                >
                   <Stop offset="0" stopColor={GOLD} stopOpacity={0.34} />
                   <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.1} />
                   <Stop offset="1" stopColor={GOLD_END} stopOpacity={0} />
@@ -288,8 +343,8 @@ export function MoneyCtaButton({
               </>
             )}
           </Defs>
-          <Rect width="320" height="56" fill={`url(#${bgId})`} />
-          <Rect width="320" height="56" fill={`url(#${glowId})`} />
+          <Rect width="320" height={artH} fill={`url(#${bgId})`} />
+          <Rect width="320" height={artH} fill={`url(#${glowId})`} />
           {/* 顶部一线内高光:玻璃质感的起笔,压得住黄金的浮光 */}
           <Rect
             x="0"
@@ -304,19 +359,19 @@ export function MoneyCtaButton({
             x="0.5"
             y="0.5"
             width="319"
-            height="55"
+            height={artH - 1}
             fill="none"
             stroke={gold ? WHITE_98 : GOLD}
             strokeOpacity={gold ? 0.34 : 0.42}
           />
         </Svg>
         <Animated.View pointerEvents="none" style={[styles.shine, { opacity: sheenOpacity }]}>
-          <Svg width="100%" height="100%" viewBox="0 0 320 56" preserveAspectRatio="none">
+          <Svg width="100%" height="100%" viewBox={`0 0 320 ${artH}`} preserveAspectRatio="none">
             <Defs>
               <LinearGradient
                 id={shineId}
                 x1="60"
-                y1="56"
+                y1={artH}
                 x2="196"
                 y2="0"
                 gradientUnits="userSpaceOnUse"
@@ -330,11 +385,22 @@ export function MoneyCtaButton({
                 <Stop offset="1" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
               </LinearGradient>
             </Defs>
-            <Rect width="320" height="56" fill={`url(#${shineId})`} />
+            <Rect width="320" height={artH} fill={`url(#${shineId})`} />
           </Svg>
         </Animated.View>
-        <View style={styles.row}>
-          <View style={[styles.iconTile, gold ? styles.iconTileGold : styles.iconTileObsidian]}>
+        <View
+          style={[
+            compact ? styles.rowCompact : styles.row,
+            compact && fullWidth ? styles.rowCompactFill : null,
+          ]}
+        >
+          <View
+            style={[
+              styles.iconTile,
+              compact ? styles.iconTileCompact : null,
+              gold ? styles.iconTileGold : styles.iconTileObsidian,
+            ]}
+          >
             <Svg
               pointerEvents="none"
               style={styles.backdrop}
@@ -373,21 +439,35 @@ export function MoneyCtaButton({
               </Defs>
               <Rect width="40" height="40" fill={`url(#${tileId})`} />
             </Svg>
-            <Icon size={ICON_SIZES.md} color={gold ? GOLD : INK} strokeWidth={2.2} />
+            <Icon
+              size={compact ? ICON_SIZES.sm : ICON_SIZES.md}
+              color={gold ? GOLD : INK}
+              strokeWidth={2.2}
+            />
           </View>
           <Text
-            style={[styles.title, gold ? styles.titleGold : styles.titleObsidian]}
+            style={[
+              compact ? styles.titleCompact : styles.title,
+              gold ? styles.titleGold : styles.titleObsidian,
+            ]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.85}
           >
             {title}
           </Text>
-          <View style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}>
-            <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
-          </View>
+          {compact ? (
+            <ChevronRight size={ICON_SIZES.sm} color={gold ? INK : GOLD} strokeWidth={2.6} />
+          ) : (
+            <View
+              style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}
+            >
+              <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
+            </View>
+          )}
         </View>
       </Button>
     </Animated.View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
