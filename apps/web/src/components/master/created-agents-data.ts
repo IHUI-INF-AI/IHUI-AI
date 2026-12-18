@@ -14,6 +14,7 @@ import { createDeleteActions } from './created-agents-delete-actions'
 
 export function useCreatedAgents(className = '') {
   const t = useTranslations('createdAgentsActions')
+  const tOps = useTranslations('createdAgentsOps')
   const src = useCreatedAgentsSource()
 
   const visibleDefinitions = src.definitions.filter((item) => !isTestDefinition(item.name))
@@ -36,7 +37,7 @@ export function useCreatedAgents(className = '') {
   ])
 
   const lifecycle = createLifecycleActions(src, selectableDefinitions, defById, t)
-  const deletion = createDeleteActions(src)
+  const deletion = createDeleteActions(src, tOps)
 
   return {
     ...src,
