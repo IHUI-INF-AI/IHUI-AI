@@ -207,7 +207,6 @@ const LOCALIZED_FILES = [
   'src/hooks/use-hooks.ts',
   'src/components/capability-app/app-renderer.tsx',
   'src/components/company/capability-card.tsx',
-  'src/components/company/company-page-catalog.tsx',
   'src/components/company/capability-library.tsx',
   'src/components/company/company-overview.tsx',
   'src/components/company/department-detail.tsx',
