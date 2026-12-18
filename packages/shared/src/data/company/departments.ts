@@ -146,7 +146,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '插件市场',
             summary: '找插件、开功能，一键添加到 AI 对话。',
             href: '/plugins',
-            pages: [p('AI应用', '/agents'), p('广场', '/plaza')],
+            pages: [p('AI应用', '/agents'), p('广场', '/community/plaza')],
           },
         ],
       },
@@ -359,7 +359,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '广场',
             summary: '全站内容与创作者动态。',
-            href: '/plaza',
+            href: '/community/plaza',
           },
           {
             name: '资讯与公告',
@@ -370,12 +370,12 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '问答',
             summary: '提问、回答与经验交流。',
-            href: '/asks',
+            href: '/community/asks',
           },
           {
             name: '圈子与资源',
             summary: '圈子、资源库与标签。',
-            href: '/circles',
+            href: '/community/circles',
             pages: [p('资源库', '/resources'), p('标签', '/tags')],
           },
         ],
@@ -470,7 +470,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('模型价格', '/models-pricing'),
               p('规格中心', '/spec'),
               p('AI 世界', '/news/ai-world'),
-              p('广场', '/plaza'),
+              p('广场', '/community/plaza'),
               p('连接器', '/connectors'),
             ],
           },
@@ -1017,7 +1017,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '社区、广场与用户反馈。',
             href: '/community',
             adminOnly: true,
-            pages: [p('广场', '/plaza'), p('用户反馈', '/admin/feedbacks')],
+            pages: [p('广场', '/community/plaza'), p('用户反馈', '/admin/feedbacks')],
           },
         ],
       },
@@ -1176,7 +1176,7 @@ export const COMPANY_PLAN_DEPARTMENTS: CompanyPlanDepartment[] = COMPANY_PLAN_DE
 
 export const COMPANY_PUBLIC_ASSETS = [
   { href: '/agents', labelKey: 'market' },
-  { href: '/plaza', labelKey: 'plaza' },
+  { href: '/community/plaza', labelKey: 'plaza' },
   { href: '/plugins', labelKey: 'pluginMarket' },
   { href: '/all', labelKey: 'allFeatures' },
   { href: '/settings', labelKey: 'settings' },

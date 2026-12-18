@@ -184,7 +184,7 @@ function selfTest() {
       console.log(`❌ ${name}${extra ? ` —— ${extra}` : ''}`)
     }
   }
-  const A = 'apps/web/app/(main)/asks/[id]/PageClient.tsx'
+  const A = 'apps/web/app/(main)/community/asks/[id]/PageClient.tsx'
   const PRIV = 'function c(){\n  router.back()\n}\n'
   t('B1 app/ 下的私接必须命中(旧版对该目录整面失明)', scanContent(A, PRIV).length === 1)
   t('B2 src/ 同样在射程', scanContent('apps/web/src/pages/x.tsx', PRIV).length === 1)

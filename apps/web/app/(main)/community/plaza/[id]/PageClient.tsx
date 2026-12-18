@@ -121,7 +121,7 @@ export default function PlazaDetailPageClient() {
 
   if (query.isError || !query.data) {
     return (
-      <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-3xl">
+      <PageShell backFallbackHref="/community/plaza" className="mx-auto w-full max-w-3xl">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-lg font-medium">{t('detailTitle')}</h1>
           <div className="w-10" />
@@ -134,7 +134,7 @@ export default function PlazaDetailPageClient() {
                 : t('detailNotFound')}
             </p>
             <Button asChild variant="outline" size="sm">
-              <Link href="/plaza">{t('backToList')}</Link>
+              <Link href="/community/plaza">{t('backToList')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -162,10 +162,10 @@ export default function PlazaDetailPageClient() {
   const track = trackKey ? t(trackKey) : trackId || '-'
 
   return (
-    <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-3xl space-y-4">
+    <PageShell backFallbackHref="/community/plaza" className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Button asChild size="sm">
-          <Link href="/plaza/new">{t('publish')}</Link>
+          <Link href="/community/plaza/new">{t('publish')}</Link>
         </Button>
       </div>
 
@@ -234,7 +234,7 @@ export default function PlazaDetailPageClient() {
 
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href="/plaza">{t('backToList')}</Link>
+              <Link href="/community/plaza">{t('backToList')}</Link>
             </Button>
           </div>
         </CardContent>

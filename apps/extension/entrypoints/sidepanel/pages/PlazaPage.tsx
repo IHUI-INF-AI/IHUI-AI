@@ -90,7 +90,7 @@ export default function PlazaPage() {
             <Card
               key={p.id}
               className="rounded-lg border-stroke-default shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/plaza/${encodeURIComponent(p.id)}`)}
+              onClick={() => openItemInWeb(`/community/plaza/${encodeURIComponent(p.id)}`)}
             >
               <CardHeader className="px-3 py-2">
                 <CardTitle className="text-sm leading-snug line-clamp-2">{p.title}</CardTitle>

@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=355d16044ed64026846bdec481bf327345427cc399903e6bd32dca3ce6791ac7 navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=cf7acb2a13043a355863ae91bf75588232473c6a0517b75e204879f15ad443cb
+// inputSha256: contract=2a6aa73391d12975b788bc76815f115bbf886c27d6c87b1b83c5b69f04f3b8f3 navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -356,10 +356,10 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ArticleList: { path: 'news/blog', alias: ['news/articles'] },
   ArtifactPreview: 'p/:artifactId',
   Artifacts: 'artifacts',
-  AskCreate: 'asks/edit',
-  AskDetail: 'asks/:id',
-  AskEdit: 'asks/edit/:id',
-  AskList: { path: 'asks', alias: ['student/my-asks'] },
+  AskCreate: 'community/asks/edit',
+  AskDetail: 'community/asks/:id',
+  AskEdit: 'community/asks/edit/:id',
+  AskList: { path: 'community/asks', alias: ['student/my-asks'] },
   Assets: 'assets',
   Automations: 'automations',
   AvailableChannels: 'available-channels',
@@ -381,10 +381,10 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ChatTemplates: 'chat/templates',
   ChatWorkbench: 'chat/workbench',
   CheckinAssistant: 'checkin',
-  CircleDetail: 'circles/:id',
-  CircleIndex: 'circles',
+  CircleDetail: 'community/circles/:id',
+  CircleIndex: 'community/circles',
   CircleMember: 'student/my-circles',
-  CirclePost: 'circles/post',
+  CirclePost: 'community/circles/post',
   CloudRun: 'cloud-run',
   Community: 'community',
   CompanyCapabilities: 'company/capabilities',
@@ -650,10 +650,10 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   PlanDetail: 'plan/:id',
   PlanNew: 'plan/new',
   Playground: 'playground',
-  Plaza: 'plaza',
-  PlazaNew: 'plaza/new',
+  Plaza: 'community/plaza',
+  PlazaNew: 'community/plaza/new',
   PluginMarket: 'plugins',
-  PostDetail: 'plaza/:id',
+  PostDetail: 'community/plaza/:id',
   Privacy: 'settings/privacy',
   Products: 'products',
   ProfileAllFunctions: 'all',

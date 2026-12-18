@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-18T06:34:21.047Z",
+  "generatedAt": "2026-12-18T07:05:04.695Z",
   "inputSha256": {
-    "contract": "355d16044ed64026846bdec481bf327345427cc399903e6bd32dca3ce6791ac7",
+    "contract": "2a6aa73391d12975b788bc76815f115bbf886c27d6c87b1b83c5b69f04f3b8f3",
     "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
-    "overrides": "cf7acb2a13043a355863ae91bf75588232473c6a0517b75e204879f15ad443cb"
+    "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
   "contractRowsWithRn": 782,
   "coveredRows": 782,
@@ -390,15 +390,6 @@
     "GenAppData": "apps/:appId/data/:collectionKey",
     "GenAppSettings": "apps/:appId/settings",
     "Artifacts": "artifacts",
-    "AskList": {
-      "path": "asks",
-      "alias": [
-        "student/my-asks"
-      ]
-    },
-    "AskDetail": "asks/:id",
-    "AskCreate": "asks/edit",
-    "AskEdit": "asks/edit/:id",
     "Assets": "assets",
     "Automations": "automations",
     "AvailableChannels": "available-channels",
@@ -435,9 +426,6 @@
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
-    "CircleIndex": "circles",
-    "CircleDetail": "circles/:id",
-    "CirclePost": "circles/post",
     "CloudRun": "cloud-run",
     "MyComments": "comments",
     "Invite": {
@@ -447,6 +435,21 @@
       ]
     },
     "Community": "community",
+    "AskList": {
+      "path": "community/asks",
+      "alias": [
+        "student/my-asks"
+      ]
+    },
+    "AskDetail": "community/asks/:id",
+    "AskCreate": "community/asks/edit",
+    "AskEdit": "community/asks/edit/:id",
+    "CircleIndex": "community/circles",
+    "CircleDetail": "community/circles/:id",
+    "CirclePost": "community/circles/post",
+    "Plaza": "community/plaza",
+    "PostDetail": "community/plaza/:id",
+    "PlazaNew": "community/plaza/new",
     "CompanyCapabilities": "company/capabilities",
     "CompanyDepartment": "company/departments/:deptId",
     "Compare": {
@@ -856,9 +859,6 @@
     "PlanDetail": "plan/:id",
     "PlanNew": "plan/new",
     "Playground": "playground",
-    "Plaza": "plaza",
-    "PostDetail": "plaza/:id",
-    "PlazaNew": "plaza/new",
     "PluginMarket": "plugins",
     "Vip": {
       "path": "vip",

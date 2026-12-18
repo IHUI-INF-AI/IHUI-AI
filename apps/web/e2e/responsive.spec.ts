@@ -79,7 +79,7 @@ test.describe('响应式设计 - 多视口', () => {
     await page.setViewportSize({ width: 768, height: 1024 })
     const consoleErrors: string[] = []
     page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     await page.waitForLoadState('domcontentloaded')
     const realErrors = consoleErrors.filter(
       (e) => !e.includes('favicon') && !e.includes('React DevTools'),

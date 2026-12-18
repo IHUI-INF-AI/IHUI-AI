@@ -85,7 +85,7 @@ export default function AsksPageClient() {
       domain="edu"
       actions={
         <>
-          <Link href="/asks/edit">
+          <Link href="/community/asks/edit">
             <Button variant="outline">
               <Plus className="h-4 w-4" />
               发布需求

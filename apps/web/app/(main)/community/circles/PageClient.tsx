@@ -51,7 +51,7 @@ export default function CirclesPageClient() {
       icon={Circle}
       domain="edu"
       actions={
-        <Link href="/circles/post">
+        <Link href="/community/circles/post">
           <Button>
             <Plus className="h-4 w-4" />
             {tCircles('post.title')}
@@ -75,9 +75,9 @@ export default function CirclesPageClient() {
         error={error ? String((error as Error).message) : ''}
         onRefresh={() => refetch()}
         onRetry={() => refetch()}
-        onPressItem={(item) => router.push(`/circles/${item.id}`)}
-        onCreatePost={() => router.push('/circles/post')}
-        onBack={() => router.push('/circles')}
+        onPressItem={(item) => router.push(`/community/circles/${item.id}`)}
+        onCreatePost={() => router.push('/community/circles/post')}
+        onBack={() => router.push('/community/circles')}
         hideHeader
         hideFab
         numColumns={3}

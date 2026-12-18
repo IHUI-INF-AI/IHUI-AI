@@ -42,7 +42,7 @@ const JOURNEYS = [
   { key: 'login', path: '/login', name: '登录', auth: false },
   { key: 'home', path: '/', name: '首页', auth: true },
   { key: 'community', path: '/community', name: '社区', auth: true },
-  { key: 'plaza', path: '/plaza', name: '广场', auth: true },
+  { key: 'plaza', path: '/community/plaza', name: '广场', auth: true },
   { key: 'agent-detail', path: `/agents/${AGENT_ID}`, name: '智能体详情', auth: true },
   { key: 'chat', path: '/chat', name: '聊天', auth: true },
   { key: 'payment', path: '/learn', name: '学习中心', auth: true },
@@ -119,8 +119,6 @@ ${rows}
 </body></html>`
 }
 
-
-
 function loadPlaywright() {
   const p = join(ROOT, 'apps/web/node_modules/@playwright/test/index.mjs')
   return import(pathToFileURL(p).href)
@@ -140,7 +138,8 @@ async function login(page) {
     await page.locator('#login-form-account').fill(ACCOUNT)
     await page.locator('[data-testid=login-password-input]').fill(PASSWORD)
     const box = page.locator('[data-testid=agreement-checkbox-box]')
-    if (await box.count() && (await box.getAttribute('aria-checked')) !== 'true') await box.click()
+    if ((await box.count()) && (await box.getAttribute('aria-checked')) !== 'true')
+      await box.click()
     // 本地/无头环境 Turnstile widget 不可用时的测试降级；登录仍由真实 /api/auth/login 完成。
     await page.evaluate(() => {
       window.turnstile = undefined
@@ -167,7 +166,12 @@ async function capture(page, journey, viewport) {
     const text = msg.text().slice(0, 240)
     // 404 资源只记 URL，不把浏览器通用文案重复计入控制台错误。
     if (/Failed to load resource.*404/i.test(text)) return
-    if (/ws\/ticket|WebSocket connection|ERR_FAILED|font-size:0|turnstile|challenges\.cloudflare|data:,/i.test(text)) return
+    if (
+      /ws\/ticket|WebSocket connection|ERR_FAILED|font-size:0|turnstile|challenges\.cloudflare|data:,/i.test(
+        text,
+      )
+    )
+      return
     consoleErrors.push(text)
   }
   const onPageError = (err) => pageErrors.push(String(err).slice(0, 240))
@@ -178,7 +182,8 @@ async function capture(page, journey, viewport) {
       if (/^\/api\//.test(local)) api404.push(local)
       else missingResources.push(local)
     }
-    if (res.status() >= 500 && /\/api\//.test(u)) apiErrors.push(`${res.status()} ${local.slice(0, 160)}`)
+    if (res.status() >= 500 && /\/api\//.test(u))
+      apiErrors.push(`${res.status()} ${local.slice(0, 160)}`)
   }
   page.on('console', onConsole)
   page.on('pageerror', onPageError)
@@ -188,15 +193,27 @@ async function capture(page, journey, viewport) {
   let finalUrl = ''
   let navError = null
   try {
-    const res = await page.goto(`${BASE}${journey.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    const res = await page.goto(`${BASE}${journey.path}`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000,
+    })
     status = res?.status() ?? null
     await page.waitForTimeout(3000)
     // 非聊天旅程拍页面本体：先收起可能从上一旅程带过来的全屏/浮层 AI 面板，
     // 否则 390/768 会把“订单/学习/我的/设置”拍成聊天页，基线会失真。
     if (journey.key !== 'chat') {
       const closeButton = page.getByTestId('ai-panel-close-button')
-      if ((await closeButton.count()) > 0 && (await closeButton.first().isVisible().catch(() => false))) {
-        await closeButton.first().click({ timeout: 5000 }).catch(() => undefined)
+      if (
+        (await closeButton.count()) > 0 &&
+        (await closeButton
+          .first()
+          .isVisible()
+          .catch(() => false))
+      ) {
+        await closeButton
+          .first()
+          .click({ timeout: 5000 })
+          .catch(() => undefined)
         await page.waitForTimeout(800)
       }
     }
@@ -212,23 +229,37 @@ async function capture(page, journey, viewport) {
   } catch (e) {
     navError = String(e).slice(0, 240)
   }
-  const snapshot = await page.evaluate(() => {
-    const de = document.documentElement
-    const h1 = document.querySelector('h1')?.textContent?.trim() || ''
-    return {
-      title: document.title,
-      h1: h1.slice(0, 120),
-      innerWidth: window.innerWidth,
-      scrollWidth: de.scrollWidth,
-      bodyWidth: document.body.getBoundingClientRect().width,
-      overflowX: de.scrollWidth > window.innerWidth + 1,
-    }
-  }).catch(() => ({ title: '', h1: '', innerWidth: viewport.width, scrollWidth: 0, bodyWidth: 0, overflowX: false }))
+  const snapshot = await page
+    .evaluate(() => {
+      const de = document.documentElement
+      const h1 = document.querySelector('h1')?.textContent?.trim() || ''
+      return {
+        title: document.title,
+        h1: h1.slice(0, 120),
+        innerWidth: window.innerWidth,
+        scrollWidth: de.scrollWidth,
+        bodyWidth: document.body.getBoundingClientRect().width,
+        overflowX: de.scrollWidth > window.innerWidth + 1,
+      }
+    })
+    .catch(() => ({
+      title: '',
+      h1: '',
+      innerWidth: viewport.width,
+      scrollWidth: 0,
+      bodyWidth: 0,
+      overflowX: false,
+    }))
   const fileName = `${journey.key}-${viewport.key}.png`
   let screenshot = null
   try {
     screenshot = join(OUT, fileName)
-    await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled', timeout: 30000 })
+    await page.screenshot({
+      path: screenshot,
+      fullPage: true,
+      animations: 'disabled',
+      timeout: 30000,
+    })
   } catch {
     screenshot = null
   }
@@ -236,7 +267,9 @@ async function capture(page, journey, viewport) {
   page.off('pageerror', onPageError)
   page.off('response', onResponse)
   const externalAsset404 = missingResources.filter((u) => u.startsWith('/images/xiaofang-assets/'))
-  const unexpectedMissing = missingResources.filter((u) => !u.startsWith('/images/xiaofang-assets/'))
+  const unexpectedMissing = missingResources.filter(
+    (u) => !u.startsWith('/images/xiaofang-assets/'),
+  )
   return {
     journey: journey.key,
     name: journey.name,
@@ -282,8 +315,22 @@ async function main() {
   const page = await context.newPage()
   if (ACCESS_TOKEN) {
     await context.addCookies([
-      { name: 'auth_token', value: ACCESS_TOKEN, domain: 'localhost', path: '/', httpOnly: false, sameSite: 'Lax' },
-      { name: 'refresh_token', value: REFRESH_TOKEN, domain: 'localhost', path: '/', httpOnly: false, sameSite: 'Lax' },
+      {
+        name: 'auth_token',
+        value: ACCESS_TOKEN,
+        domain: 'localhost',
+        path: '/',
+        httpOnly: false,
+        sameSite: 'Lax',
+      },
+      {
+        name: 'refresh_token',
+        value: REFRESH_TOKEN,
+        domain: 'localhost',
+        path: '/',
+        httpOnly: false,
+        sameSite: 'Lax',
+      },
     ])
     meta.login = { loggedIn: true, cookies: ['auth_token', 'refresh_token'], url: `${BASE}/` }
   } else {

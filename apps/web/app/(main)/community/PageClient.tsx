@@ -196,7 +196,7 @@ export default function CommunityPageClient() {
 
   return (
     <div>
-      {/* 「广场」页签由工作区顶部的族导航承担；/plaza 页面与 URL 原样不动。 */}
+      {/* 社区频道页签条(社区/广场/社区问答/学习圈)由 community/layout.tsx 统一承载。 */}
       <CommunityHomeScreen
         labels={labels}
         colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
@@ -221,7 +221,7 @@ export default function CommunityPageClient() {
         onPressRecent={(agent) => router.push(`/agents/${agent.id}`)}
         onPressMyAgent={(agent) => router.push(`/agents/${agent.id}`)}
         onPressRecommended={(agent) => router.push(`/agents/${agent.id}`)}
-        onPressPosts={() => router.push('/plaza/new')}
+        onPressPosts={() => router.push('/community/plaza/new')}
         onPressMore={() => router.push('/agents')}
         onPressMoreMyAgents={() => router.push('/agents/my')}
         onVoiceHint={() => toast.info(t('voiceHint'))}

@@ -4,16 +4,16 @@
 
 import { test, expect } from '@playwright/test'
 
-test.describe('社区广场页 /plaza', () => {
+test.describe('社区广场页 /community/plaza', () => {
   test('页面可访问且标题可见', async ({ page }) => {
-    await page.goto('/plaza')
-    await expect(page).toHaveURL(/\/plaza/)
+    await page.goto('/community/plaza')
+    await expect(page).toHaveURL(/\/community\/plaza/)
     // 标题应包含"社区广场"或"Plaza"
     await expect(page.locator('h1')).toBeVisible({ timeout: 10000 })
   })
 
   test('标签切换:圈子 → 问答', async ({ page }) => {
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     // 默认应显示圈子标签
     const circlesTab = page.getByRole('button', { name: /圈子|Circles/i })
     await expect(circlesTab).toBeVisible({ timeout: 10000 })
@@ -27,7 +27,7 @@ test.describe('社区广场页 /plaza', () => {
   })
 
   test('查看全部链接可导航', async ({ page }) => {
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     // 等待内容加载
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     // 查找"查看全部"链接
@@ -39,7 +39,7 @@ test.describe('社区广场页 /plaza', () => {
   })
 
   test('空状态或列表项可见', async ({ page }) => {
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     // 页面应显示加载状态、空状态或列表内容
     const content = page.locator('main, [role="main"]')
     await expect(content).toBeVisible({ timeout: 10000 })

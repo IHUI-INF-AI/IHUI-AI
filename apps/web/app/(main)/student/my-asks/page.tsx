@@ -123,7 +123,7 @@ export default function MyAsksPage() {
                 <Card key={ask.id} className="transition-colors hover:bg-accent">
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <Link href={`/asks/${ask.id}`} className="min-w-0 flex-1">
+                      <Link href={`/community/asks/${ask.id}`} className="min-w-0 flex-1">
                         <h3 className="font-medium hover:text-primary">{ask.title}</h3>
                       </Link>
                       <Button

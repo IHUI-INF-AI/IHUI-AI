@@ -163,7 +163,7 @@ const supportCards = [
   {
     title: 'Community Forum',
     description: 'Questions & answers, discussions, showcases, and community templates.',
-    href: '/asks',
+    href: '/community/asks',
     icon: Users,
   },
   {

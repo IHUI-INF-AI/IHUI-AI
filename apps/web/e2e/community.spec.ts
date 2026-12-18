@@ -22,7 +22,7 @@ test.describe('社区完整流程', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -32,31 +32,31 @@ test.describe('社区完整流程', () => {
           !/(\/sso\/(login|register)|\/login|\/register).*\b500\b/.test(e),
       ),
     ).toHaveLength(0)
-    await expect(page).toHaveURL(/\/plaza/)
+    await expect(page).toHaveURL(/\/community\/plaza/)
   })
 
   test('圈子列表可访问', async ({ page }) => {
-    await page.goto('/circles')
+    await page.goto('/community/circles')
     await page.waitForLoadState('domcontentloaded')
-    if (page.url().includes('/circles')) {
+    if (page.url().includes('/community/circles')) {
       const main = page.locator('main, [role="main"]').first()
       await expect(main).toBeVisible({ timeout: 10000 })
     }
   })
 
   test('问答列表可访问', async ({ page }) => {
-    await page.goto('/asks')
+    await page.goto('/community/asks')
     await page.waitForLoadState('domcontentloaded')
-    if (page.url().includes('/asks')) {
+    if (page.url().includes('/community/asks')) {
       const main = page.locator('main, [role="main"]').first()
       await expect(main).toBeVisible({ timeout: 10000 })
     }
   })
 
   test('发帖:发帖按钮存在(若可访问)', async ({ page }) => {
-    await page.goto('/circles')
+    await page.goto('/community/circles')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/circles')) return
+    if (!page.url().includes('/community/circles')) return
 
     const postBtn = page
       .getByRole('button')
@@ -69,9 +69,9 @@ test.describe('社区完整流程', () => {
   })
 
   test('帖子详情可访问(若有帖子)', async ({ page }) => {
-    await page.goto('/circles')
+    await page.goto('/community/circles')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/circles')) return
+    if (!page.url().includes('/community/circles')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     const postItem = page.locator('a, article, [role="listitem"]').first()
@@ -82,9 +82,9 @@ test.describe('社区完整流程', () => {
   })
 
   test('评论/点赞/收藏/分享按钮存在(若帖子详情可访问)', async ({ page }) => {
-    await page.goto('/circles')
+    await page.goto('/community/circles')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/circles')) return
+    if (!page.url().includes('/community/circles')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     const likeBtn = page.getByRole('button', { name: /赞|Like/i }).first()
@@ -101,7 +101,7 @@ test.describe('社区完整流程', () => {
   test('社区页无控制台未捕获异常', async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/plaza')
+    await page.goto('/community/plaza')
     await page.waitForLoadState('domcontentloaded').catch(() => {})
     const realErrors = consoleErrors.filter(
       (e) => !e.includes('favicon') && !e.includes('React DevTools'),

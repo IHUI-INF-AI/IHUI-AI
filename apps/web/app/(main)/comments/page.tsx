@@ -55,7 +55,7 @@ function targetHref(comment: MyComment): string {
     case 'lesson':
       return `/learn/${comment.targetId}`
     case 'ask':
-      return `/asks/${comment.targetId}`
+      return `/community/asks/${comment.targetId}`
     default:
       return '#'
   }

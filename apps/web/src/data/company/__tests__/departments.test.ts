@@ -165,7 +165,7 @@ describe('我的公司:部门与能力登记表', () => {
       '/models-pricing',
       '/spec',
       '/news/ai-world',
-      '/plaza',
+      '/community/plaza',
       '/connectors',
     ])
   })
