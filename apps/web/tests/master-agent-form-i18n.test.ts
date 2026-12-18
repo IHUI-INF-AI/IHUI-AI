@@ -206,6 +206,11 @@ const LOCALIZED_FILES = [
   'src/lib/display-currency.ts',
   'src/hooks/use-hooks.ts',
   'src/components/capability-app/app-renderer.tsx',
+  'src/components/company/capability-card.tsx',
+  'src/components/company/company-page-catalog.tsx',
+  'src/components/company/capability-library.tsx',
+  'src/components/company/company-overview.tsx',
+  'src/components/company/department-detail.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
