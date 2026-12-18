@@ -51,6 +51,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
@@ -325,7 +326,7 @@ export function LlmSettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} />
+                <MagicIcon size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>

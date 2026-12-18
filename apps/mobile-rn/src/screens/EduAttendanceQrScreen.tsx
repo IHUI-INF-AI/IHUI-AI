@@ -47,6 +47,7 @@ import {
   rnCssLight,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { appAlert } from '../components/BottomPops'
 import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -208,7 +209,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={ICON_SIZES['4xl']} color={tk.text.primary} />
+            <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>

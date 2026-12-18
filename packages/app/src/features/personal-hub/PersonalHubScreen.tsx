@@ -27,6 +27,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
@@ -125,7 +126,7 @@ export function PersonalHubScreen({
             hitSlop={styles.hitSlop}
           >
             {syncing ? (
-              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+              <Loading size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}

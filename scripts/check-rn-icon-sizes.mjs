@@ -25,7 +25,7 @@
  *   E 样式键含 Icon|Glyph|Emoji 的 `fontSize` 不得取 rnType.*.size 或数字字面量(Text/emoji 字形也走 token);
  *   F `<Button>` 内图标尺寸按按钮档位收口:mini / icon-3xs → ICON_SIZES.sm(14),
  *     icon-xl → ICON_SIZES.xl(20),其余 → ICON_SIZES.md(16),
- *     顶栏纯图标动作例外白名单 ICON_SIZES['4xl'](32)。
+ *     顶栏纯图标动作例外白名单 ICON_SIZES['4xl'](32) 或共享顶栏规格 NAVBAR_ACTION_GLYPH_PX(24)。
  *   G `<Avatar>` 的 size 是头像盒直径,组件契约允许逻辑 px 数字或 xs/sm/md/lg/xl 档,
  *     不按图标字形尺寸判(避免把头像盒当成 lucide 图标)。
  *
@@ -245,12 +245,12 @@ function scanSource(rel, text) {
             if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'size' || !a.initializer || !ts.isJsxExpression(a.initializer)) continue
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
-            const isHeader = txt === "ICON_SIZES['4xl']"
+            const isHeader = txt === "ICON_SIZES['4xl']" || txt === 'NAVBAR_ACTION_GLYPH_PX'
             // 移动更新卡的小钮图标取 UPDATE_PROMPT.mini.iconSize(与 md 同为 16),属跨端契约 token。
             const isUpdateMini = txt === 'UPDATE_PROMPT.mini.iconSize' && expectedIcon === 'ICON_SIZES.md'
             const ok = isHeader || isUpdateMini || txt === expectedIcon
             if (!ok) {
-              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'])`)
+              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'] 或 NAVBAR_ACTION_GLYPH_PX)`)
             }
           }
         }
@@ -527,6 +527,11 @@ export function __test__() {
     {
       name: 'Button 顶栏动作 4xl 例外不红',
       src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['4xl']} /></Button>`,
+      want: 0,
+    },
+    {
+      name: 'Button 顶栏共享 24dp 规格例外不红',
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="icon-lg"><Plus size={NAVBAR_ACTION_GLYPH_PX} /></Button>`,
       want: 0,
     },
     {

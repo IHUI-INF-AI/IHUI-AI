@@ -90,7 +90,7 @@ export const MASTER_COMPOSER_SPEC = {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       icon: ICON_SIZES.sm,
-      chevron: ICON_SIZES.xs,
+      chevron: ICON_SIZES.sm,
     },
     panel: {
       width: 260,

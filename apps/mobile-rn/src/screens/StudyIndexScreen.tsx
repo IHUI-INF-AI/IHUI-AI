@@ -31,7 +31,8 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { StudyVideoItem } from '@ihui/types'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type PageType = 'index' | 'model' | 'study'
@@ -160,9 +161,9 @@ export function StudyIndexScreen() {
                 accessibilityLabel="搜索"
               >
                 {showSearch ? (
-                  <X size={ICON_SIZES.md} color={tk.text.medium} />
+                  <X size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
                 ) : (
-                  <Search size={ICON_SIZES.md} color={tk.text.medium} />
+                  <Search size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
                 )}
               </Button>
             </View>

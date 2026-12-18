@@ -14,6 +14,7 @@ import {
   rnRadiusFor,
   rnControlHeight,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -79,7 +80,7 @@ export function SearchHistoryScreen({
           />
           <View style={styles.titleBox}>
             <View style={styles.titleRow}>
-              <History size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
+              <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} />
               <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
@@ -95,7 +96,7 @@ export function SearchHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+              <Trash2 size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>

@@ -1332,7 +1332,7 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.handle.height,
     marginTop: -(MASTER_COMPOSER_SPEC.handle.height / 2),
     borderRadius: MASTER_COMPOSER_SPEC.handle.radius,
-    borderWidth: STROKE_WIDTH.base,
+    borderWidth: MASTER_COMPOSER_SPEC.handle.borderWidth,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
