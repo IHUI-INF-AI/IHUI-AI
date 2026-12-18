@@ -9,6 +9,8 @@
  * 用户行上方显示它。更新卡与侧边栏/抽屉没有父子关系，卡片收起时把重启回调写入本 store，
  * 侧边栏里的 UpdateReadyMini 订阅后渲染，点下去仍走各自平台同一个更新重启实现。
  */
+'use client'
+
 import { useSyncExternalStore } from 'react'
 
 export type UpdateMiniState = {
