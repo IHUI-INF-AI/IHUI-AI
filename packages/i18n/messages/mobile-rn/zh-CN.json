@@ -5961,7 +5961,7 @@
     "withdrawAmount": "{tab}提现金额"
   },
   "developerConversations": {
-    "title": "中转会话记录",
+    "title": "网关会话记录",
     "title2": "会话",
     "model": "模型",
     "messages": "消息",

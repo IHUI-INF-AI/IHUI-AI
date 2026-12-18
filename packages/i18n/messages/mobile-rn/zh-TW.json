@@ -5961,7 +5961,7 @@
     "withdrawAmount": "{tab}提現金額"
   },
   "developerConversations": {
-    "title": "中轉會話記錄",
+    "title": "網關會話記錄",
     "title2": "會話",
     "model": "模型",
     "messages": "訊息",
