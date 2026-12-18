@@ -118,7 +118,7 @@ export function CheckInScreen({
                     ? t('common.loading')
                     : info.todaySigned
                       ? t('checkIn.checkedIn')
-                      : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
+                      : `${t('checkIn.checkInBtn')} +${(info.todayReward / 100).toFixed(2)}`}
                 </Text>
               </Button>
             </View>
@@ -149,7 +149,7 @@ export function CheckInScreen({
                   {day.signed ? (
                     <Check size={ICON_SIZES.sm} color={tk.surface.light} strokeWidth={3} />
                   ) : (
-                    <Text style={styles.calendarMarkReward}>+{day.reward}</Text>
+                    <Text style={styles.calendarMarkReward}>+{(day.reward / 100).toFixed(2)}</Text>
                   )}
                 </View>
               ))}

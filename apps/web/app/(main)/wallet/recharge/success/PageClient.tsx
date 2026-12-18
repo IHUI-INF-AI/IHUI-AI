@@ -155,7 +155,7 @@ function SuccessContent() {
                 )}
               </div>
             )}
-            <Link href="/assets?tab=wallet" className="w-full">
+            <Link href="/assets?tab=zhihui-value" className="w-full">
               <Button className="w-full">{t('viewRecords')}</Button>
             </Link>
           </CardContent>
@@ -184,7 +184,7 @@ function SuccessContent() {
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
-            <Link href="/assets?tab=wallet" className="w-full">
+            <Link href="/assets?tab=zhihui-value" className="w-full">
               <Button variant="outline" className="w-full">
                 {t('backToWallet')}
               </Button>
@@ -229,7 +229,7 @@ function SuccessContent() {
           {orderNo && (
             <p className="font-mono text-label text-muted-foreground">订单号：{orderNo}</p>
           )}
-          <Link href="/assets?tab=wallet" className="w-full">
+          <Link href="/assets?tab=zhihui-value" className="w-full">
             <Button variant="outline" className="w-full">
               {t('backToWallet')}
             </Button>

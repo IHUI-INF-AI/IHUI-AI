@@ -3,18 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { randomUUID } from 'node:crypto'
-import { eq, and, gte, desc, sql, inArray, ne } from 'drizzle-orm'
+import { eq, and, gte, desc, sql, inArray } from 'drizzle-orm'
 import { db } from './index.js'
 import {
-  userMargins,
-  tokenFlows,
+  zhihuiValueAccounts,
+  zhihuiValueTransactions,
   commissionFlows,
   withdrawalFlows,
   withdrawalPaymentConflicts,
   identityProportions,
   users,
   orders,
-  type UserMargin,
+  type ZhihuiValueAccount,
   type CommissionFlow,
   type WithdrawalFlow,
 } from '@ihui/database'
@@ -47,50 +47,54 @@ export function toSafeAmount(value: unknown): number {
 // ============================================================================
 
 export async function getBalance(userId: string): Promise<number> {
-  const rows = await db.select().from(userMargins).where(eq(userMargins.userId, userId)).limit(1)
-  return rows[0]?.tokenQuantity ?? 0
+  const rows = await db
+    .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, userId))
+    .limit(1)
+  return rows[0]?.balanceCents ?? 0
 }
 
 /**
- * 智汇值累计口径(2026-09-27 立,供 `GET /api/user/token-balance` 用)。
- *
- * 为什么单独有一个出口:`packages/api-client` 的 `getTokenBalance()` 自写下起就打
- * `/api/user/token-balance`,而这条路由**从未存在过**(实测 404,同前缀兄弟路由回 401)
- * ⇒ RN/web 的"智汇值"卡读 `res.data.balance` 且失败保持 0,界面恒显 0 而守门全绿。
- * 分类按 `token_flows.op_type` 取,与既有小程序 compat 口径**不同**(那边读
- * `user_token_balance.balance` 单表余额),所以不复用它、也不去改它。
- *  - 累计获得 = op_type ∈ {0,3,4,5,6}
- *  - 累计消耗 = op_type = 1
- * 其余 op_type(2=冻结/过期等既非净增也非净耗)刻意**两边都不计**,不得为凑数塞进任一侧。
+ * 智汇值累计口径（供 `GET /api/user/token-balance` 与账户总览用）。
+ * 统一流水后不再区分旧 op_type：正向金额累计获得，负向金额累计消耗（取绝对值）。
  */
 export async function getTokenFlowTotals(
   userId: string,
 ): Promise<{ totalEarned: number; totalUsed: number }> {
   const rows = await db
     .select({
-      totalEarned: sql<number>`COALESCE(sum(CASE WHEN ${tokenFlows.opType} IN (0,3,4,5,6) THEN ${tokenFlows.quantity} ELSE 0 END)::bigint, 0)`,
-      totalUsed: sql<number>`COALESCE(sum(CASE WHEN ${tokenFlows.opType} = 1 THEN ${tokenFlows.quantity} ELSE 0 END)::bigint, 0)`,
+      totalEarned: sql<number>`COALESCE(sum(CASE WHEN ${zhihuiValueTransactions.amountCents} > 0 THEN ${zhihuiValueTransactions.amountCents} ELSE 0 END), 0)::bigint`,
+      totalUsed: sql<number>`COALESCE(sum(CASE WHEN ${zhihuiValueTransactions.amountCents} < 0 THEN -${zhihuiValueTransactions.amountCents} ELSE 0 END), 0)::bigint`,
     })
-    .from(tokenFlows)
-    .where(eq(tokenFlows.userId, userId))
+    .from(zhihuiValueTransactions)
+    .where(eq(zhihuiValueTransactions.userId, userId))
   return {
     totalEarned: toSafeCount(rows[0]?.totalEarned),
     totalUsed: toSafeCount(rows[0]?.totalUsed),
   }
 }
 
-export async function ensureMargin(userId: string): Promise<UserMargin> {
+export async function ensureMargin(userId: string): Promise<ZhihuiValueAccount> {
   const existing = await db
     .select()
-    .from(userMargins)
-    .where(eq(userMargins.userId, userId))
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, userId))
     .limit(1)
   if (existing[0]) return existing[0]
   const [created] = await db
-    .insert(userMargins)
-    .values({ userId, tokenQuantity: 0, frozenQuantity: 0 })
+    .insert(zhihuiValueAccounts)
+    .values({ userId })
+    .onConflictDoNothing()
     .returning()
-  return created!
+  if (created) return created
+  const [raced] = await db
+    .select()
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, userId))
+    .limit(1)
+  if (!raced) throw new Error('智汇值账户初始化失败')
+  return raced
 }
 
 export async function rechargeToken(
@@ -101,37 +105,35 @@ export async function rechargeToken(
   outerTx?: DbTx,
 ): Promise<number> {
   await ensureMargin(userId)
-  // P0 并发竞态修复(2026-08-01):原代码事务外 SELECT 旧余额 + 计算新余额 + 事务内 UPDATE,
-  // 两个并发充值(不同 orderNo,绕过幂等索引)会丢失更新。改为事务内原子 UPDATE + RETURNING。
   const run = async (tx: DbTx) => {
     const [updated] = await tx
-      .update(userMargins)
-      .set({ tokenQuantity: sql`token_quantity + ${quantity}`, updatedAt: new Date() })
-      .where(eq(userMargins.userId, userId))
-      .returning()
-    const balanceAfter = updated?.tokenQuantity ?? quantity
-    await tx.insert(tokenFlows).values({
+      .update(zhihuiValueAccounts)
+      .set({
+        balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${quantity}`,
+        totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${quantity}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(zhihuiValueAccounts.userId, userId))
+      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+    const balanceAfter = updated?.balanceCents ?? quantity
+    await tx.insert(zhihuiValueTransactions).values({
       userId,
-      opType: 0,
-      quantity,
-      balanceAfter,
-      remark: remark ?? '充值',
+      type: 'earn',
+      source: 'recharge',
+      amountCents: quantity,
+      balanceAfterCents: balanceAfter,
+      description: remark ?? '充值',
       relatedOrderNo: orderNo,
     })
-    // P0-2 + P0-4 幂等:(related_order_no, op_type) unique 索引拦截重复回调,事务自动回滚
     return balanceAfter
   }
-  // F-450:调用方已开事务时并入外层,不得再开独立事务(内层提前提交会让外层回滚失效)。
-  // 此时 23505 不得在本层吞掉——事务已中止,只能冒泡由外层整体回滚后重试。
   if (outerTx) return run(outerTx)
   try {
-    const newBalance = await db.transaction(run)
-    return newBalance
+    return await db.transaction(run)
   } catch (e: unknown) {
     // PostgreSQL unique_violation (23505):幂等命中,重复充值被拦截,返回当前余额不重复加
     if (e && typeof e === 'object' && 'code' in e && e.code === '23505' && orderNo) {
-      const margin = await ensureMargin(userId)
-      return margin.tokenQuantity
+      return getBalance(userId)
     }
     throw e
   }
@@ -144,31 +146,34 @@ export async function deductToken(
   relatedOrderNo?: string,
 ): Promise<{ balanceAfter: number; flowId: string }> {
   await ensureMargin(userId)
-  // P1-1 行锁原子 UPDATE:WHERE 条件内联 token_quantity >= quantity,消除 SELECT→UPDATE 跨事务 TOCTOU
-  const result = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [updated] = await tx
-      .update(userMargins)
-      .set({ tokenQuantity: sql`token_quantity - ${quantity}`, updatedAt: new Date() })
-      .where(and(eq(userMargins.userId, userId), sql`token_quantity >= ${quantity}`))
-      .returning()
-    if (!updated) throw new Error('Token 余额不足')
+      .update(zhihuiValueAccounts)
+      .set({
+        balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${quantity}`,
+        totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${quantity}`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${quantity}`),
+      )
+      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+    if (!updated) throw new Error('智汇值余额不足')
     const [flowRow] = await tx
-      .insert(tokenFlows)
+      .insert(zhihuiValueTransactions)
       .values({
         userId,
-        opType: 1,
-        quantity,
-        balanceAfter: updated.tokenQuantity,
-        remark: remark ?? '扣减',
-        // 关联单号透传:扣减流水若丢了订单号,支付历史就再也对不回那一单(下面这条链的调用方
-        // 正是"支付历史"路由,它此前自己写了一份读-改-写实现,现改复用本函数,单号必须留住)
+        type: 'spend',
+        source: 'wallet_consume',
+        amountCents: -quantity,
+        balanceAfterCents: updated.balanceCents,
+        description: remark ?? '扣减',
         ...(relatedOrderNo ? { relatedOrderNo } : {}),
       })
-      .returning({ id: tokenFlows.id })
+      .returning({ id: zhihuiValueTransactions.id })
     if (!flowRow) throw new Error('扣减流水写入失败')
-    return { balanceAfter: updated.tokenQuantity, flowId: flowRow.id }
+    return { balanceAfter: updated.balanceCents, flowId: flowRow.id }
   })
-  return result
 }
 
 export async function refundToken(
@@ -177,22 +182,10 @@ export async function refundToken(
   orderNo: string,
   remark?: string,
 ): Promise<number> {
-  // P1 幂等修复(2026-08-02 Bug A5):原签名 orderNo 缺失,rechargeToken 收到 undefined
-  // 后 PostgreSQL unique 索引允许多个 NULL,导致重复退款不被拦截。
-  // 改为强制 orderNo 必传,作为幂等键下推到 rechargeToken 的 related_order_no。
   if (!orderNo) throw new Error('ORDER_NO_REQUIRED_FOR_REFUND')
   return rechargeToken(userId, quantity, orderNo, remark ?? `退款:${orderNo}`)
 }
 
-/**
- * P0-2 退款扣回 token(2026-08-05):原 refundOrder 用 rechargeToken 再发一次 token
- * (related_order_no 不同绕过幂等索引),导致「购买→到账→退款→钱退+token 再入账」。
- *
- * 修复:退款改为尽力扣回 —— 事务内行锁 + 精确计算扣回量(余额不足扣到 0,不退负数),
- * 流水 opType=3 + related_order_no=`refund:${orderNo}` 作为幂等键,重复退款被 unique 索引拦截。
- *
- * @returns 扣回后的余额
- */
 export async function refundTokenDeduct(
   userId: string,
   quantity: number,
@@ -206,36 +199,33 @@ export async function refundTokenDeduct(
   await ensureMargin(userId)
   try {
     return await db.transaction(async (tx) => {
-      // 行锁:串行化并发退款对同一用户的扣回,消除读改写竞态
       const [locked] = await tx
-        .select()
-        .from(userMargins)
-        .where(eq(userMargins.userId, userId))
+        .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+        .from(zhihuiValueAccounts)
+        .where(eq(zhihuiValueAccounts.userId, userId))
         .for('update')
         .limit(1)
       if (!locked) throw new Error('用户不存在')
-      // 尽力扣回:余额不足时扣到 0,不产生负余额
-      const actualDeductQty = Math.min(locked.tokenQuantity, quantity)
-      const newBalance = locked.tokenQuantity - actualDeductQty
+      const actualDeductQty = Math.min(locked.balanceCents, quantity)
+      const newBalance = locked.balanceCents - actualDeductQty
       await tx
-        .update(userMargins)
-        .set({ tokenQuantity: newBalance, updatedAt: new Date() })
-        .where(eq(userMargins.userId, userId))
-      await tx.insert(tokenFlows).values({
+        .update(zhihuiValueAccounts)
+        .set({ balanceCents: newBalance, updatedAt: new Date() })
+        .where(eq(zhihuiValueAccounts.userId, userId))
+      await tx.insert(zhihuiValueTransactions).values({
         userId,
-        opType: 3,
-        quantity: actualDeductQty,
-        balanceAfter: newBalance,
-        remark: remark ?? `退款扣回:${orderNo}`,
+        type: 'refund',
+        source: 'wallet_refund',
+        amountCents: -actualDeductQty,
+        balanceAfterCents: newBalance,
+        description: remark ?? `退款扣回:${orderNo}`,
         relatedOrderNo: `refund:${orderNo}`,
       })
       return newBalance
     })
   } catch (e: unknown) {
-    // PostgreSQL unique_violation (23505):幂等命中,重复退款被拦截,返回当前余额
     if (e && typeof e === 'object' && 'code' in e && e.code === '23505') {
-      const margin = await ensureMargin(userId)
-      return margin.tokenQuantity
+      return getBalance(userId)
     }
     throw e
   }
@@ -247,61 +237,74 @@ export async function expireToken(
   source?: string,
 ): Promise<number> {
   await ensureMargin(userId)
-  // P0 并发竞态修复(2026-08-01):原代码事务外 SELECT 旧余额 + 计算扣减量 + 事务内 UPDATE,
-  // 并发到期清零会丢失更新。改为事务内 SELECT FOR UPDATE 锁定行 + 精确计算扣减量 + UPDATE,
-  // 行锁保证并发安全,且流水 quantity 准确反映实际扣减量。
   return db.transaction(async (tx) => {
     const [locked] = await tx
-      .select()
-      .from(userMargins)
-      .where(eq(userMargins.userId, userId))
+      .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+      .from(zhihuiValueAccounts)
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .for('update')
       .limit(1)
     if (!locked) return 0
-    const actualDeductQty = Math.min(locked.tokenQuantity, quantity)
-    if (actualDeductQty <= 0) return locked.tokenQuantity
-    const newBalance = locked.tokenQuantity - actualDeductQty
+    const actualDeductQty = Math.min(locked.balanceCents, quantity)
+    if (actualDeductQty <= 0) return locked.balanceCents
+    const newBalance = locked.balanceCents - actualDeductQty
     await tx
-      .update(userMargins)
-      .set({ tokenQuantity: newBalance, updatedAt: new Date() })
-      .where(eq(userMargins.userId, userId))
-    await tx.insert(tokenFlows).values({
+      .update(zhihuiValueAccounts)
+      .set({ balanceCents: newBalance, updatedAt: new Date() })
+      .where(eq(zhihuiValueAccounts.userId, userId))
+    await tx.insert(zhihuiValueTransactions).values({
       userId,
-      opType: 2,
-      quantity: actualDeductQty,
-      balanceAfter: newBalance,
-      remark: source ?? '到期清零',
+      type: 'expire',
+      source: 'wallet_expire',
+      amountCents: -actualDeductQty,
+      balanceAfterCents: newBalance,
+      description: source ?? '到期清零',
     })
     return newBalance
   })
 }
 
 /**
- * 钱包流水查询。
- * opType 显式传入时按该类型查（op_type=6 返回的是 API 配额计数，非金额）；
- * moneyLedger=true 且未指定 opType 时排除 op_type=6，保证钱流水不含配额腿。
+ * 智汇值流水查询（统一流水表，可按类型/来源过滤）。
+ * legacyOpType 仅兼容旧调用方：把旧的 token_flows.op_type 映射为新的 source 过滤。
  */
 export async function listTokenFlows(
   userId: string,
   page: number,
   limit: number,
-  opType?: number,
+  legacyOpType?: number,
   moneyLedger = false,
+  source?: string,
 ) {
-  const conditions = [eq(tokenFlows.userId, userId)]
-  if (opType !== undefined) conditions.push(eq(tokenFlows.opType, opType))
-  else if (moneyLedger) conditions.push(ne(tokenFlows.opType, 6))
-  const where = conditions.length === 1 ? conditions[0] : and(...conditions)
+  const conditions = [eq(zhihuiValueTransactions.userId, userId)]
+  const legacySourceByOp: Record<number, string> = {
+    0: 'recharge',
+    1: 'wallet_consume',
+    2: 'wallet_expire',
+    3: 'wallet_refund',
+    4: 'commission',
+    5: 'admin_adjust',
+    7: 'wallet_exchange_out',
+  }
+  if (source) conditions.push(eq(zhihuiValueTransactions.source, source))
+  else if (legacyOpType !== undefined) {
+    const mapped = legacySourceByOp[legacyOpType]
+    if (!mapped) return { items: [], total: 0 }
+    conditions.push(eq(zhihuiValueTransactions.source, mapped))
+  } else if (moneyLedger) {
+    // 新流水全部是钱流水，保留参数仅为兼容旧调用签名。
+  }
+  const where = and(...conditions)
   const rows = await db
     .select()
-    .from(tokenFlows)
+    .from(zhihuiValueTransactions)
     .where(where)
-    .orderBy(desc(tokenFlows.createdAt))
+    .orderBy(desc(zhihuiValueTransactions.createdAt))
     .limit(limit)
     .offset((page - 1) * limit)
   const countRows = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(tokenFlows)
+    .from(zhihuiValueTransactions)
     .where(where)
   const count = countRows[0]?.count ?? 0
   return { items: rows, total: count }
@@ -404,9 +407,9 @@ export async function commissionSummary(beneficiaryId: string, windowDays = 7) {
  * 记录佣金流水。
  *
  * P0 资金链路修复(2026-08-02 Bug A3):原实现只 INSERT commissionFlows,
- * 不更新 userMargins.tokenQuantity,导致 token 类佣金(普通用户父级返佣)
+ * 不更新 zhihuiValueAccounts.balanceCents,导致 token 类佣金(普通用户父级返佣)
  * 账面余额与实际流水对不上,用户永远看不到佣金到账。
- * 改为事务内 INSERT commissionFlows + UPSERT userMargins(仅当 status=1 已发放
+ * 改为事务内 INSERT commissionFlows + UPSERT zhihuiValueAccounts(仅当 status=1 已发放
  * 且 token>0 时累加),事务保证原子性,异常自动回滚(配套 Bug A8)。
  *
  * @param operatorId 操作者 userId(用于 createdBy + updatedBy 审计)。route handler 传 request.userId ?? null;系统自动分佣传 null。
@@ -444,34 +447,32 @@ export async function createCommissionFlow(
         ),
       )
       .returning()
-    // 仅当佣金状态为"已发放"(status=1)且 token 数量 > 0 时,同步到 userMargins.tokenQuantity
+    // 仅当佣金状态为"已发放"(status=1)且 token 数量 > 0 时,同步到 zhihuiValueAccounts.balanceCents
     // amount 类佣金(现金)不入 token 钱包;token 类佣金(普通用户父级返佣)进 token 钱包
-    // F-408:原实现只碰 userMargins、不写 token_flows ⇒ 账实断链(getTokenFlowTotals 累计获得
+    // F-408:原实现只碰 zhihuiValueAccounts、不写 token_flows ⇒ 账实断链(getTokenFlowTotals 累计获得
     // 漏计、无 balanceAfter 无法对账)。改为 UPSERT 后同事务补 opType=4 流水(口径对齐
     // relay-billing-service API Key 充值的钱包转出记账),含 quantity 与 balanceAfter。
     // related_order_no 取订单 id:同单同 op_type 命中唯一索引 ⇒ 重复分佣整体回滚,不重复写流水。
     if (flow && input.token > 0) {
       const [margin] = await tx
-        .insert(userMargins)
-        .values({
-          userId: input.beneficiaryId,
-          tokenQuantity: input.token,
-          frozenQuantity: 0,
-        })
+        .insert(zhihuiValueAccounts)
+        .values({ userId: input.beneficiaryId, balanceCents: input.token })
         .onConflictDoUpdate({
-          target: userMargins.userId,
+          target: zhihuiValueAccounts.userId,
           set: {
-            tokenQuantity: sql`${userMargins.tokenQuantity} + ${input.token}`,
+            balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${input.token}`,
+            totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${input.token}`,
             updatedAt: new Date(),
           },
         })
-        .returning({ tokenQuantity: userMargins.tokenQuantity })
-      await tx.insert(tokenFlows).values({
+        .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+      await tx.insert(zhihuiValueTransactions).values({
         userId: input.beneficiaryId,
-        opType: 4,
-        quantity: input.token,
-        balanceAfter: margin?.tokenQuantity ?? input.token,
-        remark: `佣金入账${input.orderId ? `:${input.orderId}` : ''}`,
+        type: 'earn',
+        source: 'commission',
+        amountCents: input.token,
+        balanceAfterCents: margin?.balanceCents ?? input.token,
+        description: `佣金入账${input.orderId ? `:${input.orderId}` : ''}`,
         relatedOrderNo: input.orderId ?? null,
       })
     }
@@ -517,7 +518,7 @@ export async function getActiveProportion() {
 /**
  * 申请提现。
  *
- * P0 资金安全(2026-08-02):原实现只插 withdrawalFlows 流水不动 userMargins,导致:
+ * P0 资金安全(2026-08-02):原实现只插 withdrawalFlows 流水不动 zhihuiValueAccounts,导致:
  * (1) getBalance 返回 tokenQuantity(不含 frozen),用户申请提现后余额未冻结可重复提现(资金超发);
  * (2) 上轮 payment-extended.ts 修复在提现失败时 frozen -= flow.amount,
  *     但 applyWithdrawal 未冻结过 → frozen_quantity 变负数。
@@ -565,7 +566,7 @@ export async function applyWithdrawal(
     if (input.requireCommissionEligibility) {
       // ① 先锁住该用户的 margin 行:同一用户的并发提现请求在此串行化,
       //    后到的请求在锁释放后重新读到的 withdrawal_flows 已包含前一笔。
-      await tx.execute(sql`SELECT 1 FROM user_margins WHERE user_id = ${input.userId} FOR UPDATE`)
+      await tx.execute(sql`SELECT 1 FROM zhihui_value_accounts WHERE user_id = ${input.userId} FOR UPDATE`)
       // ② 与 availableWithdrawal 同口径:活跃佣金(status=1) - 在途/已完成提现(按毛额占用)。
       //    F-406:必须用 original_amount,否则手续费额度未被占用,可反复提取。
       const comm = await tx
@@ -587,13 +588,18 @@ export async function applyWithdrawal(
     // ③ 原子冻结余额:DB 级 WHERE token_quantity >= 毛额 防超发(绕过应用层竞态)。
     //    F-406:扣减用 deductAmount(毛额),手续费不再留在余额里。
     const [updated] = await tx
-      .update(userMargins)
+      .update(zhihuiValueAccounts)
       .set({
-        tokenQuantity: sql`token_quantity - ${deductAmount}`,
-        frozenQuantity: sql`frozen_quantity + ${actualAmount}`,
+        balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${deductAmount}`,
+        frozenCents: sql`${zhihuiValueAccounts.frozenCents} + ${actualAmount}`,
         updatedAt: new Date(),
       })
-      .where(and(eq(userMargins.userId, input.userId), sql`token_quantity >= ${deductAmount}`))
+      .where(
+        and(
+          eq(zhihuiValueAccounts.userId, input.userId),
+          sql`${zhihuiValueAccounts.balanceCents} >= ${deductAmount}`,
+        ),
+      )
       .returning()
 
     if (!updated) {
@@ -624,6 +630,17 @@ export async function applyWithdrawal(
         ),
       )
       .returning()
+    // 统一智汇值流水：提现申请按毛额记一笔转出（余额已在 ③ 扣除，冻结另记账户字段）。
+    await tx.insert(zhihuiValueTransactions).values({
+      userId: input.userId,
+      type: 'transfer',
+      source: 'withdraw',
+      amountCents: -deductAmount,
+      balanceAfterCents: updated.balanceCents,
+      description: '提现申请',
+      relatedOrderNo: flow!.partnerTradeNo,
+      referenceId: flow!.id,
+    })
     return flow!
   })
 }
@@ -731,18 +748,28 @@ export async function rejectWithdrawal(
       // 同时凭空给 token 加一笔(铸钱)。空集 ⇒ 抛带 statusCode 的错,事务回滚,
       // 审批不会留下"已驳回但账没退"的半截态(与本文件 428/444 行既有模式同口径)。
       const refunded = await tx
-        .update(userMargins)
+        .update(zhihuiValueAccounts)
         .set({
-          tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundAmount}`,
-          frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
+          balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundAmount}`,
+          frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
           updatedAt: new Date(),
         })
         .where(
-          and(eq(userMargins.userId, flow.userId), gte(userMargins.frozenQuantity, flow.amount)),
+          and(eq(zhihuiValueAccounts.userId, flow.userId), gte(zhihuiValueAccounts.frozenCents, flow.amount)),
         )
-        .returning({ userId: userMargins.userId })
+        .returning({ userId: zhihuiValueAccounts.userId, balanceCents: zhihuiValueAccounts.balanceCents })
       if (!refunded[0])
         throw Object.assign(new Error('冻结余额不足以退回提现金额,需人工对账'), { statusCode: 409 })
+      await tx.insert(zhihuiValueTransactions).values({
+        userId: flow.userId,
+        type: 'refund',
+        source: 'withdraw_refund',
+        amountCents: refundAmount,
+        balanceAfterCents: refunded[0].balanceCents,
+        description: '提现驳回退回',
+        relatedOrderNo: flow.partnerTradeNo,
+        referenceId: flow.id,
+      })
     }
     return flow
   })
@@ -788,15 +815,25 @@ export async function failWithdrawal(
       throw Object.assign(new Error('用户已注销，无法退回资金，需人工对账'), { statusCode: 409 })
     const refundGross = flow.amount + (flow.fee ?? 0)
     const refunded = await tx
-      .update(userMargins)
+      .update(zhihuiValueAccounts)
       .set({
-        tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
+        balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundGross}`,
         updatedAt: new Date(),
       })
-      .where(eq(userMargins.userId, flow.userId))
-      .returning({ userId: userMargins.userId })
+      .where(eq(zhihuiValueAccounts.userId, flow.userId))
+      .returning({ userId: zhihuiValueAccounts.userId, balanceCents: zhihuiValueAccounts.balanceCents })
     if (!refunded[0])
       throw Object.assign(new Error('作者账户不存在，无法退回资金，需人工对账'), { statusCode: 409 })
+    await tx.insert(zhihuiValueTransactions).values({
+      userId: flow.userId,
+      type: 'refund',
+      source: 'withdraw_refund',
+      amountCents: refundGross,
+      balanceAfterCents: refunded[0].balanceCents,
+      description: '提现打款失败退回',
+      relatedOrderNo: flow.partnerTradeNo,
+      referenceId: flow.id,
+    })
     return flow
   })
 }

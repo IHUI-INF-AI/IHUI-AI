@@ -12,6 +12,7 @@ import { Check, Gift, Loader2, RotateCw } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatZhihuiSigned } from '../format'
 
 type TaskType = 'daily' | 'weekly' | 'newbie'
 
@@ -46,16 +47,16 @@ export function PointsTasksTab({ active }: { active: boolean }) {
   const tasksQ = useQuery({
     queryKey: ['points', 'tasks', tab],
     queryFn: () =>
-      apiOrThrow<{ list: TaskItem[] }>(`/points/tasks?type=${tab}`).then((d) => d.list ?? []),
+      apiOrThrow<{ list: TaskItem[] }>(`/api/zhihui-value/tasks?type=${tab}`).then((d) => d.list ?? []),
     enabled: active,
   })
 
   const claimQ = useMutation({
     mutationFn: (code: string) =>
-      apiOrThrow<{ reward: number }>(`/points/tasks/${code}/claim`, { method: 'POST' }),
+      apiOrThrow<{ reward: number }>(`/api/zhihui-value/tasks/${code}/claim`, { method: 'POST' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['points', 'tasks'] })
-      void qc.invalidateQueries({ queryKey: ['points'] })
+      void qc.invalidateQueries({ queryKey: ['zhihui-value'] })
     },
   })
 
@@ -111,7 +112,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
                       <p className="mt-0.5 text-label text-muted-foreground">{task.description}</p>
                     </div>
                     <span className="shrink-0 rounded-md bg-secondary px-2 py-1 text-label font-medium text-secondary-foreground">
-                      +{task.reward}
+                      {formatZhihuiSigned(task.reward)}
                     </span>
                   </div>
 

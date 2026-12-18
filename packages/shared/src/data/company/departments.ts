@@ -568,9 +568,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/vip/details',
           },
           {
-            name: '钱包',
-            summary: '余额、充值、提现与流水。',
-            href: '/assets?tab=wallet',
+            name: '我的智汇值',
+            summary: '智汇值余额、充值、提现与流水。',
+            href: '/assets?tab=zhihui-value',
           },
           {
             name: '发票',
@@ -582,7 +582,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'member',
         title: '会员与权益',
-        summary: '会员中心、订阅、优惠券、积分与 VIP。',
+        summary: '会员中心、订阅、优惠券、智汇值与 VIP。',
         capabilities: [
           {
             name: '会员中心',
@@ -597,8 +597,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('意见反馈', '/feedback'),
               p('帮助中心', '/help'),
               p('设置', '/settings'),
-              p('积分', '/assets?tab=points'),
-              p('教育积分', '/assets?tab=edu-points'),
+              p('智汇值', '/assets?tab=zhihui-value'),
               p('VIP', '/vip'),
             ],
           },
@@ -683,7 +682,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '收支总览',
             summary: '钱包余额、收益与流水。',
-            href: '/assets?tab=wallet',
+            href: '/assets?tab=zhihui-value',
             pages: [p('收益中心', '/earnings')],
           },
           {

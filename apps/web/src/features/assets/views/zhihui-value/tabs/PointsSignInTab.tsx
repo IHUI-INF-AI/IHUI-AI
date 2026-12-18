@@ -13,6 +13,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatZhihui, formatZhihuiSigned } from '../format'
 
 interface SignInToday {
   signedIn: boolean
@@ -47,26 +48,26 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
   const todayQ = useQuery({
     queryKey: ['sign-in', 'today'],
-    queryFn: () => apiOrThrow<SignInToday>('/api/sign-in/today'),
+    queryFn: () => apiOrThrow<SignInToday>('/api/zhihui-value/checkin/today'),
     enabled: allow && active,
   })
   const historyQ = useQuery({
     queryKey: ['sign-in', 'history'],
     queryFn: () =>
-      apiOrThrow<{ list: SignInHistoryItem[] }>('/api/sign-in/history').then((d) => d.list ?? []),
+      apiOrThrow<{ list: SignInHistoryItem[] }>('/api/zhihui-value/checkin/history').then((d) => d.list ?? []),
     enabled: allow && active,
   })
 
   const signMut = useMutation({
     mutationFn: () =>
-      apiOrThrow<{ record: { consecutiveDays: number }; points: { points: number } }>(
-        '/api/sign-in',
+      apiOrThrow<{ record: { consecutiveDays: number }; points: { balanceCents: number } }>(
+        '/api/zhihui-value/checkin',
         { method: 'POST' },
-      ).then((d) => ({ points: d.points.points, consecutiveDays: d.record.consecutiveDays })),
+      ).then((d) => ({ points: d.points.balanceCents, consecutiveDays: d.record.consecutiveDays })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['sign-in'] })
-      qc.invalidateQueries({ queryKey: ['points'] })
-      qc.invalidateQueries({ queryKey: ['leaderboard'] })
+      qc.invalidateQueries({ queryKey: ['zhihui-value'] })
+      qc.invalidateQueries({ queryKey: ['zhihui-value', 'leaderboard'] })
     },
   })
 
@@ -140,7 +141,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('todayReward')}:{' '}
                 <span className="font-semibold tabular-nums text-foreground">
-                  +{today?.todayReward ?? 0}
+                  {formatZhihuiSigned(today?.todayReward ?? 0)}
                 </span>
               </div>
               <Button
@@ -164,8 +165,8 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
-        <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
-          {t('signInSuccess', { points: signMut.data.points })}
+        <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
+          {t('signInSuccess', { points: formatZhihui(signMut.data.points) })}
         </div>
       )}
 
@@ -204,7 +205,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                   )}
                 </span>
                 <span className="whitespace-nowrap text-label tabular-nums text-muted-foreground">
-                  +{item?.reward ?? 0}
+                  {formatZhihuiSigned(item?.reward ?? 0)}
                 </span>
               </div>
             )
@@ -244,7 +245,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                         {fmtFull(h.signInDate)}
                       </td>
                       <td className="px-4 py-2 text-right font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
-                        +{h.rewardPoints}
+                        {formatZhihuiSigned(h.rewardPoints)}
                       </td>
                       <td className="hidden px-4 py-2 text-right tabular-nums text-muted-foreground min-[640px]:table-cell">
                         {h.consecutiveDays}

@@ -6,7 +6,7 @@
  * Web 银行卡管理页真实登录态 E2E（2026-11-27）。
  *
  * 覆盖用户可见的写闭环：新增两张 → 第二张设为默认 → 删除两张；
- * 所有断言以 `/api/wallet/bank-cards` 的落库结果为准，不只看页面文案。
+ * 所有断言以 `/api/zhihui-value/bank-cards` 的落库结果为准，不只看页面文案。
  * 依赖 e2e/.auth/user.json（auth.setup / fixtures 生成的真实登录态），
  * 不伪造 localStorage，也不 mock API。
  */
@@ -33,7 +33,7 @@ async function bearerHeaders(page: Page): Promise<Record<string, string>> {
 }
 
 async function listCards(page: Page): Promise<WalletCard[]> {
-  const response = await page.request.get(apiUrl(page, '/api/wallet/bank-cards'), {
+  const response = await page.request.get(apiUrl(page, '/api/zhihui-value/bank-cards'), {
     headers: await bearerHeaders(page),
   })
   expect(response.ok()).toBeTruthy()
@@ -47,7 +47,7 @@ async function purgeEditableCards(page: Page): Promise<void> {
   for (const card of cards) {
     if (card.readOnly) continue
     const response = await page.request.delete(
-      apiUrl(page, `/api/wallet/bank-cards/${encodeURIComponent(card.id)}`),
+      apiUrl(page, `/api/zhihui-value/bank-cards/${encodeURIComponent(card.id)}`),
       { headers },
     )
     expect(response.ok()).toBeTruthy()
@@ -144,7 +144,7 @@ test.describe('钱包银行卡管理页', () => {
 
   test('提现选卡过滤历史只读投影卡', async ({ authenticatedPage }) => {
     const page = authenticatedPage
-    await page.route('**/api/wallet/bank-cards', async (route) => {
+    await page.route('**/api/zhihui-value/bank-cards', async (route) => {
       if (route.request().method() !== 'GET') {
         await route.continue()
         return

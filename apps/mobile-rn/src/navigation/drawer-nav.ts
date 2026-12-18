@@ -242,15 +242,12 @@ type DrawerNavRouteName =
   | 'PublishCalendar'
   | 'ImageGenGallery'
   | 'Ranking'
-  | 'PointsRecord'
-  | 'PointHistory'
   | 'Withdraw'
   | 'BankCard'
   | 'VipCompare'
   | 'EarnCommission'
   | 'DistributionCompany'
   | 'AgentSetting'
-  | 'TokenValue'
   | 'BusinessLicense'
   | 'CustomerService'
   | 'FeedbackHistory'
@@ -1175,28 +1172,10 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         target: { type: 'route', name: 'DistributionCompany' },
       },
       {
-        labelKey: 'pointsRecord.title',
-        Icon: Receipt,
-        route: 'PointsRecord',
-        target: { type: 'route', name: 'PointsRecord' },
-      },
-      {
-        labelKey: 'pointHistory.title',
-        Icon: Coins,
-        route: 'PointHistory',
-        target: { type: 'route', name: 'PointHistory' },
-      },
-      {
         labelKey: 'pointRule.title',
         Icon: FileText,
         route: 'PointRule',
         target: { type: 'route', name: 'PointRule' },
-      },
-      {
-        labelKey: 'tokenValue.title',
-        Icon: Zap,
-        route: 'TokenValue',
-        target: { type: 'route', name: 'TokenValue' },
       },
       {
         labelKey: 'withdraw.title',

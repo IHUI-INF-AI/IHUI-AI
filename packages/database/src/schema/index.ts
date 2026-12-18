@@ -41,7 +41,6 @@ export * from './oss.js'
 export * from './setting.js'
 export * from './news.js'
 export * from './certificate.js'
-export * from './wallet.js'
 export * from './commission.js'
 export * from './oauth.js'
 export * from './vip.js'
@@ -273,7 +272,8 @@ export * from './user-devices.js'
 // 插件元数据表(2026-08-04 立,§24 用户已确认 DB 化:原 plugins-data.ts 代码常量迁移到 DB,支持后台 CRUD)
 export * from './plugins.js'
 // 用户 Token 余额表(2026-08-04 补建:代码引用但 schema 缺失导致 500,预先存在的 schema 缺口)
-export * from './user-token-balance.js'
+export * from './zhihui-value.js'
+export * from './api-quota-grants.js'
 // 下载量统计事件表(2026-08-06 新增,记录用户点击下载按钮事件,admin 查询统计)
 export * from './download-stats.js'
 // 崩溃上报表(2026-08-06 新增,打通崩溃率链路:各端全局错误捕获上报,admin 聚合真实崩溃率)

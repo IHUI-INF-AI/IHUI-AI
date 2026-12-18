@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Star, TrendingUp, Coins, Award, Calendar, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatZhihui } from './format'
 import type { PointsData, LevelData } from './types'
 
 function StatCard({
@@ -90,8 +91,8 @@ export function PointsSummary({
           {points?.dailyGranted ? (
             <p className="text-label text-muted-foreground">
               {t('dailyCreditHint', {
-                remaining: points.dailyRemaining ?? 0,
-                granted: points.dailyGranted,
+                remaining: formatZhihui(points.dailyRemaining ?? 0),
+                granted: formatZhihui(points.dailyGranted ?? 0),
               })}
             </p>
           ) : null}
@@ -107,7 +108,7 @@ export function PointsSummary({
             {t('signInLink')}
           </Button>
         ) : (
-          <Link href="/assets?tab=points" className="shrink-0">
+          <Link href="/assets?tab=zhihui-value" className="shrink-0">
             <Button variant="outline" size="sm" className="whitespace-nowrap">
               <Calendar className="h-4 w-4 shrink-0" />
               {t('signInLink')}
@@ -120,20 +121,20 @@ export function PointsSummary({
         <StatCard
           icon={Star}
           label={t('current')}
-          value={points?.current}
+          value={points ? formatZhihui(points.current) : undefined}
           loading={pointsLoading}
           primary
         />
         <StatCard
           icon={TrendingUp}
           label={t('totalEarned')}
-          value={points?.totalEarned}
+          value={points ? formatZhihui(points.totalEarned) : undefined}
           loading={pointsLoading}
         />
         <StatCard
           icon={Coins}
           label={t('totalSpent')}
-          value={points?.totalSpent}
+          value={points ? formatZhihui(points.totalSpent) : undefined}
           loading={pointsLoading}
         />
         <StatCard
@@ -150,7 +151,7 @@ export function PointsSummary({
             <span className="min-w-0 truncate font-medium">{level?.name ?? '-'}</span>
             <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
               {level?.nextLevelName
-                ? t('nextLevel', { name: level.nextLevelName, points: remaining })
+                ? t('nextLevel', { name: level.nextLevelName, points: formatZhihui(remaining) })
                 : t('maxLevel')}
             </span>
           </div>

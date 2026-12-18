@@ -26,7 +26,7 @@ type LoadMode = 'initial' | 'refresh' | 'silent'
  *
  * 与 RN / 小程序的同源点：
  * - 同一 DTO `BankCardItem`、同一写入参 `BankCardInput`；
- * - 同一端点 `GET/POST/DELETE/PATCH /api/wallet/bank-cards`；
+ * - 同一端点 `GET/POST/DELETE/PATCH /api/zhihui-value/bank-cards`；
  * - 历史提现投影卡的 `readOnly` 由共享屏统一隐藏写按钮；
  * - 完整卡号只在新增表单出现，列表始终使用后端掩码。
  */
@@ -45,7 +45,7 @@ export default function BankCardsPage() {
     if (mode === 'refresh') setRefreshing(true)
     if (mode !== 'silent') setError('')
     try {
-      const r = await fetchApi<BankCardItem[]>('/api/wallet/bank-cards')
+      const r = await fetchApi<BankCardItem[]>('/api/zhihui-value/bank-cards')
       if (!r.success) throw new Error(r.error || '加载银行卡失败')
       setItems(Array.isArray(r.data) ? r.data : [])
     } catch (err) {
@@ -66,7 +66,7 @@ export default function BankCardsPage() {
 
   const addCard = React.useCallback(
     async (input: BankCardInput) => {
-      const r = await fetchApi<BankCardItem>('/api/wallet/bank-cards', {
+      const r = await fetchApi<BankCardItem>('/api/zhihui-value/bank-cards', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
@@ -80,7 +80,7 @@ export default function BankCardsPage() {
   const deleteCard = React.useCallback(
     async (id: string) => {
       const r = await fetchApi<{ deleted?: boolean }>(
-        `/api/wallet/bank-cards/${encodeURIComponent(id)}`,
+        `/api/zhihui-value/bank-cards/${encodeURIComponent(id)}`,
         { method: 'DELETE' },
       )
       if (!r.success) throw new Error(r.error || '删除银行卡失败')
@@ -92,7 +92,7 @@ export default function BankCardsPage() {
   const setDefaultCard = React.useCallback(
     async (id: string) => {
       const r = await fetchApi<{ isDefault?: boolean }>(
-        `/api/wallet/bank-cards/${encodeURIComponent(id)}/default`,
+        `/api/zhihui-value/bank-cards/${encodeURIComponent(id)}/default`,
         { method: 'PATCH' },
       )
       if (!r.success) throw new Error(r.error || '设置默认银行卡失败')
@@ -114,7 +114,7 @@ export default function BankCardsPage() {
             refreshing={refreshing}
             error={error}
             onRefresh={() => void load('refresh')}
-            onBack={() => router.push('/assets?tab=wallet')}
+            onBack={() => router.push('/assets?tab=zhihui-value')}
             onAddCard={addCard}
             onDeleteCard={deleteCard}
             onSetDefaultCard={setDefaultCard}

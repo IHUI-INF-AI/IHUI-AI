@@ -172,7 +172,7 @@ import monitorRoutes from './monitor.js'
 import webhooksRoutes from './webhooks.js'
 import webhookTriggerRoutes from './webhooks-trigger.js'
 import packagesRoutes from './packages.js'
-import walletRoutes, { adminWalletRoutes } from './wallet.js'
+import zhihuiValueRoutes, { adminZhihuiValueRoutes } from './zhihui-value.js'
 import traderRoutes from './trader.js'
 import sdksRoutes from './sdks.js'
 import miniprogramRoutes from './miniprogram.js'
@@ -742,18 +742,18 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminLearnRoutes, { prefix: '/api/admin' })
   // 管理台 AI 部署诊断：POST /api/admin/deploy-diagnosis（整条子树走 requireAdmin，登录+roleId 门禁在 handler 内）
   server.register(deployDiagnosisRoutes, { prefix: '/api/admin' })
-  // 积分 / 等级 / 签到：/api/points /api/sign-in /api/levels /api/leaderboard
-  server.register(gamificationRoutes, { prefix: '/api' })
+  // 智汇值等级 / 签到 / 排行榜：/api/zhihui-value/*
+  server.register(gamificationRoutes, { prefix: '/api/zhihui-value' })
   // 免费额度雷达(2026-11-30):列表/汇总/标记领取/撤销/我的收集册
   server.register(freeTokensRoutes, { prefix: '/api/free-tokens' })
   server.register(accountPoolRoutes)
-  // 按日积分消耗聚合（只读，需登录）：/api/credits/usage/daily
-  server.register(creditsUsageRoutes, { prefix: '/api/credits' })
+  // 按日智汇值消耗聚合（只读，需登录）：/api/zhihui-value/usage/daily
+  server.register(creditsUsageRoutes, { prefix: '/api/zhihui-value' })
   // 桌面端偏好跨设备漫游（需登录，整棵子树强制鉴权）：/api/desktop/prefs
   server.register(desktopPrefsRoutes, { prefix: '/api' })
-  server.register(pointsTasksRoutes, { prefix: '/api' })
-  // 积分商城用户端(2026-09-30 立):GET/POST /api/points/mall/redeem*(读 points_mall_products、写 points_mall_orders+积分流水)
-  server.register(pointsMallUserRoutes, { prefix: '/api' })
+  server.register(pointsTasksRoutes, { prefix: '/api/zhihui-value' })
+  // 智汇值商城用户端：GET/POST /api/zhihui-value/mall/redeem*(读 points_mall_products、写 points_mall_orders+智汇值流水)
+  server.register(pointsMallUserRoutes, { prefix: '/api/zhihui-value' })
   server.register(userExtraRoutes, { prefix: '/api/user' })
   server.register(aiSkillsProxyRoutes, { prefix: '/api/ai-skills' })
   // A2A / Personas 透传移动端(2026-12-14 立):/api/a2a/*、/api/personas*(编排走既有 orchestrationRoutes)
@@ -994,7 +994,7 @@ export function registerRoutes(server: FastifyInstance) {
   // 排行榜系统：/api/ranking/*
   server.register(rankingRoutes, { prefix: '/api/ranking' })
   // 签到体系(2026-08-08 重组):checkin.ts 已废弃,admin 规则 CRUD 迁移至 gamification-admin
-  server.register(adminGamificationRoutes, { prefix: '/api/admin' })
+  server.register(adminGamificationRoutes, { prefix: '/api/admin/zhihui-value' })
   // 开发者 API 密钥管理：/api/developer/*
   server.register(developerRoutes, { prefix: '/api/developer' })
   // 应用版本管理：/api/app-version/*
@@ -1007,10 +1007,10 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(webhookTriggerRoutes, { prefix: '/api/webhooks' })
   // 套餐管理：/api/packages/*
   server.register(packagesRoutes, { prefix: '/api/packages' })
-  // 钱包管理：/api/wallet/*
-  server.register(walletRoutes, { prefix: '/api/wallet' })
+  // 智汇值账户与流水：/api/zhihui-value/*
+  server.register(zhihuiValueRoutes, { prefix: '/api/zhihui-value' })
   // 钱包管理后台(统计聚合 + 全量流水审计 + 管理员余额调整)
-  server.register(adminWalletRoutes, { prefix: '/api/admin/wallet' })
+  server.register(adminZhihuiValueRoutes, { prefix: '/api/admin/zhihui-value' })
   // 充值阶梯折扣配置(P0-21):/api/admin/topup/config + /api/admin/topup/preview
   server.register(adminTopupConfigRoutes, { prefix: '/api/admin' })
   // 交易员管理：/api/trader/*

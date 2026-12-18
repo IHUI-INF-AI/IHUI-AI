@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { formatZhihui } from '../format'
 
 interface MallItem {
   id: string
@@ -35,19 +36,19 @@ export function PointsMallTab({ active }: { active: boolean }) {
 
   const mallQ = useQuery({
     queryKey: ['points', 'mall', 'redeem'],
-    queryFn: () => apiOrThrow<MallData>('/points/mall/redeem'),
+    queryFn: () => apiOrThrow<MallData>('/api/zhihui-value/mall/redeem'),
     enabled: active,
   })
 
   const redeemQ = useMutation({
     mutationFn: (id: string) =>
-      apiOrThrow<{ orderId?: string; points?: number }>(`/points/mall/redeem/${id}`, {
+      apiOrThrow<{ orderId?: string; points?: number }>(`/api/zhihui-value/mall/redeem/${id}`, {
         method: 'POST',
       }),
     onSuccess: () => {
       toast.success(t('redeemSuccess'))
       void qc.invalidateQueries({ queryKey: ['points', 'mall', 'redeem'] })
-      void qc.invalidateQueries({ queryKey: ['points'] })
+      void qc.invalidateQueries({ queryKey: ['zhihui-value'] })
     },
     onError: (err: Error) => {
       toast.error(err.message || t('redeemFailed'))
@@ -62,7 +63,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
       <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-center">
         <p className="text-label text-emerald-700 dark:text-emerald-300">{t('mallTitle')}</p>
         <p className="mt-1 text-display font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-          {balance}
+          {formatZhihui(balance)}
         </p>
       </div>
 
@@ -100,7 +101,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                   </p>
                   <div className="flex items-center justify-between gap-2">
                     <p className="section-title-sm tabular-nums text-primary">
-                      {t('pointsUnit', { n: item.pointsCost })}
+                      {formatZhihui(item.pointsCost)} 智汇值
                     </p>
                     <p className="shrink-0 text-label text-muted-foreground">
                       {tm('stock', { count: item.stock })}

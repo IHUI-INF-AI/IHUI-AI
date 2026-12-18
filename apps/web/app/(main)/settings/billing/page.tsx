@@ -415,7 +415,9 @@ export default function BillingPage() {
                       <TableRow key={b.date} data-testid={`usage-daily-row-${b.date}`}>
                         <TableCell className="text-label">{b.date}</TableCell>
                         <TableCell className="text-label">{b.count}</TableCell>
-                        <TableCell className="text-label">{b.points}</TableCell>
+                        <TableCell className="text-label">
+                          {(b.points / 100).toFixed(2)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -427,7 +429,7 @@ export default function BillingPage() {
                 data-testid="billing-credits-total"
                 className="mt-2 text-label text-muted-foreground"
               >
-                {t('billing.dailyTotal', { points: last30Points })}
+                {t('billing.dailyTotal', { points: (last30Points / 100).toFixed(2) })}
               </p>
             ) : null}
           </div>

@@ -156,7 +156,6 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-mirror2/home/index': { pathname: '/' },
   'pkg-mirror2/memory/index': { pathname: '/memory' },
   'pkg-mirror3/payment/index': { pathname: '/vip/details' },
-  'pkg-mirror3/points/index': { pathname: '/assets' },
   'pkg-mirror3/promote/index': { pathname: '/promote', pageName: '推广' },
   'pkg-mirror3/self-media/index': { pathname: '/self-media', pageName: '自媒体' },
   'pkg-mirror3/spec/index': { pathname: '/spec' },

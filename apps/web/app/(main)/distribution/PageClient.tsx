@@ -121,7 +121,6 @@ export default function DistributionHomePage() {
     { href: '/distribution/orders', label: t('commissionOrders'), icon: TrendingUp },
     { href: '/distribution/team', label: t('distributionTeam'), icon: Users },
     { href: '/wallet/withdraw/records', label: t('withdrawRecords'), icon: Gift },
-    { href: '/distribution/token', label: t('tokenWallet'), icon: Wallet },
   ]
 
   const loading = teamQ.isLoading || summaryQ.isLoading || availableQ.isLoading

@@ -426,7 +426,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     void (async () => {
       try {
         const res = await getTokenBalance()
-        if (!cancelled && res.success) setTokenQuantity(res.data.balance)
+        if (!cancelled && res.success) setTokenQuantity(res.data.balanceCents)
       } catch {
         // 失败保持 0(未登录/网络异常/接口不可用均静默,不阻塞页面)
       }

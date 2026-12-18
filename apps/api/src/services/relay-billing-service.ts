@@ -29,8 +29,8 @@ import {
   aiPricing,
   aiModelConfigModels,
   aiModelConfig,
-  userMargins,
-  tokenFlows,
+  zhihuiValueAccounts,
+  zhihuiValueTransactions,
 } from '@ihui/database'
 import { getCurrentTierMultiplier } from './tiered-pricing-service.js'
 // 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时作为倍率链最后一环叠加,无规则 = 1
@@ -72,53 +72,33 @@ import { currentPrincipalScope } from '../plugins/principal.js'
 import { incrementUsage } from './api-key-share-service.js'
 
 // =============================================================================
-// token_flows 口径单一来源(F-394)
+// 智汇值统一流水的来源常量与汇总口径（2026-12-18 统一账本）
 // =============================================================================
 
 /**
- * token_flows.op_type 的唯一来源。
- * 数值与 wallet.ts / commission-queries.ts 既有约定一致,写点/读点禁止再写魔法数字。
- *
- * 口径(全仓统一):
- *  - quantity 的绝对值是本笔变动数量,方向由 opType 表达(1/2/3 为流出,0/4 为入账);
- *    opType=5(管理员调整)保留调用方给出的正负号;
- *  - balance_after 恒为「这笔落账之后」的 user_margins.token_quantity,
- *    不是 API Key 余额,也不是本笔增量。
+ * 智汇值统一流水的业务来源。金额一律有符号（入账为正、出账为负），
+ * 不再用 opType 表达方向；配额类计数（原 API_QUOTA）已迁出到 api_quota_grants，不是钱。
  */
-export const TOKEN_FLOW_OP = {
-  RECHARGE: 0,
-  CONSUME: 1,
-  EXPIRE: 2,
-  REFUND: 3,
-  COMMISSION: 4,
-  ADMIN_ADJUST: 5,
-  API_QUOTA: 6,
+export const ZHIHUI_VALUE_SOURCE = {
+  RECHARGE: 'recharge',
+  CONSUME: 'wallet_consume',
+  API_KEY_TOPUP: 'api_key_topup',
+  EXPIRE: 'wallet_expire',
+  REFUND: 'wallet_refund',
+  COMMISSION: 'commission',
+  ADMIN_ADJUST: 'admin_adjust',
+  WITHDRAW: 'withdraw',
+  ORDER_REBATE: 'order_rebate',
 } as const
 
-export type TokenFlowOp = (typeof TOKEN_FLOW_OP)[keyof typeof TOKEN_FLOW_OP]
+export type ZhihuiValueSource = (typeof ZHIHUI_VALUE_SOURCE)[keyof typeof ZHIHUI_VALUE_SOURCE]
 
-/** 该 opType 是否让钱包余额减少。 */
-function isOutflowOp(opType: number): boolean {
-  return (
-    opType === TOKEN_FLOW_OP.CONSUME ||
-    opType === TOKEN_FLOW_OP.EXPIRE ||
-    opType === TOKEN_FLOW_OP.REFUND
-  )
+export interface ZhihuiValueAmountRow {
+  source: string
+  amountCents: number
 }
 
-/** 本笔流水对钱包余额的净影响:入账为正、流出为负、配额计数不计钱。 */
-export function tokenFlowDelta(opType: number, quantity: number): number {
-  if (opType === TOKEN_FLOW_OP.ADMIN_ADJUST) return quantity
-  if (opType === TOKEN_FLOW_OP.API_QUOTA) return 0
-  return isOutflowOp(opType) ? -Math.abs(quantity) : Math.abs(quantity)
-}
-
-export interface TokenFlowAmountRow {
-  opType: number
-  quantity: number
-}
-
-export interface TokenFlowSummary {
+export interface ZhihuiValueFlowSummary {
   totalRecharge: number
   totalConsume: number
   totalRefund: number
@@ -127,13 +107,19 @@ export interface TokenFlowSummary {
   netChange: number
 }
 
+/** 本笔流水对智汇值账户余额的净影响：金额本身已带符号。 */
+export function zhihuiValueFlowDelta(flow: ZhihuiValueAmountRow): number {
+  return flow.amountCents
+}
+
 /**
- * 统计出口:按 opType 聚合,与后台资金列表 / 开发者收入看板的聚合口径一致。
- * 同一张流水表既可能存正号(即时扣费)也可能存负号(提现等),这里按绝对值归一,
- * 避免汇总被负号流水抵掉(F-394)。
+ * 统计出口：按 source 聚合，与后台资金列表 / 开发者收入看板的聚合口径一致。
+ * 入账类取正数累加，出账类取金额绝对值累加（金额统一有符号，出账为负）。
  */
-export function summarizeTokenFlows(flows: readonly TokenFlowAmountRow[]): TokenFlowSummary {
-  const summary: TokenFlowSummary = {
+export function summarizeZhihuiValueFlows(
+  flows: readonly ZhihuiValueAmountRow[],
+): ZhihuiValueFlowSummary {
+  const summary: ZhihuiValueFlowSummary = {
     totalRecharge: 0,
     totalConsume: 0,
     totalRefund: 0,
@@ -142,27 +128,28 @@ export function summarizeTokenFlows(flows: readonly TokenFlowAmountRow[]): Token
     netChange: 0,
   }
   for (const flow of flows) {
-    const amount = Math.abs(flow.quantity)
-    switch (flow.opType) {
-      case TOKEN_FLOW_OP.RECHARGE:
-        summary.totalRecharge += amount
+    const amount = flow.amountCents
+    switch (flow.source) {
+      case ZHIHUI_VALUE_SOURCE.RECHARGE:
+        summary.totalRecharge += Math.abs(amount)
         break
-      case TOKEN_FLOW_OP.CONSUME:
-        summary.totalConsume += amount
+      case ZHIHUI_VALUE_SOURCE.CONSUME:
+      case ZHIHUI_VALUE_SOURCE.API_KEY_TOPUP:
+        summary.totalConsume += Math.abs(amount)
         break
-      case TOKEN_FLOW_OP.REFUND:
-        summary.totalRefund += amount
+      case ZHIHUI_VALUE_SOURCE.REFUND:
+        summary.totalRefund += Math.abs(amount)
         break
-      case TOKEN_FLOW_OP.COMMISSION:
-        summary.totalCommission += amount
+      case ZHIHUI_VALUE_SOURCE.COMMISSION:
+        summary.totalCommission += Math.abs(amount)
         break
-      case TOKEN_FLOW_OP.ADMIN_ADJUST:
-        summary.totalAdminAdjust += flow.quantity
+      case ZHIHUI_VALUE_SOURCE.ADMIN_ADJUST:
+        summary.totalAdminAdjust += amount
         break
       default:
         break
     }
-    summary.netChange += tokenFlowDelta(flow.opType, flow.quantity)
+    summary.netChange += zhihuiValueFlowDelta(flow)
   }
   return summary
 }
@@ -2043,28 +2030,31 @@ export async function rechargeApiKeyFromWallet(
     // ① 行锁用户钱包
     const [margin] = await tx
       .select()
-      .from(userMargins)
-      .where(eq(userMargins.userId, userId))
+      .from(zhihuiValueAccounts)
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .for('update')
       .limit(1)
-    if (!margin || margin.tokenQuantity < totalTokensNeeded) {
+    if (!margin || margin.balanceCents < totalTokensNeeded) {
       throw Object.assign(new Error('钱包余额不足'), { statusCode: 400 })
     }
-    const newWalletBalance = margin.tokenQuantity - totalTokensNeeded
+    const newWalletBalance = margin.balanceCents - totalTokensNeeded
     // ② 扣减钱包
     await tx
-      .update(userMargins)
-      .set({ tokenQuantity: newWalletBalance, updatedAt: new Date() })
-      .where(eq(userMargins.userId, userId))
+      .update(zhihuiValueAccounts)
+      .set({
+        balanceCents: newWalletBalance,
+        totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${totalTokensNeeded}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(zhihuiValueAccounts.userId, userId))
     if (totalTokensNeeded > 0) {
-      await tx.insert(tokenFlows).values({
+      await tx.insert(zhihuiValueTransactions).values({
         userId,
-        // F-394:钱包 → API Key 是资金流出,不是佣金(opType=4 会被开发者看板算成收入);
-        // 与提现同口径记负号,balanceAfter 仍是钱包落账后的余额。
-        opType: TOKEN_FLOW_OP.CONSUME,
-        quantity: -totalTokensNeeded,
-        balanceAfter: newWalletBalance,
-        remark: `Relay API Key 充值:${apiKeyId}(token+${creditedTokenDelta}, cost+${creditedCostDeltaCents})`,
+        type: 'spend',
+        source: ZHIHUI_VALUE_SOURCE.API_KEY_TOPUP,
+        amountCents: -totalTokensNeeded,
+        balanceAfterCents: newWalletBalance,
+        description: `Relay API Key 充值:${apiKeyId}(token+${creditedTokenDelta}, cost+${creditedCostDeltaCents})`,
       })
     }
     // ③ API Key 加余额(行锁;tokenBalance/costBalanceCents = -1 无限额度则不动)

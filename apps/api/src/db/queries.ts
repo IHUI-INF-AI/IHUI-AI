@@ -505,7 +505,7 @@ export async function mergeUserAccounts(params: {
             -- 2026-08-02 修复:关键表迁移失败必须回滚,非关键表允许跳过
             -- 关键表(wallets/orders/token_flows/user_margins)涉及资金/积分,失败必须 RAISE EXCEPTION
             -- 非关键表(audit_logs 等)允许跳过,WARNING 级别记录便于排查
-            IF r.table_name IN ('wallets', 'orders', 'token_flows', 'user_margins') THEN
+            IF r.table_name IN ('wallets', 'orders', 'zhihui_value_transactions', 'zhihui_value_accounts') THEN
               RAISE EXCEPTION '关键表 % 迁移失败: %', r.table_name, SQLERRM;
             ELSE
               RAISE WARNING '非关键表 % 迁移跳过: %', r.table_name, SQLERRM;

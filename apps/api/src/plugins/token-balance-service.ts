@@ -17,7 +17,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import fp from 'fastify-plugin'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userMargins, users } from '@ihui/database'
+import { zhihuiValueAccounts, users } from '@ihui/database'
 import { authenticate } from './auth.js'
 import { requireAdmin } from './require-permission.js'
 import { success } from '../utils/response.js'
@@ -129,20 +129,20 @@ async function deductWalletTokens(input: {
       const readBalance = async (): Promise<number> => {
         if (currentBalance !== undefined) return currentBalance
         const [row] = await tx
-          .select({ tokenQuantity: userMargins.tokenQuantity })
-          .from(userMargins)
-          .where(eq(userMargins.userId, userId))
+          .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+          .from(zhihuiValueAccounts)
+          .where(eq(zhihuiValueAccounts.userId, userId))
           .limit(1)
-        return row?.tokenQuantity ?? 0
+        return row?.balanceCents ?? 0
       }
 
       // 先抢占幂等键:插入成功才允许扣减;命中唯一冲突 ⇒ 该笔已在处理/已处理。
       let claimedFlowId: string | null = null
       if (idempotencyKey) {
         const claimed = await tx.execute(sql`
-          INSERT INTO "token_flows" ("user_id", "op_type", "quantity", "remark", "related_order_no", "created_at")
-          VALUES (${userId}, 1, ${amount}, ${reason ?? 'api_call'}, ${idempotencyKey}, now())
-          ON CONFLICT ("related_order_no", "op_type") DO NOTHING
+          INSERT INTO "zhihui_value_transactions" ("user_id", "type", "source", "amount_cents", "balance_after_cents", "description", "related_order_no", "created_at")
+          VALUES (${userId}, 'spend', 'api_call', ${-amount}, 0, ${reason ?? 'api_call'}, ${idempotencyKey}, now())
+          ON CONFLICT ("related_order_no", "source") DO NOTHING
           RETURNING "id"
         `)
         const row = claimed[0] as { id?: string } | undefined
@@ -154,31 +154,31 @@ async function deductWalletTokens(input: {
 
       // 原子 UPDATE + WHERE 余额检查 + RETURNING(0 行 = 余额不足或用户不存在)
       const updated = await tx
-        .update(userMargins)
+        .update(zhihuiValueAccounts)
         .set({
-          tokenQuantity: sql`${userMargins.tokenQuantity} - ${amount}`,
+          balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
           updatedAt: new Date(),
         })
-        .where(and(eq(userMargins.userId, userId), sql`${userMargins.tokenQuantity} >= ${amount}`))
-        .returning({ tokenQuantity: userMargins.tokenQuantity })
+        .where(and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`))
+        .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
 
       if (updated.length === 0) {
         // 扣减失败:抛出让事务回滚,占位流水不会留在库里被误判成「已处理」
         throw new InsufficientBalanceError(await readBalance())
       }
 
-      const newBalance = updated[0]!.tokenQuantity
+      const newBalance = updated[0]!.balanceCents
       if (claimedFlowId) {
         // 占位流水补真实扣后余额(与扣减同一事务)
         await tx.execute(sql`
-          UPDATE "token_flows" SET "balance_after" = ${newBalance}
+          UPDATE "zhihui_value_transactions" SET "balance_after_cents" = ${newBalance}
           WHERE "id" = ${claimedFlowId}
         `)
       } else {
         await tx.execute(sql`
-          INSERT INTO "token_flows" ("user_id", "op_type", "quantity", "balance_after", "remark", "related_order_no", "created_at")
-          VALUES (${userId}, 1, ${amount}, ${newBalance}, ${reason ?? 'api_call'}, ${idempotencyKey ?? null}, now())
-          ON CONFLICT ("related_order_no", "op_type") DO NOTHING
+          INSERT INTO "zhihui_value_transactions" ("user_id", "type", "source", "amount_cents", "balance_after_cents", "description", "related_order_no", "created_at")
+          VALUES (${userId}, 'spend', 'api_call', ${-amount}, ${newBalance}, ${reason ?? 'api_call'}, ${idempotencyKey ?? null}, now())
+          ON CONFLICT ("related_order_no", "source") DO NOTHING
         `)
       }
       return { success: true, remaining: newBalance }
@@ -197,11 +197,11 @@ async function deductWalletTokens(input: {
  */
 export async function getWalletBalance(userId: string): Promise<number> {
   const [row] = await db
-    .select({ tokenQuantity: userMargins.tokenQuantity })
-    .from(userMargins)
-    .where(eq(userMargins.userId, userId))
+    .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, userId))
     .limit(1)
-  return row?.tokenQuantity ?? 0
+  return row?.balanceCents ?? 0
 }
 
 /**
@@ -225,18 +225,18 @@ export async function settleWalletUsage(input: {
   return db.transaction(async (tx) => {
     // FOR UPDATE 锁住该行:避免并发结算把同一笔余额重复扣掉。
     const [row] = await tx
-      .select({ tokenQuantity: userMargins.tokenQuantity })
-      .from(userMargins)
-      .where(eq(userMargins.userId, userId))
+      .select({ balanceCents: zhihuiValueAccounts.balanceCents })
+      .from(zhihuiValueAccounts)
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .limit(1)
       .for('update')
-    const balance = row?.tokenQuantity ?? 0
+    const balance = row?.balanceCents ?? 0
 
     // 重试幂等:这笔已经结算过 ⇒ 不再扣,也不重复记欠额。
     if (idempotencyKey) {
       const existing = await tx.execute(sql`
-        SELECT 1 FROM "token_flows"
-        WHERE "related_order_no" = ${idempotencyKey} AND "op_type" = 1
+        SELECT 1 FROM "zhihui_value_transactions"
+        WHERE "related_order_no" = ${idempotencyKey} AND "source" = 'api_call' AND "type" = 'spend'
         LIMIT 1
       `)
       if (existing.length > 0) {
@@ -251,24 +251,24 @@ export async function settleWalletUsage(input: {
     }
 
     const updated = await tx
-      .update(userMargins)
+      .update(zhihuiValueAccounts)
       .set({
-        tokenQuantity: sql`${userMargins.tokenQuantity} - ${deducted}`,
+        balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${deducted}`,
         updatedAt: new Date(),
       })
-      .where(and(eq(userMargins.userId, userId), sql`${userMargins.tokenQuantity} >= ${deducted}`))
-      .returning({ tokenQuantity: userMargins.tokenQuantity })
+      .where(and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${deducted}`))
+      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
 
     if (updated.length === 0) {
       // 行锁下不应发生;真发生就按未扣处理,绝不写一条没发生的流水。
       return { deducted: 0, remaining: balance, shortfall: amount }
     }
 
-    const remaining = updated[0]!.tokenQuantity
+    const remaining = updated[0]!.balanceCents
     await tx.execute(sql`
-      INSERT INTO "token_flows" ("user_id", "op_type", "quantity", "balance_after", "remark", "related_order_no", "created_at")
-      VALUES (${userId}, 1, ${deducted}, ${remaining}, ${reason ?? 'api_call'}, ${idempotencyKey ?? null}, now())
-      ON CONFLICT ("related_order_no", "op_type") DO NOTHING
+      INSERT INTO "zhihui_value_transactions" ("user_id", "type", "source", "amount_cents", "balance_after_cents", "description", "related_order_no", "created_at")
+      VALUES (${userId}, 'spend', 'api_call', ${-deducted}, ${remaining}, ${reason ?? 'api_call'}, ${idempotencyKey ?? null}, now())
+      ON CONFLICT ("related_order_no", "source") DO NOTHING
     `)
     return { deducted, remaining, shortfall }
   })
@@ -303,12 +303,12 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     // isVip null(LEFT JOIN 未命中) / 异常 → 降级 vipLevel=0 + log warning
     const result = await db
       .select({
-        tokenQuantity: userMargins.tokenQuantity,
+        balanceCents: zhihuiValueAccounts.balanceCents,
         isVip: users.isVip,
       })
-      .from(userMargins)
-      .leftJoin(users, eq(userMargins.userId, users.id))
-      .where(eq(userMargins.userId, userId))
+      .from(zhihuiValueAccounts)
+      .leftJoin(users, eq(zhihuiValueAccounts.userId, users.id))
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .limit(1)
     if (result.length === 0) {
       return { balance: 0, vipLevel: 0 }
@@ -322,7 +322,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     } else {
       vipLevel = isVipRaw
     }
-    return { balance: row.tokenQuantity, vipLevel }
+    return { balance: row.balanceCents, vipLevel }
   }
 
   const service: TokenBalanceService = {
@@ -408,23 +408,24 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
       const newBalance = await db.transaction(async (tx) => {
         // 原子 UPSERT 用 SQL 表达式 token_quantity = token_quantity + amount(防 lost update)
         const [updated] = await tx
-          .insert(userMargins)
-          .values({ userId, tokenQuantity: amount, frozenQuantity: 0 })
+          .insert(zhihuiValueAccounts)
+          .values({ userId, balanceCents: amount })
           .onConflictDoUpdate({
-            target: userMargins.userId,
+            target: zhihuiValueAccounts.userId,
             set: {
-              tokenQuantity: sql`${userMargins.tokenQuantity} + ${amount}`,
+              balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${amount}`,
+              totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${amount}`,
               updatedAt: new Date(),
             },
           })
-          .returning({ tokenQuantity: userMargins.tokenQuantity })
+          .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
 
-        const balance = updated!.tokenQuantity
+        const balance = updated!.balanceCents
 
         // opType: 0=充值(事务内,失败回滚 UPSERT)
         await tx.execute(sql`
-          INSERT INTO "token_flows" ("user_id", "op_type", "quantity", "balance_after", "remark", "created_at")
-          VALUES (${userId}, 0, ${amount}, ${balance}, ${reason ?? 'manual'}, now())
+          INSERT INTO "zhihui_value_transactions" ("user_id", "type", "source", "amount_cents", "balance_after_cents", "description", "created_at")
+          VALUES (${userId}, 'earn', 'recharge', ${amount}, ${balance}, ${reason ?? 'manual'}, now())
         `)
 
         return balance

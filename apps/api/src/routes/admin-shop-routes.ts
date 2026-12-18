@@ -5,7 +5,7 @@
 /**
  * 管理后台商城/API 分组路由（5 个端点）。
  * 替代 admin-missing-routes.ts 中的 registerEmptyStub 空桩。
- * 复用现有 userMargins/tokenFlows/zhsProduct/withdrawalFlows/developerApiKeys 表。
+ * 复用现有 zhihuiValueAccounts/zhihuiValueTransactions/zhsProduct/withdrawalFlows/developerApiKeys 表。
  */
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
@@ -17,7 +17,7 @@ import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import { isUuidString } from '../utils/uuid.js'
-import { TOKEN_FLOW_OP } from '../services/relay-billing-service.js'
+import { ZHIHUI_VALUE_SOURCE } from '../services/relay-billing-service.js'
 import { failWithdrawal, recordWithdrawalPaymentConflict } from '../db/commission-queries.js'
 import { isUniqueViolationOn } from '../utils/db-errors.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
@@ -26,8 +26,8 @@ import { extractWithdrawalReturnReceipt } from '../services/withdrawal-receipt-a
 // DB-35:email/phone 列存密文;提现列表的 user 筛选降级为 lookup 精确匹配
 import { contactLookupForSearch } from '../utils/user-contact.js'
 import {
-  userMargins,
-  tokenFlows,
+  zhihuiValueAccounts,
+  zhihuiValueTransactions,
   zhsProduct,
   withdrawalFlows,
   withdrawalPaymentConflicts,
@@ -173,33 +173,32 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list }))
   })
 
-  // 2. /shop/funds/accounts — userMargins + tokenFlows 聚合
+  // 2. /shop/funds/accounts — zhihuiValueAccounts + zhihuiValueTransactions 聚合
   server.get('/shop/funds/accounts', async (_request: FastifyRequest, reply: FastifyReply) => {
     const rows = await db
       .select({
-        userId: userMargins.userId,
-        balance: userMargins.tokenQuantity,
-        frozen: userMargins.frozenQuantity,
-        updatedAt: userMargins.updatedAt,
+        userId: zhihuiValueAccounts.userId,
+        balance: zhihuiValueAccounts.balanceCents,
+        frozen: zhihuiValueAccounts.frozenCents,
+        updatedAt: zhihuiValueAccounts.updatedAt,
         username: users.username,
         email: users.email,
         phone: users.phone,
       })
-      .from(userMargins)
-      .leftJoin(users, eq(users.id, userMargins.userId))
+      .from(zhihuiValueAccounts)
+      .leftJoin(users, eq(users.id, zhihuiValueAccounts.userId))
 
     const flows = await db
       .select({
-        userId: tokenFlows.userId,
-        // F-394:口径统一 —— 充值/消耗都按绝对值累计,提现等负号流水不得把消耗合计抵小;
-        // opType 走 TOKEN_FLOW_OP,不再写魔法数字。
+        userId: zhihuiValueTransactions.userId,
+        // 智汇值统一口径:充值/消耗都按绝对值累计,提现等负号流水不得把消耗合计抵小。
         // F-667:聚合必须落 ::bigint —— int4 在 2^31 处溢出,累加会静默回绕成负数
-        totalRecharge: sql<number>`coalesce(sum(case when ${tokenFlows.opType} = ${TOKEN_FLOW_OP.RECHARGE} then abs(${tokenFlows.quantity}) else 0 end), 0)::bigint`,
-        totalConsume: sql<number>`coalesce(sum(case when ${tokenFlows.opType} = ${TOKEN_FLOW_OP.CONSUME} then abs(${tokenFlows.quantity}) else 0 end), 0)::bigint`,
+        totalRecharge: sql<number>`coalesce(sum(case when ${zhihuiValueTransactions.source} = ${ZHIHUI_VALUE_SOURCE.RECHARGE} then abs(${zhihuiValueTransactions.amountCents}) else 0 end), 0)::bigint`,
+        totalConsume: sql<number>`coalesce(sum(case when ${zhihuiValueTransactions.source} = ${ZHIHUI_VALUE_SOURCE.CONSUME} then abs(${zhihuiValueTransactions.amountCents}) else 0 end), 0)::bigint`,
       })
-      .from(tokenFlows)
-      .where(inArray(tokenFlows.opType, [TOKEN_FLOW_OP.RECHARGE, TOKEN_FLOW_OP.CONSUME]))
-      .groupBy(tokenFlows.userId)
+      .from(zhihuiValueTransactions)
+      .where(inArray(zhihuiValueTransactions.source, [ZHIHUI_VALUE_SOURCE.RECHARGE, ZHIHUI_VALUE_SOURCE.CONSUME]))
+      .groupBy(zhihuiValueTransactions.userId)
     const flowMap = new Map(flows.map((f) => [f.userId, f]))
 
     const list = rows.map((r) => {
@@ -620,26 +619,26 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         // 行锁串行化同一用户的并发建单,再在事务内复核可用余额(禁止 TOCTOU 超发)
         const [margin] = await tx
           .select()
-          .from(userMargins)
-          .where(eq(userMargins.userId, b.data.user))
+          .from(zhihuiValueAccounts)
+          .where(eq(zhihuiValueAccounts.userId, b.data.user))
           .for('update')
           .limit(1)
-        if (!margin || margin.tokenQuantity < amount)
+        if (!margin || margin.balanceCents < amount)
           throw Object.assign(new Error('可用余额不足'), { statusCode: 409 })
         const [updated] = await tx
-          .update(userMargins)
+          .update(zhihuiValueAccounts)
           .set({
-            tokenQuantity: sql`${userMargins.tokenQuantity} - ${amount}`,
-            frozenQuantity: sql`${userMargins.frozenQuantity} + ${amount}`,
+            balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
+            frozenCents: sql`${zhihuiValueAccounts.frozenCents} + ${amount}`,
             updatedAt: new Date(),
           })
           .where(
             and(
-              eq(userMargins.userId, b.data.user),
-              sql`${userMargins.tokenQuantity} >= ${amount}`,
+              eq(zhihuiValueAccounts.userId, b.data.user),
+              sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`,
             ),
           )
-          .returning({ tokenQuantity: userMargins.tokenQuantity })
+          .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
         if (!updated) throw Object.assign(new Error('可用余额不足'), { statusCode: 409 })
         const [row] = await tx
           .insert(withdrawalFlows)
@@ -655,12 +654,13 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           })
           .returning()
         if (!row) throw Object.assign(new Error('创建失败'), { statusCode: 500 })
-        await tx.insert(tokenFlows).values({
+        await tx.insert(zhihuiValueTransactions).values({
           userId: b.data.user,
-          opType: TOKEN_FLOW_OP.CONSUME,
-          quantity: -amount,
-          balanceAfter: updated.tokenQuantity,
-          remark: '管理端提现申请',
+          type: 'transfer',
+          source: ZHIHUI_VALUE_SOURCE.WITHDRAW,
+          amountCents: -amount,
+          balanceAfterCents: updated.balanceCents,
+          description: '管理端提现申请',
         })
         return row
       })
@@ -728,19 +728,19 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           // 口径同驳回:可用余额按毛额(到账额 + 手续费)退回,冻结只释放净额
           const refundGross = flow.amount + (flow.fee ?? 0)
           const [refunded] = await tx
-            .update(userMargins)
+            .update(zhihuiValueAccounts)
             .set({
-              tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
-              frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
+              balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundGross}`,
+              frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
               updatedAt: new Date(),
             })
             .where(
               and(
-                eq(userMargins.userId, flow.userId),
-                sql`${userMargins.frozenQuantity} >= ${flow.amount}`,
+                eq(zhihuiValueAccounts.userId, flow.userId),
+                sql`${zhihuiValueAccounts.frozenCents} >= ${flow.amount}`,
               ),
             )
-            .returning({ userId: userMargins.userId })
+            .returning({ userId: zhihuiValueAccounts.userId })
           // 冻结不足(如资金已被别处释放)拒绝删除,避免"删了单资金却没退"的半截态
           if (!refunded)
             throw Object.assign(new Error('冻结余额不足以退回,需人工对账'), { statusCode: 409 })
@@ -786,15 +786,15 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         // flow.userId 可空(用户删除时 SET NULL),null 时无法更新余额,跳过(等待人工对账)
         if (flow.userId) {
           const [margin] = await tx
-            .update(userMargins)
+            .update(zhihuiValueAccounts)
             .set({
-              frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
+              frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
               updatedAt: new Date(),
             })
             .where(
               and(
-                eq(userMargins.userId, flow.userId),
-                sql`${userMargins.frozenQuantity} >= ${flow.amount}`,
+                eq(zhihuiValueAccounts.userId, flow.userId),
+                sql`${zhihuiValueAccounts.frozenCents} >= ${flow.amount}`,
               ),
             )
             .returning()
@@ -1153,16 +1153,16 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         if (flow.userId) {
           const refundGross = flow.amount + (flow.fee ?? 0)
           const [margin] = await tx
-            .update(userMargins)
+            .update(zhihuiValueAccounts)
             .set({
-              tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
-              frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
+              balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundGross}`,
+              frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
               updatedAt: new Date(),
             })
             .where(
               and(
-                eq(userMargins.userId, flow.userId),
-                sql`${userMargins.frozenQuantity} >= ${flow.amount}`,
+                eq(zhihuiValueAccounts.userId, flow.userId),
+                sql`${zhihuiValueAccounts.frozenCents} >= ${flow.amount}`,
               ),
             )
             .returning()

@@ -4,26 +4,30 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { Award } from 'lucide-react'
+import { useTranslations, useLocale } from 'next-intl'
+import { Star, Coins } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Avatar } from '@/components/data/Avatar'
 import { TruncatedText } from '@/components/common'
 import { PointsState } from './PointsState'
-import type { LeaderboardUser } from './types'
+import { formatZhihui, formatZhihuiSigned } from './format'
+import { TX_ICON } from './types'
+import { createDateFmt } from './helpers'
+import type { Transaction } from './types'
 
 interface Props {
   isLoading: boolean
   error: unknown
-  data: LeaderboardUser[] | undefined
+  data: Transaction[] | undefined
 }
 
-export function PointsLeaderboard({ isLoading, error, data }: Props) {
+export function PointsTransactionList({ isLoading, error, data }: Props) {
   const t = useTranslations('points')
+  const locale = useLocale()
+  const fmt = createDateFmt(locale)
 
   if (isLoading) return <PointsState kind="loading" text={t('loading')} />
   if (error) return <PointsState kind="error" text={(error as Error).message} />
-  if (!data || data.length === 0) return <PointsState kind="empty" icon={Award} text={t('empty')} />
+  if (!data || data.length === 0) return <PointsState kind="empty" icon={Coins} text={t('empty')} />
 
   return (
     <div className="overflow-hidden rounded-lg">
@@ -31,49 +35,51 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
         <table className="w-full text-body">
           <thead className="bg-muted/40 text-label text-muted-foreground">
             <tr>
-              <th className="px-4 py-2 text-left font-medium">{t('rank')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('user')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('pointsLabel')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('source')}</th>
+              <th className="px-4 py-2 text-right font-medium">{t('amount')}</th>
               <th className="hidden px-4 py-2 text-right font-medium min-[640px]:table-cell">
-                {t('levelLabel')}
+                {t('balance')}
               </th>
+              <th className="hidden px-4 py-2 text-left font-medium min-[768px]:table-cell">
+                {t('description')}
+              </th>
+              <th className="px-4 py-2 text-right font-medium">{t('time')}</th>
             </tr>
           </thead>
           <tbody>
-            {data.map((u, i) => (
-              <tr
-                key={u.userId}
-                className={cn('transition-colors hover:bg-accent/50', u.isMe && 'bg-primary/5')}
-              >
-                <td className="px-4 py-2">
-                  <span
+            {data.map((tx) => {
+              const Icon = TX_ICON[tx.type] ?? Star
+              const positive = tx.amount >= 0
+              return (
+                <tr key={tx.id} className="transition-colors hover:bg-accent/50">
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-2">
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <TruncatedText value={tx.source} className="max-w-[180px] font-medium" />
+                    </div>
+                  </td>
+                  <td
                     className={cn(
-                      'inline-flex h-6 w-6 items-center justify-center rounded-md text-label font-semibold tabular-nums',
-                      i < 3
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                        : 'bg-muted text-muted-foreground',
+                      'px-4 py-2 text-right font-medium tabular-nums',
+                      positive
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-red-600 dark:text-red-400',
                     )}
                   >
-                    {i + 1}
-                  </span>
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Avatar src={u.avatar ?? undefined} name={u.nickname ?? 'U'} size="xs" />
-                    <TruncatedText value={u.nickname} className="max-w-[140px] font-medium" />
-                    {u.isMe && (
-                      <span className="shrink-0 whitespace-nowrap text-label text-primary">
-                        ({t('you')})
-                      </span>
-                    )}
-                  </div>
-                </td>
-                <td className="px-4 py-2 text-right font-medium tabular-nums">{u.points}</td>
-                <td className="hidden px-4 py-2 text-right tabular-nums text-muted-foreground min-[640px]:table-cell">
-                  Lv.{u.level}
-                </td>
-              </tr>
-            ))}
+                    {formatZhihuiSigned(tx.amount)}
+                  </td>
+                  <td className="hidden px-4 py-2 text-right tabular-nums text-muted-foreground min-[640px]:table-cell">
+                    {formatZhihui(tx.balanceAfter)}
+                  </td>
+                  <td className="hidden px-4 py-2 text-muted-foreground min-[768px]:table-cell">
+                    {tx.description ?? '-'}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right text-label tabular-nums text-muted-foreground">
+                    {fmt(tx.createdAt)}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

@@ -28,7 +28,7 @@ import {
   userVips,
   vipLevels,
   wechatPayContracts,
-  userMargins,
+  zhihuiValueAccounts,
 } from '@ihui/database'
 import { placeOrder } from '../services/order-service.js'
 import {
@@ -192,12 +192,12 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
             // flow.userId 可空(用户删除时置 NULL),此时无法更新余额,跳过(流水状态已更新,人工对账)。
             if (flow.userId) {
               await tx
-                .update(userMargins)
+                .update(zhihuiValueAccounts)
                 .set({
-                  frozenQuantity: sql`frozen_quantity - ${flow.amount}`,
+                  frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
                   updatedAt: new Date(),
                 })
-                .where(eq(userMargins.userId, flow.userId))
+                .where(eq(zhihuiValueAccounts.userId, flow.userId))
             }
           } else if (state === 'FAIL') {
             // 转账失败:更新状态为 failed(3),记录失败原因
@@ -224,13 +224,13 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
             if (flow.userId) {
               const refundGross = flow.amount + (flow.fee ?? 0)
               await tx
-                .update(userMargins)
+                .update(zhihuiValueAccounts)
                 .set({
-                  tokenQuantity: sql`token_quantity + ${refundGross}`,
-                  frozenQuantity: sql`frozen_quantity - ${flow.amount}`,
+                  balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundGross}`,
+                  frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
                   updatedAt: new Date(),
                 })
-                .where(eq(userMargins.userId, flow.userId))
+                .where(eq(zhihuiValueAccounts.userId, flow.userId))
             }
           }
           // ACCEPTED / TRANSFERING / WAIT_USER_CONFIRM 等中间状态不更新，等待最终状态回调

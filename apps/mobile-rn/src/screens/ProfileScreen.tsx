@@ -555,12 +555,6 @@ export function ProfileScreen() {
       onPress: () => (user ? navigateRoot(rootNav, 'Wallet') : rootNav?.navigate('Login')),
     },
     {
-      key: 'TokenValue',
-      label: t('tokenValue.title'),
-      icon: Gem,
-      onPress: () => (user ? navigateRoot(rootNav, 'TokenValue') : rootNav?.navigate('Login')),
-    },
-    {
       key: 'Vip',
       label: t('menu.vip'),
       icon: Crown,

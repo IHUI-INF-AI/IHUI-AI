@@ -26,7 +26,7 @@ interface HomeUserStats {
 }
 
 interface HomeWalletBalance {
-  balance: number
+  availableCents: number
 }
 
 export function MemberCard() {
@@ -125,8 +125,8 @@ export function MemberCard() {
             {
               key: 'balance',
               label: t('balance'),
-              href: '/assets?tab=wallet',
-              value: wallet ? String(wallet.balance) : '—',
+              href: '/assets?tab=zhihui-value',
+              value: wallet ? (wallet.availableCents / 100).toFixed(2) : '—',
               unavailable: walletSection?.status === 'unavailable',
               droppedCount: walletDropped?.count ?? 0,
             },
@@ -190,7 +190,7 @@ export function MemberCard() {
               // G-652 (b) 整体红:后端报错(HTTP200 信封失败)或必须面失败,不渲染任何数字面
               <div
                 role="alert"
-                className="mt-5 rounded-lg bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
+                className="mt-5 rounded-lg border border-stroke-danger-soft bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
               >
                 {t('usageLoadFailed', { message: usageAggregate.message })}
               </div>

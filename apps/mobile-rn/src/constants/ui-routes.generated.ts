@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: ce429d8eb8582976cca26646ec22fe3ecbf223d5
-// inputsSha256: 8d466cb0e68091679111a7befc70509d7b291822b93b35051e71e7b411d846e6
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48
+// sourceCommit: c8a0bfb51b4700c22f31f8732a17e65dd6065816
+// inputsSha256: 789420c8eb6ca2b0df988484c6bcb6c32aa80a1a20d4972d9f236896ad24eea5
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6
 // input: apps/mobile-rn/src/navigation/linking.ts df6741fec31383dfcd36e15b264e18a4ac62ebb53815ec49e28494e4939904cf
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-18T04:50:24.564Z
+// generatedAt: 2026-12-18T12:03:05.025Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 436 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -50,7 +50,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'CourseFilter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LiveList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Coupon', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PointsRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TaskCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CheckIn', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ScanLogin', tab: false, requiresParams: false, requiredParams: [] },
@@ -96,7 +95,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'KnowledgeRagManage', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Addresses', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WrongQuestions', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Points', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Groups', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UserFans', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UserPublic', tab: false, requiresParams: true, requiredParams: ['userId'] },
@@ -313,7 +311,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RefundDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'RefundHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointRule', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PointHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipUpgrade', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipBenefit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipCompare', tab: false, requiresParams: false, requiredParams: [] },
@@ -387,7 +384,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'ModelRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UsageRules', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AppPermission', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'TokenValue', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiGroup', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiAssistant', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AigcList', tab: false, requiresParams: false, requiredParams: [] },

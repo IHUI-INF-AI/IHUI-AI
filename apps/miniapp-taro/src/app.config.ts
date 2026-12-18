@@ -91,7 +91,6 @@ export default defineAppConfig({
         'order/detail',
         'order/refund',
         'order/refund-list',
-        'token/balance',
         'cart/index',
         'wallet/recharge/index',
         'wallet/top-up/index',
@@ -320,7 +319,7 @@ export default defineAppConfig({
     },
     {
       root: 'pages/member',
-      pages: ['benefits', 'integral', 'coupon', 'coupon-list'],
+      pages: ['benefits', 'coupon', 'coupon-list'],
     },
     {
       root: 'pages/setting',
@@ -423,8 +422,6 @@ export default defineAppConfig({
         'order-track/index',
         'payment/index',
         'point-rule/index',
-        'points-record/index',
-        'points/index',
         'profile-edit/index',
         'promote/index',
         'promotion/index',

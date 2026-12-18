@@ -150,11 +150,11 @@ const ASSET_CARDS: readonly PersonalHubEntry[] = [
   }),
   entry({
     key: 'wallet',
-    label: '我的钱包',
+    label: '我的智汇值',
     descKey: 'personalHub.entries.wallet.desc',
-    desc: '查看余额与充值',
+    desc: '查看智汇值余额、充值与流水',
     iconKey: 'wallet',
-    webHref: '/assets?tab=wallet',
+    webHref: '/assets?tab=zhihui-value',
     rn: { kind: 'route', name: 'Wallet' },
     miniapp: '/pkg-shop/wallet/index',
     requiresAuth: true,
@@ -172,24 +172,12 @@ const ASSET_CARDS: readonly PersonalHubEntry[] = [
     requiresAuth: true,
     hubSection: 'assets',
   }),
-  entry({
-    key: 'token',
-    label: '我的智汇值',
-    descKey: 'personalHub.entries.token.desc',
-    desc: '智汇消耗信息',
-    iconKey: 'coins',
-    webHref: '/assets?tab=token-value',
-    rn: { kind: 'route', name: 'TokenValue' },
-    miniapp: '/pkg-shop/token/balance',
-    requiresAuth: true,
-    hubSection: 'assets',
-  }),
 ]
 
 /** 分组元数据:标题键 + 中文兜底(顺序 = 渲染顺序) */
 const SECTION_META: readonly { id: PersonalHubSectionId; title: string }[] = [
   { id: 'assets', title: '我的资产' },
-  { id: 'points', title: '权益与积分' },
+  { id: 'points', title: '权益与会员' },
   { id: 'study', title: '我的学习' },
   { id: 'content', title: '我的内容' },
   { id: 'account', title: '账号与安全' },
@@ -205,17 +193,6 @@ const SECTION_META: readonly { id: PersonalHubSectionId; title: string }[] = [
  */
 const MENU_ITEMS: readonly PersonalHubEntry[] = [
   // —— 权益与积分 ——
-  entry({
-    key: 'points',
-    label: '我的积分',
-    iconKey: 'coins',
-    webHref: '/assets?tab=points',
-    rn: { kind: 'route', name: 'Points' },
-    miniapp: '/pkg-mirror3/points/index',
-    requiresAuth: true,
-    hubSection: 'points',
-    webSidebar: 'omit',
-  }),
   entry({
     key: 'vip',
     label: '我的会员',

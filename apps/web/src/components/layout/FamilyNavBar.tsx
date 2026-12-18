@@ -170,7 +170,6 @@ const FAMILIES: Family[] = [
       // (同 href 挂两族会让两族同时点亮,也违反族表单主约束),分销族不再重复登记。
       { href: '/distribution/referrer', label: '推荐人', labelKey: 'referrerNav' },
       { href: '/distribution/team', label: '分销团队', labelKey: 'distributionTeam' },
-      { href: '/distribution/token', label: '推广码', labelKey: 'promoCode' },
       { href: '/distribution/company', label: '公司主体', labelKey: 'companyEntity' },
     ],
   },
@@ -201,7 +200,7 @@ const FAMILIES: Family[] = [
     ariaLabel: '钱包导航',
     ariaLabelKey: 'walletNavAria',
     items: [
-      { href: '/assets?tab=wallet', label: '钱包', labelKey: 'walletNav' },
+      { href: '/assets?tab=zhihui-value', label: '钱包', labelKey: 'walletNav' },
       { href: '/purchase?tab=topup', label: '充值', labelKey: 'rechargeNav' },
       { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
       { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },

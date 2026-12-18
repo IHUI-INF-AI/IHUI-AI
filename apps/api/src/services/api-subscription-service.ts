@@ -26,7 +26,7 @@ import {
   plans,
   orders,
   developerApiKeys,
-  tokenFlows,
+  apiQuotaGrants,
   userBillingGroups,
   apiSubscriptions,
   outboxEvents,
@@ -787,9 +787,9 @@ export async function activateApiSubscription(
   //    (op_type=6 = API 订阅配额发放;token_flows (related_order_no, op_type) 唯一索引兜底)
   if (orderNo) {
     const [existingFlow] = await dbRead
-      .select({ id: tokenFlows.id })
-      .from(tokenFlows)
-      .where(and(eq(tokenFlows.relatedOrderNo, orderNo), eq(tokenFlows.opType, 6)))
+      .select({ id: apiQuotaGrants.id })
+      .from(apiQuotaGrants)
+      .where(and(eq(apiQuotaGrants.orderNo, orderNo), eq(apiQuotaGrants.kind, 'grant')))
       .limit(1)
     if (existingFlow) {
       return { success: false, reason: 'already_activated' }
@@ -801,9 +801,9 @@ export async function activateApiSubscription(
     // 4.1 事务内二次幂等检查(防 TOCTOU:查无流水 → 并发回调重复发放)
     if (orderNo) {
       const [existingFlow] = await tx
-        .select({ id: tokenFlows.id })
-        .from(tokenFlows)
-        .where(and(eq(tokenFlows.relatedOrderNo, orderNo), eq(tokenFlows.opType, 6)))
+        .select({ id: apiQuotaGrants.id })
+        .from(apiQuotaGrants)
+        .where(and(eq(apiQuotaGrants.orderNo, orderNo), eq(apiQuotaGrants.kind, 'grant')))
         .limit(1)
       if (existingFlow) return { success: false, reason: 'already_activated' }
     }
@@ -899,14 +899,17 @@ export async function activateApiSubscription(
     //     op_type=6(API 订阅配额)避免与佣金 4 冲突,(related_order_no, op_type)
     //     唯一索引兜底并发重复回调。
     if (orderNo) {
-      await tx.insert(tokenFlows).values({
-        userId,
-        opType: 6,
-        quantity: appliedQuota,
-        balanceAfter,
-        remark: `API 订阅配额发放:${planRow.name}`,
-        relatedOrderNo: orderNo,
-      })
+      await tx
+        .insert(apiQuotaGrants)
+        .values({
+          userId,
+          orderNo,
+          kind: 'grant',
+          amount: appliedQuota,
+          balanceAfter,
+          description: `API 订阅配额发放:${planRow.name}`,
+        })
+        .onConflictDoNothing({ target: [apiQuotaGrants.orderNo, apiQuotaGrants.kind] })
     }
 
     return { success: true, keyId, tokenQuota }

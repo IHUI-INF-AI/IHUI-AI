@@ -58,7 +58,7 @@ function countValue(n: number | null | undefined): { value: string; tone: AssetT
 }
 
 function money(n: number): string {
-  return `¥${n.toFixed(2)}`
+  return `${n.toFixed(2)} 智汇值`
 }
 
 /**
@@ -124,8 +124,8 @@ export function buildAssetCards(s: AssetSnapshot): AssetCard[] {
     },
     {
       id: 'earnings',
-      title: '收益',
-      href: '/assets?tab=wallet',
+      title: '智汇值',
+      href: '/assets?tab=zhihui-value',
       value: earnings ? money(earnings.balance) : ASSET_UNKNOWN,
       hint: earnings ? `冻结 ${money(earnings.frozen)} · 可提现口径` : '接口暂不可用 · 点这里查看',
       tone: earningsTone,
