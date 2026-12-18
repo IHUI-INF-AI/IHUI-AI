@@ -19,6 +19,7 @@ import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 
@@ -114,9 +115,11 @@ export default function InsightsPage() {
       )}
 
       {error && (
-        <p className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </p>
+        <ErrorState
+          message={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       )}
 
       {isLoading ? (

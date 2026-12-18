@@ -26,7 +26,8 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { BillingRules } from './BillingRules'
 import { CodeExamples } from './CodeExamples'
 
@@ -376,28 +377,29 @@ export function ModelsPricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-            <span>
-              {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
+          <ErrorState
+            message={
+              (error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
                 ? t('loadError')
-                : (error as Error).message}
-            </span>
-            <Button size="sm" variant="outline" onClick={() => void loadPricing(1, false)}>
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              {t('retry')}
-            </Button>
-          </div>
+                : (error as Error).message
+            }
+            onRetry={() => void loadPricing(1, false)}
+            retryLabel={t('retry')}
+          />
         ) : grouped.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-md py-8 text-center text-body text-muted-foreground">
-            <span>{keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}</span>
-            <AiAssistButton
-              ctx={{
-                channel: keyword.trim() ? 'search' : 'list',
-                errorCode: 'models_pricing.empty',
-                errorText: keyword.trim() || undefined,
-              }}
-            />
-          </div>
+          <Empty
+            icon={Boxes}
+            title={keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}
+            action={
+              <AiAssistButton
+                ctx={{
+                  channel: keyword.trim() ? 'search' : 'list',
+                  errorCode: 'models_pricing.empty',
+                  errorText: keyword.trim() || undefined,
+                }}
+              />
+            }
+          />
         ) : (
           grouped.map(([vendor, items]) => {
             const label = vendorLabel(vendor, t)

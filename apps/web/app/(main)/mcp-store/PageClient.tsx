@@ -56,7 +56,8 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 按目录 key 映射 lucide 图标(无 icon 字段,前端静态映射) */
 const KEY_ICON: Record<string, LucideIcon> = {
@@ -352,17 +353,14 @@ export default function McpStorePageClient() {
           </div>
         )}
         {error && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-            <span>{t('loadFailed')}</span>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              {t('retry')}
-            </Button>
-          </div>
+          <ErrorState
+            message={t('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={t('retry')}
+          />
         )}
         {!isLoading && !error && servers.length === 0 && (
-          <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
-            {t('empty')}
-          </div>
+          <Empty title={t('empty')} />
         )}
         {!isLoading && !error && servers.length > 0 && (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
