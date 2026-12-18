@@ -33,6 +33,7 @@ const STATUS_KEYS: Record<string, string> = {
 
 export default function MyAttendancePageClient() {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
   const { user, isAuthenticated } = useAuth()
   const studentId = user?.id ?? ''
@@ -107,10 +108,11 @@ export default function MyAttendancePageClient() {
   /** 签退资格只由后端协议行现算:今日已签到且尚未签退;不另造状态判据 */
   const canSelfCheckOut = !!todayRecord?.checkInTime && !todayRecord?.checkOutTime
 
-  /** 后端可读 message 优先显示(409 取不到在册班级 / 403 / 401 一律不许静默) */
-  const serverMessage = (error: unknown, fallbackKey: string): string => {
+  /** 后端可读 message 优先显示(409 取不到在册班级 / 403 / 401 一律不许静默);
+   *  标题已由 message 给出,详情只回显后端消息,取不到就留空,不再复述同一句 */
+  const detailOf = (error: unknown): string | undefined => {
     const message = error instanceof Error ? error.message.trim() : ''
-    return message.length > 0 ? message : t(fallbackKey)
+    return message.length > 0 ? message : undefined
   }
 
   /** 状态码取词:未知码(后端新增值)原样回显,不吞协议数据 */
@@ -223,25 +225,25 @@ export default function MyAttendancePageClient() {
       {checkedOut && <Alert variant="success" description={t('selfCheckOutSuccess')} />}
       {selfCheckOutMutation.error && (
         <ErrorState
-          message="自助签退失败"
-          hint={serverMessage(selfCheckOutMutation.error, 'selfCheckOutFailed')}
+          message={t('selfCheckOutFailed')}
+          hint={detailOf(selfCheckOutMutation.error)}
           dense
         />
       )}
       {selfCheckInMutation.error && (
         <ErrorState
-          message="自助签到失败"
-          hint={serverMessage(selfCheckInMutation.error, 'selfCheckInFailed')}
+          message={t('selfCheckInFailed')}
+          hint={detailOf(selfCheckInMutation.error)}
           dense
         />
       )}
 
       {recordsQuery.error ? (
         <ErrorState
-          message="考勤记录加载失败"
-          hint={serverMessage(recordsQuery.error, 'loadRecordsFailed')}
+          message={t('loadRecordsFailed')}
+          hint={detailOf(recordsQuery.error)}
           onRetry={() => void recordsQuery.refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
           dense
         />
       ) : records.length === 0 && !recordsQuery.isLoading ? (

@@ -1031,7 +1031,7 @@ export function BindingsManagement() {
             </Button>
             {createMutation.isError && (
               <ErrorState
-                message="提交绑定失败"
+                message={t('submitBindFailed')}
                 hint={(createMutation.error as Error).message}
                 dense
               />

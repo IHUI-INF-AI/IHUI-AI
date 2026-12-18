@@ -76,6 +76,7 @@ import { TemplateDialog } from './components/template-dialog'
 
 export default function MealPage() {
   const t = useTranslations('eduMeal')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -481,7 +482,7 @@ export default function MealPage() {
         <ErrorState
           message={t('page.loadError')}
           onRetry={() => void refetchMeals()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       </PageShell>
     )

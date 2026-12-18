@@ -615,6 +615,7 @@ function ApproveDialog({
 
 export default function AttendancePage() {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -923,7 +924,7 @@ export default function AttendancePage() {
             <ErrorState
               message={t('loadRecordsFailed')}
               onRetry={() => void attendanceQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
               dense
             />
           ) : attendanceQuery.isLoading ? (
@@ -1134,7 +1135,7 @@ export default function AttendancePage() {
             <ErrorState
               message={t('loadStatsFailed')}
               onRetry={() => void statsQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
               dense
             />
           ) : statsQuery.isLoading ? (
@@ -1342,7 +1343,7 @@ export default function AttendancePage() {
             <ErrorState
               message={t('loadLeavesFailed')}
               onRetry={() => void leaveQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
               dense
             />
           ) : leaveQuery.isLoading ? (
