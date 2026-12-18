@@ -34023,5 +34023,27 @@
     "pendingBody": "{count} deletion requests are waiting for your approval. Handle them under To confirm in the main window.",
     "recentFailTitle": "The last task failed",
     "recentFailDetail": "“{title}” failed{reasonPart}. Details are in My tasks; tell me if you want a different approach."
+  },
+  "masterReviewFailure": {
+    "executor": "Executor",
+    "aria": "Ask the supervisor why this run for “{name}” failed",
+    "button": "Ask the supervisor why this run failed"
+  },
+  "sharedTaskDetail": {
+    "title": "Task details",
+    "closeAria": "Close",
+    "created": "Created",
+    "ended": "Ended",
+    "duration": "Duration",
+    "artifacts": "Outputs",
+    "artifactCount": "{count}",
+    "detailsTitle": "Execution details",
+    "loading": "Loading…",
+    "noSteps": "This task left no step details.",
+    "stepFallback": "Step {index}",
+    "millis": "{ms} ms",
+    "dismiss": "Not now",
+    "control": "Control this task",
+    "executor": "Executor"
   }
 }

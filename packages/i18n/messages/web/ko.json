@@ -34026,5 +34026,27 @@
     "pendingBody": "삭제 요청 {count}건이 대기 중입니다. 승인하지 않으면 진행할 수 없습니다. 메인 창 「확인 대기」에서 처리하세요.",
     "recentFailTitle": "방금 그 작업이 실패했습니다",
     "recentFailDetail": "「{title}」 실패{reasonPart}. 자세한 내용은 「내 작업」에 있으며 다른 방식도 말씀해 주세요."
+  },
+  "masterReviewFailure": {
+    "executor": "실행자",
+    "aria": "「{name}」 이 실행이 실패한 이유를 슈퍼바이저에게 묻기",
+    "button": "이 실패 원인을 슈퍼바이저에게 묻기"
+  },
+  "sharedTaskDetail": {
+    "title": "작업 상세",
+    "closeAria": "닫기",
+    "created": "생성 시간",
+    "ended": "종료 시간",
+    "duration": "소요 시간",
+    "artifacts": "산출물",
+    "artifactCount": "{count}개",
+    "detailsTitle": "실행 상세",
+    "loading": "읽는 중…",
+    "noSteps": "이 작업에는 단계 상세가 남아 있지 않습니다.",
+    "stepFallback": "단계 {index}",
+    "millis": "{ms}ms",
+    "dismiss": "지금 하지 않기",
+    "control": "이 작업 제어",
+    "executor": "실행자"
   }
 }

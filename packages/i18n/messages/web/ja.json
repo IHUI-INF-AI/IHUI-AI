@@ -34027,5 +34027,27 @@
     "pendingBody": "削除申請が {count} 件止まっています。承認しないと実行できません。メインウィンドウの「確認待ち」で処理してください。",
     "recentFailTitle": "さっきの件は失敗しました",
     "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。"
+  },
+  "masterReviewFailure": {
+    "executor": "実行者",
+    "aria": "「{name}」のこの実行が失敗した理由をスーパーバイザーに聞く",
+    "button": "この失敗の原因をスーパーバイザーに聞く"
+  },
+  "sharedTaskDetail": {
+    "title": "タスク詳細",
+    "closeAria": "閉じる",
+    "created": "作成時刻",
+    "ended": "終了時刻",
+    "duration": "所要時間",
+    "artifacts": "成果物",
+    "artifactCount": "{count} 個",
+    "detailsTitle": "実行明細",
+    "loading": "読み込み中…",
+    "noSteps": "このタスクには手順の明細が残っていません。",
+    "stepFallback": "ステップ {index}",
+    "millis": "{ms} ミリ秒",
+    "dismiss": "今はしない",
+    "control": "このタスクを操作",
+    "executor": "実行者"
   }
 }

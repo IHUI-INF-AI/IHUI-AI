@@ -46,6 +46,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/shared-master-tasks-run-detail.tsx',
+  'src/components/master/master-review-failure-button.tsx',
   'src/components/master/MasterNudge.tsx',
   'src/components/master/master-context-capsule.tsx',
   'src/components/master/master-tier-picker.tsx',

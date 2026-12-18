@@ -34033,5 +34033,27 @@
     "pendingBody": "壓著 {count} 件刪除申請，你不點頭我不能動手。去主視窗「待你確認」處理一下。",
     "recentFailTitle": "剛才那件沒跑成",
     "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。"
+  },
+  "masterReviewFailure": {
+    "executor": "執行者",
+    "aria": "讓總管查「{name}」這次運行為什麼失敗",
+    "button": "讓總管查這次失敗的原因"
+  },
+  "sharedTaskDetail": {
+    "title": "任務詳情",
+    "closeAria": "關閉",
+    "created": "建立時間",
+    "ended": "結束時間",
+    "duration": "用時",
+    "artifacts": "產物",
+    "artifactCount": "{count} 個",
+    "detailsTitle": "執行明細",
+    "loading": "正在讀取…",
+    "noSteps": "這條任務沒有留下分步明細。",
+    "stepFallback": "步驟 {index}",
+    "millis": "{ms} 毫秒",
+    "dismiss": "先不處理",
+    "control": "控制這條任務",
+    "executor": "執行者"
   }
 }

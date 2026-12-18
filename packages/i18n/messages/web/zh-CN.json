@@ -34033,5 +34033,27 @@
     "pendingBody": "压着 {count} 件删除申请，你不点头我不能动手。去主窗口「待你确认」处理一下。",
     "recentFailTitle": "刚才那件没跑成",
     "recentFailDetail": "「{title}」没跑成{reasonPart}。细节在「我的任务」里，要我换个做法也可以直接说。"
+  },
+  "masterReviewFailure": {
+    "executor": "执行者",
+    "aria": "让总管查「{name}」这次运行为什么失败",
+    "button": "让总管查这次失败的原因"
+  },
+  "sharedTaskDetail": {
+    "title": "任务详情",
+    "closeAria": "关闭",
+    "created": "创建时间",
+    "ended": "结束时间",
+    "duration": "用时",
+    "artifacts": "产物",
+    "artifactCount": "{count} 个",
+    "detailsTitle": "执行明细",
+    "loading": "正在读取…",
+    "noSteps": "这条任务没有留下分步明细。",
+    "stepFallback": "步骤 {index}",
+    "millis": "{ms} 毫秒",
+    "dismiss": "先不处理",
+    "control": "控制这条任务",
+    "executor": "执行者"
   }
 }
