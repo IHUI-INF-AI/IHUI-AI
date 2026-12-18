@@ -311,8 +311,14 @@ const nextConfig: NextConfig = {
     // 2026-08-05 根治:双 pagefile(C:32+D:96=128GB)已生效,提交上限 159.8GB,
     // 内存不再是瓶颈 → 恢复 webpack filesystem 缓存,二次构建命中缓存大幅提速
     // (首次 50.6min → 预期 15min 内)。若内存再紧张可重新启用 memory 缓存。
+    // 2026-12-19 根治:这里只能补 type,绝不能把 Next 生成的 cache 对象整体替换掉。
+    // Next 的默认对象带 cacheDirectory(= 本轮 distDir/cache/webpack)与 version(含
+    // optimizePackageImports 等影响编译的 configVars);此前替换成裸对象后,webpack 回退到
+    // apps/web/node_modules/.cache/webpack 全局共享目录且无 config 版本失效键 ⇒ 清 .next-staging
+    // 清不到它、改了 next.config 仍吃旧 SWC/桶变换,出现「改了配置/代码重试四轮仍报同一错」。
     if (config.cache && !process.env.NODE_ENV?.includes('dev')) {
       config.cache = Object.freeze({
+        ...config.cache,
         type: 'filesystem' as const,
       })
     }
