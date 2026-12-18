@@ -15,6 +15,8 @@
 // ⑤ 去掉线/占位节点后,词条行点击链路仍通。
 // 用例不写中文文案字面量:无障碍名一律与 DOM 里真实渲染出的标题文本对照。
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
@@ -146,5 +148,17 @@ describe('search-suggestions 段间分隔', () => {
     rows[0]?.click()
     rows[1]?.click()
     expect(clicked).toEqual(['alpha', 'beta'])
+  })
+
+  it('面板本体无分割线:唯一 SearchInput 源码不得再有 panelDivider 发丝线样式/节点(2026-12-19)', () => {
+    const src = readFileSync(
+      path.resolve(__dirname, '../../../../../../packages/app/src/components/SearchInput.tsx'),
+      'utf8',
+    )
+    // 样式键:发丝高度 + 中性底画出来的那条线,删了就不许回来
+    expect(src).not.toMatch(/panelDivider\s*:/)
+    expect(src).not.toMatch(/height:\s*STROKE_WIDTH\.hairline/)
+    // 节点:JSX 里不得出现「发丝样式键 + 内联中性 backgroundColor」拼出来的线
+    expect(src).not.toMatch(/styles\.panelDivider/)
   })
 })

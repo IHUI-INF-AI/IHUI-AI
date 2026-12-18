@@ -496,9 +496,11 @@ export function SearchInput({
               style={[
                 styles.container,
                 Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
-                // 面板内卡片本身就是输入井:不再套第二层底色/描边/聚焦圈,
-                // 否则就是李总说的「里一圈外一圈」(卡片一圈 + 井一圈 + 聚焦一圈)
+                // 面板输入行(2026-12-19 重做):一个无描边的浅灰填充井(亮 #EBEBEB/暗 #262626),
+                // 把输入区从卡片底上托出来 —— 之前「白卡上一行散字」就是李总说的输入框不好看。
+                // 仍然只此一层:不套边框、不叠聚焦圈(里一圈外一圈已否决),聚焦只由光标表达。
                 styles.panelWell,
+                { backgroundColor: tokens.surface.muted },
                 containerStyle,
                 disabled ? styles.disabled : null,
               ]}
@@ -511,10 +513,10 @@ export function SearchInput({
                   accessibilityRole="button"
                   accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
                 >
-                  <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                  <Search size={ICON_SIZES.lg} color={tokens.text.secondary} />
                 </Tappable>
               ) : (
-                <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Search size={ICON_SIZES.lg} color={tokens.text.secondary} />
               )}
 
               {isVoiceMode ? (
@@ -561,7 +563,7 @@ export function SearchInput({
                   placeholder={placeholder}
                   maxLength={maxLength}
                   accessibilityLabel={accessibilityLabel ?? placeholder}
-                  placeholderTextColor={tokens.text.secondary}
+                  placeholderTextColor={tokens.text.tertiary}
                   onFocus={ff.onFocus}
                   onBlur={ff.onBlur}
                   onSubmitEditing={onSubmit ? handleSubmit : undefined}
@@ -583,7 +585,7 @@ export function SearchInput({
                   accessibilityRole="button"
                   accessibilityLabel={clearAriaLabel}
                 >
-                  <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                  <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                 </Tappable>
               ) : null}
 
@@ -626,11 +628,9 @@ export function SearchInput({
               <Text style={[styles.panelCloseText, { color: tokens.text.secondary }]}>取消</Text>
             </Tappable>
           </View>
-          {/* 输入行与下方列表之间一条发丝分隔:卡片只有一个大区,列表不属于输入行 */}
-          {panelExtra ? (
-            <View style={[styles.panelDivider, { backgroundColor: tokens.line.container }]} />
-          ) : null}
-          {panelExtra}
+          {/* 2026-12-19 李总:面板里不许有任何分割线 —— 原 panelDivider 发丝线已删。
+              输入行与列表只靠间距 + 输入井的灰底分层(能用间距/底色分,不用线)。 */}
+          {panelExtra ? <View style={styles.panelExtra}>{panelExtra}</View> : null}
           {/* 键盘提示:面板是浮层,Esc 能收、方向键能在列表里走 —— 只写真的能按的键。
               RN 端没有物理键盘,不渲染这段。 */}
           {panelExtra && Platform.OS === 'web' ? (
@@ -704,10 +704,9 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 0,
   },
-  panelDivider: {
-    height: STROKE_WIDTH.hairline,
+  panelExtra: {
+    width: '100%',
     marginTop: rnSpacing.sm,
-    marginBottom: rnSpacing.xs,
   },
   panelFooter: {
     paddingTop: rnSpacing.sm,
@@ -746,25 +745,26 @@ const styles = StyleSheet.create({
   },
   panelWell: {
     flex: 1,
-    // 卡片即井:无第二层底色/描边,内距归卡片(Sheet 的 SHEET_PADDING_PX)
+    // 输入井 = 无描边浅灰填充块(底色由调用点注入 tokens.surface.muted,这里只兜透明不落 RN 缺省);
+    // 圆角/水平内距继承 container(control 圆角 + rnSpacing.md),输入文字不贴井边。
     borderWidth: 0,
     backgroundColor: 'transparent',
-    paddingHorizontal: 0,
     height: PANEL_ROW_HEIGHT,
   },
   panelInput: {
     fontSize: PANEL_INPUT_FONT_SIZE,
   },
   panelClose: {
-    height: 32,
-    minWidth: 32,
+    height: rnControlHeight.compact,
+    minWidth: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
   },
   panelCloseText: {
-    fontSize: 13,
+    fontSize: rnType.body.size,
+    fontWeight: '500',
   },
   iconButton: {
     width: rnControlHeight.mini,
