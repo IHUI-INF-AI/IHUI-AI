@@ -38,13 +38,13 @@ INPUT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
     "properties": {
         "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/update/delete'},
-        "id": {"type": "string", "maxLength": 64},
-        "role": {"type": "string", "maxLength": 64},
-        "displayName": {"type": "string", "maxLength": 128},
-        "systemPrompt": {"type": "string", "maxLength": 8000},
-        "skills": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
-        "recommendedTasks": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
-        "confirm": {"type": "boolean"},
+        "id": {"type": "string", "maxLength": 64, "description": "角色 id（update/delete 必填）"},
+        "role": {"type": "string", "maxLength": 64, "description": "角色技术名（create 必填，小写字母/数字/-/_，同账号唯一）"},
+        "displayName": {"type": "string", "maxLength": 128, "description": "角色中文名（create/update 用）"},
+        "systemPrompt": {"type": "string", "maxLength": 8000, "description": "角色工作说明（create/update 用，≤8000 字）"},
+        "skills": {"type": "array", "items": {"type": "string"}, "maxItems": 50, "description": "技能名数组（可选，最多 50 个）"},
+        "recommendedTasks": {"type": "array", "items": {"type": "string"}, "maxItems": 50, "description": "推荐任务数组（可选，最多 50 个）"},
+        "confirm": {"type": "boolean", "description": "删除确认：delete 第一次不传只回预检摘要，用户明确同意后传 true 再调"},
     },
 }
 

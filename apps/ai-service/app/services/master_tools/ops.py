@@ -196,7 +196,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "recursive",
             ],
         },
-        "goal": {"type": "string", "maxLength": 8000},
+        "goal": {"type": "string", "maxLength": 8000, "description": "派发目标/任务内容（dispatch 必填，≤8000 字）"},
         "async": {
             "type": "boolean",
             "default": False,
@@ -253,9 +253,9 @@ INPUT_SCHEMA: dict[str, Any] = {
             "enum": ["sequential", "parallel", "dag"],
             "description": "decomposed 模式的任务分解策略，默认 dag",
         },
-        "constraints": {"type": "array", "items": {"type": "string"}, "maxItems": 16},
-        "deliverables": {"type": "array", "items": {"type": "string"}, "maxItems": 16},
-        "budget": {"type": "object"},
+        "constraints": {"type": "array", "items": {"type": "string"}, "maxItems": 16, "description": "任务约束条件数组（可选，最多 16 条）"},
+        "deliverables": {"type": "array", "items": {"type": "string"}, "maxItems": 16, "description": "期望交付物数组（可选，最多 16 条）"},
+        "budget": {"type": "object", "description": "预算配置对象（可选）"},
         "agents": {
             "type": "array",
             "maxItems": 9,
@@ -285,7 +285,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 },
             },
         },
-        "runId": {"type": "string", "format": "uuid"},
+        "runId": {"type": "string", "format": "uuid", "description": "运行 id（run_get/run_logs/run_history/run_artifacts/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel 必填）"},
         "days": {
             "type": "integer",
             "minimum": 1,
@@ -305,7 +305,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "仅 single 模式支持，多参与者请重新 dispatch 并显式指定参与者。"
             ),
         },
-        "message": {"type": "string", "maxLength": 4000},
+        "message": {"type": "string", "maxLength": 4000, "description": "给子智能体的追加消息（run_talk 用，≤4000 字）"},
         "executionTarget": {
             "type": "string",
             "enum": ["local", "cloud"],
@@ -321,16 +321,16 @@ INPUT_SCHEMA: dict[str, Any] = {
             ),
         },
         "delivery": {"type": "string", "description": "投递方式:auto 自动、steer 插话、queue 排队、continue 续跑", "enum": ["auto", "steer", "queue", "continue"]},
-        "reason": {"type": "string", "maxLength": 500},
+        "reason": {"type": "string", "maxLength": 500, "description": "操作原因/审计备注（可选）"},
         "includeEvents": {"type": "boolean", "default": False},
         "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
-        "cursor": {"type": "string"},
+        "cursor": {"type": "string", "description": "分页游标（上一页回执里的 nextCursor）"},
         "runStatus": {
             "type": "string",
             "description": "运行状态过滤:queued 排队、running 运行中、paused 暂停、succeeded 成功、failed 失败、canceled 取消、timeout 超时、blocked 阻塞",
             "enum": ["queued", "running", "paused", "succeeded", "failed", "canceled", "timeout", "blocked"],
         },
-        "afterSeq": {"type": "integer", "minimum": 0},
+        "afterSeq": {"type": "integer", "minimum": 0, "description": "增量读取日志/事件的起点序号（默认 0）"},
     },
 }
 

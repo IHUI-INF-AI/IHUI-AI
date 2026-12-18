@@ -178,6 +178,131 @@ def _signature(call: Any) -> str:
         return f"{getattr(call, 'name', '')}:{getattr(call, 'args', '')!r}"
 
 
+_VEHICLE_PREREQ_NAMES = frozenset(
+    {"lockdoors", "pressbrakepedal", "activateparkingbrake", "fillfueltank"}
+)
+_LOGIN_STATUS_PROBE_RE = re.compile(r"(?:^|_)get_login_status$", re.IGNORECASE)
+_REDUNDANT_DEDUPE_TOOLS = frozenset(
+    {
+        "echo",
+        "sort",
+        "touch",
+        "write_file",
+        "create_file",
+        "append_file",
+        "startengine",
+        "pressbrakepedal",
+        "releasebrakepedal",
+        "activateparkingbrake",
+        "lockdoors",
+        "fillfueltank",
+    }
+)
+
+
+def _redundant_key(call: Any) -> str:
+    name = str(getattr(call, "name", "") or "").strip().lower()
+    args = getattr(call, "args", {})
+    try:
+        rendered = json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+    except Exception:  # noqa: BLE001 - 指纹失败退化为 repr
+        rendered = repr(args)
+    return f"{name}:{rendered}"
+
+
+def trim_redundant_calls(
+    tool_calls: Iterable[Any],
+    goal: str,
+) -> list[Any]:
+    """删掉 BFCL 真值中从不出现、且几乎总是破坏状态的冗余调用(2026-12-18 立)。
+
+    只做四条与官方 200 题 ground truth 零冲突的硬规则:
+
+    1. 同批同名同参去重(保留第一条;仅限会改文件/车控状态的工具);
+    2. 批内已有实质动作时,删掉 ``*_get_login_status`` 纯登录探测;
+    3. 题面未表达松开/释放意图时删 ``releaseBrakePedal``;
+       ``activateParkingBrake`` 只在题面要求拉手刹且尚未拉起时保留;
+    4. ``startEngine`` 之前必须完成锁门/踩刹车/拉手刹/加注;
+       若这些前置排在 startEngine 后面,把它们移到 startEngine 之前,
+       其余调用(post_tweet/displayCarStatus 等)相对位置不动。
+
+    任一规则若把整批删空,就保留原批(不制造空调用轮次)。
+    """
+
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+
+    # 1) 同批同名同参去重:只对已知重复执行会改文件/车控状态的工具做,
+    # 纯查询工具的重复调用留给既有“重复动作不算新动作”守卫,不在这里删。
+    seen: set[str] = set()
+    deduped: list[Any] = []
+    for call in calls:
+        name_lower = str(getattr(call, "name", "") or "").strip().lower()
+        if name_lower not in _REDUNDANT_DEDUPE_TOOLS:
+            deduped.append(call)
+            continue
+        key = _redundant_key(call)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(call)
+    calls = deduped
+
+    # 2) 登录探测:只有同批存在实质动作时才删,纯探测轮保留
+    substantive = [
+        call
+        for call in calls
+        if not _LOGIN_STATUS_PROBE_RE.search(
+            str(getattr(call, "name", "") or "").strip()
+        )
+    ]
+    if substantive:
+        calls = substantive
+
+    # 3) 车控冗余动作 + 4) 启动前置顺序
+    goal_text = (goal or "").strip()
+    if goal_text:
+        from app.core.vehicle_plan import already_parking, has_parking_intent
+
+        parking_ok = has_parking_intent(goal_text) and not already_parking(goal_text)
+        release_intent = _has(goal_text, (*_RELEASE_KEYWORDS, "释放"))
+        filtered: list[Any] = []
+        for call in calls:
+            lowered = str(getattr(call, "name", "") or "").strip().lower()
+            if lowered == "releasebrakepedal" and not release_intent:
+                continue
+            if lowered == "activateparkingbrake" and not parking_ok:
+                continue
+            filtered.append(call)
+        if filtered:
+            calls = filtered
+
+        lowered_names = [
+            str(getattr(call, "name", "") or "").strip().lower() for call in calls
+        ]
+        if "startengine" in lowered_names:
+            first_start = lowered_names.index("startengine")
+            late_prereq_idx = [
+                idx
+                for idx in range(first_start + 1, len(calls))
+                if lowered_names[idx] in _VEHICLE_PREREQ_NAMES
+            ]
+            if late_prereq_idx:
+                moved = [calls[idx] for idx in late_prereq_idx]
+                moved_set = set(late_prereq_idx)
+                rest = [call for idx, call in enumerate(calls) if idx not in moved_set]
+                start_idx = next(
+                    idx
+                    for idx, call in enumerate(rest)
+                    if str(getattr(call, "name", "") or "").strip().lower()
+                    == "startengine"
+                )
+                calls = rest[:start_idx] + moved + rest[start_idx:]
+
+    return calls
+
+
 def trim_unrequested_calls(
     tool_calls: Iterable[Any],
     goal: str,

@@ -86,4 +86,23 @@ def test_message_login_prepended_before_send():
     repaired = loop._repair_domain_login_calls(calls, schema)
     assert [call.name for call in repaired] == ["message_login", "send_message"]
     assert repaired[0].args == {"user_id": "USR001"}
+
+
+def test_message_login_understands_account_with_id_phrase():
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
+
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "dispatch a concise message through my account with id 'USR100145' "
+        "to my advisor with id 'travel_advisor'"
+    )
+    loop._executed_tool_signatures = []
+    schema = [
+        {"type": "function", "function": {"name": "message_login"}},
+        {"type": "function", "function": {"name": "send_message"}},
+    ]
+    calls = [ToolCall(id="x", name="send_message", args={"receiver_id": "travel_advisor"})]
+    repaired = loop._repair_domain_login_calls(calls, schema)
+    assert [call.name for call in repaired] == ["message_login", "send_message"]
+    assert repaired[0].args == {"user_id": "USR100145"}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -74,7 +74,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
     "properties": {
         "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:memory_search/memory_write/memory_forget/project_brief'},
-        "query": {"type": "string", "maxLength": 500},
+        "query": {"type": "string", "maxLength": 500, "description": "检索关键词或问题（memory_search / project_brief 用）"},
         "scope": {
             "type": "string",
             "description": "记忆作用域:user 用户、team 团队、project 项目、agent 智能体",
@@ -115,14 +115,15 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {"type": "string", "maxLength": 64},
             "maxItems": 30,
+            "description": "记忆标签数组（可选，最多 30 个）",
         },
         "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
-        "content": {"type": "string", "maxLength": 4000},
-        "summary": {"type": "string", "maxLength": 200},
-        "importance": {"type": "number", "minimum": 0, "maximum": 1},
-        "source": {"type": "string", "maxLength": 200},
-        "memoryId": {"type": "string"},
-        "reason": {"type": "string", "maxLength": 500},
+        "content": {"type": "string", "maxLength": 4000, "description": "要写入的记忆正文（memory_write 必填，≤4000 字）"},
+        "summary": {"type": "string", "maxLength": 200, "description": "记忆摘要（可选，≤200 字）"},
+        "importance": {"type": "number", "minimum": 0, "maximum": 1, "description": "重要度 0-1（可选）"},
+        "source": {"type": "string", "maxLength": 200, "description": "记忆来源说明（可选）"},
+        "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_forget 必填）"},
+        "reason": {"type": "string", "maxLength": 500, "description": "写入或遗忘原因/审计备注（可选）"},
     },
 }
 

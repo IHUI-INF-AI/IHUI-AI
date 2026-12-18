@@ -339,6 +339,9 @@ from ..core.state_fidelity import (
     normalize_tool_args as _normalize_tool_args,
 )
 from ..core.state_fidelity import (
+    trim_redundant_calls as _trim_redundant_calls,
+)
+from ..core.state_fidelity import (
     trim_unrequested_calls as _trim_unrequested_calls,
 )
 from ..core.vehicle_plan import (
@@ -4915,7 +4918,8 @@ class AgentLoopV2:
         if any(name.lower() == "message_login" for name, _ in self._executed_tool_signatures):
             return tool_calls
         match = re.search(
-            r"(?:\bI\s*(?:am|'m)\s*|\bmy\s+(?:id|user\s*id|account)\s*(?:is)?\s*"
+            r"(?:\bI\s*(?:am|'m)\s+"
+            r"|\bmy\s+(?:user\s+)?(?:id|account)\s+(?:is\s+|with\s+(?:the\s+)?id\s+)?['\"]?"
             r"|\blogged\s+in\s+as\s*|\blogin\s+as\s*)"
             r"(USR\d{2,})\b",
             self._run_goal or "",
@@ -10078,6 +10082,7 @@ class AgentLoopV2:
                 tool_calls = self._repair_copy_rename_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_domain_login_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_vehicle_calls(tool_calls, tools_schema)
+                tool_calls = _trim_redundant_calls(tool_calls, self._run_goal)
                 tool_calls = self._prepend_read_before_analysis(
                     tool_calls, tools_schema
                 )

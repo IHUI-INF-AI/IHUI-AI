@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from app.core.state_fidelity import (
     normalize_file_path_args,
     normalize_tool_args,
+    trim_redundant_calls,
     trim_unrequested_calls,
 )
 
@@ -122,4 +123,75 @@ def test_listing_intent_keeps_ls():
         focus_file="final_report.pdf",
     )
     assert [call.name for call in trimmed] == ["ls"]
+
+
+def test_redundant_same_args_calls_are_deduped():
+    calls = [
+        _Call("echo", {"message": "hi"}),
+        _Call("echo", {"message": "hi"}),
+        _Call("sort", {"file_name": "a.txt"}),
+    ]
+    trimmed = trim_redundant_calls(calls, "print hi")
+    assert [call.name for call in trimmed] == ["echo", "sort"]
+
+
+def test_login_status_probe_dropped_only_with_substantive_action():
+    calls = [
+        _Call("message_get_login_status", {}),
+        _Call("send_message", {"receiver_id": "USR002", "message": "x"}),
+    ]
+    trimmed = trim_redundant_calls(calls, "send a message")
+    assert [call.name for call in trimmed] == ["send_message"]
+
+    only_probe = [_Call("message_get_login_status", {})]
+    assert len(trim_redundant_calls(only_probe, "check login status")) == 1
+
+
+def test_release_brake_pedal_dropped_without_release_intent():
+    calls = [
+        _Call("pressBrakePedal", {"pedalPosition": 1.0}),
+        _Call("releaseBrakePedal", {"pedalPosition": 0.0}),
+        _Call("startEngine", {"ignitionMode": "START"}),
+    ]
+    trimmed = trim_redundant_calls(calls, "start the engine")
+    assert [call.name for call in trimmed] == ["pressBrakePedal", "startEngine"]
+
+    kept = trim_redundant_calls(calls, "press and then release the brake pedal")
+    assert "releaseBrakePedal" in [call.name for call in kept]
+
+
+def test_parking_brake_only_kept_when_requested_and_not_already():
+    calls = [
+        _Call("activateParkingBrake", {"mode": "engage"}),
+        _Call("pressBrakePedal", {"pedalPosition": 1.0}),
+        _Call("startEngine", {"ignitionMode": "START"}),
+    ]
+    unrequested = trim_redundant_calls(calls, "start the engine")
+    assert "activateParkingBrake" not in [c.name for c in unrequested]
+
+    requested = trim_redundant_calls(
+        calls, "apply the parking brake and start the engine"
+    )
+    assert requested[0].name == "activateParkingBrake"
+
+    already = trim_redundant_calls(
+        calls, "I have already applied the parking brake, start the engine"
+    )
+    assert "activateParkingBrake" not in [c.name for c in already]
+
+
+def test_start_engine_prerequisites_moved_before_it():
+    calls = [
+        _Call("startEngine", {"ignitionMode": "START"}),
+        _Call("post_tweet", {"content": "x"}),
+        _Call("lockDoors", {"unlock": False, "door": ["driver"]}),
+        _Call("pressBrakePedal", {"pedalPosition": 1.0}),
+    ]
+    trimmed = trim_redundant_calls(calls, "start the engine and tweet")
+    assert [call.name for call in trimmed] == [
+        "lockDoors",
+        "pressBrakePedal",
+        "startEngine",
+        "post_tweet",
+    ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
