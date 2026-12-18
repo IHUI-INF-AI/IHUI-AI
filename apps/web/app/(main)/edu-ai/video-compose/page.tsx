@@ -25,7 +25,8 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
-import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type ComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
 type ComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -349,16 +350,7 @@ export default function EduAiVideoComposePage() {
             </Button>
           </div>
 
-          {createError && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
-              variant="danger"
-              title={t('error')}
-              description={createError}
-              closable
-              onClose={() => setCreateError(null)}
-            />
-          )}
+          {createError && <ErrorState message={t('error')} hint={createError} dense />}
         </CardContent>
       </Card>
 
@@ -481,22 +473,18 @@ export default function EduAiVideoComposePage() {
             </ol>
 
             {regenerateError && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
-                variant="danger"
-                title={t('error')}
-                description={regenerateError}
-                closable
-                onClose={() => setRegenerateError(null)}
+              <ErrorState
+                message={t('error')}
+                hint={regenerateError}
+                dense
                 className="mt-3"
               />
             )}
             {viewTask.status === 'failed' && !regenerateError && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
-                variant="danger"
-                title={t('error')}
-                description={failedStep?.error ?? t('error')}
+              <ErrorState
+                message={t('error')}
+                hint={failedStep?.error ?? t('error')}
+                dense
                 className="mt-3"
               />
             )}

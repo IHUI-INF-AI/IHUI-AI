@@ -22,7 +22,7 @@ import {
 import { Card, CardContent, Label, NativeSelect } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AiInputBar, type AiInputImage } from '@/components/ai/ai-input-bar'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -276,13 +276,7 @@ export default function EduAiMarkingPage() {
             {t('photoHint', { count: MAX_IMAGES })}
           </p>
 
-          {error && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
-              variant="danger"
-              description={error}
-            />
-          )}
+          {error && <ErrorState message={error} dense />}
         </CardContent>
       </Card>
 
