@@ -23317,6 +23317,7 @@
       "desc": "Export current theme config, or import from a backup file with smooth transition",
       "export": "Export config",
       "import": "Import config",
+      "importFailed": "Failed to import theme config. Please check the backup file",
       "title": "Theme Backup & Sync"
     },
     "themeSystem": "System",
