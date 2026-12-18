@@ -23,7 +23,7 @@ import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 
 export type { AgentCreateDraft }
@@ -95,11 +95,11 @@ export function MasterAgentCreateForm({
           中文名/角色压成半截。这里始终单列，窄栏也能读全。 */}
       <div className="mt-3 grid gap-3">
         <Field label="中文名（必填）">
-          <input
+          <Input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder="例如：周报整理员"
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
         <Field label="角色（决定总管怎么用它）">
@@ -159,12 +159,12 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3">
         <Field label="一句话说清它能干什么（选填，但很值）">
-          <input
+          <Input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="例如：把一周的群消息和文档整理成一份周报"
             maxLength={200}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
         <p className="mt-1 text-size-badge text-master-ink-faint">
@@ -174,11 +174,11 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3">
         <Field label="模型（选填）">
-          <input
+          <Input
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder="留空走平台默认模型"
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>

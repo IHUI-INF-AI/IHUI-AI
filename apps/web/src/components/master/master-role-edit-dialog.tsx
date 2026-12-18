@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
 
-import { Textarea } from '@ihui/ui-react'
+import { Textarea, Input } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -183,7 +183,7 @@ export function MasterRoleEditDialog({
           <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">显示名称</span>
-              <input
+              <Input
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={128}
@@ -208,7 +208,7 @@ export function MasterRoleEditDialog({
               <span className="text-size-caption font-medium text-master-ink-muted">
                 能力标签（逗号分隔）
               </span>
-              <input
+              <Input
                 value={skillsText}
                 onChange={(event) => setSkillsText(event.target.value)}
                 placeholder="例如：写代码，查资料"

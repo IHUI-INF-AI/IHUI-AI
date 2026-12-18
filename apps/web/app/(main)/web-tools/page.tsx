@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
  *  贴 URL → 选工具(读正文 / 站点地图 / 结构化抽取)→ 展示结果。
@@ -164,7 +164,7 @@ export default function WebToolsPage() {
         </div>
 
         <div className="flex gap-2">
-          <input
+          <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
@@ -187,7 +187,7 @@ export default function WebToolsPage() {
           {tool !== 'map_site' && (
             <label className="flex items-center gap-1.5">
               {t('maxChars')}
-              <input
+              <Input
                 value={maxChars}
                 onChange={(e) => setMaxChars(e.target.value)}
                 inputMode="numeric"
@@ -210,7 +210,7 @@ export default function WebToolsPage() {
             <>
               <label className="flex items-center gap-1.5">
                 {t('maxLinks')}
-                <input
+                <Input
                   value={maxLinks}
                   onChange={(e) => setMaxLinks(e.target.value)}
                   inputMode="numeric"

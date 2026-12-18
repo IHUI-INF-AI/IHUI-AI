@@ -17,7 +17,7 @@ import * as React from 'react'
 import { Loader2, Server, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea, Input } from '@ihui/ui-react'
 
 export const INPUT_CLS =
   'h-9 w-full rounded-md border border-line-container bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none'
@@ -74,7 +74,7 @@ export function RemoteHostForm({
       </div>
 
       <Field label="名称(可留空)">
-        <input
+        <Input
           className={INPUT_CLS}
           value={draft.name}
           onChange={(e) => onPatch({ name: e.target.value })}
@@ -85,7 +85,7 @@ export function RemoteHostForm({
       <div className="flex gap-3">
         <div className="flex-1">
           <Field label="主机">
-            <input
+            <Input
               ref={hostRef}
               className={INPUT_CLS}
               value={draft.host}
@@ -96,7 +96,7 @@ export function RemoteHostForm({
         </div>
         <div className="w-24 shrink-0">
           <Field label="端口">
-            <input
+            <Input
               className={INPUT_CLS}
               type="number"
               min={1}
@@ -109,7 +109,7 @@ export function RemoteHostForm({
       </div>
 
       <Field label="用户名">
-        <input
+        <Input
           className={INPUT_CLS}
           value={draft.username}
           onChange={(e) => onPatch({ username: e.target.value })}
@@ -167,7 +167,7 @@ export function RemoteHostForm({
 
       {draft.authMethod === 'keyPath' ? (
         <Field label="私钥文件路径(服务端本机可读)">
-          <input
+          <Input
             className={INPUT_CLS}
             value={draft.privateKeyPath ?? ''}
             onChange={(e) => onPatch({ privateKeyPath: e.target.value })}
@@ -176,7 +176,7 @@ export function RemoteHostForm({
         </Field>
       ) : draft.authMethod === 'password' ? (
         <Field label="密码(只存本机浏览器,不上云端)">
-          <input
+          <Input
             className={INPUT_CLS}
             type="password"
             value={draft.password ?? ''}
@@ -195,7 +195,7 @@ export function RemoteHostForm({
             />
           </Field>
           <Field label="私钥口令(有加密时填)">
-            <input
+            <Input
               className={INPUT_CLS}
               type="password"
               value={draft.passphrase ?? ''}
@@ -206,7 +206,7 @@ export function RemoteHostForm({
       )}
 
       <Field label="备注(可留空)">
-        <input
+        <Input
           className={INPUT_CLS}
           value={draft.note ?? ''}
           onChange={(e) => onPatch({ note: e.target.value })}

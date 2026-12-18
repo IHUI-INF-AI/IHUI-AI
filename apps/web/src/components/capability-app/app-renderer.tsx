@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -773,9 +773,9 @@ function FieldControl({
     )
   }
   return (
-    <input
+    <Input
       id={field.name}
-      className={inputClass}
+      className={`${inputClass} h-auto`}
       placeholder={field.placeholder}
       value={value}
       onChange={(event) => onChange(event.target.value)}

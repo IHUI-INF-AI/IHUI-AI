@@ -12,7 +12,7 @@
 
 import * as React from 'react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 
 export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void }) {
@@ -29,7 +29,7 @@ export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void
 
   return (
     <span className="flex items-center gap-1">
-      <input
+      <Input
         className={`${field} h-7 w-32`}
         placeholder="官方受理编号"
         value={value}

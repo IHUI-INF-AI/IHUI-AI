@@ -91,6 +91,14 @@ const STATUS_TONE: Record<EduAiVideoStepStatus, EduAiTone> = {
   failed: 'rose',
 }
 
+/** 步骤节点描边走统一 7 线型角色,不再取扁平色板前景色当边框。 */
+const STATUS_STROKE: Record<EduAiVideoStepStatus, 'container' | 'selected' | 'danger'> = {
+  pending: 'container',
+  running: 'selected',
+  succeeded: 'container',
+  failed: 'danger',
+}
+
 const STEP_LABEL_KEY: Record<EduAiVideoStepName, string> = {
   script: 'eduAiPage.videoStepScript',
   material: 'eduAiPage.videoStepMaterial',
@@ -399,7 +407,7 @@ export function EduAiVideoComposeScreen({
                       style={[
                         styles.stepNode,
                         {
-                          borderColor: tone.fg,
+                          borderColor: tk.line[STATUS_STROKE[step.status]],
                           backgroundColor: tone.bg,
                         },
                       ]}
@@ -524,7 +532,7 @@ export function EduAiVideoComposeScreen({
                       {
                         width: 28,
                         height: 28,
-                        borderColor: tone.fg,
+                        borderColor: tk.line[STATUS_STROKE[task.status]],
                         backgroundColor: tone.bg,
                       },
                     ]}

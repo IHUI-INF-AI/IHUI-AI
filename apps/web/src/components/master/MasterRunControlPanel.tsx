@@ -16,7 +16,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import {
   controlMasterRun,
   describeRunControlResult,
@@ -33,10 +33,8 @@ const ACTION_LABELS: Record<Action, string> = {
 }
 
 const ACTION_STYLES: Record<Action, string> = {
-  pause:
-    'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
-  resume:
-    'bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  pause: 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+  resume: 'bg-master-green-soft text-master-green hover:bg-master-green-soft',
   stop: 'bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
@@ -136,13 +134,13 @@ export function MasterRunControlPanel({
             任务编号
           </label>
           <div className="flex flex-wrap gap-2">
-            <input
+            <Input
               value={runId}
               onChange={(event) => setRunId(event.target.value)}
               placeholder="粘贴任务编号"
               id="master-run-id"
               aria-label="runId"
-              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <Button
@@ -166,14 +164,14 @@ export function MasterRunControlPanel({
               给它补一句话
             </label>
             <div className="flex flex-wrap gap-2">
-              <input
+              <Input
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder="例如：先别改样式，把接口接上"
                 id="master-run-talk"
                 aria-label="中途提示"
                 maxLength={8000}
-                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
               />
               <MasterButton
                 size="label"

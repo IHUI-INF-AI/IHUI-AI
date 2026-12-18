@@ -10,7 +10,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import {
   Camera,
   Check,
@@ -197,12 +197,12 @@ export default function ComputerUsePage() {
       {/* 打开区 */}
       <div className="mb-6 rounded-xl p-3">
         <div className="flex items-center gap-2">
-          <input
+          <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && openPage()}
             placeholder={t('urlPlaceholder')}
-            className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+            className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
           />
           <Button
             onClick={openPage}

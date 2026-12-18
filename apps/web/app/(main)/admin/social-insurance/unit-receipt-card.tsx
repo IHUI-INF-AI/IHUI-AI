@@ -15,7 +15,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Empty, field } from '../hr-lifecycle/ui'
@@ -253,8 +253,8 @@ export function UnitReceiptCard({ period }: { period: string }) {
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">官方流水号</span>
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             value={form.platformRef}
             onChange={(event) => setForm((prev) => ({ ...prev, platformRef: event.target.value }))}
             placeholder="申报/缴费流水号"
@@ -263,8 +263,8 @@ export function UnitReceiptCard({ period }: { period: string }) {
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">金额（元）</span>
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             value={form.amount}
             onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))}
             placeholder="0.00"
@@ -273,17 +273,17 @@ export function UnitReceiptCard({ period }: { period: string }) {
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">办理日期</span>
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={form.paidAt}
             onChange={(event) => setForm((prev) => ({ ...prev, paidAt: event.target.value }))}
           />
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">凭证号</span>
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             value={form.voucherNo}
             onChange={(event) => setForm((prev) => ({ ...prev, voucherNo: event.target.value }))}
             placeholder="完税/缴费凭证号"
@@ -292,8 +292,8 @@ export function UnitReceiptCard({ period }: { period: string }) {
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">备注</span>
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             value={form.note}
             onChange={(event) => setForm((prev) => ({ ...prev, note: event.target.value }))}
             placeholder="可留空"

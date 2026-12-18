@@ -18,7 +18,7 @@ import {
   type AgentHookAction,
   type AgentHookEvent,
 } from '@/stores/agent-hooks'
-import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
+import { Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
 
 /**
  * AgentHooksPanel — Hooks 事件系统配置面板(W28,2026-09-14 立,对齐 CodeBuddy Hooks)。
@@ -92,7 +92,7 @@ export function AgentHooksPanel() {
           </NativeSelect>
         </div>
         <div className="flex items-center gap-1.5">
-          <input
+          <Input
             type="text"
             value={matchTool}
             onChange={(e) => setMatchTool(e.target.value)}

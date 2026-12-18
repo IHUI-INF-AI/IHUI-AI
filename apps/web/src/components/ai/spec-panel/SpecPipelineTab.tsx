@@ -7,7 +7,7 @@ import { Loader2, Workflow, History, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STAGE_STATUS_BADGE } from './constants'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -45,7 +45,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           />
           <span>{t('autoCommit')}</span>
         </label>
-        <input
+        <Input
           type="text"
           value={p.pipelineIdInput}
           onChange={(e) => p.setPipelineIdInput(e.target.value)}

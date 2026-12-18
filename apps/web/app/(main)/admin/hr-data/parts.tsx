@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Calculator, Wallet } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 import {
   IMPORT_RESOURCE,
@@ -393,8 +393,8 @@ export function PayrollTab({
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-body">
           {t('region')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={region}
             placeholder={t('regionPlaceholder')}
             onChange={(e) => setRegion(e.target.value)}

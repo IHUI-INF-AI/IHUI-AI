@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { FileClock, RefreshCw, SquareX } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -247,8 +247,8 @@ export function ContractOps() {
                 </option>
               ))}
             </NativeSelect>
-            <input
-              className={`${field} w-32`}
+            <Input
+              className={`${field} w-32 h-auto`}
               placeholder={t('contractNo')}
               value={contractNo}
               onChange={(e) => setContractNo(e.target.value)}
@@ -264,20 +264,20 @@ export function ContractOps() {
                 </option>
               ))}
             </NativeSelect>
-            <input
+            <Input
               type="date"
-              className={field}
+              className={`${field} h-auto w-auto`}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
-            <input
+            <Input
               type="date"
-              className={field}
+              className={`${field} h-auto w-auto`}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
             />
-            <input
-              className={`${field} w-16`}
+            <Input
+              className={`${field} w-16 h-auto`}
               placeholder={t('probationMonths')}
               value={probMonths}
               onChange={(e) => setProbMonths(e.target.value)}
@@ -354,24 +354,24 @@ export function ContractOps() {
                 <span className="text-size-caption text-muted-foreground">
                   {t('renewStartDate')}
                 </span>
-                <input
+                <Input
                   type="date"
-                  className={field}
+                  className={`${field} h-auto w-auto`}
                   value={action.startDate}
                   onChange={(e) => setAction({ ...action, startDate: e.target.value })}
                 />
                 <span className="text-size-caption text-muted-foreground">{t('renewEndDate')}</span>
-                <input
+                <Input
                   type="date"
-                  className={field}
+                  className={`${field} h-auto w-auto`}
                   value={action.endDate}
                   onChange={(e) => setAction({ ...action, endDate: e.target.value })}
                 />
                 <span className="text-size-caption text-muted-foreground">
                   {t('probationMonths')}
                 </span>
-                <input
-                  className={`${field} w-16`}
+                <Input
+                  className={`${field} w-16 h-auto`}
                   value={action.probationMonths}
                   onChange={(e) => setAction({ ...action, probationMonths: e.target.value })}
                 />
@@ -398,8 +398,8 @@ export function ContractOps() {
                 <span className="text-size-caption text-muted-foreground">
                   {t('terminateReason')}
                 </span>
-                <input
-                  className={`${field} w-96`}
+                <Input
+                  className={`${field} w-96 h-auto`}
                   value={action.reason}
                   onChange={(e) => setAction({ ...action, reason: e.target.value })}
                 />

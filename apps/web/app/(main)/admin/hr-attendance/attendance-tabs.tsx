@@ -10,7 +10,7 @@ import type { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 import { DepartmentSelect } from './department-select'
 import { api, PERM, RESOURCE } from './helpers'
@@ -87,8 +87,8 @@ export function RuleTab({
         <div className="flex flex-wrap items-end gap-2">
           <label className="font-[weight:inherit] text-body">
             {t('ruleLateAfter')}
-            <input
-              className={inputCls}
+            <Input
+              className={`${inputCls} h-auto w-auto`}
               value={form.lateAfter}
               placeholder="HH:MM"
               onChange={(e) => setForm({ ...form, lateAfter: e.target.value })}
@@ -96,8 +96,8 @@ export function RuleTab({
           </label>
           <label className="font-[weight:inherit] text-body">
             {t('ruleEarlyBefore')}
-            <input
-              className={inputCls}
+            <Input
+              className={`${inputCls} h-auto w-auto`}
               value={form.earlyBefore}
               placeholder="HH:MM"
               onChange={(e) => setForm({ ...form, earlyBefore: e.target.value })}
@@ -105,8 +105,8 @@ export function RuleTab({
           </label>
           <label className="font-[weight:inherit] text-body">
             {t('ruleAbsentAfter')}
-            <input
-              className={inputCls}
+            <Input
+              className={`${inputCls} h-auto w-auto`}
               value={form.absentAfter}
               placeholder="HH:MM"
               onChange={(e) => setForm({ ...form, absentAfter: e.target.value })}
@@ -114,8 +114,8 @@ export function RuleTab({
           </label>
           <label className="font-[weight:inherit] text-body">
             {t('ruleWorkdays')}
-            <input
-              className={inputCls}
+            <Input
+              className={`${inputCls} h-auto w-auto`}
               value={form.workdays}
               onChange={(e) => setForm({ ...form, workdays: e.target.value })}
             />

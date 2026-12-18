@@ -54,7 +54,7 @@
  *       borderWidth: STROKE_WIDTH.* 与静态 borderColor(*.line.<role>)即判手写卡面回潮;
  *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)/带 stroke-exempt: <理由> 的显式豁免除外。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
- *   R13 页面层手写输入控件禁自带描边(2026-12-18 立):页面/业务层裸 <input>/<textarea>/<select>
+ *   R13 页面层手写输入控件禁自带描边(2026-12-18 立;2026-12-19 起解析局部/导入常量与 cn/模板表达式类名):页面/业务层裸 <input>/<textarea>/<select>
  *       的 className 同时带 border 与 border-line-* ⇒ 绕过共享 Input/InputShell 自绘边框。
  *       checkbox/radio/file/hidden/range/color/submit 等非文本控件、sr-only、border-0、带
  *       stroke-exempt: <理由> 的显式豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
@@ -160,7 +160,8 @@ if (picked.error) {
 /** 判定面:--staged ⇒ 索引 blob;缺省 / --worktree ⇒ 工作树(与本门原语义一致) */
 const face = picked.face
 const isStaged = face === 'staged'
-const LEGACY_VAR = /--color-(?:stroke-[a-z-]+|border-medium|border-light|border|input|ring)(?![\w-])/
+const LEGACY_VAR =
+  /--color-(?:stroke-[a-z-]+|border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
   /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
 /** 全工具前缀的旧描边颜色类(防回潮,含带变体前缀与透明度后缀的写法) */
@@ -243,8 +244,14 @@ function normalizeHeadStroke(src) {
     danger: 'danger',
   }
   return src
-    .replace(/\b(border|ring|outline)-stroke-(subtle|default|strong|inverse|focus|selected|danger)\b/g, (_, p, r) => `${p}-line-${roleMap[r]}`)
-    .replace(/\.stroke\.(subtle|default|strong|inverse|focus|selected|danger)\b/g, (_, r) => `.line.${roleMap[r].replace(/-([a-z])/g, (_, c) => c.toUpperCase())}`)
+    .replace(
+      /\b(border|ring|outline)-stroke-(subtle|default|strong|inverse|focus|selected|danger)\b/g,
+      (_, p, r) => `${p}-line-${roleMap[r]}`,
+    )
+    .replace(
+      /\.stroke\.(subtle|default|strong|inverse|focus|selected|danger)\b/g,
+      (_, r) => `.line.${roleMap[r].replace(/-([a-z])/g, (_, c) => c.toUpperCase())}`,
+    )
 }
 
 function readBlob(rel) {
@@ -704,7 +711,8 @@ function checkToken(rawToken, file, no, line) {
     : []
   const keys = entries.map((x) => x[1])
   const varsOk = entries.every(([, key, v]) => v === `--color-line-${key}`)
-  const same = keys.length === LINE_ROLES.length && keys.every((k) => LINE_ROLE_SET.has(k)) && varsOk
+  const same =
+    keys.length === LINE_ROLES.length && keys.every((k) => LINE_ROLE_SET.has(k)) && varsOk
   if (!same) {
     add(
       'R1',
@@ -829,7 +837,7 @@ function checkToken(rawToken, file, no, line) {
   }
   if (!/STROKE_WIDTH_RPX/.test(strokeSrc))
     add('R5', 'packages/design-tokens/src/stroke.ts', 0, '缺少小程序 STROKE_WIDTH_RPX 换算')
-}// R14 · 7 线型封闭词表:主扫描面逐行判未知工具类/变量/RN token;另对扫描根之外的令牌源/派生 CSS 全量判。
+} // R14 · 7 线型封闭词表:主扫描面逐行判未知工具类/变量/RN token;另对扫描根之外的令牌源/派生 CSS 全量判。
 {
   const R14_EXTRA_FILES = [
     'packages/design-tokens/src/styles/tokens.css',
@@ -1594,6 +1602,136 @@ const R13_SKIP_TYPES = new Set([
   'image',
 ])
 
+// R13 常量类名解析(2026-12-19):className={field} / cn(inputCls, ...) / 模板拼串 等绕过字面量的写法,
+// 通过解析本文件 const、相对导入与 @/ 别名导入的 const 还原类名,再做与字面量相同的「是否自绘描边」判定。
+const r13ConstCache = new Map()
+const R13_IMPORT_EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs']
+
+function r13ScriptKindOf(absFile) {
+  if (/\.(?:jsx|js)$/.test(absFile)) return ts.ScriptKind.JSX
+  if (/\.(?:tsx)$/.test(absFile)) return ts.ScriptKind.TSX
+  return ts.ScriptKind.TS
+}
+
+function r13ResolveModuleAbs(fromAbs, spec) {
+  let bases = []
+  if (spec.startsWith('.')) bases.push(path.resolve(path.dirname(fromAbs), spec))
+  else if (spec.startsWith('@/')) {
+    const rest = spec.slice(2)
+    bases = [path.join(ROOT, 'apps/web/src', rest), path.join(ROOT, 'apps/web', rest)]
+  } else return null
+  for (const base of bases) {
+    for (const cand of [
+      base,
+      ...R13_IMPORT_EXTS.map((e) => base + e),
+      ...R13_IMPORT_EXTS.map((e) => path.join(base, 'index' + e)),
+    ]) {
+      try {
+        if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  return null
+}
+
+function r13EvalConstNode(n, map, depth = 0) {
+  if (!n || depth > 8) return null
+  if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text
+  if (ts.isParenthesizedExpression(n) || ts.isAsExpression?.(n) || ts.isSatisfiesExpression?.(n)) {
+    return r13EvalConstNode(n.expression, map, depth + 1)
+  }
+  if (ts.isIdentifier(n)) return map.get(n.text) ?? null
+  if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const l = r13EvalConstNode(n.left, map, depth + 1)
+    const r = r13EvalConstNode(n.right, map, depth + 1)
+    return l !== null && r !== null ? l + r : null
+  }
+  if (ts.isTemplateExpression(n)) {
+    let s = n.head.text
+    for (const sp of n.templateSpans) {
+      const v = r13EvalConstNode(sp.expression, map, depth + 1)
+      s += v === null ? ' __X__' : v
+      s += sp.literal.text
+    }
+    return s
+  }
+  if (ts.isConditionalExpression(n)) {
+    const a = r13EvalConstNode(n.whenTrue, map, depth + 1)
+    const b = r13EvalConstNode(n.whenFalse, map, depth + 1)
+    if (a !== null && b !== null) return `${a} ${b}`
+    return a ?? b
+  }
+  if (ts.isCallExpression(n)) {
+    const parts = n.arguments.map((a) => r13EvalConstNode(a, map, depth + 1))
+    if (parts.some((p) => p !== null)) return parts.filter((p) => p !== null).join(' ')
+    return null
+  }
+  return null
+}
+
+function r13ConstMapOf(absFile, stack = new Set()) {
+  if (r13ConstCache.has(absFile)) return r13ConstCache.get(absFile)
+  const map = new Map()
+  if (stack.has(absFile)) return map
+  stack.add(absFile)
+  r13ConstCache.set(absFile, map)
+  let sf
+  try {
+    if (!fs.existsSync(absFile)) return map
+    const src = fs.readFileSync(absFile, 'utf8')
+    sf = ts.createSourceFile(absFile, src, ts.ScriptTarget.Latest, true, r13ScriptKindOf(absFile))
+  } catch {
+    return map
+  }
+  const decls = []
+  const collect = (n) => {
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) decls.push(n)
+    ts.forEachChild(n, collect)
+  }
+  collect(sf)
+  for (let pass = 0; pass < 2; pass++) {
+    for (const d of decls) {
+      if (map.has(d.name.text)) continue
+      const v = r13EvalConstNode(d.initializer, map)
+      if (v !== null) map.set(d.name.text, v)
+    }
+  }
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue
+    const nb = st.importClause?.namedBindings
+    if (!nb || !ts.isNamedImports(nb)) continue
+    const target = r13ResolveModuleAbs(absFile, st.moduleSpecifier.text)
+    if (!target) continue
+    const tmap = r13ConstMapOf(target, stack)
+    for (const el of nb.elements) {
+      const imported = el.propertyName ? el.propertyName.text : el.name.text
+      const local = el.name.text
+      if (map.has(local)) continue
+      if (tmap.has(imported)) map.set(local, tmap.get(imported))
+    }
+  }
+  stack.delete(absFile)
+  return map
+}
+
+function r13ClassTokens(open, sf, rel) {
+  const literalToks = r9ClassTokens(open, sf)
+  const attr = open.attributes.properties.find(
+    (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className',
+  )
+  if (!attr || !attr.initializer) return literalToks
+  if (!ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) return literalToks
+  const expr = attr.initializer.expression
+  // 纯字符串字面量沿用原行为(零额外依赖);表达式/标识符才做常量解析。
+  if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) return literalToks
+  const consts = r13ConstMapOf(path.resolve(ROOT, rel))
+  const text = r13EvalConstNode(expr, consts)
+  if (text === null) return literalToks
+  return text.split(/\s+/).filter(Boolean)
+}
+
 function r13FramesOf(rel, src) {
   const frames = []
   if (!/(?:<input[\s/>]|<textarea[\s/>]|<select[\s/>])/.test(src)) return frames
@@ -1617,7 +1755,7 @@ function r13FramesOf(rel, src) {
             if (init && ts.isStringLiteral(init)) typeVal = init.text
           }
         }
-        const toks = r9ClassTokens(open, sf)
+        const toks = r13ClassTokens(open, sf, rel)
         const skip =
           R13_SKIP_TYPES.has(typeVal) ||
           toks.includes('sr-only') ||

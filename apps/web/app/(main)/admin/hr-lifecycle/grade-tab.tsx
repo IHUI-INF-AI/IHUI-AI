@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Share2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -132,20 +132,20 @@ export function GradeTab() {
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('colCode')}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('colName')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <input
-            className={`${field} w-20`}
+          <Input
+            className={`${field} w-20 h-auto`}
             type="number"
             min="1"
             placeholder={t('gradeLevel')}
@@ -198,9 +198,9 @@ export function GradeTab() {
                 </option>
               ))}
           </NativeSelect>
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={effectiveFrom}
             onChange={(e) => setEffectiveFrom(e.target.value)}
           />

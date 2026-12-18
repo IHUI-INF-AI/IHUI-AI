@@ -9,7 +9,7 @@
 'use client'
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
-import { Textarea, NativeSelect } from '@ihui/ui-react'
+import { Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
 import { masterRoleLabel } from './master-utils'
@@ -69,20 +69,20 @@ export function AgentEditorEditForm({
   return (
     <div className="space-y-4">
       <Field label="显示名">
-        <input
+        <Input
           value={displayNameValue}
           onChange={(event) => setDisplayName(event.target.value)}
           maxLength={24}
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
       </Field>
 
       <Field label="一句话描述">
-        <input
+        <Input
           value={descriptionValue}
           onChange={(event) => setDescription(event.target.value)}
           maxLength={200}
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
       </Field>
 
@@ -101,25 +101,25 @@ export function AgentEditorEditForm({
           </NativeSelect>
         </Field>
         <Field label="并发上限">
-          <input
+          <Input
             type="number"
             min={1}
             max={8}
             value={concurrency}
             onChange={(event) => setConcurrency(event.target.value)}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="模型">
-          <input
+          <Input
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder="留空跟随默认"
             list={modelListId}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
           {/* 建议值只放已经真跑通的：本机 Ollama 两个、公共中继免费档；其余按服务端实际支持的写。
                       用 datalist 而不是下拉，是为了保留"手填任意模型名"的余地。 */}
@@ -130,7 +130,7 @@ export function AgentEditorEditForm({
           </datalist>
         </Field>
         <Field label="温度">
-          <input
+          <Input
             type="number"
             min={0}
             max={2}
@@ -138,20 +138,20 @@ export function AgentEditorEditForm({
             value={temperature}
             onChange={(event) => setTemperature(event.target.value)}
             placeholder="留空跟随默认"
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>
 
       <Field label="轮次上限">
-        <input
+        <Input
           type="number"
           min={1}
           max={100}
           value={maxTurns}
           onChange={(event) => setMaxTurns(event.target.value)}
           placeholder="留空按默认轮次"
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
         <span className="mt-1 block text-size-caption text-master-ink-muted">
           单个任务最多跑多少轮；设了就用这个上限，留空跟随智能体默认。

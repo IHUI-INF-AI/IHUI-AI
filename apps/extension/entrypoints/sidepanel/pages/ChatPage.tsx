@@ -34,7 +34,7 @@ import { formatTokenCount, isMaxTokensTruncatedFinishReason } from '@ihui/shared
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS } from '@ihui/shared'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../../src/i18n'
 import { DEFAULT_AI_SERVICE_URL, getApiBaseUrl } from '../../../lib/config'
@@ -1341,8 +1341,8 @@ export default function ChatPage() {
           provider={models.find((m) => m.id === model)?.provider}
           bareModel={models.find((m) => m.id === model)?.bare_model}
         />
-        <select
-          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:outline-none focus:border-line-container"
+        <NativeSelect
+          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:outline-none focus:border-line-container h-auto"
           value={model}
           onChange={(e) => {
             const next = e.target.value
@@ -1369,7 +1369,7 @@ export default function ChatPage() {
               ))}
             </optgroup>
           ))}
-        </select>
+        </NativeSelect>
         <div
           role="radiogroup"
           aria-label={t('chat.modelSource')}

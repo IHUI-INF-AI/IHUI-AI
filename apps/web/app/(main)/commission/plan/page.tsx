@@ -18,7 +18,7 @@ import {
   type InviteInfo,
   type CommissionRatesResult,
 } from '@ihui/api-client'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -152,7 +152,7 @@ export default function CommissionPlanPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <input
+                <Input
                   readOnly
                   value={inviteUrl}
                   placeholder={t('inviteLinkPlaceholder')}

@@ -6,6 +6,7 @@
 
 import { Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Input } from '@ihui/ui-react'
 
 interface DatePickerProps {
   value?: string
@@ -35,7 +36,7 @@ export function DatePicker({
       {label && <label className="text-body font-medium leading-none">{label}</label>}
       <div className="relative">
         <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
+        <Input
           type="date"
           value={value}
           onChange={(e) => onChange?.(e.target.value)}

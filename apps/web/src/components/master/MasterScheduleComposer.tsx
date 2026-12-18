@@ -22,7 +22,7 @@ import { CalendarClock, Loader2, Repeat, Sunrise } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { TapTarget, Button, Textarea, Input } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
@@ -329,11 +329,11 @@ export function MasterScheduleComposer({
           ) : kind === 'daily' ? (
             <label className="inline-flex items-center gap-1.5 text-size-label text-master-ink-muted">
               每天
-              <input
+              <Input
                 type="time"
                 value={dailyAt}
                 onChange={(event) => setDailyAt(event.target.value)}
-                className={cn(FIELD_CLASS, 'w-[104px]')}
+                className={`${cn(FIELD_CLASS, 'w-[104px]')} h-auto`}
                 aria-label="每天几点"
               />
               提醒
@@ -341,13 +341,13 @@ export function MasterScheduleComposer({
           ) : kind === 'interval' ? (
             <label className="inline-flex items-center gap-1.5 text-size-label text-master-ink-muted">
               每隔
-              <input
+              <Input
                 type="number"
                 min={5}
                 max={1440}
                 value={minutes}
                 onChange={(event) => setMinutes(event.target.value)}
-                className={cn(FIELD_CLASS, 'w-[84px]')}
+                className={`${cn(FIELD_CLASS, 'w-[84px]')} h-auto`}
                 aria-label="间隔分钟数"
               />
               分钟
@@ -355,11 +355,11 @@ export function MasterScheduleComposer({
           ) : (
             <label className="inline-flex items-center gap-1.5 text-size-label text-master-ink-muted">
               在
-              <input
+              <Input
                 type="datetime-local"
                 value={at}
                 onChange={(event) => setAt(event.target.value)}
-                className={cn(FIELD_CLASS, 'w-[196px]')}
+                className={`${cn(FIELD_CLASS, 'w-[196px]')} h-auto`}
                 aria-label="具体时刻"
               />
               提醒一次
@@ -380,14 +380,14 @@ export function MasterScheduleComposer({
               ? '让哪个智能体 7×24 常驻干活？'
               : '想让某个智能体到点干活？（留空就是只提醒你）'}
           </label>
-          <input
+          <Input
             id="schedule-agent"
             value={agent}
             onChange={(event) => setAgent(event.target.value)}
             maxLength={120}
             list="master-schedule-agent-options"
             placeholder="点开选一个，或直接输名字"
-            className={FIELD_CLASS}
+            className={`${FIELD_CLASS} h-auto`}
           />
           <datalist id="master-schedule-agent-options">
             {agentNames.map((name) => (

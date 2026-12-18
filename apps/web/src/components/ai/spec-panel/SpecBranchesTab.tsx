@@ -9,7 +9,7 @@ import { Tooltip } from '@/components/feedback'
 import type { SpecPanelApi } from './useSpecPanel'
 import { BRANCH_STATUS_BADGE, BRANCH_STATUS_LABEL } from './constants'
 import { DiffView } from './components'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 
 export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -18,7 +18,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
       {/* 创建分支表单 */}
       <div className="flex flex-wrap items-center gap-2 rounded-md bg-background p-2">
         <GitBranch className="h-3 w-3 text-muted-foreground" />
-        <input
+        <Input
           type="text"
           value={p.newBranchName}
           onChange={(e) => p.setNewBranchName(e.target.value)}

@@ -5,7 +5,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect , Input } from '@ihui/ui-react'
 
 const BASE_URL = 'https://www.aizhs.top/v1'
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-1017'
@@ -105,19 +105,19 @@ export function ClientConfigGenerator() {
             </option>
           ))}
         </NativeSelect>
-        <input
+        <Input
           value={model}
           onChange={(e) => setModel(e.target.value)}
           placeholder="模型名"
-          className="w-56 rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
+          className="w-56 rounded-md border border-line-container bg-background px-2 py-1.5 text-label h-auto"
           aria-label="模型名"
         />
       </div>
-      <input
+      <Input
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder="粘贴完整接入凭证（可留空，生成占位符）"
-        className="w-full rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
+        className="w-full rounded-md border border-line-container bg-background px-2 py-1.5 text-label h-auto"
         aria-label="完整接入凭证"
       />
       <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">

@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, CheckCircle2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import {
   api,
   rowsOf,
@@ -142,14 +142,14 @@ export function ClientsTab() {
     <div className="space-y-3">
       <Card title={t('clientsTitle')}>
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('taxNo')}
             value={taxNo}
             onChange={(e) => setTaxNo(e.target.value)}
@@ -458,8 +458,8 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
-        <input
-          className={field}
+        <Input
+          className={`${field} h-auto w-auto`}
           placeholder={t('periodPlaceholder')}
           value={effectivePeriod}
           onChange={(e) => setPeriod(e.target.value)}

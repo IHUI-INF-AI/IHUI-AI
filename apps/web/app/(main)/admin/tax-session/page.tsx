@@ -27,7 +27,7 @@ import {
 
 import { apiOrThrow as api } from '@/lib/api'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 const BASE = '/api/admin/tax-session'
 
@@ -368,7 +368,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="loginName" className="text-body font-medium">
                   登录账号
                 </label>
-                <input
+                <Input
                   id="loginName"
                   className={inputCls}
                   value={loginName}
@@ -380,7 +380,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="password" className="text-body font-medium">
                   登录密码
                 </label>
-                <input
+                <Input
                   id="password"
                   type="password"
                   className={inputCls}
@@ -393,7 +393,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="nsrsbh" className="text-body font-medium">
                   统一社会信用代码
                 </label>
-                <input
+                <Input
                   id="nsrsbh"
                   className={inputCls}
                   value={nsrsbh}
@@ -405,7 +405,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="companyName" className="text-body font-medium">
                   企业名称
                 </label>
-                <input
+                <Input
                   id="companyName"
                   className={inputCls}
                   value={companyName}
@@ -416,7 +416,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="loginPerson" className="text-body font-medium">
                   法定代表人
                 </label>
-                <input
+                <Input
                   id="loginPerson"
                   className={inputCls}
                   value={loginPerson}
@@ -427,7 +427,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="djxh" className="text-body font-medium">
                   税务登记序号
                 </label>
-                <input
+                <Input
                   id="djxh"
                   className={inputCls}
                   value={djxh}
@@ -439,7 +439,7 @@ export default function TaxSessionPage() {
                 <label htmlFor="token" className="text-body font-medium">
                   业务令牌
                 </label>
-                <input
+                <Input
                   id="token"
                   className={inputCls}
                   value={token}

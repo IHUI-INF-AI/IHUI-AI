@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import {
   type AdminSkillRefundRequestItem,
@@ -395,10 +395,10 @@ export default function AdminSkillMarketPage() {
           <label className="text-body text-muted-foreground" htmlFor="settlement-month">
             账期
           </label>
-          <input
+          <Input
             id="settlement-month"
             type="month"
-            className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
+            className="h-9 rounded-md border border-line-container bg-background px-3 text-body w-auto"
             value={month}
             onChange={(e) => {
               setMonth(e.target.value)
@@ -513,7 +513,7 @@ export default function AdminSkillMarketPage() {
               <option value="refunded">已退款</option>
             </NativeSelect>
             <form className="flex items-center gap-2" onSubmit={submitSearch}>
-              <input
+              <Input
                 className="h-9 w-64 rounded-md border border-line-container bg-background px-3 text-body"
                 placeholder="购买 ID / 技能名 / 买家 / 卖家"
                 value={keywordInput}

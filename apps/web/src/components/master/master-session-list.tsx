@@ -15,7 +15,7 @@ import { Check, Pencil, Trash2, X } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Input } from '@ihui/ui-react'
 
 function SessionRenameEditor({
   sessionId,
@@ -40,7 +40,7 @@ function SessionRenameEditor({
   }, [])
   return (
     <div className="flex items-center gap-1 rounded-md bg-master-soft px-2 py-1.5">
-      <input
+      <Input
         ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -54,7 +54,7 @@ function SessionRenameEditor({
         }}
         maxLength={60}
         aria-label="会话新名称"
-        className={`font-[weight:inherit] w-full rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING}`}
+        className={`font-[weight:inherit] w-full rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING} h-auto`}
       />
       <TapTarget
         type="button"

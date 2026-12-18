@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
+import { Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -57,7 +57,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         })}
       </div>
       {p.showPathInput && (
-        <input
+        <Input
           type="text"
           value={p.scopePath}
           onChange={(e) => p.setScopePath(e.target.value)}

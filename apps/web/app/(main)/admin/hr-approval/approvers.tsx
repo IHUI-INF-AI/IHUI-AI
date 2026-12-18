@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
@@ -82,8 +82,8 @@ export function ApproverChain({
         </div>
       )}
       <div className="flex flex-wrap gap-1">
-        <input
-          className={appField}
+        <Input
+          className={`${appField} h-auto w-auto`}
           value={manual}
           onChange={(e) => setManual(e.target.value)}
           placeholder={t('approverUuidHint')}
@@ -142,8 +142,8 @@ export function ApproverSingle({
     <label className="text-body">
       {label}
       <div className="flex flex-wrap gap-1">
-        <input
-          className={appField}
+        <Input
+          className={`${appField} h-auto w-auto`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? ''}

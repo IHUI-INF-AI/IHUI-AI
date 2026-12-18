@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Card, CardContent, Label, NativeSelect } from '@ihui/ui-react'
+import { Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -259,7 +259,7 @@ export default function EduAiMarkingPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mk-max">{t('maxScore')}</Label>
-                <input
+                <Input
                   id="mk-max"
                   type="number"
                   min={1}

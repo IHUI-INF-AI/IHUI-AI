@@ -42,7 +42,7 @@ import {
   statusLabel,
   statusTone,
 } from './spec'
-import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -834,8 +834,8 @@ function FileField({
           <AssetRef field={field} value={text} />
         </div>
       ) : null}
-      <input
-        className="font-[weight:inherit] w-full rounded-md border border-line-container bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-line-selected"
+      <Input
+        className="font-[weight:inherit] w-full rounded-md border border-line-container bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-line-selected h-auto"
         value={text.startsWith('asset://') ? '' : text}
         placeholder="也可以直接粘贴文件 / 图片 URL"
         disabled={!uploadAllowed}
@@ -945,9 +945,9 @@ function FieldInput({
                 ? 'url'
                 : 'text'
   return (
-    <input
+    <Input
       type={inputType}
-      className={base}
+      className={`${base} h-auto`}
       value={String(value ?? '')}
       placeholder={field.placeholder}
       onChange={(event) =>
@@ -1176,10 +1176,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
           </div>
           <dl className="grid gap-4 sm:grid-cols-2">
             {collection.fields.map((field) => (
-              <div
-                key={field.key}
-                className="rounded-[var(--gen-radius)] bg-slate-50/70 p-4"
-              >
+              <div key={field.key} className="rounded-[var(--gen-radius)] bg-slate-50/70 p-4">
                 <dt className="text-label font-medium text-slate-400">{fieldLabel(field)}</dt>
                 <dd className="font-[weight:inherit] mt-1 text-body text-slate-700">
                   <RecordValue field={field} value={record.data?.[field.key]} />

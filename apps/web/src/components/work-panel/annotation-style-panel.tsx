@@ -14,7 +14,7 @@
 // 发送前各重查一次;DOM 已变显示弱警示条(amber,不阻塞发送)。
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -174,7 +174,7 @@ export function AnnotationStylePanel({
           return (
             <label key={field} className="flex flex-col gap-0.5">
               <span className="text-size-badge text-muted-foreground">{t(field)}</span>
-              <input
+              <Input
                 value={value}
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}
                 disabled={typeof styles[field] !== 'string'}

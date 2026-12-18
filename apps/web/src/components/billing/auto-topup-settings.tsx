@@ -22,7 +22,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   applyAutoTopupAction,
@@ -193,7 +193,7 @@ export function AutoTopupSettings({
         <label className="text-size-caption font-medium" htmlFor="auto-topup-target">
           {t('target.label')}
         </label>
-        <input
+        <Input
           id="auto-topup-target"
           type="text"
           inputMode="numeric"
@@ -202,7 +202,7 @@ export function AutoTopupSettings({
           aria-label={t('target.ariaLabel')}
           aria-invalid={targetValidation.errorKey !== null}
           data-target-input="true"
-          className="rounded-md border border-line-container bg-background px-2 py-1 text-label"
+          className="rounded-md border border-line-container bg-background px-2 py-1 text-label h-auto"
         />
         <p className="text-size-caption text-muted-foreground" data-target-helper="true">
           {t('target.helper')}
@@ -225,7 +225,7 @@ export function AutoTopupSettings({
         <label className="text-size-caption font-medium" htmlFor="auto-topup-threshold">
           {t('threshold.label')}
         </label>
-        <input
+        <Input
           id="auto-topup-threshold"
           type="text"
           inputMode="numeric"
@@ -234,7 +234,7 @@ export function AutoTopupSettings({
           aria-label={t('threshold.ariaLabel')}
           aria-invalid={thresholdValidation.errorKey !== null}
           data-threshold-input="true"
-          className="rounded-md border border-line-container bg-background px-2 py-1 text-label"
+          className="rounded-md border border-line-container bg-background px-2 py-1 text-label h-auto"
         />
         <p className="text-size-caption text-muted-foreground" data-threshold-helper="true">
           {t('threshold.helper')}

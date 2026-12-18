@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -137,8 +137,8 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              className={`${field} w-48`}
+            <Input
+              className={`${field} w-48 h-auto`}
               placeholder={t('ledgerName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -200,8 +200,8 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                     </option>
                   ))}
                 </NativeSelect>
-                <input
-                  className={`${field} w-56`}
+                <Input
+                  className={`${field} w-56 h-auto`}
                   placeholder={t('accountNewName')}
                   value={accName}
                   onChange={(e) => setAccName(e.target.value)}

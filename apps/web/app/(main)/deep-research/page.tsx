@@ -11,7 +11,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import { Loader2, Play, FileText, RefreshCw, Search } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
@@ -122,7 +122,7 @@ export default function DeepResearchPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-body text-muted-foreground">
             {t('maxIterations')}
-            <input
+            <Input
               type="number"
               min={1}
               max={10}
@@ -130,7 +130,7 @@ export default function DeepResearchPage() {
               onChange={(e) =>
                 setIterations(Math.max(1, Math.min(10, Number(e.target.value) || 4)))
               }
-              className="w-20 rounded-md border border-line-container bg-background px-2 py-1 text-body"
+              className="w-20 rounded-md border border-line-container bg-background px-2 py-1 text-body h-auto"
             />
           </label>
           <Button

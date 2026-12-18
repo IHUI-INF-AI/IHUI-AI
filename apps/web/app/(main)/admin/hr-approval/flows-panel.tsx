@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -151,8 +151,8 @@ export function FlowsPanel() {
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-body">
             {t('leaveType')}
-            <input
-              className={appField}
+            <Input
+              className={`${appField} h-auto w-auto`}
               value={form.leaveType}
               onChange={(e) => setForm({ ...form, leaveType: e.target.value })}
               placeholder={t('leaveTypePlaceholder')}
@@ -160,8 +160,8 @@ export function FlowsPanel() {
           </label>
           <label className="w-20 text-body">
             {t('minDays')}
-            <input
-              className={appField + ' w-full'}
+            <Input
+              className={`${appField + ' w-full'} h-auto`}
               value={form.minDays}
               onChange={(e) => setForm({ ...form, minDays: e.target.value })}
               inputMode="numeric"
@@ -169,8 +169,8 @@ export function FlowsPanel() {
           </label>
           <label className="w-24 text-body">
             {t('maxDays')}
-            <input
-              className={appField + ' w-full'}
+            <Input
+              className={`${appField + ' w-full'} h-auto`}
               value={form.maxDays}
               onChange={(e) => setForm({ ...form, maxDays: e.target.value })}
               placeholder={t('maxDaysHint')}
@@ -179,8 +179,8 @@ export function FlowsPanel() {
           </label>
           <label className="w-24 text-body">
             {t('timeoutHours')}
-            <input
-              className={appField + ' w-full'}
+            <Input
+              className={`${appField + ' w-full'} h-auto`}
               value={form.timeoutHours}
               onChange={(e) => setForm({ ...form, timeoutHours: e.target.value })}
               inputMode="numeric"
@@ -210,8 +210,8 @@ export function FlowsPanel() {
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-body">
             {t('proxyApprover')}
-            <input
-              className={appField}
+            <Input
+              className={`${appField} h-auto w-auto`}
               value={form.approverProxyId}
               onChange={(e) => setForm({ ...form, approverProxyId: e.target.value })}
               placeholder={t('optionalUuid')}
@@ -219,8 +219,8 @@ export function FlowsPanel() {
           </label>
           <label className="text-body">
             {t('escalationApprover')}
-            <input
-              className={appField}
+            <Input
+              className={`${appField} h-auto w-auto`}
               value={form.escalationApproverId}
               onChange={(e) => setForm({ ...form, escalationApproverId: e.target.value })}
               placeholder={t('optionalUuid')}

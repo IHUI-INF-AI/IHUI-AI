@@ -14,7 +14,7 @@ import { Eraser, MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import {
   EMPTY_SELECTION_ANNOTATIONS,
   selectionAnnotationKey,
@@ -113,18 +113,18 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                     </div>
                   )}
                   <div className="mt-1 flex items-center gap-1">
-                    <input
+                    <Input
                       type="text"
                       value={draft}
                       onChange={(e) => setDrafts((d) => ({ ...d, [a.id]: e.target.value }))}
                       placeholder={t('selectionAnnotations.commentPlaceholder')}
                       aria-label={t('selectionAnnotations.commentAriaLabel')}
                       data-testid={`selection-annotation-comment-input-${messageId}-${index}`}
-                      className={cn(
+                      className={`${cn(
                         'min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-label',
                         'text-foreground placeholder:text-muted-foreground',
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                      )}
+                      )} h-auto`}
                     />
                     <Button
                       type="button"

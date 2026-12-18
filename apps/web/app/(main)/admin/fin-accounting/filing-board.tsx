@@ -9,7 +9,7 @@
  * 摆到界面上——此前页面上只能推进单条申报任务,看不到"本月应报几格、哪几格逾期"。
  */
 import * as React from 'react'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, Input } from '@ihui/ui-react'
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -108,8 +108,8 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
           ))}
         </NativeSelect>
         <span className="text-size-caption text-muted-foreground">{t('upcomingDays')}</span>
-        <input
-          className={`${field} w-16`}
+        <Input
+          className={`${field} w-16 h-auto`}
           value={upcomingDays}
           onChange={(e) => setUpcomingDays(e.target.value)}
         />

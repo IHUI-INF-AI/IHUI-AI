@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM, RESOURCE as ATT_RESOURCE } from './helpers'
 import { DataTable } from '@/components/data/DataTable'
@@ -88,8 +88,8 @@ export function MonthlyTab({ t }: { t: TFunc }) {
       <div className="flex flex-wrap items-end gap-2">
         <label className="font-[weight:inherit] text-body">
           {t('colMonth')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
@@ -357,8 +357,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colBaseSalary')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={empForm.baseSalary}
                 onChange={(e) => setEmpForm({ ...empForm, baseSalary: e.target.value })}
                 placeholder="8000.00"
@@ -366,16 +366,16 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colFixedAllowance')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={empForm.fixedAllowance}
                 onChange={(e) => setEmpForm({ ...empForm, fixedAllowance: e.target.value })}
               />
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colOtBase')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={empForm.otBase}
                 onChange={(e) => setEmpForm({ ...empForm, otBase: e.target.value })}
                 placeholder={t('phOptional')}
@@ -383,8 +383,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colInsuranceBase')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={empForm.insuranceBase}
                 onChange={(e) => setEmpForm({ ...empForm, insuranceBase: e.target.value })}
                 placeholder={t('phOptional')}
@@ -392,8 +392,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colFundRate')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={empForm.housingFundRate}
                 onChange={(e) => setEmpForm({ ...empForm, housingFundRate: e.target.value })}
                 placeholder="0.12"
@@ -401,8 +401,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colEffectiveFrom')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 type="date"
                 value={empForm.effectiveFrom}
                 onChange={(e) => setEmpForm({ ...empForm, effectiveFrom: e.target.value })}
@@ -427,8 +427,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
           <div className="flex flex-wrap items-end gap-2">
             <label className="font-[weight:inherit] text-body">
               {t('colRegion')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={insForm.regionName}
                 onChange={(e) => setInsForm({ ...insForm, regionName: e.target.value })}
                 placeholder={t('phRegion')}
@@ -436,8 +436,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colYear')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 type="number"
                 value={insForm.effectiveYear}
                 onChange={(e) => setInsForm({ ...insForm, effectiveYear: Number(e.target.value) })}
@@ -445,8 +445,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colPensionPersonal')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={insForm.pensionPersonal}
                 onChange={(e) => setInsForm({ ...insForm, pensionPersonal: e.target.value })}
                 placeholder="0.08"
@@ -454,8 +454,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colMedicalPersonal')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={insForm.medicalPersonal}
                 onChange={(e) => setInsForm({ ...insForm, medicalPersonal: e.target.value })}
                 placeholder="0.02"
@@ -463,8 +463,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colUnemploymentPersonal')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={insForm.unemploymentPersonal}
                 onChange={(e) => setInsForm({ ...insForm, unemploymentPersonal: e.target.value })}
                 placeholder="0.005"
@@ -472,8 +472,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colFundRate')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={insForm.housingFundRate}
                 onChange={(e) => setInsForm({ ...insForm, housingFundRate: e.target.value })}
                 placeholder="0.12"
@@ -529,8 +529,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colChildrenCount')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 type="number"
                 min="0"
                 value={taxForm.childrenCount}
@@ -539,8 +539,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colInfantCount')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 type="number"
                 min="0"
                 value={taxForm.infantCount}
@@ -574,8 +574,8 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colOtherDeduction')}
-              <input
-                className={inputCls}
+              <Input
+                className={`${inputCls} h-auto w-auto`}
                 value={taxForm.otherMonthlyDeduction}
                 onChange={(e) => setTaxForm({ ...taxForm, otherMonthlyDeduction: e.target.value })}
               />
@@ -876,8 +876,8 @@ export function PayrollTab({ t }: { t: TFunc }) {
       <div className="flex flex-wrap items-end gap-2">
         <label className="font-[weight:inherit] text-body">
           {t('colMonth')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
@@ -885,8 +885,8 @@ export function PayrollTab({ t }: { t: TFunc }) {
         </label>
         <label className="font-[weight:inherit] text-body">
           {t('colRegion')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={regionName}
             onChange={(e) => setRegionName(e.target.value)}
             placeholder={t('phRegionOptional')}

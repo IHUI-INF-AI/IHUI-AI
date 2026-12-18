@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, UserCheck } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -313,22 +313,22 @@ export function ContractsTab() {
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('terminateReason')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
           <span className="text-size-caption text-muted-foreground">{t('renewHint')}</span>
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={renewStart}
             onChange={(e) => setRenewStart(e.target.value)}
           />
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={renewEnd}
             onChange={(e) => setRenewEnd(e.target.value)}
           />
@@ -351,9 +351,9 @@ export function ContractsTab() {
         }
       >
         <div className="mb-2">
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={extendTo}
             onChange={(e) => setExtendTo(e.target.value)}
           />
@@ -509,8 +509,8 @@ export function RecruitTab() {
           </div>
           {hireFor === c.id && (
             <div className="mt-1 flex flex-wrap items-end gap-1 rounded-md p-1.5">
-              <input
-                className={`${field} w-24`}
+              <Input
+                className={`${field} w-24 h-auto`}
                 placeholder={t('employeeNo')}
                 value={hireNo}
                 onChange={(e) => setHireNo(e.target.value)}
@@ -545,8 +545,8 @@ export function RecruitTab() {
     <div className="space-y-3">
       <Card title={t('openingsTitle')}>
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('openingTitle')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -563,8 +563,8 @@ export function RecruitTab() {
               </option>
             ))}
           </NativeSelect>
-          <input
-            className={`${field} w-16`}
+          <Input
+            className={`${field} w-16 h-auto`}
             type="number"
             min="1"
             value={headCount}
@@ -590,8 +590,8 @@ export function RecruitTab() {
 
       <Card title={t('candidatesTitle')}>
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('candidateName')}
             value={candName}
             onChange={(e) => setCandName(e.target.value)}

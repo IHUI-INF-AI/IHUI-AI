@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Play, Square, Users, Star } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -193,8 +193,8 @@ export function PerfTab() {
       title: t('colActions'),
       render: (r) => (
         <div className="flex flex-wrap items-center gap-1">
-          <input
-            className={`${field} w-16`}
+          <Input
+            className={`${field} w-16 h-auto`}
             type="number"
             min="0"
             max="100"
@@ -202,8 +202,8 @@ export function PerfTab() {
             value={finalScore}
             onChange={(e) => setFinalScore(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('managerComment')}
             value={managerComment}
             onChange={(e) => setManagerComment(e.target.value)}
@@ -234,8 +234,8 @@ export function PerfTab() {
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('perfCycleName')}
             value={cycleName}
             onChange={(e) => setCycleName(e.target.value)}
@@ -251,15 +251,15 @@ export function PerfTab() {
               </option>
             ))}
           </NativeSelect>
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={startFrom}
             onChange={(e) => setStartFrom(e.target.value)}
           />
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={endTo}
             onChange={(e) => setEndTo(e.target.value)}
           />
@@ -299,8 +299,8 @@ export function PerfTab() {
                   </option>
                 ))}
               </NativeSelect>
-              <input
-                className={field}
+              <Input
+                className={`${field} h-auto w-auto`}
                 placeholder={t('perfAssignReviewer')}
                 value={reviewerId}
                 onChange={(e) => setReviewerId(e.target.value)}

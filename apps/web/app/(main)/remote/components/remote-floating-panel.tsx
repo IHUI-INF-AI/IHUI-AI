@@ -13,7 +13,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { MoreHorizontal, X } from 'lucide-react'
 
 import {
@@ -393,7 +393,7 @@ export function RemoteFloatingPanel({
             </button>
           </div>
           <div className="flex gap-1">
-            <input
+            <Input
               value={downloadPath}
               onChange={(e) => onDownloadPathChange(e.target.value)}
               placeholder="电脑文件路径"

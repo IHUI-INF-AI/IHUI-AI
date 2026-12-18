@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Input as UiInput } from '@ihui/ui-react'
 
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'> {
   label?: string
@@ -37,7 +38,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {prefix && (
             <span className="absolute left-3 text-body text-muted-foreground">{prefix}</span>
           )}
-          <input
+          <UiInput
             ref={ref}
             id={inputId}
             aria-invalid={error ? 'true' : undefined}

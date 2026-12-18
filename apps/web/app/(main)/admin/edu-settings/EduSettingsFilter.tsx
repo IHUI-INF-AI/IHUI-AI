@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { tabBase } from './helpers'
 
@@ -45,7 +45,7 @@ export function EduSettingsFilter({
         </button>
       ))}
       <div className="ml-auto flex items-center gap-1 px-2">
-        <input
+        <Input
           value={groupInput}
           onChange={(e) => setGroupInput(e.target.value)}
           placeholder={t('addGroupPlaceholder')}
