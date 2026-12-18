@@ -64,6 +64,7 @@ const LOCALIZED_FILES = [
   'src/components/chat/voice-record.tsx',
   'src/components/chat/full-access-confirm-bridge.tsx',
   'src/components/chat/message-list/FallbackBanner.tsx',
+  'src/components/docs/document-annotations-panel.tsx',
   'src/components/chat/budget-stop-notice.tsx',
   'src/components/ai/progress-sections/sub-agent-task-tree.tsx',
   'src/components/ai/agent-task-subagent-batch.tsx',
