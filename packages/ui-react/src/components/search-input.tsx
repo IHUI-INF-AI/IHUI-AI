@@ -17,8 +17,11 @@
 // ② 因此这里落成**本地声明的组件**:forwardRef 包装壳,名字来自本地函数表达式,
 //    虚拟桶能照抄到;实现仍然只有 packages/app 里那唯一一份 SearchInput
 //    (经 react-native-web 适配壳渲染),样式与行为零分叉、零第二套实现。
-'use client'
-
+// ③ 这里**不能**带 'use client':实测(原始告警原文
+//    `export 'SearchInput' … was not found in '__barrel_optimize__?names=SearchInput!=!@ihui/ui-react' (module has no exports)`)
+//    目标文件带 'use client' 时,桶加载器把指令提升成 client 入口,虚拟桶模块的导出被清空 ⇒
+//    08:xx 起连红四轮。客户端边界本来就在壳里(packages/app 的 SearchInputWeb.tsx 自带
+//    'use client'),本文件只是转出手,不构成第二个边界;全仓 44 个 ui-react 组件也都不带指令。
 import { forwardRef } from 'react'
 import {
   SearchInput as SearchInputShell,
