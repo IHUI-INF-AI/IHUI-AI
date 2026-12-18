@@ -42,7 +42,7 @@ import {
 } from 'lucide-react'
 
 import type { ModelSyncResult, ModelSyncHistoryRecord, SyncStatsResult } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 // 筛选项的**取值**是状态机(与后端 ProviderHealthStatus 对齐),**文案**走 i18n。
 // 2026-10-26:此前这里硬编码英文 All/OK/Invalid Key/Unreachable/Not Configured ——
@@ -339,11 +339,12 @@ export function ProvidersHealthTab() {
 
       {/* Error */}
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
-          variant="danger"
-          title="加载失败"
-          description={error instanceof Error ? error.message : '请稍后重试'}
+        <ErrorState
+          message="加载失败"
+          hint={error instanceof Error ? error.message : '请稍后重试'}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+          dense
         />
       )}
 

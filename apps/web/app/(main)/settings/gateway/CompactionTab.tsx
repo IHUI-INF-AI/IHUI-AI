@@ -28,7 +28,7 @@ import {
 import { Loader2, ChevronDown } from 'lucide-react'
 
 import type { CompactionDemoResult, CompactionStrategy } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const STRATEGIES: { value: CompactionStrategy; label: string }[] = [
   { value: 'rtk_caveman', label: 'RTK_CAVEMAN' },
@@ -147,14 +147,7 @@ export function CompactionTab() {
       {/* Result */}
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-          {error && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
-              variant="danger"
-              title="Error"
-              description={error}
-            />
-          )}
+          {error && <ErrorState message="上下文压缩失败" hint={error} dense />}
 
           {!result && !error && !loading && (
             <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>

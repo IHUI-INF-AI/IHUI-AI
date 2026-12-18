@@ -11,7 +11,7 @@ import { Loader2, Sparkles, PenLine } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button, Textarea } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
 interface EnhanceResult {
@@ -134,13 +134,7 @@ export default function DramaPage() {
               </Button>
             </div>
           </form>
-          {enhanceErr && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.drama.error' }}
-              variant="danger"
-              description={enhanceErr}
-            />
-          )}
+          {enhanceErr && <ErrorState message="剧情增强失败" hint={enhanceErr} dense />}
           {enhanceResult && (
             <div className="space-y-2 rounded-lg bg-muted/30 p-3 text-body">
               <div>
@@ -220,13 +214,7 @@ export default function DramaPage() {
               {t('lineRewrite.submitBtn')}
             </Button>
           </form>
-          {lineErr && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.drama.error' }}
-              variant="danger"
-              description={lineErr}
-            />
-          )}
+          {lineErr && <ErrorState message="台词生成失败" hint={lineErr} dense />}
           {lineResult && (
             <div className="space-y-2 rounded-lg bg-muted/30 p-3 text-body">
               <div>

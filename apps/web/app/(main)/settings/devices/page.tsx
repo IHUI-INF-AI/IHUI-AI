@@ -65,7 +65,6 @@ import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 会话行(仅取委派选择器需要的字段;与侧栏 /api/chat/conversations 响应同形) */
 interface ConversationRow {
@@ -626,13 +625,7 @@ export default function DevicesPage() {
             />
           )}
           {pairError === 'failed' && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
-              variant="danger"
-              title={t('devices.pairFailed')}
-              closable
-              className="mb-3"
-            />
+            <ErrorState message={t('devices.pairFailed')} dense className="mb-3" />
           )}
           {pairCode ? (
             <div className="space-y-3">
