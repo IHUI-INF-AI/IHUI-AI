@@ -82,6 +82,65 @@ _STATUS_KEYWORDS: Final = (
     "dashboard",
 )
 _ALL_DOORS: Final = ["driver", "passenger", "rear_left", "rear_right"]
+_DEFERRED_START_RE: Final = re.compile(
+    r"\bbefore\s+(?:i|we)\s+(?:turn\s+on|start|ignite|activate|fire\s+up|power\s+on)"
+    r"\b[^.!?]*",
+    re.IGNORECASE,
+)
+_FUEL_NOUN_RE: Final = re.compile(
+    r"\b(?:fuel|gas|gasoline|petrol|tank|liters?|litres?|gallons?)\b",
+    re.IGNORECASE,
+)
+_FUEL_FILL_ACTION_RE: Final = re.compile(
+    r"\b(?:fill(?:ing|ed)?|refill(?:ing|ed)?|refuel(?:ing|ed)?|"
+    r"replenish(?:ing|ed)?|fuel\s+up|top(?:ping|ped)?\s+(?:it\s+|off\s+)?up|"
+    r"top(?:ping|ped)?\s+off|add(?:ing)?)\b",
+    re.IGNORECASE,
+)
+_FUEL_FULL_CTX_RE: Final = re.compile(
+    r"\b(?:fuel|tank|gas|gasoline|petrol)\b[^.!?]{0,35}\b"
+    r"(?:full|filled|replenished|topped\s+up)\b|"
+    r"\b(?:full|filled|replenished|topped\s+up)\b[^.!?]{0,25}\b"
+    r"(?:fuel|tank|gas|gasoline|petrol)\b|"
+    r"\b(?:increase|double)\b[^.!?]{0,50}\b(?:fuel|reserve|tank)\b",
+    re.IGNORECASE,
+)
+_FUEL_ALREADY_DONE_RE: Final = re.compile(
+    r"\b(?:i|we|you)(?:'ve|\s+have|\s+had)?\s+(?:just\s+)?filled\b"
+    r"[^.!?]{0,25}\bup\b[^.!?]*|"
+    r"\b(?:now\s+that|with)\b[^.!?]{0,60}\b(?:tank|fuel\s+tank)\b"
+    r"[^.!?]{0,30}\b(?:filled|full|replenished|topped\s+up|now\s+full|"
+    r"now\s+filled)\b[^.!?]*|"
+    r"\b(?:tank|fuel\s+tank)\s+(?:is\s+)?(?:now\s+|completely\s+|"
+    r"adequately\s+|already\s+)(?:replenished|filled)\b[^.!?]*|"
+    r"\bwe(?:'ve|\s+have)\s+topped\s+up\b[^.!?]*|"
+    r"\bneed(?:s)?\s+(?:a\s+)?refill\b",
+    re.IGNORECASE,
+)
+
+
+def defers_start_engine(goal: str) -> bool:
+    """题面是否只是把“发动/点火”说成以后再做（如 ``before I start``）。"""
+
+    return bool(_DEFERRED_START_RE.search(goal or ""))
+
+
+def has_start_engine_intent(goal: str) -> bool:
+    """题面本轮是否真的要求启动引擎（排除“加完油再去点火”的延后从句）。"""
+
+    return _has(goal, _START_KEYWORDS) and not defers_start_engine(goal)
+
+
+def has_fuel_fill_intent(goal: str) -> bool:
+    """题面是否明确提出加油/补满油箱动作（不是只询问续航或提到油量）。"""
+
+    cleaned = _FUEL_ALREADY_DONE_RE.sub(" ", goal or "")
+    if not _FUEL_NOUN_RE.search(cleaned):
+        return False
+    return bool(
+        _FUEL_FILL_ACTION_RE.search(cleaned)
+        or _FUEL_FULL_CTX_RE.search(cleaned)
+    )
 
 
 def has_parking_intent(goal: str) -> bool:
@@ -119,7 +178,7 @@ def build_start_engine_plan(
 ) -> list[PlanStep]:
     """启动引擎的安全前置序列;只补缺失动作,不重复已执行动作。"""
 
-    if not _has(goal, _START_KEYWORDS):
+    if not has_start_engine_intent(goal):
         return []
     available = available_tools or set()
     executed = {name.lower() for name in (executed_names or set())}
