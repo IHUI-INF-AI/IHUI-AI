@@ -22248,7 +22248,27 @@
         "refresh": "更新",
         "refreshed": "再取得しました",
         "refreshTooSoon": "先ほど更新しました。1 分後にもう一度お試しください"
-      }
+      },
+      "interactionTitle": "エンゲージメント（公開済みコンテンツの最新スナップショット）",
+      "platformCount": "{count} プラットフォームを取得",
+      "metricsViews": "閲覧 / 再生",
+      "metricsLikes": "いいね",
+      "metricsComments": "コメント",
+      "metricsShares": "シェア",
+      "platformLine": "{platform} · {views} 閲覧 / {likes} いいね / {comments} コメント",
+      "noMetrics": "指標スナップショットがありません。「公開モニター」ページで公開済みコンテンツの指標を更新してください。",
+      "topTitle": "コンテンツ分析（閲覧 / 再生順）",
+      "topCount": "上位 {count} 件",
+      "countViews": "{count} 閲覧",
+      "countLikes": "{count} いいね",
+      "countComments": "{count} コメント",
+      "countShares": "{count} シェア",
+      "openItem": "{title} を開く",
+      "topHint": "この期間にスナップショットがあるコンテンツのみ表示。データがない記事は「公開モニター」ページで指標を更新してください。",
+      "riskSafe": "安全",
+      "riskLow": "低リスク",
+      "riskMedium": "中リスク",
+      "riskHigh": "高リスク"
     },
     "batchImport": {
       "colCreds": "認証情報数",

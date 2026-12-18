@@ -22434,7 +22434,27 @@
         "refresh": "重新整理數據",
         "refreshed": "已重新取樣",
         "refreshTooSoon": "剛重新整理過，請 1 分鐘後再試"
-      }
+      },
+      "interactionTitle": "互動資料（來自已發布內容最新快照）",
+      "platformCount": "{count} 個平台有採集",
+      "metricsViews": "閱讀 / 播放",
+      "metricsLikes": "按讚",
+      "metricsComments": "評論",
+      "metricsShares": "轉發",
+      "platformLine": "{platform} · {views} 閱讀 / {likes} 讚 / {comments} 評",
+      "noMetrics": "還沒有指標快照，前往「發布監測」頁對已發布內容點一次重新整理指標。",
+      "topTitle": "內容複盤（依閱讀 / 播放排序）",
+      "topCount": "前 {count} 篇",
+      "countViews": "{count} 閱讀",
+      "countLikes": "{count} 讚",
+      "countComments": "{count} 評",
+      "countShares": "{count} 轉",
+      "openItem": "開啟 {title}",
+      "topHint": "只看週期內已採集到快照的內容；沒有資料的篇目前往「發布監測」頁重新整理指標。",
+      "riskSafe": "安全",
+      "riskLow": "低風險",
+      "riskMedium": "中風險",
+      "riskHigh": "高風險"
     },
     "batchImport": {
       "colCreds": "憑證數",

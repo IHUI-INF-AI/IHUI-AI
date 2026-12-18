@@ -22444,7 +22444,27 @@
         "refresh": "刷新数据",
         "refreshed": "已重新采样",
         "refreshTooSoon": "刚刷新过，请 1 分钟后再试"
-      }
+      },
+      "interactionTitle": "互动数据（来自已发布内容最新快照）",
+      "platformCount": "{count} 个平台有采集",
+      "metricsViews": "阅读 / 播放",
+      "metricsLikes": "点赞",
+      "metricsComments": "评论",
+      "metricsShares": "转发",
+      "platformLine": "{platform} · {views} 阅读 / {likes} 赞 / {comments} 评",
+      "noMetrics": "还没有指标快照，去「发布监测」页对已发布内容点一次刷新指标。",
+      "topTitle": "内容复盘（按阅读 / 播放排序）",
+      "topCount": "前 {count} 篇",
+      "countViews": "{count} 阅读",
+      "countLikes": "{count} 赞",
+      "countComments": "{count} 评",
+      "countShares": "{count} 转",
+      "openItem": "打开 {title}",
+      "topHint": "只看周期内已采集到快照的内容；没有数据的篇目去「发布监测」页刷新指标。",
+      "riskSafe": "安全",
+      "riskLow": "低风险",
+      "riskMedium": "中风险",
+      "riskHigh": "高风险"
     },
     "batchImport": {
       "colCreds": "凭证数",

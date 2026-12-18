@@ -22424,7 +22424,27 @@
         "refresh": "Refresh",
         "refreshed": "Snapshot updated",
         "refreshTooSoon": "Just refreshed. Try again in a minute."
-      }
+      },
+      "interactionTitle": "Engagement (latest snapshot of published content)",
+      "platformCount": "{count} platforms tracked",
+      "metricsViews": "Views / Plays",
+      "metricsLikes": "Likes",
+      "metricsComments": "Comments",
+      "metricsShares": "Shares",
+      "platformLine": "{platform} · {views} views / {likes} likes / {comments} comments",
+      "noMetrics": "No metric snapshots yet. Open Publish Monitor and refresh metrics for published content.",
+      "topTitle": "Content Review (sorted by views / plays)",
+      "topCount": "Top {count}",
+      "countViews": "{count} views",
+      "countLikes": "{count} likes",
+      "countComments": "{count} comments",
+      "countShares": "{count} shares",
+      "openItem": "Open {title}",
+      "topHint": "Only content with snapshots in this period is shown. Refresh metrics for missing items on Publish Monitor.",
+      "riskSafe": "Safe",
+      "riskLow": "Low risk",
+      "riskMedium": "Medium risk",
+      "riskHigh": "High risk"
     },
     "batchImport": {
       "colCreds": "Credentials count",

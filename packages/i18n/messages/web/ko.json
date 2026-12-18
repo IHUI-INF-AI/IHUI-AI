@@ -22247,7 +22247,27 @@
         "refresh": "새로고침",
         "refreshed": "다시 수집했습니다",
         "refreshTooSoon": "방금 새로고침했습니다. 1분 후 다시 시도하세요"
-      }
+      },
+      "interactionTitle": "참여 지표(게시된 콘텐츠 최신 스냅샷)",
+      "platformCount": "{count}개 플랫폼 수집",
+      "metricsViews": "조회 / 재생",
+      "metricsLikes": "좋아요",
+      "metricsComments": "댓글",
+      "metricsShares": "공유",
+      "platformLine": "{platform} · {views} 조회 / {likes} 좋아요 / {comments} 댓글",
+      "noMetrics": "아직 지표 스냅샷이 없습니다. \"게시 모니터\" 페이지에서 게시된 콘텐츠의 지표를 새로고침하세요.",
+      "topTitle": "콘텐츠 리뷰(조회 / 재생순)",
+      "topCount": "상위 {count}개",
+      "countViews": "{count} 조회",
+      "countLikes": "{count} 좋아요",
+      "countComments": "{count} 댓글",
+      "countShares": "{count} 공유",
+      "openItem": "{title} 열기",
+      "topHint": "이 기간에 스냅샷이 수집된 콘텐츠만 표시합니다. 데이터가 없는 항목은 \"게시 모니터\" 페이지에서 지표를 새로고침하세요.",
+      "riskSafe": "안전",
+      "riskLow": "낮은 위험",
+      "riskMedium": "보통 위험",
+      "riskHigh": "높은 위험"
     },
     "batchImport": {
       "colCreds": "자격증명 수",
