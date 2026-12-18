@@ -209,7 +209,7 @@ export function ProvidersHealthTab() {
       {data?.checked_at && (
         <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Clock className="h-3 w-3" />
-          <span>最后检测:{timeFmt.format(new Date(data.checked_at))}</span>
+          <span>{t('lastChecked', { time: timeFmt.format(new Date(data.checked_at)) })}</span>
         </div>
       )}
 
@@ -352,10 +352,10 @@ export function ProvidersHealthTab() {
       {/* Error */}
       {error && (
         <ErrorState
-          message="加载失败"
-          hint={error instanceof Error ? error.message : '请稍后重试'}
+          message={t('loadFailed')}
+          hint={error instanceof Error ? error.message : t('retryHint')}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       )}

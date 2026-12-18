@@ -23340,7 +23340,8 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略"
+        "strategy": "戦略",
+        "loginPrompt": "ログインしてゲートウェイの Combo チェーンを表示してください"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -23447,7 +23448,11 @@
           "local": "ローカル",
           "notConfigured": "未設定",
           "total": "合計"
-        }
+        },
+        "lastChecked": "最終確認:{time}",
+        "loadFailed": "読み込みに失敗しました",
+        "retryHint": "しばらくしてから再試行してください",
+        "retry": "再試行"
       },
       "subtitle": "Provider状態、Comboチェーン管理、Token圧縮デモ",
       "tabs": {
@@ -28335,7 +28340,14 @@
     "creating": "注文を作成中...",
     "topupNote": "決済完了後、金額はアカウント残高に加算され、モデル呼び出しやプラン購入に利用できます。",
     "redeemHint": "引換コードをお持ちですか?",
-    "goRedeem": "引換する"
+    "goRedeem": "引換する",
+    "loadPlansFailed": "サブスクリプションプランの読み込みに失敗しました",
+    "retry": "再試行",
+    "rechargeDescription": "残高チャージ",
+    "paymentChannelUnavailable": "決済チャネルがまだ有効になっていません（加盟店設定が未完了）。管理者にお問い合わせください。",
+    "countdownHoursMinutes": "{h}時間{m}分",
+    "countdownMinutesSeconds": "{m}分{sec}秒",
+    "countdownSeconds": "{sec}秒"
   },
   "channelStatus": {
     "title": "チャネル状態",
