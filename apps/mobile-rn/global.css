@@ -289,6 +289,15 @@
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 220, 38, 38;
+
+  /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-line-divider: var(--color-stroke-subtle);
+  --color-line-container: var(--color-stroke-default);
+  --color-line-container-strong: var(--color-stroke-strong);
+  --color-line-inverse: var(--color-stroke-inverse);
+  --color-line-focus: var(--color-stroke-focus);
+  --color-line-selected: var(--color-stroke-selected);
+  --color-line-danger: var(--color-stroke-danger);
 }
 
 .dark {
