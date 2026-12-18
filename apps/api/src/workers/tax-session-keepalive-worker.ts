@@ -226,15 +226,6 @@ async function refreshAllAccountBackupsFromDb(): Promise<void> {
         lastOkAt: rec.row.lastOkAt ? new Date(rec.row.lastOkAt).toISOString() : null,
         credentials: sanitizeCredentialsForBackup(rec.creds),
       }
-      const prev = accountBackups.get(rec.accountKey)
-      if (
-        prev &&
-        prev.lastOkAt === next.lastOkAt &&
-        JSON.stringify(prev.credentials.cookies ?? []) ===
-          JSON.stringify(next.credentials.cookies ?? [])
-      ) {
-        continue
-      }
       try {
         writeAccountBackup(accountBackupDir, next)
         accountBackups.set(rec.accountKey, next)
