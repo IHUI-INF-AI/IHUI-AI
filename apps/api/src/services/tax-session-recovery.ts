@@ -320,11 +320,11 @@ export async function recoverEtaxSessionViaSso(
 export async function probeTpassSso(
   creds: TaxCredentials,
   options: { get?: RecoveryHttpGet; state?: string } = {},
-): Promise<{ alive: boolean; reason: string }> {
+): Promise<{ alive: boolean; reason: string; setCookies: string[] }> {
   const cookies = creds.cookies ?? []
   const tpassCookieHeader = cookieHeaderFor(cookies, TAX_TPASS_HOST, '/')
   if (!tpassCookieHeader || !hasTpassSsoToken(creds)) {
-    return { alive: false, reason: '没有统一身份认证 SSO Cookie' }
+    return { alive: false, reason: '没有统一身份认证 SSO Cookie', setCookies: [] }
   }
   const get = options.get ?? defaultRecoveryHttpGet
   const state = options.state ?? randomBytes(8).toString('hex')
@@ -336,16 +336,16 @@ export async function probeTpassSso(
       Referer: `${TAX_ETAX_ORIGIN}/loginb/`,
       Cookie: tpassCookieHeader,
     })
-    if (res.error) return { alive: false, reason: res.error }
+    if (res.error) return { alive: false, reason: res.error, setCookies: [] }
     if (res.status >= 300 && res.status < 400 && res.location) {
       const loc = new URL(res.location)
       if (loc.searchParams.get('code') && loc.hostname === TAX_ETAX_HOST) {
-        return { alive: true, reason: '统一身份认证 SSO 会话有效' }
+        return { alive: true, reason: '统一身份认证 SSO 会话有效', setCookies: res.setCookies ?? [] }
       }
     }
-    return { alive: false, reason: `统一身份认证 SSO 未授权（HTTP ${res.status}）` }
+    return { alive: false, reason: `统一身份认证 SSO 未授权（HTTP ${res.status}）`, setCookies: [] }
   } catch (error) {
-    return { alive: false, reason: (error as Error).message }
+    return { alive: false, reason: (error as Error).message, setCookies: [] }
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

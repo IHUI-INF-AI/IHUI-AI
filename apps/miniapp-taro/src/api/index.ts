@@ -2034,8 +2034,8 @@ export const subscribeDeveloper = (data: {
     '/developer/subscribe',
     data,
   )
-export const getMyDeveloperSubscription = () =>
-  get<{ subscription: DeveloperSubscription | null }>('/developer/subscription')
+export const getDeveloperDevInfo = () =>
+  get<{ subscription: DeveloperSubscription | null }>('/developer/dev-info')
 
 /* ============ 名片 ============ */
 export const getBusinessCard = async () => {

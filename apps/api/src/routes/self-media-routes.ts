@@ -17,9 +17,11 @@
  *   POST /self-media/koubo/validate                  双门禁验证
  *   GET  /self-media/koubo/history                   查询口播稿历史
  *   POST /self-media/record                          推送成功后写 self_media_published 表
+ *   GET/POST /self-media/automation/*                全局自媒体定时任务管理(仅系统管理员)
  *
  * 设计:
  * - 所有端点要求登录(authenticate preHandler)
+ * - /self-media/automation/* 是后台全局调度能力,登录后还须系统管理员校验(普通用户 403)
  * - GET/POST 透传到 ai-service,Body 不解析(直接转发)
  * - /record 是 api 唯一自实现端点(直接写数据库,因为 ai-service 不写库)
  */
@@ -32,6 +34,7 @@ import { selfMediaPublished } from '@ihui/database'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
+import { isSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 const recordSchema = z.object({
@@ -80,6 +83,12 @@ async function proxyToAiService(
   } catch (e) {
     request.log.error({ err: e, url }, 'self-media proxy failed')
     reply.status(502).send(error(502, 'ai-service unavailable'))
+  }
+}
+
+async function requireAutomationAdmin(request: FastifyRequest, reply: FastifyReply) {
+  if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    return reply.status(403).send(error(403, '仅管理员可管理自媒体定时任务'))
   }
 }
 
@@ -146,18 +155,18 @@ export const selfMediaRoutes: FastifyPluginAsync = async (server) => {
     await proxyToAiService(request, reply, `/koubo/history${qs}`)
   })
 
-  // ===== 自动化管理(定时任务调度器)=====
+  // ===== 自动化管理(定时任务调度器 · 仅系统管理员)=====
 
-  server.get('/self-media/automation/tasks', async (request, reply) => {
+  server.get('/self-media/automation/tasks', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     await proxyToAiService(request, reply, '/automation/tasks')
   })
 
-  server.get('/self-media/automation/tasks/:taskId', async (request, reply) => {
+  server.get('/self-media/automation/tasks/:taskId', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
     await proxyToAiService(request, reply, `/automation/tasks/${encodeURIComponent(taskId)}`)
   })
 
-  server.post('/self-media/automation/tasks/:taskId/toggle', async (request, reply) => {
+  server.post('/self-media/automation/tasks/:taskId/toggle', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
     const { enabled } = (request.body ?? {}) as { enabled?: boolean }
     const qs = `?enabled=${enabled ? 'true' : 'false'}`
@@ -168,12 +177,12 @@ export const selfMediaRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  server.post('/self-media/automation/tasks/:taskId/config', async (request, reply) => {
+  server.post('/self-media/automation/tasks/:taskId/config', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
     await proxyToAiService(request, reply, `/automation/tasks/${encodeURIComponent(taskId)}/config`)
   })
 
-  server.post('/self-media/automation/tasks/:taskId/trigger', async (request, reply) => {
+  server.post('/self-media/automation/tasks/:taskId/trigger', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
     await proxyToAiService(
       request,
@@ -182,7 +191,7 @@ export const selfMediaRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  server.get('/self-media/automation/history', async (request, reply) => {
+  server.get('/self-media/automation/history', { preHandler: requireAutomationAdmin }, async (request, reply) => {
     const { taskId, limit } = request.query as { taskId?: string; limit?: string }
     const params = new URLSearchParams()
     if (taskId) params.set('task_id', taskId)

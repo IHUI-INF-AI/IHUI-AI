@@ -1355,3 +1355,31 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
   })
 })
 
+
+describe('2026-12-19 旧开发者订阅接口零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+
+  it('旧 GET /api/developer/subscription 路由与小程序调用已退役，改走 /developer/dev-info', () => {
+    const developerRoute = readFileSync(join(root, 'apps/api/src/routes/developer.ts'), 'utf8')
+    expect(developerRoute).not.toMatch(/server\.get\(\s*['"]\/subscription['"]/)
+    expect(developerRoute).toContain("server.get('/dev-info'")
+    const miniappApi = readFileSync(join(root, 'apps/miniapp-taro/src/api/index.ts'), 'utf8')
+    expect(miniappApi).not.toContain("'/developer/subscription'")
+    expect(miniappApi).not.toContain('getMyDeveloperSubscription')
+    expect(miniappApi).toContain("'/developer/dev-info'")
+    const coverPage = readFileSync(
+      join(root, 'apps/miniapp-taro/src/pkg-content/plaza/cover/index.tsx'),
+      'utf8',
+    )
+    expect(coverPage).not.toContain('getMyDeveloperSubscription')
+    expect(coverPage).toContain('getDeveloperDevInfo')
+  })
+
+  it('旧 API 订阅页零保留且统一购买页订阅标签仍在位', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/developer/relay/subscriptions/page.tsx'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/purchase/SubscribeTab.tsx'))).toBe(true)
+    expect(readFileSync(join(root, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')).not.toContain(
+      '/developer/relay/subscriptions',
+    )
+  })
+})
