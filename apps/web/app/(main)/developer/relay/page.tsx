@@ -13,9 +13,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RelayKey {
   id: string
@@ -86,10 +86,10 @@ export default function RelayOverviewPage() {
     data: keysData,
     isLoading: keysLoading,
     error: keysError,
+    refetch: refetchKeys,
   } = useQuery({
     queryKey: ['developer', 'relay', 'keys'],
-    queryFn: () =>
-      apiOrThrow<KeysData>('/api/developer/relay/keys').catch(() => ({ list: [] }) as KeysData),
+    queryFn: () => apiOrThrow<KeysData>('/api/developer/relay/keys'),
     enabled: allow,
   })
   const { data: usageData, isLoading: usageLoading } = useQuery({
@@ -132,10 +132,11 @@ export default function RelayOverviewPage() {
       </div>
 
       {keysError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.relay.error' }}
-          variant="danger"
-          description={(keysError as Error).message}
+        <ErrorState
+          message="中转站数据加载失败"
+          hint={(keysError as Error).message}
+          onRetry={() => void refetchKeys()}
+          retryLabel="重试"
         />
       )}
 
@@ -211,7 +212,7 @@ export default function RelayOverviewPage() {
             加载中...
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
+          <Empty title="暂无数据" variant="dense" />
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => (

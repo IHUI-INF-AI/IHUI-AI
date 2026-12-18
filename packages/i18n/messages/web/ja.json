@@ -19699,7 +19699,7 @@
       "viewAllModels": "すべてのモデルを表示",
       "viewRanking": "ランキングを見る"
     },
-    "navApiKeys": "APIキー",
+    "navApiKeys": "リレー API キー",
     "navAriaLabel": "プロバイダーでフィルター",
     "navChats": "チャット",
     "navEval": "評価",
