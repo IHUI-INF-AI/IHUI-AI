@@ -38,6 +38,7 @@ const LOCALIZED_FILES = [
   'src/components/master/MasterHealthBoard.tsx',
   'src/components/master/MasterChatPanel.tsx',
   'src/components/master/MasterScheduleComposer.tsx',
+  'src/components/master/MasterLedgerBoard.tsx',
   'src/components/master/master-session-list.tsx',
   'src/components/master/master-session-bar.tsx',
 ] as const
