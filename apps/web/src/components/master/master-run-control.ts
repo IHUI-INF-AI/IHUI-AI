@@ -22,28 +22,31 @@ export interface RunControlResult {
 export type RunControlAction = 'pause' | 'resume' | 'stop' | 'talk'
 
 /** 结果码 → 人话。没登记的码原样退到后端 detail，再不行说「操作已经生效了」。 */
-export function describeRunControlResult(result: RunControlResult): string {
+export type RunControlT = (key: string, values?: Record<string, string | number>) => string
+
+export function describeRunControlResult(result: RunControlResult, t: RunControlT): string {
   const outcome = String(result.outcome ?? result.runStatus ?? '')
-  const outcomeText: Record<string, string> = {
-    paused: '已暂停，它会停在下一个检查点。',
-    already_paused: '它本来就是暂停着的。',
-    resumed: '已经继续跑起来了。',
-    stopped: '已经停下。',
-    stopped_hard: '已经强制停下。',
-    steered: '话已经带到了，下一轮它会看到。',
-    paused_requested: '暂停请求已收到，会在下一个检查点停下。',
-    already_terminal: '这条任务已经结束，不能再操作。',
-    not_running: '它现在没在跑。',
-    unknown_session: '没找到这条任务。',
-    forbidden: '这条任务不归你管。',
-    checkpoint_unavailable: '暂停收到了，但恢复点没保住，需要人工看一下。',
-    no_checkpoint: '没有可恢复的暂停点。',
-    not_paused: '它现在不在暂停状态。',
-    owner_unverifiable: '归属判不清，先人工确认。',
-    needs_confirmation: '上一轮有副作用，需要确认后才能继续。',
-    resume_failed: '继续失败了，稍后再试。',
+  const outcomeKey: Record<string, string> = {
+    paused: 'outcomePaused',
+    already_paused: 'outcomeAlreadyPaused',
+    resumed: 'outcomeResumed',
+    stopped: 'outcomeStopped',
+    stopped_hard: 'outcomeStoppedHard',
+    steered: 'outcomeSteered',
+    paused_requested: 'outcomePausedRequested',
+    already_terminal: 'outcomeAlreadyTerminal',
+    not_running: 'outcomeNotRunning',
+    unknown_session: 'outcomeUnknownSession',
+    forbidden: 'outcomeForbidden',
+    checkpoint_unavailable: 'outcomeCheckpointUnavailable',
+    no_checkpoint: 'outcomeNoCheckpoint',
+    not_paused: 'outcomeNotPaused',
+    owner_unverifiable: 'outcomeOwnerUnverifiable',
+    needs_confirmation: 'outcomeNeedsConfirmation',
+    resume_failed: 'outcomeResumeFailed',
   }
-  return outcomeText[outcome] || result.detail || '操作已经生效。'
+  const key = outcomeKey[outcome]
+  return (key ? t(key) : '') || result.detail || t('outcomeDefault')
 }
 
 /** 哪些结果码算「确实达成」，给 toast 分成功/失败两档用。 */
@@ -68,7 +71,8 @@ export function isPositiveRunOutcome(result: RunControlResult): boolean {
 export async function controlMasterRun(
   runId: string,
   action: RunControlAction,
-  body?: Record<string, unknown>,
+  body: Record<string, unknown> | undefined,
+  t: RunControlT,
 ): Promise<RunControlResult> {
   const payload = await fetchApi<RunControlResult>(
     `/api/master/runs/${encodeURIComponent(runId)}/${action}`,
@@ -81,7 +85,7 @@ export async function controlMasterRun(
   )
   if (!payload.success || !payload.data) {
     const code = (payload.success ? undefined : payload.errorCode) || 'CONTROL_FAILED'
-    const text = (payload.success ? undefined : payload.error) || '控制请求失败'
+    const text = (payload.success ? undefined : payload.error) || t('requestFailed')
     throw new Error(`${code}: ${text}`)
   }
   return payload.data

@@ -46,6 +46,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/master-run-control.ts',
+  'src/components/master/MasterRunControlPanel.tsx',
   'src/components/master/use-master-pulse-rail.ts',
   'src/components/master/MasterPulseRail.tsx',
   'src/components/master/MasterPulseTiles.tsx',

@@ -100,8 +100,8 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, action)
-        const text = describeRunControlResult(result)
+        const result = await controlMasterRun(runId, action, undefined, t)
+        const text = describeRunControlResult(result, t)
         if (isPositiveRunOutcome(result)) toast.success(text)
         else toast.error(text)
         refreshMasterRunPulse()
@@ -126,8 +126,8 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (!message || controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, 'talk', { message })
-        const text = describeRunControlResult(result)
+        const result = await controlMasterRun(runId, 'talk', { message }, t)
+        const text = describeRunControlResult(result, t)
         if (isPositiveRunOutcome(result)) {
           toast.success(text)
           setTalkRunId('')
