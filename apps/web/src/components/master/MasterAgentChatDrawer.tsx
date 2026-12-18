@@ -302,6 +302,12 @@ export function MasterAgentChatDrawer({
                   <input
                     value={sessionFilter}
                     onChange={(event) => setSessionFilter(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape' && sessionFilter) {
+                        event.stopPropagation()
+                        setSessionFilter('')
+                      }
+                    }}
                     placeholder="搜索对话标题或内容"
                     aria-label="搜索历史对话"
                     className={`w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}

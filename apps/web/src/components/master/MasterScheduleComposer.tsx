@@ -400,6 +400,7 @@ export function MasterScheduleComposer({
               onChange={(event) => setTask(event.target.value)}
               rows={2}
               maxLength={500}
+              aria-label="让智能体做什么"
               placeholder="让它做什么？不填就用上面那句提醒当任务"
               className={cn(FIELD_CLASS, 'resize-none leading-5')}
             />
