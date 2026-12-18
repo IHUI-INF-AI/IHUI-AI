@@ -20,8 +20,10 @@ import type {
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { CalendarCheck, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   deleteCheckinAccount,
   fetchAiServiceJson,
@@ -772,15 +774,12 @@ export default function CheckinPage() {
           {t('loading')}
         </div>
       ) : loadError ? (
-        <div className="py-16 text-center">
-          <p className="mb-3 text-body text-destructive">
-            {t('loadFailed')}
-            {loadError ? `: ${loadError}` : ''}
-          </p>
-          <Button variant="outline" size="sm" onClick={() => void loadAll()}>
-            {t('retry')}
-          </Button>
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={loadError}
+          onRetry={() => void loadAll()}
+          retryLabel={t('retry')}
+        />
       ) : (
         <>
           {/* WorkBuddy 任务中心六族:一键巡检(领任务/达标领奖/兑换/抽奖/猫猫旅行/夜猫子)。
@@ -790,9 +789,7 @@ export default function CheckinPage() {
           </div>
           {/* 账号列表 */}
           {accounts.length === 0 ? (
-            <div className="rounded-xl p-10 text-center text-body text-muted-foreground">
-              {t('emptyAccounts')}
-            </div>
+            <Empty icon={CalendarCheck} title={t('emptyAccounts')} />
           ) : (
             <>
               <AccountTable

@@ -26,6 +26,8 @@ import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { usePrompt } from '@/hooks/use-confirm'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { toast } from 'sonner'
@@ -292,16 +294,19 @@ export default function AppSquarePage() {
           正在加载广场…
         </div>
       ) : error ? (
-        <div className="font-[weight:inherit] rounded-2xl border border-stroke-danger bg-rose-50 p-6 text-body text-rose-700">
-          {error}
-        </div>
+        <ErrorState
+          message="应用广场加载失败"
+          hint={error}
+          onRetry={() => void load()}
+          retryLabel="重试"
+        />
       ) : (data?.items.length ?? 0) === 0 ? (
-        <div className="font-[weight:inherit] rounded-2xl bg-white py-20 text-center text-body text-slate-500">
-          <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
-          <div className="mt-3 flex justify-center">
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />
-          </div>
-        </div>
+        <Empty
+          icon={Compass}
+          title="还没有应用"
+          description="回对话里说一句“给我做一个应用”就能开始。"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />}
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {data?.items.map((item) => (

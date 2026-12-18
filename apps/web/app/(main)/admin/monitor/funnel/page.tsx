@@ -11,7 +11,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 // 真漏斗的形状与档位码只有这一份声明(端点 GET /api/earnings/funnel,
 // 源:apps/api/src/routes/earnings-routes.ts;消费方另有 src/hooks/use-earnings.ts)。
 // 此处 import 而非复抄,判据单源(AGENTS.md §0.6)。
@@ -84,7 +85,7 @@ function projectFunnel(stats: ConversionStageStat[]): FunnelView {
 }
 
 export default function AdminMonitorFunnelPage() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     // 与 /earnings 页共用同一枚缓存键:同一个端点、同一份数据,不各存一份(§0.6)
     queryKey: ['earnings', 'funnel'],
     queryFn: () => apiOrThrow<ConversionStageStat[]>('/api/earnings/funnel'),
@@ -158,15 +159,18 @@ export default function AdminMonitorFunnelPage() {
         </CardHeader>
         <CardContent>
           {isError ? (
-            <div className="py-10 text-center text-body text-danger-text">
-              数据源不可达(GET /api/earnings/funnel 请求失败)
-            </div>
+            <ErrorState
+              message="漏斗数据加载失败"
+              hint={error instanceof Error ? error.message : undefined}
+              onRetry={() => void refetch()}
+              retryLabel="重试"
+            />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             </div>
           ) : stages.length === 0 ? (
-            <p className="py-10 text-center text-body text-muted-foreground">暂无漏斗数据</p>
+            <Empty icon={TrendingDown} title="暂无漏斗数据" />
           ) : (
             <div className="space-y-3">
               {stages.map((s, i) => {

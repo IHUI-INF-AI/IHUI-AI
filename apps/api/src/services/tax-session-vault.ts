@@ -21,6 +21,7 @@ import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { taxSessionVault } from './tax-session-tables.js'
 import { fetchEtaxTaxProfilesRaw } from './fin-accounting/etax-pull.js'
+import { recoverEtaxSessionViaSso } from './tax-session-recovery.js'
 import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
 
 export type { TaxCookie } from './tax-session-renewal.js'
@@ -446,15 +447,44 @@ export async function probeTaxCredentials(
     const second = await fetchEtaxTaxProfilesRaw(cookies)
     if (second.ok || second.reason !== 'session_invalid') biz = second
   }
+  // 两次都确认业务会话失效后，不直接判死刑：只要统一身份认证 SSO 还活着，
+  // 服务端自动走 OAuth2 授权码回调换一枚新的电子税务局业务票，无需验证码/本地电脑。
+  let recoveredCreds: TaxCredentials | null = null
+  if (!biz.ok && biz.reason === 'session_invalid') {
+    const recovery = await recoverEtaxSessionViaSso(creds)
+    if (recovery.recovered && recovery.updatedCreds) {
+      const recoveredCookies = recovery.updatedCreds.cookies ?? []
+      const verified = recoveredCookies.length
+        ? await fetchEtaxTaxProfilesRaw(recoveredCookies)
+        : null
+      if (verified?.ok) {
+        biz = verified
+        recoveredCreds = recovery.updatedCreds
+      }
+    }
+  }
   if (biz.ok) {
     gatewayConfirmedOk = true
     result = {
       ok: true,
       state: 'healthy',
-      reason: '税种核定接口确认会话有效（服务端保活续期）',
+      reason: recoveredCreds
+        ? '税种核定接口确认会话有效（统一认证 SSO 自动重授权恢复）'
+        : '税种核定接口确认会话有效（服务端保活续期）',
       status: 200,
     }
-    if (biz.setCookies && biz.setCookies.length > 0) {
+    if (recoveredCreds) {
+      updatedCreds = recoveredCreds
+      if (biz.setCookies && biz.setCookies.length > 0) {
+        const merged = mergeSetCookieHeaders(recoveredCreds.cookies ?? [], biz.setCookies, {
+          host: TAX_ETAX_HOST,
+          defaultPath: '/',
+        })
+        if (merged.changed) {
+          updatedCreds = { ...recoveredCreds, cookies: merged.cookies }
+        }
+      }
+    } else if (biz.setCookies && biz.setCookies.length > 0) {
       const merged = mergeSetCookieHeaders(cookies, biz.setCookies, {
         host: TAX_ETAX_HOST,
         defaultPath: '/',
@@ -467,7 +497,7 @@ export async function probeTaxCredentials(
     result = {
       ok: false,
       state: 'reauth_required',
-      reason: '税种核定接口提示会话失效，需重新登录',
+      reason: '税种核定接口提示业务会话失效，后台持续自动重试并经统一认证自动复活',
       ...(biz.status === undefined ? {} : { status: biz.status }),
     }
   } else if (biz.reason === 'gateway_blocked') {
@@ -557,7 +587,9 @@ function nextProbeIntervalMinutes(
   configuredInterval: number,
 ): number {
   const okIntervalMinutes = Math.max(3, Math.min(5, configuredInterval || 5))
-  return result.ok ? okIntervalMinutes : result.state === 'reauth_required' ? 60 : 1
+  // 即使税局连续两次判失效也绝不停跑：每 2 分钟继续「业务票据探活 + 统一认证 SSO
+  // 自动重授权」，任何一侧恢复都会在 2 分钟内自动复活，不再降频到 60 分钟等人工。
+  return result.ok ? okIntervalMinutes : result.state === 'reauth_required' ? 2 : 1
 }
 
 export async function probeTaxSession(
@@ -577,7 +609,8 @@ export async function probeTaxSession(
 
   // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
   // 以前配置了更长的 8/15 分钟间隔也强制收敛到 5 分钟上限）；网络/WAF 异常 1 分钟重试；
-  // 已被税局连续两次明确判失效（reauth_required）才降频到 60 分钟，避免无意义地反复冲击税局接口。
+  // 已被税局连续两次明确判失效也保持 2 分钟一轮「业务票探活 + 统一认证 SSO 自动复活」，
+  // 绝不停跑等人工登录。
   const intervalMinutes = nextProbeIntervalMinutes(result, row.probeIntervalMinutes || 5)
   const next = new Date(now.getTime() + intervalMinutes * 60_000)
   // 是否真的被税局确认过一次成功：网关近似结论不能给 lastOkAt 续命，

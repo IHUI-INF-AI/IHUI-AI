@@ -24,7 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TrendGranularity, VisitTrendResponse } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 const FALLBACK: VisitTrendResponse = {
@@ -141,16 +142,13 @@ export default function VisitTrendPage() {
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center gap-2 rounded-md py-10 text-center text-body text-muted-foreground">
-            <span>{tc('loadFailed')}</span>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              {tc('retry')}
-            </Button>
-          </div>
+          <ErrorState
+            message={tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
         ) : stats.trend.length === 0 ? (
-          <div className="rounded-md py-10 text-center text-body text-muted-foreground">
-            暂无数据
-          </div>
+          <Empty title="暂无数据" variant="dense" />
         ) : (
           <div
             className="grid grid-flow-col gap-2"
