@@ -257,7 +257,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
     },
     balanceLabel: { ...rnType.body, color: tk.text.secondary },
     balanceValue: {

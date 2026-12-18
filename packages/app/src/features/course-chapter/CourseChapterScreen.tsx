@@ -113,7 +113,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     idx: {
       width: 28,

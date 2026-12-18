@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     contentCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     content: {
@@ -371,7 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 目录 */
     tocCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

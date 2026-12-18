@@ -300,7 +300,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },

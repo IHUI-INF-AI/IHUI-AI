@@ -296,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    codeGrid: { gap: rnSpacing.md },
+    codeGrid: { gap: rnSpacingFor.cardGap },
     codeCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,

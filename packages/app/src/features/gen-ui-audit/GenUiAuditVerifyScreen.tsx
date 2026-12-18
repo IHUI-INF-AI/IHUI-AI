@@ -294,7 +294,7 @@ const createStyles = (tk: AppThemeTokens) =>
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     kicker: {
       color: tk.brand.cta,

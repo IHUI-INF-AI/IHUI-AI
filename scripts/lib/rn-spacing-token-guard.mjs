@@ -667,4 +667,628 @@ export function listSeparatorRoleViolations(source, fileName = 'file.tsx') {
   scan(sf)
   return violations.sort((a, b) => a.line - b.line)
 }
+/**
+ * R15:卡片间距唯一手语义角色 `rnSpacingFor.cardGap`(2026-12-18 第十五轮,李总「还有没有类似的问题了」)。
+ *
+ * 立因:「我的」页改完后仍存在卡片间距 8/10/12/16 多派、卡片自带 margin 与容器 gap 叠加、
+ * FlatList 无分隔器时内容间距写普通档位等问题。判据:
+ *   1. 卡片样式(`...cardSurface(...)` / `groupedListCardStyle`)的纵向 margin
+ *      (margin / marginTop / marginBottom / marginVertical)只能是 0 或 `rnSpacingFor.cardGap`;
+ *   2. 竖向容器(直接相邻两张及以上卡片,非横向行、非自带 ItemSeparatorComponent 的 FlatList)
+ *      的 gap 只能是 0 或 `rnSpacingFor.cardGap`,且相邻卡片有效间距(gap + 上卡 marginBottom +
+ *      下卡 marginTop)必须恰好等于 cardGap,禁止 gap 与 margin 叠加成双倍;
+ *   3. FlatList 没有分隔器且 renderItem 渲染卡片时,内容 gap 或卡片纵向 margin 必须走 cardGap。
+ * 同行 `// spacing-role-exempt: <原因>` 可豁免。
+ * 返回 [{line, detail}]。
+ */
+export function cardGapRoleViolations(source, fileName = 'file.tsx') {
+  if (!ts) throw new Error('typescript 不可用,无法执行卡片间距角色判据')
+  const kind = fileName.endsWith('.tsx')
+    ? ts.ScriptKind.TSX
+    : fileName.endsWith('.jsx')
+      ? ts.ScriptKind.JSX
+      : ts.ScriptKind.TS
+  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind)
+  const lines = source.split(/\r?\n/)
+  const localConsts = new Map()
+  const styleMap = new Map()
+  const violations = []
+  const seen = new Set()
+
+  function add(node, detail) {
+    if (!node) return
+    const lc = sf.getLineAndCharacterOfPosition(node.getStart(sf))
+    const line = lc.line + 1
+    if (EXEMPT_MARK.test(lines[line - 1] ?? '')) return
+    const key = `${line}:${detail}`
+    if (seen.has(key)) return
+    seen.add(key)
+    violations.push({ line, detail })
+  }
+
+  const recordedObjs = new WeakSet()
+  function addStyleRecord(key, obj, hasCard) {
+    if (!key || recordedObjs.has(obj)) return
+    recordedObjs.add(obj)
+    const arr = styleMap.get(key) ?? []
+    arr.push({ key, obj, hasCard })
+    styleMap.set(key, arr)
+  }
+
+  function collect(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const arr = localConsts.get(node.name.text) ?? []
+      arr.push(node.initializer)
+      localConsts.set(node.name.text, arr)
+      const initObj = unwrap(node.initializer)
+      if (
+        ts.isObjectLiteralExpression(initObj) &&
+        /cardSurface|groupedListCardStyle/.test(initObj.getText(sf))
+      ) {
+        addStyleRecord(node.name.text, initObj, true)
+      }
+    }
+    if (ts.isCallExpression(node) && /StyleSheet\.create$/.test(node.expression.getText(sf))) {
+      const arg = unwrap(node.arguments[0])
+      if (arg && ts.isObjectLiteralExpression(arg)) {
+        for (const p of arg.properties) {
+          if (ts.isPropertyAssignment(p)) {
+            const obj = unwrap(p.initializer)
+            if (!ts.isObjectLiteralExpression(obj)) continue
+            const key = propName(p.name)
+            if (!key) continue
+            addStyleRecord(key, obj, /cardSurface|groupedListCardStyle/.test(obj.getText(sf)))
+          }
+        }
+      }
+    }
+    if (ts.isPropertyAssignment(node)) {
+      const obj = unwrap(node.initializer)
+      if (
+        obj &&
+        ts.isObjectLiteralExpression(obj) &&
+        /cardSurface|groupedListCardStyle/.test(obj.getText(sf))
+      ) {
+        const key = propName(node.name)
+        if (key) addStyleRecord(key, obj, true)
+      }
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(sf)
+
+  function gapKind(expr) {
+    if (!expr) return 'none'
+    const cur = unwrap(expr)
+    if (!cur) return 'none'
+    if (ts.isPropertyAccessExpression(cur)) {
+      const base = unwrap(cur.expression)
+      if (ts.isIdentifier(base) && base.text === 'rnSpacingFor' && cur.name.text === 'cardGap')
+        return 'cardGap'
+      if (
+        ts.isIdentifier(base) &&
+        (base.text === 'rnSpacing' || base.text === 'rnSpacingFor') &&
+        (cur.name.text === 'none' || cur.name.text === '0')
+      )
+        return 'zero'
+    }
+    if (ts.isElementAccessExpression(cur)) {
+      const base = unwrap(cur.expression)
+      if (
+        ts.isIdentifier(base) &&
+        base.text === 'rnSpacingFor' &&
+        cur.argumentExpression &&
+        ts.isStringLiteral(cur.argumentExpression) &&
+        cur.argumentExpression.text === 'cardGap'
+      )
+        return 'cardGap'
+      if (
+        ts.isIdentifier(base) &&
+        (base.text === 'rnSpacing' || base.text === 'rnSpacingFor') &&
+        cur.argumentExpression &&
+        ts.isStringLiteral(cur.argumentExpression) &&
+        cur.argumentExpression.text === 'none'
+      )
+        return 'zero'
+    }
+    if (ts.isIdentifier(cur)) {
+      const inits = localConsts.get(cur.text) ?? []
+      if (inits.length === 0) return 'other'
+      const kinds = inits.map((i) => gapKind(i))
+      if (kinds.every((k) => k === 'cardGap')) return 'cardGap'
+      if (kinds.every((k) => k === 'zero' || k === 'none')) return 'zero'
+      return 'other'
+    }
+    if (ts.isConditionalExpression(cur)) {
+      const a = gapKind(cur.whenTrue)
+      const b = gapKind(cur.whenFalse)
+      return a === b ? a : 'other'
+    }
+    if (isZeroLiteral(cur)) return 'zero'
+    if (
+      (ts.isStringLiteral(cur) || ts.isNoSubstitutionTemplateLiteral(cur)) &&
+      /^0(?:px|dp|rpx)?$/.test(cur.text.trim())
+    )
+      return 'zero'
+    return 'other'
+  }
+
+  function kindNumber(k) {
+    if (k === 'cardGap') return 12
+    if (k === 'zero' || k === 'none') return 0
+    return NaN
+  }
+
+  function styleSources(expr, out = { keys: [], objs: [], inlineCard: false }) {
+    const cur = unwrap(expr)
+    if (!cur) return out
+    if (ts.isPropertyAccessExpression(cur)) {
+      const t = cur.getText(sf)
+      const m = /^styles\.([A-Za-z0-9_$]+)$/.exec(t)
+      if (m) out.keys.push(m[1])
+      return out
+    }
+    if (ts.isElementAccessExpression(cur)) {
+      const base = unwrap(cur.expression)
+      if (
+        ts.isIdentifier(base) &&
+        base.text === 'styles' &&
+        cur.argumentExpression &&
+        ts.isStringLiteral(cur.argumentExpression)
+      )
+        out.keys.push(cur.argumentExpression.text)
+      return out
+    }
+    if (ts.isArrayLiteralExpression(cur)) {
+      for (const el of cur.elements) styleSources(el, out)
+      return out
+    }
+    if (ts.isObjectLiteralExpression(cur)) {
+      out.objs.push(cur)
+      if (/cardSurface|groupedListCardStyle/.test(cur.getText(sf))) out.inlineCard = true
+      return out
+    }
+    if (ts.isCallExpression(cur)) {
+      if (/cardSurface|groupedListCardStyle/.test(cur.getText(sf))) out.inlineCard = true
+      return out
+    }
+    if (ts.isConditionalExpression(cur)) {
+      styleSources(cur.whenTrue, out)
+      styleSources(cur.whenFalse, out)
+      return out
+    }
+    if (ts.isParenthesizedExpression(cur)) return styleSources(cur.expression, out)
+    if (ts.isIdentifier(cur)) {
+      const inits = localConsts.get(cur.text) ?? []
+      for (const init of inits) styleSources(init, out)
+      return out
+    }
+    return out
+  }
+
+  function attrExpr(el, attrName) {
+    const attrs = ts.isJsxElement(el)
+      ? el.openingElement.attributes.properties
+      : (el.attributes?.properties ?? [])
+    for (const a of attrs) {
+      if (
+        ts.isJsxAttribute(a) &&
+        propName(a.name) === attrName &&
+        a.initializer &&
+        ts.isJsxExpression(a.initializer)
+      )
+        return a.initializer.expression
+    }
+    return null
+  }
+
+  function inlineStyleAttrs(el) {
+    const out = []
+    const attrs = ts.isJsxElement(el)
+      ? el.openingElement.attributes.properties
+      : (el.attributes?.properties ?? [])
+    for (const a of attrs) {
+      if (
+        ts.isJsxAttribute(a) &&
+        ['style', 'contentContainerStyle'].includes(propName(a.name) ?? '') &&
+        a.initializer &&
+        ts.isJsxExpression(a.initializer) &&
+        a.initializer.expression
+      )
+        out.push({ name: propName(a.name), expr: a.initializer.expression })
+    }
+    return out
+  }
+
+  function styleRecordsForKeys(keys, hasCardOnly = false) {
+    const out = []
+    for (const k of keys)
+      for (const rec of styleMap.get(k) ?? []) if (!hasCardOnly || rec.hasCard) out.push(rec)
+    return out
+  }
+
+  function objectMarginProp(obj, prop) {
+    const init = objectPropInit(obj, prop)
+    return init || null
+  }
+
+  function marginPropsOf(side) {
+    return side === 'top'
+      ? ['marginTop', 'marginVertical', 'margin']
+      : ['marginBottom', 'marginVertical', 'margin']
+  }
+
+  function recordMarginKind(rec, side) {
+    for (const p of marginPropsOf(side)) {
+      const init = objectPropInit(rec.obj, p)
+      if (init) return gapKind(init)
+    }
+    return 'none'
+  }
+
+  function objMarginKind(obj, side) {
+    for (const p of marginPropsOf(side)) {
+      const init = objectPropInit(obj, p)
+      if (init) return gapKind(init)
+    }
+    return 'none'
+  }
+
+  const cardInfoMemo = new WeakMap()
+  function cardInfoOfElement(el) {
+    if (cardInfoMemo.has(el)) return cardInfoMemo.get(el)
+    const styleExpr = attrExpr(el, 'style')
+    if (!styleExpr) {
+      cardInfoMemo.set(el, null)
+      return null
+    }
+    const src = styleSources(styleExpr)
+    const keys = src.keys.filter((k) => (styleMap.get(k) ?? []).some((r) => r.hasCard))
+    const info = src.inlineCard || keys.length > 0 ? { el, keys, objs: src.objs } : null
+    cardInfoMemo.set(el, info)
+    return info
+  }
+
+  function cardSideKinds(info, side) {
+    const kinds = []
+    for (const rec of styleRecordsForKeys(info.keys, true)) kinds.push(recordMarginKind(rec, side))
+    for (const obj of info.objs) kinds.push(objMarginKind(obj, side))
+    if (kinds.length === 0) return ['none']
+    return [...new Set(kinds)]
+  }
+
+  // 1) 卡片样式纵向 margin 必须走 cardGap(0 放行)
+  for (const recs of styleMap.values()) {
+    for (const rec of recs) {
+      if (!rec.hasCard) continue
+      for (const prop of ['margin', 'marginTop', 'marginBottom', 'marginVertical']) {
+        const init = objectPropInit(rec.obj, prop)
+        if (!init) continue
+        const k = gapKind(init)
+        if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
+          add(init, `卡片样式 ${rec.key}.${prop} 未使用 rnSpacingFor.cardGap`)
+      }
+    }
+  }
+
+  // JSX 内联卡片样式纵向 margin 也必须走 cardGap
+  function scanInlineCardMargins(node) {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const info = cardInfoOfElement(node)
+      if (info) {
+        for (const obj of info.objs) {
+          for (const prop of ['margin', 'marginTop', 'marginBottom', 'marginVertical']) {
+            const init = objectPropInit(obj, prop)
+            if (!init) continue
+            const k = gapKind(init)
+            if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
+              add(init, `内联卡片样式 ${prop} 未使用 rnSpacingFor.cardGap`)
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, scanInlineCardMargins)
+  }
+  scanInlineCardMargins(sf)
+
+  function mapCallbackSlot(call) {
+    if (!ts.isPropertyAccessExpression(call.expression)) return null
+    const name = call.expression.name.text
+    if (name !== 'map' && name !== 'flatMap') return null
+    const cb = call.arguments[0]
+    if (!cb) return null
+    let bodyExpr = null
+    if (ts.isArrowFunction(cb)) {
+      if (ts.isBlock(cb.body)) {
+        for (const st of cb.body.statements)
+          if (ts.isReturnStatement(st) && st.expression) bodyExpr = st.expression
+      } else bodyExpr = cb.body
+    } else if (ts.isFunctionExpression(cb)) {
+      for (const st of cb.body.statements)
+        if (ts.isReturnStatement(st) && st.expression) bodyExpr = st.expression
+    }
+    if (!bodyExpr) return null
+    const slot = slotOfExpr(bodyExpr)
+    return slot && slot.cards ? slot : null
+  }
+
+  function slotOfExpr(expr) {
+    const cur = unwrap(expr)
+    if (!cur) return { noncard: true }
+    if (ts.isJsxElement(cur) || ts.isJsxSelfClosingElement(cur)) {
+      const info = cardInfoOfElement(cur)
+      return info ? { cards: [info] } : { noncard: true }
+    }
+    if (ts.isJsxFragment(cur)) return { expand: cur.children }
+    if (ts.isConditionalExpression(cur)) {
+      const a = slotOfExpr(cur.whenTrue)
+      const b = slotOfExpr(cur.whenFalse)
+      const cards = [...(a.cards ?? []), ...(b.cards ?? [])]
+      if (cards.length > 0) return { cards, repeat: Boolean(a.repeat || b.repeat) }
+      return { noncard: true }
+    }
+    if (
+      ts.isBinaryExpression(cur) &&
+      cur.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    ) {
+      const r = slotOfExpr(cur.right)
+      if (r.cards) return r
+      return { noncard: true }
+    }
+    if (ts.isParenthesizedExpression(cur)) return slotOfExpr(cur.expression)
+    if (ts.isCallExpression(cur)) {
+      const mapped = mapCallbackSlot(cur)
+      if (mapped) return { cards: mapped.cards, repeat: true }
+      return { noncard: true }
+    }
+    return { noncard: true }
+  }
+
+  function collectSlots(children, out) {
+    for (const child of children) {
+      if (ts.isJsxText(child)) {
+        if (child.text.trim()) out.push({ noncard: true })
+        continue
+      }
+      if (ts.isJsxExpression(child)) {
+        if (!child.expression) continue
+        const slot = slotOfExpr(child.expression)
+        if (slot.expand) collectSlots(slot.expand, out)
+        else out.push(slot)
+        continue
+      }
+      if (ts.isJsxFragment(child)) {
+        collectSlots(child.children, out)
+        continue
+      }
+      if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
+        const info = cardInfoOfElement(child)
+        out.push(info ? { cards: [info] } : { noncard: true })
+      }
+    }
+  }
+
+  function isRowContainer(el) {
+    const attrs = ts.isJsxElement(el)
+      ? el.openingElement.attributes.properties
+      : (el.attributes?.properties ?? [])
+    for (const a of attrs) {
+      if (!ts.isJsxAttribute(a)) continue
+      const name = propName(a.name)
+      if (name === 'horizontal') {
+        if (!a.initializer) return true
+        if (ts.isJsxExpression(a.initializer)) {
+          const e = a.initializer.expression
+          if (!e || e.kind === ts.SyntaxKind.TrueKeyword) return true
+        }
+      }
+      if (name === 'className' && a.initializer) {
+        if (/\bflex-row\b/.test(a.initializer.getText(sf))) return true
+      }
+    }
+    const exprs = []
+    const styleExpr = attrExpr(el, 'style')
+    if (styleExpr) exprs.push(styleExpr)
+    if (ts.isJsxElement(el) && el.openingElement.tagName.getText(sf) === 'ScrollView') {
+      const cc = attrExpr(el, 'contentContainerStyle')
+      if (cc) exprs.push(cc)
+    }
+    for (const expr of exprs) {
+      const src = styleSources(expr)
+      for (const rec of styleRecordsForKeys(src.keys))
+        if (/flexDirection\s*:\s*['"]row['"]/.test(rec.obj.getText(sf))) return true
+      for (const obj of src.objs) {
+        const fd = objectPropInit(obj, 'flexDirection')
+        if (fd && /row/.test(fd.getText(sf))) return true
+      }
+    }
+    return false
+  }
+
+  function containerGapExpr(el) {
+    const tag = ts.isJsxElement(el) ? el.openingElement.tagName.getText(sf) : el.tagName.getText(sf)
+    const attrs = ts.isJsxElement(el)
+      ? el.openingElement.attributes.properties
+      : (el.attributes?.properties ?? [])
+    const findInAttr = (name) => {
+      const a = attrs.find(
+        (x) => ts.isJsxAttribute(x) && propName(x.name) === name && x.initializer,
+      )
+      if (!a) return null
+      if (ts.isJsxExpression(a.initializer) && a.initializer.expression) {
+        const src = styleSources(a.initializer.expression)
+        let last = null
+        for (const rec of styleRecordsForKeys(src.keys)) {
+          const g = objectPropInit(rec.obj, 'rowGap') || objectPropInit(rec.obj, 'gap')
+          if (g) last = g
+        }
+        for (const obj of src.objs) {
+          const g = objectPropInit(obj, 'rowGap') || objectPropInit(obj, 'gap')
+          if (g) last = g
+        }
+        return last
+      }
+      return null
+    }
+    if (tag === 'ScrollView') {
+      return findInAttr('contentContainerStyle') || findInAttr('style')
+    }
+    return findInAttr('style')
+  }
+
+  function cardMarginAllKinds(info, side) {
+    return cardSideKinds(info, side)
+  }
+
+  function pairSpacingBad(a, b, gapN) {
+    if (Number.isNaN(gapN)) return true
+    for (const mb of cardMarginAllKinds(a, 'bottom')) {
+      for (const mt of cardMarginAllKinds(b, 'top')) {
+        const sum = gapN + kindNumber(mb) + kindNumber(mt)
+        if (Number.isNaN(sum) || sum !== 12) return true
+      }
+    }
+    return false
+  }
+
+  // 2) 竖向卡片容器 gap 与相邻卡片有效间距
+  function walkContainers(node) {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = ts.isJsxElement(node)
+        ? node.openingElement.tagName.getText(sf)
+        : node.tagName.getText(sf)
+      if (tag === 'FlatList') {
+        checkFlatList(node)
+      } else if (ts.isJsxElement(node) && !isRowContainer(node)) {
+        const slots = []
+        collectSlots(node.children, slots)
+        const cardSlots = slots.filter((s) => s.cards && s.cards.length > 0)
+        const hasRepeat = cardSlots.some((s) => s.repeat)
+        if (cardSlots.length >= 2 || hasRepeat) {
+          const gapInit = containerGapExpr(node)
+          const gk = gapInit ? gapKind(gapInit) : 'none'
+          if (gapInit && gk === 'other') add(gapInit, '卡片容器 gap 未使用 rnSpacingFor.cardGap')
+          const gapN = gk === 'other' ? NaN : kindNumber(gk)
+          const suffix = `${gapInit ? `(容器 gap=${gapInit.getText(sf)})` : '(缺容器 gap/卡片 margin)'}`
+          let prev = null
+          let flagged = false
+          const flag = (el) => {
+            if (flagged) return
+            flagged = true
+            add(el, `相邻卡片间距未统一为 rnSpacingFor.cardGap(12dp)${suffix}`)
+          }
+          for (const slot of slots) {
+            if (!slot.cards || slot.cards.length === 0) {
+              prev = null
+              continue
+            }
+            if (slot.repeat) {
+              for (const info of slot.cards) if (pairSpacingBad(info, info, gapN)) flag(info.el)
+            }
+            if (prev) {
+              for (const a of prev.cards)
+                for (const b of slot.cards) if (pairSpacingBad(a, b, gapN)) flag(b.el)
+            }
+            prev = slot
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, walkContainers)
+  }
+
+  function exprUsesCardStyle(expr) {
+    const keys = new Set()
+    let inline = false
+    let hasCardGapMargin = false
+    function visit(n) {
+      if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) {
+        const info = cardInfoOfElement(n)
+        if (info) {
+          info.keys.forEach((k) => keys.add(k))
+          if (info.objs.length > 0) inline = true
+          for (const rec of styleRecordsForKeys(info.keys, true)) {
+            if (
+              recordMarginKind(rec, 'bottom') === 'cardGap' ||
+              recordMarginKind(rec, 'top') === 'cardGap'
+            )
+              hasCardGapMargin = true
+          }
+          for (const obj of info.objs) {
+            if (
+              objMarginKind(obj, 'bottom') === 'cardGap' ||
+              objMarginKind(obj, 'top') === 'cardGap'
+            )
+              hasCardGapMargin = true
+          }
+        }
+      }
+      ts.forEachChild(n, visit)
+    }
+    visit(expr)
+    return { keys: [...keys], inline, hasCardGapMargin }
+  }
+
+  function checkFlatList(el) {
+    const attrs = ts.isJsxElement(el)
+      ? el.openingElement.attributes.properties
+      : el.attributes.properties
+    const hasHorizontal = attrs.some(
+      (a) =>
+        ts.isJsxAttribute(a) &&
+        propName(a.name) === 'horizontal' &&
+        (!a.initializer ||
+          (ts.isJsxExpression(a.initializer) &&
+            (!a.initializer.expression ||
+              a.initializer.expression.kind === ts.SyntaxKind.TrueKeyword))),
+    )
+    if (hasHorizontal) return
+    const hasSep = attrs.some(
+      (a) => ts.isJsxAttribute(a) && propName(a.name) === 'ItemSeparatorComponent',
+    )
+    if (hasSep) return
+    const renderExpr = attrExpr(el, 'renderItem')
+    if (!renderExpr) return
+    const used = exprUsesCardStyle(renderExpr)
+    if (used.keys.length === 0 && !used.inline) return
+    const contentExpr = attrExpr(el, 'contentContainerStyle')
+    let gapInit = null
+    if (contentExpr) {
+      const src = styleSources(contentExpr)
+      for (const obj of src.objs) {
+        gapInit = objectPropInit(obj, 'gap') || objectPropInit(obj, 'rowGap')
+        if (gapInit) break
+      }
+      if (!gapInit) {
+        for (const rec of styleRecordsForKeys(src.keys)) {
+          gapInit = objectPropInit(rec.obj, 'gap') || objectPropInit(rec.obj, 'rowGap')
+          if (gapInit) break
+        }
+      }
+    }
+    if (gapInit) {
+      const gk = gapKind(gapInit)
+      if (gk === 'other') {
+        add(gapInit, 'FlatList 卡片列表 contentContainerStyle.gap 未使用 rnSpacingFor.cardGap')
+        return
+      }
+      if (gk === 'cardGap') {
+        if (used.hasCardGapMargin)
+          add(
+            el,
+            'FlatList 卡片列表 contentContainerStyle.gap 与卡片纵向 margin 同时为 cardGap,叠加成双倍间距(只留一份)',
+          )
+        return
+      }
+    }
+    if (!used.hasCardGapMargin)
+      add(
+        el,
+        'FlatList 卡片列表未设置 rnSpacingFor.cardGap(无分隔器时需内容 gap 或卡片纵向 margin 走 cardGap)',
+      )
+  }
+
+  walkContainers(sf)
+  return violations.sort((a, b) => a.line - b.line)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

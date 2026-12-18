@@ -360,7 +360,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     card: {
       ...cardSurface(tk),

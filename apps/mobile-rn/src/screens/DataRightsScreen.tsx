@@ -503,7 +503,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

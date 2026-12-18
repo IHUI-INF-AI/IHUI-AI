@@ -464,7 +464,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     paidCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     priceRow: {

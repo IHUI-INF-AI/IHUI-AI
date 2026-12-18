@@ -181,7 +181,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     card: {
       ...cardSurface(tk),

@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

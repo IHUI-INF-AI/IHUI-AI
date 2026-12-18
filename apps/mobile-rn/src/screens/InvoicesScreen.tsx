@@ -346,7 +346,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     headerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

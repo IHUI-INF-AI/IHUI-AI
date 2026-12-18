@@ -218,7 +218,7 @@ export function RemoteScreen() {
         contentContainerStyle={{
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
-          gap: rnSpacing.md,
+          gap: rnSpacingFor.cardGap,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >

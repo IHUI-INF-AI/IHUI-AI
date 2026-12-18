@@ -290,7 +290,7 @@ export function ProfileEditScreen({
         contentContainerStyle={{
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
-          gap: rnSpacing.md,
+          gap: rnSpacingFor.cardGap,
         }}
         keyboardShouldPersistTaps="handled"
       >

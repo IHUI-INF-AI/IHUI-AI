@@ -48,6 +48,7 @@ import {
 } from '@ihui/shared/ui/user-info-card-spec'
 
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
@@ -364,7 +365,7 @@ const newStyles = StyleSheet.create({
   },
   card: {
     ...cardSurface(tokens),
-    marginTop: rnSpacing.sm,
+    marginTop: rnSpacingFor.cardGap,
     padding: USER_INFO_CARD_PADDING_PX,
     // 角色档 card → lg(8):用户定档"卡片类元素一律 lg,不得在任一端单独取 xl"。
     // 小程序端同一张卡的根容器本就是 `rounded-lg`(8) ⇒ 此前是 RN 单端把卡片拧到 12。

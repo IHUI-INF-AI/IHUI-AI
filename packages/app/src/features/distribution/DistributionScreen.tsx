@@ -20,6 +20,7 @@ import type {
 } from '../../types'
 
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
@@ -756,7 +757,7 @@ function createStyles(tk: AppThemeTokens) {
     productCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     },
     productTitle: {
       fontSize: rnType.title.size,

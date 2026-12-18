@@ -384,7 +384,7 @@ function makeStyles() {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    group: { gap: rnSpacing.sm },
+    group: { gap: rnSpacingFor.cardGap },
     groupTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.bold,

@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     providerHeader: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)

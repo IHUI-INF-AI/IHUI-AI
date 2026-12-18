@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     cardIcon: {
       width: rnControlHeight.medium,

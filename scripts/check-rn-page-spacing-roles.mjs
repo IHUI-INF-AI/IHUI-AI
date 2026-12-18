@@ -73,6 +73,7 @@ import {
   rnSpacingTokenViolations,
   sharedSpacingSpecViolations,
   listSeparatorRoleViolations,
+  cardGapRoleViolations,
 } from './lib/rn-spacing-token-guard.mjs'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
@@ -869,7 +870,7 @@ function runSelfTest() {
           resolveSource: (spec) =>
             spec === './x-styles'
               ? 'export const createXStyles = () => StyleSheet.create({ scroll: { paddingVertical: rnSpacing.md } })'
-              : "export const STUDENT_PALETTE = {}\nexport const createStudentStyles = () => StyleSheet.create({ scroll: { padding: rnSpacing.md } })",
+              : 'export const STUDENT_PALETTE = {}\nexport const createStudentStyles = () => StyleSheet.create({ scroll: { padding: rnSpacing.md } })',
         },
       ).length === 0,
     ],
@@ -1001,6 +1002,78 @@ function runSelfTest() {
       'R14 列表分隔器引用样式表 cardGap 放行',
       listSeparatorRoleViolations(
         '<FlatList ItemSeparatorComponent={Separator} />\nconst Separator = () => <View style={styles.sep} />\nconst styles = { sep: { height: rnSpacingFor.cardGap } }',
+        'x.tsx',
+      ).length === 0,
+    ],
+    // R15:卡片间距唯一语义角色 rnSpacingFor.cardGap(2026-12-18 第十五轮)
+    [
+      'R15 卡片容器 gap 写普通档位判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: { gap: rnSpacing.sm }, a: { ...cardSurface(tk) }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('相邻卡片间距')),
+    ],
+    [
+      'R15 卡片容器 gap 走 cardGap 放行',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: { gap: rnSpacingFor.cardGap }, a: { ...cardSurface(tk) }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).length === 0,
+    ],
+    [
+      'R15 卡片纵向 margin 写普通档位判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: {}, a: { ...cardSurface(tk), marginBottom: rnSpacing.sm }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('卡片样式')),
+    ],
+    [
+      'R15 卡片纵向 margin 走 cardGap 放行',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: {}, a: { ...cardSurface(tk), marginBottom: rnSpacingFor.cardGap }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).length === 0,
+    ],
+    [
+      'R15 容器 gap 与卡片 margin 叠加成双倍判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: { gap: rnSpacingFor.cardGap }, a: { ...cardSurface(tk), marginBottom: rnSpacingFor.cardGap }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('相邻卡片间距')),
+    ],
+    [
+      'R15 横向行容器不误判',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ root: { flexDirection: 'row', gap: rnSpacing.sm }, a: { ...cardSurface(tk) }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`,
+        'x.tsx',
+      ).length === 0,
+    ],
+    [
+      'R15 内联卡片 margin 写普通档位判红',
+      cardGapRoleViolations(
+        `const X = () => <View style={[cardSurface(tk), { marginBottom: rnSpacing.sm }]} />`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('内联卡片样式')),
+    ],
+    [
+      'R15 无分隔器 FlatList 卡片内容 gap 写普通档位判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ list: { gap: rnSpacing.sm }, card: { ...cardSurface(tk) } })
+const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderItem={() => <View style={styles.card} />} />`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('FlatList')),
+    ],
+    [
+      'R15 无分隔器 FlatList 卡片内容 gap 走 cardGap 放行',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ list: { gap: rnSpacingFor.cardGap }, card: { ...cardSurface(tk) } })
+const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderItem={() => <View style={styles.card} />} />`,
         'x.tsx',
       ).length === 0,
     ],
@@ -1223,18 +1296,21 @@ if (r9Count > R3_LIMIT) errors.push(`R9 共 ${r9Count} 处违规(仅列前 ${R3_
 if (r10Count > R3_LIMIT) errors.push(`R10 共 ${r10Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r11Count > R3_LIMIT) errors.push(`R11 共 ${r11Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 
-/* R12/R14(第十四轮):RN 三包全量间距属性/局部常量/className 任意值 token 判据 + 列表分隔器角色判据 */
+/* R12/R14/R15(第十四、十五轮):RN 三包全量间距属性/局部常量/className 任意值 token 判据 + 列表分隔器/卡片间距角色判据 */
 const rnFaceFiles = listRnFaceFiles()
 if (STAGED) ensureStaged(rnFaceFiles)
 let r12Count = 0
 let r12Unread = 0
 let r14Count = 0
 let r14Unread = 0
+let r15Count = 0
+let r15Unread = 0
 for (const rel of rnFaceFiles) {
   const src = readFace(rel)
   if (src === null) {
     r12Unread++
     r14Unread++
+    r15Unread++
     continue
   }
   for (const v of rnSpacingTokenViolations(src, rel)) {
@@ -1255,9 +1331,18 @@ for (const rel of rnFaceFiles) {
       )
     }
   }
+  for (const v of cardGapRoleViolations(src, rel)) {
+    r15Count++
+    if (r15Count <= R3_LIMIT) {
+      errors.push(
+        `R15 ${rel}:${v.line} ${v.detail}(卡片纵向间距统一走 rnSpacingFor.cardGap,容器 gap 与卡片 margin 只留一份)`,
+      )
+    }
+  }
 }
 if (r12Count > R3_LIMIT) errors.push(`R12 共 ${r12Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r14Count > R3_LIMIT) errors.push(`R14 共 ${r14Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r15Count > R3_LIMIT) errors.push(`R15 共 ${r15Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 
 /* R13(第十四轮):共享规格/外观档案的间距常量必须继续从 rnSpacing / rnSpacingFor 派生 */
 const specFaceFiles = listSharedSpacingSpecFiles()
@@ -1283,10 +1368,10 @@ if (r13Count > R3_LIMIT) errors.push(`R13 共 ${r13Count} 处违规(仅列前 ${
 if (r13Unread > 0)
   errors.push(`R13 有 ${r13Unread} 个共享规格文件在${STAGED ? '索引面' : '工作树'}读不到正文`)
 
-if (r3Unread > 0 || r12Unread > 0 || r14Unread > 0) {
+if (r3Unread > 0 || r12Unread > 0 || r14Unread > 0 || r15Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
-    `⚠️  未判定:R3 有 ${r3Unread} 个、R12/R14 有 ${r12Unread}/${r14Unread} 个文件在${STAGED ? '索引面' : '工作树'}读不到正文(禁止按 0 违规记绿)`,
+    `⚠️  未判定:R3 有 ${r3Unread} 个、R12/R14/R15 有 ${r12Unread}/${r14Unread}/${r15Unread} 个文件在${STAGED ? '索引面' : '工作树'}读不到正文(禁止按 0 违规记绿)`,
   )
   process.exit(2)
 }
@@ -1310,7 +1395,8 @@ console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
     'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零裸数字、零重复水平内边距、零水平外边距、' +
     `正文透明包装零叠加水平留白(R11),全量间距属性/className 走 token(R12 扫描 ${rnFaceFiles.length} 文件 0 违规),` +
-    `共享规格间距常量走 token(R13 扫描 ${specFaceFiles.length} 文件 0 违规),列表分隔器走 cardGap(R14 0 违规)。`,
+    `共享规格间距常量走 token(R13 扫描 ${specFaceFiles.length} 文件 0 违规),列表分隔器走 cardGap(R14 0 违规),` +
+    '卡片纵向间距走 cardGap(R15 0 违规)。',
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

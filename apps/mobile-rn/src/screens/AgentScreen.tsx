@@ -949,7 +949,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rnSpacing.md,
+    marginTop: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['sm-loose'],
   },

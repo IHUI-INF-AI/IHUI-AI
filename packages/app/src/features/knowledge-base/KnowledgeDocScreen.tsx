@@ -199,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chunkCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     chunkIndex: {

@@ -201,7 +201,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     listContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -221,7 +221,6 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
     },
     rowCover: {
       width: 48,

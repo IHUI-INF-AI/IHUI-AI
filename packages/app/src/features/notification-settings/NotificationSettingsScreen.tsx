@@ -192,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     desc: { ...rnType.body, color: tk.text.secondary },
     row: {

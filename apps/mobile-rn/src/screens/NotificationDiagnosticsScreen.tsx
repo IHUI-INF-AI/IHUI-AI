@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingBottom: rnSpacingFor.pageBottom,
   },
   centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },

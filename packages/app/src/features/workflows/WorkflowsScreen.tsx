@@ -160,7 +160,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     muted: {
       fontSize: rnType.body.size,

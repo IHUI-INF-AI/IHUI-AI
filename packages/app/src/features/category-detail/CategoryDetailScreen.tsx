@@ -145,7 +145,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing.md,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       gap: rnSpacing.md,
     },
     itemUseCount: {

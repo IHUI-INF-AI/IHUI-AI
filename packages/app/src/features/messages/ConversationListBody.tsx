@@ -110,7 +110,7 @@ export function ConversationListBody<T extends ConversationSummaryFields>({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     listBody: {
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
       padding: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
     },

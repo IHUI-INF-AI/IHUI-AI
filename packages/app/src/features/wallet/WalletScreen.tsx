@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
     heroCard: { marginBottom: rnSpacing.md },
     overviewSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     sectionHeader: { marginBottom: rnSpacing.sm },
@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewValuePrimary: { color: tk.brandAccent.deep },
     convertSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
 
     badge: {

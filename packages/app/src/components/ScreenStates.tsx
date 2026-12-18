@@ -547,7 +547,7 @@ function createStyles(tk: AppThemeTokens) {
     // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
     skeletonWrap: {
       padding: SKELETON_SECTION_PADDING_PX,
-      gap: SKELETON_ROW_GAP_PX,
+      gap: rnSpacingFor.cardGap,
       alignSelf: 'stretch',
     },
     skeletonRow: {

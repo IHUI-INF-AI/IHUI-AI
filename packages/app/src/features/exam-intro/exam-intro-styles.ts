@@ -28,7 +28,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing['sm-loose'],
+      marginBottom: rnSpacingFor.cardGap,
     },
     paperTitle: {
       fontSize: rnType.title.size,
@@ -63,7 +63,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     sectionCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
-      marginBottom: rnSpacing['sm-loose'],
+      marginBottom: rnSpacingFor.cardGap,
     },
     sectionTitle: {
       fontSize: rnType.strong.size,

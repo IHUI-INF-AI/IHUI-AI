@@ -192,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     introCard: {

@@ -15,9 +15,14 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { rnSpacingTokenViolations, sharedSpacingSpecViolations, listSeparatorRoleViolations } from '../../../scripts/lib/rn-spacing-token-guard.mjs' // arch-exempt: 回归锁必须 import 守门同一份 R12/R13/R14 判据(§22c 单一真相源,测试面借用非生产依赖边);正解=策略表建"判据测试层"登记 until 2027-01-16
+import {
+  rnSpacingTokenViolations,
+  sharedSpacingSpecViolations,
+  listSeparatorRoleViolations,
+  cardGapRoleViolations,
+} from '../../../scripts/lib/rn-spacing-token-guard.mjs' // arch-exempt: 回归锁必须 import 守门同一份 R12/R13/R14/R15 判据(§22c 单一真相源,测试面借用非生产依赖边);正解=策略表建"判据测试层"登记 until 2027-01-16
 
-describe('全量间距 token 判据(R12/R13/R14)', () => {
+describe('全量间距 token 判据(R12/R13/R14/R15)', () => {
   it('R12 裸数字 / rpx(裸数) / 局部写死间距常量判红', () => {
     expect(rnSpacingTokenViolations('const s={ card: { padding: 12 } }')).toHaveLength(1)
     expect(rnSpacingTokenViolations('const s={ card: { paddingTop: rpx(32) } }')).toHaveLength(1)
@@ -96,6 +101,55 @@ describe('全量间距 token 判据(R12/R13/R14)', () => {
         'x.tsx',
       ),
     ).toHaveLength(0)
+  })
+
+  it('R15 卡片容器 gap 与卡片纵向 margin 必须走 cardGap,普通档位判红,cardGap 放行', () => {
+    const badGap = `const styles = StyleSheet.create({ root: { gap: rnSpacing.sm }, a: { ...cardSurface(tk) }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`
+    const goodGap = badGap.replace('gap: rnSpacing.sm', 'gap: rnSpacingFor.cardGap')
+    expect(cardGapRoleViolations(badGap, 'x.tsx').length).toBeGreaterThan(0)
+    expect(cardGapRoleViolations(goodGap, 'x.tsx')).toHaveLength(0)
+
+    const badMargin = `const styles = StyleSheet.create({ root: {}, a: { ...cardSurface(tk), marginBottom: rnSpacing.sm }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`
+    const goodMargin = badMargin.replace(
+      'marginBottom: rnSpacing.sm',
+      'marginBottom: rnSpacingFor.cardGap',
+    )
+    expect(cardGapRoleViolations(badMargin, 'x.tsx').length).toBeGreaterThan(0)
+    expect(cardGapRoleViolations(goodMargin, 'x.tsx')).toHaveLength(0)
+  })
+
+  it('R15 容器 gap 与卡片 margin 叠加成双倍、内联卡片 margin 写普通档位判红', () => {
+    const stacked = `const styles = StyleSheet.create({ root: { gap: rnSpacingFor.cardGap }, a: { ...cardSurface(tk), marginBottom: rnSpacingFor.cardGap }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`
+    expect(
+      cardGapRoleViolations(stacked, 'x.tsx').some((v: { detail: string }) =>
+        v.detail.includes('相邻卡片间距'),
+      ),
+    ).toBe(true)
+    expect(
+      cardGapRoleViolations(
+        '<View style={[cardSurface(tk), { marginBottom: rnSpacing.sm }]} />',
+        'x.tsx',
+      ).some((v: { detail: string }) => v.detail.includes('内联卡片样式')),
+    ).toBe(true)
+  })
+
+  it('R15 横向行容器不误判,无分隔器 FlatList 卡片内容 gap 写普通档位判红、走 cardGap 放行', () => {
+    const row = `const styles = StyleSheet.create({ root: { flexDirection: 'row', gap: rnSpacing.sm }, a: { ...cardSurface(tk) }, b: { ...cardSurface(tk) } })
+const X = () => <View style={styles.root}><View style={styles.a} /><View style={styles.b} /></View>`
+    expect(cardGapRoleViolations(row, 'x.tsx')).toHaveLength(0)
+
+    const badList = `const styles = StyleSheet.create({ list: { gap: rnSpacing.sm }, card: { ...cardSurface(tk) } })
+const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderItem={() => <View style={styles.card} />} />`
+    const goodList = badList.replace('gap: rnSpacing.sm', 'gap: rnSpacingFor.cardGap')
+    expect(
+      cardGapRoleViolations(badList, 'x.tsx').some((v: { detail: string }) =>
+        v.detail.includes('FlatList'),
+      ),
+    ).toBe(true)
+    expect(cardGapRoleViolations(goodList, 'x.tsx')).toHaveLength(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

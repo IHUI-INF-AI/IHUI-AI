@@ -498,7 +498,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabsCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       overflow: 'hidden',
     },
     tabs: { margin: rnSpacing.sm },

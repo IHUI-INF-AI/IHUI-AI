@@ -183,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
     titleText: {

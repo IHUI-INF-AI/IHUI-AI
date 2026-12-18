@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
     checkBox: { marginTop: rnSpacing['2xs'] },
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
     },
     cardTitle: {

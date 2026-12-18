@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     courseList: {
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     } as ViewStyle,
     courseCard: {
       ...cardSurface(tk),

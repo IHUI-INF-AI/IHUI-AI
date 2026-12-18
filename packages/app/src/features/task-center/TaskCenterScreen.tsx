@@ -188,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     tabsSwitch: {},
-    list: { gap: rnSpacing.md },
+    list: { gap: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

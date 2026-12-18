@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsSection: {
       marginTop: rnSpacing['2xl'],
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     postsTitle: {
       fontSize: rnType.title.size,

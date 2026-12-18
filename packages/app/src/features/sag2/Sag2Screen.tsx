@@ -506,7 +506,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     } as TextStyle,
 
-    resultList: { gap: rnSpacing.sm } as ViewStyle,
+    resultList: { gap: rnSpacingFor.cardGap } as ViewStyle,
     resultCard: {
       ...cardSurface(tk),
       padding: rnSpacing.sm,

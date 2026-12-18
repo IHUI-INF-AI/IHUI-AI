@@ -94,7 +94,7 @@ export function ReviewList({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { gap: rnSpacing.md },
+    container: { gap: rnSpacingFor.cardGap },
     title: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

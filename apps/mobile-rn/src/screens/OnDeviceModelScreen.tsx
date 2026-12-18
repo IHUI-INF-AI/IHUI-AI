@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingBottom: rnSpacingFor.pageBottom,
   },
   card: {

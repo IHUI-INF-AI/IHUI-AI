@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

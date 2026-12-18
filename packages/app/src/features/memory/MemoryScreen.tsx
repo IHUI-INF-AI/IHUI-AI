@@ -266,7 +266,11 @@ export function MemoryScreen({
           {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
         </Text>
         <View style={styles.miniTag}>
-          <RatingStars value={Math.max(0, Math.min(5, item.importance))} colorScheme={colorScheme} size="xs" />
+          <RatingStars
+            value={Math.max(0, Math.min(5, item.importance))}
+            colorScheme={colorScheme}
+            size="xs"
+          />
         </View>
       </View>
       <Text style={styles.entryText} numberOfLines={4}>
@@ -590,7 +594,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 记忆条目卡片 */
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
     },
     entryHeadRow: {

@@ -382,7 +382,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     form: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

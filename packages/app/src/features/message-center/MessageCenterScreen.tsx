@@ -367,7 +367,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },

@@ -39,6 +39,7 @@
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   rnGeometry,
@@ -1941,7 +1942,7 @@ const styles = StyleSheet.create({
     // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
     // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
     marginTop: 0,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },

@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    list: { gap: rnSpacing.sm },
+    list: { gap: rnSpacingFor.cardGap },
     centerBlock: {
       alignItems: 'center',
       justifyContent: 'center',

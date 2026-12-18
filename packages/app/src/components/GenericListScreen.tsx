@@ -437,9 +437,9 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
-    columnWrapper: { gap: rnSpacing.md },
+    columnWrapper: { gap: rnSpacingFor.cardGap },
     gridCell: { flex: 1, minWidth: 0 },
     card: {
       ...cardSurface(tk),

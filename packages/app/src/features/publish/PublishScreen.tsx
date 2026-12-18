@@ -403,7 +403,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 任务卡 */
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md, // mb-3
+      marginBottom: rnSpacingFor.cardGap, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
       borderColor: 'transparent', // border-stroke-default
       padding: rnSpacing.lg, // p-4

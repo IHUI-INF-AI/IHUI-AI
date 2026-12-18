@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
@@ -101,6 +102,7 @@ export function AppTopupScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
@@ -126,7 +128,7 @@ export function AppTopupScreen({
           </View>
         ) : null}
 
-        <View style={styles.section}>
+        <View>
           <Text style={styles.sectionTitle}>{tx.amountTitle ?? '选择金额'}</Text>
           {/* 三档比例展示(对齐原项目 top-up/index.vue 的充值比例区,当前档位高亮) */}
           <View style={styles.rateBox}>
@@ -165,7 +167,7 @@ export function AppTopupScreen({
           />
         </View>
 
-        <View style={styles.section}>
+        <View>
           <Text style={styles.sectionTitle}>{tx.methodTitle ?? '支付方式'}</Text>
           <View style={styles.payList}>
             {payMethods.map((method) => (
@@ -228,12 +230,12 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
+    scrollContent: { gap: rnSpacingFor.cardGap },
     userCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },
@@ -248,7 +250,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     balanceCard: {
-      margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
       backgroundColor: tk.brand.cta,
@@ -264,9 +265,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.displayLg.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
-    },
-    section: {
-      marginBottom: rnSpacing.md,
     },
     sectionTitle: {
       fontSize: rnType.title.size,

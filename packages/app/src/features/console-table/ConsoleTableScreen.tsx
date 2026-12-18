@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
-    list: { gap: rnSpacing.md },
+    list: { gap: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,

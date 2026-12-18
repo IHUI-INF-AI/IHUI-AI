@@ -209,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
-      gap: rnSpacing.md, // gap-3
+      gap: rnSpacingFor.cardGap, // gap-3
     },
     /* 模板卡 */
     card: {

@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   subtitle: {
     fontSize: rnType.label.size,

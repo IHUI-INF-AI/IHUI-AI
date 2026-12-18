@@ -135,7 +135,7 @@ export function OrderRefundScreen({
         data={orders}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
-          gap: rnSpacing['sm-loose'],
+          gap: rnSpacingFor.cardGap,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

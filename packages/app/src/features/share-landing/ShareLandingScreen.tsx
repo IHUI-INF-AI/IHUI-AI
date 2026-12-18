@@ -310,7 +310,9 @@ export function ShareLandingScreen({
 
           {toolCalls.length >= 2 && renderTraceReplay ? renderTraceReplay(toolCalls) : null}
 
-          {toolCalls.length > 0 && renderAuditReport ? renderAuditReport(content.question, toolCalls) : null}
+          {toolCalls.length > 0 && renderAuditReport
+            ? renderAuditReport(content.question, toolCalls)
+            : null}
 
           {footer ?? (
             <View style={styles.actions}>
@@ -361,7 +363,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     content: {
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

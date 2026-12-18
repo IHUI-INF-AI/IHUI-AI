@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 区块通用 */
     section: {
-      gap: rnSpacing.sm, // rpx(16)
+      gap: rnSpacingFor.cardGap, // 卡片间距角色
     },
     sectionTitle: {
       fontSize: rnType.title.size,
