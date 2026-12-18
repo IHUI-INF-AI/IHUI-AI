@@ -28,8 +28,10 @@ interface SectionProps {
 function Section({ label, action, children }: SectionProps) {
   return (
     <div role="group" aria-label={label}>
-      <div className="flex items-center justify-between px-2 py-1">
-        <span className="text-label text-muted-foreground">{label}</span>
+      <div className="flex items-center justify-between px-2 pb-1 pt-2">
+        <span className="text-size-caption font-medium tracking-wide text-muted-foreground/80">
+          {label}
+        </span>
         {action}
       </div>
       {children}
@@ -52,7 +54,7 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
       <button
         type="button"
         onClick={onClear}
-        className="text-label text-muted-foreground hover:text-foreground"
+        className="text-size-caption text-muted-foreground transition-colors hover:text-foreground"
       >
         {t('clear')}
       </button>
@@ -64,9 +66,9 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] text-foreground/90 hover:bg-accent/70"
         >
-          <Clock className="h-3 w-3 text-muted-foreground" />
+          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="truncate">{item}</span>
         </TapTarget>
       ))}
@@ -84,22 +86,25 @@ interface PopularSectionProps {
 // 当前不允许修改 i18n JSON 文件(任务约束),next-intl 缺 key 会 throw。
 const POPULAR_LABEL = '热门搜索'
 
-/** 热门搜索段(只在 !value 时显示,带 🔥 火焰图标) */
+/** 热门搜索段(只在 !value 时显示,带 🔥 火焰图标)
+ *  两列宫格:热门是多条短词,单列会把卡片拉成一长条,两列才是一张"小弹窗"。 */
 export function PopularSection({ items, onItemClick }: PopularSectionProps) {
   if (items.length === 0) return null
   return (
     <Section label={POPULAR_LABEL}>
-      {items.map((item) => (
-        <TapTarget
-          key={item}
-          type="button"
-          onClick={() => onItemClick(item)}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent"
-        >
-          <Flame className="h-3 w-3 text-orange-500" />
-          <span className="truncate">{item}</span>
-        </TapTarget>
-      ))}
+      <div className="grid grid-cols-2 gap-x-1">
+        {items.map((item) => (
+          <TapTarget
+            key={item}
+            type="button"
+            onClick={() => onItemClick(item)}
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] text-foreground/90 transition-colors hover:bg-accent/70"
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+            <span className="truncate">{item}</span>
+          </TapTarget>
+        ))}
+      </div>
     </Section>
   )
 }
@@ -119,9 +124,9 @@ export function SuggestionsSection({ items, onItemClick }: SuggestionsSectionPro
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] text-foreground/90 hover:bg-accent/70"
         >
-          <Search className="h-3 w-3 text-muted-foreground" />
+          <Search className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="truncate">{item}</span>
         </TapTarget>
       ))}

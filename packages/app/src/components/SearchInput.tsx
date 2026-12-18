@@ -144,7 +144,10 @@ const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
 // 顶部搜索面板 = 一张居中的独立小卡片(2026-12-18 李总定档:不要横跨整屏的通栏,要小一些的独立弹窗)
-const PANEL_FLOATING_WIDTH = 560
+const PANEL_FLOATING_WIDTH = 520
+// 面板内比常驻条更从容一档:高度 44、字号 15,输入区是这张卡片唯一的主角
+const PANEL_ROW_HEIGHT = 44
+const PANEL_INPUT_FONT_SIZE = 15
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -467,6 +470,7 @@ export function SearchInput({
                   testID={testID}
                   style={[
                     styles.input,
+                    styles.panelInput,
                     { color: tokens.text.primary },
                     Platform.OS === 'web' ? WEB_INPUT_STYLE : null,
                   ]}
@@ -531,6 +535,10 @@ export function SearchInput({
               <Text style={[styles.panelCloseText, { color: tokens.text.secondary }]}>取消</Text>
             </Tappable>
           </View>
+          {/* 输入行与下方列表之间一条发丝分隔:卡片只有一个大区,列表不属于输入行 */}
+          {panelExtra ? (
+            <View style={[styles.panelDivider, { backgroundColor: tokens.stroke.default }]} />
+          ) : null}
           {panelExtra}
         </View>
       </Sheet>
@@ -579,7 +587,12 @@ const styles = StyleSheet.create({
   panelBody: {
     width: '100%',
     flexDirection: 'column',
-    gap: rnSpacing.md,
+    gap: 0,
+  },
+  panelDivider: {
+    height: STROKE_WIDTH.hairline,
+    marginTop: rnSpacing.sm,
+    marginBottom: rnSpacing.xs,
   },
   panelRow: {
     flexDirection: 'row',
@@ -592,16 +605,21 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     backgroundColor: 'transparent',
     paddingHorizontal: 0,
+    height: PANEL_ROW_HEIGHT,
+  },
+  panelInput: {
+    fontSize: PANEL_INPUT_FONT_SIZE,
   },
   panelClose: {
-    height: CONTAINER_HEIGHT,
+    height: 32,
     minWidth: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.md,
+    borderRadius: rnRadiusFor.control,
   },
   panelCloseText: {
-    fontSize: INPUT_FONT_SIZE,
+    fontSize: 13,
   },
   iconButton: {
     width: rnControlHeight.mini,
