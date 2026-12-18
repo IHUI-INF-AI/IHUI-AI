@@ -70,20 +70,27 @@ describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
     expect(src, 'BottomFadeMask 没把 blurTarget 传给模糊层').toMatch(
       /<BarHaloBlurLayer[\s\S]*?target=\{blurTarget\}[\s\S]*?version=\{blurVersion\}/,
     )
-    // 模糊层只铺胶囊底到屏幕底的可见空隙(blurStripHeightPx),不把胶囊拍进模糊源;
-    // 上方仍挂现成 BarHaloMask 渐变
-    expect(src, '模糊层没只铺胶囊下方可见悬浮空隙').toMatch(
-      /const blurHeight = blurStripHeightPx \?\? offsetFromBottom/,
+    // 模糊层铺「胶囊底 → 屏幕底」的可见空隙,上沿再抬高一个胶囊圆角,把底角圆角外的
+    // 缺口一并包住;采样时原生按胶囊圆角轮廓抠掉胶囊本体(不把白底糊进缝隙)。
+    expect(src, '模糊层没取胶囊下方悬浮空隙').toMatch(
+      /const blurGap = blurStripHeightPx \?\? offsetFromBottom/,
     )
-    expect(src, '模糊层没把高度设为可见空隙').toMatch(
+    expect(src, '模糊层高度没算上胶囊圆角外扩量').toMatch(/const blurHeight = blurGap \+ radius/)
+    expect(src, '模糊层没按胶囊几何透传遮罩参数').toMatch(
+      /<BarHaloBlurLayer[\s\S]*?maskInsetX=\{insetX\}[\s\S]*?maskRadius=\{radius\}[\s\S]*?maskBottomGap=\{blurGap\}/,
+    )
+    expect(src, '模糊层没把高度设为可见空隙 + 圆角外扩').toMatch(
       /<BarHaloBlurLayer[\s\S]*?bottom:\s*0[\s\S]*?height:\s*blurHeight/,
     )
     const tabBar = read('apps/mobile-rn/src/components/TabBar.tsx')
     expect(tabBar, 'TabBar 没把胶囊下方悬浮空隙 floatGap 交给模糊带').toMatch(
       /<BottomFadeMask[\s\S]*?offsetFromBottom=\{capsuleTopOffset\}[\s\S]*?blurStripHeightPx=\{floatGap\}/,
     )
+    expect(tabBar, 'TabBar 没把胶囊留边/圆角交给遮罩层').toMatch(
+      /<BottomFadeMask[\s\S]*?capsuleInsetPx=\{TAB_BAR_FLOAT_MARGIN_H\}[\s\S]*?capsuleRadiusPx=\{TAB_BAR_RADIUS\}/,
+    )
     expect(src, '底栏胶囊上方 24px 现成边缘渐变被删').toMatch(
-      /<BarHaloMask anchor="bottom" offsetFromBottom=\{offsetFromBottom\}/,
+      /<BarHaloMask[\s\S]*?anchor="bottom"[\s\S]*?offsetFromBottom=\{offsetFromBottom\}[\s\S]*?sideInset=\{insetX\}[\s\S]*?cornerRadius=\{radius\}/,
     )
     const layerAt = src.indexOf('<BarHaloBlurLayer')
     const maskAt = src.indexOf('<BarHaloMask')
@@ -125,9 +132,18 @@ describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
     expect(moduleKt).toMatch(/Name\("IHUIGlassBlur"\)/)
     expect(moduleKt).toMatch(/Name\("GlassBlurView"\)/)
     expect(moduleKt).toMatch(/Prop\("blurRadius"\)/)
+    expect(moduleKt, '原生模块未接胶囊几何 props(采样无法抠掉胶囊圆角轮廓)').toMatch(
+      /Prop\("maskInsetX"\)[\s\S]*?Prop\("maskRadius"\)[\s\S]*?Prop\("maskBottomGap"\)/,
+    )
     const viewKt = read(`${ktDir}/GlassBlurView.kt`)
     expect(viewKt, '必须注册 OnPreDrawListener 逐帧采样').toMatch(/OnPreDrawListener/)
     expect(viewKt, '必须从根视图软件绘制采样').toMatch(/root\.draw\(/)
+    expect(viewKt, '采样后必须按胶囊圆角轮廓抠掉胶囊本体(否则圆角缺口泛白)').toMatch(
+      /maskCapsuleFromSource\(bw, bh, w, h\)/,
+    )
+    expect(viewKt, '抠轮廓必须按圆角方程算左右边界').toMatch(
+      /sqrt\(max\(0f, radius \* radius - dy \* dy\)\)/,
+    )
     expect(viewKt, '必须两遍可分离盒式模糊').toMatch(/boxPassH[\s\S]*boxPassV/)
     expect(viewKt, '采样期间必须跳过自身 draw 避免反馈').toMatch(/if \(capturing\) return/)
     expect(viewKt, '必须用 FILTER_BITMAP_FLAG 放大贴回').toMatch(/FILTER_BITMAP_FLAG/)
