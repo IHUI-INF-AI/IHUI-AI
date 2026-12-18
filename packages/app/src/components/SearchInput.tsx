@@ -138,8 +138,8 @@ const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
-// 顶部搜索面板的内容限宽:宽屏上井仍是一条"搜索条",不横跨 1920 变成空槽
-const PANEL_MAX_WIDTH = 720
+// 顶部搜索面板 = 一张居中的独立小卡片(2026-12-18 李总定档:不要横跨整屏的通栏,要小一些的独立弹窗)
+const PANEL_FLOATING_WIDTH = 560
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -196,7 +196,9 @@ export function SearchInput({
   inputRef,
   testID,
   maxLength,
-  clearAriaLabel = '清除',
+  // 清空钮的无障碍名默认「清空搜索」:只说「清除」时读屏不知道清的是哪个框,
+  // 而全项目搜索框现在只有这一个,统一文案省得各页各写一份(显式传值仍可覆盖)。
+  clearAriaLabel = '清空搜索',
   clearTestID,
   disabled = false,
   onSearchIconPress,
@@ -386,6 +388,7 @@ export function SearchInput({
         contentGap={false}
         showHandle={false}
         overlay="none"
+        floatingWidth={PANEL_FLOATING_WIDTH}
       >
         <View style={styles.panelBody}>
           <View style={styles.panelRow}>
@@ -559,11 +562,9 @@ const styles = StyleSheet.create({
     opacity: 0,
     pointerEvents: 'none',
   },
-  // 面板竖排容器:面板是全宽顶部抽屉,内容限宽居中 —— 宽屏上井不会拉成 1280 的空槽
+  // 面板竖排容器:面板本身已是居中的固定宽小卡片,内容铺满它即可
   panelBody: {
     width: '100%',
-    maxWidth: PANEL_MAX_WIDTH,
-    alignSelf: 'center',
     flexDirection: 'column',
     gap: rnSpacing.md,
   },

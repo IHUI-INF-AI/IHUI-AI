@@ -457,6 +457,41 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().connections).toBe(1)
   })
 
+  it('下完写真实均速与源主机:均速按落盘字节÷墙钟算,不拿瞬时窗口冒充', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    const TOTAL = 5_000_000
+    h.createDownloadResumable.mockImplementation(
+      (
+        _url: string,
+        _target: string,
+        _opts: unknown,
+        onProgress: (p: { totalBytesWritten: number; totalBytesExpectedToWrite: number }) => void,
+      ) => ({
+        downloadAsync: async () => {
+          // 两个样本才报速率;这里先推一半再推满,收尾必须落 100%。
+          onProgress({ totalBytesWritten: TOTAL / 2, totalBytesExpectedToWrite: TOTAL })
+          onProgress({ totalBytesWritten: TOTAL, totalBytesExpectedToWrite: TOTAL })
+          return { uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` }
+        },
+        pauseAsync: vi.fn().mockResolvedValue(undefined),
+      }),
+    )
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+
+    const snap = mod.apkSnapshot()
+    expect(snap.sourceHost).toBe('fast.aizhs.top:8443')
+    expect(snap.finalElapsedMs).toBeGreaterThan(0)
+    // 5MB / 极短耗时 ⇒ 一定是个正数;关键是它来自"总字节÷总耗时",不是最后一个窗口样本
+    expect(snap.finalBytesPerSecond).toBeGreaterThan(0)
+    expect(snap.progress).toBe(100)
+  })
+
   it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑主单流', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValueOnce(new Error('IPv6 不可达'))

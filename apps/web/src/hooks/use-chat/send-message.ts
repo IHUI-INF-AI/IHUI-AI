@@ -448,8 +448,8 @@ export function createSendMessage(
     //   不能用 !token 判断,否则会误拦刷新后已登录用户。stale 场景由 createConversation
     //   401 失败兜底(下方 createRes.status === 401 分支处理)。
     if (!useAuthStore.getState().isAuthenticated) {
-      toast.warning('请先登录', {
-        description: '登录后即可与 AI 对话',
+      toast.warning(t('loginRequired'), {
+        description: t('loginRequiredDesc'),
       })
       useLoginDialogStore.getState().open('login')
       sendInFlightRef.current = false
@@ -489,19 +489,21 @@ export function createSendMessage(
             // 幽灵态(isAuthenticated=true 但 access token 尚未恢复):不清登录态、不弹窗,交给 bootstrap 续期
             const { isAuthenticated: wasAuthenticated, token: wasToken } = useAuthStore.getState()
             if (wasAuthenticated && !wasToken) {
-              toast.info('登录态恢复中', {
-                description: '正在恢复会话，请稍后重新发送',
+              toast.info(t('loginRestoring'), {
+                description: t('loginRestoringDesc'),
               })
             } else {
-              toast.warning('登录已过期', {
-                description: '请重新登录后继续对话',
+              toast.warning(t('loginExpired'), {
+                description: t('loginExpiredDesc'),
               })
               useAuthStore.setState({ isAuthenticated: false, user: null })
               openLoginDialogOnce('/')
             }
           } else {
-            toast.error('创建会话失败', {
-              description: createRes.error || `服务异常(${createRes.status ?? '未知'})`,
+            toast.error(t('createConversationFailed'), {
+              description:
+                createRes.error ||
+                t('serviceUnavailable', { status: createRes.status ?? t('unknownStatus') }),
               action: {
                 label: t('retry'),
                 onClick: () => sendMessage(lastSentContentRef.current),
@@ -554,12 +556,12 @@ export function createSendMessage(
           // bootstrap 幽灵态不弹窗(避免刷新后并发请求的 401 打断自动登录)
           const { isAuthenticated: wasAuthenticated, token: wasToken } = useAuthStore.getState()
           if (wasAuthenticated && !wasToken) {
-            toast.info('登录态恢复中', {
-              description: '正在恢复会话，请稍后重新发送',
+            toast.info(t('loginRestoring'), {
+              description: t('loginRestoringDesc'),
             })
           } else {
-            toast.warning('登录已过期', {
-              description: '请重新登录后继续对话',
+            toast.warning(t('loginExpired'), {
+              description: t('loginExpiredDesc'),
             })
             useAuthStore.setState({ isAuthenticated: false, user: null })
             openLoginDialogOnce('/')
@@ -568,8 +570,10 @@ export function createSendMessage(
           // 2026-07-27 修复"登录后点击发送无反应":createConversation 非 401 失败时
           // (如 500/502/网络错误)只调 store.setError 用户看不到任何反馈,误以为按钮失灵。
           // 必须 toast.error 让用户看到错误原因,并附带重试按钮。
-          const errMsg = createRes.error || `服务异常(${createRes.status ?? '未知'})`
-          toast.error('创建会话失败', {
+          const errMsg =
+            createRes.error ||
+            t('serviceUnavailable', { status: createRes.status ?? t('unknownStatus') })
+          toast.error(t('createConversationFailed'), {
             description: errMsg,
             action: {
               label: t('retry'),
@@ -967,10 +971,10 @@ export function createSendMessage(
       isBrowserHandleWorkspaceKey(workspacePath) &&
       !getBrowserWorkspaceHandle(workspacePath)
     ) {
-      toast.warning('工作区目录授权已失效', {
-        description: `「${
-          useAiPanelStore.getState().activeWorkspace?.name ?? workspacePath
-        }」需要重新选择一次该目录,AI 才能读写文件。`,
+      toast.warning(t('workspaceAuthExpired'), {
+        description: t('workspaceAuthExpiredDesc', {
+          name: useAiPanelStore.getState().activeWorkspace?.name ?? workspacePath,
+        }),
         duration: 6000,
       })
     }
@@ -1004,8 +1008,8 @@ export function createSendMessage(
     const notifyNoWorkspace = (reason: string): void => {
       if (noWorkspaceNoticeShown) return
       noWorkspaceNoticeShown = true
-      toast.warning('未选择工作区,文件类工具无法执行', {
-        description: `${reason}。请在 AI 面板选择一个工作区后再发起对话,或选择不需要文件操作的提问。`,
+      toast.warning(t('noWorkspaceFilesBlocked'), {
+        description: t('noWorkspaceFilesBlockedDesc', { reason }),
         duration: 6000,
       })
     }
@@ -1725,10 +1729,15 @@ export function createSendMessage(
           setBudgetEvent(evt, conversationId)
           // token 数格式化:≥1 万用「X.X 万」缩写,否则原样展示
           const fmtTokens = (n: number | undefined) =>
-            n === undefined ? '?' : n >= 10000 ? `${Math.floor(n / 1000) / 10} 万` : `${n}`
+            n === undefined ? '?' : String(n)
           const parts: string[] = []
           if (evt.usedTokens !== undefined && evt.limitTokens !== undefined) {
-            parts.push(`已用 ${fmtTokens(evt.usedTokens)} / ${fmtTokens(evt.limitTokens)} tokens`)
+            parts.push(
+              t('budgetTokensUsed', {
+                used: fmtTokens(evt.usedTokens),
+                limit: fmtTokens(evt.limitTokens),
+              }),
+            )
           }
           if (evt.percent !== undefined) parts.push(`${evt.percent}%`)
           else if (evt.level === 'stopped' && evt.usagePercent !== undefined) {
@@ -1739,14 +1748,14 @@ export function createSendMessage(
             toast.warning(budgetStopReasonText(evt.reasonCode), { description: parts.join(',') })
             return
           }
-          parts.push('明日 0 点重置')
-          if (evt.tier) parts.push(`(${evt.tier} 档)`)
+          parts.push(t('budgetResetTomorrow'))
+          if (evt.tier) parts.push(t('budgetTier', { tier: evt.tier }))
           if (evt.level === 'critical') {
             // 95%~100% 临界档:强提醒,本条仍会正常完成
-            toast.warning('今日 AI 用量即将耗尽', { description: parts.join(',') })
+            toast.warning(t('budgetCriticalTitle'), { description: parts.join(',') })
           } else {
             // 80%~95% 提醒档:信息级提示,不打断阅读
-            toast.info('今日 AI 用量较高', { description: parts.join(',') })
+            toast.info(t('budgetWarningTitle'), { description: parts.join(',') })
           }
         },
         // G-815976(2026-10-04 收口入契约):流式中断标记 —— llm_gateway astream 异常
@@ -1810,13 +1819,13 @@ export function createSendMessage(
           }
           const ws = useAiPanelStore.getState().activeWorkspace
           if (!ws?.name) {
-            notifyNoWorkspace('当前没有活跃工作区')
+            notifyNoWorkspace(t('noActiveWorkspace'))
             await postToolResult(event.session_id, event.tool_call_id, null, 'No active workspace')
             return
           }
           const handle = getBrowserWorkspaceHandle(ws.name)
           if (!handle) {
-            notifyNoWorkspace('工作区未授权目录访问权限')
+            notifyNoWorkspace(t('workspaceNotAuthorized'))
             await postToolResult(
               event.session_id,
               event.tool_call_id,
@@ -2256,6 +2265,7 @@ export async function regenerateMessage(
   const runtime = getStreamRuntime(chatStore)
   const sendMessage = runtime.sendInstance
   if (!sendMessage || !runtime.actionCtx) return false
+  const t = runtime.actionCtx.t
 
   const store = chatStore.getState()
   const conversationId = store.conversationId
@@ -2275,14 +2285,15 @@ export async function regenerateMessage(
   try {
     const res = await regenerateConversation(conversationId, messageId)
     if (!res.success || !res.data) {
-      toast.error('重新生成失败', {
-        description: res.error || `服务异常(${res.status ?? '未知'})`,
+      toast.error(t('regenerateFailed'), {
+        description:
+          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
       })
       return false
     }
     version = { rootId: res.data.rootId, siblingIndex: res.data.nextSiblingIndex }
   } catch (err) {
-    toast.error('重新生成失败', {
+    toast.error(t('regenerateFailed'), {
       description: err instanceof Error ? err.message : String(err),
     })
     return false
@@ -2321,6 +2332,7 @@ export async function editMessageAndRerun(
   const sendRuntime = getStreamRuntime(chatStore)
   const sendMessage = sendRuntime.sendInstance
   if (!sendMessage || !sendRuntime.actionCtx) return false
+  const t = sendRuntime.actionCtx.t
 
   const text = newContent.trim()
   if (!text) return false
@@ -2370,11 +2382,11 @@ export async function editMessageAndRerun(
         // 已回滚到 checkpoint,编辑后的内容作为全新用户消息追加并发送
         return sendMessage(text)
       }
-      toast.warning('未找到可回滚的 checkpoint', {
-        description: '将仅编辑消息内容,不回滚文件改动',
+      toast.warning(t('checkpointNotFound'), {
+        description: t('checkpointNotFoundDesc'),
       })
     } catch (err) {
-      toast.error('工作区回滚失败', {
+      toast.error(t('workspaceRollbackFailed'), {
         description: err instanceof Error ? err.message : String(err),
       })
       return false
@@ -2384,13 +2396,14 @@ export async function editMessageAndRerun(
   try {
     const res = await editAndRerunConversation(conversationId, messageId, text)
     if (!res.success) {
-      toast.error('编辑重跑失败', {
-        description: res.error || `服务异常(${res.status ?? '未知'})`,
+      toast.error(t('editRerunFailed'), {
+        description:
+          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
       })
       return false
     }
   } catch (err) {
-    toast.error('编辑重跑失败', {
+    toast.error(t('editRerunFailed'), {
       description: err instanceof Error ? err.message : String(err),
     })
     return false
@@ -2418,6 +2431,8 @@ export async function editAiMessageAsVersion(
   newContent: string,
   chatStore: ChatStore = useChatStore,
 ): Promise<boolean> {
+  const ctx = getStreamRuntime(chatStore).actionCtx
+  const t: ChatActionContext['t'] = ctx?.t ?? ((key: string) => key)
   const text = newContent.trim()
   if (!text) return false
 
@@ -2431,8 +2446,9 @@ export async function editAiMessageAsVersion(
   try {
     const res = await editAiMessageVersion(messageId, text)
     if (!res.success || !res.data) {
-      toast.error('编辑失败', {
-        description: res.error || `服务异常(${res.status ?? '未知'})`,
+      toast.error(t('editFailed'), {
+        description:
+          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
       })
       return false
     }
@@ -2440,7 +2456,7 @@ export async function editAiMessageAsVersion(
     chatStore.getState().mergeVersionMessage(hydrateHistoryMessage(message), rootId, siblingIndex)
     return true
   } catch (err) {
-    toast.error('编辑失败', {
+    toast.error(t('editFailed'), {
       description: err instanceof Error ? err.message : String(err),
     })
     return false
@@ -2460,6 +2476,7 @@ export async function branchMessage(
 ): Promise<boolean> {
   const ctx = getStreamRuntime(chatStore).actionCtx
   if (!ctx) return false
+  const t = ctx.t
 
   const store = chatStore.getState()
   const conversationId = store.conversationId
@@ -2468,8 +2485,9 @@ export async function branchMessage(
   try {
     const res = await branchConversation(conversationId, messageId)
     if (!res.success) {
-      toast.error('创建分支失败', {
-        description: res.error || `服务异常(${res.status ?? '未知'})`,
+      toast.error(t('createBranchFailed'), {
+        description:
+          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
       })
       return false
     }
@@ -2491,10 +2509,10 @@ export async function branchMessage(
         scroll: false,
       })
     }
-    toast.success('已创建分支会话')
+    toast.success(t('branchCreated'))
     return true
   } catch (err) {
-    toast.error('创建分支失败', {
+    toast.error(t('createBranchFailed'), {
       description: err instanceof Error ? err.message : String(err),
     })
     return false

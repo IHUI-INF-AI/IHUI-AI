@@ -188,6 +188,18 @@ export default {
           selected: 'var(--color-stroke-selected)',
           danger: 'var(--color-stroke-danger)',
         },
+        /* 线型语义组(2026-12-18 立):页面层唯一可选的描边句柄,与 Web @theme 的
+         * --color-line-* 同源。页面只写 border-line-<role>,不再选颜色深浅;
+         * stroke 组保留给 packages 组件内部使用。 */
+        line: {
+          divider: 'var(--color-line-divider)',
+          container: 'var(--color-line-container)',
+          'container-strong': 'var(--color-line-container-strong)',
+          inverse: 'var(--color-line-inverse)',
+          focus: 'var(--color-line-focus)',
+          selected: 'var(--color-line-selected)',
+          danger: 'var(--color-line-danger)',
+        },
       },
       borderRadius: RADIUS_REM,
       /* 标准字号类(text-xs…text-6xl)在 RN / 小程序两端也走 token 档位:

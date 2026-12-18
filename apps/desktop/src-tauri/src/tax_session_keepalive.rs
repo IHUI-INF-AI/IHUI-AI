@@ -896,6 +896,9 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
     log::info!(
         "[tax-session] 税局会话快照已回写本地: cookies={cookie_count} localStorage={ls_count}"
     );
+    // 刚回写的新快照就是当前 profile 现场：立刻记为「本 webview 已核对过这份 savedAt」，
+    // 否则下一次页面加载会因 seeded≠savedAt 再走一遍补种探测，探测失败时还会多发一次 reload。
+    crate::embedded_browser_dock::mark_seeded_snapshot(label, saved_at);
     let _ = push_snapshot_to_vault(app, &cookies_val, &ls_obj, saved_at).await;
     // 其他标签刚完成真实登录并回写新快照：立即把停在 tpass 登录页的隐藏保活窗拉回 etax。
     if label != KEEPER_WEBVIEW_LABEL {

@@ -152,7 +152,10 @@ export function siteLegPlan({ repoRoot = REPO, env = process.env, exists = exist
       envOverride,
     }
   }
-  const prodHit = prodDir && exists(join(prodDir, SITE_LEG.RelDir)) ? candidates.find((c) => c.source === 'prod-checkout') : null
+  const prodHit =
+    prodDir && exists(join(prodDir, SITE_LEG.RelDir))
+      ? candidates.find((c) => c.source === 'prod-checkout')
+      : null
   return { candidates, chosen: prodHit, envOverride }
 }
 
@@ -172,8 +175,14 @@ export function siteLegPlan({ repoRoot = REPO, env = process.env, exists = exist
  *
  * 开关:IHUI_SITE_CDN_PROBE=0 关闭(离线夹具/CI 不应发真请求);IHUI_CDN_PROBE_PORT 改端口。
  */
-export async function probeLocalCdnRoot({ repoRoot = REPO, fetchImpl = fetch, env = process.env } = {}) {
-  const off = String(env.IHUI_SITE_CDN_PROBE ?? '1').trim().toLowerCase()
+export async function probeLocalCdnRoot({
+  repoRoot = REPO,
+  fetchImpl = fetch,
+  env = process.env,
+} = {}) {
+  const off = String(env.IHUI_SITE_CDN_PROBE ?? '1')
+    .trim()
+    .toLowerCase()
   if (off === '0' || off === 'off' || off === 'false') return null
   // 隔离尊重（2026-12-15 补，事故驱动）：显式把 IHUI_DEVENV_ROOT 指向一个其下没有 ihui-prod 的根
   // ⇒ 这是测试/隔离面（唯一意图是制造"生产根缺失"），此时**不许**探测本机 8801：
@@ -634,10 +643,27 @@ async function main() {
     console.log(`[publish] WARN 逐文件清单重写失败(不阻断发布,部署环会重算): ${e?.message ?? e}`)
   }
 
-  const live = await verifySiteLegLive({ expectSize: size, expectVersionCode: args.versionCode })
-  console.log(
-    `[publish] ✓ 公网自证 HTTP ${live.status} content-range 大小 ${live.size} → ${live.location}`,
-  )
+  // 公网自证分两种结局,口径必须分开(2026-12-18 李总投诉"每次构建都报失败"后收口):
+  // ① 固定地址能正常 302、只是还指向旧版本 ⇒ 生产腿尚未同步,是"发布→部署"的先后顺序问题,
+  //    包本身与本地指针都已回读一致,不能把整次构建判成失败(否则真故障被噪音淹没);
+  // ② 302 丢了 / 不是 https / 拿不到版本副本 / 内容类型不对 ⇒ 真故障,照旧 1 退出喊人。
+  let live = null
+  try {
+    live = await verifySiteLegLive({ expectSize: size, expectVersionCode: args.versionCode })
+  } catch (e) {
+    const msg = String(e?.message ?? e)
+    if (!msg.startsWith('固定地址仍指向旧包')) throw e
+    console.log(`[publish] WARN 生产腿待同步 —— ${msg}`)
+    console.log('[publish]   本地站点腿与固定地址指针已回读一致;生产机同步该文件后固定地址即生效。')
+    console.log(
+      `[publish]   复验: curl -sI ${siteLegUrl(LATEST_KEY)} | findstr /i location  (应含 ${vKey})`,
+    )
+  }
+  if (live) {
+    console.log(
+      `[publish] ✓ 公网自证 HTTP ${live.status} content-range 大小 ${live.size} → ${live.location}`,
+    )
+  }
 
   // 登记步(Y-14):没有它,发布链就是"只推包、从不登记"——手工补一次,下次发布照样空。
   const step = await publishRegisterStep({

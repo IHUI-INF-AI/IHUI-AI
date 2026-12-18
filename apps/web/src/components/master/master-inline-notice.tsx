@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
+import { inlineNoticeDismissLabel } from './inline-notice-i18n'
 
 export type MasterInlineNoticeTone = 'error' | 'warning' | 'success' | 'info'
 
@@ -41,7 +42,7 @@ export function MasterInlineNotice({
   children,
   action,
   onDismiss,
-  dismissLabel = '关闭提示',
+  dismissLabel,
   testId,
   className = '',
 }: MasterInlineNoticeProps) {
@@ -56,7 +57,7 @@ export function MasterInlineNotice({
       {onDismiss ? (
         <TapTarget
           type="button"
-          aria-label={dismissLabel}
+          aria-label={dismissLabel ?? inlineNoticeDismissLabel()}
           onClick={onDismiss}
           className="-mr-1 shrink-0 rounded-md p-1 opacity-70 transition hover:bg-master-soft-2 hover:opacity-100"
         >

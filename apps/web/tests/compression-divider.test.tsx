@@ -149,7 +149,7 @@ describe('CompressionDivider — aria-label 完整描述', () => {
 describe('CompressionDivider — 视觉细节', () => {
   it('左右两侧只留弹性空白,不画 1px 横线(共 0 条)', () => {
     const { container } = render(<CompressionDivider compaction={mk()} />)
-    const lines = container.querySelectorAll('.flex-1.border-t.border-stroke-default')
+    const lines = container.querySelectorAll('.flex-1.border-t.border-line-container')
     expect(lines.length).toBe(0)
     const spacers = container.querySelectorAll('.flex-1[aria-hidden="true"]')
     expect(spacers.length).toBe(2) // 左 + 右仍占位,但不画线

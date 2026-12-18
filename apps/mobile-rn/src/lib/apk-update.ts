@@ -92,6 +92,16 @@ export interface ApkStore {
   bytesPerSecond: number
   /** 当前并发连接数(分片下载的真实读数;单流降级时为 1) */
   connections: number
+  /**
+   * 本次下载的**真实均速**(字节/秒 = 落盘字节 ÷ 墙钟时间)。
+   * 2026-12-18 立:滚动窗口的瞬时速率在"三秒下完 70MB"这种场景里天然是斜坡,
+   * 拿它判断链路能力会得出「超不过 10MB/s」的错误结论;均速才是可复核的那个数。
+   */
+  finalBytesPerSecond: number
+  /** 本次下载的真实耗时(毫秒),与 finalBytesPerSecond 同源 */
+  finalElapsedMs: number
+  /** 本次真正提供字节的主机(自建直出 / gitee)。排查「快慢」先看这一格。 */
+  sourceHost: string | null
   /** 本次实际走的下载腿:site=服务端主腿 / cn=Gitee 国内腿。排查「几十 B/s」时看这一格。 */
   downloadLeg: ApkLegId | null
   /** 下载完成的本地文件(安装失败后重试时复用,不必再下 90MB) */
@@ -115,6 +125,9 @@ let store: ApkStore = {
   totalBytes: 0,
   bytesPerSecond: 0,
   connections: 1,
+  finalBytesPerSecond: 0,
+  finalElapsedMs: 0,
+  sourceHost: null,
   downloadLeg: null,
   fileUri: null,
   installMode: null,
@@ -442,6 +455,18 @@ export const APK_PARTS_CONCURRENCY = 16
  */
 export const FAST_LEG_STALL_TIMEOUT_MS = 8000
 
+/** 进度回写节流:原生 100ms 一次,渲染层 200ms 一次足够,顺序错开只为省 JS 线程。 */
+const PROGRESS_PATCH_INTERVAL_MS = 200
+
+/** 取 URL 的主机名,给「这次从哪条线下来的」留证据;解析不出来就原样返回。 */
+function hostOfUrl(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return url
+  }
+}
+
 /** 当前活跃下载;legacy 也带 cancelled 标记,取消后不再误落到兜底腿。 */
 type ActiveDownload =
   | { kind: 'parts'; cancellation: DownloadCancellation }
@@ -480,6 +505,8 @@ async function downloadApkLegacy(
   const startedAt = Date.now()
   let previous = 0
   let lastProgressAt = startedAt
+  let lastPatchAt = 0
+  let pushes = 0
   let stalled = false
   const active: Extract<ActiveDownload, { kind: 'legacy' }> = {
     kind: 'legacy',
@@ -496,16 +523,23 @@ async function downloadApkLegacy(
       const total = p.totalBytesExpectedToWrite
       const written = Math.max(0, p.totalBytesWritten)
       const delta = Math.max(0, written - previous)
+      const now = Date.now()
       if (written > previous) {
         previous = written
-        lastProgressAt = Date.now()
+        lastProgressAt = now
+        pushes += 1
         meter.push(delta)
       }
+      // 原生侧已是 100ms 一次回调;渲染再按 200ms 节流,顺序错开只会白烧 JS 线程。
+      // 收尾那一次必须落(patch 到 100%),否则卡片会停在 97%。
+      if (now - lastPatchAt < PROGRESS_PATCH_INTERVAL_MS && written < total) return
+      lastPatchAt = now
       patch({
         progress: total > 0 ? Math.min(100, Math.round((written / total) * 100)) : 0,
         downloadedBytes: written,
         totalBytes: total > 0 ? total : 0,
-        bytesPerSecond: meter.bytesPerSecond(),
+        // 只有 1 个样本时窗口跨度≈0,算出来是天文数字;两个样本起才报速率。
+        bytesPerSecond: pushes >= 2 ? meter.bytesPerSecond(now) : 0,
         connections: 1,
       })
     },
@@ -528,6 +562,14 @@ async function downloadApkLegacy(
     if (active.cancelled) throw new DownloadCancelledError()
     if (stalled) throw new Error(`下载超过 ${Math.round(stallMs / 1000)} 秒没有新数据`)
     if (!result?.uri) throw new Error('下载完成但没有拿到文件路径')
+    // 均速用"真实落盘字节 ÷ 墙钟时间":这是用户唯一可以拿去复核的数,
+    // 不受 GC/回调节流/窗口长度影响,也不会像瞬时速率那样在收尾处衰减到个位数。
+    const elapsedMs = Math.max(1, Date.now() - startedAt)
+    patch({
+      finalBytesPerSecond: previous > 0 ? Math.round((previous / elapsedMs) * 1000) : 0,
+      finalElapsedMs: elapsedMs,
+      sourceHost: hostOfUrl(url),
+    })
     return result.uri
   } catch (e) {
     if (active.cancelled) throw new DownloadCancelledError()
@@ -653,7 +695,7 @@ async function downloadApk(
     }
   }
 
-  patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY })
+  patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY, sourceHost: 'gitee.com' })
   try {
     const uri = await downloadApkPartsLeg(version)
     return { uri, url: primaryUrl }
@@ -752,6 +794,9 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     totalBytes: 0,
     bytesPerSecond: 0,
     connections: isSelfHostedApkUrl(downloadUrl) ? 1 : APK_PARTS_CONCURRENCY,
+    finalBytesPerSecond: 0,
+    finalElapsedMs: 0,
+    sourceHost: null,
     // 自建直出源优先(原生单流直写盘);回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
     downloadLeg: isSelfHostedApkUrl(downloadUrl) ? 'site' : 'cn',
     lastError: null,

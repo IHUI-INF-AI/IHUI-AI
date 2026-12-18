@@ -24,6 +24,8 @@ import { useTheme } from '../context/ThemeContext'
 import { APP_VERSION } from '../lib/config'
 import { checkOtaUpdate, runningBundle } from '../lib/ota-update'
 import { apkSnapshot, checkApkUpdate } from '../lib/apk-update'
+import { probeApkDownloadSpeed } from '../lib/apk-speed-probe'
+import { formatUpdateBytes, formatUpdateSpeed } from '@ihui/design-tokens'
 import {
   getAutoInstallStatus,
   grantA11yConsent,
@@ -182,6 +184,9 @@ export default function SettingsScreen() {
     { key: 'AccountCancel', label: t('menu.accountCancel') },
     // 通用设置
     { key: 'CheckUpdate', label: t('menu.checkUpdate') },
+    // 网络测速(2026-12-18):用与正式更新完全相同的那条原生单流通道拉固定一段,
+    // 报"均速 + 源主机 + 用时"—— 用户对下载快慢的疑问自己就能当场量一遍。
+    { key: 'NetworkSpeedTest', label: t('menu.networkSpeedTest') },
     // 自动安装权限常驻入口(2026-11-06):引导卡被确认后 7 天内不再出现,
     // 这里保证用户随时能回到系统无障碍页把「IHUI 自动安装」打开
     {
@@ -245,6 +250,7 @@ export default function SettingsScreen() {
       titleKey: 'settings.groupGeneral',
       keys: [
         'CheckUpdate',
+        'NetworkSpeedTest',
         'AutoInstallPermission',
         'ConversationImport',
         'SubPackageIndex',
@@ -411,6 +417,32 @@ export default function SettingsScreen() {
         }
         // 还有通道没答上来(网络/服务端失败):如实说失败,不冒充"已是最新"
         appAlert(t('appUpdate.error'), t('appUpdate.errorDesc'))
+      })()
+      return
+    }
+    // 网络测速(2026-12-18):报均速而不是瞬时速率。70MB 的包两三秒就下完,
+    // 瞬时数字天然是斜坡;均速 = 落盘字节 ÷ 墙钟时间,才是能被复核的那个答案。
+    if (key === 'NetworkSpeedTest') {
+      void (async () => {
+        try {
+          const probe = await probeApkDownloadSpeed()
+          appAlert(
+            t('settings.speedTestTitle'),
+            t('settings.speedTestResult', {
+              host: probe.host,
+              speed: formatUpdateSpeed(probe.bytesPerSecond),
+              size: formatUpdateBytes(probe.bytes),
+              seconds: (probe.elapsedMs / 1000).toFixed(1),
+            }),
+          )
+        } catch (e) {
+          appAlert(
+            t('settings.speedTestTitle'),
+            t('settings.speedTestFailed', {
+              reason: e instanceof Error ? e.message : String(e),
+            }),
+          )
+        }
       })()
       return
     }

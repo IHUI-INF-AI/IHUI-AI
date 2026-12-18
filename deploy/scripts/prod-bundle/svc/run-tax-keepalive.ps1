@@ -51,6 +51,15 @@ $heartbeatFile = 'C:\DevEnv\logs\tax-session-keepalive.heartbeat.json'
 $backupFile = 'C:\DevEnv\logs\tax-session-keepalive.session.enc'
 $env:TAX_KEEPALIVE_HEARTBEAT_FILE = $heartbeatFile
 $env:TAX_KEEPALIVE_BACKUP_FILE = $backupFile
+# 桌面端（智汇AI）内置浏览器静默重授权桥：保活进程以 LocalSystem 运行，%LOCALAPPDATA%
+# 指向系统配置目录、看不到运行桌面端的用户目录，这里显式指向桌面端写快照的真实位置
+# （换目录/多用户部署时用环境变量 TAX_DESKTOP_SNAPSHOT_FILE 覆盖即可）。
+if (-not $env:TAX_DESKTOP_SNAPSHOT_FILE) {
+  $desktopSnapshot = 'C:\Users\admin\AppData\Local\com.ihui.desktop\etax-session.json'
+  if (Test-Path -LiteralPath (Split-Path -Parent $desktopSnapshot)) {
+    $env:TAX_DESKTOP_SNAPSHOT_FILE = $desktopSnapshot
+  }
+}
 $heartbeatStaleSeconds = 180
 $restartDelaySeconds = 3
 

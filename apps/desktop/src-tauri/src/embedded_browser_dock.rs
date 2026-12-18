@@ -1594,7 +1594,7 @@ fn seeded_snapshot_of(label: &str) -> i64 {
         .unwrap_or(0)
 }
 
-fn mark_seeded_snapshot(label: &str, saved_at: i64) {
+pub(crate) fn mark_seeded_snapshot(label: &str, saved_at: i64) {
     let mut g = ETAX_SEEDED.lock().unwrap_or_else(|e| e.into_inner());
     g.get_or_insert_with(HashMap::new)
         .insert(label.to_string(), saved_at);

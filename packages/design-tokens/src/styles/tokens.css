@@ -181,6 +181,22 @@
   --color-stroke-focus: #000000;
   --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
+
+  /* ===== 线型语义 5 档(2026-12-18 立,页面层唯一可选的描边句柄) =====
+   * 页面/业务组件不再直接选「多深的灰」(stroke-<role> 降级为组件内部实现细节),
+   * 只回答「这条线是什么用途」。值全部指向上面的 7 角色,零观感变化:
+   *   divider 分割线(单边,hairline 宽度) · container 容器边(浮层/控件,base)
+   *   container-strong 容器边的强调变体(hover/激活) · focus 聚焦环(emphasis 2px)
+   *   selected 选中边 · danger 错误态边 · inverse 深色表面上的同一线型(由上下文选用)
+   * 状态容器(warning/success/info)仍然不画描边:浅底色 + 图标/文字色。
+   * 契约表唯一实现:packages/design-tokens/src/line-roles.ts;守门 check-border-system.mjs 按此对账。 */
+  --color-line-divider: var(--color-stroke-subtle);
+  --color-line-container: var(--color-stroke-default);
+  --color-line-container-strong: var(--color-stroke-strong);
+  --color-line-inverse: var(--color-stroke-inverse);
+  --color-line-focus: var(--color-stroke-focus);
+  --color-line-selected: var(--color-stroke-selected);
+  --color-line-danger: var(--color-stroke-danger);
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;

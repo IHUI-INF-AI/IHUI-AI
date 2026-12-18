@@ -149,6 +149,57 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
 ]
 
 /**
+ * 线型语义组(2026-12-18 立):页面层唯一可选的描边句柄,7 个键全部 var() 指向上面的
+ * stroke 角色,不另存色值。用途只有 5 个(divider/container/focus/selected/danger);
+ * container-strong 是 container 的状态变体,inverse 是深色表面的上下文。
+ * 契约表 = packages/design-tokens/src/line-roles.ts。
+ */
+const LINE_ROLE_ENTRIES: ReadonlyArray<TokenEntry> = [
+  {
+    name: '--color-line-divider',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-subtle)',
+    description: '分割线(单边,hairline 0.5px;列表/表格/区块分隔)',
+  },
+  {
+    name: '--color-line-container',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-default)',
+    description: '容器边(浮层/弹层/控件;base 1px)',
+  },
+  {
+    name: '--color-line-container-strong',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-strong)',
+    description: '容器边的强调变体(hover/激活/前置浮层)',
+  },
+  {
+    name: '--color-line-inverse',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-inverse)',
+    description: '深色表面上的同一线型(上下文选用,不是独立用途)',
+  },
+  {
+    name: '--color-line-focus',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-focus)',
+    description: '聚焦环(emphasis 2px;全项目唯一允许取墨的描边)',
+  },
+  {
+    name: '--color-line-selected',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-selected)',
+    description: '选中边(单选卡/多选行/当前项)',
+  },
+  {
+    name: '--color-line-danger',
+    type: 'color',
+    defaultValue: 'var(--color-stroke-danger)',
+    description: '错误态边(仅非法控件)',
+  },
+]
+
+/**
  * AI 输入卡聚焦紫辉光(2026-11-23 立,跨端共用语义名)。
  * 近层/远层是同一紫色的两个透明度档,web / RN / 小程序都只引用这三枚 token。
  */
@@ -655,6 +706,7 @@ const BLACK_OPACITY_ENTRIES: ReadonlyArray<TokenEntry> = buildOpacityEntries(
 const ALL_TOKEN_GROUPS: ReadonlyArray<ReadonlyArray<TokenEntry>> = [
   SEMANTIC_COLOR_ENTRIES,
   STROKE_COLOR_ENTRIES,
+  LINE_ROLE_ENTRIES,
   AI_INPUT_GLOW_ENTRIES,
   SIDEBAR_COLOR_ENTRIES,
   BRAND_COLOR_ENTRIES,
