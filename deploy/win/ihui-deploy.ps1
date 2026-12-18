@@ -5360,6 +5360,20 @@ Log "备份当前 web 构建 → .rollback"
 $curNext = Get-WebActiveBuildDir
 $rollbackJob = $null
 $rb = "$WebDir\.rollback"
+# 2026-12-19 根治"陈旧回滚点堆积":旧的回滚点换位后只把 retired 目录交给 Start-Process 起的
+# cmd 子进程删,而部署由 NSSM 服务托管、服务/脚本退出时按进程树回收子进程 ⇒ 异步清理每轮都被
+# 砍在半路,apps\web 里于是每轮遗留一个 ~1GB 的 .rollback.retired-*(实测堆到 20 个 / 20.25GB)。
+# 这里两道自愈:①本轮开头把任何来源遗留的 retired/stage 目录交给 WMI 创建进程(宿主是
+# WmiPrvSE、不在本服务进程树里,服务退出杀不到);②下面新建回滚点时同样走 WMI 交出去。
+# 只枚举不递归,零阻塞。
+try {
+    Get-ChildItem -LiteralPath $WebDir -Directory -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like '.rollback.retired-*' -or $_.Name -like '.rollback.stage-*' } |
+        ForEach-Object {
+            $sweepCmd = 'cmd.exe /c rmdir /s /q "' + $_.FullName + '"'
+            try { $null = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $sweepCmd } -ErrorAction Stop } catch {}
+        }
+} catch {}
 if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
     try {
         $rbNodeExe = Resolve-NodeExe
@@ -5490,8 +5504,15 @@ if ($rollbackJob) {
     }
     if ($bk -and $bk.Leftover) {
         try {
-            Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $bk.Leftover + '"') -WindowStyle Hidden | Out-Null
-            Log "旧回滚点目录已交后台异步清理(构建已完成,不占构建/切流关键路径):$($bk.Leftover)"
+            # 走 WMI/CIM 创建:宿主 WmiPrvSE,不在本服务进程树里,部署脚本退出也杀不到
+            $rmCmd = 'cmd.exe /c rmdir /s /q "' + $bk.Leftover + '"'
+            $spawnOk = $false
+            try {
+                $spawn = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $rmCmd } -ErrorAction Stop
+                if ($spawn -and $spawn.ReturnValue -eq 0) { $spawnOk = $true }
+            } catch {}
+            if (-not $spawnOk) { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $bk.Leftover + '"') -WindowStyle Hidden | Out-Null }
+            Log "旧回滚点目录已交后台异步清理(脱离本服务进程树,不占构建/切流关键路径):$($bk.Leftover)"
         } catch { Log "WARN  旧回滚点残留未删(新回滚点已就位): $($bk.Leftover)" }
     }
     Ok "已备份当前构建为回滚点(后台并行完成,0s 串行等待)"
