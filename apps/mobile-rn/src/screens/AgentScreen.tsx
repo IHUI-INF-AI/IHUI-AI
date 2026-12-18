@@ -36,7 +36,7 @@ import {
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
-import { AgentScreen as SharedAgentScreen, BrandHero, type AgentScreenItem } from '@ihui/rn-app'
+import { AgentScreen as SharedAgentScreen, BarHaloBlurTarget, BrandHero, type AgentScreenItem } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
@@ -201,6 +201,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const contentScrollRef = useRef<ScrollView>(null)
+  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
+  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   // FloatBox toast 提示
   const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
     visible: false,
@@ -663,7 +668,12 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   return (
     <View style={styles.shell}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={StyleSheet.absoluteFill}
+      >
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -824,7 +834,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             </Button>
           ) : null}
         </ScrollView>
-      </View>
+      </BarHaloBlurTarget>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
         <NavBar
@@ -913,7 +923,15 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
+      {showTabBar ? (
+        <TabBar
+          activeTab="aiShop"
+          onChange={handleTabChange}
+          docked
+          blurTarget={blurRef}
+          blurVersion={blurVersion}
+        />
+      ) : null}
     </View>
   )
 }

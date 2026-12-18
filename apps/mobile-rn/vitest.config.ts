@@ -199,7 +199,9 @@ export default defineConfig({
       // **收集期即失败**("Test Files 1 failed / Tests no tests",一条断言都没跑;实测撤掉本条别名即此形)。
       // src/lib/device-fingerprint.ts 现按值取它的 modelId(iOS 机型段)⇒ 替身必须存在。
       'expo-device': resolve(__dirname, 'tests/__mocks__/expo-device.ts'),
-      // 2026-12-15:expo-blur 替身随液态玻璃整体下线一并删除（依赖已摘、全仓零 import）。
+      // expo-blur(2026-12-19 底栏透明区真背景模糊恢复):真包 import expo-modules-core,
+      // 求值期读全局 __DEV__ 与 globalThis.Expo.EventEmitter ⇒ 必须落回替身。
+      'expo-blur': resolve(__dirname, 'tests/__mocks__/expo-blur.ts'),
       // expo-updates 与 expo-blur 同一批(2026-10-27 补):真包 Updates.ts 模块求值期读
       // globalThis.Expo.EventEmitter ⇒ App.tsx → ota-update transitively import 它的
       // app-root-background-focused-route / video-immersive-band 同型收集期失败。

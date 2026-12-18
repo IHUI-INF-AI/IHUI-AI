@@ -24,6 +24,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
 import { BarHaloMask } from './BarHaloMask'
+import { BarHaloBlurTarget, type BarHaloBlurTargetRef } from './bar-halo-blur'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06;2026-12-18 统一透明悬浮)。
@@ -86,6 +87,16 @@ export interface PageFrameProps {
    * 64 底部,同页页头与正文错位。裸屏不要开这个开关。
    */
   embedded?: boolean
+  /**
+   * 可选:调用屏提供的正文取样 ref(2026-12-19 底栏透明区真背景模糊)。
+   *
+   * PageShell 页型的屏(TabBar 在 PageShell 外层)把正文取样 ref 交给骨架,PageFrame
+   * 才把正文包进 `BarHaloBlurTarget`;同一个 ref 再给底栏 TabBar,让胶囊下方透出的
+   * 内容被真模糊。不传则不包取样容器,无底栏的页面零额外原生层。
+   */
+  contentBlurRef?: BarHaloBlurTargetRef
+  /** 可选:取样容器就绪回调;配对 contentBlurRef,驱动底栏 TabBar 的 blurVersion 代次。 */
+  onContentBlurReady?: () => void
   testID?: string
 }
 
@@ -147,6 +158,8 @@ export function PageFrame({
   gutter,
   headerLayerBackground,
   embedded = false,
+  contentBlurRef,
+  onContentBlurReady,
   testID,
 }: PageFrameProps) {
   // 页头悬浮层默认透明(2026-12-18 统一透明悬浮);仅显式传非 'transparent' 色值时铺色。
@@ -267,10 +280,19 @@ export function PageFrame({
   )
   const headerNode =
     hasHeader && isValidElement(header) ? (header as ReactElement<Record<string, unknown>>) : null
+  // 底栏透明区真背景模糊(2026-12-19):只有调用屏显式提供取样 ref 才包一层取样容器,
+  // 让外层 TabBar 的模糊层能采到本屏正文;无底栏的页面不增加任何原生容器。
+  const bodyNode = contentBlurRef ? (
+    <BarHaloBlurTarget targetRef={contentBlurRef} onReady={onContentBlurReady}>
+      {body}
+    </BarHaloBlurTarget>
+  ) : (
+    body
+  )
 
   return (
     <View style={[styles.root, style]} testID={testID}>
-      {body}
+      {bodyNode}
       {headerNode && !layerBg ? (
         <BarHaloMask
           anchor="top"

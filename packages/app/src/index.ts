@@ -666,6 +666,13 @@ export type { EdgeFadeMaskProps } from './components'
 /** 顶栏(PageFrame / NavChrome)与底栏(TabBar)四周遮罩:实底托住栏体 + EdgeFadeMask 24px 边缘渐隐 */
 export { BarHaloMask } from './components'
 export type { BarHaloMaskProps } from './components'
+/** 底栏透明区真背景模糊取样件(2026-12-19):自绘页包一层正文,把 ref 交给底栏 */
+export { BarHaloBlurTarget, BarHaloBlurLayer } from './components'
+export type {
+  BarHaloBlurLayerProps,
+  BarHaloBlurTargetProps,
+  BarHaloBlurTargetRef,
+} from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'

@@ -10,7 +10,7 @@
  * - 入口:首页 onNavigateLives → Main LiveMain
  * - 直播非原项目 5 主 Tab:底部 TabBar 常驻无高亮,可切换主 Tab(对齐原内容页底部导航)
  */
-import { useCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,7 +19,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getLiveList, type Live } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { LiveScreen as SharedLiveScreen, type LiveScreenItem } from '@ihui/rn-app'
+import {
+  BarHaloBlurTarget,
+  LiveScreen as SharedLiveScreen,
+  type LiveScreenItem,
+} from '@ihui/rn-app'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -37,6 +41,12 @@ export function LiveScreen() {
   const rootNav = navigation
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
+
+  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
+  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   /**
    * 原实现两处漏:上拉连点的互斥靠 `loadingMore` state(同 tick 连点看不出变化 ⇒
@@ -73,7 +83,8 @@ export function LiveScreen() {
   return (
     <View style={styles.shell}>
       <View style={{ flex: 1 }}>
-        <View style={styles.body}>
+        {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
+        <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={styles.body}>
           <SharedLiveScreen
             t={t}
             items={items}
@@ -89,10 +100,15 @@ export function LiveScreen() {
             contentBottomPadding={tabBarScrollReserve(insets.bottom)}
             colorScheme={resolvedTheme}
           />
-        </View>
+        </BarHaloBlurTarget>
       </View>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
-      <TabBar onChange={handleTabChange} docked />
+      <TabBar
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }

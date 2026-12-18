@@ -16,7 +16,7 @@
  * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
  * - FloatBox 悬浮提示
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -32,6 +32,7 @@ import {
   type AgentCategoryItem,
 } from '@ihui/api-client'
 import {
+  BarHaloBlurTarget,
   PlazaScreen as SharedPlazaScreen,
   type CategoryItem,
   type PlazaScreenProps,
@@ -247,6 +248,11 @@ export function PlazaScreen() {
   }
 
   // ── Drawer 回调 ──
+  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
+  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   const loadDrawerConversations = useCallback(async () => {
     const res = await listConversations({ page: 1, pageSize: 50 })
     if (res.success) {
@@ -339,7 +345,12 @@ export function PlazaScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={StyleSheet.absoluteFill}>
+      {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={StyleSheet.absoluteFill}
+      >
         <SharedPlazaScreen
           t={t}
           items={list.items}
@@ -415,7 +426,7 @@ export function PlazaScreen() {
           onRetry={list.refresh}
           colorScheme={resolvedTheme}
         />
-      </View>
+      </BarHaloBlurTarget>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
         <NavBar
@@ -530,7 +541,13 @@ export function PlazaScreen() {
         </Tappable>
       </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="home" onChange={handleTabChange} docked />
+      <TabBar
+        activeTab="home"
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }

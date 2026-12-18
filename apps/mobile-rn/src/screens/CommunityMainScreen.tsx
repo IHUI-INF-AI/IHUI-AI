@@ -16,7 +16,7 @@
  * 本屏,课程内容仍由 CourseMain 承载,Drawer「课程」入口不受影响。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
@@ -31,6 +31,7 @@ import {
   type Agent,
 } from '@ihui/api-client'
 import {
+  BarHaloBlurTarget,
   CommunityHomeScreen,
   type CommunityHomeAgent,
   type CommunityHomeBanner,
@@ -102,6 +103,12 @@ export default function CommunityMainScreen(): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
+
+  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
+  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
@@ -337,7 +344,12 @@ export default function CommunityMainScreen(): React.JSX.Element {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.body, StyleSheet.absoluteFill]}>
+      {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget
+        targetRef={blurRef}
+        onReady={onBlurReady}
+        style={[styles.body, StyleSheet.absoluteFill]}
+      >
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -365,7 +377,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
           // 横屏 360dp 屏高下等于一半内容被一段不存在的"预留"挤掉（h5 分类 chip 被切）。
           contentPaddingBottom={tabBarScrollReserve(insets.bottom)}
         />
-      </View>
+      </BarHaloBlurTarget>
 
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
@@ -416,7 +428,13 @@ export default function CommunityMainScreen(): React.JSX.Element {
         }}
       />
 
-      <TabBar activeTab="home" onChange={handleTabChange} docked />
+      <TabBar
+        activeTab="home"
+        onChange={handleTabChange}
+        docked
+        blurTarget={blurRef}
+        blurVersion={blurVersion}
+      />
     </View>
   )
 }

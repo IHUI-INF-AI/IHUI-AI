@@ -11,7 +11,10 @@
  * 停靠态不再占位、不再铺 16dp 实底空隙;无论 docked 与否都是绝对悬浮覆盖层(盒内只画胶囊),
  * 胶囊与顶栏共用统一悬浮投影。随后李总追问「底部菜单栏上下左右的模糊遮罩为啥弄没了」:
  * 在胶囊上方补回现成的 24px 边缘渐隐过渡(与左侧侧边栏同一套 stop),胶囊下方与四周
- * 保持透明,滚动内容可透出(李总「底部菜单栏的下方能透吗」)。
+ * 保持透明,滚动内容可透出(李总「底部菜单栏的下方能透吗」)。2026-12-19 李总
+ * 「底部透内容要有模糊啊」:透出区再垫一层真背景模糊(正文取样 ref 经 TabBar →
+ * BottomFadeMask → BarHaloBlurLayer),内容仍可透出但被糊开;顶栏与胶囊上方 24px
+ * 仍走现成边缘渐变。
  * 主屏内容底部已用 tabBarScrollReserve 让位。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
@@ -31,6 +34,7 @@ import * as Haptics from 'expo-haptics'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
+import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import {
   isTabBarShortViewport,
   tabBarFloatGap,
@@ -73,6 +77,16 @@ export interface TabBarProps {
    * 有底部安全区时胶囊底距多 4dp 的差异(tabBarFloatGap),不再占布局高度、不铺实底。
    */
   docked?: boolean
+  /**
+   * 本屏正文取样目标(2026-12-19 底栏透明区真背景模糊)。
+   *
+   * 传入即让胶囊下方/四周透出的滚动内容被真模糊(毛玻璃):正文必须包在同一个
+   * `<BarHaloBlurTarget>` 里,且该容器在 TabBar 之外(不能把 TabBar 自己也采进模糊范围)。
+   * 不传则只留胶囊上方 24px 现成边缘渐变。
+   */
+  blurTarget?: BarHaloBlurTargetRef | null
+  /** 取样目标就绪代次(变化即重建模糊层完成绑定) */
+  blurVersion?: number
 }
 
 const TABS: readonly TabBarItemConfig[] = [
@@ -91,6 +105,8 @@ export default function TabBar({
   onChange,
   labels,
   docked = false,
+  blurTarget = null,
+  blurVersion = 0,
 }: TabBarProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -202,12 +218,15 @@ export default function TabBar({
 
   return (
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
-      {/* 底部渐隐带:跨全宽,底边贴胶囊顶沿(offsetFromBottom=capsuleTopOffset),高 24px。
-          走现成的边缘渐变(共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套):
-          胶囊顶沿往上 24px 由透明渐浓到页底色;胶囊下方与左右不再铺实底,内容滚动到
-          胶囊下面仍可透出。层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents
-          穿透不挡交互。 */}
-      <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
+      {/* 底部遮罩:跨全宽,由两段组成——胶囊顶沿往上 24px 走现成的边缘渐变
+          (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套);胶囊顶沿到
+          屏幕底的透明区垫真背景模糊,滚到胶囊下面/四周的内容被糊开而不是生硬露出。
+          层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
+      <BottomFadeMask
+        offsetFromBottom={capsuleTopOffset}
+        blurTarget={blurTarget}
+        blurVersion={blurVersion}
+      />
       {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色。
           wrapper 内只有胶囊本体,不再有 16dp 实底空隙/手势区实底/圆角垫底。 */}
       <View

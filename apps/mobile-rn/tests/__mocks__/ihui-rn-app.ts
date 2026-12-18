@@ -18,6 +18,9 @@ export function HeaderSurface({ children }: { children?: ReactNode }) {
 
 /** 顶/底栏透明柔光遮罩:直接转发真实组件(几何/停点断言必须打在真实现上)。 */
 export { BarHaloMask } from '../../../../packages/app/src/components/BarHaloMask'
+/** 2026-12-19 底栏透明区真背景模糊:替身同样转发真身(默认变体零原生依赖,测试可用)。 */
+export { BarHaloBlurLayer } from '../../../../packages/app/src/components/bar-halo-blur/BarHaloBlurLayer'
+export { BarHaloBlurTarget } from '../../../../packages/app/src/components/bar-halo-blur/BarHaloBlurTarget'
 
 /** App 根层的玻璃 Provider:替身只透传 children,判的是根底色接线而不是玻璃渲染。 */
 export function PageHeaderProvider({ children }: { children?: ReactNode }) {

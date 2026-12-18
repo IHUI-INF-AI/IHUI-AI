@@ -95,6 +95,7 @@ import {
   type StudyProgress,
 } from '@ihui/api-client'
 import {
+  BarHaloBlurTarget,
   SearchInput,
   HomeScreen as SharedHomeScreen,
   ScrollJumpButton,
@@ -803,6 +804,12 @@ export function HomeScreen() {
   // ── toodown 返回顶部(对齐 Uniapp onPageScroll > 阈值显示,RN 端 >600 显示) ──
   const [showBackTop, setShowBackTop] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+
+  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
+  // 底栏 TabBar 采这一块(顶栏与胶囊上方 24px 仍走现成边缘渐变);代次只 bump 前两次。
+  const blurRef = useRef<View | null>(null)
+  const [blurVersion, setBlurVersion] = useState(0)
+  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   // ── 底部停靠区(2026-10-16 用户定稿:整个底部菜单栏,内容若隐若现)──
   // 输入区 + 底部导航整块绝对定位悬浮;ScrollView 预留 = 停靠区实测高度 + 呼吸距。
@@ -1642,7 +1649,8 @@ export function HomeScreen() {
           }
         />
       </NavChrome>
-      <View style={{ flex: 1 }}>
+      {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
           style={shellStyles.scroll}
@@ -1753,7 +1761,7 @@ export function HomeScreen() {
             />
           </View>
         </ScrollView>
-      </View>
+      </BarHaloBlurTarget>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
        *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部停靠区实测高度上浮 */}
       {showBackTop ? (
@@ -2225,7 +2233,12 @@ export function HomeScreen() {
         </View>
         {/* 悬浮胶囊让位区:透明,停靠区实底透出;TabBar 绝对定位在其中浮起 */}
         <View style={{ height: tabBarDockSpacer(insets.bottom) }} />
-        <TabBar activeTab="home" onChange={handleTabChange} />
+        <TabBar
+          activeTab="home"
+          onChange={handleTabChange}
+          blurTarget={blurRef}
+          blurVersion={blurVersion}
+        />
       </View>
     </View>
   )

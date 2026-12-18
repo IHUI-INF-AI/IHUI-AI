@@ -40,6 +40,18 @@ export type { EdgeFadeMaskProps } from './EdgeFadeMask'
 export { BarHaloMask } from './BarHaloMask'
 export type { BarHaloMaskProps } from './BarHaloMask'
 
+/**
+ * 底栏透明区真背景模糊取样件(2026-12-19 李总「底部透内容要有模糊啊」)。
+ * 自绘页把正文包进 `BarHaloBlurTarget`,再把同一个 ref 交给 `TabBar`(底栏透明区
+ * 透出的内容被糊开);平台差异藏在 `.android.tsx` 变体,Web/小程序不引 expo-blur。
+ */
+export { BarHaloBlurTarget, BarHaloBlurLayer } from './bar-halo-blur'
+export type {
+  BarHaloBlurLayerProps,
+  BarHaloBlurTargetProps,
+  BarHaloBlurTargetRef,
+} from './bar-halo-blur'
+
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'
 

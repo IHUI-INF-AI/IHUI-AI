@@ -18,9 +18,9 @@ import { describe, expect, it } from 'vitest'
  *   ③ 顶栏与底栏定位层外围透明:无页面底色地板、无实底垫片;遮罩直接复用左侧侧边栏
  *      那套现成的边缘渐变——顶栏(PageFrame / overlay NavChrome)与底栏(TabBar)共用同一枚
  *      `BarHaloMask`(顶栏 = 页底色实底 + `EdgeFadeMask` 24px 边缘渐隐;底栏 = 只有胶囊
- *      顶沿往上 24px 渐隐带,胶囊下方保持透明可透内容;单一源 bottom-fade-spec,
- *      2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」「底部菜单栏的下方能透吗」);
- *      不再有柔光停点或真模糊层;
+ *      顶沿往上 24px 渐隐带;单一源 bottom-fade-spec,2026-12-18 李总「现成的左侧侧边栏
+ *      上下都有渐变遮罩啊」「底部菜单栏的下方能透吗」);2026-12-19 李总「底部透内容要有
+ *      模糊啊」起,底栏透明区(胶囊顶沿到屏幕底)再垫一层真背景模糊,顶栏与 24px 渐隐带不动;
  *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */
 const ROOT = join(import.meta.dirname, '..')
@@ -77,14 +77,15 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(header, '共享顶栏壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
-  it('Top/Bottom 共用现成边缘渐变遮罩:禁止另画柔光停点或再造模糊层', () => {
+  it('Top/Bottom 共用现成边缘渐变遮罩;底栏透明区真模糊,顶栏不接模糊', () => {
     const view = read('src/components/TabBar.tsx')
     expect(view, 'TabBar 底部四周遮罩丢失').toMatch(
       /<BottomFadeMask[\s\S]*?offsetFromBottom=\{capsuleTopOffset\}/,
     )
-    // 2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」:TabBar 只透传胶囊几何,
-    // 不再往遮罩塞取样目标/代次(真模糊已被否掉)
-    expect(view, 'TabBar 又接回被否掉的真模糊取样').not.toMatch(/blurTarget|blurVersion|blurRef/)
+    // 2026-12-19 李总「底部透内容要有模糊啊」:TabBar 把本屏正文取样目标/代次交给遮罩层,
+    // 只在底栏透明区垫真背景模糊;胶囊上方 24px 与顶栏仍走现成边缘渐变。
+    expect(view, 'TabBar 没把正文取样目标交给底栏模糊层').toMatch(/blurTarget=\{blurTarget\}/)
+    expect(view, 'TabBar 没把取样代次交给底栏模糊层').toMatch(/blurVersion=\{blurVersion\}/)
     expect(view, 'TabBar 又铺回不透明页面底色').not.toMatch(/tokens\.surface\.bg/)
     expect(view, 'TabBar docked 又改回占位高度').not.toMatch(/position:\s*'relative'/)
     expect(view).toMatch(/testID="tabbar-root"/)
@@ -96,13 +97,15 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(mask, '底栏胶囊遮罩又另写 SVG,未走共享 BarHaloMask').toMatch(
       /<BarHaloMask[\s\S]*?anchor="bottom"/,
     )
-    expect(mask, 'BottomFadeMask 又接回真模糊').not.toMatch(/blurTarget|blurVersion|BarHaloBlur/)
+    expect(mask, 'BottomFadeMask 胶囊模式的真模糊层丢失').toMatch(
+      /<BarHaloBlurLayer[\s\S]*?target=\{blurTarget\}[\s\S]*?version=\{blurVersion\}/,
+    )
 
     const chrome = read('src/components/NavChrome.tsx')
     expect(chrome, 'NavChrome overlay 未挂顶栏四周遮罩').toMatch(
       /<BarHaloMask[\s\S]*?anchor="top"[\s\S]*?barPx=\{HEADER_HEIGHT_PX\}/,
     )
-    expect(chrome, 'NavChrome 又接回被否掉的真模糊取样').not.toMatch(
+    expect(chrome, 'NavChrome 顶栏不该接模糊取样(顶栏只走现成边缘渐变)').not.toMatch(
       /blurTarget|blurVersion|BarHaloBlur/,
     )
     expect(chrome, 'NavChrome 又挂回旧 BottomFadeMask').not.toMatch(/BottomFadeMask/)
@@ -116,13 +119,17 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
       /<BarHaloMask[\s\S]*?barPx=\{effectiveHeaderHeight\}/,
     )
     expect(frame).toMatch(/testID="page-header-halo"/)
-    expect(frame, 'PageFrame 又接回被否掉的真模糊取样').not.toMatch(
-      /BarHaloBlur|blurTarget|haloBlurRef|onHaloBlurReady/,
+    // 2026-12-19 PageFrame 只把正文包进底栏模糊取样宿主(供外层 TabBar 采),页头仅走现成渐变
+    expect(frame, 'PageFrame 没有按调用屏提供的 ref 包正文取样宿主').toMatch(
+      /<BarHaloBlurTarget[\s\S]*?targetRef=\{contentBlurRef\}[\s\S]*?onReady=\{onContentBlurReady\}/,
+    )
+    expect(frame, 'PageFrame 页头遮罩不该接 blur 取样').not.toMatch(
+      /<BarHaloMask[^>]*blurTarget/,
     )
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
 
-    // 共享遮罩本体 = 顶栏页底色实底+渐隐、底栏只留渐隐带(胶囊下方透明可透内容),复用现成 EdgeFadeMask
+    // 共享遮罩本体 = 顶栏页底色实底+渐隐、底栏只留渐隐带(胶囊下方由独立模糊层负责),复用现成 EdgeFadeMask
     const halo = read('../../packages/app/src/components/BarHaloMask.tsx')
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(/<EdgeFadeMask[\s\S]*?edge="top"/)
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(
@@ -131,7 +138,9 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(halo, 'BarHaloMask 底部又铺回页底色实底挡住胶囊下方内容').not.toMatch(
       /<EdgeFadeMask[\s\S]*?edge="bottom"[\s\S]*?backgroundColor:\s*color/,
     )
-    expect(halo, 'BarHaloMask 又接回 blur 取样').not.toMatch(/blurTarget|blurVersion|BarHaloBlur/)
+    expect(halo, 'BarHaloMask 本身不该接 blur 取样(模糊层独立挂在 BottomFadeMask)').not.toMatch(
+      /blurTarget|blurVersion|BarHaloBlur/,
+    )
   })
 
   it('投影只保留给悬浮提示,且仍锚定设计档', () => {
