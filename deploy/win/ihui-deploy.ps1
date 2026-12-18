@@ -4659,9 +4659,11 @@ Log "取源仓库 = $Root"
 # 2026-12-18 再提速:先 ls-remote 探明远端 tip;该提交对象已在本地(同机落地/已 fetch 过)时
 # 完全跳过 pack 协商 fetch(git fetch origin main 在多会话并发/慢网时曾 12s 超时并误落离线旧基线)。
 $lsRemoteFastTip = ''
+$lsProbeGot = $false
 try {
-    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 5
+    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 2
     if ($lsp.ExitCode -eq 0 -and -not $lsp.TimedOut -and $lsp.Output -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$') {
+        $lsProbeGot = $true
         $lsSha = $Matches[1]
         & git -C $Root cat-file -e "$lsSha^{commit}" 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
@@ -4671,6 +4673,21 @@ try {
         }
     }
 } catch { Log "WARN  origin ls-remote 探测异常(回落普通 fetch):$($_.Exception.Message)" }
+# 网络探测失败/超时且本机跟踪引用 refs/remotes/origin/main == HEAD(即上次 push/fetch 已知的已推送基线)
+# 时直接沿用该已推送 sha,不再空等 12s pack fetch、更不落到陈旧离线镜像;若远端已前进但探测成功对象不在本地,
+# 仍走普通 fetch 补齐对象。
+if (-not $fetchSource -and -not $lsProbeGot) {
+    $headNow = (& git -C $Root rev-parse --verify --quiet HEAD 2>&1 | Out-String).Trim()
+    $trackNow = (& git -C $Root rev-parse --verify --quiet refs/remotes/origin/main 2>&1 | Out-String).Trim()
+    if ($headNow -match '^[0-9a-f]{40}$' -and $trackNow -match '^[0-9a-f]{40}$' -and $headNow -eq $trackNow) {
+        & git -C $Root cat-file -e "$trackNow^{commit}" 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $lsRemoteFastTip = $trackNow
+            $fetchSource = 'origin-localtrack'
+            Log "origin ls-remote 2s 不可达 ⇒ 本机 origin/main 跟踪引用==HEAD($($trackNow.Substring(0,10))) 且对象在本地,按已推送基线继续(免 12s fetch/不落旧镜像)"
+        }
+    }
+}
 if (-not $fetchSource) {
 Log "fetch origin main ..."
 $r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
@@ -4743,9 +4760,9 @@ Log "本轮取源 = $fetchSource"
 # 下游三处决策(behind / 挡路路径清单 / merge)一律只认这个变量,不再回头看 FETCH_HEAD。
 # 且必须**读 $Root 这一份** FETCH_HEAD(不是当前工作目录那一份):FETCH_HEAD 是**每个仓库各有一份**的
 # 文件,读错仓库就等于读了一枚与生产签出无关的 tip(见上方取源段的事故注)。
-if ($fetchSource -eq 'origin-lsremote' -and $lsRemoteFastTip) {
+if (($fetchSource -eq 'origin-lsremote' -or $fetchSource -eq 'origin-localtrack') -and $lsRemoteFastTip) {
     $remoteTip = $lsRemoteFastTip
-    Log "本轮远端 sha = $remoteTip(origin ls-remote 直取,对象已在本地,免 pack fetch)"
+    Log "本轮远端 sha = $remoteTip(免 pack fetch 直取:$fetchSource)"
     & git -C $Root cat-file -e "$remoteTip^{commit}" 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "origin ls-remote 远端 tip 对象不在本地对象库 ⇒ 本轮不部署、不切流" }
 } elseif ($forcedRemoteTip) {
