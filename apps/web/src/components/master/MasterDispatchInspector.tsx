@@ -20,7 +20,7 @@ import { getAllSubagentDispatches } from '@ihui/api-client'
 import { describeMasterError } from './master-error-text'
 import { MasterInlineNotice } from './master-inline-notice'
 import { useSmartPoll } from './master-poll'
-import { masterRoleLabel } from './master-utils'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { DispatchDetail } from './dispatch-inspector-detail'
 import {
   STATUS_FALLBACK,
@@ -39,6 +39,7 @@ interface MasterDispatchInspectorProps {
 
 export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProps) {
   const t = useTranslations('masterDispatch')
+  const roleT = useTranslations('masterAgentForm')
   const locale = useLocale()
   const [dispatches, setDispatches] = useState<SubagentDispatch[]>([])
   const [listLoading, setListLoading] = useState(false)
@@ -183,7 +184,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-                      {dispatch.agentRole && <span>{masterRoleLabel(dispatch.agentRole)}</span>}
+                      {dispatch.agentRole && <span>{roleT(masterRoleLabelKey(dispatch.agentRole))}</span>}
                       <span>· {t('dispatchedAt', { time: timeText(dispatch.createdAt, locale) })}</span>
                       <span>{t('dispatchNumber', { id: dispatch.id.slice(0, 8) })}</span>
                     </div>

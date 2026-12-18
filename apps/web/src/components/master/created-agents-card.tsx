@@ -26,7 +26,8 @@ import { agentAvatarStatus } from '@ihui/shared'
 import { AgentAvatar } from './agent-avatar'
 import { MasterButton } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
-import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+import { masterLastRunLabelKey } from './master-run-label-keys'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { judgeAgentHealth } from './master-agent-health'
 import {
   SCOPE_LABELS,
@@ -64,6 +65,8 @@ export function AgentDefinitionCard({
   onChat: () => void
 }) {
   const t = useTranslations('agentCard')
+  const statusT = useTranslations('masterRunLabels')
+  const roleT = useTranslations('masterAgentForm')
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
   const runs7d = item.stats?.runs7d ?? 0
@@ -71,7 +74,8 @@ export function AgentDefinitionCard({
   const costText =
     Number.isFinite(costPoints7d) && costPoints7d > 0 ? String(item.stats?.costPoints7d) : ''
   const lastRunAt = item.stats?.lastRunAt ?? ''
-  const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
+  const lastRunKey = masterLastRunLabelKey(item.stats?.lastRunStatus)
+  const lastRunLabel = lastRunKey ? statusT(lastRunKey) : ''
   const retention = item.status === 'deleted' ? retentionText(item.purgeAfter, t) : ''
   const name = item.displayName?.trim() || t('unnamed')
   // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
@@ -140,7 +144,7 @@ export function AgentDefinitionCard({
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
             <span>{SCOPE_LABELS[item.scope] ? t(SCOPE_LABELS[item.scope]) : t('unknownScope')}</span>
-            <span>· {masterRoleLabel(item.role)}</span>
+            <span>· {roleT(masterRoleLabelKey(item.role))}</span>
             <span>· v{item.version}</span>
             <span>· {t('toolsCount', { count: item.tools.length })}</span>
             {item.updatedAt && <span>· {t('updatedAt', { time: dateText(item.updatedAt) })}</span>}

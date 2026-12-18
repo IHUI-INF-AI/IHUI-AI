@@ -34115,7 +34115,10 @@
     "callFailed": "呼び出し失敗：{error}",
     "attachmentImageUnreadable": "画像の内容は現在読み取れません。文章で説明するか、ワークスペースに置いてパスを教えてください",
     "attachmentParseFailed": "解析に失敗しました",
-    "attachmentReadFailed": "読み取りに失敗しました"
+    "attachmentReadFailed": "読み取りに失敗しました",
+    "waitSec": "{n}秒",
+    "waitMin": "{n}分",
+    "waitMinSec": "{m}分{s}秒"
   },
   "agentChatModel": {
     "historyFailed": "この会話を読み込めませんでした",
@@ -34204,5 +34207,33 @@
     "deletedToast": "この記録を削除しました",
     "deletedDesc": "《{name}》",
     "deleteFailed": "削除できませんでした。ネットワークまたはサービスに接続できません。後で再試行してください。"
+  },
+  "masterRunLabels": {
+    "statusQueued": "待機中",
+    "statusRunning": "実行中",
+    "statusPaused": "一時停止",
+    "statusBlocked": "確認待ち",
+    "statusSucceeded": "成功",
+    "statusFailed": "失敗",
+    "statusCanceled": "キャンセル済み",
+    "statusTimeout": "タイムアウト",
+    "statusUnknown": "状態不明",
+    "lastSucceeded": "前回成功",
+    "lastFailed": "前回失敗",
+    "lastCanceled": "前回キャンセル",
+    "lastTimeout": "前回タイムアウト",
+    "lastRunning": "実行中",
+    "lastQueued": "待機中",
+    "lastPaused": "一時停止",
+    "lastBlocked": "確認待ち",
+    "stageProcessing": "処理中…",
+    "stageAgentOps": "この作業をサブエージェントに引き継いでいます",
+    "stageAgentRegistry": "エージェント登録簿を確認中",
+    "stageMasterMemory": "記憶している内容を確認中",
+    "stageCreateArtifact": "内容をファイルに保存中",
+    "stageToolPack": "ツールを使って実行中",
+    "stageCalling": "{name} を呼び出し中",
+    "stageSlow": "、数分かかる場合があります",
+    "stageJoin": "、"
   }
 }

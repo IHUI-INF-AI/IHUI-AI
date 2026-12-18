@@ -34111,7 +34111,10 @@
     "callFailed": "Request failed: {error}",
     "attachmentImageUnreadable": "Images cannot be read right now. Describe it in text or place the image in the workspace and share its path",
     "attachmentParseFailed": "Could not parse",
-    "attachmentReadFailed": "Could not read"
+    "attachmentReadFailed": "Could not read",
+    "waitSec": "{n}s",
+    "waitMin": "{n}m",
+    "waitMinSec": "{m}m {s}s"
   },
   "agentChatModel": {
     "historyFailed": "Could not load this conversation",
@@ -34200,5 +34203,33 @@
     "deletedToast": "Entry deleted",
     "deletedDesc": "“{name}”",
     "deleteFailed": "Could not delete: network or service unavailable. Try again later."
+  },
+  "masterRunLabels": {
+    "statusQueued": "Queued",
+    "statusRunning": "Running",
+    "statusPaused": "Paused",
+    "statusBlocked": "Awaiting confirmation",
+    "statusSucceeded": "Succeeded",
+    "statusFailed": "Failed",
+    "statusCanceled": "Canceled",
+    "statusTimeout": "Timed out",
+    "statusUnknown": "Unknown status",
+    "lastSucceeded": "Last run succeeded",
+    "lastFailed": "Last run failed",
+    "lastCanceled": "Last run canceled",
+    "lastTimeout": "Last run timed out",
+    "lastRunning": "Running now",
+    "lastQueued": "Queued",
+    "lastPaused": "Paused",
+    "lastBlocked": "Awaiting confirmation",
+    "stageProcessing": "Processing…",
+    "stageAgentOps": "Handing this to a sub-agent",
+    "stageAgentRegistry": "Checking the agent registry",
+    "stageMasterMemory": "Looking through what I remember",
+    "stageCreateArtifact": "Saving the content as a file",
+    "stageToolPack": "Running tools for this task",
+    "stageCalling": "Calling {name}",
+    "stageSlow": ", may take a few minutes",
+    "stageJoin": ", "
   }
 }
