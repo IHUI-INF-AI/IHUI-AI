@@ -28334,7 +28334,14 @@
     "creating": "주문 생성 중...",
     "topupNote": "결제 완료 후 금액이 계정 잔액에 충전되며 모델 호출이나 요금제 구매에 사용할 수 있습니다.",
     "redeemHint": "교환 코드가 있으신가요?",
-    "goRedeem": "교환하기"
+    "goRedeem": "교환하기",
+    "loadPlansFailed": "구독 플랜을 불러오지 못했습니다",
+    "retry": "다시 시도",
+    "rechargeDescription": "잔액 충전",
+    "paymentChannelUnavailable": "결제 채널이 아직 활성화되지 않았습니다(가맹점 설정 누락). 관리자에게 문의하세요.",
+    "countdownHoursMinutes": "{h}시간 {m}분",
+    "countdownMinutesSeconds": "{m}분 {sec}초",
+    "countdownSeconds": "{sec}초"
   },
   "channelStatus": {
     "title": "채널 상태",

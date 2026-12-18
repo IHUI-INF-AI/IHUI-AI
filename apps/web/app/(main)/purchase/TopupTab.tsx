@@ -83,11 +83,11 @@ export function TopupTab() {
       const r =
         method === 'wechat'
           ? await fetchApi<PaymentCreateData>(
-              `/api/payments/wechat/native?amount=${amount * 100}&orderType=2&description=${encodeURIComponent('余额充值')}`,
+              `/api/payments/wechat/native?amount=${amount * 100}&orderType=2&description=${encodeURIComponent(t('rechargeDescription'))}`,
               { method: 'POST' },
             )
           : await fetchApi<PaymentCreateData>(
-              `/api/payments/alipay/create?amount=${amount}&orderType=2&subject=${encodeURIComponent('余额充值')}`,
+              `/api/payments/alipay/create?amount=${amount}&orderType=2&subject=${encodeURIComponent(t('rechargeDescription'))}`,
               { method: 'POST' },
             )
       if (!r.success) {
@@ -95,7 +95,7 @@ export function TopupTab() {
         return
       }
       if (r.data.mock || (!r.data.codeUrl && !r.data.payUrl)) {
-        toast.error('支付通道暂未开通（商户配置缺失），请联系管理员。')
+        toast.error(t('paymentChannelUnavailable'))
         return
       }
       // W-07:同 /wallet/recharge,二维码凭据只留在本标签页 sessionStorage,URL 只带 orderNo

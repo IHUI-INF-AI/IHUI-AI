@@ -28511,7 +28511,14 @@
     "creating": "Creating order...",
     "topupNote": "The amount is credited to your account balance after payment, usable for model calls or plans.",
     "redeemHint": "Have a redeem code?",
-    "goRedeem": "Redeem"
+    "goRedeem": "Redeem",
+    "loadPlansFailed": "Failed to load subscription plans",
+    "retry": "Retry",
+    "rechargeDescription": "Balance top-up",
+    "paymentChannelUnavailable": "Payment channel is not enabled yet (merchant configuration missing). Please contact the administrator.",
+    "countdownHoursMinutes": "{h}h {m}m",
+    "countdownMinutesSeconds": "{m}m {sec}s",
+    "countdownSeconds": "{sec}s"
   },
   "channelStatus": {
     "title": "Channel status",

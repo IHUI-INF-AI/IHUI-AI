@@ -28335,7 +28335,14 @@
     "creating": "注文を作成中...",
     "topupNote": "決済完了後、金額はアカウント残高に加算され、モデル呼び出しやプラン購入に利用できます。",
     "redeemHint": "引換コードをお持ちですか?",
-    "goRedeem": "引換する"
+    "goRedeem": "引換する",
+    "loadPlansFailed": "サブスクリプションプランの読み込みに失敗しました",
+    "retry": "再試行",
+    "rechargeDescription": "残高チャージ",
+    "paymentChannelUnavailable": "決済チャネルがまだ有効になっていません（加盟店設定が未完了）。管理者にお問い合わせください。",
+    "countdownHoursMinutes": "{h}時間{m}分",
+    "countdownMinutesSeconds": "{m}分{sec}秒",
+    "countdownSeconds": "{sec}秒"
   },
   "channelStatus": {
     "title": "チャネル状態",

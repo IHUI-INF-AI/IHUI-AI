@@ -28521,7 +28521,14 @@
     "creating": "建立訂單中...",
     "topupNote": "支付成功後金額將計入你的帳戶餘額,可用於呼叫模型或購買方案。",
     "redeemHint": "有兌換碼?",
-    "goRedeem": "前往兌換"
+    "goRedeem": "前往兌換",
+    "loadPlansFailed": "訂閱方案載入失敗",
+    "retry": "重試",
+    "rechargeDescription": "餘額儲值",
+    "paymentChannelUnavailable": "支付通道尚未開通（商戶設定缺失），請聯絡管理員。",
+    "countdownHoursMinutes": "{h}小時{m}分",
+    "countdownMinutesSeconds": "{m}分{sec}秒",
+    "countdownSeconds": "{sec}秒"
   },
   "channelStatus": {
     "title": "渠道狀態",

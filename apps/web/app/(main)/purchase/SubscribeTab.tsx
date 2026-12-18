@@ -16,7 +16,7 @@
  */
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Building2, Check, Loader2, Sparkles, Zap } from 'lucide-react'
 
@@ -54,6 +54,7 @@ function planIcon(name: string): React.ReactNode {
 /** 单窗口额度行(标签 + 已用/上限 + 进度 + 重置倒计时)。 */
 function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
   const t = useTranslations('purchase')
+  const locale = useLocale()
   const unlimited = w.limit === -1
   const percent = windowPercent(w.used, w.limit)
   return (
@@ -70,7 +71,7 @@ function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
         </div>
       )}
       <p className="text-size-caption text-muted-foreground">
-        {t('resetsIn')} {formatCountdown(w.resetsInSeconds)}
+        {t('resetsIn')} {formatCountdown(w.resetsInSeconds, t)}
       </p>
     </div>
   )
@@ -166,6 +167,7 @@ function PlanCard({
 
 export function SubscribeTab() {
   const t = useTranslations('purchase')
+  const locale = useLocale()
   const router = useRouter()
   const toast = useToast()
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
@@ -218,10 +220,10 @@ export function SubscribeTab() {
     <div className="space-y-4">
       {error && (
         <ErrorState
-          message="订阅方案加载失败"
+          message={t('loadPlansFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       )}
@@ -237,7 +239,7 @@ export function SubscribeTab() {
                 <span className="text-body font-medium">{subscription.planName}</span>
               </div>
               <span className="text-label text-muted-foreground">
-                {t('expiresAt')} {formatDate(subscription.endAt)}
+                {t('expiresAt')} {formatDate(subscription.endAt, locale)}
               </span>
             </div>
             <p className="text-label text-muted-foreground">

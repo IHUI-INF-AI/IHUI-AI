@@ -28531,7 +28531,14 @@
     "creating": "创建订单中...",
     "topupNote": "支付成功后金额将计入你的账户余额，可用于调用模型或购买套餐。",
     "redeemHint": "有兑换码？",
-    "goRedeem": "前往兑换"
+    "goRedeem": "前往兑换",
+    "loadPlansFailed": "订阅方案加载失败",
+    "retry": "重试",
+    "rechargeDescription": "余额充值",
+    "paymentChannelUnavailable": "支付通道暂未开通（商户配置缺失），请联系管理员。",
+    "countdownHoursMinutes": "{h}小时{m}分",
+    "countdownMinutesSeconds": "{m}分{sec}秒",
+    "countdownSeconds": "{sec}秒"
   },
   "channelStatus": {
     "title": "渠道状态",
