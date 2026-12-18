@@ -19076,7 +19076,9 @@
     "loadFailed": "載入失敗",
     "noUsage": "暫無使用記錄",
     "retry": "重新載入",
-    "selectResource": "選擇一項資源檢視內容"
+    "selectResource": "選擇一項資源檢視內容",
+    "noServers": "尚未接入外部工具，請先在「已接入工具」中新增",
+    "noTools": "此外部工具尚未提供可呼叫的能力"
   },
   "mcpStore": {
     "title": "工具擴充",

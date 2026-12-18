@@ -11,6 +11,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -83,7 +84,13 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
 
   const serverId = fixedServerId ?? selectedServer
 
-  const { data: servers } = useQuery({
+  const {
+    data: servers,
+    isLoading: serversLoading,
+    isError: serversError,
+    error: serversQueryError,
+    refetch: refetchServers,
+  } = useQuery({
     queryKey: ['mcp', 'servers'],
     queryFn: async () => {
       const res = await fetchApi<McpServer[]>('/api/ai/mcp/servers')
@@ -93,7 +100,13 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
     enabled: !fixedServerId,
   })
 
-  const { data: tools, isLoading: toolsLoading } = useQuery({
+  const {
+    data: tools,
+    isLoading: toolsLoading,
+    isError: toolsError,
+    error: toolsQueryError,
+    refetch: refetchTools,
+  } = useQuery({
     queryKey: ['mcp', 'servers', serverId, 'tools'],
     queryFn: async () => {
       const res = await fetchApi<McpTool[]>(`/api/ai/mcp/servers/${serverId}/tools`)
@@ -143,12 +156,31 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
     <div className="space-y-4">
       <h2 className="section-title">{t('quickCallTitle')}</h2>
 
+      {!fixedServerId && serversError && (
+        <div className="rounded-lg border border-stroke-default bg-card p-4 text-center">
+          <p className="text-body text-destructive">
+            {serversQueryError instanceof Error && serversQueryError.message
+              ? serversQueryError.message
+              : t('loadFailed')}
+          </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetchServers()}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+
+      {!fixedServerId && !serversLoading && !serversError && (servers ?? []).length === 0 && (
+        <p className="rounded-lg border border-dashed border-stroke-default p-8 text-center text-body text-muted-foreground">
+          {t('noServers')}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         {!fixedServerId && (
           <div className="space-y-1.5">
-            <Label>{t('selectServer')}</Label>
+            <Label htmlFor="mcp-quick-server">{t('selectServer')}</Label>
             <Select value={selectedServer} onValueChange={handleServerChange}>
-              <SelectTrigger>
+              <SelectTrigger id="mcp-quick-server" aria-label={t('selectServer')}>
                 <SelectValue placeholder={t('selectServer')} />
               </SelectTrigger>
               <SelectContent>
@@ -162,9 +194,9 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
           </div>
         )}
         <div className="space-y-1.5">
-          <Label>{t('selectTool')}</Label>
+          <Label htmlFor="mcp-quick-tool">{t('selectTool')}</Label>
           <Select value={selectedTool} onValueChange={setSelectedTool} disabled={!serverId}>
-            <SelectTrigger>
+            <SelectTrigger id="mcp-quick-tool" aria-label={t('selectTool')}>
               <SelectValue placeholder={t('selectTool')} />
             </SelectTrigger>
             <SelectContent>
@@ -186,6 +218,25 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
+      )}
+
+      {serverId && toolsError && (
+        <div className="rounded-lg border border-stroke-default bg-card p-4 text-center">
+          <p className="text-body text-destructive">
+            {toolsQueryError instanceof Error && toolsQueryError.message
+              ? toolsQueryError.message
+              : t('loadFailed')}
+          </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetchTools()}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+
+      {serverId && !toolsLoading && !toolsError && (tools ?? []).length === 0 && (
+        <p className="rounded-lg border border-dashed border-stroke-default p-8 text-center text-body text-muted-foreground">
+          {t('noTools')}
+        </p>
       )}
 
       {currentTool && (

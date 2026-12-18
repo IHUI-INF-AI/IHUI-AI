@@ -53,7 +53,7 @@ export function McpPromptManager() {
   const [previewPrompt, setPreviewPrompt] = React.useState<McpPrompt | null>(null)
   const [executePrompt, setExecutePrompt] = React.useState<McpPrompt | null>(null)
 
-  const { data: prompts, isLoading } = useQuery({
+  const { data: prompts, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mcp', 'prompts'],
     queryFn: async () => {
       const res = await fetchApi<McpPrompt[]>('/api/ai/mcp/prompts')
@@ -95,8 +95,17 @@ export function McpPromptManager() {
         <div className="flex justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
+      ) : isError ? (
+        <div className="rounded-lg border border-stroke-default bg-card p-6 text-center">
+          <p className="text-body text-destructive">
+            {error instanceof Error && error.message ? error.message : t('loadFailed')}
+          </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+            {t('retry')}
+          </Button>
+        </div>
       ) : !prompts || prompts.length === 0 ? (
-        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-stroke-default p-12 text-center text-body text-muted-foreground">
           {t('noPrompts')}
         </div>
       ) : (
@@ -108,12 +117,12 @@ export function McpPromptManager() {
                   <span className="font-mono text-body font-medium">{prompt.name}</span>
                   <div className="flex gap-1">
                     <Tooltip content={t('preview')}>
-                      <Button variant="ghost" size="icon" onClick={() => setPreviewPrompt(prompt)}>
+                      <Button variant="ghost" size="icon" aria-label={t('preview')} onClick={() => setPreviewPrompt(prompt)}>
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('executePrompt')}>
-                      <Button variant="ghost" size="icon" onClick={() => openExecute(prompt)}>
+                      <Button variant="ghost" size="icon" aria-label={t('executePrompt')} onClick={() => openExecute(prompt)}>
                         <Play className="h-3.5 w-3.5" />
                       </Button>
                     </Tooltip>

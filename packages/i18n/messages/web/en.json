@@ -19086,7 +19086,9 @@
     "loadFailed": "Failed to load",
     "noUsage": "No usage yet",
     "retry": "Reload",
-    "selectResource": "Select a resource to view its content"
+    "selectResource": "Select a resource to view its content",
+    "noServers": "No external tools connected. Add one under \"Connected tools\" first.",
+    "noTools": "This external tool does not provide any capabilities yet."
   },
   "mcpStore": {
     "title": "Tool extensions",

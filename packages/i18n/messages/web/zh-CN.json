@@ -19086,7 +19086,9 @@
     "loadFailed": "加载失败",
     "noUsage": "暂无使用记录",
     "retry": "重新加载",
-    "selectResource": "选择一项资源查看内容"
+    "selectResource": "选择一项资源查看内容",
+    "noServers": "暂未接入外部工具，请先在“已接入工具”中添加",
+    "noTools": "该外部工具暂未提供可调用的能力"
   },
   "mcpStore": {
     "title": "工具扩展",
