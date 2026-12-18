@@ -1,0 +1,277 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 接力 RN 三件套之「一键修复」计划卡(2026-12-06,O45)。
+ * 纯 UI / props 注入;执行器复用 @ihui/types/ai-assist 的 runAiAssistPlan(单一真相源)。
+ * 含写步时用内嵌确认区(不弹系统窗),与 web 端「整单汇总确认一次」同语义。
+ */
+import { useMemo, useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import type { StyleProp, ViewStyle } from 'react-native'
+import { Sparkles } from 'lucide-react-native'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import {
+  runAiAssistPlan,
+  type AiAssistPlan,
+  type AiAssistPlanResult,
+  type AiAssistPlanStepState,
+} from '@ihui/types/ai-assist'
+import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+
+import { badgeBox, Button, buttonForeground, Loading } from '@ihui/ui-native'
+export interface AiPlanCardLabels {
+  run: string
+  running: string
+  stepRead: string
+  stepWrite: string
+  done: string
+  rolledBack: string
+  rollbackFailed: string
+  confirmTitle: string
+  confirmDesc: string
+  confirmOk: string
+  cancel: string
+}
+
+export interface AiPlanCardProps {
+  plan: AiAssistPlan
+  labels: AiPlanCardLabels
+  colorScheme?: AppThemeMode
+  style?: StyleProp<ViewStyle>
+  testID?: string
+}
+
+function StepMark({
+  state,
+  tick,
+  cross,
+  revert,
+  tk,
+}: {
+  state: AiAssistPlanStepState
+  tick: string
+  cross: string
+  revert: string
+  tk: AppThemeTokens
+}) {
+  if (state === 'running') return <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+  if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
+  if (state === 'failed')
+    return (
+      <Text
+        style={{
+          fontSize: rnType.label.size,
+          lineHeight: rnType.label.lineHeight,
+          color: tk.danger.deepText,
+        }}
+      >
+        {cross}
+      </Text>
+    )
+  if (state === 'rolled-back' || state === 'rollback-failed')
+    return (
+      <Text
+        style={{
+          fontSize: rnType.label.size,
+          lineHeight: rnType.label.lineHeight,
+          color: tk.text.secondary,
+        }}
+      >
+        {revert}
+      </Text>
+    )
+  return (
+    <Text style={{ fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, opacity: 0 }}>
+      ·
+    </Text>
+  )
+}
+
+export function AiPlanCard({
+  plan,
+  labels,
+  colorScheme = 'light',
+  style,
+  testID = 'ai-plan-card',
+}: AiPlanCardProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<AiAssistPlanResult | null>(null)
+  const [stepStates, setStepStates] = useState<Record<string, AiAssistPlanStepState>>({})
+
+  const writeCount = plan.steps.filter((step) => step.kind === 'write').length
+
+  const execute = async () => {
+    setConfirmOpen(false)
+    setRunning(true)
+    setResult(null)
+    setStepStates(Object.fromEntries(plan.steps.map((step) => [step.id, 'pending' as const])))
+    const outcome = await runAiAssistPlan(plan, {
+      onStep: (stepId, state) => setStepStates((prev) => ({ ...prev, [stepId]: state })),
+    })
+    setStepStates(Object.fromEntries(outcome.steps.map((step) => [step.id, step.state])))
+    setResult(outcome)
+    setRunning(false)
+  }
+
+  const summary =
+    result?.status === 'done'
+      ? labels.done
+      : result?.status === 'rolled-back'
+        ? labels.rolledBack
+        : result?.status === 'rollback-failed'
+          ? labels.rollbackFailed
+          : null
+
+  return (
+    <View style={[styles.card, style]} testID={testID}>
+      <Text style={styles.title}>{plan.title}</Text>
+
+      {plan.steps.map((step) => {
+        const state = stepStates[step.id] ?? 'pending'
+        return (
+          <View key={step.id} style={styles.stepRow}>
+            <View style={styles.stepMark}>
+              <StepMark state={state} tick="✓" cross="!" revert="↺" tk={tk} />
+            </View>
+            <Text style={styles.stepLabel}>{step.label}</Text>
+            <Text style={styles.kindBadge}>
+              {step.kind === 'write' ? labels.stepWrite : labels.stepRead}
+            </Text>
+          </View>
+        )
+      })}
+
+      {summary ? <Text style={styles.summary}>{summary}</Text> : null}
+
+      {confirmOpen ? (
+        <View style={styles.confirmBox}>
+          <Text style={styles.confirmTitle}>{labels.confirmTitle}</Text>
+          <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
+          <View style={styles.confirmRow}>
+            <Button variant="outline" size="sm" onPress={() => setConfirmOpen(false)}>
+              <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
+            </Button>
+            <Button variant="default" size="sm" onPress={() => void execute()}>
+              <Text style={styles.primaryBtnText}>{labels.confirmOk}</Text>
+            </Button>
+          </View>
+        </View>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          accessibilityState={{ disabled: running }}
+          disabled={running}
+          onPress={() => {
+            if (writeCount > 0) setConfirmOpen(true)
+            else void execute()
+          }}
+          style={styles.runBtn}
+          testID="ai-plan-run"
+        >
+          {running ? (
+            <Loading size={ICON_SIZES.md} color={tk.text.primary} />
+          ) : (
+            <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+          )}
+          <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
+        </Button>
+      )}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    card: {
+      borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.strong,
+      backgroundColor: tk.surface.card,
+      padding: rnSpacingFor.cardPad,
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    title: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    stepMark: { width: 16, alignItems: 'center' },
+    stepLabel: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
+    kindBadge: {
+      ...badgeBox,
+      fontSize: rnType.badge.size,
+      color: tk.text.secondary,
+      backgroundColor: tk.surface.muted,
+      overflow: 'hidden',
+    },
+    summary: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    runBtn: {
+      gap: rnSpacing['xs-loose'],
+      alignSelf: 'flex-start',
+    },
+    runText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    confirmBox: {
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: 'transparent',
+      padding: rnSpacing['sm-loose'],
+      gap: rnSpacing['xs-loose'],
+    },
+    confirmTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    confirmDesc: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    confirmRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing['2xs'],
+    },
+    ghostBtnText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
+    primaryBtnText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tk, 'primary'),
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

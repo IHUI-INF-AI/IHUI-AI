@@ -1,0 +1,43 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 2.12,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "error": "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+      "elapsed_s": 2.12,
+      "status": null,
+      "iterations": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": ["special_deduction_calc", "social_insurance_calc"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

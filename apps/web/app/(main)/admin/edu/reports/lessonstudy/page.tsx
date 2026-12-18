@@ -1,0 +1,178 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { isNotFound } from '@/lib/api-error'
+import { cn } from '@/lib/utils'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
+import {
+  BarChart3,
+  Button,
+  Card,
+  CardContent,
+  CheckCircle,
+  ChevronLeft,
+  Clock,
+  Users,
+} from '@ihui/ui-react'
+
+interface LessonStudyReport {
+  id: string
+  title: string
+  categoryName: string | null
+  signupCount: number
+  viewCount: number
+  avgProgress: number
+  completedCount: number
+}
+
+const PAGE_SIZE = 10
+
+export default function EduReportsLessonStudyPage() {
+  const [page, setPage] = React.useState(1)
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['edu', 'reports', 'lessonstudy', page],
+    queryFn: () =>
+      eduApi<PageData<LessonStudyReport>>(
+        `/api/admin/learn/reports/lesson-study${buildQs({ page, pageSize: PAGE_SIZE })}`,
+      ),
+    retry: false,
+  })
+
+  const rows = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalSignups = rows.reduce((a, r) => a + r.signupCount, 0)
+  const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
+  const avgProgress =
+    rows.length > 0 ? Math.round(rows.reduce((a, r) => a + r.avgProgress, 0) / rows.length) : 0
+  const noEndpoint = isNotFound(error)
+
+  const columns: Column<LessonStudyReport>[] = [
+    {
+      key: 'title',
+      title: '课程',
+      render: (r) => <span className="font-medium">{r.title}</span>,
+    },
+    {
+      key: 'categoryName',
+      title: '分类',
+      render: (r) => <span className="text-muted-foreground">{r.categoryName ?? '-'}</span>,
+    },
+    { key: 'signupCount', title: '报名人数', render: (r) => r.signupCount },
+    { key: 'viewCount', title: '浏览次数', render: (r) => r.viewCount },
+    {
+      key: 'completedCount',
+      title: '已完成',
+      render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
+    },
+    {
+      key: 'avgProgress',
+      title: '平均进度',
+      render: (r) => (
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
+            <div
+              className={cn(
+                'h-full rounded-md',
+                r.avgProgress >= 100
+                  ? 'bg-emerald-500'
+                  : r.avgProgress >= 50
+                    ? 'bg-sky-500'
+                    : 'bg-amber-500',
+              )}
+              style={{ width: `${Math.min(100, r.avgProgress)}%` }}
+            />
+          </div>
+          <span className="text-label text-muted-foreground">{r.avgProgress}%</span>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <AdminPageContainer>
+      <div>
+        <AdminPageTitle>课程学习报表</AdminPageTitle>
+        <p className="page-subtitle">按课程统计报名、浏览、完成情况与平均进度</p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
+        <Card>
+          <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Users className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-body text-muted-foreground">本页报名人数</div>
+              <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+              <CheckCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-body text-muted-foreground">本页已完成</div>
+              <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-body text-muted-foreground">本页平均进度</div>
+              <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/admin/edu">
+            <ChevronLeft className="h-4 w-4" />
+            返回
+          </Link>
+        </Button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={noEndpoint || error ? [] : rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        emptyState={
+          noEndpoint ? (
+            <div className="py-3">
+              <BarChart3 className="empty-state-icon" />
+              报表接口未配置
+            </div>
+          ) : error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <BarChart3 className="empty-state-icon" />
+              暂无数据
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
+      />
+    </AdminPageContainer>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

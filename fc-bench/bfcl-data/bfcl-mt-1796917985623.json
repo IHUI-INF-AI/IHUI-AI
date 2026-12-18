@@ -1,0 +1,92 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "baidu/ernie-5.5-flash-preview:free",
+  "endpoints": ["nvidia/nemotron-3-ultra-550b-a55b"],
+  "endpointSwitches": 0,
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-10T15:53:05.623Z",
+  "elapsedMs": 75295,
+  "items": 1,
+  "plannedItems": 1,
+  "totalTurns": 4,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              }
+            }
+          ],
+          "truth": ["sort('final_report.pdf')"]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ]
+        }
+      ]
+    }
+  ]
+}

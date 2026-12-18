@@ -1,0 +1,30 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "step-5",
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-05T12:28:27.521Z",
+  "elapsedMs": 426,
+  "items": 1,
+  "plannedItems": 1,
+  "totalTurns": 4,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 402: {\"error\":{\"message\":\"You exceeded your current quota, please check your plan and billing details\",\"type\":\"quota_exceeded\"}}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 402: {\"error\":{\"message\":\"You exceeded your current quota, please check your plan and billing details\",\"type\":\"quota_exceeded\"}}"
+        }
+      ]
+    }
+  ]
+}

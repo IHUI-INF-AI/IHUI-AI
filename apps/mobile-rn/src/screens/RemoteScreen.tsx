@@ -1,0 +1,400 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 手机→电脑 远程控制入口（2026-12-05）。
+//
+// 分工：设备列表与连接入口用原生渲染（够快、够省电），真正的远控画面复用 web 的
+// /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
+// 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
+import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
+import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
+import { useAuthStore } from '../stores/auth-store'
+import { fetchApi } from '@ihui/api-client'
+import { WEB_BASE_URL } from '../lib/config'
+import {
+  hostingStatus,
+  openAccessibilitySettings,
+  openBatterySettings,
+  remoteHostSupported,
+  startHosting,
+  stopHosting,
+} from '../lib/remote-host'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { BrandHero, PageShell, InlineAiAsk } from '@ihui/rn-app'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 与 GET /api/remote/devices 返回字段一致：同账号下正在待命、可被接管的设备。 */
+type OnlineDevice = {
+  deviceId: string
+  name: string
+  platform: string
+  width: number | null
+  height: number | null
+  connectedAt: number
+  viewers: number
+}
+
+const PLATFORM_LABEL: Record<string, string> = {
+  windows: 'Windows',
+  macos: 'macOS',
+  darwin: 'macOS',
+  linux: 'Linux',
+  android: 'Android',
+  ios: 'iOS',
+}
+
+/**
+ * 2026-12-14：国产 ROM（小米/HyperOS 的实测）会忽略 Android 14+ 的
+ * MediaProjectionConfig.createConfigForDefaultDisplay()，投屏弹窗的「应用范围」照样
+ * 默认停在「共享一个应用」——用户顺手点「下一步」，电脑端就只能看到这一个 App，
+ * 看上去像"远控只会录屏自己"。系统弹窗不归我们管，所以授权前先在自家页面把话讲清，
+ * 用户带着这个认知去点，才不会误选。同进程内只需提示一次。
+ */
+let captureGuideAcknowledged = false
+
+export function RemoteScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const token = useAuthStore((s) => s.token)
+  const [devices, setDevices] = useState<OnlineDevice[]>([])
+  const [known, setKnown] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const aliveRef = useRef(true)
+
+  const pull = useCallback(async () => {
+    if (!token) {
+      setKnown(true)
+      setDevices([])
+      return
+    }
+    try {
+      // 走统一客户端而不是裸 fetch:401 时由 api-client 自动续期并重试。
+      // 裸 fetch 的旧写法在 access token 过期时只会得到 401,页面笼统报「读取失败」,
+      // 用户不知道是 token 过期还是网络坏(2026-12-06 模拟器实测)。
+      const r = await fetchApi<OnlineDevice[]>('/api/remote/devices')
+      if (!aliveRef.current) return
+      if (r.success && Array.isArray(r.data)) {
+        setDevices(r.data)
+        setError('')
+      } else if (r.status === 401 || r.status === 403) {
+        setError('登录已过期：到「我的」重新登录一次就能看到电脑')
+      } else {
+        setError('设备列表读取失败，稍后自动重试')
+      }
+    } catch {
+      if (aliveRef.current) setError('网络不通，检查手机与电脑是否在同一网络')
+    } finally {
+      if (aliveRef.current) setKnown(true)
+    }
+  }, [token])
+
+  useEffect(() => {
+    aliveRef.current = true
+    void pull()
+    // 3 秒一轮与 web 控制台一致：电脑刚上线就能看见
+    const timer = setInterval(() => void pull(), 3000)
+    return () => {
+      aliveRef.current = false
+      clearInterval(timer)
+    }
+  }, [pull])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await pull()
+    setRefreshing(false)
+  }, [pull])
+
+  // —— 这台手机作为被控端 ——
+  // 只有 prebuild 已注入原生模块的 Android 包才支持；其它情况整张卡片不渲染。
+  const [hostRunning, setHostRunning] = useState(false)
+  const [hostText, setHostText] = useState('')
+  const [a11yReady, setA11yReady] = useState(false)
+  const [hostBusy, setHostBusy] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
+
+  useEffect(() => {
+    if (!remoteHostSupported) return
+    let alive = true
+    const tick = async () => {
+      const st = await hostingStatus()
+      if (!alive) return
+      setHostRunning(st.running)
+      setHostText(st.text)
+      setA11yReady(st.accessibilityReady)
+    }
+    void tick()
+    const timer = setInterval(() => void tick(), 3000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  const startOrStopHost = useCallback(async () => {
+    if (!token || hostBusy) return
+    setHostBusy(true)
+    try {
+      if (hostRunning) {
+        await stopHosting()
+        setHostRunning(false)
+        setHostText('已停止共享')
+      } else {
+        const ok = await startHosting(token)
+        if (!ok) {
+          setHostText('你拒绝了屏幕录制授权，别的设备看不到这台手机')
+        } else {
+          setHostRunning(true)
+          setHostText('正在准备画面…')
+        }
+      }
+    } catch (e) {
+      setHostText(e instanceof Error ? e.message : '开启失败，稍后重试')
+    } finally {
+      setHostBusy(false)
+    }
+  }, [hostBusy, hostRunning, token])
+
+  const toggleHost = useCallback(async () => {
+    if (!token || hostBusy) return
+    if (!hostRunning && !captureGuideAcknowledged) {
+      setGuideOpen(true)
+      return
+    }
+    await startOrStopHost()
+  }, [hostBusy, hostRunning, token, startOrStopHost])
+
+  const confirmGuide = useCallback(async () => {
+    captureGuideAcknowledged = true
+    setGuideOpen(false)
+    await startOrStopHost()
+  }, [startOrStopHost])
+
+  const open = useCallback(
+    (device: OnlineDevice) => {
+      const url = `${WEB_BASE_URL}/remote?device=${encodeURIComponent(device.deviceId)}`
+      // immersive：远控画面要独占屏幕，不能留一层标题栏压着画面
+      navigation.navigate('RemoteControl', { url, title: device.name, immersive: true })
+    },
+    [navigation],
+  )
+
+  // 文本色走令牌(亮/暗两档由 active-tokens 决定),不写 text-white/xx 这类手搓档
+  const dim = { color: tokens.text.secondary }
+  const faint = { color: tokens.text.tertiary }
+
+  return (
+    <PageShell
+      style={{ flex: 1 }}
+      title="远程控制"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+      actions={
+        <Button
+          variant="icon-muted"
+          size="icon-xl"
+          onPress={() => void onRefresh()}
+          accessibilityLabel="刷新设备"
+        >
+          <RefreshCw size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
+        </Button>
+      }
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+          gap: rnSpacing.md,
+        }}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
+      >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="远程控制"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+        <Text className="text-xs" style={faint}>
+          在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
+        </Text>
+
+        {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
+        {remoteHostSupported ? (
+          <View style={[cardSurface(tokens), { gap: rnSpacing.sm, padding: CARD_PADDING }]}>
+            <View className="flex-row items-center gap-3">
+              <View
+                className="items-center justify-center"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: rnRadius.lg,
+                  backgroundColor: tokens.surface.muted,
+                }}
+              >
+                <Power size={ICON_SIZES.lg} color={tokens.text.secondary} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-medium" style={{ color: tokens.text.primary }}>
+                  让这台手机被接管
+                </Text>
+                <Text className="text-xs" style={faint} numberOfLines={2}>
+                  {hostRunning
+                    ? hostText || '待命，等电脑连接'
+                    : '当前关闭：别的设备看不到这台手机的画面'}
+                </Text>
+              </View>
+              <Button
+                variant={hostRunning ? 'destructive' : 'default'}
+                size="sm"
+                disabled={hostBusy}
+                accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
+                onPress={() => void toggleHost()}
+              >
+                {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
+              </Button>
+            </View>
+            {hostRunning && !a11yReady ? (
+              <Tappable onPress={() => void openAccessibilitySettings()}>
+                <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
+                  无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
+                </Text>
+              </Tappable>
+            ) : null}
+            {hostRunning ? (
+              <>
+                <Text style={[faint, { fontSize: rnType.caption.size }]}>
+                  推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）
+                </Text>
+                <Tappable onPress={() => void openBatterySettings()}>
+                  <Text style={[faint, { fontSize: rnType.caption.size }]}>
+                    息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
+                  </Text>
+                </Tappable>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!known ? (
+          <View className="items-center py-10">
+            <Loading size={ICON_SIZES.xl} />
+          </View>
+        ) : devices.length === 0 ? (
+          <View className="items-center gap-2 py-10">
+            <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />
+            <Text className="text-sm" style={dim}>
+              同账号下还没有待命的电脑
+            </Text>
+            <Text className="text-center text-xs" style={faint}>
+              桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
+            </Text>
+            <InlineAiAsk
+              prompt="我的账号下还没有待命的电脑,远程控制该怎么用、桌面端要怎么登录待命"
+              colorScheme={resolvedTheme}
+            />
+          </View>
+        ) : (
+          devices.map((device) => (
+            <Tappable
+              key={device.deviceId}
+              onPress={() => open(device)}
+              accessibilityLabel={`连接 ${device.name}`}
+              style={[
+                cardSurface(tokens),
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: rnSpacing.md,
+                  padding: CARD_PADDING,
+                },
+              ]}
+            >
+              <View
+                className="items-center justify-center"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: rnRadius.lg,
+                  backgroundColor: tokens.surface.muted,
+                }}
+              >
+                {device.platform === 'android' || device.platform === 'ios' ? (
+                  <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                ) : (
+                  <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                )}
+              </View>
+              <View className="flex-1">
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: tokens.text.primary }}
+                  numberOfLines={1}
+                >
+                  {device.name}
+                </Text>
+                <Text className="text-xs" style={faint}>
+                  {PLATFORM_LABEL[device.platform] ?? device.platform}
+                  {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
+                  {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
+                </Text>
+              </View>
+              <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
+            </Tappable>
+          ))
+        )}
+
+        {error ? (
+          <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
+            {error}
+          </Text>
+        ) : null}
+      </ScrollView>
+
+      {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
+      <AppModal visible={guideOpen} variant="fade" onRequestClose={() => setGuideOpen(false)}>
+        <View className="flex-1 items-center justify-center bg-black/40 px-6">
+          <View
+            style={[
+              cardSurface(tokens),
+              { width: '100%', gap: rnSpacing.md, padding: rnSpacing.xl },
+            ]}
+          >
+            <Text className="text-base font-semibold" style={{ color: tokens.text.primary }}>
+              下一步请选「共享整个屏幕」
+            </Text>
+            <Text className="text-xs leading-5" style={dim}>
+              系统马上会弹出屏幕录制授权。里面有一项「应用范围」，默认停在「共享一个应用」——
+              如果就这样点下一步，电脑上只能看到这一个 App，看不到桌面、也切不了别的应用。
+            </Text>
+            <Text className="text-xs leading-5" style={dim}>
+              正确做法：把「应用范围」改成「共享整个屏幕」，再点「共享屏幕」。
+            </Text>
+            <View className="mt-1 flex-row justify-end gap-4">
+              <Button variant="ghost" size="sm" onPress={() => setGuideOpen(false)}>
+                先不开
+              </Button>
+              <Button variant="default" size="sm" onPress={() => void confirmGuide()}>
+                我知道了，去授权
+              </Button>
+            </View>
+          </View>
+        </View>
+      </AppModal>
+    </PageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

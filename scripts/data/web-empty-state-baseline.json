@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-empty-state-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-15T07:01:56.944Z",
+  "fileCount": 3005,
+  "rules": [
+    {
+      "id": "W1",
+      "label": "手搓完整档空态(64 图标砖 + 文案)",
+      "fix": "用 apps/web/src/components/common/Empty.tsx 的 <Empty icon={X} title=\"…\" description=\"…\" />"
+    },
+    {
+      "id": "W2",
+      "label": "手搓行内/表格空态(图标 + 一行文案竖排)",
+      "fix": "用 <Empty variant=\"bare\" icon={X} title=\"…\" />"
+    },
+    {
+      "id": "W3",
+      "label": "手搓紧凑档空态(44 圆底 + 文案)",
+      "fix": "用 <Empty variant=\"dense\" icon={X} title=\"…\" />"
+    }
+  ],
+  "totals": {
+    "W1": 0,
+    "W2": 0,
+    "W3": 0
+  },
+  "files": {
+    "W1": {},
+    "W2": {},
+    "W3": {}
+  }
+}

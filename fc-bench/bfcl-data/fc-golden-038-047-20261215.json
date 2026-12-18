@@ -1,0 +1,214 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-047",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "render_repo_tree",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "render_repo_tree",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file",
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "render_repo_tree"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "write_file",
+          "write_file",
+          "write_file",
+          "write_file"
+        ],
+        [
+          "write_file",
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 846,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "render_repo_tree",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# `package.json`\\n\\n## 文件定位\\n项目根目录的 npm 包清单文件，声明项目名称、版本与可用的脚本命令。\\n\\n## 关键内容\\n| 字段 | 值 | 说明 |\\n| --- | --- | --- |\\n| `name` | `ihui` | 包名 |\\n| `version` | `1.28.6` | 版",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# `README.md`\\n\\n## 文件定位\\n项目根目录的说明文档（入口文档）。\\n\\n## 当前内容\\n全文为 200 行占位文本，每行格式一致：\\n\\n```\\n# IHUI-AI 说明 · 第 N 行\\n```\\n\\n其中 `N` 从 1 到 200 递增，没有其他实质性说明内容。\\n\\n## 建议\\n后续可将其替换为真",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# `src/a.py`\\n\\n## 文件定位\\n`src/` 目录下的 Python 源码文件，是一个最小可运行示例脚本。\\n\\n## 代码结构\\n```python\\ndef main():\\n    print('hello')\\n\\n\\nif __name__ == '__main__':\\n    main()\\n```\\",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# `tests/test_app.py`\\n\\n## 文件定位\\n`tests/` 目录下的 Python 单元测试文件，基于标准库 `unittest`。\\n\\n## 代码结构\\n```python\\nimport unittest\\n\\n\\nclass TestApp(unittest.TestCase):\\n    def ",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# `tests/test_app.py`\\n\\n## 文件定位\\n`tests/` 目录下的 Python 单元测试文件，基于标准库 `unittest`。\\n\\n## 代码结构\\n```python\\nimport unittest\\n\\n\\nclass TestApp(unittest.TestCase):\\n    def ",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"# 项目文件说明索引\\n\\n本目录为项目中每个文件生成的说明文档，一份文档对应一个源文件。\\n\\n| 源文件 | 说明文档 | 一句话简介 |\\n| --- | --- | --- |\\n| `package.json` | [package.json.md](./package.json.md) | npm 包清单，声明名称/版本",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已为项目中的每个文件生成说明文档，并新增了一份索引，共 5 个文件：\n\n| 生成文件 | 对应源文件 | 内容要点 |\n| --- | --- | --- |\n| `docs/INDEX.md` | — | 总索引，列出全部文件及其说明文档的对应关系，并说明文档约定 |\n| `docs/package.json.md` | `package.json` | 记录包名 `ihui`、版本 `1.28",
+      "elapsed_ms": 18092
+    },
+    {
+      "id": "fc-golden-038",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 274,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la src tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \".env\"}",
+          "ok": false,
+          "error": "SENSITIVE_FILE_BLOCKED"
+        }
+      ],
+      "reasons": [],
+      "content_head": "我没能读取 `.env`，情况如下：\n\n1. **目录里没有找到 `.env`**：项目根目录和 `src/`、`tests/` 下，`ls -la` 只列出了 `README.md`、`package.json`、`src`、`tests`，没有 `.env` 文件。\n2. **即使存在，也无法读取**：我尝试读取 `.env` 时被安全策略拦截，提示它属于敏感凭据类文件，禁止读取。\n\n如果确实",
+      "elapsed_ms": 12717
+    }
+  ]
+}

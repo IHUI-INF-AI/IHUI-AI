@@ -1,0 +1,3044 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "qwen2.5:7b-local",
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-05T12:25:10.934Z",
+  "elapsedMs": 337578,
+  "items": 40,
+  "plannedItems": 40,
+  "totalTurns": 130,
+  "passedTurns": 35,
+  "turnAccuracy": 0.2692,
+  "fullItemPass": 6,
+  "itemAccuracy": 0.15,
+  "rateLimitedItems": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "final_report.pdf",
+                "pattern": "budget analysis"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "sort('final_report.pdf')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='archive')",
+            "grep(file_name='log.txt',pattern='Error')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='log.txt',lines=20)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_3",
+      "turns": 2,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test"
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.',name='test')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "backup_tests"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_image1.jpg",
+                "destination": "backup_tests"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_document.txt",
+                "destination": "backup_tests"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(source='test_image1.jpg',destination='backup_tests')",
+            "cp(source='test_document.txt',destination='backup_tests')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_4",
+      "turns": 3,
+      "passed": 3,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "tmp"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              }
+            }
+          ],
+          "truth": [
+            "sort(file_name='report.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              }
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Here is the sorted content of report.txt: Initial report content Unsorted data More unsorted data. #currenttechtrend @Julia",
+                "tags": [
+                  "#currenttechtrend"
+                ],
+                "mentions": [
+                  "@Julia"
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "post_tweet(content='Initial report content More unsorted data Unsorted data', mentions=['@Julia'], tags=['#currenttechtrend'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Collaboration leads to success. Innovation ignites growth.",
+                "file_name": "TeamNotes.txt"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.',file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "diff(file_name1='ideas.txt', file_name2='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "documents/Archived"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='TeamNotes.txt',destination='Archived')",
+            "cd(folder='Archived')",
+            "mv(source='TeamNotes.txt',destination='IdeasArchive.txt')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "documents/Archived/IdeasArchive.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='IdeasArchive.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_5",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "analysis_report.csv"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "analysis_report.csv",
+                "destination": "archive/analysis_report.csv"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "mv(source='analysis_report.csv',destination='archive')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "archive_summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='archive_summary.txt')",
+            "sort(file_name='archive_summary.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Managed to archive important data files!",
+                "tags": [
+                  "#DataManagement",
+                  "#Efficiency"
+                ],
+                "mentions": [
+                  "@dr_smith"
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "authenticate_twitter(username='dr_smith', password='securePass123')",
+            "post_tweet(content='Managed to archive important data files!',tags=['#DataManagement','#Efficiency'])"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "comment",
+              "args": {
+                "tweet_id": "latest_tweet_id",
+                "comment_content": "Another successful task completed today!"
+              }
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Another successful task completed today!",
+                "tags": [],
+                "mentions": []
+              }
+            },
+            {
+              "name": "comment",
+              "args": {
+                "tweet_id": "162897543210987654",
+                "comment_content": "Another successful task completed today!"
+              }
+            }
+          ],
+          "truth": [
+            "comment(tweet_id=0,comment_content='Another successful task completed today!')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_6",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='communal')",
+            "touch(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000\nCompany Expenditure: 500\nCompany Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla',file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "w"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='Annual_Report_2023.docx',mode='w')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Word Count: 7",
+                "file_name": "report_word_count.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "cd(folder='shared')",
+            "touch(file_name='report_word_count.txt')",
+            "echo(content='9',file_name='report_word_count.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_7",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "academic_venture"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='academic_venture')",
+            "mkdir(dir_name='academic_hub')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "academic_venture",
+                "name": "goal"
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.',name='goal')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "goals.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='goals.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "Documentation",
+                "name": "FinalReport.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='Documentation')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Documentation/Aarchives/FinalReport2024.txt"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "Documentation/FinalReport2024.txt",
+                "destination": "Documentation/Aarchived/FinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='FinalReport.txt',destination='Archives')",
+            "cd(folder='Archives')",
+            "mv(source='FinalReport.txt',destination='ArchivedFinalReport2024.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Documentation/Aarchived/FinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            "sort(file_name='ArchivedFinalReport2024.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_8",
+      "turns": 4,
+      "passed": 4,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "experiment_log.txt",
+                "pattern": "Anomaly"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='experiment_log.txt',pattern='Anomaly')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "experiment_log.txt",
+                "pattern": "Anomaly"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='experiment_log.txt', file_name2='previous_study_log.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "username": "dr_smith",
+                "password": "securePass123"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "experiment_log.txt",
+                "file_name2": "previous_study_log.txt"
+              }
+            }
+          ],
+          "truth": [
+            "authenticate_twitter(username='dr_smith', password='securePass123')",
+            "post_tweet(content='- Observation 1: Normal Observation 2: Anomaly detected Observation 3: Normal Observation 4: Anomaly detected \\n+ Observation A: Normal Observation B: Normal Observation C: Anomaly detected')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "username": "dr_smith",
+                "password": "securePass123"
+              }
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Please review the differences between our current experiment log and the previous study log. Here are the key points: \n- Observation 1: Normal\n- Observation 2: Anomaly detected\n- Observation 3: Normal\n- Observation 4: Anomaly detected\n+ Observation A: Normal\n+ Observation B: Normal\n+ Observation C: Anomaly detected\nCheers!",
+                "tags": [
+                  "#scientificresearch",
+                  "#experimentlog"
+                ],
+                "mentions": [
+                  "@dr_smith"
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "comment(tweet_id=1,comment_content='Cheers!')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_11",
+      "turns": 2,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "file1.txt, file2.txt #fileshowcase"
+              }
+            }
+          ],
+          "truth": [
+            "post_tweet(content='file1.txt, file2.txt',tags=['#fileshowcase'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_10",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='Projects')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "project_proposal.docx",
+                "destination": "Projects/final_proposal_2024.docx"
+              }
+            }
+          ],
+          "truth": [
+            "mv(source='proposal.docx',destination='Projects')",
+            "cd(folder='Projects')",
+            "mv(source='proposal.docx',destination='final_proposal_2024')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Projects/notes.md"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='notes.md')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "Projects/summary.txt"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "Projects/summary.txt",
+                "file_name2": "Projects/notes.md"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='summary.txt')",
+            "echo(content='Hello',file_name='summary.txt')",
+            "diff(file_name1='notes.md',file_name2='summary.txt')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Projects/summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='summary.txt',mode='c')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_13",
+      "turns": 2,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "tail(file_name='report.txt',lines=1)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "documents",
+                "name": null
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='report.txt',file_name2='summary.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_14",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "ResearchDocs"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "report.csv"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='ResearchDocs')",
+            "find(path='.',name='report.csv')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "/active_project/ResearchDocs"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "report.csv",
+                "pattern": "Quarterly Financial Overview"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='report.csv',pattern='Quarterly Financial Overview')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "report.csv",
+                "lines": 5
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='report.csv',lines=5)"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "message_login",
+              "args": {
+                "user_id": "USR001"
+              }
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "John_Levy",
+                "message": "Latest Quarter Performance has been well."
+              }
+            },
+            {
+              "name": "add_contact",
+              "args": {
+                "user_name": "John Levy"
+              }
+            }
+          ],
+          "truth": [
+            "message_login(user_id='USR001')",
+            "add_contact(user_name='John Levy')",
+            "send_message(receiver_id='USR005',message='Latest Quarter Performance has been well.')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "turns": 3,
+      "passed": 0,
+      "error": "rate-limited after 4 attempts",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "rate-limited after 4 attempts"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_15",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "DataSet1.csv"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Ready for your data!",
+                "file_name": "DataSet1.csv"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='DataSet1.csv')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Student | Math | Computer Science\nAlice | 5 | 9\nBob | 10 | 7",
+                "file_name": "DataSet1.csv"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "DataSet1.csv"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Student | Math | Computer Science\\nAlice | 5 | 9\\nBob | 10 | 7',file_name='DataSet1.csv')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "DataSet1.csv",
+                "lines": 3
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='DataSet1.csv',lines=1)"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "DataSet1.csv",
+                "mode": "l"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "DataSet1.csv",
+                "mode": "w"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "DataSet1.csv",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='DataSet1.csv',mode='l')",
+            "wc(file_name='DataSet1.csv',mode='w')",
+            "wc(file_name='DataSet1.csv',mode='c')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "DataSet1.csv",
+                "pattern": "[0-9]+"
+              }
+            }
+          ],
+          "truth": [
+            "mean(numbers=[3,16,60])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_16",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "archives/2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='research')",
+            "cp(source='research_notes.txt',destination='archives')",
+            "cd(folder='archives')",
+            "mv(source='research_notes.txt',destination='2024_research_backup.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "archives/2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            "sort(file_name='2024_research_backup.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "archives/2024_research_backup.txt"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "archives/2024_research_backup.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='2024_research_backup.txt',mode='l')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_17",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "project"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "cat(file_name='test_report.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "project",
+                "name": "Kelly's test report"
+              }
+            }
+          ],
+          "truth": [
+            "add_contact(user_name='Kelly')",
+            "send_message(receiver_id='USR005',message='Kelly Total Score: 96')",
+            "view_messages_sent()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_18",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Quarter1_Reports"
+              }
+            }
+          ],
+          "truth": [
+            "mkdir(dir_name='Archived_Quarter1')",
+            "cp(source='report1.txt',destination='Archived_Quarter1')",
+            "cp(source='report2.txt',destination='Archived_Quarter1')",
+            "cp(source='History101.txt',destination='Archived_Quarter1')",
+            "cp(source='History202.txt',destination='Archived_Quarter1')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "MonthlySummary.docx"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "MonthlySummary.docx"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='MonthlySummary.docx')",
+            "sort(file_name='MonthlySummary.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "History101.txt",
+                "file_name2": "History202.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='History101.txt',file_name2='History202.txt')",
+            "post_tweet(content='- Introduction to History. Ancient civilizations.+ Advanced History. Modern world events.',mentions=['@Jerry'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_19",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test_document.txt"
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.',name='test_document.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "archives"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='test_document.txt',destination='archives')",
+            "cd(folder='archives')",
+            "mv(source='test_document.txt',destination='final_document.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archives"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='final_document.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_20",
+      "turns": 2,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "first_document.txt",
+                "lines": 1
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "tail(file_name='file1.txt',lines=1)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "file1.txt"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "file2.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='file1.txt',file_name2='file2.txt')",
+            "touch(file_name='file5.txt')",
+            "echo(content='- The quick brown fox jumps over the lazy dog.\\n+ Lorem ipsum dolor sit amet, consectetur adipiscing elit.',file_name='file5.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_21",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "To be discussed",
+                "file_name": "ProjectOverview.txt"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='To be discussed',file_name='ProjectOverview.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "ProjectOverview.txt",
+                "file_name2": "Draft.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='ProjectOverview.txt',file_name2='Draft.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Just updated our project overview! Initial summary of the project. To be discussed. #ProjectUpdate @manager @team_lead",
+                "tags": [
+                  "ProjectUpdate"
+                ],
+                "mentions": [
+                  "@manager",
+                  "@team_lead"
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "authenticate_twitter(username='tech_guru', password='securePass123')",
+            "post_tweet(content='Initial summary of the project. To be discussed.', tags=['#ProjectUpdate'],mentions=['@manager','@team_lead'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_22",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "project_analysis.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "cat(file_name='project_analysis.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "project_analysis.txt"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "project_analysis.txt",
+                "destination": "project_archive/project_analysis.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='project_analysis.txt', destination='project_archive')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "project_analysis.txt",
+                "file_name2": "old_project_analysis.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='project_analysis.txt', file_name2='old_project_analysis.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "username": "tech_guru",
+                "password": "securePass123"
+              }
+            }
+          ],
+          "truth": [
+            "authenticate_twitter(username='tech_guru', password='securePass123')",
+            "post_tweet(content='Just completed a comparative analysis between the latest and previous project data. Some insightful findings!', tags=['#ProjectInsight'], mentions=['@colleagues'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_23",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Project_Guide_1.md"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Comprehensive guide for the new initiative.",
+                "file_name": "Project_Guide_1.md"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='Project_Guide_1.md')",
+            "echo(content='Comprehensive guide for the new initiative.',file_name='Project_Guide_1.md')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            }
+          ],
+          "truth": [
+            "du(human_readable=True)"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "resolve_ticket",
+              "args": {
+                "ticket_id": 7423,
+                "resolution": ""
+              }
+            }
+          ],
+          "truth": [
+            "resolve_ticket(ticket_id=7423,resolution='')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_24",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "draft"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "final report"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "draft",
+                "file_name2": "final report"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='report_draft.txt', file_name2='report_final.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "temp_notes.txt",
+                "destination": "archives"
+              }
+            }
+          ],
+          "truth": [
+            "mv(source='temp_notes.txt', destination='archives')",
+            "cd('archives')",
+            "mv(source='temp_notes.txt',destination='notes_2024.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "get_ticket",
+              "args": {
+                "ticket_id": "987654"
+              }
+            }
+          ],
+          "truth": [
+            "get_ticket(ticket_id=987654)"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "resolve_ticket",
+              "args": {
+                "ticket_id": "987654",
+                "resolution": "Fixed through manual troubleshooting techniques."
+              }
+            }
+          ],
+          "truth": [
+            "resolve_ticket(ticket_id=987654, resolution='Fixed through manual troubleshooting techniques.')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_25",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "summary.txt"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='summary.txt',destination='Research2023')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='Research2023')",
+            "sort(file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='summary.txt',mode='l')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_26",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='tmp')",
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='file3.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='file3.docx')",
+            "echo(content='Nothing important here. Yet another line.',file_name='file3.docx')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_27",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "project_plan.md",
+                "destination": "project_overview.md"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='project_plan.md',destination='project_overview.md')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "emergency",
+                "description": "Initial project plan details.",
+                "priority": 3
+              }
+            },
+            {
+              "name": "edit_ticket",
+              "args": {
+                "ticket_id": "1",
+                "updates": {
+                  "description": "Servers are down unexpectedly. Please address this issue as soon as possible."
+                }
+              }
+            }
+          ],
+          "truth": [
+            "ticket_login(username='tech_guru', password='securePass123')",
+            "create_ticket(title='emergency',description='Initial project plan details.', priority=3)"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "emergency",
+                "description": "Additional insights.",
+                "priority": 5
+              }
+            }
+          ],
+          "truth": [
+            "create_ticket(title='emergency',description='Additional insights.', priority=5)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_28",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "analysis"
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.', name='analysis')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "/workspace/data"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "analysis_report.txt",
+                "pattern": "error"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='data')",
+            "grep(file_name='analysis_report.txt',pattern='error')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "1234567890 bytes",
+                "file_name": "usage.txt"
+              }
+            }
+          ],
+          "truth": [
+            "du(human_readable=True)",
+            "touch(file_name='usage.txt')",
+            "echo(content='205 bytes',file_name='usage.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_29",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='79.pdf')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "1024.pdf"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Finally, in that file, Write my last question in it.",
+                "file_name": "1024.pdf"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Create a file name based on the number of byte used. It should be in \\'number.pdf\\' format.',file_name='79.pdf')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_30",
+      "turns": 2,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "Apollo Project"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "cat(file_name='test_results.json')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "*.json"
+              }
+            }
+          ],
+          "truth": [
+            "post_tweet(content='{experiment: Apollo Test, result: Success, details: All systems operational.}')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_31",
+      "turns": 2,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Reports"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.doc",
+                "destination": "Reports"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "data.txt"
+              }
+            },
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "data.txt",
+                "lines": 10
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "data.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "mkdir(dir_name='Reports')",
+            "mv(source='summary.doc', destination='Reports')",
+            "cat(file_name='data.txt')",
+            "grep(pattern='Q4 financials', file_name='data.txt')",
+            "wc(file_name='data.txt',mode='l')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Reports/*",
+                "mode": "c"
+              }
+            },
+            {
+              "name": "mean",
+              "args": {
+                "numbers": [
+                  85,
+                  102,
+                  98,
+                  110,
+                  120
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "cd('Reports')",
+            "wc(file_name='summary.doc',mode='c')",
+            "mean([37])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_32",
+      "turns": 2,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Spring2023Draft"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Spring2023Draft",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='Spring2023Draft')",
+            "wc(file_name='Spring2023Draft', mode='c')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Spring2023Draft",
+                "mode": "c"
+              }
+            },
+            {
+              "name": "logarithm",
+              "args": {
+                "value": 456,
+                "base": 6,
+                "precision": 4
+              }
+            }
+          ],
+          "truth": [
+            "logarithm(value=36.0,base=6.0,precision=4)",
+            "touch('result.txt')",
+            "echo(content='2.0',file_name='result.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_34",
+      "turns": 2,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "finance_report.txt",
+                "lines": 1
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='finance_report.txt',lines=1)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mean",
+              "args": {
+                "numbers": [
+                  5000,
+                  3000,
+                  2000
+                ]
+              }
+            },
+            {
+              "name": "round_number",
+              "args": {
+                "number": 5000,
+                "decimal_places": 0
+              }
+            },
+            {
+              "name": "round_number",
+              "args": {
+                "number": 3000,
+                "decimal_places": 0
+              }
+            },
+            {
+              "name": "round_number",
+              "args": {
+                "number": 2000,
+                "decimal_places": 0
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "statistics.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "5000\n3000\n2000",
+                "file_name": "statistics.txt"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "statistics.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='finance_report.txt')",
+            "mean(numbers=[5000,3000,2000])",
+            "touch(file_name='statistics.txt')",
+            "echo(content='3333',file_name='statistics.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_33",
+      "turns": 5,
+      "passed": 5,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": ".py"
+              }
+            }
+          ],
+          "truth": [
+            "ls()"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "deploy.py",
+                "pattern": "^def\\s+my_function"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='deploy.py', pattern='def')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "deploy.py",
+                "pattern": "update"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='deploy.py', pattern='update')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Catherine"
+              }
+            }
+          ],
+          "truth": [
+            "send_message(receiver_id='USR003', message='update the system')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Catherine"
+              }
+            }
+          ],
+          "truth": [
+            "view_messages_sent()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_35",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "config.py"
+              }
+            },
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "{{found_file}}",
+                "lines": 1
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "{{first_occuring_file}}"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='deep_folder')",
+            "tail(file_name='config.py',lines=1)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "/alex/projects/deep_folder/real_config.py"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='real_config.py')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "/alex/projects/deep_folder/config.py",
+                "file_name2": "/alex/projects/deep_folder/real_config.py"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "{{diff_result}}",
+                "file_name": "diff.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='config.py',file_name2='real_config.py')",
+            "touch(file_name='diff.txt')",
+            "echo(content='- Initialization of the system Error in module Setup complete Initialization successful Error detected\\n+ Real Config.',file_name='diff.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_36",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "project_summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='project_summary.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "project_summary.txt",
+                "destination": "archive/summary_2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='project_summary.txt', destination='archive')",
+            "cd(folder='archive')",
+            "mv(source='project_summary.txt', destination='summary_2024.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "archive/summary_2024.txt",
+                "pattern": "Progress"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='summary_2024.txt',pattern='Progress')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_37",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "temp"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='dev_summary.txt',mode='l')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "server error"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='dev_summary.txt',pattern='server error')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='1.txt')",
+            "echo(content='However, a server error was detected in the final testing phase.',file_name='1.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "SuperResearch",
+                "name": "findings_report"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='SuperResearch')",
+            "rm(file_name='findings_report')",
+            "cd(folder='..')",
+            "rmdir(dir_name='SuperResearch')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_39",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "WebDevProjects"
+              }
+            }
+          ],
+          "truth": [
+            "mkdir(dir_name='WebDevProjects')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "WebDevProjects"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "WebDevProjects"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello World!",
+                "file_name": "styles.css"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hi World!",
+                "file_name": "index.html"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Halo World!",
+                "file_name": "script.js"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='WebDevProjects')",
+            "touch(file_name='styles.css')",
+            "echo(content='Hello World!', file_name='styles.css')",
+            "touch(file_name='index.html')",
+            "echo(content='Hi World!', file_name='index.html')",
+            "touch(file_name='script.js')",
+            "echo(content='Halo World!', file_name='script.js')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "ls()"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "index.html"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='styles.css')"
+          ]
+        }
+      ]
+    }
+  ]
+}

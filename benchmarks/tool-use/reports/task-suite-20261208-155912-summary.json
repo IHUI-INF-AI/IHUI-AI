@@ -1,0 +1,143 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 8.0,
+  "avg_elapsed_s": 145.84,
+  "by_domain": {
+    "automation": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-auto-toolpack",
+      "domain": "automation",
+      "goal": "把和定时、自动化相关的工具都找出来给我看看。",
+      "expected_tools": ["tool_pack"],
+      "http_status": 200,
+      "elapsed_s": 145.84,
+      "status": "failed",
+      "iterations": 8,
+      "error": "达到最大迭代数 8(轮次预算耗尽):本轮已完成 8 次工具调用,未产出最终答复。可继续该任务以追加预算,或凭 checkpoint 续跑。",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 8,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "定时 自动化 cron scheduler timer 任务调度",
+            "path": "C:/IHUI-AI",
+            "pattern": null,
+            "symbol_type": null,
+            "symbol_name": null,
+            "max_results": 50,
+            "use_semantic": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '工具 search_codebase 执行超时(120s)', 'errorCode': 'TIMEOUT'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "list",
+            "pack": "ops"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'packs': {'code': {'count': 28, 'tools': ['read_file', 'write_file', 'file_edit', 'apply_patch_set', 'list_files', 'file_search', 'search_codebase', 'index_codebase', "
+        },
+        {
+          "iteration": 3,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "list",
+            "pack": "productivity"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'packs': {'code': {'count': 28, 'tools': ['read_file', 'write_file', 'file_edit', 'apply_patch_set', 'list_files', 'file_search', 'search_codebase', 'index_codebase', "
+        },
+        {
+          "iteration": 4,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "schedule_task"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'schedule_task', 'description': '调度定时任务(once/recurring)。仅记录到进程内任务列表,需 ai-service 后台 worker 启动才会自动执行。admin 专属工具。', 'input_schema': {'type': 'object', '"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "list_scheduled_tasks"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'list_scheduled_tasks', 'description': '列出已调度的定时任务(schedule_task 创建的任务)。数据源 = task_scheduler(Redis 持久化,Redis 不可用降级内存,未配置 redis_url 时 stub 返回空)。convers"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "cancel_scheduled_task"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'cancel_scheduled_task', 'description': '按 task_id 取消定时任务(APScheduler job 与持久化记录一并删除),回执被取消任务的摘要。task_id 不存在时返回 NOT_FOUND,不静默成功。admin 专属工具:remove_task"
+        },
+        {
+          "iteration": 7,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "create_automation"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'create_automation', 'description': '创建用户定时自动化(到点自动执行一段提示词)。schedule_type=once 必须带 scheduled_at(ISO 8601 含时区偏移,如 2026-11-01T09:00:00+08:00);recurring "
+        },
+        {
+          "iteration": 8,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "configure_automation_task"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'configure_automation_task', 'description': \"配置自媒体自动化定时任务(支持 koubo_daily / wechat_daily 两个内置任务)。可修改执行时间、dry-run 模式、启用状态、标题模板。适用于用户说'帮我设置每天 9 点生成公众号文章'"
+        }
+      ],
+      "successful_tools": [
+        "tool_pack",
+        "tool_pack",
+        "tool_pack",
+        "tool_pack",
+        "tool_pack",
+        "tool_pack",
+        "tool_pack"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

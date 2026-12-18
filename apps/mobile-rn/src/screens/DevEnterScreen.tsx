@@ -1,0 +1,497 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * DevEnterScreen 我的智能体管理页(mobile-rn 端)
+ *
+ * 对齐历史项目 pagesA/dev_enter/index.vue(标题「我的智能体」):
+ * - 原页面 = 智能体审核/发布状态管理列表页(非"开发者申请表单"——申请表单语义由 DevEnterCoverScreen 承载)
+ * - 一级 Tab(headTypes):待发布(draft) / 审核中(pending) / 已发布(published)
+ * - 二级 Tab(tabbarList,仅待发布状态组显示):全部(draft) / 审核失败(rejected) / 已下架(offline)
+ * - SearchInput 搜索框(keyword → agent_name 语义,getAgents keyword 参数)
+ * - 智能体卡片列表(StateCard):头像 184rpx + 名称(#517BFF 32rpx) + 简介(#414141 24rpx 6 行截断)
+ *   - 待发布:右侧「设置」按钮 → ModelEdit(对齐 toDevEdit('edit'))
+ *   - 审核中:右侧「审核中」文字
+ *   - 已发布:右下「下架」按钮(紫色下划线) → 下架确认弹窗 → PUT /agents/:id status=offline(对齐 deleteZntCharge)
+ * - 分页加载(page/pageSize=10)+ 下拉刷新 + 触底加载更多
+ * - 空列表:Empty 组件提示
+ *
+ * 数据源:getAgents({ userId, status, keyword, page, pageSize })(api-client 已有封装,
+ * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
+ */
+import { useCallback, useState } from 'react'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
+import { appAlert } from '../components/BottomPops'
+import { getAgents, fetchApi, type Agent, type AgentStatus } from '@ihui/api-client'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { tokens } from '../theme/active-tokens'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { NavBar } from '../components/NavBar'
+import Empty from '../components/common/Empty'
+import { BrandHero, SearchInput, SegmentedTabs } from '@ihui/rn-app'
+import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { rpx } from '../utils/rpx'
+
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+  TYPE_TRACKING,
+} from '@ihui/design-tokens'
+import { NavChrome } from '../components/NavChrome'
+import { Avatar, Button, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 一级 Tab(对齐 Uniapp headTypes:待发布/审核中/已发布;label 存 i18n 键) */
+const HEAD_TABS: readonly { id: AgentStatus; labelKey: string }[] = [
+  { id: 'draft', labelKey: 'devEnter.tabDraft' },
+  { id: 'pending', labelKey: 'devEnter.tabPending' },
+  { id: 'published', labelKey: 'devEnter.tabPublished' },
+]
+
+/** 二级 Tab(对齐 Uniapp tabbarList:全部/审核失败/已下架,仅待发布状态组显示) */
+const SUB_TABS: readonly { id: AgentStatus; labelKey: string }[] = [
+  { id: 'draft', labelKey: 'devEnter.tabAll' },
+  { id: 'rejected', labelKey: 'devEnter.tabRejected' },
+  { id: 'offline', labelKey: 'devEnter.tabOffline' },
+]
+
+const PAGE_SIZE = 10
+
+/** 状态 → i18n 键(卡片右侧操作文案;消费处 t 解析) */
+const STATUS_TEXT: Record<AgentStatus, string> = {
+  draft: 'devEnter.tabDraft',
+  pending: 'devEnter.tabPending',
+  published: 'devEnter.tabPublished',
+  rejected: 'devEnter.tabRejected',
+  offline: 'devEnter.tabOffline',
+}
+
+/** 时间格式化(YYYY-MM-DD HH:mm) */
+function formatTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
+}
+
+export default function DevEnterScreen() {
+  const { t } = useI18n()
+  const navigation = useNavigation<NavigationProp>()
+  const { user } = useAuth()
+  const { resolvedTheme } = useTheme()
+
+  const [headTab, setHeadTab] = useState<AgentStatus>('draft')
+  const [subTab, setSubTab] = useState<AgentStatus>('draft')
+  const [keyword, setKeyword] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  // 下架确认弹窗(对齐 Uniapp prompt_dialog)
+  const [offlineTarget, setOfflineTarget] = useState<Agent | null>(null)
+  const [offlining, setOfflining] = useState(false)
+
+  /** 当前生效状态:已发布/审核中直接映射;待发布组走二级 Tab 映射 */
+  const activeStatus: AgentStatus =
+    headTab === 'published' ? 'published' : headTab === 'pending' ? 'pending' : subTab
+
+  /**
+   * 取一页智能体。状态组(activeStatus)与搜索词进依赖 —— 切换/搜索时 hook 自动重取首屏,
+   * 不再手工 setList([]) + setPage(1) + setHasMore(true) + load(1,true,true) 四连。
+   * 失败仍走 appAlert 显式喊出(本屏没有错误页分支,静默会让用户以为"没有数据")。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        const res = await getAgents({
+          userId: user?.id ?? undefined,
+          status: activeStatus,
+          keyword: keyword.trim() || undefined,
+          page: q.page,
+          pageSize: q.pageSize,
+        })
+        if (!res.success) {
+          const msg = res.error || t('devEnter.loadFailRetry')
+          appAlert(t('common.hint'), msg)
+          return { success: false as const, error: msg }
+        }
+        const rows = res.data?.list ?? []
+        const rawTotal = res.data?.total
+        // 后端给 total 就按累计条数判到底,不给就回数组形态按"本页取满"判
+        return {
+          success: true as const,
+          data:
+            typeof rawTotal === 'number' && Number.isFinite(rawTotal)
+              ? { list: rows, total: rawTotal }
+              : rows,
+        }
+      } catch (e: unknown) {
+        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const msg = detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.loadFailNet')
+        appAlert(t('common.hint'), msg)
+        return { success: false as const, error: msg }
+      }
+    },
+    [activeStatus, keyword, t, user?.id],
+  )
+
+  const list = usePaginatedList<Agent>(fetcher, PAGE_SIZE, { dedupeBy: (a) => a.agentId })
+
+  const handleSearch = useCallback((): void => {
+    setKeyword(searchInput.trim())
+  }, [searchInput])
+
+  /** 下架确认(对齐 Uniapp showWindow → deleteZntCharge:PUT /agents/:id status=offline) */
+  const confirmOffline = useCallback(async (): Promise<void> => {
+    if (!offlineTarget) return
+    setOfflining(true)
+    try {
+      const res = await fetchApi<Agent>(`/agents/${offlineTarget.agentId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'offline' }),
+      })
+      if (res.success) {
+        list.removeItem((a) => a.agentId === offlineTarget.agentId)
+        setOfflineTarget(null)
+      } else {
+        appAlert(t('common.hint'), res.error || t('devEnter.offlineFailRetry'))
+      }
+    } catch (e: unknown) {
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+      appAlert(
+        t('common.hint'),
+        detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.offlineFailNet'),
+      )
+    } finally {
+      setOfflining(false)
+    }
+  }, [list, offlineTarget, t])
+
+  const renderCard = useCallback(
+    ({ item }: { item: Agent }) => {
+      const isPublished = item.status === 'published'
+      const isPending = item.status === 'pending'
+      const avatarUri = resolveWebAssetUrl(item.avatar)
+      return (
+        <View style={styles.card}>
+          <View style={styles.cardTop}>
+            <Avatar
+              size={92}
+              name={item.name}
+              source={avatarUri ? { uri: avatarUri } : undefined}
+              style={{ marginRight: rnSpacing.sm }}
+            />
+            <View style={styles.cardContent}>
+              <Text style={styles.cardTitle} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.cardDesc} numberOfLines={2}>
+                {item.description || t('devEnter.noDesc')}
+              </Text>
+              <View style={styles.cardFooter}>
+                {isPublished ? (
+                  <Button variant="ghost" size="mini" onPress={() => setOfflineTarget(item)}>
+                    <Text style={styles.offlineBtn}>{t('devEnter.offlineBtn')}</Text>
+                  </Button>
+                ) : isPending ? (
+                  <Text style={styles.statusText}>{t('devEnter.tabPending')}</Text>
+                ) : (
+                  <>
+                    {item.status === 'draft' ? (
+                      <Button
+                        variant="default"
+                        size="mini"
+                        onPress={() => navigation.navigate('ModelEdit', { agentId: item.agentId })}
+                      >
+                        <Text style={styles.setBtnText}>{t('devEnter.setBtn')}</Text>
+                      </Button>
+                    ) : (
+                      <Text style={styles.statusText}>{t(STATUS_TEXT[item.status])}</Text>
+                    )}
+                  </>
+                )}
+              </View>
+            </View>
+          </View>
+          {isPublished ? (
+            <View style={styles.publishedMeta}>
+              <Text style={styles.metaLine}>
+                {t('devEnter.categoryLabel')}
+                {item.categoryId || t('devEnter.uncategorized')}
+              </Text>
+              <Text style={styles.metaLine}>
+                {t('devEnter.publishTimeLabel')}
+                {formatTime(item.createdAt) || '—'}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )
+    },
+    [navigation, t],
+  )
+
+  const items = list.items
+
+  return (
+    <View style={styles.shell}>
+      <NavChrome>
+        <NavBar title={t('devEnter.myAgents')} onBack={() => navigation.goBack()} />
+      </NavChrome>
+      {/* 一级 Tab(对齐 Uniapp models_bar headTypes) */}
+      {/* 一级切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="dev-enter-head-switch"
+        colorScheme={resolvedTheme}
+        value={headTab}
+        onChange={(id) => {
+          const next = HEAD_TABS.find((x) => x.id === id)
+          if (next) setHeadTab(next.id)
+        }}
+        style={styles.headSwitch}
+        items={HEAD_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+      />
+      {/* SearchInput 搜索框(对齐 Uniapp SearchInput → searchChange;原 UI 无语音入口故 voiceEnabled 关闭) */}
+      <View style={styles.searchRow}>
+        <View style={styles.searchField}>
+          <SearchInput
+            value={searchInput}
+            onChangeText={setSearchInput}
+            placeholder={t('devEnter.searchPh')}
+            onSubmit={handleSearch}
+            colorScheme={resolvedTheme}
+            voiceEnabled={false}
+          />
+        </View>
+        <Button variant="default" size="regular" onPress={handleSearch}>
+          <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
+        </Button>
+      </View>
+      {/* 二级 Tab(仅草稿组显示,对齐 Uniapp models_bar2 tabbarList;同一套分段页签,层级靠间距区分) */}
+      {headTab === 'draft' ? (
+        <SegmentedTabs
+          testID="dev-enter-sub-switch"
+          colorScheme={resolvedTheme}
+          value={subTab}
+          onChange={(id) => {
+            const next = SUB_TABS.find((x) => x.id === id)
+            if (next) setSubTab(next.id)
+          }}
+          style={styles.subSwitch}
+          items={SUB_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+        />
+      ) : null}
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.agentId}
+        renderItem={renderCard}
+        contentContainerStyle={styles.listContent}
+        refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
+        onEndReachedThreshold={0.3}
+        onEndReached={list.loadMore}
+        ListEmptyComponent={
+          list.loading ? null : (
+            <Empty text={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
+          )
+        }
+        ListFooterComponent={
+          items.length > 0 ? (
+            <Text style={styles.footerText}>
+              {list.loading
+                ? t('devEnter.loading')
+                : list.hasMore
+                  ? ''
+                  : t('devEnter.footerDone', { total: list.total })}
+            </Text>
+          ) : null
+        }
+      />
+      ListHeaderComponent=
+      {
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('devEnter.myAgents')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+      }
+      {/* 下架确认弹窗(对齐 Uniapp prompt_dialog:是否确定下架此智能体) */}
+      <AppModal
+        visible={offlineTarget !== null}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setOfflineTarget(null)}
+      >
+        <View style={styles.mask}>
+          <View style={styles.promptDialog}>
+            <Text style={styles.promptContent}>{t('devEnter.offlineConfirmBody')}</Text>
+            <View style={styles.promptFooter}>
+              <Button
+                variant="tertiary"
+                size="mini"
+                style={styles.promptBtn}
+                onPress={() => setOfflineTarget(null)}
+                disabled={offlining}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="default"
+                size="mini"
+                style={styles.promptBtn}
+                onPress={() => void confirmOffline()}
+                disabled={offlining}
+              >
+                {offlining ? t('devEnter.processing') : t('devEnter.confirmOk')}
+              </Button>
+            </View>
+          </View>
+        </View>
+      </AppModal>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    backgroundColor: tokens.surface.bg,
+  } as ViewStyle,
+  headSwitch: {
+    marginHorizontal: rnSpacingFor.pagePadX,
+    marginTop: rnSpacingFor.pagePadTop,
+  } as ViewStyle,
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['xs-loose'],
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacing.xs,
+  } as ViewStyle,
+  searchField: {
+    flex: 1,
+  } as ViewStyle,
+  searchBtnText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
+  } as TextStyle,
+  subSwitch: {
+    marginHorizontal: rnSpacing['sm-loose'],
+    marginBottom: rnSpacing['xs-loose'],
+  } as ViewStyle,
+  listContent: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+    flexGrow: 1,
+  } as ViewStyle,
+  card: {
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.stroke.strong,
+    borderRadius: rnRadiusFor.card,
+    marginTop: rnSpacing['sm-loose'],
+    backgroundColor: tokens.surface.card,
+    padding: rnSpacing['sm-loose'],
+  } as ViewStyle,
+  cardTop: {
+    flexDirection: 'row',
+  } as ViewStyle,
+  cardContent: {
+    flex: 1,
+  } as ViewStyle,
+  cardTitle: {
+    fontSize: rnType.title.size,
+    color: tokens.brandAccent.deep,
+  } as TextStyle,
+  cardDesc: {
+    fontSize: rnType.label.size,
+    color: tokens.text.medium,
+    lineHeight: rnType.bodySm.lineHeight,
+    marginTop: rnSpacing.xs,
+  } as TextStyle,
+  cardFooter: {
+    marginTop: rnSpacing['xs-loose'],
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  } as ViewStyle,
+  setBtnText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.medium,
+  } as TextStyle,
+  statusText: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.secondary,
+  } as TextStyle,
+  offlineBtn: {
+    fontSize: rnType.body.size,
+    color: tokens.brandAccent.deep,
+    fontWeight: FONT_WEIGHTS.medium,
+    textDecorationLine: 'underline',
+  } as TextStyle,
+  publishedMeta: {
+    marginTop: rnSpacing.sm,
+    paddingTop: rnSpacing.sm,
+    gap: rnSpacing.xs,
+  } as ViewStyle,
+  metaLine: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.medium,
+  } as TextStyle,
+  footerText: {
+    textAlign: 'center',
+    fontSize: rnType.label.size,
+    color: tokens.text.medium,
+    paddingVertical: rnSpacing.sm,
+  } as TextStyle,
+  mask: {
+    flex: 1,
+    backgroundColor: tokens.overlay.modal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as ViewStyle,
+  promptDialog: {
+    width: rpx(431) / 2,
+    borderRadius: rnRadiusFor.panel,
+    backgroundColor: tokens.surface.card,
+    paddingVertical: rnSpacing.xl,
+    paddingHorizontal: rnSpacing.md,
+    alignItems: 'center',
+  } as ViewStyle,
+  promptContent: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    // 强调文字取 brandAccent.deep(rn-tokens 注:deep=浅底上的文字/图标变体;同族先例 BottomPopup 提示文字)
+    color: tokens.brandAccent.deep,
+    letterSpacing: TYPE_TRACKING.stamp,
+    textAlign: 'center',
+  } as TextStyle,
+  promptFooter: {
+    flexDirection: 'row',
+    marginTop: rnSpacing['md-loose'],
+    gap: rnSpacing.md,
+  } as ViewStyle,
+  promptBtn: {
+    width: rpx(143) / 2,
+    height: rpx(54) / 2,
+  } as ViewStyle,
+})
+
+export { DevEnterScreen }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,383 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 会话历史共享屏 —— props 注入式跨端组件（RN / 小程序 / web 试点同源）。
+ *
+ * 平台无关：本文件**零平台 API**。路由跳转、分享、存储、返回、toast、鉴权全部由 wrapper
+ * 通过 props 注入；本屏只做「拿到的行怎么排、怎么分组、怎么画」。
+ *
+ * 数据面契约：
+ * - `groups` 由 wrapper 用共享 `groupConversationByDate` 切好传入（本屏不再自写日历制）；
+ * - 排序出口 `orderHistoryRows` 是本模块导出的唯一一份（时间倒序打底 + 共享
+ *   `sortPinnedFirst` 置顶优先稳定重排），页面/RN wrapper 直接复用它做分页切片，
+ *   从而不在端内留第二处排序出口。
+ */
+
+import { useCallback, useMemo } from 'react'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { ChevronRight } from 'lucide-react-native'
+import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
+import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
+
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+
+import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { SearchInput } from '../../components/SearchInput'
+import { BrandHero } from '../../components/BrandHero'
+export type {
+  ConversationHistoryFilter,
+  ConversationHistoryGroup,
+  ConversationHistoryOrderable,
+  ConversationHistoryRow,
+  ConversationHistoryScreenProps,
+} from '@ihui/types'
+export { itemTimestamp, orderHistoryRows } from '@ihui/shared/chat/conversation-org'
+
+export function ConversationHistoryScreen({
+  t,
+  tt,
+  groups,
+  itemCount,
+  loading,
+  isFiltered,
+  keyword,
+  onKeywordChange,
+  filters,
+  activeFilter,
+  onFilterChange,
+  showClearAll,
+  onClearAll,
+  onImport,
+  degraded,
+  onRetry,
+  canPin,
+  onOpen,
+  onTogglePin,
+  onLongPress,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  refreshing,
+  onRefresh,
+  onStartNew,
+  colorScheme = 'light',
+  emptyIconSrc,
+}: ConversationHistoryScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  const renderRow = useCallback(
+    (row: ConversationHistoryRow) => {
+      const displayTitle = plainTitleText(row.title) ?? DEFAULT_CONVERSATION_TITLE
+      return (
+        <Tappable
+          style={styles.row}
+          onPress={() => onOpen(row)}
+          onLongPress={onLongPress ? () => onLongPress(row) : undefined}
+          delayLongPress={500}
+          accessibilityRole="button"
+          accessibilityLabel={displayTitle}
+        >
+          {row.iconSrc ? (
+            <AppImage source={{ uri: row.iconSrc }} style={styles.rowIcon} resizeMode="contain" />
+          ) : (
+            <View style={[styles.rowIcon, styles.iconFallback]} />
+          )}
+          <View style={styles.rowBody}>
+            <View style={styles.rowTitleLine}>
+              {row.pinned ? <View style={styles.pinDot} /> : null}
+              <Text style={styles.rowTitle} numberOfLines={1}>
+                {displayTitle}
+              </Text>
+            </View>
+            <View style={styles.rowMetaLine}>
+              <Text style={styles.rowMeta} numberOfLines={1}>
+                {row.timeLabel}
+              </Text>
+              <Text style={styles.rowMeta}>
+                {t('ai.historyPage.msgCount', { n: row.messageCount })}
+              </Text>
+            </View>
+            {row.preview ? (
+              <Text style={styles.rowPreview} numberOfLines={1}>
+                {row.preview}
+              </Text>
+            ) : null}
+          </View>
+          {canPin ? (
+            <Tappable
+              style={styles.pinButton}
+              onPress={() => onTogglePin(row)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={
+                row.pinned
+                  ? tt('ai.historyPage.pinned', '已置顶')
+                  : tt('ai.historyPage.pin', '置顶')
+              }
+              testID={`history-pin-${row.id}`}
+            >
+              <View
+                style={[styles.pinDot, styles.pinDotButton, row.pinned ? styles.pinDotOn : null]}
+              />
+            </Tappable>
+          ) : null}
+        </Tappable>
+      )
+    },
+    [canPin, onLongPress, onOpen, onTogglePin, styles, t, tk, tt],
+  )
+
+  return (
+    <View style={styles.container}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={tt('ai.historyPage.title', '会话历史')}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
+      <View style={styles.searchRow}>
+        <View style={styles.searchGrow}>
+          <SearchInput
+            colorScheme={colorScheme}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={tt('ai.historyPage.searchPlaceholder', '搜索对话历史')}
+          />
+        </View>
+        {showClearAll ? (
+          <Button variant="ghost" size="mini" onPress={onClearAll} testID="history-clear-all">
+            <Text style={styles.clearAll}>{tt('ai.historyPage.clearAll', '清空全部')}</Text>
+          </Button>
+        ) : null}
+      </View>
+
+      <Tappable style={styles.importRow} onPress={onImport} accessibilityRole="button">
+        <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
+        <ChevronRight size={ICON_SIZES.lg} color={tk.text.medium} />
+      </Tappable>
+
+      {degraded && !loading ? (
+        <View style={styles.noticeRow}>
+          <Text style={styles.noticeText}>
+            {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
+          </Text>
+          <Button variant="tertiary" size="mini" style={styles.retry} onPress={onRetry}>
+            <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
+          </Button>
+        </View>
+      ) : null}
+
+      {filters.length > 0 ? (
+        /* 来源筛选统一走共享 CategoryMenu(换行平铺);图标经统一条目核心的 image 槽渲染 */
+        <CategoryMenu
+          items={filters.map((f) => ({
+            id: f.key,
+            label: f.label,
+            ...(f.iconSrc ? { image: { uri: f.iconSrc } } : {}),
+          }))}
+          selectedId={activeFilter}
+          onSelect={onFilterChange}
+          colorScheme={colorScheme}
+
+          style={styles.filterRow}
+
+          testID="conversation-history-filter-bar"
+        />
+      ) : null}
+
+      {loading ? (
+        <ScreenSkeleton colorScheme={colorScheme} variant="list" count={4} />
+      ) : itemCount === 0 ? (
+        <EmptyState
+          colorScheme={colorScheme}
+          icon={
+            emptyIconSrc ? (
+              <AppImage
+                source={{ uri: emptyIconSrc }}
+                style={styles.emptyIcon}
+                resizeMode="contain"
+              />
+            ) : undefined
+          }
+          title={
+            isFiltered ? tt('ai.historyPage.noResult', '未找到相关对话') : t('ai.historyPage.empty')
+          }
+          actionLabel={isFiltered ? undefined : tt('ai.historyPage.startNew', '开始新对话')}
+          onAction={isFiltered ? undefined : onStartNew}
+        />
+      ) : (
+        <FlatList
+          data={groups}
+          keyExtractor={(group) => group.key}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item: group }) => (
+            <View style={styles.groupWrap}>
+              {/* 分组标题由 wrapper 取好词；空组已由共享日历制丢弃 */}
+              {group.items.length > 0 ? <Text style={styles.groupLabel}>{group.label}</Text> : null}
+              {group.items.map((row) => (
+                <View key={row.id}>{renderRow(row)}</View>
+              ))}
+            </View>
+          )}
+          onEndReached={hasMore ? onLoadMore : undefined}
+          onEndReachedThreshold={0.3}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+          ListFooterComponent={
+            <View style={styles.footer}>
+              {loadingMore ? (
+                <Text style={styles.footerText}>{tt('common.loading', '加载中')}</Text>
+              ) : null}
+              {!hasMore ? (
+                <Text style={styles.footerText}>{tt('ai.historyPage.noMore', '没有更多了')}</Text>
+              ) : null}
+            </View>
+          }
+        />
+      )}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    // L1 区域容器透明:搜索行是页面里的分区,不是卡片;铺 card 会在页底上多出一条白带
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacing.sm,
+    },
+    searchGrow: { flex: 1 },
+    clearAll: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
+    importRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingVertical: rnSpacing.md,
+    },
+    importText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    noticeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingVertical: rnSpacing.md,
+    },
+    noticeText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    retry: {
+      paddingHorizontal: rnSpacing.sm,
+    },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    filterRow: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingVertical: rnSpacing.md,
+    },
+    listContent: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    groupWrap: { marginBottom: rnSpacing.lg },
+    groupLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+      marginBottom: rnSpacing.sm,
+      paddingLeft: rnSpacing.xs,
+    },
+    row: {
+      ...cardSurface(tk),
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: rnSpacing['md-loose'],
+      marginBottom: rnSpacing.sm,
+    },
+    rowIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.muted,
+    },
+    iconFallback: { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+    emptyIcon: { width: 60, height: 60 },
+    rowBody: { flex: 1, gap: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
+    rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    rowTitle: {
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    pinDot: {
+      width: 6,
+      height: 6,
+      borderRadius: rnRadiusFor.full,
+      backgroundColor: tk.text.secondary,
+    },
+    pinDotButton: { width: 10, height: 10, borderRadius: rnRadiusFor.full },
+    pinDotOn: { backgroundColor: tk.brandAccent.deep },
+    rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
+    rowMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    rowPreview: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    pinButton: {
+      width: 36,
+      height: rnControlHeight.regular,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
+    footerText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,696 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 8,
+  "turns": 21,
+  "fullPass": 8,
+  "fullPassRate": 1.0,
+  "passedTurns": 21,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 8,
+  "perCase": {
+    "mt-schedule-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-schedule-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-schedule-03": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-doc-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-doc-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-doc-03": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-sheet-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-schedule-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "产品周会",
+                "start_time": "2026-12-08T14:00:00",
+                "duration_minutes": 60,
+                "location": "2 楼会议室",
+                "attendees": ["张三", "李四"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程『产品周会』已创建成功：\n- 时间：2026-12-08 14:00\n- 时长：60 分钟\n- 地点：2 楼会议室\n- 参会人：张三、李四",
+          "error": "",
+          "duration_ms": 6257
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "2026-12-08 的日程如下：\n\n| 时间 | 事件 | 地点 | 参会人 |\n|------|------|------|--------|\n| 14:00 - 15:00 | 产品周会 | 2 楼会议室 | 张三、李四 |",
+          "error": "",
+          "duration_ms": 5886
+        }
+      ],
+      "turnsPassed": 2,
+      "iterationsUsed": 4,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-schedule-02",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["list_schedule", "schedule_event"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户拜访",
+                "start_time": "2026-12-09T10:00:00",
+                "duration_minutes": 90,
+                "location": "1 楼接待室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程『客户拜访』已创建成功：\n- 时间：2026-12-09 10:00\n- 时长：90 分钟\n- 地点：1 楼接待室\n- 参会人：王五",
+          "error": "",
+          "duration_ms": 7733
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09T15:00:00",
+                "location": "3 楼会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程『客户拜访』已成功修改：\n- 时间：2026-12-09 15:00\n- 时长：90 分钟\n- 地点：3 楼会议室\n- 参会人：王五\n\n修改已完成并生效。是否需要进一步处理该日程或其他相关事务？",
+          "error": "",
+          "duration_ms": 14206
+        }
+      ],
+      "turnsPassed": 2,
+      "iterationsUsed": 7,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-schedule-03",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "季度复盘会",
+                "start_time": "2026-12-09T10:00:00",
+                "duration_minutes": 45,
+                "location": "3 楼小会议室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功！\n\n**季度复盘会**\n- 时间：2026-12-09 10:00（45分钟）\n- 地点：3 楼小会议室\n- 参会人：王五\n\n会议 ID：EVT-1",
+          "error": "",
+          "duration_ms": 4649
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09T15:30:00",
+                "location": "5 楼大会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "收到！我已经明白您的提醒了。\n\n**已遵守的规则：**\n- 如果用户的要求还需要数据或动作，我会立即调用对应工具\n- 不会推测代替查询\n- 不把\"之前查过\"当成这一次的结论\n\n目前您没有提出新的任务要求，所以不需要调用任何工具。如果您后续有其他需求（例如：\n- 发起审批申请\n- 创建合同/文档/表格\n- 创建报销单/工单\n- 查询待审批事项等），我会立即根据实际需求调用相应的工具进行处理。",
+          "error": "",
+          "duration_ms": 15456
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**2026-12-09 日程安排确认：**\n\n| 项目 | 内容 |\n|------|------|\n| **会议名称** | 季度复盘会 |\n| **时间** | 15:30 - 16:15（45分钟） |\n| **地点** | 5 楼大会议室 |\n| **参会人** | 王五 |\n| **会议ID** | EVT-1 |\n\n当天仅此一项日程安排。",
+          "error": "",
+          "duration_ms": 5589
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 8,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-doc-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "周报",
+                "content": "本周完成工具面硬化",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《周报》已在『项目资料』文件夹中创建成功，文档ID为 DOC-1，正文内容为：本周完成工具面硬化。",
+          "error": "",
+          "duration_ms": 4864
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "本周完成 MCP Tasks 与 MRTR。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《周报》的正文已成功更新为：本周完成 MCP Tasks 与 MRTR。\n\n如果您需要对该文档进行其他操作（如再次修改、查看版本历史等），或有新的任务需求，请随时告诉我具体指令，我会立即执行相应工具调用。",
+          "error": "",
+          "duration_ms": 13269
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《周报》的内容如下：\n\n**标题：** 周报  \n**正文：** 本周完成 MCP Tasks 与 MRTR。  \n**版本：** 2",
+          "error": "",
+          "duration_ms": 2586
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 8,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-doc-02",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "值班规范",
+                "content": "值班人员需提前十分钟到岗。",
+                "folder": "制度"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《值班规范》已成功创建在『制度』文件夹中，文档ID为 DOC-1。",
+          "error": "",
+          "duration_ms": 4334
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《值班规范》的内容如下：\n\n**值班人员需提前十分钟到岗。**",
+          "error": "",
+          "duration_ms": 1985
+        }
+      ],
+      "turnsPassed": 2,
+      "iterationsUsed": 4,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-doc-03",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "Q4 复盘纪要",
+                "content": "初稿",
+                "folder": "会议"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档「Q4 复盘纪要」已成功创建并保存在「会议」文件夹中，文档 ID 为 DOC-1，内容已写入「初稿」。",
+          "error": "",
+          "duration_ms": 3560
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["read_document", "update_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "最终版：三条结论"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档「Q4 复盘纪要」的内容已成功更新为「最终版：三条结论」。",
+          "error": "",
+          "duration_ms": 4521
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档「Q4 复盘纪要」的当前全文内容为：\n\n**最终版：三条结论**",
+          "error": "",
+          "duration_ms": 2377
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 7,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-sheet-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": ["Sheet1"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已完成。表格《销售表》已创建并生效，工作表名为 Sheet1，ID 为 SHEET-1。",
+          "error": "",
+          "duration_ms": 3978
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  ["姓名", "分数"],
+                  ["张三", 90]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已完成。数据已成功写入表格《销售表》的 A1:B2 范围，包含姓名和分数两列及一行示例数据。",
+          "error": "",
+          "duration_ms": 3029
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已完成。表格《销售表》的 A1:B2 范围内容为：第一行是“姓名”和“分数”，第二行是“张三”和“90”。",
+          "error": "",
+          "duration_ms": 3834
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 7,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    },
+    {
+      "id": "mt-sheet-02",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月销售台账",
+                "sheet_names": ["明细"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格『十二月销售台账』已创建成功，工作表名为「明细」，表格 ID 为 SHEET-1。",
+          "error": "",
+          "duration_ms": 2828
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  ["客户", "金额"],
+                  ["张三", 120],
+                  ["李四", 90]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已成功写入表格「十二月销售台账」的「明细」工作表 A1:B3 范围：\n\n|   | A    | B   |\n|---|------|-----|\n| 1 | 客户 | 金额|\n| 2 | 张三 | 120 |\n| 3 | 李四 | 90 |",
+          "error": "",
+          "duration_ms": 4897
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已读取表格「十二月销售台账」的「明细」工作表 A1:B3 范围，内容如下：\n\n|   | A    | B   |\n|---|------|-----|\n| 1 | 客户 | 金额|\n| 2 | 张三 | 120 |\n| 3 | 李四 | 90 |\n\n数据核对无误，与写入时一致。",
+          "error": "",
+          "duration_ms": 4068
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 6,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    }
+  ]
+}

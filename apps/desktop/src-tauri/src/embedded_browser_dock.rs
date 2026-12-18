@@ -1,0 +1,4069 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 右侧工作区停靠浏览器（2026-12-01）。
+//
+// 产品要求：内置浏览器不再默认弹独立窗口，而是作为主窗右侧工作区的一块子
+// WebView2 显示；工作区顶部是页面/浏览器标签栏，浏览器内部再有自己的标签栏。
+// 本模块用 Tauri unstable 多 webview 的 `Window::add_child`，把每个浏览器标签
+// 挂到 **main** 窗口，按前端量出的宿位矩形摆放；不再创建第二個顶层窗口。
+//
+// 注意：`add_child` 内部会 `run_on_main_thread` 阻塞等待，命令必须 async；
+// 本模块的写命令都是 async（或只在非主线程调用），避免死锁。
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use serde_json::{json, Value};
+use tauri::webview::PageLoadEvent;
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Url, Webview,
+    WebviewBuilder, WebviewUrl,
+};
+
+#[cfg(target_os = "windows")]
+use windows::core::w;
+#[cfg(target_os = "windows")]
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
+#[cfg(target_os = "windows")]
+use windows::Win32::Graphics::Gdi::ClientToScreen;
+#[cfg(target_os = "windows")]
+use windows::Win32::Graphics::Gdi::{
+    CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, RedrawWindow, SetWindowRgn,
+    HGDIOBJ, RGN_OR, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
+    RDW_UPDATENOW,
+};
+#[cfg(target_os = "windows")]
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+#[cfg(target_os = "windows")]
+use windows::Win32::UI::Controls::{
+    InitCommonControlsEx, TCITEMW, TCM_DELETEALLITEMS, TCM_GETCURSEL, TCM_INSERTITEMW,
+    TCM_SETCURSEL, TCN_SELCHANGE, TCIF_TEXT, INITCOMMONCONTROLSEX, ICC_TAB_CLASSES, NMHDR,
+};
+#[cfg(target_os = "windows")]
+use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+#[cfg(target_os = "windows")]
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DestroyWindow, FindWindowExW, GetClientRect, GetParent, GetWindowLongPtrW,
+    GetWindowRect, SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
+    HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY,
+    WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE, WM_NCCALCSIZE,
+};
+
+const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
+const DOCK_HOME: &str = "https://aizhs.top/";
+const SENTINEL_HOST: &str = "browser.ihui.invalid";
+const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
+
+/// 页面加载卡死自愈的"已修过"记账（key = `标签id|URL`）。
+/// 同一标签同一 URL 只自动清缓存重载一次：坏站若在"慢"与"重载"之间来回，
+/// 无限自愈会变成无限刷新。
+static STALL_REPAIRED: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+/// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
+/// 子 WebView2 从它下面开始，避免网页盖住标签。
+const NATIVE_TAB_H: i32 = 0;
+
+/// 页面适配只允许走 WebView2 原生 zoom，禁止再对页面根节点写 `style.zoom`。
+/// 2026-12-11 真机事故：`body/html` 的 CSS zoom 会让“看到的字符位置”和
+/// Chromium 的命中坐标错开（税局登录页点密码框落偏），叠加系统 DPI 与
+/// WebView2 自带 zoom 后必现。这里只做旧版本残留清理，不再改任何尺寸。
+const FIT_TO_PANEL_SCRIPT: &str = r#"
+(function(){
+  var d=document.documentElement;
+  if(d && d.style && d.style.zoom) d.style.zoom='';
+  if(document.body && document.body.style.zoom) document.body.style.zoom='';
+  var st=document.getElementById('ihui-hide-scrollbar');
+  if(st && st.parentNode) st.parentNode.removeChild(st);
+  if(document.body && document.body.style.width) document.body.style.width='';
+})();
+"#;
+#[cfg(target_os = "windows")]
+const NATIVE_TAB_CTRL_ID: usize = 0x1D0C;
+
+static DOCK_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 主窗最近一次收到的停靠矩形（已含内容区内边距补偿）。主窗 WM_SIZE 时
+/// 不等前端 ResizeObserver 回传，直接按新客户区右/下缘重算，页面才会跟手。
+#[cfg(target_os = "windows")]
+static LAST_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 桌面端自己从主 WebView2 DOM 里量出来的**当前可见宿位**。线上旧前端 chunk
+/// 可能还在用全局 querySelector 量到隐藏宿位并每 2s 回传错误 x（实测 1536
+/// 窗口下报 449，正确是 576，页面左边直接压进左侧 AI 面板 159px）。以这份
+/// 实测值为准，旧通道偏离超过 8px 的矩形直接丢弃，不让它把页面拉回去。
+static MEASURED_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 停靠页右缘相对主窗客户区右缘预留的间距（CSS px）。与工作区卡片 `pr-2`、
+/// 底部 `bottom-2` 同为 0.5rem(8px)：右侧和底部保留同一条卡片留白，不贴到窗口边框。
+const DOCK_RIGHT_GAP: f64 = 8.0;
+/// 实测宿位到主窗客户区右/下缘的间距（CSS px）。窗口尺寸变化时沿用，
+/// 页面右/下边始终与工作区容器留同样间距，不贴到窗口边框上。
+static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
+/// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
+/// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
+static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 原生停靠页是否已经拿到过一份可信几何（主 WebView2 实测或前端有效上报）。
+/// 建窗瞬间先隐藏宿位，等第一份可信几何回来再揭幕：否则宿位会按默认矩形
+/// 先闪一下，再被真实容器矩形拉回去，用户看到的就是"刚打开就漂一下"。
+static DOCK_GEOMETRY_TRUSTED: AtomicBool = AtomicBool::new(false);
+/// 用户缩放倍率（千分之一，1000 = 100%）。真实浏览器必须让用户能放大/缩小；
+/// 这里只保存一个进程内倍率，所有标签共用，重启回到 100%。页面本身的
+/// 停靠适配（税局 1280 定宽）仍由 `apply_page_zoom` 算出的基准倍率承担，
+/// 两者相乘，不再写任何 CSS zoom。
+static USER_ZOOM_MILLI: AtomicU32 = AtomicU32::new(1000);
+/// 每个子 WebView 上一次已应用的缩放键。旧实现用单个全局 LAST_W，新标签页
+/// 与旧标签宽度/倍率相同时会命中缓存而跳过 set_zoom，新标签就停在 100%，
+/// 固定宽税局页右侧被裁——这是“重新打开/切标签后样式又窜了”的根因。
+static LAST_ZOOM_BY_LABEL: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
+/// 每个标签最近一次真正下发的 (矩形, 显隐, 宿主 hwnd)。
+/// 2026-12-17 对标 Chrome（运行时流畅度）：拖分隔条时前端 ResizeObserver、400ms 实测环、
+/// 1.5s 看门狗会把同一份矩形反复送进来。三者都没变就直接返回，不再重复
+/// SetWindowSubclass + SetWindowPos(FRAMECHANGED) + CreateRoundRectRgn + set_size + eval。
+static LAST_APPLIED_BOUNDS: Mutex<Option<HashMap<String, (DockRect, bool, isize)>>> =
+    Mutex::new(None);
+
+/// 直接改过宿位显隐（hide_host / show_only / page_visible）后清掉去重记录，
+/// 让下一次 set_bounds_impl 一定重新落位，不会被去重误吞。
+fn forget_applied_bounds(id: u64) {
+    if let Ok(mut g) = LAST_APPLIED_BOUNDS.lock() {
+        if let Some(map) = g.as_mut() {
+            map.remove(&tab_label(id));
+        }
+    }
+}
+
+const USER_ZOOM_MIN: f64 = 0.5;
+const USER_ZOOM_MAX: f64 = 2.5;
+const USER_ZOOM_STEP: f64 = 0.1;
+
+fn user_zoom_factor() -> f64 {
+    USER_ZOOM_MILLI.load(Ordering::Relaxed) as f64 / 1000.0
+}
+
+fn set_user_zoom_factor(factor: f64) -> f64 {
+    let clamped = factor.clamp(USER_ZOOM_MIN, USER_ZOOM_MAX);
+    USER_ZOOM_MILLI.store((clamped * 1000.0).round() as u32, Ordering::Relaxed);
+    clamped
+}
+/// 页面底部两个圆角的半径（CSS px），由前端按工作区承载面自身的圆角实测回传；
+/// 原生侧落位时按当前缩放换算成物理像素裁剪宿主，保证与工作区圆角一致。
+/// 初始值取工作区内容区的实测圆角 8：线上旧前端还没开始回传 radius 的那几秒，
+/// 页面底部也不会突然变直角。
+static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(8.0);
+/// 前端最近一次上报的原始矩形（未换算、未夹取）。校准脚本量出真实内容区后，
+/// 用它反推「上报 → 真实边界」的偏差。
+static LAST_REPORTED: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 页内实测环最近一次有效落位的时间戳。
+/// 只有一个权威源：实测环活着的时候，前端 `embedded_browser_dock_bounds` 的上报
+/// 只记录不落位——两套测量各写各的，页面就会在两个矩形之间来回跳（用户看到的"漂移"）。
+static LAST_MEASURED_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// 实测环超过这个时长没回来，才允许前端上报接手（页面重载/注入失败时的兜底）。
+const MEASURED_FRESH: std::time::Duration = std::time::Duration::from_millis(2500);
+/// 「权威宿位」info 日志的节流时间戳（2026-12-17 对标 Chrome）：拖分隔条时实测按帧到达，
+/// 每帧一条 info 会被日志插件同时写文件并转发到主 WebView 控制台 —— 拖拽本身就被日志拖抖。
+/// 限速 1 条/秒，静止后的常规落位照记。
+static LAST_AUTHORITY_LOG_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// 上报矩形到工作区真实内容区的偏差（左 / 上 / 宽 / 高，CSS px）。
+/// 由主 WebView2 的 DOM 实测校准一次得出，之后所有上报都按这个偏差换算；
+/// 校准前也不套用任何固定布局常量，页面就按前端给的原值落位。
+static DOCK_CALIB: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
+/// 校准脚本：从主界面 DOM 量出工作区内容区的真实矩形（去掉内外边距与边框），
+/// 连同底部圆角一起回传给原生侧，一次性把「前端上报」和「真实边界」对齐。
+#[allow(dead_code)]
+const DOCK_CALIB_SCRIPT: &str = r#"
+(function(){
+  try{
+    var el=document.querySelector('[data-testid="web-work-panel"]');
+    if(!el) return;
+    var er=el.getBoundingClientRect();
+    function n(v){var f=parseFloat(v);return (f===f&&isFinite(f))?f:0;}
+    var host=null, ha=0;
+    (function walk(node, depth){
+      if(depth>3||!node.children) return;
+      for(var i=0;i<node.children.length;i++){
+        var ch=node.children[i];
+        if(!ch||!ch.getBoundingClientRect) continue;
+        var rr=ch.getBoundingClientRect();
+        if(rr.width>=er.width*0.85 && rr.height>=er.height*0.3 && rr.top>=er.top+8){
+          var a=rr.width*rr.height;
+          if(a>ha){ha=a;host=ch;}
+        }
+        walk(ch, depth+1);
+      }
+    })(el, 0);
+    if(!host) return;
+    var r=host.getBoundingClientRect();
+    var cs=getComputedStyle(host);
+    var pl=n(cs.paddingLeft), pr=n(cs.paddingRight), pt=n(cs.paddingTop), pb=n(cs.paddingBottom);
+    var bl=n(cs.borderLeftWidth), br=n(cs.borderRightWidth), bt=n(cs.borderTopWidth), bb=n(cs.borderBottomWidth);
+    var x=r.left+bl+pl, y=r.top+bt+pt;
+    var w=r.width-bl-br-pl-pr, h=r.height-bt-bb-pt-pb;
+    if(w<80||h<80) return;
+    var rad=n(cs.borderBottomLeftRadius);
+    if(!(rad>=0&&rad<=40)) rad=8;
+    window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured',{x:x,y:y,width:w,height:h,radius:rad,dock:true});
+  }catch(e){}
+})();
+"#;
+/// 每个 webview（停靠标签/隐藏保活窗）已处理过的税局快照时间（key = webview label）。
+/// 按 webview 分别记账而不是全局布尔：不同标签各自有独立的渲染器内存，但共享
+/// dock-profile 的 Cookie 罐；同一份快照在同一 webview 只补种一次，防止无效票
+/// 导致无限 reload；号池/本地快照更新（savedAt 变大）后自动重新补种。
+static ETAX_SEEDED: Mutex<Option<HashMap<String, i64>>> = Mutex::new(None);
+/// 原生标签栏句柄：(标签 id，宿位窗口 HWND，SysTabControl32 HWND)。
+/// 句柄只存 isize，避免把 HWND 塞进跨线程静态变量。
+#[cfg(target_os = "windows")]
+static NATIVE_TABS: Mutex<Vec<(u64, isize, isize)>> = Mutex::new(Vec::new());
+/// 程序自己刷新标签控件期间置位：TCM_DELETEALLITEMS/TCM_SETCURSEL 也可能
+/// 触发 TCN_SELCHANGE，若不屏蔽就会「选择变化→switch_tab→emit→再刷新」自激。
+#[cfg(target_os = "windows")]
+static NATIVE_TAB_REFRESHING: AtomicBool = AtomicBool::new(false);
+/// 合并刷新请求：布局回执与标题回执可能高频触发，只保留一次待执行刷新。
+#[cfg(target_os = "windows")]
+static NATIVE_TABSTRIP_PENDING: AtomicBool = AtomicBool::new(false);
+static TITLE_REFRESH_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// 恢复/建窗时的默认宿位；前端挂载后会立刻用真实 `getBoundingClientRect` 覆盖。
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DockTab {
+    id: u64,
+    url: String,
+    title: String,
+    active: bool,
+}
+
+#[derive(Default)]
+struct DockState {
+    next_id: u64,
+    open: bool,
+    picked: bool,
+    rect: Option<DockRect>,
+    tabs: Vec<DockTab>,
+    active: Option<u64>,
+    /// 当前进程创建过的全部宿位窗口 id。`tabs` 只记成功 add_child 的标签；
+    /// 建窗成功、add_child 失败的半成品不会进 tabs，如果只按 tabs 收尾，
+    /// 它就会永远留在最上层，把已有真页面整块盖黑（用户反复看到的"黑屏/重复停靠窗"）。
+    hosts: Vec<u64>,
+    /// 弹窗式新窗口：`(url, opener 标签 id)`。前端调 new_tab 时按 url 认领。
+    ///
+    /// 2026-12-14 立（根治"政务/银行 SSO 登录成功却回到未登录"）：多合一登录页靠
+    /// `window.opener.postMessage(code)` 把授权码交回发起页；停靠标签是**独立顶层
+    /// webview**，`window.opener` 天生是 null，消息发给了空气，主标签拿不到 code，
+    /// 于是 SSO 侧明明登录成功、业务侧永远未登录。这里记下谁是 opener，
+    /// 在新标签里注入代理 opener，把消息/导航转回发起标签（真实弹窗语义）。
+    pending_openers: Vec<(String, u64)>,
+    /// 已建立的 opener 关系：子标签 -> 发起标签。
+    openers: HashMap<u64, u64>,
+    /// 子标签 -> 父页给它的窗口 key（父页按 key 找到自己那个假子窗对象）。
+    child_keys: HashMap<u64, String>,
+}
+
+/// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
+/// 当前被工作区切走（webview 隐藏、页面状态保留），不是销毁。
+pub struct DockManager {
+    state: Mutex<DockState>,
+    /// 建窗串行化：前端轮询/布局变化可能并发调 open，不能同时 add_child 同一标签。
+    opening: Mutex<()>,
+}
+
+impl Default for DockManager {
+    fn default() -> Self {
+        Self {
+            state: Mutex::new(DockState::default()),
+            opening: Mutex::new(()),
+        }
+    }
+}
+
+fn state(app: &AppHandle) -> std::sync::MutexGuard<'_, DockState> {
+    app.state::<DockManager>()
+        .inner()
+        .state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+fn opening(app: &AppHandle) -> std::sync::MutexGuard<'_, ()> {
+    app.state::<DockManager>()
+        .inner()
+        .opening
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+fn tab_label(id: u64) -> String {
+    format!("{DOCK_TAB_PREFIX}{id}")
+}
+
+/// 每个标签一个无边框子窗口作宿位。Tauri 的 `Window::add_child` 在**已经带
+/// webview 的 main 窗口**上会返回 `0x8007139F`（parent 资源状态不对）；先建一个
+/// 纯 Window 宿位、再把 webview 作为它的子级，才能真嵌进主窗。
+fn host_label(id: u64) -> String {
+    format!("ihui-dock-host-{id}")
+}
+
+fn track_host(app: &AppHandle, id: u64) {
+    let mut s = state(app);
+    if !s.hosts.contains(&id) {
+        s.hosts.push(id);
+    }
+}
+
+fn untrack_host(app: &AppHandle, id: u64) {
+    let mut s = state(app);
+    s.hosts.retain(|h| *h != id);
+}
+
+fn hide_host(app: &AppHandle, id: u64) {
+    if let Some(host) = app.get_window(&host_label(id)) {
+        let _ = host.hide();
+    }
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        let _ = wv.hide();
+    }
+    // 直接隐藏过 => 落位去重记录作废，下一次 set_bounds_impl 才会把宿位重新摆出来。
+    forget_applied_bounds(id);
+}
+
+/// 先隐藏再关闭：Tauri 的 close 是异步投递，关闭落地前空壳仍可能在最上层。
+/// 隐藏后立刻从总账摘除，后续 sweep 不会再把它当活宿主。
+fn close_host(app: &AppHandle, id: u64) {
+    hide_host(app, id);
+    if let Some(host) = app.get_window(&host_label(id)) {
+        let _ = host.close();
+    }
+    untrack_host(app, id);
+}
+
+/// 收掉所有"不在 tabs 里"的宿位。建窗成功但 add_child 失败的半成品、
+/// 已被 close_tab 摘掉的旧宿主，都必须在这里先隐藏再关闭，绝不能留在最上层。
+fn sweep_orphan_hosts(app: &AppHandle, keep: Option<u64>) {
+    let (hosts, tab_ids) = {
+        let s = state(app);
+        (s.hosts.clone(), s.tabs.iter().map(|t| t.id).collect::<Vec<_>>())
+    };
+    for id in hosts {
+        if Some(id) == keep || tab_ids.contains(&id) {
+            continue;
+        }
+        close_host(app, id);
+    }
+}
+
+fn hide_all_hosts(app: &AppHandle) {
+    let hosts = {
+        let s = state(app);
+        s.hosts.clone()
+    };
+    for id in hosts {
+        hide_host(app, id);
+    }
+}
+
+fn new_token() -> String {
+    let n = DOCK_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+    let t = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("dock-{n:x}-{t:x}")
+}
+
+fn browser_data_dir(app: &AppHandle) -> Option<PathBuf> {
+    let dir = app.path().app_local_data_dir().ok()?.join(BROWSER_PROFILE_DIR);
+    match std::fs::create_dir_all(&dir) {
+        Ok(()) => Some(dir),
+        Err(e) => {
+            log::warn!("[embedded-browser-dock] 创建 profile 目录失败: {e}");
+            None
+        }
+    }
+}
+
+fn in_window(app: &AppHandle) -> Result<tauri::Window, String> {
+    app.get_window("main")
+        .ok_or_else(|| "主窗口未就绪".to_string())
+}
+
+fn default_rect(app: &AppHandle) -> DockRect {
+    let win = in_window(app).ok();
+    let (mut w, mut h) = (1320.0_f64, 820.0_f64);
+    if let Some(win) = win {
+        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
+            if scale > 0.0 {
+                w = size.width as f64 / scale;
+                h = size.height as f64 / scale;
+                if w < 320.0 || h < 240.0 {
+                    w = 1320.0;
+                    h = 820.0;
+                }
+            }
+        }
+    }
+    // 右侧工作区：远程前端已自带地址栏/标签行，原生页从 40% 起点铺到右边，
+    // 顶部让出地址栏 + 浏览器标签行约 108 CSS px。
+    let x = (w * 0.40).max(12.0);
+    let width = (w - x).max(320.0);
+    let y = 108.0_f64.min((h * 0.22).max(56.0));
+    let height = (h - y).max(320.0);
+    DockRect { x, y, width, height }
+}
+
+fn rect_of(app: &AppHandle) -> DockRect {
+    let s = state(app);
+    s.rect.unwrap_or_else(|| default_rect(app))
+}
+
+fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
+    if let Ok(win) = in_window(app) {
+        // 主窗最小化时 inner_size() 只剩标题栏尺寸，拿它做上限会把停靠面板
+        // 压成 80px。最小化/尺寸异常时不夹取，恢复后由前端重报 rect。
+        if win.is_minimized().unwrap_or(false) {
+            return rect;
+        }
+        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
+            if scale > 0.0 {
+                let max_w = size.width as f64 / scale;
+                let max_h = size.height as f64 / scale;
+                if max_w >= 320.0 && max_h >= 240.0 {
+                    rect.x = rect.x.max(0.0);
+                    rect.y = rect.y.max(0.0);
+                    rect.width = rect.width.clamp(80.0, (max_w - rect.x).max(80.0));
+                    rect.height = rect.height.clamp(80.0, (max_h - rect.y).max(80.0));
+                }
+            }
+        }
+    }
+    rect
+}
+
+#[cfg(target_os = "windows")]
+fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
+    let Ok(main) = in_window(app) else { return rect };
+    let Ok(scale) = main.scale_factor() else {
+        return rect;
+    };
+    if scale <= 0.0 {
+        return rect;
+    }
+    // 上限必须是**客户区**尺寸：主窗四周还有一圈非客户区（实测左 11px、上 2px），
+    // 用外框宽高当上限，页面右/下就永远差这一圈，看起来就是"到不了边"。
+    let Ok(hwnd) = main.hwnd() else { return rect };
+    let mut client = Default::default();
+    if unsafe { GetClientRect(hwnd, &mut client) }.is_err() {
+        return rect;
+    }
+    let main_w = client.right as f64 / scale;
+    let main_h = client.bottom as f64 / scale;
+    if main_w < 80.0 || main_h < 80.0 {
+        return rect;
+    }
+    let x = rect.x.max(0.0);
+    let y = rect.y.max(0.0);
+    // 右缘/下缘都收到客户区内侧同一条预留间距(DOCK_RIGHT_GAP 8px)，与工作区
+    // 卡片 `pr-2`/`bottom-2` 一致。只信上报矩形会在旧 chunk 或测量瞬时把页面
+    // 顶到窗口边框，这里做最后一道硬约束，任何窗口尺寸下都保留 8px。
+    let right_limit = main_w - DOCK_RIGHT_GAP;
+    let bottom_limit = main_h - DOCK_RIGHT_GAP;
+    DockRect {
+        x,
+        y,
+        width: rect.width.min((right_limit - x).max(80.0)),
+        height: rect.height.min((bottom_limit - y).max(80.0)),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
+    rect
+}
+
+/// 所有站点保持 100% 原生视口,只叠加用户 Ctrl+/- 倍率。
+///
+/// 2026-12-12 根治(税局登录“各种请求失败”):此前对 chinatax.gov.cn 按
+/// `rect.width / 1280` 强制缩放。停靠面板 882 宽时倍率 0.689,页面里出现
+/// `innerWidth=1281 > outerWidth=883`、`devicePixelRatio=0.861` 这种真实浏览器
+/// 不可能出现的组合,税局 WAF 环境检测直接判定异常,登录/二维码/滑块接口返回
+/// 412、400 或“请求失败”。税局页面本身能响应式收缩,不再按 1280 强制缩放。
+/// 返回本次是否真的下发了倍率（没变 = false）。
+fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) -> bool {
+    let is_tax = url.contains("chinatax.gov.cn");
+    let base_zoom = 1.0;
+    // 用户缩放与停靠适配相乘：税局页先按面板宽度缩到能整列显示，再叠加
+    // Ctrl+/- 的倍率；普通站点 base=1，只受用户倍率影响。
+    let user_zoom = user_zoom_factor();
+    let page_zoom = (base_zoom * user_zoom).clamp(0.25, 3.0);
+    // 2026-12-17 对标 Chrome：缓存按「标签 → 实际下发的倍率」记。
+    // 旧键把宽度也掺进去，宽度一变化（拖分隔条）就当成新倍率，每一帧都重发一次
+    // set_zoom(1.0)（跨进程调用）。新标签查不到记录自然照发，不会漏。
+    let key = page_zoom.to_bits();
+    {
+        let mut guard = LAST_ZOOM_BY_LABEL.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        if map.get(wv.label()) == Some(&key) {
+            return false;
+        }
+        map.insert(wv.label().to_string(), key);
+    }
+    log::info!(
+        "[zoom] url={} rect={:.1} is_tax={} base={:.3} user={:.3} zoom={:.3}",
+        url,
+        rect.width,
+        is_tax,
+        base_zoom,
+        user_zoom,
+        page_zoom
+    );
+    let _ = wv.set_zoom(page_zoom);
+    true
+}
+
+
+fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
+    // 2026-12-10 立（"拖分隔条/缩放窗口，网页不跟着变"）：旧实现把调用方给的
+    // 矩形**丢掉**，改从主 WebView2 注入 JS 再量一次，等于把"跟随尺寸"绑在一条
+    // eval→invoke 回调的异步链上。那条链只要有一次没回来（主线程忙、注入被拦），
+    // 页面就永远停在打开瞬间的尺寸，之后所有 ResizeObserver 都被静默丢弃。
+    // 现在前端直接量内容区（ResizeObserver 实时触发）并带圆角回传，这里只落位。
+    //
+    // 落位（SetWindowPos / webview.set_size / set_zoom / eval）都是只有主线程能做的
+    // 调用；这个函数在 async 命令与事件回调里都会被调到（那时不在主线程），
+    // 直接调就会「跨线程等主线程」，一旦主线程也在等某个锁就是整个进程卡死。
+    // 统一投递到主线程（投递不阻塞），任何线程调都安全。
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || set_bounds_impl(&handle, id, rect, false));
+}
+
+/// 由主 WebView2 实测出的页面视口（面板外框 + 工具栏下沿）已经是最终边界，
+/// 这里只做落位，不再叠加任何布局常量。
+fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: bool) {
+    set_bounds_impl(app, id, rect, false);
+}
+
+fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: bool) {
+    // 折叠隐藏期间也要落位，只是不显示页面（place_host 按 DOCK_HIDDEN 决定 show）。
+    // 否则折叠时前端的一次上报会把位置和尺寸丢掉，展开后页面停在创建窗口时的默认矩形上。
+    // 页面 = 工作区容器的边框盒，逐像素跟随，不改一个数：
+    // 不左移、也不按窗口客户区右/下缘外扩。容器多大页面就多大，窗口缩放时前端
+    // 重量一次、这里原样落位，WebView2 跟着 set_size ⇒ 页面真正重排。
+    // （2026-12-10 用户口径："网页页面嵌在这个容器内，大小一致"）
+    let mut rect = clamp_to_main_client(app, rect);
+    // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
+    // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
+    #[cfg(target_os = "windows")]
+    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
+        *last = Some(rect);
+    }
+    // 只有当前活动标签允许显示：apply_rect_to_all 会遍历全部标签，非活动标签
+    // 也摆到同一矩形并 SWP_SHOWWINDOW 的话，谁最后落位谁盖住别人（"样式又窜了"）。
+    let active = {
+        let s = state(app);
+        s.active == Some(id)
+    };
+    let show = active && !DOCK_HIDDEN.load(Ordering::SeqCst) && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    // 2026-12-17 对标 Chrome（运行时流畅度）：同一份 (矩形, 显隐, 宿主) 已经在位就什么都不做。
+    // 此前每一次上报都要 SetWindowPos(FRAMECHANGED) + 重建圆角 Region + set_size + eval 一遍。
+    #[cfg(target_os = "windows")]
+    {
+        let hwnd_key = app
+            .get_window(&host_label(id))
+            .and_then(|h| h.hwnd().ok())
+            .map(|h| h.0 as isize)
+            .unwrap_or(0);
+        let mut guard = LAST_APPLIED_BOUNDS.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        let label = tab_label(id);
+        if let Some((prev, prev_show, prev_hwnd)) = map.get(&label) {
+            if *prev_show == show
+                && *prev_hwnd == hwnd_key
+                && (prev.x - rect.x).abs() <= 0.5
+                && (prev.y - rect.y).abs() <= 0.5
+                && (prev.width - rect.width).abs() <= 0.5
+                && (prev.height - rect.height).abs() <= 0.5
+            {
+                return;
+            }
+        }
+        map.insert(label, (rect, show, hwnd_key));
+    }
+    if let Some(host) = app.get_window(&host_label(id)) {
+        place_host(app, &host, rect, show);
+    }
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        // 活动标签在可信几何到达后要显式 show：create/show_only 阶段为了防闪
+        // 先把 webview 藏过，若这里只摆宿位不显页面，宿主可见但内容仍是空白。
+        if show {
+            let _ = wv.show();
+        } else {
+            let _ = wv.hide();
+        }
+        // 远程前端已自带地址栏/标签行，不再给原生标签栏留高度。
+        // 子 WebView 必须用物理像素：rect 是 CSS/逻辑像素，150% 缩放下直接当
+        // PhysicalSize 会让页面只剩面板 2/3 宽。
+        let scale = in_window(app)
+            .ok()
+            .and_then(|w| w.scale_factor().ok())
+            .filter(|s| *s > 0.0)
+            .unwrap_or(1.0);
+        let content_w = (rect.width * scale).round() as u32;
+        let content_h = ((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0).round() as u32;
+        let _ = wv.set_position(PhysicalPosition::new(0, NATIVE_TAB_H));
+        let _ = wv.set_size(PhysicalSize::new(content_w.max(1), content_h.max(1)));
+        let url = {
+            let s = state(app);
+            s.tabs
+                .iter()
+                .find(|t| t.id == id)
+                .map(|t| t.url.clone())
+                .unwrap_or_default()
+        };
+        let zoom_changed = apply_page_zoom(&wv, &url, &rect);
+        // 税局交给 WebView2 的 zoom；其他站点才叠前端 FIT（只清理旧版 CSS zoom 残留）。
+        // 2026-12-17 对标 Chrome：只在倍率真的变了时才往页面里 eval 一次 ——
+        // 此前拖分隔条每帧都 eval，等于每帧往页面里插一段同步脚本。首次落位与
+        // on_page_load 各跑一次，清理语义不变。
+        if zoom_changed && !url.contains("chinatax.gov.cn") {
+            let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+        }
+    }
+    schedule_native_tabstrip(app);
+}
+
+/// 宿位是主窗的**真子窗口**（WS_CHILD），不是 owner 顶层窗。
+/// owner 窗虽然能浮在主 WebView2 上方，但它不参与主窗裁剪：主窗一拖、面板一窄，
+/// 页面就会露到工作区外面，或者被当成独立窗。改成 child 后由 Windows 统一裁剪，
+/// 主窗最小化/移动/关闭时自动跟随，任务栏里也不会多出一个窗口。
+#[cfg(target_os = "windows")]
+const DOCK_NC_SUBCLASS_ID: usize = 0xD0CC;
+
+/// 宿主窗口的 WM_NCCALCSIZE 一律返回 0：客户区 = 整个窗口矩形。
+/// 否则 DWM 会给它留一圈非客户区（实测左 11px、上 2px），WebView2 只能画在
+/// 客户区里，页面就永远比容器小一圈，右/下露出卡片底色（用户反复说的"黑边"）。
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn dock_nc_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _ref: usize,
+) -> LRESULT {
+    if msg == WM_NCCALCSIZE && wparam.0 != 0 {
+        return LRESULT(0);
+    }
+    DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
+/// 把停靠宿主窗当主窗客户区的子控件摆位：去边框、改 style、再按 rect 落位。
+#[cfg(target_os = "windows")]
+fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool) {
+    let Ok(main) = in_window(app) else { return };
+    let (Ok(main_hwnd), Ok(host_hwnd), Ok(scale)) =
+        (main.hwnd(), host.hwnd(), main.scale_factor())
+    else {
+        return;
+    };
+    if scale <= 0.0 {
+        return;
+    }
+    // 首次把 owner 顶层窗改成 WS_CHILD。SetParent 本身不改样式，必须同时
+    // 去掉 POPUP/CAPTION/THICKFRAME 并补 WS_CHILD，否则 Windows 仍按顶层窗排版。
+    unsafe {
+        if GetParent(host_hwnd).ok() != Some(main_hwnd) {
+            let style = GetWindowLongPtrW(host_hwnd, GWL_STYLE) as u32;
+            let child_style = (style | WS_CHILD.0)
+                & !(WS_POPUP.0
+                    | WS_CAPTION.0
+                    | WS_THICKFRAME.0
+                    | WS_MINIMIZEBOX.0
+                    | WS_MAXIMIZEBOX.0
+                    | WS_SYSMENU.0);
+            let _ = SetParent(host_hwnd, Some(main_hwnd));
+            let _ = SetWindowLongPtrW(host_hwnd, GWL_STYLE, child_style as isize);
+            let _ = SetWindowPos(
+                host_hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE,
+            );
+        }
+    }
+    // 客户区必须是整个窗口矩形：DWM 默认给宿主窗留的非客户区会让页面比容器
+    // 少一圈（实测右 11px、下 13px），露出的就是工作区卡片底色。
+    unsafe {
+        let _ = SetWindowSubclass(host_hwnd, Some(dock_nc_proc), DOCK_NC_SUBCLASS_ID, 0);
+        let _ = SetWindowPos(
+            host_hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE,
+        );
+    }
+    // 宿主是 Tauri 的 Window，即使去掉 CAPTION/THICKFRAME，仍保留一圈
+    // 不可见非客户区（实测左 9px、上 1px）。WebView2 子窗只能画在客户区里，
+    // 若直接把外框对齐面板，页面会从客户区原点开始，左/上各缩一圈。
+    // 这里量出真实客户区相对外框的偏移/总边框，把宿主外框反向补偿，
+    // 让客户区（也就是网页可视区）严格落在 rect 上。
+    let mut wr = Default::default();
+    let mut cr = Default::default();
+    let mut origin = POINT { x: 0, y: 0 };
+    let _ = unsafe { GetWindowRect(host_hwnd, &mut wr) };
+    let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
+    let _ = unsafe { ClientToScreen(host_hwnd, &mut origin) };
+    let frame_left = origin.x - wr.left;
+    let frame_top = origin.y - wr.top;
+    let frame_w = (wr.right - wr.left) - cr.right;
+    let frame_h = (wr.bottom - wr.top) - cr.bottom;
+    let x = (rect.x * scale).round() as i32 - frame_left;
+    let y = (rect.y * scale).round() as i32 - frame_top;
+    let w = (rect.width * scale).round().max(1.0) as i32 + frame_w;
+    let h = (rect.height * scale).round().max(1.0) as i32 + frame_h;
+    // 子窗的外框也不能越过主窗可见外沿，否则 WebView2 的合成面会画到任务栏上。
+    // 注意这里要用主窗 outer 宽高、扣掉主窗客户区原点偏移，而不是 inner_size：
+    // 用户看到的工作区右缘是窗口外沿，客户区右侧还有一圈非客户区。
+    let mut main_window = Default::default();
+    let mut main_client_origin = POINT { x: 0, y: 0 };
+    let (cw, ch) = if unsafe { GetWindowRect(main_hwnd, &mut main_window) }.is_ok()
+        && unsafe { ClientToScreen(main_hwnd, &mut main_client_origin) }.as_bool()
+    {
+        (
+            (main_window.right - main_window.left) - (main_client_origin.x - main_window.left),
+            (main_window.bottom - main_window.top) - (main_client_origin.y - main_window.top),
+        )
+    } else {
+        (i32::MAX, i32::MAX)
+    };
+    let x = x.max(0);
+    let y = y.max(0);
+    let w = w.min((cw - x).max(1));
+    let h = h.min((ch - y).max(1));
+    // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
+    if !show {
+        let _ = host.hide();
+    }
+    unsafe {
+        let flags = if show {
+            SWP_NOACTIVATE | SWP_SHOWWINDOW
+        } else {
+            SWP_NOACTIVATE
+        };
+        let _ = SetWindowPos(
+            host_hwnd,
+            Some(HWND_TOP),
+            x,
+            y,
+            w,
+            h,
+            flags,
+        );
+        // 圆角必须和工作区卡片（rounded-xl，12px）同心，不能各自算一套：
+        // 前端有实测值就用实测值，没有（旧前端）就按卡片默认 12px。
+        let css_radius = DOCK_CORNER_RADIUS
+            .lock()
+            .map(|r| if *r > 0.0 { *r } else { 12.0 })
+            .unwrap_or(12.0);
+        let radius = (css_radius * scale).round().max(2.0) as i32;
+        let mut client = Default::default();
+        let _ = GetClientRect(host_hwnd, &mut client);
+        let (cw, ch) = (client.right, client.bottom);
+        if cw > radius * 2 && ch > radius * 2 {
+            // 上沿（地址栏下）直角；底部两个角与卡片圆弧完全重合（左右对称），
+            // 页面四周不再外扩到窗口边，所以角上不会露出一块方形色块。
+            let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
+            let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
+            let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
+            let _ = DeleteObject(HGDIOBJ::from(top));
+            let _ = SetWindowRgn(host_hwnd, Some(full), true);
+        } else {
+            let _ = SetWindowRgn(host_hwnd, None, true);
+        }
+    }
+    if show {
+        let _ = host.show();
+    }
+}
+
+/// 最近一次真正发过主窗测量的时刻（reflow_for_main_resize 的合并窗口起点）。
+#[cfg(target_os = "windows")]
+static REFLOW_LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// 合并窗口内是否已经排了一次尾随补量：拖动窗口一帧能来好几次 Resize，
+/// 只留「首帧立即量 + 窗口结束后补一枪」。
+#[cfg(target_os = "windows")]
+static REFLOW_TRAILING: AtomicBool = AtomicBool::new(false);
+
+/// 主窗尺寸变化时**重新量容器**，不按“客户区右/下缘”把页面强行拉成窗口宽。
+/// 由 lib.rs 的 `WindowEvent::Resized`（主线程）调用。
+/// 旧实现 rect.width = client.right - x 会让页面宽度恒等于窗口宽：窗口一缩，
+/// WebView2 只是被裁掉、内容不重排；窗口一放，页面又溢出容器到窗口边——
+/// 这就是用户反复看到的“页面不跟着工作区变、右侧底部越界”。容器宽高由前端
+/// DOM 决定，缩放后立刻让前端重量一次，按真实容器落位。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：拖动/缩放窗口时 WM_SIZE 每帧都来，
+/// 此前每一帧都往主 WebView2 eval 一次测量（强制布局 + 一串跨进程落位）。这里按
+/// 90ms 合并：首帧立即量，窗口内后续事件只挂一个尾随补量，松手后的最终尺寸仍落位。
+#[cfg(target_os = "windows")]
+pub fn reflow_for_main_resize(app: &AppHandle) {
+    {
+        let mut last = REFLOW_LAST.lock().unwrap_or_else(|e| e.into_inner());
+        let now = std::time::Instant::now();
+        if let Some(t) = *last {
+            if now.duration_since(t) < Duration::from_millis(90) {
+                if !REFLOW_TRAILING.swap(true, Ordering::AcqRel) {
+                    let handle = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(90));
+                        if let Ok(mut l) = REFLOW_LAST.lock() {
+                            *l = Some(std::time::Instant::now());
+                        }
+                        // 先清标记再量：这期间新来的 Resize 会看到窗口空而立刻发下一轮。
+                        REFLOW_TRAILING.store(false, Ordering::Release);
+                        measure_dock_from_frontend(&handle);
+                    });
+                }
+                return;
+            }
+        }
+        *last = Some(now);
+    }
+    measure_dock_from_frontend(app);
+}
+
+/// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
+/// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
+/// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
+/// 停靠区实测脚本：定义 `window.__ihuiDockMeasure`，挂 ResizeObserver（事件驱动）+ 1000ms 兜底环。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：此前的 `measure_dock_from_frontend` 每次调用都
+/// 把整段（≈9KB）重新 eval 一遍，还顺带 clearInterval 重建 400ms 定时环 —— 主窗 Resize
+/// 每帧一次、看门狗每 1.5s 一次、文档就绪再补两次，等于主界面一直在重打脚本 + 重排。
+/// 脚本只该装一次：页面里已有 `__ihuiDockMeasure` 时只轻触发一次测量，不再重打、不重建定时环。
+/// 测量触发改成宿位尺寸一变就按帧派发（ResizeObserver + rAF），拖分隔条/拉窗口即时跟手。
+#[cfg(target_os = "windows")]
+const DOCK_MEASURE_JS: &str = r#"
+(function () {
+  window.__ihuiDockMeasure = function () {
+  try {
+    var styleId = 'ihui-dock-zero-padding';
+    var style = document.getElementById(styleId);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
+    if (!shellStyle) {
+      shellStyle = document.createElement('style');
+      shellStyle.id = 'ihui-shell-hide-scrollbar';
+      shellStyle.textContent = '*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*{scrollbar-width:none!important;-ms-overflow-style:none!important;}html,body,#__next{overflow:hidden!important;}';
+      (document.head || document.documentElement).appendChild(shellStyle);
+    }
+    // 2026-12-17 对标 Chrome（空闲零唤醒）：隐藏态 / 几何没变时不再每 400ms 打一次 IPC。
+    // 同一结论 1.2s 内只上报一次（原生侧 MEASURED_FRESH=2.5s 的新鲜窗口仍然保得住）；
+    // 调试明细（两次 elementFromPoint + ai-panel 矩形 + 拼串）只在真需要时由 devtools 看，
+    // 实测环里不再逐拍做 —— 那是每 400ms 的额外命中测试 + 强制布局。
+    var report = function (payload, sig) {
+      if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
+      var now = Date.now();
+      if (window.__ihuiDockSig === sig && now - (window.__ihuiDockSentAt || 0) < 1200) return;
+      window.__ihuiDockSig = sig;
+      window.__ihuiDockSentAt = now;
+      try {
+        window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', payload).catch(function () {});
+      } catch (e) {}
+    };
+    var reportHidden = function () {
+      report({ x: 0, y: 0, width: 0, height: 0, dock: false }, 'h');
+    };
+    // 2026-12-17 对标 Chrome（隐藏零唤醒）：窗口最小化/托盘（document.hidden）时不做任何
+    // DOM 读取与几何计算，只维持隐藏上报（同结论 1.2s 去重），回到前台立即恢复实测。
+    if (document.hidden) { reportHidden(); return; }
+    // 没有宿位（面板收起 / 不是停靠浏览器）：一次 querySelector 判空就返回，
+    // 不再 slice 整份 NodeList、也不再逐个量矩形。
+    if (!document.querySelector('[data-ihui-dock-host]')) { reportHidden(); return; }
+    var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
+    // 2026-12-17 对标 Chrome（事件驱动取代纯轮询）：给每个宿位挂 ResizeObserver，
+    // 拖分隔条 / 拉窗口 / 面板展开收起时按帧合并（rAF）立刻实测回传，不再干等 400ms 定时环
+    // （此前拖分隔条时原生页最多滞后 400ms 才跟上，手感就是"卡"）。定时环降频为兜底。
+    if (typeof ResizeObserver === 'function') {
+      if (!window.__ihuiDockRo) {
+        window.__ihuiDockRo = new ResizeObserver(function () {
+          if (window.__ihuiDockRaf) return;
+          window.__ihuiDockRaf = window.requestAnimationFrame(function () {
+            window.__ihuiDockRaf = 0;
+            try { window.__ihuiDockMeasure(); } catch (e) {}
+          });
+        });
+        window.__ihuiDockSeen = new WeakSet();
+      }
+      for (var oi = 0; oi < hosts.length; oi++) {
+        if (!window.__ihuiDockSeen.has(hosts[oi])) {
+          window.__ihuiDockSeen.add(hosts[oi]);
+          try { window.__ihuiDockRo.observe(hosts[oi]); } catch (e) {}
+        }
+      }
+    }
+    var best = null, bestArea = 0;
+    for (var i = 0; i < hosts.length; i++) {
+      var r = hosts[i].getBoundingClientRect();
+      if (r.width < 80 || r.height < 80) continue;
+      if (r.right <= 0 || r.bottom <= 0) continue;
+      var area = r.width * r.height;
+      if (area > bestArea) { bestArea = area; best = hosts[i]; }
+    }
+    if (!best) {
+      // 工作区被折叠/宿位不可见：通知原生层把页面收起来，不能让原生页留在旧位置
+      // 盖住已经变大的 AI 面板（这就是“缩小/折叠工作区后页面不跟着变”的根因）。
+      reportHidden();
+      return;
+    }
+    var hostRect = best.getBoundingClientRect();
+    var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
+    if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
+    if (!panel) return;
+    // 停靠档面板和工作区卡片必须共用同一条右留白：卡片的右 8px 来自 MainShell 的
+    // pr-2，面板却是 absolute inset-x-0 直接铺到窗口右缘，于是"工作区右侧相对程序
+    // 最右侧的预留间距"整条消失。这里把停靠档（position:absolute）的面板右缘收回到
+    // 同一个 0.5rem，页面跟着容器一起收，卡片里不会出现黑边；full/float 两档不动。
+    try {
+      if (getComputedStyle(panel).position === 'absolute') {
+        panel.style.setProperty('right', '8px', 'important');
+      } else if (panel.style.getPropertyValue('right')) {
+        panel.style.removeProperty('right');
+      }
+    } catch (e) {}
+    var panelRect = panel.getBoundingClientRect();
+    // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
+    // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
+    var bounds = {
+      left: panelRect.left,
+      right: panelRect.right,
+      bottom: panelRect.bottom
+    };
+    var clip = panel.parentElement;
+    while (clip && clip !== document.documentElement) {
+      var cr = clip.getBoundingClientRect();
+      if (cr.width > 0 && cr.height > 0) {
+        if (cr.left > bounds.left) bounds.left = cr.left;
+        if (cr.right < bounds.right) bounds.right = cr.right;
+        if (cr.bottom < bounds.bottom) bounds.bottom = cr.bottom;
+      }
+      clip = clip.parentElement;
+    }
+    // 页面区域 = 宿位父容器（WorkPanel 内容区）的边框盒：地址栏/工具条下沿到面板底部
+    // 留白之上、与地址栏左右对齐的那整块内容区（含它自身的内边距，内边距也是这块
+    // 区域的一部分，扣掉会露出一条深色带）。
+    // - 上缘：父容器上沿即工具条下沿；父容器若把工具条也包进去（上沿远高于宿位），
+    //   则退回宿位上沿，绝不盖住地址栏
+    // - 不超出面板可见范围，也不超出主窗
+    // 页面与这块区域完全重合：不再“铺到窗口边”压掉面板底边，也不再只在宿位里
+    // 留出地址栏下的深色带。底部圆角 = 父容器自身的圆角，上角保持直角。
+    var content = best.parentElement || best;
+    var cs = getComputedStyle(content);
+    var cc = content.getBoundingClientRect();
+    var cbl = parseFloat(cs.borderLeftWidth) || 0;
+    var cbt = parseFloat(cs.borderTopWidth) || 0;
+    var cbr = parseFloat(cs.borderRightWidth) || 0;
+    var cbb = parseFloat(cs.borderBottomWidth) || 0;
+    var sx = cc.left + cbl;
+    // 页面 = 容器卡片内容区（边框盒）：上缘取容器自己的上沿（即工具条/地址栏下沿），
+    // 不用宿位占位块的上沿——新 UI 把标签条/地址栏换了排版后，占位块会被内容流往下
+    // 推，页面跟着下移就是"地址栏下面空一条"的根因。
+    var sy = cc.top + cbt;
+    if (sy < bounds.top) sy = bounds.top;
+    // 右/下沿取容器内容区自身的边，再收回面板可见范围：页面与容器严丝合缝，
+    // 卡片到窗口底那条留白是卡片外边距，不归页面。
+    var sright = cc.right - cbr;
+    var sbottom = cc.bottom - cbb;
+    if (sright > bounds.right) sright = bounds.right;
+    if (sbottom > bounds.bottom) sbottom = bounds.bottom;
+    if (sx < bounds.left) sx = bounds.left;
+    // 遮挡裁剪：AI 会话面板等浮层比内容区 z 更高，在 DOM 里盖在宿位上。
+    // 只按面板矩形铺，原生页会钻到浮层底下，只露出右半截（用户看到的就是
+    // “页面偏左钻到工作区外面”）。这里用 elementsFromPoint 逐点实测该坐标
+    // 最上层到底还是不是宿位，把被盖住的四边裁掉，页只填真正露出来的洞。
+    var _hit = function (px, py) {
+      var st = null;
+      try { st = document.elementsFromPoint(px, py); } catch (e) { return true; }
+      if (!st || !st.length) return true;
+      for (var k = 0; k < st.length; k++) {
+        var el = st[k];
+        if (el === best || (best.contains && best.contains(el))) return true;
+        if (el === document.body || el === document.documentElement) return false;
+        if (el.contains && el.contains(best)) continue;
+        return false;
+      }
+      return false;
+    };
+    // 逐点实测只用来判"整块被别的浮层盖住"（折叠态、纯 AI 面板态），绝不再用它
+    // 往里收边：收边会让页面比容器小一圈，用户看到的就是"底下/右侧一条缝"。
+    if (!_hit(Math.round((sx + sright) / 2), Math.round((sy + sbottom) / 2))) {
+      reportHidden();
+      return;
+    }
+    var isDock = panelRect.width >= window.innerWidth * 0.45;
+    var target = {
+      x: sx,
+      y: sy,
+      width: sright - sx,
+      height: sbottom - sy
+    };
+    if (target.width < 80 || target.height < 80) return;
+    // 圆角取工作区卡片（面板）自身的圆角：内容区被注入样式设成 12px，但页面是
+    // 原生窗口画在上面，必须自己裁出同一套圆弧，底部两角才和卡片重合。
+    var pcs2 = getComputedStyle(panel);
+    var radius = parseFloat(pcs2.borderBottomLeftRadius);
+    if (!isFinite(radius) || pcs2.borderBottomLeftRadius.indexOf('%') >= 0) radius = 12;
+    if (radius < 0 || radius > 24) radius = 12;
+    var rx = Math.round(target.x), ry = Math.round(target.y);
+    var rw = Math.round(target.width), rh = Math.round(target.height);
+    report(
+      { x: rx, y: ry, width: rw, height: rh, radius: radius, dock: isDock },
+      rx + ',' + ry + ',' + rw + 'x' + rh + ',' + radius + ',' + (isDock ? 1 : 0)
+    );
+  } catch (e) {}
+  };
+  try { window.__ihuiDockMeasure(); } catch (e) {}
+  if (window.__ihuiDockTimer) { try { clearInterval(window.__ihuiDockTimer); } catch (e) {} }
+  // 回到前台（取消最小化/从托盘恢复）立刻补测一次，不等兜底环。
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { try { window.__ihuiDockMeasure(); } catch (e) {} }
+    });
+  } catch (e) {}
+  // 2026-12-17 对标 Chrome：真正触发测量的已改成 ResizeObserver（上面按帧派发），
+  // 这个定时环只做兜底（RO 覆盖不到的删除/重建等）；降频到 1000ms 少做 60% 的强制布局。
+  // 上报去重阈值 1200ms、原生侧新鲜窗口 2500ms：1000ms 环命中去重后每 2s 仍会实报一次，新鲜窗口保得住。
+  window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 1000);
+})();
+"#;
+
+/// 从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
+/// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
+/// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：整段脚本只在页面还没有 `__ihuiDockMeasure`
+/// （首次加载 / 整页重载）时注入一次；已有函数时只轻触发一次测量 —— 主窗 Resize、
+/// 1.5s 看门狗、文档就绪补拍都走这条轻路径，不再每次重打 ≈9KB 脚本、不再重建定时环。
+#[cfg(target_os = "windows")]
+pub fn measure_dock_from_frontend(app: &AppHandle) {
+    let Some(main) = app.get_webview("main") else {
+        return;
+    };
+    let _ = main.eval(format!(
+        "(function(){{if(typeof window.__ihuiDockMeasure==='function'){{try{{window.__ihuiDockMeasure();}}catch(e){{}}return;}}{DOCK_MEASURE_JS}}})();"
+    ));
+}
+
+/// 每 1.5s 兜底量一次可见宿位：主窗跨断点缩放后，旧前端可能还在拿隐藏
+/// 宿位回传错误 x；这里持续把真实可见宿位拉回工作区容器内。
+pub fn spawn_dock_layout_watchdog(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        if has_tabs(&app) {
+            measure_dock_from_frontend(&app);
+        }
+    });
+}
+
+fn apply_rect_to_all(app: &AppHandle, rect: DockRect) {
+    let ids = {
+        let s = state(app);
+        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
+    };
+    for id in ids {
+        set_bounds(app, id, rect);
+    }
+}
+
+fn apply_rect_exact_to_all(app: &AppHandle, rect: DockRect, _extend_to_window: bool) {
+    let ids = {
+        let s = state(app);
+        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
+    };
+    for id in ids {
+        set_bounds_exact(app, id, rect, false);
+    }
+}
+
+fn views(app: &AppHandle) -> Vec<DockTab> {
+    let s = state(app);
+    s.tabs
+        .iter()
+        .map(|t| DockTab {
+            id: t.id,
+            url: t.url.clone(),
+            title: t.title.clone(),
+            active: s.active == Some(t.id),
+        })
+        .collect()
+}
+
+/// 停靠标签 `(id, url)` 快照：给后台任务（税局会话保活）按域筛选标签用。
+pub(crate) fn tab_urls(app: &AppHandle) -> Vec<(u64, String)> {
+    let s = state(app);
+    s.tabs.iter().map(|t| (t.id, t.url.clone())).collect()
+}
+
+/// 停靠标签 webview 的 label（与 `tab_label` 同源，供外部模块取 webview）。
+pub(crate) fn webview_label(id: u64) -> String {
+    tab_label(id)
+}
+
+fn emit_tabs(app: &AppHandle) {
+    let tabs = views(app);
+    let _ = app.emit_to(
+        "main",
+        "embedded-browser://dock-tabs",
+        json!({ "tabs": tabs }),
+    );
+    schedule_native_tabstrip(app);
+}
+
+// ==================== 原生标签栏（Win32 SysTabControl32） ====================
+//
+// 远程站点前端不一定部署 dock 模式；不能指望前端一定画出浏览器标签栏。
+// 宿位窗口顶部直接放一条原生 Win32 Tab 控件，标签始终在右侧工作区顶部可见，
+// 点击标签由 Rust 切换对应子 WebView；网页内容从标签栏下方开始。
+
+#[cfg(target_os = "windows")]
+fn schedule_native_tabstrip(app: &AppHandle) {
+    // 2026-12-17 对标 Chrome：原生 SysTabControl32 高度为 0（标签行由前端画）时直接返回。
+    // 此前每次落位（拖分隔条每帧）都往主线程投递一次刷新闭包，进了 refresh 才因高度 0 退出，白跑一趟。
+    if NATIVE_TAB_H <= 0 {
+        return;
+    }
+    if NATIVE_TABSTRIP_PENDING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let runner = app.clone();
+    let inner = app.clone();
+    let _ = runner.run_on_main_thread(move || unsafe {
+        NATIVE_TABSTRIP_PENDING.store(false, Ordering::Release);
+        refresh_native_tabstrip(&inner);
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn schedule_native_tabstrip(_app: &AppHandle) {}
+
+#[cfg(target_os = "windows")]
+unsafe fn ensure_common_controls() {
+    let icc = INITCOMMONCONTROLSEX {
+        dwSize: std::mem::size_of::<INITCOMMONCONTROLSEX>() as u32,
+        dwICC: ICC_TAB_CLASSES,
+    };
+    let _ = InitCommonControlsEx(&icc);
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn native_tab_control_for_host(host: isize) -> Option<isize> {
+    let list = NATIVE_TABS.lock().ok()?;
+    list.iter()
+        .find(|(_, h, _)| *h == host)
+        .map(|(_, _, c)| *c)
+}
+
+/// 用 Win32 直接把宿位内的原生标签栏与 WebView 子窗切成上下两块。
+///
+/// 不依赖 WebView2 的兄弟窗口 z-order：WebView2 的合成表面通常盖住普通
+/// GDI 子控件，标签栏和网页一旦重叠就永远看不到标签。唯一可靠做法是让
+/// WebView 从 32px 标签栏下方开始，两者不重叠。
+#[cfg(target_os = "windows")]
+unsafe fn layout_native_host(host_h: isize) {
+    let host = HWND(host_h as *mut _);
+    let mut client = Default::default();
+    if GetClientRect(host, &mut client).is_err() {
+        return;
+    }
+    let width = (client.right - client.left).max(1);
+    let height = (client.bottom - client.top).max(1);
+    if let Some(ctrl_h) = native_tab_control_for_host(host_h) {
+        let ctrl = HWND(ctrl_h as *mut _);
+        let mut tr = Default::default();
+        let _ = GetWindowRect(ctrl, &mut tr);
+        if tr.right - tr.left != width || tr.bottom - tr.top != NATIVE_TAB_H {
+            let _ = SetWindowPos(
+                ctrl,
+                Some(HWND(std::ptr::null_mut())),
+                0,
+                0,
+                width,
+                NATIVE_TAB_H,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+        }
+    }
+    // WRY 的 webview 宿主类名固定为 WRY_WEBVIEW，且是宿位窗口的直接子窗。
+    if let Ok(wv) = FindWindowExW(Some(host), None, w!("WRY_WEBVIEW"), None) {
+        let desired_h = (height - NATIVE_TAB_H).max(1);
+        let mut wr = Default::default();
+        let _ = GetWindowRect(wv, &mut wr);
+        // 只在尺寸不一致时动窗口：WebView2 页面 resize 会回传前端，前端再报
+        // 布局，若每次刷新都 SetWindowPos 就是自激死循环（曾把 C 盘日志写满）。
+        if wr.right - wr.left != width || wr.bottom - wr.top != desired_h {
+            let _ = SetWindowPos(
+                wv,
+                None,
+                0,
+                NATIVE_TAB_H,
+                width,
+                desired_h,
+                SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW,
+            );
+        }
+    }
+}
+
+/// 在当前宿位窗口顶部创建/更新 SysTabControl32；必须主线程调用。
+#[cfg(target_os = "windows")]
+unsafe fn refresh_native_tabstrip(app: &AppHandle) {
+    // 远程前端已经渲染「浏览器标签页」行，原生 SysTabControl32 是重复的第二层。
+    // 高度置 0 时把历史控件全部销毁并直接返回，页面由子 WebView 铺满。
+    if NATIVE_TAB_H <= 0 {
+        if let Ok(mut list) = NATIVE_TABS.lock() {
+            for (_id, _host, ctrl) in list.drain(..) {
+                let _ = DestroyWindow(HWND(ctrl as *mut _));
+            }
+        }
+        return;
+    }
+    ensure_common_controls();
+    let tabs = views(app);
+    let active = active_id(app);
+
+    // 清掉已经关闭的宿位，避免静态表越积越大。
+    {
+        if let Ok(mut list) = NATIVE_TABS.lock() {
+            list.retain(|(id, _host, ctrl)| {
+                if app.get_window(&host_label(*id)).is_none() {
+                    let _ = DestroyWindow(HWND(*ctrl as *mut _));
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+    }
+
+    for tab in &tabs {
+        let Some(host) = app.get_window(&host_label(tab.id)) else {
+            continue;
+        };
+        let Ok(hwnd) = host.hwnd() else {
+            continue;
+        };
+        let host_h = hwnd.0 as isize;
+        let ctrl_h = {
+            let existing = native_tab_control_for_host(host_h);
+            if let Some(c) = existing {
+                c
+            } else {
+                let mut client = Default::default();
+                let _ = GetClientRect(hwnd, &mut client);
+                let width = (client.right - client.left).max(1);
+                let module = match GetModuleHandleW(None) {
+                    Ok(m) => m,
+                    Err(_) => continue,
+                };
+                let ctrl = match CreateWindowExW(
+                    WINDOW_EX_STYLE(0),
+                    w!("SysTabControl32"),
+                    w!(""),
+                    WINDOW_STYLE(
+                        WS_CHILD.0 | WS_VISIBLE.0 | WS_CLIPSIBLINGS.0 | WS_CLIPCHILDREN.0,
+                    ),
+                    0,
+                    0,
+                    width,
+                    NATIVE_TAB_H,
+                    Some(hwnd),
+                    None,
+                    Some(HINSTANCE(module.0)),
+                    None,
+                ) {
+                    Ok(c) => c,
+                    Err(e) => {
+                        log::warn!("[embedded-browser-dock] 创建原生标签栏失败: {e}");
+                        continue;
+                    }
+                };
+                let data = Box::into_raw(Box::new(app.clone())) as usize;
+                let _ = SetWindowSubclass(
+                    hwnd,
+                    Some(native_tab_subclass),
+                    NATIVE_TAB_CTRL_ID,
+                    data,
+                );
+                let c = ctrl.0 as isize;
+                if let Ok(mut list) = NATIVE_TABS.lock() {
+                    list.push((tab.id, host_h, c));
+                }
+                c
+            }
+        };
+        let ctrl = HWND(ctrl_h as *mut _);
+        let mut client = Default::default();
+        let _ = GetClientRect(hwnd, &mut client);
+        let width = (client.right - client.left).max(1);
+        let _ = SetWindowPos(
+            ctrl,
+            None,
+            0,
+            0,
+            width,
+            NATIVE_TAB_H,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+        // 下面整段是程序更新标签，控件可能因此发 TCN_SELCHANGE；先置守卫，
+        // 让子类过程直接放行、不再回调 switch_tab，避免自激刷新。
+        NATIVE_TAB_REFRESHING.store(true, Ordering::Release);
+        let _ = SendMessageW(ctrl, TCM_DELETEALLITEMS, Some(WPARAM(0)), Some(LPARAM(0)));
+        for (idx, t) in tabs.iter().enumerate() {
+            let mut title = if t.title.trim().is_empty() {
+                t.url.clone()
+            } else {
+                t.title.clone()
+            };
+            if title == DOCK_HOME {
+                title = "首页".to_string();
+            }
+            if title.chars().count() > 28 {
+                title = title.chars().take(28).collect::<String>() + "…";
+            }
+            let mut text: Vec<u16> = title.encode_utf16().collect();
+            text.push(0);
+            let mut item = TCITEMW::default();
+            item.mask = TCIF_TEXT;
+            item.pszText = windows::core::PWSTR(text.as_mut_ptr());
+            item.cchTextMax = (text.len().saturating_sub(1)) as i32;
+            let _ = SendMessageW(
+                ctrl,
+                TCM_INSERTITEMW,
+                Some(WPARAM(idx)),
+                Some(LPARAM(&item as *const _ as isize)),
+            );
+        }
+        let active_idx = tabs
+            .iter()
+            .position(|t| Some(t.id) == active)
+            .unwrap_or(0);
+        let _ = SendMessageW(
+            ctrl,
+            TCM_SETCURSEL,
+            Some(WPARAM(active_idx)),
+            Some(LPARAM(0)),
+        );
+        NATIVE_TAB_REFRESHING.store(false, Ordering::Release);
+        layout_native_host(host_h);
+    }
+}
+
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn native_tab_subclass(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _uid: usize,
+    data: usize,
+) -> LRESULT {
+    if msg == WM_NCDESTROY {
+        let _ = RemoveWindowSubclass(hwnd, Some(native_tab_subclass), NATIVE_TAB_CTRL_ID);
+        if data != 0 {
+            drop(Box::from_raw(data as *mut AppHandle));
+        }
+        return DefSubclassProc(hwnd, msg, wparam, lparam);
+    }
+    if msg == WM_NOTIFY && lparam.0 != 0 {
+        if NATIVE_TAB_REFRESHING.load(Ordering::Acquire) {
+            return DefSubclassProc(hwnd, msg, wparam, lparam);
+        }
+        let hdr = &*(lparam.0 as *const NMHDR);
+        if hdr.code == TCN_SELCHANGE {
+            if let Some(ctrl) = native_tab_control_for_host(hwnd.0 as isize) {
+                let idx = SendMessageW(
+                    HWND(ctrl as *mut _),
+                    TCM_GETCURSEL,
+                    Some(WPARAM(0)),
+                    Some(LPARAM(0)),
+                )
+                .0;
+                if idx >= 0 {
+                    let app = &*(data as *const AppHandle);
+                    let id = state(app)
+                        .tabs
+                        .get(idx as usize)
+                        .map(|t| t.id);
+                    if let Some(id) = id {
+                        if active_id(app) != Some(id) {
+                            let _ = switch_tab(app, id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
+fn emit_open_request(app: &AppHandle, url: &str) {
+    let _ = app.emit_to(
+        "main",
+        "embedded-browser://dock-open-request",
+        json!({ "url": url }),
+    );
+}
+
+/// 点开宿主「浏览器」工作区页签。前端 TagsView 对账在「已有停靠 Tab 但面板收起」
+/// 时不会自动展开，原生页就会铺在首页上且看不到地址栏；直接点前端自己的
+/// `handleBrowserTagClick`（公开可测 DOM），延迟 1.2s/4.2s 覆盖首帧与慢加载。
+fn reveal_browser_tag(app: &AppHandle) {
+    if let Some(main) = app.get_webview("main") {
+        // eval 是主线程专属调用；本函数也可能跑在 async 命令线程上，必须投递。
+        let _ = app.run_on_main_thread(move || {
+            let _ = main.eval(
+                r#"(function(){
+  function clickBrowser(){
+    var el=document.querySelector('[data-testid="tagsview-browser-tag"]');
+    if(!el) return false;
+    el.click();
+    return true;
+  }
+  setTimeout(clickBrowser, 1200);
+  setTimeout(clickBrowser, 4200);
+})();"#,
+            );
+        });
+    }
+}
+
+fn update_tab(app: &AppHandle, id: u64, url: Option<String>, title: Option<String>) {
+    let changed = {
+        let mut s = state(app);
+        if let Some(t) = s.tabs.iter_mut().find(|t| t.id == id) {
+            let mut changed = false;
+            if let Some(url) = url {
+                if t.url != url {
+                    t.url = url;
+                    changed = true;
+                }
+            }
+            if let Some(title) = title {
+                if !title.is_empty() && t.title != title {
+                    t.title = title;
+                    changed = true;
+                }
+            }
+            changed
+        } else {
+            false
+        }
+    };
+    if changed {
+        emit_tabs(app);
+    }
+}
+
+fn refresh_title(app: &AppHandle, id: u64) {
+    let Some(wv) = app.get_webview(&tab_label(id)) else {
+        return;
+    };
+    let app = app.clone();
+    let seq = TITLE_REFRESH_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+    let _ = wv.eval_with_callback("document.title", move |raw| {
+        // 只让最新一次标题刷新落地，旧页面/旧重定向的回调不能覆盖新标题。
+        if TITLE_REFRESH_SEQ.load(Ordering::Acquire) != seq {
+            return;
+        }
+        let title = serde_json::from_str::<String>(&raw).unwrap_or_else(|_| {
+            raw.trim_matches('"').trim().to_string()
+        });
+        if title.is_empty() {
+            return;
+        }
+        update_tab(&app, id, None, Some(title.clone()));
+        let url = {
+            let s = state(&app);
+            s.tabs
+                .iter()
+                .find(|t| t.id == id)
+                .map(|t| t.url.clone())
+                .unwrap_or_default()
+        };
+        crate::browser_store::record_visit(&app, &url, &title);
+    });
+}
+
+fn pick_script(token: &str) -> String {
+    let token = serde_json::to_string(token).unwrap_or_else(|_| "\"\"".to_string());
+    format!(
+        r#"(() => {{
+  if (window.__IHUI_DOCK_PICK_READY) return;
+  window.__IHUI_DOCK_PICK_READY = true;
+  var token = {token};
+  var started = false;
+  function payload(el) {{
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : {{left:0,top:0,width:0,height:0}};
+    return {{
+      tag: String(el.tagName || '').toLowerCase(),
+      id: String(el.id || ''),
+      cls: String((el.className && typeof el.className === 'string') ? el.className.slice(0, 160) : ''),
+      text: String((el.innerText || el.textContent || '').trim().slice(0, 180)),
+      x: Math.round(r.left), y: Math.round(r.top),
+      w: Math.round(r.width), h: Math.round(r.height),
+      url: location.href
+    }};
+  }}
+  function onClick(ev) {{
+    if (!started) return;
+    var el = ev.target;
+    if (!el || !el.tagName) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var data = payload(el);
+    location.href = 'https://{SENTINEL_HOST}/picked?d=' + encodeURIComponent(JSON.stringify(data)) + '&t=' + encodeURIComponent(token);
+  }}
+  window.__ihuiDockPickStart = function() {{
+    if (started) return;
+    started = true;
+    document.addEventListener('click', onClick, true);
+  }};
+  window.__ihuiDockPickStop = function() {{
+    started = false;
+    document.removeEventListener('click', onClick, true);
+  }};
+}})();"#
+    )
+}
+
+fn is_pick_navigation(url: &Url, token: &str) -> Option<String> {
+    if url.host_str() != Some(SENTINEL_HOST) || url.path() != "/picked" {
+        return None;
+    }
+    let mut data = None;
+    let mut got_token = None;
+    for (k, v) in url.query_pairs() {
+        if k == "d" {
+            data = Some(v.to_string());
+        } else if k == "t" {
+            got_token = Some(v.to_string());
+        }
+    }
+    if got_token.as_deref() != Some(token) {
+        return None;
+    }
+    data
+}
+
+/// 建一个主窗口子 webview，返回标签 id。
+/// 税局会话落盘快照 `etax-session.json` → 内置浏览器 CookieManager + localStorage。
+///
+/// 旧实现每个标签用 `tab-<pid>-<id>` 的一次性数据目录，重启必换 pid，等于每次
+/// 都把税局登录态清空 —— 用户扫码一次，下次打开仍是“未登录”。这里两件事一起收口：
+/// ① 标签数据目录改成稳定的 `tab-<id>`（见 create_tab）；② 首次进税局域时把快照里
+/// 的 Cookie（含 HttpOnly）走原生 CookieManager 补种，再补 localStorage 后刷一次页。
+/// 只补缺不覆盖：profile 里已有更新的登录票时，绝不用旧快照顶掉。
+fn seeded_snapshot_of(label: &str) -> i64 {
+    ETAX_SEEDED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|m| m.get(label).copied())
+        .unwrap_or(0)
+}
+
+fn mark_seeded_snapshot(label: &str, saved_at: i64) {
+    let mut g = ETAX_SEEDED.lock().unwrap_or_else(|e| e.into_inner());
+    g.get_or_insert_with(HashMap::new)
+        .insert(label.to_string(), saved_at);
+}
+
+/// SSO 一次性授权码回调页：绝不能 reload/覆盖存储，否则刚签发的 code 会被烧掉，
+/// 或把登录刚写入的新令牌顶成旧快照值。
+pub(crate) fn is_sso_callback_url(url: &str) -> bool {
+    url.contains("/tpass/code") || url.contains("code=")
+}
+
+pub(crate) async fn seed_tax_session(app: &AppHandle, wv: &Webview, current_url: &str) -> bool {
+    let Ok(base) = app.path().app_local_data_dir() else {
+        return false;
+    };
+    let path = base.join("etax-session.json");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        log::warn!("[embedded-browser-dock] 税局会话快照不存在: {}", path.display());
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        log::warn!("[embedded-browser-dock] 税局会话快照解析失败: {}", path.display());
+        return false;
+    };
+    let meta_saved_at = std::fs::metadata(&path)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let saved_at = v
+        .get("savedAt")
+        .and_then(|x| x.as_i64())
+        .filter(|n| *n > 0)
+        .unwrap_or(meta_saved_at.max(1));
+    let label = wv.label().to_string();
+    if seeded_snapshot_of(&label) == saved_at {
+        return false;
+    }
+    if is_sso_callback_url(current_url) {
+        log::info!("[embedded-browser-dock] SSO 回调页跳过补种，避免烧掉一次性授权码");
+        return false;
+    }
+    let on_etax_origin = crate::tax_session_keepalive::is_etax_url(current_url);
+    let cookies = v
+        .get("cookies")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            // 只种“登录票”，不种税局的防机器人/风控票：
+            // `uePThbGlcxt8O` 是 412 挑战服务端下发的一次性校验票（2036 年过期），
+            // 把旧快照里的值硬塞回去会让新请求继续 412，页面只剩顶部导航白屏；
+            // `ZNHD_SECURITY_CHECK_TOKEN` 同属一次性校验。让 WebView 自己拿新的，
+            // 再用旧快照里的 tpass / ueP...P / token 还原登录态。
+            arr.iter()
+                .filter(|c| {
+                    let name = c.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                    !name.eq_ignore_ascii_case("uePThbGlcxt8O")
+                        && !name.eq_ignore_ascii_case("ZNHD_SECURITY_CHECK_TOKEN")
+                        && !name.starts_with("sensorsdata")
+                        && !name.starts_with("sajssdk")
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let localStorage = v
+        .get("localStorage")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let has_token = localStorage
+        .get("xwcj_tpass_token")
+        .and_then(|x| x.as_str())
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    if !has_token {
+        log::info!("[embedded-browser-dock] 本地税局快照缺少登录令牌，跳过补种");
+        return false;
+    }
+    // 当前 profile 已是有效登录态（例如用户刚完成真实登录/扫码，比旧快照更新）：
+    // 保留现场，绝不用号池旧票覆盖新登录，并把这份快照记为已核对避免反复探测。
+    if on_etax_origin && crate::tax_session_keepalive::probe_tax_auth(wv).await {
+        log::info!("[embedded-browser-dock] 当前 profile 已是有效税局登录态，保留现场不覆盖快照");
+        mark_seeded_snapshot(&label, saved_at);
+        return false;
+    }
+    let seed = json!({
+        "cookieDomain": "chinatax.gov.cn",
+        "cookies": cookies,
+        "localStorage": localStorage,
+    });
+    log::info!(
+        "[embedded-browser-dock] 税局会话覆盖补种开始: on_etax={} cookies={} localStorage={}",
+        on_etax_origin,
+        seed.get("cookies").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
+        seed.get("localStorage").and_then(|v| v.as_object()).map(|o| o.len()).unwrap_or(0)
+    );
+    // 实测当前 profile 未登录（登录页/9997 失效/无令牌）⇒ 号池/本地快照是权威版本：
+    // 先清理旧票再覆盖写，绝不能“只补缺”让同名旧 Cookie/旧 token 继续抢占登录态。
+    let (applied, skipped) =
+        crate::store_browser::overwrite_native_cookies_for_webview(wv, "chinatax.gov.cn", &seed);
+    let ls_count = seed
+        .get("localStorage")
+        .and_then(|v| v.as_object())
+        .map(|o| o.len())
+        .unwrap_or(0);
+    // localStorage 按源隔离：只有当前确在 etax 门户源上才写入；
+    // 若当前在 tpass 登录页，先只种跨域的 Cookie，由调用方导航回 etax 入口再补种。
+    if on_etax_origin && ls_count > 0 {
+        let _ = wv.eval(crate::store_browser::build_seed_script_overwrite(&seed));
+    }
+    // 不论 etax 还是 tpass：Cookie 已覆盖种入就记下这份快照 savedAt，同一份快照
+    // 不在同一 webview 反复覆盖/反复触发跳转；号池有新快照（savedAt 变大）会再次补种。
+    mark_seeded_snapshot(&label, saved_at);
+    log::info!(
+        "[embedded-browser-dock] 税局会话补种完成: cookies applied={applied} skipped={skipped}, localStorage={}",
+        if on_etax_origin { ls_count } else { 0 }
+    );
+    // etax 源：已覆盖 Cookie/localStorage，需要 reload 一次让页面用新票重走门户；
+    // tpass 等其它源：Cookie 已种但写不了 etax 的 localStorage，必须导航回 etax 入口。
+    true
+}
+
+/// 停靠浏览器下载记录（进程内，最近 50 条）。真实浏览器的下载必须先接管
+/// DownloadStarting，否则 WebView2 会弹自己的下载窗，用户在工作区里看不到进度，
+/// 下载完也不知道文件落在哪。
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockDownload {
+    pub id: String,
+    pub tab_id: u64,
+    pub url: String,
+    pub file_name: String,
+    pub path: String,
+    pub total: i64,
+    pub received: i64,
+    pub state: String,
+}
+
+static DOCK_DOWNLOADS: Mutex<Vec<DockDownload>> = Mutex::new(Vec::new());
+static DOCK_DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 站点权限记忆：key = `origin|kind`，value = 是否允许。默认拒绝，
+/// 用户在权限面板里明确打开后才会放行，避免网页静默拿到摄像头/麦克风。
+static DOCK_PERMISSIONS: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+fn downloads_snapshot() -> Vec<DockDownload> {
+    DOCK_DOWNLOADS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+fn emit_downloads(app: &AppHandle) {
+    let _ = app.emit_to(
+        "main",
+        "embedded-browser://dock-downloads",
+        json!({ "downloads": downloads_snapshot() }),
+    );
+}
+
+fn download_dir() -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    home.join("Downloads").join("IHUI")
+}
+
+fn safe_file_name(raw: &str, url: &str) -> String {
+    let mut name = raw.trim().to_string();
+    if name.is_empty() {
+        name = Url::parse(url)
+            .ok()
+            .and_then(|u| u.path_segments().and_then(|s| s.last()).map(str::to_string))
+            .unwrap_or_default();
+    }
+    // 只保留最后一段，去掉路径分隔符和 Windows 非法字符。
+    name = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("download")
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    name = name.trim_matches(['.', ' ']).to_string();
+    if name.is_empty() {
+        name = "download".to_string();
+    }
+    if name.chars().count() > 120 {
+        name = name.chars().take(120).collect();
+    }
+    name
+}
+
+fn file_name_from_disposition(disposition: &str, url: &str) -> String {
+    let mut chosen = String::new();
+    for part in disposition.split(';') {
+        let part = part.trim();
+        let lower = part.to_ascii_lowercase();
+        if let Some(rest) = lower.strip_prefix("filename*=") {
+            // filename*=UTF-8''%E4%B8%AD%E6%96%87.pdf
+            let raw = &part[part.len() - rest.len()..];
+            let raw = raw.rsplit("''").next().unwrap_or(raw);
+            chosen = raw.trim_matches('"').to_string();
+            break;
+        }
+        if let Some(rest) = lower.strip_prefix("filename=") {
+            let raw = &part[part.len() - rest.len()..];
+            chosen = raw.trim_matches('"').to_string();
+        }
+    }
+    safe_file_name(&chosen, url)
+}
+
+fn unique_download_path(dir: &std::path::Path, name: &str) -> PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let path = std::path::Path::new(name);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("download");
+    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
+    for i in 1..10_000u32 {
+        let candidate = if ext.is_empty() {
+            dir.join(format!("{stem} ({i})"))
+        } else {
+            dir.join(format!("{stem} ({i}).{ext}"))
+        };
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    dir.join(format!("{stem}-{}", new_token()))
+}
+
+fn permission_key(origin: &str, kind: &str) -> String {
+    format!("{origin}|{kind}")
+}
+
+fn permission_origin(raw_url: &str) -> String {
+    Url::parse(raw_url)
+        .ok()
+        .and_then(|u| {
+            let host = u.host_str()?;
+            let port = u.port().map(|p| format!(":{p}")).unwrap_or_default();
+            Some(format!("{}://{}{}", u.scheme(), host, port))
+        })
+        .unwrap_or_else(|| raw_url.to_string())
+}
+
+fn permission_kind_name(kind: webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND) -> &'static str {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA {
+        "camera"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
+        "microphone"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION {
+        "geolocation"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
+        "notifications"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ {
+        "clipboard"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE {
+        "files"
+    } else {
+        "other"
+    }
+}
+
+fn permission_allowed(origin: &str, kind: &str) -> bool {
+    DOCK_PERMISSIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|m| m.get(&permission_key(origin, kind)).copied())
+        .unwrap_or(false)
+}
+
+/// 接管下载：统一存到 `Downloads\IHUI`，记录进度并推送前端；不再弹 WebView2
+/// 自带下载窗。文件名优先 Content-Disposition，缺省取 URL 最后一段。
+#[cfg(target_os = "windows")]
+fn install_dock_downloads(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+) {
+    use webview2_com::{DownloadStartingEventHandler, StateChangedEventHandler};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2DownloadOperation, ICoreWebView2_4, COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED,
+        COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED,
+    };
+    use windows::core::{Interface, HSTRING, PCWSTR, PWSTR};
+    let Ok(core4) = core.cast::<ICoreWebView2_4>() else {
+        log::warn!("[embedded-browser-dock] 当前 WebView2 不支持下载事件接口");
+        return;
+    };
+
+    let app_start = app.clone();
+    let dir = download_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let op = unsafe { args.DownloadOperation()? };
+        let mut raw_url = PWSTR::null();
+        let _ = unsafe { op.Uri(&mut raw_url) };
+        let url = if raw_url.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_url.to_string() }.unwrap_or_default()
+        };
+        let mut raw_cd = PWSTR::null();
+        let _ = unsafe { op.ContentDisposition(&mut raw_cd) };
+        let disposition = if raw_cd.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_cd.to_string() }.unwrap_or_default()
+        };
+        let name = file_name_from_disposition(&disposition, &url);
+        let path = unique_download_path(&dir, &name);
+        let path_text = path.to_string_lossy().to_string();
+        let hpath = HSTRING::from(path_text.as_str());
+        // 先设目标路径再标 Handled：WebView2 才会按我们给的落点写文件。
+        let _ = unsafe { args.SetResultFilePath(PCWSTR(hpath.as_ptr())) };
+        let _ = unsafe { args.SetHandled(true) };
+
+        let id = format!("{tab_id}-{}", DOCK_DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed) + 1);
+        let mut total = 0i64;
+        let _ = unsafe { op.TotalBytesToReceive(&mut total) };
+        {
+            let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+            list.insert(
+                0,
+                DockDownload {
+                    id: id.clone(),
+                    tab_id,
+                    url: url.clone(),
+                    file_name: name,
+                    path: path_text.clone(),
+                    total,
+                    received: 0,
+                    state: "progress".to_string(),
+                },
+            );
+            list.truncate(50);
+        }
+        emit_downloads(&app_start);
+
+        let app_state = app_start.clone();
+        let id_state = id.clone();
+        let op_state: ICoreWebView2DownloadOperation = op.clone();
+        let state_handler = StateChangedEventHandler::create(Box::new(move |_sender, _args| {
+            let mut state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
+            let _ = unsafe { op_state.State(&mut state) };
+            let mut received = 0i64;
+            let _ = unsafe { op_state.BytesReceived(&mut received) };
+            let mut total = 0i64;
+            let _ = unsafe { op_state.TotalBytesToReceive(&mut total) };
+            let label = if state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+                "completed"
+            } else if state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED {
+                "interrupted"
+            } else {
+                "progress"
+            };
+            {
+                let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(item) = list.iter_mut().find(|d| d.id == id_state) {
+                    item.received = received;
+                    item.total = total;
+                    item.state = label.to_string();
+                }
+            }
+            emit_downloads(&app_state);
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = unsafe { op.add_StateChanged(&state_handler, &mut token) };
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core4.add_DownloadStarting(&handler, &mut token) };
+}
+
+/// 权限请求：默认拒绝并推送提示；用户在权限面板里放行后，页面重新请求即可通过。
+#[cfg(target_os = "windows")]
+fn install_dock_permissions(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+) {
+    use webview2_com::PermissionRequestedEventHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    };
+    use windows::core::PWSTR;
+
+    let app_perm = app.clone();
+    let handler = PermissionRequestedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut raw_url = PWSTR::null();
+        let _ = unsafe { args.Uri(&mut raw_url) };
+        let raw_url = if raw_url.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_url.to_string() }.unwrap_or_default()
+        };
+        let origin = permission_origin(&raw_url);
+        let mut kind = webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
+        let _ = unsafe { args.PermissionKind(&mut kind) };
+        let name = permission_kind_name(kind);
+        let allowed = permission_allowed(&origin, name);
+        let state = if allowed {
+            COREWEBVIEW2_PERMISSION_STATE_ALLOW
+        } else {
+            COREWEBVIEW2_PERMISSION_STATE_DENY
+        };
+        let _ = unsafe { args.SetState(state) };
+        if !allowed {
+            let _ = app_perm.emit_to(
+                "main",
+                "embedded-browser://dock-permission",
+                json!({ "origin": origin, "kind": name, "allowed": false }),
+            );
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core.add_PermissionRequested(&handler, &mut token) };
+}
+
+/// 读取右侧浏览器的下载列表。
+#[tauri::command]
+pub fn embedded_browser_dock_downloads() -> Value {
+    json!({ "downloads": downloads_snapshot() })
+}
+
+/// 打开指定的下载文件。
+#[tauri::command]
+pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(&path)
+        .spawn()
+        .map_err(|e| format!("打开下载文件失败: {e}"))?;
+    Ok(())
+}
+
+/// 在资源管理器中定位指定的下载文件。
+#[tauri::command]
+pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(format!("/select,{path}"))
+        .spawn()
+        .map_err(|e| format!("打开下载目录失败: {e}"))?;
+    Ok(())
+}
+
+/// 读取各站点的权限记录（摄像头、麦克风、通知等）。
+#[tauri::command]
+pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
+    let origin = active_webview(&app)
+        .and_then(|wv| {
+            let label = wv.label().to_string();
+            state(&app)
+                .tabs
+                .iter()
+                .find(|t| tab_label(t.id) == label)
+                .map(|t| t.url.clone())
+        })
+        .map(|url| permission_origin(&url))
+        .unwrap_or_default();
+    let map = DOCK_PERMISSIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default();
+    let mut permissions = serde_json::Map::new();
+    for kind in ["camera", "microphone", "geolocation", "notifications", "clipboard"] {
+        permissions.insert(
+            kind.to_string(),
+            json!(map.get(&permission_key(&origin, kind)).copied().unwrap_or(false)),
+        );
+    }
+    json!({ "origin": origin, "permissions": permissions })
+}
+
+/// 设置某个站点的权限（允许或拒绝）。
+#[tauri::command]
+pub fn embedded_browser_dock_permission_set(
+    origin: String,
+    kind: String,
+    allowed: bool,
+) -> Result<(), String> {
+    let mut guard = DOCK_PERMISSIONS.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+        .get_or_insert_with(HashMap::new)
+        .insert(permission_key(&origin, &kind), allowed);
+    Ok(())
+}
+
+/// 打印 / 另存 PDF：优先走 WebView2 原生打印预览（含“另存为 PDF”），
+/// 原生接口不可用时退回页面 `window.print()`。
+#[tauri::command]
+pub fn embedded_browser_dock_print(app: AppHandle) -> Result<(), String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_16, COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER,
+        };
+        use windows::core::Interface;
+        let (tx, rx) = std::sync::mpsc::channel::<bool>();
+        let delivered = wv.with_webview(move |pw| {
+            let ok = (|| -> windows::core::Result<()> {
+                let core = unsafe { pw.controller().CoreWebView2() }?;
+                let core16: ICoreWebView2_16 = core.cast()?;
+                unsafe { core16.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)? };
+                Ok(())
+            })()
+            .is_ok();
+            let _ = tx.send(ok);
+        });
+        if delivered.is_ok() {
+            if let Ok(true) = rx.recv_timeout(Duration::from_secs(3)) {
+                return Ok(());
+            }
+        }
+    }
+    wv.eval("window.print()")
+        .map_err(|e| format!("打开打印预览失败: {e}"))
+}
+
+/// 把“页面有焦点时”的浏览器快捷键接住：WebView2 子窗吃掉键盘事件，父 React
+/// 的 onKeyDown 根本收不到。这里在 controller 的 AcceleratorKeyPressed 上拦截
+/// Ctrl+F / Ctrl+加减0 / Ctrl+T/W/Tab，转成主窗事件，由停靠面板执行同一套动作。
+/// 不在这里直接调导航/缩放：事件回调线程不是命令线程，转给前端最稳。
+/// 每个停靠标签都装的页面补丁（2026-12-14 真机根治"登录成功仍显示未登录"）。
+///
+/// 真实浏览器里 `window.open()` 返回一个可用窗口对象；税局/银行多合一登录页在
+/// 打开 SSO 页后，靠这个返回值判断"弹窗开成功了"，成功才走弹窗回收授权码的路径
+/// （`opener.postMessage` / `opener.location = redirect` / 自关）。
+///
+/// 停靠标签是顶层 webview，WebView2 在我们 `SetHandled(true)` 后把 window.open 的
+/// 返回值变成 null ⇒ 页面认定"被拦截" ⇒ 立刻 fallback 成 `location.href`，把**当前
+/// 标签**顶去 SSO。SSO 页于是变成一个没人接应的孤立页面：票写进去了，但没人回传
+/// 授权码，业务会话永远建不起来 —— 用户看到的就是"验证码都过了，还是未登录"。
+///
+/// 这里给 window.open 一个假子窗对象（不返回 null），并接住页面发给它的动作，
+/// 由宿主把这些动作真实派发到我们新建的标签上，语义与真实弹窗一致。
+const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
+  try {
+    if (window.__ihuiWindowShim) { return; }
+    window.__ihuiWindowShim = 1;
+  } catch (e) { return; }
+  function post(o) {
+    try { window.chrome.webview.postMessage(JSON.stringify(o)); } catch (e) {}
+  }
+  window.__ihuiSeq = window.__ihuiSeq || 0;
+  var children = {};
+  // 相对地址按当前页解析：window.open('/a/b','_self') 必须落在本站绝对地址上。
+  function absUrl(x) {
+    try { return new URL(String(x), location.href).href; } catch (e) { return String(x); }
+  }
+  window.open = function(url, name, features) {
+    var u = String(url == null ? 'about:blank' : url);
+    var abs = absUrl(u);
+    var nm = String(name == null ? '' : name).toLowerCase();
+    // 与 Chrome 一致：_self/_top/_parent 是当前标签内导航，不新开窗口，返回当前 window。
+    if (nm === '_self' || nm === '_top' || nm === '_parent') {
+      try { location.href = abs; } catch (e) {}
+      return window;
+    }
+    window.__ihuiSeq += 1;
+    var key = 'k' + window.__ihuiSeq + '-' + Date.now().toString(36);
+    var loc = {
+      href: abs,
+      toString: function(){ return abs; },
+      valueOf: function(){ return abs; },
+      assign: function(x){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(x) }); },
+      replace: function(x){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(x) }); },
+      reload: function(){ post({ __ihuiChildCmd: 1, key: key, cmd: 'reload' }); }
+    };
+    var child = {
+      closed: false, name: name || '', opener: window, parent: window,
+      focus: function(){}, blur: function(){},
+      postMessage: function(msg, origin){
+        post({ __ihuiChildCmd: 1, key: key, cmd: 'msg',
+               msg: typeof msg === 'string' ? msg : JSON.stringify(msg),
+               origin: origin || '*' });
+      },
+      close: function(){ child.closed = true; post({ __ihuiChildCmd: 1, key: key, cmd: 'close' }); },
+      document: null
+    };
+    child.window = child; child.self = child; child.top = child;
+    try {
+      Object.defineProperty(child, 'location', {
+        get: function(){ return loc; },
+        set: function(v){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(v) }); },
+        configurable: true
+      });
+    } catch (e) { child.location = loc; }
+    children[key] = child;
+    window.__ihuiChildren = children;
+    post({ __ihuiOpen: 1, key: key, url: abs, name: name || '' });
+    return child;
+  };
+  // 子标签把授权码/导航意图回传时，宿主会调到这里，按真实弹窗派发 message 事件。
+  window.__ihuiChildPostMessage = function(key, msg, origin) {
+    var c = children[key];
+    if (!c) { return false; }
+    try {
+      var ev = new MessageEvent('message', { data: msg, origin: origin || '', source: c });
+      if (typeof window.onmessage === 'function') {
+        try { window.onmessage.call(window, ev); } catch (e) {}
+      }
+      window.dispatchEvent(ev);
+    } catch (e) {}
+    return true;
+  };
+})();"#;
+
+/// 接住注入脚本从子标签发回的 opener 消息，转给发起标签执行（真实弹窗语义）。
+#[cfg(target_os = "windows")]
+fn install_dock_opener_channel(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+) {
+    use webview2_com::WebMessageReceivedEventHandler;
+    use windows::core::PWSTR;
+
+    let app_msg = app.clone();
+    let handler = WebMessageReceivedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut raw = PWSTR::null();
+        if unsafe { args.TryGetWebMessageAsString(&mut raw) }.is_err() {
+            return Ok(());
+        }
+        let text = unsafe { raw.to_string() }.unwrap_or_default();
+        let Ok(v) = serde_json::from_str::<Value>(&text) else {
+            return Ok(());
+        };
+
+        // ① 父页调 window.open：宿主真的开一个标签，并绑定 opener/key 关系。
+        if v.get("__ihuiOpen").and_then(|x| x.as_u64()) == Some(1) {
+            let url = v
+                .get("url")
+                .and_then(|x| x.as_str())
+                .unwrap_or("about:blank")
+                .to_string();
+            let key = v
+                .get("key")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let parent = tab_id;
+            let app2 = app_msg.clone();
+            tauri::async_runtime::spawn(async move {
+                match new_popup_tab(&app2, url.clone(), parent, key) {
+                    Ok(child) => log::info!(
+                        "[embedded-browser-dock] window.open → 标签 {child}（opener={parent}）{url}"
+                    ),
+                    Err(e) => log::warn!(
+                        "[embedded-browser-dock] window.open 开标签失败 opener={parent} url={url}: {e}"
+                    ),
+                }
+            });
+            return Ok(());
+        }
+
+        // ② 父页对那个假子窗下指令（改地址/发消息/关窗）：派发到真实子标签。
+        if v.get("__ihuiChildCmd").and_then(|x| x.as_u64()) == Some(1) {
+            let key = v
+                .get("key")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let cmd = v
+                .get("cmd")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let child_id = {
+                let s = state(&app_msg);
+                s.child_keys
+                    .iter()
+                    .find(|(_, k)| k.as_str() == key)
+                    .map(|(id, _)| *id)
+            };
+            let Some(child_id) = child_id else {
+                return Ok(());
+            };
+            let Some(child) = app_msg.get_webview(&tab_label(child_id)) else {
+                return Ok(());
+            };
+            match cmd.as_str() {
+                "nav" => {
+                    let u = v.get("url").and_then(|x| x.as_str()).unwrap_or_default();
+                    if !u.is_empty() {
+                        let _ = child.eval(format!("location.href = {}", js_string(u)));
+                    }
+                }
+                "reload" => {
+                    let _ = child.eval("location.reload()");
+                }
+                "msg" => {
+                    let m = v.get("msg").and_then(|x| x.as_str()).unwrap_or_default();
+                    let o = v.get("origin").and_then(|x| x.as_str()).unwrap_or("*");
+                    let _ = child.eval(format!(
+                        "window.postMessage({}, {})",
+                        js_string(m),
+                        js_string(o)
+                    ));
+                }
+                "close" => {
+                    let app2 = app_msg.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(wv) = app2.get_webview(&tab_label(child_id)) {
+                            let _ = wv.close();
+                        }
+                    });
+                    let _ = app_msg.emit_to(
+                        "main",
+                        "embedded-browser://dock-close-tab",
+                        json!({ "id": child_id }),
+                    );
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+
+        // ③ 子页把授权码/导航意图回传给父页。
+        if v.get("__ihuiOpener").and_then(|x| x.as_u64()) != Some(1) {
+            return Ok(());
+        }
+        let kind = v
+            .get("kind")
+            .and_then(|x| x.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let payload = v
+            .get("payload")
+            .and_then(|x| x.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let origin = v
+            .get("origin")
+            .and_then(|x| x.as_str())
+            .unwrap_or("*")
+            .to_string();
+        let (opener_id, child_key) = {
+            let s = state(&app_msg);
+            (
+                s.openers.get(&tab_id).copied(),
+                s.child_keys.get(&tab_id).cloned().unwrap_or_default(),
+            )
+        };
+        let Some(opener_id) = opener_id else {
+            return Ok(());
+        };
+        let Some(opener) = app_msg.get_webview(&tab_label(opener_id)) else {
+            return Ok(());
+        };
+        match kind.as_str() {
+            "msg" => {
+                // 优先走假子窗对象派发（页面里 source 才是它认识的那个窗）；
+                // 没有补丁（老页面）时退回普通 postMessage。
+                let _ = opener.eval(format!(
+                    "(function(){{var k={};var m={};var o={};var ok=false;\
+                     try{{ok=typeof window.__ihuiChildPostMessage==='function'&&window.__ihuiChildPostMessage(k,m,o);}}catch(e){{}}\
+                     if(!ok){{try{{window.postMessage(m,o);}}catch(e){{}}}}}})()",
+                    js_string(&child_key),
+                    js_string(&payload),
+                    js_string(&origin)
+                ));
+                log::info!(
+                    "[embedded-browser-dock] 子页回传消息 tab={tab_id} → opener={opener_id} key={child_key}"
+                );
+            }
+            "nav" => {
+                let _ = opener.eval(format!(
+                    "(function(){{ var u = {}; if (u) location.href = u; }})()",
+                    js_string(&payload)
+                ));
+                log::info!(
+                    "[embedded-browser-dock] 子页回传导航 tab={tab_id} → opener={opener_id}: {payload}"
+                );
+            }
+            "reload" => {
+                let _ = opener.eval("location.reload()");
+            }
+            "close" => {
+                // 登录页自己 window.close()：宿主统一收尾并同步标签栏，不留残壳。
+                let app2 = app_msg.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(wv) = app2.get_webview(&tab_label(tab_id)) {
+                        let _ = wv.close();
+                    }
+                });
+                let _ = app_msg.emit_to(
+                    "main",
+                    "embedded-browser://dock-close-tab",
+                    json!({ "id": tab_id }),
+                );
+            }
+            _ => {}
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core.add_WebMessageReceived(&handler, &mut token) };
+}
+
+/// 停靠标签的 opener 代理脚本（2026-12-14 根治"SSO 登录成功仍显示未登录"）。
+///
+/// 真实浏览器里 `window.open()` 出来的窗口有 `window.opener`；政务/银行多合一登录页
+/// 正是靠 `opener.postMessage(code)`（或改 `opener.location`）把授权码交回发起页。
+/// 停靠标签是独立顶层 webview，`window.opener` 恒为 null，消息发给了空气 —— 于是
+/// SSO 侧认证成功、主标签永远拿不到业务会话。这里给弹窗式子标签装一个代理 opener，
+/// 把 postMessage / 导航 / 自关全部转回发起标签，语义与真实弹窗一致。
+const OPENER_PROXY_JS: &str = r#"(function(){
+  try {
+    if (window.__ihuiOpenerBridge) { return; }
+    window.__ihuiOpenerBridge = 1;
+  } catch (e) { return; }
+  var OPEN_URL = __OPEN_URL__;
+  function send(kind, payload, origin) {
+    try {
+      window.chrome.webview.postMessage(JSON.stringify({
+        __ihuiOpener: 1,
+        kind: kind,
+        payload: payload == null ? "" : String(payload),
+        origin: origin || "*"
+      }));
+    } catch (e) {}
+  }
+  var loc = {
+    href: OPEN_URL,
+    origin: (function(){ try { return new URL(OPEN_URL).origin; } catch (e) { return ""; } })(),
+    toString: function(){ return OPEN_URL; },
+    valueOf: function(){ return OPEN_URL; },
+    assign: function(u){ send("nav", u); },
+    replace: function(u){ send("nav", u); },
+    reload: function(){ send("reload"); }
+  };
+  var openerProxy = { closed: false, blur: function(){}, focus: function(){} };
+  try {
+    Object.defineProperty(openerProxy, "postMessage", {
+      value: function(msg, origin){ send("msg", typeof msg === "string" ? msg : JSON.stringify(msg), origin); },
+      configurable: true
+    });
+    Object.defineProperty(openerProxy, "close", {
+      value: function(){ send("close"); }, configurable: true
+    });
+    Object.defineProperty(openerProxy, "location", {
+      get: function(){ return loc; },
+      set: function(v){ send("nav", v); },
+      configurable: true
+    });
+  } catch (e) {}
+  try {
+    Object.defineProperty(window, "opener", {
+      get: function(){ return openerProxy; },
+      set: function(){},
+      configurable: true
+    });
+  } catch (e) {
+    try { window.opener = openerProxy; } catch (e2) {}
+  }
+  // 登录页常以 window.close() 结束自己：交给宿主关标签，避免留下残壳。
+  try {
+    Object.defineProperty(window, "close", {
+      value: function(){ send("close"); },
+      configurable: true
+    });
+  } catch (e) {}
+})();"#;
+
+/// 把宿主 SQL/JSON 字符串安全塞进脚本：走 serde_json 转义，杜绝引号注入。
+fn js_string(value: &str) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
+}
+
+/// 给某个弹窗式标签注入代理 opener（每次导航后都要重注入，SPA 重载会丢）。
+fn inject_opener_proxy(app: &AppHandle, id: u64) {
+    let opener_id = {
+        let s = state(app);
+        s.openers.get(&id).copied()
+    };
+    let Some(opener_id) = opener_id else {
+        return;
+    };
+    let open_url = app
+        .get_webview(&tab_label(opener_id))
+        .and_then(|w| w.url().ok())
+        .map(|u| u.to_string())
+        .unwrap_or_default();
+    let Some(wv) = app.get_webview(&tab_label(id)) else {
+        return;
+    };
+    let script = OPENER_PROXY_JS.replace("__OPEN_URL__", &js_string(&open_url));
+    if let Err(e) = wv.eval(&script) {
+        log::warn!("[embedded-browser-dock] 注入 opener 代理失败 tab={id}: {e}");
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
+    use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
+    };
+    use windows::core::PWSTR;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_SHIFT};
+
+    let app = app.clone();
+    let _ = wv.with_webview(move |pw| {
+        let controller = pw.controller();
+        let app_handler = app.clone();
+        let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else {
+                return Ok(());
+            };
+            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
+            unsafe { args.KeyEventKind(&mut kind)? };
+            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+            {
+                return Ok(());
+            }
+            let ctrl = unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
+            if !ctrl {
+                return Ok(());
+            }
+            let shift = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
+            let mut vk = 0u32;
+            unsafe { args.VirtualKey(&mut vk)? };
+            let action = match vk {
+                0x46 => Some("find"),                 // F
+                0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
+                0xBD | 0x6D => Some("zoom-out"),      // OEM - / 小键盘 -
+                0x30 | 0x60 => Some("zoom-reset"),    // 0 / 小键盘 0
+                0x54 => Some(if shift { "reopen-tab" } else { "new-tab" }), // T
+                0x57 => Some("close-tab"),            // W
+                0x09 => Some(if shift { "prev-tab" } else { "next-tab" }), // Tab
+                _ => None,
+            };
+            if let Some(action) = action {
+                let _ = app_handler.emit_to(
+                    "main",
+                    "embedded-browser://dock-shortcut",
+                    json!({ "action": action }),
+                );
+                let _ = unsafe { args.SetHandled(true) };
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) };
+
+        // target=_blank / window.open：不弹独立窗，交给停靠面板新建内部标签。
+        // 事件回调里直接 add_child 会跨线程等主线程，故只发事件，前端调 new_tab。
+        let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
+            return;
+        };
+        install_dock_downloads(&app, &core, tab_id);
+        install_dock_permissions(&app, &core);
+        install_dock_opener_channel(&app, &core, tab_id);
+        let app_new = app.clone();
+        let new_window_handler =
+            NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
+                let Some(args) = args else {
+                    return Ok(());
+                };
+                let mut raw = PWSTR::null();
+                unsafe { args.Uri(&mut raw)? };
+                let uri = unsafe { raw.to_string() }.unwrap_or_default();
+                if uri.is_empty() {
+                    return Ok(());
+                }
+                // 记住"谁开的这个窗口"：新标签建好后要给它注入代理 opener。
+                {
+                    let mut s = state(&app_new);
+                    s.pending_openers.retain(|(u, _)| u != &uri);
+                    s.pending_openers.push((uri.clone(), tab_id));
+                    if s.pending_openers.len() > 16 {
+                        s.pending_openers.remove(0);
+                    }
+                }
+                // 不再交给前端去建标签：前端遇到同站点标签会"复用导航"，弹窗关系就丢了。
+                // 这里由宿主自己建标签（异步，绕开 COM 回调线程不能 add_child 的限制），
+                // 建完立刻绑定 opener。标签栏由 new_tab 内部的 tabs 事件同步。
+                let app_spawn = app_new.clone();
+                let uri_spawn = uri.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = new_tab(&app_spawn, Some(uri_spawn.clone())) {
+                        log::warn!(
+                            "[embedded-browser-dock] 弹窗开标签失败 opener={tab_id} url={uri_spawn}: {e}"
+                        );
+                    } else {
+                        log::info!(
+                            "[embedded-browser-dock] 弹窗已开为标签 opener={tab_id} url={uri_spawn}"
+                        );
+                    }
+                });
+                let _ = unsafe { args.SetHandled(true) };
+                Ok(())
+            }));
+        let mut token2 = 0i64;
+        let _ = unsafe { core.add_NewWindowRequested(&new_window_handler, &mut token2) };
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64) {}
+
+fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> {
+    let id = {
+        let mut s = state(app);
+        s.next_id += 1;
+        s.next_id
+    };
+    let label = tab_label(id);
+    let host_label = host_label(id);
+    if let Some(old) = app.get_webview(&label) {
+        let _ = old.close();
+    }
+    if let Some(old) = app.get_window(&host_label) {
+        let _ = old.close();
+    }
+    // 新开页签先隐藏宿位，等第一份可信几何回来再揭幕；否则会先按默认矩形
+    // 闪一下再被真实容器拉回去（"刚打开就漂一下"）。
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
+    let host = tauri::WindowBuilder::new(app, host_label.clone())
+        .decorations(false)
+        // 无边框窗默认带"阴影边框"(tao 的 UNDECORATED_SHADOW)：客户区会被内缩
+        // 左8/上1/右8/下8 的非客户区。宿主已是主窗的真子窗口，这圈非客户区
+        // 既不画任何东西（露出底下过期像素，最大化时就是右/下两条白边），
+        // 又会盖住工作区左缘的分隔条。关掉阴影边框后客户区 = 整个宿主外框。
+        .shadow(false)
+        .resizable(false)
+        .skip_taskbar(true)
+        .focused(false)
+        .visible(false)
+        // 网页自身背景透明时不能把主界面透出来；宿主先铺不透明白底，页面只负责内容。
+        .background_color(tauri::webview::Color(0xff, 0xff, 0xff, 0xff))
+        .position(0.0, 0.0)
+        .inner_size(rect.width, rect.height)
+        .build()
+        .map_err(|e| format!("创建右侧浏览器宿位失败: {e}"))?;
+    // 建窗成功就先记账：即使下面 add_child 失败、这个 id 进不了 tabs，
+    // sweep/close/destroy 也能找到它，不会留下盖住真页面的空壳。
+    track_host(app, id);
+    place_host(app, &host, rect, false);
+    let token = new_token();
+    let app_nav = app.clone();
+    let app_load = app.clone();
+    let token_nav = token.clone();
+    let browser_args_str = crate::embedded_browser::browser_args();
+    let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url.clone()))
+        // 原生 UA，避免与 WebView2 的 UA-CH 不一致触发税局风控。
+        .additional_browser_args(&browser_args_str)
+        // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
+        // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权
+        // 或要确认时,dock 用户屏幕上什么提示都没有。同一份 BAR_JS 以"只挂 agent UI"
+        // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
+        .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
+        .initialization_script(pick_script(&token))
+        // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
+        // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
+        .initialization_script(PAGE_WINDOW_SHIM_JS)
+        .on_navigation(move |u| {
+            if let Some(data) = is_pick_navigation(u, &token_nav) {
+                let _ = app_nav.emit_to(
+                    "main",
+                    "embedded-browser://element-picked",
+                    data,
+                );
+                return false;
+            }
+            // 停靠形态的交收权/确认哨兵(2026-12-05):旧实现直接放行,点胶囊会
+            // 导航到 browser.ihui.invalid/agent-control 这个不存在的域,页面直接跳走。
+            // 与独立窗同一条派发入口,令牌校验同样强制。
+            if let Some(action) = crate::embedded_browser::parse_sentinel(u) {
+                if !crate::embedded_browser::sentinel_dispatch_allowed(u, &action, &token_nav) {
+                    return false;
+                }
+                let a = app_nav.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::embedded_browser::handle_sentinel(a, action).await;
+                });
+                return false;
+            }
+            true
+        })
+        .on_page_load(move |wv, payload| {
+            let url = payload.url().to_string();
+            let app = app_load.clone();
+            if url.contains("chinatax.gov.cn") {
+                log::info!(
+                    "[embedded-browser-dock] 税局页面加载事件 {:?}: {}",
+                    payload.event(),
+                    url
+                );
+            }
+            update_tab(&app, id, Some(url.clone()), None);
+            // 弹窗式标签：每次导航都补一次代理 opener。
+            // 登录页拿到 code 后要么整页跳走、要么在 SPA 内切路由，自定义属性会被清掉；
+            // 只在建标签时注入一次，第 2 次导航起就又会退化成 opener=null。
+            if matches!(
+                payload.event(),
+                PageLoadEvent::Started | PageLoadEvent::Finished
+            ) {
+                inject_opener_proxy(&app, id);
+            }
+            // 2026-12-10 真机事故兜底:标签 profile 的 HTTP 缓存损坏时,解析器会永远
+            // 卡在 <script src> 上(readyState 恒为 loading、整页白、刷新无效),而
+            // 网络本身是通的。这里在导航开始时挂一个 12 秒探针:仍 loading 且正文为空
+            // ⇒ 清一次磁盘缓存(不动 Cookie)再重载;同一标签+URL 只自动修一次,
+            // 防止坏站在"加载慢"与"重载"之间死循环。
+            // 2026-12-11 真机事故:税局 SSO 回调页(`/mhzx/api/mh/tpass/code?code=...`)
+            // 的 code 是一次性票,重载一次即作废。自愈探针若在这类 URL 上触发重载,
+            // 会把刚拿到的登录票烧掉 ⇒ 用户看到“扫码成功但仍是未登录”。回调页一律不探。
+            let sso_callback = url.contains("/tpass/code") || url.contains("code=");
+            if matches!(payload.event(), PageLoadEvent::Started) && !sso_callback {
+                let app_stall = app.clone();
+                let url_stall = url.clone();
+                tauri::async_runtime::spawn(async move {
+                    std::thread::sleep(Duration::from_millis(12_000));
+                    let Some(wv_stall) = app_stall.get_webview(&tab_label(id)) else {
+                        return;
+                    };
+                    let probe = "JSON.stringify({r:document.readyState,b:(document.body?document.body.innerText:\"\").length})";
+                    let Ok(v) = crate::embedded_browser_agent::eval_json_on(
+                        &wv_stall,
+                        probe,
+                        Duration::from_secs(3),
+                    )
+                    .await
+                    else {
+                        return;
+                    };
+                    let state = v.get("r").and_then(|x| x.as_str()).unwrap_or("");
+                    let body_len = v.get("b").and_then(|x| x.as_u64()).unwrap_or(1);
+                    if state != "loading" || body_len > 0 {
+                        return;
+                    }
+                    let key = format!("{id}|{url_stall}");
+                    let first = {
+                        let set = STALL_REPAIRED
+                            .get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+                        let mut g = set.lock().unwrap_or_else(|e| e.into_inner());
+                        g.insert(key)
+                    };
+                    if !first {
+                        return;
+                    }
+                    log::warn!(
+                        "[embedded-browser-dock] 页面加载卡死(12s 仍 loading 且无正文),清磁盘缓存后重载: {url_stall}"
+                    );
+                    let cleared = crate::embedded_browser::clear_disk_cache(&wv_stall);
+                    log::info!("[embedded-browser-dock] 清磁盘缓存结果={cleared},开始重载");
+                    let _ = wv_stall.reload();
+                });
+            }
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
+                // （与旧独立窗 on_browser_page_loaded 同一语义）。Cookie 调用不能
+                // 留在 on_page_load 回调线程上，投递到异步任务并延后一拍。
+                {
+                    let app_seed = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        std::thread::sleep(Duration::from_millis(200));
+                        if let Some(wv_seed) = app_seed.get_webview(&tab_label(id)) {
+                            crate::store_browser::on_browser_page_loaded(&app_seed, id, &wv_seed);
+                        }
+                    });
+                }
+                // 页面导航完成后 WebView2 会重置 zoom，必须重新按当前宿位缩放。
+                if let Some(rect) = LAST_DOCK_RECT.lock().ok().and_then(|r| *r) {
+                    apply_page_zoom(&wv, &url, &rect);
+                }
+                crate::browser_store::record_visit(&app, &url, &url);
+                refresh_title(&app, id);
+                // 停靠形态没有工具条,胶囊/提示条/确认条全靠推送;导航到新文档后
+                // 注入脚本内部的 agentPhase 归 idle、确认条默认 display:none,
+                // 不推就是"AI 等你操作/等你确认"凭空消失,用户看不到条、只能等
+                // 60 秒超时。独立窗走 refresh_active_bar → push_bar_state 已含
+                // confirm,这里补上同一批(2026-12-05,与 dock 交收权注入同族修复)。
+                crate::embedded_browser_agent::push_badge(&app);
+                // 文档就绪后再量一次宽度：固定宽页面缩到面板内，响应式页面保持 100%。
+                // 税局交给 WebView2 的 zoom，不再叠前端 CSS zoom。
+                if !url.contains("chinatax.gov.cn") {
+                    let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+                }
+                // 税局：快照里的登录票在首帧前没有覆盖到这个标签的新 profile，
+                // 文档就绪后补种，再刷一次让业务页拿到票，用户不必每次重扫码。
+                // 必须离开 on_page_load 回调线程再做 CookieManager 调用：这里直接
+                // 调 wv.cookies()/set_cookie 会在主线程等待自身，页面卡白且后续日志
+                // 一条都不出（2026-12-09 实测）。挪到异步线程，延迟 300ms 等文档稳定。
+                if url.contains("chinatax.gov.cn") {
+                    let app_seed = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        std::thread::sleep(Duration::from_millis(300));
+                        if let Some(wv) = app_seed.get_webview(&tab_label(id)) {
+                            crate::tax_session_keepalive::handle_tax_page_loaded(&app_seed, &wv, &url)
+                                .await;
+                        }
+                    });
+                }
+                // 文档就绪后校准一次停靠边界真值（投递到主线程，安全）。
+                schedule_dock_calibration(&app);
+            }
+            // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
+            let _ = wv;
+        });
+    // 停靠标签共用**同一份** WebView2 profile（`dock-profile`）。
+    //
+    // 2026-12-14 立（根治“登录完还是未登录”）：旧实现每个标签一份 `tab-<id>` 数据目录，
+    // 于是每个标签各有独立 Cookie 罐。而税局/商店的登录都是「弹窗里登录、主标签用票」——
+    // SSO 在弹窗标签里种下的会话票全落在弹窗自己的罐里，主标签永远拿不到，
+    // 表现就是用户扫码/输密码明明成功、回到主标签仍显示未登录。
+    // 主窗已占用默认 profile，子 webview 再用同一目录会 0x8007139F（文件夹被锁），
+    // 故这里用**专属的 dock-profile**：与主窗隔离，但所有停靠标签之间共享。
+    // 目录跨启动稳定（不带 pid），登录态才能留住。
+    if let Some(base) = browser_data_dir(app) {
+        let dir = base.join("dock-profile");
+        builder = builder.data_directory(dir);
+    }
+    // 先把标签行放进去，再 add_child：page_load 回调可能在 add_child 返回前就来，
+    // 那时如果会话里还没有这一行，URL/标题更新会被丢掉，标签栏只能停在初始 URL。
+    {
+        let mut s = state(app);
+        s.tabs.retain(|t| t.id != id);
+        s.tabs.push(DockTab {
+            id,
+            url: url.to_string(),
+            title: url.to_string(),
+            active: false,
+        });
+        s.active = Some(id);
+    }
+    let scale = in_window(app)
+        .ok()
+        .and_then(|w| w.scale_factor().ok())
+        .filter(|s| *s > 0.0)
+        .unwrap_or(1.0);
+    log::info!(
+        "[embedded-browser-dock] add_child id={id} rect=({:.0},{:.0},{:.0},{:.0}) scale={scale} url={url}",
+        rect.x, rect.y, rect.width, rect.height
+    );
+    match host.add_child(
+        builder,
+        PhysicalPosition::new(0, NATIVE_TAB_H),
+        PhysicalSize::new(
+            (rect.width * scale).round().max(1.0) as u32,
+            (((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0)).round() as u32,
+        ),
+    ) {
+        Ok(wv) => {
+            install_dock_accelerator(app, &wv, id);
+            if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
+                log::info!(
+                    "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
+                    pos.x, pos.y, size.width, size.height
+                );
+            }
+            schedule_native_tabstrip(app);
+        }
+        Err(e) => {
+            let mut s = state(app);
+            s.tabs.retain(|t| t.id != id);
+            if s.active == Some(id) {
+                s.active = s.tabs.last().map(|t| t.id);
+            }
+            drop(s);
+            // 先隐藏再关闭，且从总账摘除；否则异步 close 落地前，空壳仍在
+            // 最上层把已有真页面盖黑，后续重试还会多出一个重复停靠窗。
+            close_host(app, id);
+            return Err(format!("创建右侧浏览器标签失败: {e}"));
+        }
+    }
+    // 成功建窗后，顺手把历史遗留的孤儿宿位清掉。
+    sweep_orphan_hosts(app, Some(id));
+    // 5 秒兜底：若主界面 DOM 测量一直没回来（旧前端/注入失败），不能让页面
+    // 永久隐藏；按当前矩形揭幕一次，后续 measured 到达仍会按权威值重落位。
+    {
+        let app_fallback = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(5000));
+            if DOCK_HIDDEN.load(Ordering::SeqCst) {
+                return;
+            }
+            let active = {
+                let s = state(&app_fallback);
+                s.active == Some(id)
+            };
+            if !active || DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
+                return;
+            }
+            DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+            show_only(&app_fallback, id);
+        });
+    }
+
+    // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
+    if let Some(wv) = app.get_webview(&label) {
+        if let Err(e) = wv.navigate(url.clone()) {
+            log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
+        }
+    }
+    Ok(id)
+}
+
+fn show_only(app: &AppHandle, id: u64) {
+    // 先收孤儿：失败建窗的 id 不在 tabs 里，只遍历 tabs 永远隐藏不到它。
+    sweep_orphan_hosts(app, Some(id));
+    let ids = {
+        let s = state(app);
+        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
+    };
+    let can_show = !DOCK_HIDDEN.load(Ordering::SeqCst)
+        && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    for tab_id in ids {
+        let active = tab_id == id && can_show;
+        // 这里直接改宿位显隐（绕过 set_bounds_impl），落位去重记录随之作废。
+        forget_applied_bounds(tab_id);
+        if let Some(host) = app.get_window(&host_label(tab_id)) {
+            if active {
+                let _ = host.show();
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = host.hwnd() {
+                    unsafe {
+                        let _ = SetWindowPos(
+                            hwnd,
+                            Some(HWND_TOP),
+                            0,
+                            0,
+                            0,
+                            0,
+                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                        );
+                    }
+                }
+            } else {
+                let _ = host.hide();
+            }
+        }
+        if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
+            if active {
+                let _ = wv.show();
+            } else {
+                let _ = wv.hide();
+            }
+        }
+    }
+}
+
+fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool) -> Result<(), String> {
+    let _guard = opening(app);
+    let rect = clamp_rect(rect.unwrap_or_else(|| rect_of(app)), app);
+    let already_active = {
+        let mut s = state(app);
+        s.rect = Some(rect);
+        if s.open {
+            if let Some(active) = s.active {
+                if let Some(t) = s.tabs.iter_mut().find(|t| t.id == active) {
+                    if t.url != url.as_str() {
+                        if let Some(wv) = app.get_webview(&tab_label(active)) {
+                            let _ = wv.navigate(url.clone());
+                            t.url = url.to_string();
+                        }
+                    }
+                }
+                Some(active)
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+    if let Some(active) = already_active {
+        show_only(app, active);
+        return Ok(());
+    }
+
+    let existing = {
+        let s = state(app);
+        s.active.filter(|id| s.tabs.iter().any(|t| t.id == *id))
+    };
+    if let Some(id) = existing {
+        {
+            let mut s = state(app);
+            s.open = true;
+            s.rect = Some(rect);
+            s.active = Some(id);
+            if let Some(t) = s.tabs.iter_mut().find(|t| t.id == id) {
+                if t.url != url.as_str() {
+                    if let Some(wv) = app.get_webview(&tab_label(id)) {
+                        let _ = wv.navigate(url.clone());
+                        t.url = url.to_string();
+                    }
+                }
+            }
+        }
+        apply_rect_to_all(app, rect);
+        show_only(app, id);
+        emit_tabs(app);
+        if announce {
+            emit_open_request(app, url.as_str());
+        }
+        return Ok(());
+    }
+
+    let id = create_tab(app, url.clone(), rect)?;
+    {
+        let mut s = state(app);
+        s.open = true;
+        s.rect = Some(rect);
+        s.active = Some(id);
+    }
+    apply_rect_to_all(app, rect);
+    show_only(app, id);
+    emit_tabs(app);
+    if announce {
+        emit_open_request(app, url.as_str());
+        reveal_browser_tag(app);
+    }
+    Ok(())
+}
+
+/// AI 侧入口：默认打开/复用到右侧停靠层。`announce=true` 时发事件让前端把
+/// 工作区「浏览器」Tab 自动展开；如果面板已开，前端会复用同一个 docked Tab。
+pub async fn open_default(app: AppHandle, url: String) -> Result<Value, String> {
+    if !crate::embedded_browser::is_browsable_url(&url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    ensure_open(&app, parsed, None, true)?;
+    Ok(state_json(&app))
+}
+
+pub fn is_open(app: &AppHandle) -> bool {
+    let s = state(app);
+    s.open
+}
+
+pub fn has_tabs(app: &AppHandle) -> bool {
+    let s = state(app);
+    !s.tabs.is_empty()
+}
+
+pub fn tab_id_at(app: &AppHandle, index: usize) -> Option<u64> {
+    let s = state(app);
+    s.tabs.get(index).map(|t| t.id)
+}
+
+pub fn tab_ids(app: &AppHandle) -> Vec<u64> {
+    let s = state(app);
+    s.tabs.iter().map(|t| t.id).collect()
+}
+
+pub fn active_webview(app: &AppHandle) -> Option<Webview> {
+    let id = active_id(app)?;
+    app.get_webview(&tab_label(id))
+}
+
+fn active_id(app: &AppHandle) -> Option<u64> {
+    let s = state(app);
+    s.active
+}
+
+pub fn current_url(app: &AppHandle) -> Option<String> {
+    let s = state(app);
+    s.active
+        .and_then(|id| s.tabs.iter().find(|t| t.id == id))
+        .map(|t| t.url.clone())
+}
+
+pub fn state_json(app: &AppHandle) -> Value {
+    let s = state(app);
+    let tabs = s
+        .tabs
+        .iter()
+        .map(|t| {
+            json!({
+                "id": t.id,
+                "url": t.url,
+                "title": t.title,
+                "active": s.active == Some(t.id),
+            })
+        })
+        .collect::<Vec<_>>();
+    let url = s
+        .active
+        .and_then(|id| s.tabs.iter().find(|t| t.id == id))
+        .map(|t| t.url.clone());
+    // 弹窗 opener 关系一并回给控制面：SSO 登录排查时要能直接看出"谁是弹窗、谁开的"。
+    let openers = s
+        .openers
+        .iter()
+        .map(|(k, v)| json!({ "tab": k, "opener": v }))
+        .collect::<Vec<_>>();
+    json!({
+        "open": s.open,
+        "url": url,
+        "tabs": tabs,
+        "active": s.active,
+        "degraded": false,
+        "docked": true,
+        "openers": openers,
+        "pendingOpeners": s.pending_openers.len(),
+    })
+}
+
+pub fn navigate_active(app: &AppHandle, url: &str) -> Result<(), String> {
+    if !crate::embedded_browser::is_browsable_url(url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let id = {
+        let s = state(app);
+        s.active
+            .ok_or_else(|| "右侧浏览器没有活动标签".to_string())?
+    };
+    let wv = app
+        .get_webview(&tab_label(id))
+        .ok_or_else(|| "右侧浏览器标签 webview 不存在".to_string())?;
+    wv.navigate(parsed.clone())
+        .map_err(|e| format!("导航失败: {e}"))?;
+    update_tab(app, id, Some(parsed.to_string()), None);
+    Ok(())
+}
+
+pub fn eval_active(app: &AppHandle, js: &str) -> Result<(), String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    wv.eval(js).map_err(|e| format!("执行脚本失败: {e}"))
+}
+
+pub fn eval_active_stop(app: &AppHandle) -> Result<(), String> {
+    eval_active(app, "window.stop();")
+}
+
+pub fn back_active(app: &AppHandle) -> Result<(), String> {
+    eval_active(app, "history.back();")
+}
+
+pub fn forward_active(app: &AppHandle) -> Result<(), String> {
+    eval_active(app, "history.forward();")
+}
+
+pub fn reload_active(app: &AppHandle) -> Result<(), String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    wv.reload().map_err(|e| format!("刷新失败: {e}"))
+}
+
+/// 手动「修复页面」：只清磁盘缓存(不动 Cookie / 登录态)后重载当前标签。
+/// 与 12 秒自动自愈同一条底层能力；给用户一个白屏时的确定出口。
+pub fn repair_active(app: &AppHandle) -> Result<(), String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let cleared = crate::embedded_browser::clear_disk_cache(&wv);
+    log::info!("[embedded-browser-dock] 手动修复页面: 清磁盘缓存={cleared}");
+    wv.reload().map_err(|e| format!("修复重载失败: {e}"))
+}
+
+pub fn home_active(app: &AppHandle) -> Result<(), String> {
+    navigate_active(app, DOCK_HOME)
+}
+
+pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
+    let (value, _id) = new_tab_with_id(app, url)?;
+    Ok(value)
+}
+
+/// 供 legacy embedded_browser::open_tab_for_url 转发：新建停靠标签，
+/// 返回标签 id 与 webview label（保持旧调用方的返回契约）。
+pub(crate) fn new_tab_labelled(
+    app: &AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    let (_value, id) = new_tab_with_id(app, Some(url)).ok()?;
+    if let Some(t) = title {
+        let mut s = state(app);
+        if let Some(tab) = s.tabs.iter_mut().find(|tab| tab.id == id) {
+            tab.title = t;
+        }
+    }
+    Some((id, webview_label(id)))
+}
+
+/// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
+/// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
+/// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
+pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
+    if !crate::embedded_browser::is_browsable_url(&url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let state = new_tab(&app, Some(parsed.to_string()))?;
+    reveal_browser_tag(&app);
+    Ok(state)
+}
+
+/// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
+fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Result<u64, String> {
+    let (_value, id) = new_tab_with_id(app, Some(url))?;
+    {
+        let mut s = state(app);
+        s.openers.insert(id, parent);
+        s.child_keys.insert(id, key);
+    }
+    inject_opener_proxy(app, id);
+    Ok(id)
+}
+
+fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64), String> {
+    let target = url.clone().unwrap_or_else(|| DOCK_HOME.to_string());
+    // about:blank 是页面先开空白窗再写地址的常见套路，必须放行（随后由父页下发的导航指令接手）。
+    if target != "about:blank" && !crate::embedded_browser::is_browsable_url(&target) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = target
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let was_open = is_open(app);
+    let _guard = opening(app);
+    let rect = clamp_rect(rect_of(app), app);
+    // 弹窗式子窗口：认领"谁开的我"（先按完整地址，再按同站点兜底），建好后装代理 opener。
+    let opener_id = {
+        let mut s = state(app);
+        let idx = s
+            .pending_openers
+            .iter()
+            .position(|(u, _)| u == &target)
+            .or_else(|| {
+                let host = Url::parse(&target)
+                    .ok()
+                    .and_then(|u| u.host_str().map(|h| h.to_string()));
+                host.and_then(|h| {
+                    s.pending_openers.iter().position(|(u, _)| {
+                        Url::parse(u)
+                            .ok()
+                            .and_then(|p| p.host_str().map(|x| x == h))
+                            .unwrap_or(false)
+                    })
+                })
+            })
+            // 弹窗几乎不会并发：只剩一条待认领时直接归给它，避免前端规范化过的
+            // 地址（去 hash、补斜杠）与事件里的原始 url 对不上而丢 opener。
+            .or_else(|| {
+                if s.pending_openers.len() == 1 {
+                    Some(0)
+                } else {
+                    None
+                }
+            });
+        idx.map(|i| s.pending_openers.remove(i).1)
+    };
+    let id = create_tab(app, parsed, rect)?;
+    if let Some(opener_id) = opener_id {
+        {
+            let mut s = state(app);
+            s.openers.insert(id, opener_id);
+        }
+        inject_opener_proxy(app, id);
+        log::info!("[embedded-browser-dock] 新标签 {id} 绑定 opener={opener_id} url={target}");
+    }
+    {
+        let mut s = state(app);
+        s.open = true;
+        s.rect = Some(rect);
+        s.active = Some(id);
+    }
+    show_only(app, id);
+    emit_tabs(app);
+    if !was_open {
+        emit_open_request(app, &target);
+    }
+    Ok((state_json(app), id))
+}
+
+pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
+    {
+        let mut s = state(app);
+        if !s.tabs.iter().any(|t| t.id == id) {
+            return Err(format!("标签 {id} 不存在"));
+        }
+        s.active = Some(id);
+        s.open = true;
+    }
+    apply_rect_to_all(app, rect_of(app));
+    show_only(app, id);
+    emit_tabs(app);
+    Ok(())
+}
+
+pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
+    // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
+    close_host(app, id);
+    let next = {
+        let mut s = state(app);
+        s.tabs.retain(|t| t.id != id);
+        s.openers.remove(&id);
+        s.child_keys.remove(&id);
+        if s.active == Some(id) {
+            s.active = s.tabs.last().map(|t| t.id);
+        }
+        if s.tabs.is_empty() {
+            s.open = false;
+        }
+        s.active
+    };
+    // 把失败建窗留下的其他孤儿也一并收掉。
+    sweep_orphan_hosts(app, next);
+    if let Some(next) = next {
+        show_only(app, next);
+    }
+    emit_tabs(app);
+    Ok(())
+}
+
+pub fn destroy(app: &AppHandle) {
+    let hosts = {
+        let s = state(app);
+        s.hosts.clone()
+    };
+    // 总账里既有成功标签，也有 add_child 失败的空壳；全部先隐藏再关闭。
+    for id in hosts {
+        close_host(app, id);
+    }
+    {
+        let mut s = state(app);
+        s.tabs.clear();
+        s.active = None;
+        s.open = false;
+    }
+    // 关窗是异步的，500ms 后再补一次 sweep，收掉 close 尚未落地的残留。
+    let app_late = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        sweep_orphan_hosts(&app_late, None);
+    });
+    // 条子跟着停靠栏一起没了:让等着的确认立刻作废,别让模型白等到超时。
+    crate::embedded_browser_agent::expire_pending_confirm();
+    emit_tabs(app);
+}
+
+pub fn active_region(app: &AppHandle) -> Result<(tauri::PhysicalPosition<i32>, tauri::PhysicalSize<u32>), String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let id = active_id(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let host = app
+        .get_window(&host_label(id))
+        .ok_or_else(|| "右侧浏览器宿位不存在".to_string())?;
+    let wv_size = wv.size().map_err(|e| format!("取浏览器尺寸失败: {e}"))?;
+    let host_pos = host
+        .outer_position()
+        .map_err(|e| format!("取浏览器宿位位置失败: {e}"))?;
+    // 子 WebView 现在从宿位顶部 32px 标签栏下方开始；截图必须跳过标签栏，
+    // 否则 AI 截图会把“首页 / 标签”当成网页内容。
+    Ok((
+        tauri::PhysicalPosition::new(host_pos.x, host_pos.y + NATIVE_TAB_H),
+        tauri::PhysicalSize::new(wv_size.width, wv_size.height),
+    ))
+}
+
+// ==================== 前端命令 ====================
+
+/// 在右侧工作区打开浏览器停靠视图。
+#[tauri::command]
+pub async fn embedded_browser_dock_open(
+    app: AppHandle,
+    url: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    radius: Option<f64>,
+    navigate: Option<bool>,
+) -> Result<(), String> {
+    if !crate::embedded_browser::is_browsable_url(&url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
+    let should_navigate = navigate.unwrap_or(true);
+    {
+        let mut s = state(&app);
+        s.rect = Some(rect);
+    }
+    if !should_navigate {
+        // 切回「浏览器」页面标签：恢复已有会话，不把页面导回 Tab 记的初始 URL。
+        let existing = {
+            let s = state(&app);
+            s.active.filter(|id| s.tabs.iter().any(|t| t.id == *id))
+        };
+        if let Some(id) = existing {
+            {
+                let mut s = state(&app);
+                s.open = true;
+            }
+            apply_rect_to_all(&app, rect);
+            show_only(&app, id);
+            emit_tabs(&app);
+            return Ok(());
+        }
+    }
+    ensure_open(&app, parsed, Some(rect), false)
+}
+
+/// 文档就绪后从主 WebView2 DOM 量一次工作区内容区真实矩形并回传校准。
+/// eval 只有主线程能做，这里统一投递；任何一步失败都静默，页面就按前端上报原值落位。
+fn schedule_dock_calibration(app: &AppHandle) {
+    // 只有一套测量口径：页内 400ms 实测环 + 这里/看门狗补拍，全部走
+    // `measure_dock_from_frontend`。旧 `DOCK_CALIB_SCRIPT` 量的是另一个 DOM
+    // 节点，两套路径天然差 3~5px，谁后到谁落位，页面就会在两个矩形之间漂。
+    measure_dock_from_frontend(app);
+    // 前端首帧布局可能比文档就绪晚一拍，再补一次覆盖慢加载。
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1200));
+        measure_dock_from_frontend(&handle);
+    });
+}
+
+/// 把前端回传的矩形还原成「工作区内容区边框盒」。
+/// 新前端（2026-12-10 起）自己量内容区并连同底部圆角一起回传；旧前端只量宿位
+/// （宿位被容器 `p-2` 四边各内缩 8px）且不传 radius。旧契约按旧契约还原，
+/// 新前端上线后自动走精确值 —— 这不是无条件的固定补偿，只在旧契约下生效。
+fn dock_rect_from_frontend(x: f64, y: f64, width: f64, height: f64, has_radius: bool) -> DockRect {
+    // 新前端自己量内容区并带 radius 回传，已经是最终边界。
+    if has_radius {
+        return DockRect { x, y, width, height };
+    }
+    // 旧前端上报的是被容器内边距缩过一圈的宿位，偏差由 DOM 校准脚本实测；
+    // 校准前按原值落位 —— 不套固定常量，避免「猜出来的补偿」再次错位。
+    match DOCK_CALIB.lock().ok().and_then(|c| *c) {
+        Some((dx, dy, dw, dh)) => DockRect {
+            x: x + dx,
+            y: y + dy,
+            width: width + dw,
+            height: height + dh,
+        },
+        None => DockRect { x, y, width, height },
+    }
+}
+
+/// 应用停靠视图的布局边界（位置与大小）。
+#[tauri::command]
+pub fn embedded_browser_dock_bounds(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    radius: Option<f64>,
+) -> Result<(), String> {
+    // 前端量到的内容区不可见（工作区折叠/整个面板收起）：把原生页收起来，
+    // 别让它停在旧位置盖住已经变大的 AI 面板。
+    if width < 80.0 || height < 80.0 {
+        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
+        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
+            *m = None;
+        }
+        hide_all_hosts(&app);
+        return Ok(());
+    }
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
+    if let Ok(mut rep) = LAST_REPORTED.lock() {
+        *rep = Some(DockRect { x, y, width, height });
+    }
+    // 单一权威源：页内实测环 2.5s 内有有效回传时，这份上报只用于校准，不参与落位。
+    if let Ok(g) = LAST_MEASURED_AT.lock() {
+        if let Some(t) = *g {
+            if t.elapsed() < MEASURED_FRESH {
+                return Ok(());
+            }
+        }
+    }
+    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
+    // 记下内容区到主窗客户区右/下缘的间距（窗口尺寸变化时 reflow 沿用），
+    // 页面右/下边才不会贴到窗口边框上。
+    #[cfg(target_os = "windows")]
+    if let (Some(main), Some(scale)) = (
+        app.get_webview_window("main"),
+        in_window(&app).ok().and_then(|w| w.scale_factor().ok()),
+    ) {
+        let mut client = Default::default();
+        if scale > 0.0
+            && main.hwnd().is_ok()
+            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
+        {
+            if let Ok(mut gap) = DOCK_EDGE_GAP.lock() {
+                *gap = (
+                    (client.right as f64 / scale - rect.x - rect.width).clamp(0.0, 24.0),
+                    (client.bottom as f64 / scale - rect.y - rect.height).clamp(0.0, 24.0),
+                );
+            }
+        }
+    }
+    {
+        let mut m = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        if let Some(prev) = *m {
+            // 拖分隔条时 ResizeObserver 每帧都会打进来；没有真实位移就不必再
+            // SetWindowPos + 重设 webview 尺寸 + 重刷页面脚本（那是每帧几十次白工）。
+            if (prev.x - rect.x).abs() <= 1.0
+                && (prev.y - rect.y).abs() <= 1.0
+                && (prev.width - rect.width).abs() <= 1.0
+                && (prev.height - rect.height).abs() <= 1.0
+            {
+                return Ok(());
+            }
+        }
+        log::info!(
+            "[embedded-browser-dock] 落位 x={} y={} w={} h={} r={}",
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            radius.unwrap_or(-1.0)
+        );
+        *m = Some(rect);
+    }
+    {
+        let mut s = state(&app);
+        s.rect = Some(rect);
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
+        *last = Some(rect);
+    }
+    apply_rect_to_all(&app, rect);
+    Ok(())
+}
+
+/// 桌面端自己从主 WebView2 DOM 量出的权威宿位。只由 `measure_dock_from_frontend`
+/// 调用，不经过线上旧前端 chunk，避免错误 x 把页面拉到工作区外。
+#[tauri::command]
+#[allow(unreachable_code)]
+pub fn embedded_browser_dock_measured(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    radius: Option<f64>,
+    dock: Option<bool>,
+) -> Result<(), String> {
+    // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
+    // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
+    if width < 80.0 || height < 80.0 {
+        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
+        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
+            *m = None;
+        }
+        hide_all_hosts(&app);
+        return Ok(());
+    }
+    if let Ok(mut t) = LAST_MEASURED_AT.lock() {
+        *t = Some(std::time::Instant::now());
+    }
+    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+    let was_hidden = DOCK_HIDDEN.swap(false, Ordering::SeqCst);
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
+    // 校准：这次实测的是真实内容区，和最近一次前端上报一比，就得到
+    // 「上报 → 真实边界」的四边偏差；之后 bounds 的每份上报都按它换算，
+    // 拖动、折叠、窗口缩放都落到同一套真值上。
+    if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
+        let (dx, dy, dw, dh) = (x - rep.x, y - rep.y, width - rep.width, height - rep.height);
+        if dx.abs() <= 200.0 && dy.abs() <= 200.0 && dw.abs() <= 400.0 && dh.abs() <= 400.0 {
+            if let Ok(mut c) = DOCK_CALIB.lock() {
+                *c = Some((dx, dy, dw, dh));
+            }
+            // 偏差恒为 0（或只有 1px 内的取整抖动）属正常态（每秒都在校准），走 debug 丢弃；
+            // 2026-12-17 对标 Chrome：拖分隔条时实测按帧到，1px 级取整差若也记 info，
+            // 日志插件会把每行同时写盘并转发到主 WebView 控制台。只有真偏差（>2px）才记 info。
+            let aligned = dx.abs() <= 2.0 && dy.abs() <= 2.0 && dw.abs() <= 2.0 && dh.abs() <= 2.0;
+            log::log!(
+                if aligned {
+                    log::Level::Debug
+                } else {
+                    log::Level::Info
+                },
+                "[embedded-browser-dock] 边界校准 上报={}x{}@{},{} 真值={}x{}@{},{} 偏差={},{},{},{}",
+                rep.width,
+                rep.height,
+                rep.x,
+                rep.y,
+                width,
+                height,
+                x,
+                y,
+                dx,
+                dy,
+                dw,
+                dh
+            );
+        }
+    }
+    // 折叠刚恢复：折叠期间 bounds 的上报只落位不显示，这里用最近一次上报
+    // 补一次落位并把页面重新显示出来。
+    if was_hidden {
+        if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
+            apply_rect_exact_to_all(&app, rep, false);
+        }
+    }
+    // 实测值就是权威宿位，直接落位（以前这里 return，只拿它做校准，真正落位全靠
+    // 前端上报；前端一旦没跟上窗口缩放，页面就停在旧尺寸——用户看到的"网页不跟着变"）。
+    let anchor = DockRect { x, y, width, height };
+    let rect = clamp_rect(anchor, &app);
+    // 记下实测间距，窗口尺寸变化时沿用（reflow_for_main_resize）。
+    #[cfg(target_os = "windows")]
+    if let (Some(main), Some(scale)) = (
+        app.get_webview_window("main"),
+        in_window(&app).ok().and_then(|w| w.scale_factor().ok()),
+    ) {
+        let mut client = Default::default();
+        if scale > 0.0
+            && main.hwnd().is_ok()
+            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
+        {
+            if let Ok(mut gap) = DOCK_EDGE_GAP.lock() {
+                *gap = (
+                    (client.right as f64 / scale - anchor.x - anchor.width).clamp(0.0, 24.0),
+                    (client.bottom as f64 / scale - anchor.y - anchor.height).clamp(0.0, 24.0),
+                );
+            }
+        }
+    }
+    {
+        let mut measured = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        if let Some(m) = *measured {
+            // 1.5s 探针会因前端像素取整轻微抖动 3~4px，没必要跟着挪宿主；
+            // 只有真实改变窗口/拖分隔条（>3px）才重新落位。
+            if (m.x - anchor.x).abs() <= 3.0
+                && (m.y - anchor.y).abs() <= 3.0
+                && (m.width - anchor.width).abs() <= 3.0
+                && (m.height - anchor.height).abs() <= 3.0
+            {
+                return Ok(());
+            }
+        }
+        if measured.map_or(true, |m| {
+            (m.x - anchor.x).abs() > 2.0
+                || (m.y - anchor.y).abs() > 2.0
+                || (m.width - anchor.width).abs() > 2.0
+                || (m.height - anchor.height).abs() > 2.0
+        }) {
+            // 2026-12-17 对标 Chrome：拖分隔条时这条按帧命中，info 会同时写盘并转发进
+            // 主 WebView 控制台（日志插件双 target），把拖拽拖慢 —— 限速 1 条/秒。
+            let now = std::time::Instant::now();
+            let allow = match LAST_AUTHORITY_LOG_AT.lock() {
+                Ok(mut g) => {
+                    let due = g
+                        .as_ref()
+                        .map_or(true, |t| now.duration_since(*t) >= Duration::from_millis(1000));
+                    if due {
+                        *g = Some(now);
+                    }
+                    due
+                }
+                Err(_) => true,
+            };
+            if allow {
+                log::info!(
+                    "[embedded-browser-dock] 权威宿位 x={} y={} w={} h={}",
+                    anchor.x,
+                    anchor.y,
+                    anchor.width,
+                    anchor.height
+                );
+            }
+        }
+        *measured = Some(anchor);
+    }
+    {
+        let mut s = state(&app);
+        s.rect = Some(rect);
+    }
+    {
+        let mut last = LAST_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        *last = Some(rect);
+    }
+    apply_rect_exact_to_all(&app, rect, dock.unwrap_or(true));
+    Ok(())
+}
+
+/// 关闭当前活动的浏览器标签页。
+#[tauri::command]
+pub fn embedded_browser_dock_close(app: AppHandle) -> Result<(), String> {
+    {
+        let mut s = state(&app);
+        s.open = false;
+    }
+    // 隐藏总账里的全部宿主（含失败建窗留下的空壳），不能只遍历 tabs。
+    hide_all_hosts(&app);
+    emit_tabs(&app);
+    Ok(())
+}
+
+/// 销毁右侧浏览器实例并清理其资源。
+#[tauri::command]
+pub fn embedded_browser_dock_destroy(app: AppHandle) -> Result<(), String> {
+    destroy(&app);
+    Ok(())
+}
+
+/// 把当前标签页导航到指定地址。
+#[tauri::command]
+pub async fn embedded_browser_dock_navigate(app: AppHandle, url: String) -> Result<(), String> {
+    navigate_active(&app, &url)
+}
+
+/// 当前标签页后退一页。
+#[tauri::command]
+pub fn embedded_browser_dock_back(app: AppHandle) -> Result<(), String> {
+    back_active(&app)
+}
+
+/// 当前标签页前进一页。
+#[tauri::command]
+pub fn embedded_browser_dock_forward(app: AppHandle) -> Result<(), String> {
+    forward_active(&app)
+}
+
+/// 刷新当前标签页。
+#[tauri::command]
+pub fn embedded_browser_dock_reload(app: AppHandle) -> Result<(), String> {
+    reload_active(&app)
+}
+
+/// 修复页面：清磁盘缓存(不动 Cookie)后重载活动标签 —— 白屏/卡加载的确定出口。
+#[tauri::command]
+pub fn embedded_browser_dock_repair(app: AppHandle) -> Result<(), String> {
+    repair_active(&app)
+}
+
+/// 停止加载当前标签页。
+#[tauri::command]
+pub fn embedded_browser_dock_stop(app: AppHandle) -> Result<(), String> {
+    eval_active_stop(&app)
+}
+
+/// 回到首页（工作台地址）。
+#[tauri::command]
+pub fn embedded_browser_dock_home(app: AppHandle) -> Result<(), String> {
+    home_active(&app)
+}
+
+/// 进入元素抓取模式，把页面元素信息带回工作台。
+#[tauri::command]
+pub fn embedded_browser_dock_pick(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let script = if enabled {
+        "window.__ihuiDockPickStart && window.__ihuiDockPickStart();"
+    } else {
+        "window.__ihuiDockPickStop && window.__ihuiDockPickStop();"
+    };
+    eval_active(&app, script)?;
+    let mut s = state(&app);
+    s.picked = enabled;
+    Ok(())
+}
+
+/// 读取当前标签页的地址与标题。
+#[tauri::command]
+pub fn embedded_browser_dock_url(app: AppHandle) -> Result<String, String> {
+    current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())
+}
+
+/// 新建标签页。
+///
+/// 2026-12-14 立（根治“第二个标签永久白屏/未响应”）：`create_tab` 内部要调
+/// `WindowBuilder::add_child`，而 add_child **必须等主线程**执行。同步 `#[tauri::command]`
+/// 恰好就在主线程上跑 ⇒ 第二个标签一建就把自己锁死（日志停在 `add_child id=N`，
+/// 再也没有 `add_child ok`，用户侧看到窗口出来但一直未响应）。
+/// 首个标签不出问题是因为它由 `open_default`（async）在异步线程上建。
+/// 这里统一挪到阻塞线程池，与 `open_default` 走同一条安全路径。
+#[tauri::command]
+pub async fn embedded_browser_dock_new_tab(
+    app: AppHandle,
+    url: Option<String>,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || new_tab(&app, url))
+        .await
+        .map_err(|e| format!("新建标签失败: {e}"))?
+}
+
+/// 切换到指定的标签页。
+#[tauri::command]
+pub fn embedded_browser_dock_switch_tab(app: AppHandle, id: u64) -> Result<(), String> {
+    switch_tab(&app, id)
+}
+
+/// 关闭指定的标签页。
+#[tauri::command]
+pub fn embedded_browser_dock_close_tab(app: AppHandle, id: u64) -> Result<(), String> {
+    close_tab(&app, id)
+}
+
+/// 标签拖拽排序：只改会话顺序并推送前端，不重建 webview、不丢页面状态。
+#[tauri::command]
+pub fn embedded_browser_dock_reorder_tabs(app: AppHandle, ids: Vec<u64>) -> Result<(), String> {
+    {
+        let mut s = state(&app);
+        let mut ordered: Vec<DockTab> = Vec::with_capacity(s.tabs.len());
+        for id in ids {
+            if let Some(pos) = s.tabs.iter().position(|t| t.id == id) {
+                ordered.push(s.tabs.remove(pos));
+            }
+        }
+        // 未出现在 ids 里的标签（旧前端竞态）保持原顺序追加，不能悄悄丢掉。
+        ordered.append(&mut s.tabs);
+        s.tabs = ordered;
+    }
+    emit_tabs(&app);
+    Ok(())
+}
+
+/// 上报页面可见性，用于后台标签页的渲染节流。
+#[tauri::command]
+pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    let active = { state(&app).active };
+    if let Some(id) = active {
+        if let Some(host) = app.get_window(&host_label(id)) {
+            let _ = if visible { host.show() } else { host.hide() };
+            forget_applied_bounds(id);
+        }
+    }
+    Ok(())
+}
+
+/// 列出右侧浏览器全部标签（供前端标签条渲染）。
+#[tauri::command]
+pub fn embedded_browser_dock_tabs(app: AppHandle) -> Value {
+    json!({ "tabs": views(&app) })
+}
+
+/// 读取右侧浏览器的本地快照（收藏、历史等），供页面恢复。
+#[tauri::command]
+pub fn embedded_browser_dock_store(app: AppHandle) -> crate::browser_store::BrowserStoreData {
+    crate::browser_store::snapshot(&app)
+}
+
+/// 收藏/取消收藏当前页面，返回最新快照。
+#[tauri::command]
+pub fn embedded_browser_dock_favorite_toggle(app: AppHandle) -> Result<crate::browser_store::BrowserStoreData, String> {
+    let (url, title) = {
+        let s = state(&app);
+        s.active
+            .and_then(|id| s.tabs.iter().find(|t| t.id == id))
+            .map(|t| (t.url.clone(), t.title.clone()))
+            .ok_or_else(|| "右侧浏览器没有活动标签".to_string())?
+    };
+    if crate::browser_store::is_favorite(&app, &url) {
+        crate::browser_store::remove_favorite(&app, &url);
+    } else {
+        crate::browser_store::add_favorite(&app, &url, &title);
+    }
+    Ok(crate::browser_store::snapshot(&app))
+}
+
+/// 按 URL 删除一条收藏，返回最新快照。
+#[tauri::command]
+pub fn embedded_browser_dock_favorite_remove(app: AppHandle, url: String) -> crate::browser_store::BrowserStoreData {
+    crate::browser_store::remove_favorite(&app, &url);
+    crate::browser_store::snapshot(&app)
+}
+
+/// 清空浏览历史，返回最新快照。
+#[tauri::command]
+pub fn embedded_browser_dock_history_clear(app: AppHandle) -> crate::browser_store::BrowserStoreData {
+    crate::browser_store::clear_history(&app);
+    crate::browser_store::snapshot(&app)
+}
+
+/// 用户主动点工作区浏览器工具条「弹出窗口」→ 把当前标签变成独立窗。
+/// 2026-12-17 产品规则：独立窗**只能**由这个用户主动入口打开；程序自动打开
+/// （打开方式/账号后台/SSO/签到等）一律走右侧工作区标签。
+#[tauri::command]
+pub async fn embedded_browser_dock_popout(app: AppHandle) -> Result<(), String> {
+    let url = current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    crate::embedded_browser::open_popout_window(app.clone(), url, None)
+        .await
+        .map_err(|e| e.to_string())?;
+    destroy(&app);
+    let _ = app.emit_to("main", "embedded-browser://dock-popped-out", json!({}));
+    Ok(())
+}
+
+/// 打开右侧浏览器的开发者工具（仅调试构建可用）。
+#[tauri::command]
+pub fn embedded_browser_dock_devtools(app: AppHandle) -> Result<(), String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    #[cfg(any(debug_assertions, feature = "devtools"))]
+    {
+        wv.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(any(debug_assertions, feature = "devtools")))]
+    {
+        let _ = wv;
+        Err("当前构建未启用 DevTools".to_string())
+    }
+}
+
+/// 用户缩放（真实浏览器能力）：action = in / out / reset / get，返回新的百分比倍率。
+/// 只改 WebView2 原生 zoom，不碰页面 CSS；所有标签共用同一个倍率，切标签会重新应用。
+#[tauri::command]
+pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64, String> {
+    let current = user_zoom_factor();
+    let next = match action.as_str() {
+        "in" => set_user_zoom_factor(current + USER_ZOOM_STEP),
+        "out" => set_user_zoom_factor(current - USER_ZOOM_STEP),
+        "reset" => set_user_zoom_factor(1.0),
+        "get" => current,
+        other => return Err(format!("不支持的缩放动作: {other}")),
+    };
+    if action == "get" {
+        return Ok(next);
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let rect = rect_of(&handle);
+        let tabs: Vec<(u64, String)> = {
+            let s = state(&handle);
+            s.tabs.iter().map(|t| (t.id, t.url.clone())).collect()
+        };
+        for (id, url) in tabs {
+            if let Some(wv) = handle.get_webview(&tab_label(id)) {
+                apply_page_zoom(&wv, &url, &rect);
+            }
+        }
+    });
+    Ok(next)
+}
+
+/// 页内查找（真实浏览器能力）：在页面里收集全部命中并用 CSS Custom Highlight
+/// 高亮，返回命中总数与当前序号；比 `window.find` 多出计数和全部标记。
+const FIND_SCRIPT: &str = r#"
+(function(){
+  try{
+    var needle=__NEEDLE__, forward=__FORWARD__;
+    var KEY='ihui-find', ACTIVE='ihui-find-active';
+    var style=document.getElementById('ihui-find-style');
+    if(!style){
+      style=document.createElement('style'); style.id='ihui-find-style';
+      style.textContent='::highlight(ihui-find){background:#ffe58f;color:inherit}::highlight(ihui-find-active){background:#ff9632;color:#111}';
+      (document.head||document.documentElement).appendChild(style);
+    }
+    if(!needle){
+      if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
+      window.__ihuiFind=null;
+      return JSON.stringify({count:0,index:-1});
+    }
+    if(!(window.CSS&&CSS.highlights&&window.Highlight)){
+      var found=window.find(needle,false,!forward,true,false,false,false);
+      return JSON.stringify({count:found?1:0,index:found?1:0,fallback:true});
+    }
+    var st=window.__ihuiFind;
+    if(!st||st.needle!==needle){
+      var ranges=[];
+      var walker=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,{
+        acceptNode:function(n){
+          var p=n.parentElement;
+          if(!p) return NodeFilter.FILTER_REJECT;
+          var tag=p.tagName;
+          if(tag==='SCRIPT'||tag==='STYLE'||tag==='NOSCRIPT'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
+          return n.nodeValue&&n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+        }
+      });
+      var lower=needle.toLowerCase();
+      var node;
+      while((node=walker.nextNode())&&ranges.length<2000){
+        var text=node.nodeValue, hay=text.toLowerCase(), from=0, at;
+        while((at=hay.indexOf(lower,from))!==-1){
+          var r=document.createRange();
+          r.setStart(node,at); r.setEnd(node,at+needle.length);
+          ranges.push(r); from=at+needle.length;
+          if(ranges.length>=2000) break;
+        }
+      }
+      st={needle:needle,index:-1,ranges:ranges};
+      window.__ihuiFind=st;
+    }
+    if(!st.ranges.length){
+      if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
+      return JSON.stringify({count:0,index:-1});
+    }
+    st.index=(st.index+(forward?1:-1)+st.ranges.length)%st.ranges.length;
+    CSS.highlights.set(KEY,new Highlight(...st.ranges));
+    CSS.highlights.set(ACTIVE,new Highlight(st.ranges[st.index]));
+    var el=st.ranges[st.index].startContainer.parentElement;
+    if(el&&el.scrollIntoView){el.scrollIntoView({block:'center',behavior:'smooth'});}
+    return JSON.stringify({count:st.ranges.length,index:st.index+1});
+  }catch(e){return JSON.stringify({count:0,index:-1,error:String(e)});}
+})()
+"#;
+
+/// 页内查找：空文本表示清除高亮。返回 `{count,index}`，前端显示“当前/总数”。
+#[tauri::command]
+pub async fn embedded_browser_dock_find(
+    app: AppHandle,
+    text: String,
+    forward: Option<bool>,
+    _match_case: Option<bool>,
+) -> Result<Value, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let needle = serde_json::to_string(&text).map_err(|e| format!("查找文本编码失败: {e}"))?;
+    let js = FIND_SCRIPT
+        .replace("__NEEDLE__", &needle)
+        .replace("__FORWARD__", if forward.unwrap_or(true) { "true" } else { "false" });
+    crate::embedded_browser_agent::eval_json_on(&wv, &js, Duration::from_secs(5)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pick_navigation_requires_token() {
+        let u: Url = "https://browser.ihui.invalid/picked?d=%7B%7D&t=abc"
+            .parse()
+            .unwrap();
+        assert!(is_pick_navigation(&u, "wrong").is_none());
+        assert_eq!(is_pick_navigation(&u, "abc").as_deref(), Some("{}"));
+    }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

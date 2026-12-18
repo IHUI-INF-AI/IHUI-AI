@@ -1,0 +1,144 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 3,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "search_codebase",
+        "workbook_open",
+        "run_command",
+        "run_python",
+        "workbook_read_range"
+      ],
+      "succeeded": [
+        "list_files",
+        "search_codebase",
+        "workbook_open",
+        "run_command",
+        "run_python",
+        "workbook_read_range"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "search_codebase"
+        ],
+        [
+          "workbook_open"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "workbook_read_range"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 14484
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "run_command",
+        "list_files",
+        "image_generation",
+        "list_files"
+      ],
+      "succeeded": [
+        "image_generation",
+        "run_command",
+        "list_files",
+        "image_generation",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 12138
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_python",
+        "run_command",
+        "run_python",
+        "read_file"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_python",
+        "run_command",
+        "run_python",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 12749
+    }
+  ]
+}

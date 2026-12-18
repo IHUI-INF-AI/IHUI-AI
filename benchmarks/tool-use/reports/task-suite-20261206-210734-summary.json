@@ -1,0 +1,71 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 52.11,
+  "by_domain": {
+    "media": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-media-url-shot-read",
+      "domain": "media",
+      "goal": "给 https://example.com 截一张图，再读取这张截图。",
+      "expected_tools": [
+        "screenshot_url",
+        "read_image"
+      ],
+      "http_status": 200,
+      "elapsed_s": 52.11,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "screenshot_url",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'screenshot_url', 'ok': True, 'url': 'https://example.com/', 'title': 'Example Domain', 'can_embed': True, 'screenshot_length': 50972, 'captured_at': 1796562468287}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'screenshot_url', 'schema': {'name': 'screenshot_url', 'description': '对指定 URL 截图(Playwright headless Chromium),返回 base64 PNG。适用于:目标站点禁止 iframe 嵌入时,后端截图供前端展示。注"
+        }
+      ],
+      "successful_tools": [
+        "screenshot_url",
+        "get_tool_schema"
+      ],
+      "missing": [
+        "read_image"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "截图已经成功生成。不过有个细节需要说明:\n\n**`screenshot_url` 工具本身只返回截图的元数据**(如标题、尺寸、时间戳、base64 长度等),**不会把图片数据直接落盘或存到本地文件**,所以我没法再用 `read_file` 去\"读取这张截图\"——它并不存在于文件系统上。\n\n如果你想把截图真正拿在手里,有两种方式:\n\n1. **在 IHUI 前端里查看/使用**:调用方(前端)会拿着这些元数据,再去调后端 HTTP ",
+      "attempts": 1
+    }
+  ]
+}

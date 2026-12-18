@@ -1,0 +1,239 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 全站统一格式化出口（2026-12-11 立）。
+ *
+ * 背景：页面里散落 69 个各自实现的 fmt/format 函数，同一个金额/百分比在不同页面
+ * 显示成不同小数位与分隔符。这里只收「纯展示格式化」，不放业务判断。
+ *
+ * 约定：
+ * - 空值统一走 `empty`（默认破折号），不返回空串，避免表格塌陷。
+ * - 金额默认人民币、两位小数、千分位；需要旧样式时显式关掉 group。
+ * - 百分比默认输入是 0–1 的比例；后端已给 0–100 的数时传 input: 'percent'。
+ * - 所有函数对 NaN / Infinity / 非法日期一视同仁，返回 empty。
+ */
+
+const DEFAULT_LOCALE = 'zh-CN'
+const DEFAULT_EMPTY = '—'
+
+export interface FormatOptions {
+  locale?: string
+  /** 空值占位，默认破折号 */
+  empty?: string
+  /** 是否输出千分位，默认 true */
+  group?: boolean
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+function toValidDate(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
+  if (typeof value === 'number' || typeof value === 'string') {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? null : date
+  }
+  return null
+}
+
+/** 普通数字：默认最多两位小数、带千分位。 */
+export function formatNumber(
+  value: unknown,
+  options: FormatOptions & { minimumFractionDigits?: number; maximumFractionDigits?: number } = {},
+): string {
+  const number = toFiniteNumber(value)
+  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+    useGrouping: options.group ?? true,
+    minimumFractionDigits: options.minimumFractionDigits ?? 0,
+    maximumFractionDigits: options.maximumFractionDigits ?? 2,
+  }).format(number)
+}
+
+/** 金额：默认人民币两位小数；group:false 可复刻旧的 `¥1234.00` 写法。 */
+export function formatMoney(
+  value: unknown,
+  options: FormatOptions & { currency?: string; digits?: number } = {},
+): string {
+  const number = toFiniteNumber(value)
+  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+    style: 'currency',
+    currency: options.currency ?? 'CNY',
+    useGrouping: options.group ?? true,
+    minimumFractionDigits: options.digits ?? 2,
+    maximumFractionDigits: options.digits ?? 2,
+  }).format(number)
+}
+
+/** 比例转百分比：0.1234 → 12.3%。 */
+export function formatPercent(
+  value: unknown,
+  options: FormatOptions & { digits?: number; sign?: boolean; input?: 'ratio' | 'percent' } = {},
+): string {
+  const number = toFiniteNumber(value)
+  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  const ratio = options.input === 'percent' ? number / 100 : number
+  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+    style: 'percent',
+    useGrouping: options.group ?? true,
+    minimumFractionDigits: options.digits ?? 1,
+    maximumFractionDigits: options.digits ?? 1,
+    signDisplay: options.sign ? 'always' : 'auto',
+  }).format(ratio)
+}
+
+/** 已经是百分数的值：95.23 → 95.23%。 */
+export function formatPercentValue(
+  value: unknown,
+  options: FormatOptions & { digits?: number } = {},
+): string {
+  const number = toFiniteNumber(value)
+  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  return `${formatNumber(number, {
+    ...options,
+    minimumFractionDigits: options.digits ?? 2,
+    maximumFractionDigits: options.digits ?? 2,
+  })}%`
+}
+
+/** 字节：1536 → 1.5 MB；space:false 可复刻旧的 `1.5MB` 写法。 */
+export function formatBytes(
+  value: unknown,
+  options: FormatOptions & { digits?: number; space?: boolean } = {},
+): string {
+  const number = toFiniteNumber(value)
+  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  if (number === 0) return `0${options.space === false ? '' : ' '}B`
+  const index = Math.min(
+    Math.floor(Math.log(Math.abs(number)) / Math.log(1024)),
+    units.length - 1,
+  )
+  const scaled = number / 1024 ** index
+  const text = formatNumber(scaled, {
+    ...options,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: options.digits ?? 1,
+  })
+  return `${text}${options.space === false ? '' : ' '}${units[index]}`
+}
+
+/** 日期时间：默认中文短日期 + 短时间；非法值返回 empty。 */
+export function formatDateTime(
+  value: unknown,
+  options: FormatOptions & {
+    dateStyle?: 'short' | 'medium' | 'long'
+    timeStyle?: 'short' | 'medium' | 'long'
+    hour12?: boolean
+  } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? DEFAULT_EMPTY
+  return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+    dateStyle: options.dateStyle ?? 'medium',
+    timeStyle: options.timeStyle ?? 'short',
+    hour12: options.hour12,
+  }).format(date)
+}
+
+/**
+ * 月-日 时:分(两位数字,主控台与会话时间戳口径)。
+ * 这是 `MM-DD HH:mm` 这一格的整体唯一实现:此前 master 域四个文件各写一份逐字相同的副本
+ * (`timeText` ×3 + `formatSessionTime`),改了精度就会一处变、三处不变。
+ */
+export function formatMonthDayTime(value: unknown): string {
+  const date = toValidDate(value)
+  if (!date) return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+/** 仅日期。 */
+export function formatDate(
+  value: unknown,
+  options: FormatOptions & { dateStyle?: 'short' | 'medium' | 'long' } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? DEFAULT_EMPTY
+  return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+    dateStyle: options.dateStyle ?? 'medium',
+  }).format(date)
+}
+
+/**
+ * 跟随 locale 的默认数值日期(`2026/12/15` 这一格),无效值回 `-`。
+ *
+ * 与 `formatDate` 的区别:`formatDate` 走 `dateStyle: 'medium'`(输出"2026年12月15日"),
+ * 本函数不指定 dateStyle —— 这一格是"文章发布时间 / 协议生效日期"用的紧凑形态。
+ * 此前 articles/hot、articles/[id]、comments、AgreementDialog 四个文件各写一份逐字相同的副本。
+ */
+export function formatLocaleDate(
+  value: unknown,
+  options: { locale?: string } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return '-'
+  return new Intl.DateTimeFormat(options.locale).format(date)
+}
+
+/** 相对时间：3 分钟前 / 2 天后。 */
+export function formatRelativeTime(
+  value: unknown,
+  options: FormatOptions & { now?: Date | number } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? DEFAULT_EMPTY
+  const now = toValidDate(options.now ?? Date.now()) ?? new Date()
+  const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000)
+  const formatter = new Intl.RelativeTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+    numeric: 'auto',
+  })
+  const thresholds: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ['year', 60 * 60 * 24 * 365],
+    ['month', 60 * 60 * 24 * 30],
+    ['week', 60 * 60 * 24 * 7],
+    ['day', 60 * 60 * 24],
+    ['hour', 60 * 60],
+    ['minute', 60],
+    ['second', 1],
+  ]
+  for (const [unit, seconds] of thresholds) {
+    if (Math.abs(diffSeconds) >= seconds || unit === 'second') {
+      return formatter.format(Math.round(diffSeconds / seconds), unit)
+    }
+  }
+  return formatter.format(0, 'second')
+}
+
+/**
+ * 毫秒时长（紧凑、无空格）：`850ms` / `1.2s` / `3m5s`。
+ *
+ * 立因（2026-12-15）：`ai/progress-sections/foldable-section` 导出过一份、`ai/agent-progress-panel`
+ * 与 `ai/AgentTraceViewer` 各自又抄过一份私有实现（门只扫 export，私有副本扫不到）。
+ * 三处只有「undefined 回空串」「<1s 取整」这些细节不同，展示口径本是同一个。
+ *
+ * 与 `@ihui/shared/utils` 的 `formatDuration(sec)` 区分：**那个收「秒」、输出 `HH:MM:SS`**
+ * （直播计时口径），本函数收「毫秒」、输出紧凑人读串。传错单位会差 1000 倍。
+ */
+export function formatMs(ms?: number | null): string {
+  if (ms === undefined || ms === null || !Number.isFinite(ms) || ms < 0) return ''
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
+  const min = Math.floor(ms / 60_000)
+  const sec = Math.floor((ms % 60_000) / 1000)
+  return `${min}m${sec}s`
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

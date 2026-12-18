@@ -1,0 +1,95 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { useI18n } from '../i18n'
+import { Button } from '@ihui/ui-native'
+import BottomPops from './BottomPops'
+import { CheckBenefitList } from './common/CheckBenefitList'
+
+/**
+ * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗 (mobile-rn 端)
+ *
+ * 对齐历史项目 PurchaseNoticePopUp/index.vue(CommissionPopup):
+ * 底部通知弹窗 + 标题 + 描述 + 主按钮 + 可选要点列表。
+ *
+ * 2026-12-12 收编:此前是自绘「AppModal fade + 遮罩 + 抓手 + sheet」的第二套底部弹层
+ * (抓手 36×4 / 遮罩色 / 上滑动画各写一份,与 BottomPops 并存)。现委托 BottomPops 承载:
+ * 抓手、遮罩、300ms 滑入、下拉关闭、键盘避让、高度封顶全部由底座一条出口提供;
+ * 主按钮改走共享 Button 唯一档(原自搓的 primaryButton 第三份按钮档已删)。
+ * 视觉差异:标题由居中改为底座统一的左对齐标题栏(带关闭 X),与全端底部弹层同脸。
+ */
+export interface PurchaseNoticePopUpProps {
+  visible: boolean
+  title?: string
+  subtitle?: string
+  bullets?: ReadonlyArray<string>
+  primaryLabel?: string
+  onClose: () => void
+  onPrimary: () => void
+}
+
+const SUBTITLE_FONT_SIZE = rnType.bodySm.size
+const BULLET_LIST_MARGIN_TOP = rnSpacing.lg
+const SUBTITLE_MARGIN_TOP = rnSpacing.xs
+const ACTION_MARGIN_TOP = rnSpacing.xl
+
+export function PurchaseNoticePopUp({
+  visible,
+  title: titleProp,
+  subtitle: subtitleProp,
+  bullets,
+  primaryLabel: primaryLabelProp,
+  onClose,
+  onPrimary,
+}: PurchaseNoticePopUpProps) {
+  const { t } = useI18n()
+  const title = titleProp ?? t('purchaseNotice.title')
+  const subtitle = subtitleProp ?? t('purchaseNotice.subtitle')
+  const primaryLabel = primaryLabelProp ?? t('purchaseNotice.cta')
+  const hasBullets = bullets !== undefined && bullets.length > 0
+
+  return (
+    <BottomPops visible={visible} onClose={onClose} title={title}>
+      <Text style={styles.subtitle}>{subtitle}</Text>
+      {hasBullets ? (
+        <View style={styles.bulletList}>
+          <CheckBenefitList items={bullets} highlightLast={false} />
+        </View>
+      ) : null}
+      <View style={styles.actionRow}>
+        <Button
+          style={{ flex: 1 }}
+          variant="default"
+          size="touch"
+          onPress={onPrimary}
+          accessibilityLabel={primaryLabel}
+        >
+          {primaryLabel}
+        </Button>
+      </View>
+    </BottomPops>
+  )
+}
+
+const styles = StyleSheet.create({
+  subtitle: {
+    fontSize: SUBTITLE_FONT_SIZE,
+    color: tokens.text.secondary,
+    marginTop: SUBTITLE_MARGIN_TOP,
+  } as TextStyle,
+  bulletList: {
+    marginTop: BULLET_LIST_MARGIN_TOP,
+  } as ViewStyle,
+  actionRow: {
+    marginTop: ACTION_MARGIN_TOP,
+    flexDirection: 'row',
+    gap: rnSpacing.md,
+  } as ViewStyle,
+})
+
+export default PurchaseNoticePopUp
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

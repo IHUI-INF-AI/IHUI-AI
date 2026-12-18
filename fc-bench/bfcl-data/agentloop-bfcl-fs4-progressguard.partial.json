@@ -1,0 +1,747 @@
+{
+  "done": 4,
+  "results": [
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 4,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "workspace"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archive"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_3",
+      "turns": 2,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "projects"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "photography"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "photography"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "image1"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "test_document.txt"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "test_image1.jpg"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "backup_tests"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_image1.jpg",
+                "destination": "backup_tests"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_document.txt",
+                "destination": "backup_tests"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "backup_tests"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "projects"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "photography"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_image1.jpg",
+                "destination": "backup_tests"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "test_document.txt",
+                "destination": "backup_tests"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_6",
+      "turns": 5,
+      "passed": 1,
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "communal"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "communal"
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000\nCompany Expenditure: 500\nCompany Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "w"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "l"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "w"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "shared"
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "report_word_count.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "9",
+                "file_name": "report_word_count.txt"
+              }
+            }
+          ],
+          "stopReason": "",
+          "error": "TimeoutError: "
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "FinalReport.txt"
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex/Documentation",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex/Documentation",
+                "name": "txt"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "Report"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "FinalReport.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Archives"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives/ArchivedFinalReport2024.txt"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

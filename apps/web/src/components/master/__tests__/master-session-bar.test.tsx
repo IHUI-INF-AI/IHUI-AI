@@ -1,0 +1,287 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { failEnvelope, okEnvelope } from './envelope-response'
+
+const toastMock = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+}))
+vi.mock('@/components/common/Toaster', () => ({ toast: toastMock }))
+
+import { MasterSessionBar } from '../master-session-bar'
+
+const SESSIONS = [
+  {
+    session_id: 'master-1',
+    title: '整理周报',
+    last_message: '已整理完',
+    search_text: '整理周报 帮我把蓝色钥匙的故事写进去 已整理完',
+    updated_at: '2026-12-02T10:00:00Z',
+  },
+  {
+    session_id: 'master-2',
+    title: '核对运行账本',
+    last_message: '三个任务在跑',
+    search_text: '核对运行账本 三个任务在跑',
+    updated_at: '2026-12-01T10:00:00Z',
+  },
+]
+
+beforeEach(() => {
+  toastMock.success.mockReset()
+  toastMock.error.mockReset()
+  toastMock.info.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function renderBar(props: Partial<Parameters<typeof MasterSessionBar>[0]> = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MasterSessionBar
+        sessionId="master-1"
+        onSwitch={vi.fn()}
+        onNew={vi.fn()}
+        onCurrentDeleted={vi.fn()}
+        {...props}
+      />
+    </QueryClientProvider>,
+  )
+}
+
+describe('MasterSessionBar 打磨（2026-12-16）', () => {
+  it('待删确认 3 秒后自动复位，不会一直挂着一个一点就真删的确认', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: '删除「整理周报」' }))
+    expect(screen.getByRole('button', { name: '再点一次确认删除「整理周报」' })).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(screen.getByRole('button', { name: '删除「整理周报」' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '再点一次确认删除「整理周报」' })).toBeNull()
+  })
+
+  it('搜索能命中早期正文里的关键词，而不是只看标题和末条消息', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '蓝色钥匙' } })
+    expect(screen.getByText('整理周报')).toBeTruthy()
+    expect(screen.queryByText('核对运行账本')).toBeNull()
+  })
+
+  it('历史对话超过一页时可以继续加载更早的会话', async () => {
+    const pageOne = Array.from({ length: 30 }, (_, index) => ({
+      session_id: `master-page1-${index}`,
+      title: `旧对话 ${index}`,
+      last_message: `内容 ${index}`,
+      updated_at: '2026-12-02T10:00:00Z',
+    }))
+    const pageTwo = [
+      {
+        session_id: 'master-old',
+        title: '很久以前的一段',
+        last_message: '更早的消息',
+        updated_at: '2026-11-01T10:00:00Z',
+      },
+    ]
+    const fetchMock = vi.fn((url: string) =>
+      okEnvelope(
+        String(url).includes('offset=30')
+          ? { total: 31, sessions: pageTwo }
+          : { total: 31, sessions: pageOne },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('旧对话 0')
+    expect(screen.getByText('已加载 30 / 共 31 条')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '加载更早的对话' }))
+    await screen.findByText('很久以前的一段')
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('offset=30'))).toBe(true)
+    expect(screen.queryByRole('button', { name: '加载更早的对话' })).toBeNull()
+  })
+
+  it('搜索更早的历史时会自动加载下一页，不只搜最近 30 条', async () => {
+    const pageOne = Array.from({ length: 30 }, (_, index) => ({
+      session_id: `master-page1-${index}`,
+      title: `旧对话 ${index}`,
+      last_message: `内容 ${index}`,
+      updated_at: '2026-12-02T10:00:00Z',
+    }))
+    const pageTwo = [
+      {
+        session_id: 'master-old',
+        title: '很久以前的一段',
+        last_message: '更早的消息',
+        updated_at: '2026-11-01T10:00:00Z',
+      },
+    ]
+    const fetchMock = vi.fn((url: string) =>
+      okEnvelope(
+        String(url).includes('offset=30')
+          ? { total: 31, sessions: pageTwo }
+          : { total: 31, sessions: pageOne },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('旧对话 0')
+
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '很久以前' } })
+    expect(await screen.findByText('很久以前的一段')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('offset=30'))).toBe(true)
+  })
+
+  it('按 Esc 只收起历史下拉，不把正在改名的输入态留在后台', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
+    expect(screen.getByLabelText('会话新名称')).toBeTruthy()
+    // 改名输入里的 Esc 只退出改名，不关下拉
+    fireEvent.keyDown(screen.getByLabelText('会话新名称'), { key: 'Escape' })
+    expect(screen.queryByLabelText('会话新名称')).toBeNull()
+    expect(screen.getByText('整理周报')).toBeTruthy()
+
+    // 下拉里再按 Esc 才收起整块
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByText('整理周报')).toBeNull()
+    expect(screen.getByText('历史对话').closest('button')?.getAttribute('aria-expanded')).toBe(
+      'false',
+    )
+  })
+
+  it('会话列表读取失败时给「重新读取」，点了真的再拉一次', async () => {
+    let attempts = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (!String(url).includes('/chat/sessions')) {
+          return okEnvelope({ items: [], total: 0, unread: 0, seen_at: null })
+        }
+        attempts += 1
+        return attempts === 1
+          ? failEnvelope('服务暂时不可用', 400)
+          : okEnvelope({ total: 2, sessions: SESSIONS })
+      }),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('会话列表读取失败，稍后再试。')
+
+    fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
+    await screen.findByText('整理周报')
+    expect(attempts).toBe(2)
+  })
+
+  it('改名失败要给明确提示，并保留行内输入让用户重试', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).includes('/chat/sessions') && init?.method === 'PATCH') {
+          return failEnvelope('名称太长', 400)
+        }
+        return okEnvelope({ total: 2, sessions: SESSIONS })
+      }),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
+    const input = screen.getByLabelText('会话新名称')
+    fireEvent.change(input, { target: { value: '本周周报' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
+    expect(toastMock.error.mock.calls[0]?.[0]).toBe('名称没改成')
+    expect(screen.getByLabelText('会话新名称')).toBeTruthy()
+  })
+
+  it('总管正在回答时点切换或新对话不会静默无反应，而是明确说为什么现在不能切', async () => {
+    const onSwitch = vi.fn()
+    const onNew = vi.fn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar({ busy: true, sessionId: 'master-2', onSwitch, onNew })
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByText('整理周报'))
+    expect(onSwitch).not.toHaveBeenCalled()
+    expect(toastMock.info).toHaveBeenCalledWith(
+      '总管正在回答，等它说完再切换对话',
+      expect.objectContaining({ description: expect.any(String) }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '新对话' }))
+    expect(onNew).not.toHaveBeenCalled()
+    expect(toastMock.info).toHaveBeenLastCalledWith(
+      '总管正在回答，等它说完再新开对话',
+      expect.objectContaining({ description: expect.any(String) }),
+    )
+  })
+
+  it('删除失败要给明确提示，且不会误报当前会话已被删', async () => {
+    const onCurrentDeleted = vi.fn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).includes('/chat/sessions/') && init?.method === 'DELETE') {
+          return failEnvelope('删不掉', 500)
+        }
+        return okEnvelope({ total: 2, sessions: SESSIONS })
+      }),
+    )
+    renderBar({ onCurrentDeleted })
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByRole('button', { name: '删除「整理周报」' }))
+    fireEvent.click(screen.getByRole('button', { name: '再点一次确认删除「整理周报」' }))
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
+    expect(toastMock.error.mock.calls[0]?.[0]).toBe('没删掉这段对话')
+    expect(onCurrentDeleted).not.toHaveBeenCalled()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

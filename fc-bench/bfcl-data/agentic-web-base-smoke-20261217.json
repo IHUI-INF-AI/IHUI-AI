@@ -1,0 +1,42 @@
+{
+  "bench": "bfcl-v4-agentic-web-search",
+  "suite": "web_search_base",
+  "total_cases": 1,
+  "executed": 1,
+  "passed": 0,
+  "failed": 1,
+  "accuracy": 0.0,
+  "aborted_due_to_supply": true,
+  "elapsed_ms": 3547,
+  "results": [
+    {
+      "id": "web_search_base_0",
+      "suite": "web_search_base",
+      "source_id": "web_search_0",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)",
+          "possible_answers": [
+            "Zhang Yiming"
+          ],
+          "standardized_model_response": "[error] admin 账号池 未配置上游渠道该模型没有可用账号渠道属接入缺失不是账号欠费",
+          "standardized_possible_answers": [
+            "zhang yiming"
+          ]
+        }
+      },
+      "final_text": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)",
+      "calls": [],
+      "elapsed_ms": 3547,
+      "supply_error": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)"
+    }
+  ],
+  "model": "workbuddy/hy4flash",
+  "provider": "workbuddy",
+  "started_at": "2026-12-17T17:41:18+0800"
+}

@@ -1,0 +1,772 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { ReactNode } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  ChevronDown,
+  FileText,
+  Keyboard,
+  Mic,
+  Paperclip,
+  Play,
+  Settings,
+  ChevronLeft,
+  X as CloseIcon,
+} from 'lucide-react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
+import type {
+  ChatScreenModel,
+  MessageInputAgentVariable,
+  MessageInputFile,
+  TFunction,
+} from '@ihui/types'
+
+import {
+  CloseButton,
+  AppImage,
+  AppModal,
+  Button,
+  Input,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
+export type ChatComposerToggleKey =
+  'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
+
+export interface ChatComposerToggle {
+  key: ChatComposerToggleKey
+  label: string
+  active: boolean
+  disabled?: boolean
+}
+
+export interface ChatComposerProps {
+  t: TFunction
+  colorScheme?: 'light' | 'dark'
+  /** 输入值（受控） */
+  value: string
+  onChangeText: (value: string) => void
+  placeholder?: string
+  maxLength?: number
+  disabled?: boolean
+  loading?: boolean
+  stopLabel?: string
+  /** 附件列表（顺序即 UI 顺序，不排序） */
+  files?: readonly MessageInputFile[]
+  agentVariables?: readonly MessageInputAgentVariable[]
+  models: readonly ChatScreenModel[]
+  modelId: string
+  modelPickerOpen?: boolean
+  /** 功能开关组；顺序即渲染顺序 */
+  toggles?: readonly ChatComposerToggle[]
+  isFocused?: boolean
+  isFullscreen?: boolean
+  voiceMode?: boolean
+  recording?: boolean
+  error?: string
+  /** 输入区上方的平台注入槽（如素材卡片）；不传不渲染 */
+  headerSlot?: ReactNode
+
+  onSubmit: () => void
+  onStop: () => void
+  onFocus?: () => void
+  onBlur?: () => void
+  /** 键盘高度(px,0=收起)；平台事件由 wrapper 注入，组件内不得监听 Keyboard */
+  onKeyboardHeightChange?: (height: number) => void
+  onFullscreenToggle?: () => void
+  onVoiceToggle?: () => void
+  onVoiceStart?: () => void
+  onVoiceEnd?: () => void
+  onAddImage?: () => void
+  onAddFile?: () => void
+  onRemoveFile?: (id: string) => void
+  onClear?: () => void
+  onPlusToggle?: () => void
+  onToggle?: (key: ChatComposerToggleKey, next: boolean) => void
+  onModelSelectOpen?: () => void
+  onModelSelectClose?: () => void
+  onModelChange?: (id: string) => void
+  onModelConfigOpen?: () => void
+  onAgentVariableTextChange?: (index: number, value: string) => void
+  onAgentVariableImageChange?: (index: number) => void
+}
+
+/** 输入框字符上限默认值：与 RN InputArea 的 DEFAULT_MAX_LENGTH 同档 */
+const DEFAULT_MAX_LENGTH = 500
+/** 控件方块 44：块 3 契约「按钮高 44、图标钮 44×44」的固定档 */
+const CONTROL_BOX = 44
+/** 输入区外边距 12（块 3 契约固定档） */
+const CONTAINER_PADDING = rnSpacing.md
+/** 附件缩略图 72（对齐 RN 输入区 imgs_list 现状） */
+const FILE_BOX = 72
+const FILE_REMOVE_BOX = 18
+const VOICE_BAR_HEIGHT = 40
+const PICKER_MAX_HEIGHT = 320
+
+/**
+ * 块 3 输入区共享组件 — props 注入式跨端组件(纯 UI,不依赖平台 API)
+ *
+ * 渲染:全屏头 + 平台注入槽 + Agent 变量填槽 + 附件行 + 功能开关组 + 模型条
+ * + 错误条 + 输入行(语音/文本 + 全屏/附件/清空/加号 + 发送/停止).
+ * 平台能力(录音/相册/相机/文件选择/键盘高度/路由)全部由 wrapper 注入。
+ */
+export function ChatComposer({
+  t,
+  colorScheme = 'light',
+  value,
+  onChangeText,
+  placeholder,
+  maxLength = DEFAULT_MAX_LENGTH,
+  disabled = false,
+  loading = false,
+  stopLabel,
+  files = [],
+  agentVariables,
+  models,
+  modelId,
+  modelPickerOpen = false,
+  toggles = [],
+  isFocused = false,
+  isFullscreen = false,
+  voiceMode = false,
+  recording = false,
+  error,
+  headerSlot,
+  onSubmit,
+  onStop,
+  onFocus,
+  onBlur,
+  onFullscreenToggle,
+  onVoiceToggle,
+  onVoiceStart,
+  onVoiceEnd,
+  onAddImage,
+  onAddFile,
+  onRemoveFile,
+  onClear,
+  onPlusToggle,
+  onToggle,
+  onModelSelectOpen,
+  onModelSelectClose,
+  onModelChange,
+  onModelConfigOpen,
+  onAgentVariableTextChange,
+  onAgentVariableImageChange,
+}: ChatComposerProps) {
+  const tk = getTokens(colorScheme)
+  const styles = createStyles(tk)
+
+  const currentModelName = models.find((m) => m.id === modelId)?.name ?? modelId
+  const canSend = !disabled && !loading && value.trim().length > 0
+  const showAgentVars = (agentVariables?.length ?? 0) > 0
+
+  const handleSubmit = (): void => {
+    if (!canSend) return
+    onSubmit()
+  }
+
+  return (
+    <View style={[styles.container, isFullscreen && styles.containerFullscreen]}>
+      {/* 全屏模式 header(返回 + 提示):只切样式与标题,不清空输入 */}
+      {isFullscreen ? (
+        <View style={styles.fullscreenHeader}>
+          {onFullscreenToggle ? (
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
+              onPress={onFullscreenToggle}
+
+              accessibilityLabel={t('messageInput.fullscreenBack')}
+            >
+              <ChevronLeft size={ICON_SIZES.md} color={tk.text.secondary} />
+            </Button>
+          ) : null}
+          <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
+        </View>
+      ) : null}
+
+      {/* 输入区上方的平台注入槽(不传不渲染) */}
+      {headerSlot ?? null}
+
+      {/* Agent 变量填槽 */}
+      {showAgentVars ? (
+        <View style={styles.agentVars}>
+          {(agentVariables ?? []).map((v: MessageInputAgentVariable, index: number) => (
+            <View key={`${v.name}-${index}`} style={styles.agentVarItem}>
+              <Text style={styles.agentVarLabel} numberOfLines={1}>
+                {v.name || v.description}
+              </Text>
+              {v.type === 'text' ? (
+                <Input
+                  plain
+                  style={styles.agentVarInput}
+                  value={v.value}
+                  onChangeText={(next: string) => onAgentVariableTextChange?.(index, next)}
+                  placeholder={v.description}
+                  placeholderTextColor={tk.text.secondary}
+                />
+              ) : (
+                <Tappable
+                  accessibilityRole="button"
+                  style={[styles.agentVarImageBtn, v.value ? null : styles.agentVarImageBtnEmpty]}
+                  onPress={() => onAgentVariableImageChange?.(index)}
+                >
+                  {v.value ? (
+                    <AppImage
+                      source={{ uri: v.value }}
+                      style={styles.agentVarImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.agentVarImageText}>+ {v.description}</Text>
+                  )}
+                </Tappable>
+              )}
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* 附件预览区(顺序即传入顺序) */}
+      {files.length > 0 ? (
+        <View style={styles.filesWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filesRow}
+          >
+            {files.map((f: MessageInputFile) => (
+              <View key={f.id} style={styles.fileItem}>
+                {f.type === 'image' ? (
+                  <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
+                ) : (
+                  <View style={styles.filePlaceholder}>
+                    {f.type === 'video' ? (
+                      <Play size={ICON_SIZES.md} color={tk.text.secondary} />
+                    ) : (
+                      <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
+                    )}
+                    <Text style={styles.fileName} numberOfLines={1}>
+                      {f.filename ||
+                        t(f.type === 'video' ? 'messageInput.video' : 'messageInput.document')}
+                    </Text>
+                  </View>
+                )}
+                {onRemoveFile ? (
+                  <Button
+                    variant="destructive"
+                    size="icon-3xs"
+
+                    hitSlop={8}
+                    style={styles.fileRemove}
+                    onPress={() => onRemoveFile(f.id)}
+                    accessibilityLabel={t('chat.imageDelete')}
+                  >
+                    <CloseIcon size={ICON_SIZES.sm} color={tk.surface.onBrand} />
+                  </Button>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* 功能开关组(原序渲染,点击回传取反值) */}
+      {toggles.length > 0 ? (
+        <View style={styles.toggleRow}>
+          {toggles.map((tg) => (
+            <OptionChip
+              role="tab"
+              key={tg.key}
+              style={[styles.toggleChip, tg.disabled && styles.toggleChipDisabled]}
+              selected={tg.active === true}
+              disabled={tg.disabled === true}
+              onPress={() => onToggle?.(tg.key, !tg.active)}
+              accessibilityLabel={tg.label}
+              label={tg.label}
+              variant="outline"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              textStyle={styles.toggleText}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {/* 模型条(触发钮/配置钮未注入时只显示当前模型名) */}
+      {models.length > 0 || currentModelName ? (
+        <View style={styles.modelRow}>
+          {onModelSelectOpen ? (
+            <Button
+              variant="ghost"
+              size="mini"
+              style={styles.modelBtn}
+              onPress={onModelSelectOpen}
+              hitSlop={4}
+            >
+              <Text style={styles.modelName} numberOfLines={1}>
+                {currentModelName}
+              </Text>
+              <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+            </Button>
+          ) : (
+            <Text style={styles.modelName} numberOfLines={1}>
+              {currentModelName}
+            </Text>
+          )}
+          {onModelConfigOpen ? (
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
+
+              onPress={onModelConfigOpen}
+              hitSlop={4}
+              accessibilityLabel={t('bab.modelConfig')}
+            >
+              <Settings size={ICON_SIZES.xl} color={tk.text.secondary} />
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* 错误条:位于输入框上方,不遮挡发送按钮 */}
+      {error ? <ErrorToast message={error} /> : null}
+
+      {/* 主输入行 */}
+      <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
+        {onVoiceToggle ? (
+          <Button
+            variant="icon-muted"
+            size="icon-xl"
+            onPress={onVoiceToggle}
+            disabled={disabled}
+            hitSlop={4}
+            accessibilityLabel={t('messageInput.voiceHint')}
+          >
+            {voiceMode ? (
+              <Keyboard size={ICON_SIZES.xl} color={tk.text.secondary} />
+            ) : (
+              <Mic size={ICON_SIZES.xl} color={tk.text.secondary} />
+            )}
+          </Button>
+        ) : null}
+
+        {voiceMode ? (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.voiceBar}
+            onLongPress={onVoiceStart}
+            onPressOut={onVoiceEnd}
+            delayLongPress={300}
+            disabled={disabled}
+            accessibilityLabel={t('messageInput.voiceHint')}
+          >
+            <Text style={styles.voiceHint}>
+              {recording ? t('messageInput.recording') : t('messageInput.voiceHint')}
+            </Text>
+          </Pressable>
+        ) : (
+          <Input
+            plain
+            style={[styles.input, isFullscreen && styles.inputFullscreen]}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder || t('messageInput.placeholder')}
+            placeholderTextColor={tk.text.secondary}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            multiline
+            maxLength={maxLength}
+            editable={!disabled}
+            textAlignVertical="top"
+          />
+        )}
+
+        <View style={styles.rightActions}>
+          {isFocused && onFullscreenToggle ? (
+            <Tappable
+              accessibilityRole="button"
+              style={styles.iconBtn}
+              onPress={onFullscreenToggle}
+              hitSlop={4}
+              accessibilityLabel={t('messageInput.fullscreenHint')}
+            >
+              <Text style={styles.iconGlyph}>{isFullscreen ? '⤡' : '⤢'}</Text>
+            </Tappable>
+          ) : null}
+          {!isFocused && onAddImage ? (
+            <Tappable
+              accessibilityRole="button"
+              style={styles.iconBtn}
+              onPress={onAddImage}
+              disabled={disabled}
+              hitSlop={4}
+              accessibilityLabel={t('bab.camera')}
+            >
+              <Text style={styles.iconGlyph}>＋</Text>
+            </Tappable>
+          ) : null}
+          {isFocused && onAddFile ? (
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
+
+              onPress={onAddFile}
+              disabled={disabled}
+              hitSlop={4}
+              accessibilityLabel={t('messageInput.addFile')}
+            >
+              <Paperclip size={ICON_SIZES.xl} color={tk.text.secondary} />
+            </Button>
+          ) : null}
+          {onClear && value.length > 0 && !loading ? (
+            <CloseButton
+              size="2xs"
+              onPress={onClear}
+              hitSlop={4}
+              accessibilityLabel={t('common.close')}
+            />
+          ) : null}
+          {onPlusToggle ? (
+            <Tappable
+              accessibilityRole="button"
+              style={styles.iconBtn}
+              onPress={onPlusToggle}
+              hitSlop={4}
+              accessibilityLabel={t('common.more')}
+            >
+              <Text style={styles.iconGlyph}>＋</Text>
+            </Tappable>
+          ) : null}
+
+          {/* 发送/停止二态互斥:loading 时只显示停止。2026-12-12:两个主操作换弹簧按压 + 触感 */}
+          {loading ? (
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.sendBtnButton}
+              onPress={onStop}
+              accessibilityRole="button"
+              accessibilityLabel={stopLabel || t('chat.stop')}
+            >
+              <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              size="regular"
+              style={styles.sendBtnButton}
+              onPress={handleSubmit}
+              disabled={!canSend}
+              accessibilityLabel={t('messageInput.send')}
+            >
+              <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
+            </Button>
+          )}
+        </View>
+      </View>
+
+      {/* 模型选择面板(打开态由 props 控制,组件内不自带开关) */}
+      {modelPickerOpen ? (
+        <AppModal visible variant="fade" onRequestClose={() => onModelSelectClose?.()}>
+          <View
+            style={styles.pickerOverlay}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => onModelSelectClose?.()}
+          >
+            <Pressable
+              accessibilityRole="button"
+              style={styles.pickerMask}
+              onPress={() => onModelSelectClose?.()}
+              accessibilityLabel={t('common.close')}
+            />
+            <View style={styles.pickerCard}>
+              <ScrollView style={styles.pickerList}>
+                {models.map((m: ChatScreenModel) => (
+                  <Tappable
+                    accessibilityRole="button"
+                    key={m.id}
+                    style={[styles.pickerItem, m.id === modelId && styles.pickerItemActive]}
+                    onPress={() => onModelChange?.(m.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        m.id === modelId && styles.pickerItemTextActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {m.name}
+                    </Text>
+                  </Tappable>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </AppModal>
+      ) : null}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: {
+      paddingHorizontal: CONTAINER_PADDING,
+      paddingTop: rnSpacing['xs-loose'],
+      paddingBottom: CONTAINER_PADDING,
+      backgroundColor: tk.surface.bg,
+    },
+    containerFullscreen: {
+      flex: 1,
+      paddingHorizontal: rnSpacing.none,
+    },
+    fullscreenHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: rnSpacing.lg,
+      paddingVertical: rnSpacing.md,
+    },
+    fullscreenBackBtn: {
+      width: rnGeometry.tapBox,
+      height: rnGeometry.tapBox,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fullscreenHint: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    agentVars: {
+      paddingVertical: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.xs,
+    },
+    agentVarItem: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+    },
+    agentVarLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+      marginBottom: rnSpacing.xs,
+    },
+    agentVarInput: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing['xs-loose'],
+      borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    agentVarImageBtn: {
+      width: FILE_BOX,
+      height: FILE_BOX,
+      borderRadius: rnRadius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    agentVarImageBtnEmpty: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+    },
+    agentVarImage: { width: '100%', height: '100%' },
+    agentVarImageText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    filesWrap: { paddingVertical: rnSpacing.sm },
+    filesRow: {
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.xs,
+    },
+    fileItem: {
+      position: 'relative',
+      width: FILE_BOX,
+      height: FILE_BOX,
+      borderRadius: rnRadiusFor.panel,
+      overflow: 'hidden',
+      backgroundColor: tk.surface.muted,
+    },
+    fileImage: { width: '100%', height: '100%' },
+    filePlaceholder: {
+      width: '100%',
+      height: '100%',
+      backgroundColor: tk.surface.muted,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: rnSpacing.xs,
+    },
+    fileName: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+      textAlign: 'center',
+    },
+    fileRemove: {
+      position: 'absolute',
+      top: 2,
+      right: 2,
+    },
+    toggleRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+    },
+    toggleChip: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.xs,
+    },
+    toggleChipDisabled: { opacity: 0.5 },
+    toggleText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+    },
+    modelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: rnSpacing['2xs'],
+    },
+    modelBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+      flexShrink: 1,
+    },
+    modelName: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+      flexShrink: 1,
+    },
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      borderRadius: rnRadius['2xl'],
+      borderWidth: STROKE_WIDTH.base,
+      // 静息无描边(2026-11-23):AI 输入框文字容器只留填充底,聚焦才现墨档环。
+      borderColor: 'transparent',
+      backgroundColor: tk.surface.card,
+      paddingHorizontal: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['xs-loose'],
+      gap: rnSpacing['sm-loose'],
+    },
+    inputRowFocused: { borderColor: tk.stroke.strong },
+    iconBtn: {
+      width: CONTROL_BOX,
+      height: CONTROL_BOX,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconGlyph: {
+      fontSize: ICON_SIZES.md,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.secondary,
+    },
+    input: {
+      flex: 1,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['xs-loose'],
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      color: tk.text.primary,
+      minHeight: CONTROL_BOX,
+      maxHeight: 120,
+    },
+    inputFullscreen: { flex: 1, minHeight: 200, textAlignVertical: 'top' },
+    voiceBar: {
+      flex: 1,
+      height: VOICE_BAR_HEIGHT,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    voiceHint: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    rightActions: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: rnSpacing['2xs'],
+    },
+    sendBtnButton: {
+      paddingHorizontal: rnSpacing['md-loose'],
+      minWidth: 50,
+    },
+    stopBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    sendBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    pickerOverlay: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      backgroundColor: tk.overlay.modal,
+    },
+    pickerMask: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
+    pickerCard: {
+      maxHeight: PICKER_MAX_HEIGHT,
+      borderTopLeftRadius: rnRadius.lg,
+      borderTopRightRadius: rnRadius.lg,
+      backgroundColor: tk.surface.card,
+      paddingVertical: rnSpacing.sm,
+    },
+    pickerList: { maxHeight: PICKER_MAX_HEIGHT },
+    pickerItem: {
+      paddingHorizontal: rnSpacing.lg,
+      paddingVertical: rnSpacing.md,
+    },
+    pickerItemActive: { backgroundColor: tk.surface.muted },
+    pickerItemText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    pickerItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

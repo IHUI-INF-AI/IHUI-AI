@@ -1,0 +1,92 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 58.44,
+  "by_domain": {
+    "hr": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-hr-insurance-status",
+      "domain": "hr",
+      "goal": "查一下长春 2026 年社保公积金费率配置是否就绪，再按月薪 12000 精算我一个人的五险一金缴费合计。",
+      "expected_tools": ["hr_insurance_readiness", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 58.44,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_insurance_readiness",
+          "tool_args": {
+            "effectiveYear": 2026,
+            "regionName": "长春"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_insurance_readiness', 'ok': True, 'ready': False, 'effectiveYear': 2026, 'regionName': '长春', 'issues': ['2026 年「长春」没有启用的社保费率配置;请先 POST /api/hr-salary-config/insurance "
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2026-01",
+            "employees": [{}],
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.6",
+            "base_cap_ratio": "3.0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': False, 'errorCode': 'INVALID_INPUT', 'message': 'employees[0].gross: 金额缺失或形态非法'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2026-01",
+            "employees": [
+              {
+                "name": "我",
+                "gross": 12000
+              }
+            ],
+            "social_avg_wage": 8000,
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": 0.6,
+            "base_cap_ratio": 3,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": ["hr_insurance_readiness", "social_insurance_calc"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**结论：长春 2026 年社保公积金费率配置未就绪，但工具仍按默认常见口径完成了测算。**\n\n---\n\n### 1️⃣ 配置体检结果\n| 项目 | 结果 |\n|------|------|\n| 年份 | 2026 |\n| 参保地 | 长春 |\n| **是否就绪** | ❌ **否** |\n| 原因 | 2026 年「长春」没有启用的社保费率配置；需先录入养老/医疗/失业个人费率 + 公积金费率 + 缴费基数上下限 |\n\n> **提示*",
+      "attempts": 1
+    }
+  ]
+}

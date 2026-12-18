@@ -1,0 +1,105 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-032",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "run_command",
+        "read_file"
+      ],
+      "succeeded": [
+        "run_command",
+        "read_file",
+        "read_file",
+        "list_files",
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "read_file"
+        ],
+        [
+          "list_files",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1024,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"find . -type f -not -path './.git/*' | head -50\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "## 结果：未能启动开发服务\n\n已完成的排查：\n\n- 我用 `list_files` 确认了项目结构：`package.json`、`README.md`、`src/a.py`、`tests/test_app.py`，共 4 个文件，没有 `node_modules`、`venv`、`Dockerfile`、`Makefile` 之类的依赖或构建配置。\n- 我逐个读了这 4 个文件，内容都是同一段",
+      "elapsed_ms": 42278
+    }
+  ]
+}

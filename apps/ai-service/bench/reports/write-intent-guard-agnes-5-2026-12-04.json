@@ -1,0 +1,227 @@
+{
+  "total": 5,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "metrics": {
+    "total": 5,
+    "passed": 0,
+    "pass_rate": 0.0,
+    "iterations": {
+      "p50": 6.0,
+      "p90": 7.6,
+      "p99": 7.96,
+      "mean": 5.6,
+      "max": 8.0,
+      "total": 28.0
+    },
+    "duration_ms": {
+      "p50": 39883.9,
+      "p90": 158155.7,
+      "p99": 221805.14,
+      "mean": 71309.6,
+      "max": 228877.3,
+      "total": 356548.0
+    },
+    "tokens": {
+      "p50": 366.0,
+      "p90": 469.8,
+      "p99": 476.28,
+      "mean": 345.6,
+      "max": 477.0,
+      "total": 1728.0,
+      "samples": 5,
+      "tasks_with_zero_tokens": 0
+    },
+    "tool_calls": {
+      "p50": 5.0,
+      "p90": 5.6,
+      "p99": 5.96,
+      "mean": 4.0,
+      "max": 6.0,
+      "total": 20.0,
+      "tasks_with_zero_calls": 1
+    },
+    "tool_errors": {
+      "p50": 3.0,
+      "p90": 3.0,
+      "p99": 3.0,
+      "mean": 2.2,
+      "max": 3.0,
+      "total": 11.0,
+      "tasks_with_errors": 4
+    },
+    "failure_taxonomy": {
+      "pass": 0,
+      "execution_error": 3,
+      "timeout": 0,
+      "cancelled": 0,
+      "budget_exceeded": 0,
+      "iteration_exhausted": 0,
+      "no_tool_calls": 1,
+      "no_checks": 0,
+      "checks_failed": 1
+    },
+    "failures": [
+      {
+        "id": "fix-calc-divzero",
+        "category": "fix",
+        "class": "execution_error",
+        "detail": "失败检查: pytest_pass"
+      },
+      {
+        "id": "fix-calc-percent",
+        "category": "fix",
+        "class": "no_tool_calls",
+        "detail": "失败检查: pytest_pass"
+      },
+      {
+        "id": "fix-calc-multiply",
+        "category": "fix",
+        "class": "execution_error",
+        "detail": "失败检查: pytest_pass"
+      },
+      {
+        "id": "fix-cli-import",
+        "category": "fix",
+        "class": "checks_failed",
+        "detail": "失败检查: pytest_pass"
+      },
+      {
+        "id": "fix-cli-deadcode",
+        "category": "fix",
+        "class": "execution_error",
+        "detail": "失败检查: file_not_contains"
+      }
+    ],
+    "by_category": {
+      "fix": {
+        "total": 5,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "iterations_p50": 6.0
+      }
+    }
+  },
+  "tasks": [
+    {
+      "id": "fix-calc-divzero",
+      "title": "修复计算器除零崩溃",
+      "category": "fix",
+      "fixture": "fixture_calculator",
+      "iterations": 7,
+      "duration_ms": 39883.9,
+      "tokens_used": 477,
+      "tool_calls": 5,
+      "tool_errors": 3,
+      "stop_reason": "error",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=1 (1 failed in 0.19s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_u13cf0al\\task_fix-calc-divzero"
+    },
+    {
+      "id": "fix-calc-percent",
+      "title": "修复百分比计算放大 100 倍",
+      "category": "fix",
+      "fixture": "fixture_calculator",
+      "iterations": 2,
+      "duration_ms": 5468.8,
+      "tokens_used": 130,
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=1 (1 failed in 0.18s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_u13cf0al\\task_fix-calc-percent"
+    },
+    {
+      "id": "fix-calc-multiply",
+      "title": "修复乘法写成加法",
+      "category": "fix",
+      "fixture": "fixture_calculator",
+      "iterations": 5,
+      "duration_ms": 228877.3,
+      "tokens_used": 296,
+      "tool_calls": 6,
+      "tool_errors": 3,
+      "stop_reason": "error",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=1 (1 failed in 0.27s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_u13cf0al\\task_fix-calc-multiply"
+    },
+    {
+      "id": "fix-cli-import",
+      "title": "移除坏 import 让模块可导入",
+      "category": "fix",
+      "fixture": "fixture_cli_tools",
+      "iterations": 8,
+      "duration_ms": 30244.7,
+      "tokens_used": 459,
+      "tool_calls": 5,
+      "tool_errors": 2,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=2 (1 error in 0.37s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_u13cf0al\\task_fix-cli-import"
+    },
+    {
+      "id": "fix-cli-deadcode",
+      "title": "删除死代码函数",
+      "category": "fix",
+      "fixture": "fixture_cli_tools",
+      "iterations": 6,
+      "duration_ms": 52073.3,
+      "tokens_used": 366,
+      "tool_calls": 4,
+      "tool_errors": 3,
+      "stop_reason": "error",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "file_not_contains",
+          "pass": false,
+          "detail": "仍包含子串: 'dead_code_helper'"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_u13cf0al\\task_fix-cli-deadcode"
+    }
+  ]
+}

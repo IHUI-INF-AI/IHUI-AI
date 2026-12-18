@@ -1,0 +1,196 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL 纯 GorillaFileSystem 题；回合通过 = cwd/目录/文件内容与官方 ground_truth 状态完全相等且本回合至少一次工具调用；整题通过 = 全部回合通过",
+  "ids": [
+    "multi_turn_base_1"
+  ],
+  "startedAt": "2026-12-12T17:08:02+0800",
+  "elapsedMs": 71895,
+  "items": 1,
+  "totalTurns": 4,
+  "passedTurns": 3,
+  "turnAccuracy": 0.75,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "workspace"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "log.txt"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archive"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

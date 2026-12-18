@@ -1,0 +1,232 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { CheckCircle2, ChevronLeft, Circle, ClipboardList, Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button, SearchInput } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { getMyRecords, type PageData } from '@ihui/api-client'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
+
+interface AnswerRecord {
+  id: string
+  paperId: string
+  score: string
+  isPassed: boolean
+  status: string
+  startedAt: string
+  submittedAt: string | null
+  duration: number
+}
+
+const STATUS_MAP: Record<string, { label: string; cls: string }> = {
+  pending: { label: 'pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  submitted: { label: 'submitted', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  graded: { label: 'graded', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+}
+
+/** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */
+const STATUS_KEY: Record<string, string> = {
+  pending: 'status.pending',
+  submitted: 'status.submitted',
+  graded: 'status.graded',
+}
+
+const PAGE_SIZE = 10
+
+function CardContent2() {
+  const t = useTranslations('admin.edu.answer.card')
+  const router = useRouter()
+  const sp = useSearchParams()
+  const search = sp.get('search') ?? ''
+  const [page, setPage] = React.useState(1)
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['edu', 'answer', 'card', 'records', page, search],
+    queryFn: async (): Promise<PageData<AnswerRecord>> => {
+      const r = await getMyRecords({ page, pageSize: PAGE_SIZE })
+      if (!r.success) throw new Error(r.error)
+      return r.data as unknown as PageData<AnswerRecord>
+    },
+  })
+
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const records = data?.list ?? []
+
+  function onSearch(v: string) {
+    const p = new URLSearchParams(sp.toString())
+    if (v) p.set('search', v)
+    else p.delete('search')
+    setPage(1)
+    router.replace(`/admin/edu/answer/card?${p.toString()}`)
+  }
+
+  const columns: Column<(typeof records)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colRecord'),
+      render: (r) => <>{r.id.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c2',
+      title: t('colStatus'),
+      render: (r) => {
+        const st = STATUS_MAP[r.status] ?? {
+          label: '',
+          cls: 'bg-muted text-muted-foreground',
+        }
+        const submitted = r.status !== 'pending'
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                st.cls,
+              )}
+            >
+              {submitted ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+              {st.label ? t(STATUS_KEY[st.label] ?? 'status.unknown') : r.status}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colPassed'),
+      render: (r) => <>{r.isPassed ? t('passed') : '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colStartedAt'),
+      render: (r) => <>{r.startedAt}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colDuration'),
+      render: (r) => (
+        <>
+          {t('durationFormat', {
+            minutes: Math.floor(r.duration / 60),
+            seconds: r.duration % 60,
+          })}
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <PageShell adminSurface className="space-y-4 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
+          <p className="page-subtitle">{t('subtitle')}</p>
+        </div>
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/admin/edu">
+            <ChevronLeft className="h-4 w-4" />
+            {t('back')}
+          </Link>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
+        <div className="rounded-lg p-3">
+          <div className="text-label text-muted-foreground">{t('statTotal')}</div>
+          <div className="mt-1 text-display font-semibold">{total}</div>
+        </div>
+        <div className="rounded-lg p-3">
+          <div className="text-label text-muted-foreground">{t('statSubmitted')}</div>
+          <div className="mt-1 text-display font-semibold text-primary">
+            {records.filter((r: AnswerRecord) => r.status !== 'pending').length}
+          </div>
+        </div>
+        <div className="rounded-lg p-3">
+          <div className="text-label text-muted-foreground">{t('statGraded')}</div>
+          <div className="mt-1 text-display font-semibold text-emerald-600">
+            {records.filter((r) => r.status === 'graded').length}
+          </div>
+        </div>
+        <div className="rounded-lg p-3">
+          <div className="text-label text-muted-foreground">{t('statPassed')}</div>
+          <div className="mt-1 text-display font-semibold text-emerald-600">
+            {records.filter((r) => r.isPassed).length}
+          </div>
+        </div>
+      </div>
+
+      <DataTable<(typeof records)[number]>
+        columns={columns}
+        data={records}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? <>{(error as Error).message}</> : undefined}
+        emptyState={
+          <>
+            <ClipboardList className="empty-state-icon" />
+            {t('noRecords')}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
+
+      <ListPager
+        summary={t('totalItems', { count: total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageInfo', { page, totalPages })}
+        prevLabel={t('prevPage')}
+        nextLabel={t('nextPage')}
+        extraRight={
+          <SearchInput
+            value={search}
+            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+              onSearch(e.target.value)
+            }
+            placeholder={t('searchPlaceholder')}
+            size="lg"
+            wrapperClassName="w-48"
+          />
+        }
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
+    </PageShell>
+  )
+}
+
+export default function EduAnswerCardPage() {
+  const t = useTranslations('admin.edu.answer.card')
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      }
+    >
+      <CardContent2 />
+    </React.Suspense>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

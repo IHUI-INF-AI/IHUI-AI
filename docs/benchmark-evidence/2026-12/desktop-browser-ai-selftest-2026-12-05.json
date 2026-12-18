@@ -1,0 +1,666 @@
+{
+  "apiChain": null,
+  "durationMs": 20589,
+  "feature": "desktop_browser_ai_control",
+  "ok": true,
+  "sample": "智汇AI自检-20261130",
+  "screenshotBytes": 133741,
+  "screenshotPath": "D:\\IHUI-Build\\selftest-20261205-k.png",
+  "steps": [
+    {
+      "ms": 1107,
+      "ok": true,
+      "result": {
+        "action": "navigate",
+        "ok": true,
+        "url": "http://127.0.0.1:63767/",
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "http://127.0.0.1:63767/",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "navigate"
+    },
+    {
+      "ms": 617,
+      "ok": true,
+      "result": {
+        "attempts": 1,
+        "ok": true,
+        "result": {
+          "control": {
+            "lastAction": "navigate",
+            "message": null,
+            "owner": "agent",
+            "phase": "operating",
+            "seq": 1,
+            "since": 1796477551205
+          },
+          "ok": true,
+          "page": {
+            "loginWall": false,
+            "ok": true,
+            "readyState": "loading",
+            "scrollY": 0,
+            "title": "",
+            "url": "http://127.0.0.1:63767/",
+            "viewport": {
+              "h": 532,
+              "w": 683
+            }
+          },
+          "window": {
+            "active": 1,
+            "degraded": false,
+            "docked": true,
+            "open": true,
+            "tabs": [
+              {
+                "active": true,
+                "id": 1,
+                "title": "http://127.0.0.1:63767/",
+                "url": "http://127.0.0.1:63767/"
+              }
+            ],
+            "url": "http://127.0.0.1:63767/"
+          }
+        },
+        "via": "main-window-ipc"
+      },
+      "step": "ipc_probe"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "found": true,
+        "ok": true,
+        "selector": "#kw",
+        "visible": true
+      },
+      "step": "wait_for_element #kw"
+    },
+    {
+      "ms": 4,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "selector": "#kw",
+        "sensitive": false,
+        "value": "智汇AI自检-20261130"
+      },
+      "step": "type #kw"
+    },
+    {
+      "ms": 6,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.11111068725586,
+          "w": 42.22222137451172,
+          "x": 181.36805725097656,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:63767/"
+      },
+      "step": "click #go"
+    },
+    {
+      "ms": 2,
+      "ok": true,
+      "result": {
+        "count": 1,
+        "nodes": [
+          {
+            "id": "out",
+            "rect": {
+              "h": 23,
+              "w": 667,
+              "x": 8,
+              "y": 115
+            },
+            "tag": "div",
+            "text": "结果:智汇AI自检-20261130"
+          }
+        ],
+        "ok": true,
+        "title": "已点击:智汇AI自检-20261130",
+        "url": "http://127.0.0.1:63767/"
+      },
+      "step": "extract_dom #out"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "handoff",
+        "awaitingUser": true,
+        "control": {
+          "lastAction": "extract_dom",
+          "message": "请确认输入框内容",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 6,
+          "since": 1796477553150
+        },
+        "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
+        "ok": true,
+        "openedPage": false
+      },
+      "step": "handoff"
+    },
+    {
+      "ms": 911,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-done",
+          "message": null,
+          "owner": "agent",
+          "phase": "idle",
+          "seq": 7,
+          "since": 1796477553660
+        },
+        "ok": true
+      },
+      "step": "user_done"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "resume",
+        "control": {
+          "lastAction": "resume",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 8,
+          "since": 1796477554566
+        },
+        "ok": true
+      },
+      "step": "resume"
+    },
+    {
+      "ms": 903,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-takeover",
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 9,
+          "since": 1796477555087
+        },
+        "ok": true
+      },
+      "step": "user_takeover"
+    },
+    {
+      "ms": 903,
+      "ok": false,
+      "result": {
+        "code": "USER_TAKEOVER",
+        "control": {
+          "lastAction": "user-takeover",
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 9,
+          "since": 1796477555087
+        },
+        "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+        "ok": false
+      },
+      "step": "ai_blocked_by_takeover"
+    },
+    {
+      "ms": 917,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-release",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 10,
+          "since": 1796477555994
+        },
+        "ok": true
+      },
+      "step": "user_release"
+    },
+    {
+      "ms": 2766,
+      "ok": true,
+      "result": {
+        "action": "confirm",
+        "approved": true,
+        "control": {
+          "lastAction": "confirm",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 12,
+          "since": 1796477559669
+        },
+        "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+        "ok": true
+      },
+      "step": "confirm_approved"
+    },
+    {
+      "ms": 290,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.11111068725586,
+          "w": 42.22222137451172,
+          "x": 181.36805725097656,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:63767/"
+      },
+      "step": "click_after_confirm"
+    },
+    {
+      "ms": 290,
+      "ok": false,
+      "result": {
+        "code": "CONFIRM_REQUIRED",
+        "confirm": {
+          "action": null,
+          "approved": null,
+          "code": null,
+          "expiresInMs": 0,
+          "message": null,
+          "pending": false,
+          "seq": 4
+        },
+        "control": {
+          "lastAction": "click",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 13,
+          "since": 1796477559670
+        },
+        "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+        "ok": false
+      },
+      "step": "confirm_single_use"
+    },
+    {
+      "ms": 976,
+      "ok": false,
+      "result": {
+        "action": "confirm",
+        "approved": false,
+        "code": "CONFIRM_REJECTED",
+        "control": {
+          "lastAction": "click",
+          "message": "你选择了自己完成这一步,做完点「我已完成」。",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 15,
+          "since": 1796477560880
+        },
+        "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+        "ok": false
+      },
+      "step": "confirm_rejected"
+    },
+    {
+      "ms": 5319,
+      "ok": false,
+      "result": {
+        "action": "confirm",
+        "approved": false,
+        "code": "CONFIRM_TIMEOUT",
+        "control": {
+          "lastAction": "user-done",
+          "message": null,
+          "owner": "agent",
+          "phase": "idle",
+          "seq": 18,
+          "since": 1796477566255
+        },
+        "error": "等用户确认超时(5 秒),没有执行。可以重新 confirm 或 handoff。",
+        "ok": false
+      },
+      "step": "confirm_timeout"
+    },
+    {
+      "ms": 976,
+      "ok": true,
+      "result": {
+        "action": "confirm",
+        "approved": true,
+        "control": {
+          "lastAction": "confirm",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 21,
+          "since": 1796477567748
+        },
+        "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+        "ok": true
+      },
+      "step": "confirm_remembered"
+    },
+    {
+      "ms": 1217,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.11111068725586,
+          "w": 42.22222137451172,
+          "x": 181.36805725097656,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:63767/"
+      },
+      "step": "remember_first_click"
+    },
+    {
+      "ms": 1219,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.11111068725586,
+          "w": 42.22222137451172,
+          "x": 181.36805725097656,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:63767/"
+      },
+      "step": "remember_second_click"
+    },
+    {
+      "ms": 4,
+      "ok": true,
+      "result": {
+        "baseline": 183,
+        "checkedEvents": 4,
+        "newLines": 12
+      },
+      "step": "audit_log"
+    },
+    {
+      "ms": 916,
+      "ok": true,
+      "result": {
+        "docked": true,
+        "height": 1103,
+        "ok": true,
+        "screenshotBase64Length": 178324,
+        "width": 2165
+      },
+      "step": "screenshot"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 24,
+          "since": 1796477567995
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:",
+          "url": "http://127.0.0.1:63767/",
+          "viewport": {
+            "h": 491,
+            "w": 963
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "state"
+    },
+    {
+      "ms": 1215,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 24,
+          "since": 1796477567995
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:",
+          "url": "http://127.0.0.1:63767/",
+          "viewport": {
+            "h": 491,
+            "w": 963
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "suspend_resume"
+    },
+    {
+      "ms": 723,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 2,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            },
+            {
+              "active": true,
+              "id": 2,
+              "title": "http://127.0.0.1:63767/",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "new_tab"
+    },
+    {
+      "ms": 21,
+      "ok": true,
+      "result": {
+        "action": "switch_tab",
+        "ok": true,
+        "tabId": 1,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            },
+            {
+              "active": false,
+              "id": 2,
+              "title": "http://127.0.0.1:63767/",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "switch_tab index=0"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "close_tab",
+        "ok": true,
+        "tabId": 2,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "close_tab index=1"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "reload",
+        "ok": true,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "reload"
+    },
+    {
+      "ms": 601,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 3,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:63767/"
+            },
+            {
+              "active": true,
+              "id": 3,
+              "title": "http://127.0.0.1:63767/",
+              "url": "http://127.0.0.1:63767/"
+            }
+          ],
+          "url": "http://127.0.0.1:63767/"
+        }
+      },
+      "step": "new_tab after closed"
+    }
+  ],
+  "url": "http://127.0.0.1:63767/"
+}

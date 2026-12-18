@@ -1,0 +1,244 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useEffect, useMemo, useRef } from 'react'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { TextField } from '../../components/TextField'
+import { ChevronLeft } from 'lucide-react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
+
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+
+import { buttonForeground, Loading, Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
+/** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
+const PENDING_MESSAGE_ID = '__streaming_assistant__'
+
+/** Agent 聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
+export type { AgentChatScreenProps }
+
+export function AgentChatScreen({
+  t,
+  title,
+  messages,
+  loading,
+  error,
+  input,
+  sending,
+  onInputChange,
+  onSend,
+  onBack,
+  colorScheme = 'light',
+  pendingAssistantText,
+  streaming,
+  onStopStreaming,
+  sendError,
+  inputSlot,
+}: AgentChatScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const listRef = useRef<FlatList<AgentChatMessage> | null>(null)
+
+  // 流式气泡只在宿主显式传入 pendingAssistantText 时出现(undefined = 该宿主未接入流式)。
+  const listData = useMemo<AgentChatMessage[]>(() => {
+    if (pendingAssistantText === undefined) return messages
+    return [
+      ...messages,
+      { id: PENDING_MESSAGE_ID, role: 'assistant', content: pendingAssistantText },
+    ]
+  }, [messages, pendingAssistantText])
+
+  // 消息列表变化(含流式增量)时自动滚动到底部(共享层持有 ref,根治跨端重复实现)
+  useEffect(() => {
+    if (listData.length > 0) {
+      const timer = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [listData.length, pendingAssistantText])
+
+  if (loading) {
+    return <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+  }
+  if (error && messages.length === 0) {
+    return (
+      <View style={styles.center}>
+        <ErrorToast message={error} />
+        <Button
+          variant="default"
+          size="regular"
+          accessibilityRole="button"
+          onPress={onBack}
+          accessibilityLabel={t('common.back')}
+        >
+          <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+        </Button>
+      </View>
+    )
+  }
+
+  return (
+    <PageShell
+      style={styles.container}
+      title={title}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={title}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-chat-hero"
+      />
+      <FlatList
+        ref={(r) => {
+          listRef.current = r
+        }}
+        data={listData}
+        keyExtractor={(item) => item.id}
+        style={styles.list}
+        ListEmptyComponent={<EmptyState title={t('agentChat.empty')} colorScheme={colorScheme} />}
+        renderItem={({ item }) => {
+          const pending = item.id === PENDING_MESSAGE_ID
+          return (
+            <View style={[styles.msg, item.role === 'user' ? styles.msgUser : styles.msgAssistant]}>
+              {pending && item.content === '' ? (
+                // 首包(delta)到达前的流式加载态;文本到达后立即换成增量内容
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+              ) : (
+                <Text
+                  style={[
+                    styles.msgText,
+                    item.role === 'user' ? styles.msgTextUser : styles.msgTextAssistant,
+                  ]}
+                >
+                  {item.content}
+                </Text>
+              )}
+            </View>
+          )
+        }}
+      />
+      {sendError ? <ErrorToast message={sendError} /> : null}
+      {/* 2026-12-05:宿主可注入自绘输入卡(移动三端统一成首页那张 InputArea)。
+          undefined = 沿用本层自绘行(向后兼容);null = 宿主在别处渲染,本层不占位。 */}
+      {inputSlot !== undefined ? (
+        inputSlot
+      ) : (
+        <View style={styles.inputRow}>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={input}
+            onChangeText={onInputChange}
+            placeholder={t('agentChat.placeholder')}
+            placeholderTextColor={tk.text.secondary}
+          />
+          {streaming === true && onStopStreaming ? (
+            <Button
+              variant="tertiary"
+              size="touch"
+              accessibilityRole="button"
+              onPress={onStopStreaming}
+              accessibilityLabel={t('agentChat.stop')}
+            >
+              <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              size="touch"
+              style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
+              onPress={onSend}
+              disabled={!input.trim() || sending}
+            >
+              <Text style={styles.sendBtnText}>{t('agentChat.send')}</Text>
+            </Button>
+          )}
+        </View>
+      )}
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: tk.surface.bg,
+      // 2026-12-05:横向内距不再压在容器上,下放到 header/list/inputRow ——
+      // 宿主注入的 InputArea 自带 10 的内距,叠在容器 12 上会把卡片挤窄一圈。
+    },
+    list: { flex: 1 },
+    msg: {
+      maxWidth: '85%',
+      marginBottom: rnSpacing.sm,
+      borderRadius: rnRadiusFor.panel,
+      padding: rnSpacing['sm-loose'],
+    },
+    msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
+    msgAssistant: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
+    msgText: { fontSize: rnType.title.size },
+    msgTextUser: { color: tk.brand.ctaForeground },
+    msgTextAssistant: { color: tk.text.primary },
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+    },
+    input: {
+      flex: 1,
+      minHeight: rnControlHeight.touch,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    sendBtn: {
+      paddingHorizontal: rnSpacing['md-loose'],
+    },
+    sendBtnDisabled: { opacity: 0.5 },
+
+    sendBtnText: {
+      color: buttonForeground(tk, 'primary'),
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
+    stopBtnText: {
+      color: buttonForeground(tk, 'tertiary'),
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: rnSpacing.lg,
+      backgroundColor: tk.surface.bg,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,1239 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 公司十大部门的能力与页面归口（唯一数据源，2026-12-14 从 apps/web 下沉）。
+ *
+ * 为什么下沉：Web 公司大厅/能力库/部门详情与 RN 的「我的公司」屏要展示同一份
+ * 部门能力结构，数据留在 web 会让 App 端只能开浏览器看。这里只放**平台无关**的
+ * 文本与路径（name/summary/href），图标以 **字符串名** 表达（iconName），由各端
+ * 自行映射成自己的图标组件（web: lucide-react，RN: lucide-react-native）。
+ *
+ * 口径：
+ *  - 只读派生，不新增、不删除、不改任何页面。
+ *  - 部门名称与摘要不在这里重复，统一取 `COMPANY_DEPARTMENT_META`（改名只改一处）。
+ *  - 页面数 pageCount 是能力库登记口径的展示锚点，不参与路由目录计算。
+ */
+
+import { COMPANY_DEPARTMENT_META_BY_ID, type CompanyDepartmentId } from '../../constants'
+
+/** 部门图标名（各端自行映射成自己的图标组件，避免把某一端的图标库拖进共享层）。 */
+export type CompanyPlanIconName =
+  | 'Building2'
+  | 'Code2'
+  | 'GraduationCap'
+  | 'LifeBuoy'
+  | 'Megaphone'
+  | 'Newspaper'
+  | 'Radio'
+  | 'ShoppingBag'
+  | 'UsersRound'
+  | 'Wallet'
+
+export interface CompanyPageLink {
+  name: string
+  href: string
+  /** 仅管理员可见（页面本身有后端守卫，前端隐藏不承担鉴权）。 */
+  adminOnly?: boolean
+  /** 需要任一权限点；管理员自动放行。 */
+  permission?: string
+}
+
+export interface CompanyCapability {
+  name: string
+  summary: string
+  href: string
+  pages?: CompanyPageLink[]
+  /** 仅管理员可见（页面本身有后台守卫，前端隐藏不承担鉴权）。 */
+  adminOnly?: boolean
+  /** 需要任一权限点；管理员自动放行。 */
+  permission?: string
+}
+
+export interface CompanySection {
+  id: string
+  title: string
+  summary: string
+  capabilities: CompanyCapability[]
+}
+
+export interface CompanyPlanDepartment {
+  id: CompanyDepartmentId
+  name: string
+  codename: string
+  lead: string
+  summary: string
+  iconName: CompanyPlanIconName
+  pageCount: number
+  /**
+   * 与本部门业务对得上的功能域工作台（web 侧 /domains/<slug>）。
+   *
+   * 公司和域是同一批能力的两个视图；这条只做「相关工作台」的可见回链，
+   * 不是归属声明 —— 一个域可服务多个部门，不重复登记页面。
+   */
+  domainHref?: string
+  /** domainHref 的显示名（教育 / 内容 / 交易 / 人事部 / 开发者 / 管理）。 */
+  domainName?: string
+  sections: CompanySection[]
+}
+
+const p = (name: string, href: string): CompanyPageLink => ({ name, href })
+const pa = (name: string, href: string): CompanyPageLink => ({ name, href, adminOnly: true })
+
+const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summary'>[] = [
+  {
+    id: 'gm',
+    domainHref: '/domains/admin',
+    domainName: '管理',
+    codename: 'GM',
+    lead: '你（董事长）',
+    iconName: 'Building2',
+    pageCount: 26,
+    sections: [
+      {
+        id: 'cockpit',
+        title: '经营驾驶舱',
+        summary: '一屏看清业务、组织与风险，不用在多个后台之间来回切。',
+        capabilities: [
+          {
+            name: '经营总览',
+            summary: '管理后台总入口，汇总用户、订单、内容与系统状态。',
+            href: '/admin',
+            adminOnly: true,
+            pages: [
+              p('经营统计', '/admin/statistics'),
+              p('业务驾驶舱', '/admin/bi-dashboard'),
+            ],
+          },
+          {
+            name: '组织治理',
+            summary: '用户、成员、角色与工作流一处编排。',
+            href: '/admin/org-governance',
+            adminOnly: true,
+            pages: [p('成员管理', '/members'), p('工作流审批', '/admin/workflows')],
+          },
+        ],
+      },
+      {
+        id: 'governance',
+        title: '制度与审计',
+        summary: '每一次关键操作都留痕，出了问题能追到人和时间。',
+        capabilities: [
+          {
+            name: '审计日志',
+            summary: '管理操作、系统操作与授权审计统一检索。',
+            href: '/admin/logs',
+            adminOnly: true,
+            pages: [p('系统操作日志', '/admin/system/operation-logs')],
+          },
+          {
+            name: '主题与品牌',
+            summary: '全站视觉、导航与品牌素材的统一配置。',
+            href: '/admin/theme',
+            adminOnly: true,
+          },
+        ],
+      },
+      {
+        id: 'collab',
+        title: '跨部门协同',
+        summary: '找不到的功能、要跨部门办的事，从这里进。',
+        capabilities: [
+          {
+            name: '全站功能索引',
+            summary: '913 个用户页按部门与关键词统一检索，不再靠记 URL。',
+            href: '/all',
+          },
+          {
+            name: '插件市场',
+            summary: '找插件、开功能，一键添加到 AI 对话。',
+            href: '/plugins',
+            pages: [p('AI应用', '/agents'), p('广场', '/plaza')],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'edu',
+    domainHref: '/domains/edu',
+    domainName: '教育',
+    codename: 'EDU',
+    lead: 'AI 教学总监',
+    iconName: 'GraduationCap',
+    pageCount: 141,
+    sections: [
+      {
+        id: 'teaching',
+        title: '教学主流程',
+        summary: '学生从学习、直播、考试到复习，入口只留一条主线。',
+        capabilities: [
+          {
+            name: '学习中心',
+            summary: '课程学习、笔记、问答与进度聚合。',
+            href: '/learn',
+            pages: [
+              p('学习仪表盘', '/dashboard'),
+              p('教育仪表盘', '/edu/attendance'),
+              p('课堂笔记', '/student/notes'),
+              p('学习问答', '/edu/qa'),
+              p('学习进度', '/edu/progress'),
+            ],
+          },
+          {
+            name: '直播课堂',
+            summary: '直播授课与 AI 视频编排。',
+            href: '/live',
+            pages: [p('AI 视频编排', '/edu-ai/video-compose')],
+          },
+          {
+            name: '考试与错题',
+            summary: '考试、错题本与每日复习闭环。',
+            href: '/exam',
+            pages: [p('错题本', '/exam/wrong-questions'), p('每日复习', '/learn/review')],
+          },
+          {
+            name: '课表与出勤',
+            summary: '课表、学生考勤与教务排课。',
+            href: '/schedule',
+            pages: [
+              p('学生课表', '/edu/schedule'),
+              p('我的考勤', '/edu/attendance'),
+              p('教务排课', '/edu/edu-management/schedule'),
+              p('教务考勤', '/edu/edu-management/attendance'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'academic',
+        title: '教务管理',
+        summary: '班级、课程、考试、证书与教学财务，后台一次办完。',
+        capabilities: [
+          {
+            name: '教务总台',
+            summary: '排课、考勤、成绩、作业、招生、历史、财务、食堂与采购。',
+            href: '/edu/edu-management/schedule',
+            permission: 'edu:manage',
+            pages: [
+              p('成绩管理', '/edu/edu-management/grades'),
+              p('作业管理', '/edu/edu-management/homework'),
+              p('智能排课', '/edu/edu-management/scheduling'),
+              p('招生管理', '/edu/edu-management/enrollment'),
+              p('历史记录', '/edu/edu-management/history'),
+              p('教育财务', '/edu/edu-management/finance'),
+              p('食堂管理', '/edu/edu-management/meal'),
+              p('学习计划', '/edu/edu-management/study-plan'),
+              p('食堂采购', '/edu/edu-management/procurement'),
+            ],
+          },
+          {
+            name: '班级与课程',
+            summary: '班级、课程与班级成员的后台维护。',
+            href: '/admin/edu',
+            adminOnly: true,
+            pages: [
+              p('班级管理', '/admin/edu/class'),
+              p('课程管理', '/admin/edu/course'),
+              p('班级成员', '/admin/edu/class/members'),
+              p('班级课表', '/admin/edu/class/schedule'),
+            ],
+          },
+          {
+            name: '考试与证书',
+            summary: '在线答题、编程题、证书模板与签发。',
+            href: '/admin/edu/exam',
+            adminOnly: true,
+            pages: [
+              p('答题卡', '/admin/edu/answer/card'),
+              p('在线答题', '/admin/edu/answer/online'),
+              p('编程题', '/admin/edu/answer/programming'),
+              p('证书管理', '/admin/edu/certificate'),
+              p('已签发证书', '/admin/edu/certificate/issued'),
+              p('证书模板', '/admin/edu/certificate/templates'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'teachers',
+        title: '教师与教研',
+        summary: '讲师、听评课、教研报表与课程审核。',
+        capabilities: [
+          {
+            name: '讲师中心',
+            summary: '讲师资料与课程展示。',
+            href: '/lecturers',
+          },
+          {
+            name: '教研与听评课',
+            summary: '教研报表、听课评课与课程审核。',
+            href: '/admin/edu/reports/lessonstudy',
+            adminOnly: true,
+            pages: [
+              p('公司学习报表', '/admin/edu/reports/companystudy'),
+              p('学员学习报表', '/admin/edu/reports/memberstudy'),
+              p('报名统计', '/admin/edu/reports/signup'),
+              p('教师审核', '/admin/edu/teacher/review'),
+              p('课程审核', '/admin/edu/course/audit'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'edu-ai',
+        title: 'AI 教学',
+        summary: '批改、课程、学习地图、教师认证与家长端。',
+        capabilities: [
+          {
+            name: 'AI 批改',
+            summary: '作业与试卷的 AI 批改。',
+            href: '/edu-ai/marking',
+          },
+          {
+            name: 'AI 课程与学习地图',
+            summary: 'AI 课程、学习地图与 AIGC 教学工具。',
+            href: '/edu-ai/courses',
+            pages: [p('学习地图', '/edu-ai/map'), p('AIGC 工具', '/edu-ai/aigc-tools')],
+          },
+          {
+            name: '教师认证与政策',
+            summary: 'AI 教师认证与教育政策库。',
+            href: '/edu-ai/certification',
+            pages: [p('政策库', '/edu-ai/policy')],
+          },
+          {
+            name: '家长端',
+            summary: '家长绑定学生、查看孩子学习数据。',
+            href: '/edu/parent',
+          },
+          {
+            name: '课程商城',
+            summary: '课程购买与教育商品。',
+            href: '/edu/shop',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'content',
+    domainHref: '/domains/content',
+    domainName: '内容',
+    codename: 'CONTENT',
+    lead: 'AI 内容主编',
+    iconName: 'Newspaper',
+    pageCount: 51,
+    sections: [
+      {
+        id: 'production',
+        title: '内容生产',
+        summary: '公众号、口播、多平台发布与文档工具。',
+        capabilities: [
+          {
+            name: '公众号创作',
+            summary: '选题、写作、排版与公众号群发。',
+            href: '/self-media/wechat',
+          },
+          {
+            name: '口播创作',
+            summary: '口播脚本、数字人与短视频成片。',
+            href: '/self-media/koubo',
+          },
+          {
+            name: '多平台发布',
+            summary: '一份内容分发到 14 个平台，发布记录可回看。',
+            href: '/publish/history',
+          },
+          {
+            name: '文档与音视频工具',
+            summary: '在线文档、PDF 工具与语音转写。',
+            href: '/feature-center/documents',
+            pages: [p('PDF 工具台', '/tools/pdf'), p('语音转写', '/tools/voice-stt')],
+          },
+        ],
+      },
+      {
+        id: 'community',
+        title: '社区与资讯',
+        summary: '广场、资讯、问答、圈子与资源。',
+        capabilities: [
+          {
+            name: '广场',
+            summary: '全站内容与创作者动态。',
+            href: '/plaza',
+          },
+          {
+            name: '资讯与公告',
+            summary: '资讯发布与站内公告。',
+            href: '/news',
+            pages: [p('公告', '/announcements')],
+          },
+          {
+            name: '问答',
+            summary: '提问、回答与经验交流。',
+            href: '/asks',
+          },
+          {
+            name: '圈子与资源',
+            summary: '圈子、资源库与标签。',
+            href: '/circles',
+            pages: [p('资源库', '/resources'), p('标签', '/tags')],
+          },
+        ],
+      },
+      {
+        id: 'messages',
+        title: '消息与协作',
+        summary: '站内消息、私信与群组。',
+        capabilities: [
+          {
+            name: '站内消息',
+            summary: '通知、评论、粉丝、点赞、收藏与私信。',
+            href: '/messages/notice',
+          },
+          {
+            name: '私信与群组',
+            summary: '用户一对一私信与自建群组。',
+            href: '/letters',
+            pages: [p('群组', '/groups')],
+          },
+        ],
+      },
+      {
+        id: 'assets',
+        title: '企业与内容资产',
+        summary: '企业中心、团队、分销、博客与授权平台。',
+        capabilities: [
+          {
+            name: '企业中心',
+            summary: '企业资料、团队与成员协作。',
+            href: '/enterprise',
+            pages: [p('团队', '/teams')],
+          },
+          {
+            name: '分销推广',
+            summary: '内容分销与推广链接。',
+            href: '/distribution',
+          },
+          {
+            name: '技术博客',
+            summary: '对外技术文章与品牌内容。',
+            href: '/blog',
+          },
+          {
+            name: '授权平台',
+            summary: '第三方应用授权与 OAuth 平台。',
+            href: '/oauth/platform',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'marketing',
+    domainHref: '/domains/content',
+    domainName: '内容',
+    codename: 'MKT',
+    lead: 'AI 增长负责人',
+    iconName: 'Megaphone',
+    pageCount: 64,
+    sections: [
+      {
+        id: 'growth',
+        title: '增长与分发',
+        summary: '分销、邀请、活动与生态流量。',
+        capabilities: [
+          {
+            name: '分销推广',
+            summary: '分销关系、佣金与邀请奖励。',
+            href: '/distribution',
+            pages: [p('邀请奖励', '/invitations')],
+          },
+          {
+            name: '活动运营',
+            summary: '站内活动、报名与奖品。',
+            href: '/activities',
+          },
+          {
+            name: '市场与能力入口',
+            summary: '插件、技能与能力市场统一入口，插件可直接添加到 AI 对话。',
+            href: '/plugins',
+            pages: [
+              p('AI应用', '/agents'),
+              p('AI 技能', '/ai-skills'),
+              p('技能市场', '/skills/market'),
+              p('能力市场', '/capability-market'),
+              p('生成应用广场', '/app-square'),
+              p('我的应用', '/apps'),
+              p('MCP 商店', '/mcp-store'),
+              p('工具市场', '/tools'),
+              p('模型广场', '/models'),
+              p('模型价格', '/models-pricing'),
+              p('规格中心', '/spec'),
+              p('AI 世界', '/ai-world'),
+              p('广场', '/plaza'),
+              p('连接器', '/connectors'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'brand',
+        title: '品牌与内容营销',
+        summary: '自媒体矩阵、资讯投放与技术博客。',
+        capabilities: [
+          {
+            name: '自媒体矩阵',
+            summary: '公众号、口播、多平台发布与技术博客。',
+            href: '/self-media/wechat',
+            pages: [
+              p('口播创作', '/self-media/koubo'),
+              p('多平台发布', '/publish/history'),
+              p('技术博客', '/blog'),
+            ],
+          },
+          {
+            name: '资讯投放',
+            summary: '资讯与公告的对外投放。',
+            href: '/news',
+            pages: [p('公告', '/announcements')],
+          },
+        ],
+      },
+      {
+        id: 'insight',
+        title: '市场洞察',
+        summary: '股票、基金、AI 世界与经营看板。',
+        capabilities: [
+          {
+            name: '股票与基金',
+            summary: '行情分析与基金数据。',
+            href: '/stock',
+            pages: [p('基金数据', '/fund-data')],
+          },
+          {
+            name: 'AI 世界',
+            summary: 'AI 资讯、收藏与趋势观察。',
+            href: '/ai-world',
+            pages: [p('AI 收藏', '/ai-world/favorites')],
+          },
+          {
+            name: '经营看板',
+            summary: '市场与经营数据的统一看板。',
+            href: '/admin/bi-dashboard',
+          },
+        ],
+      },
+      {
+        id: 'leads',
+        title: '线索与客户',
+        summary: '企业客户、团队与外呼获客。',
+        capabilities: [
+          {
+            name: '企业客户',
+            summary: '企业资料、团队与客户消息。',
+            href: '/enterprise',
+            pages: [p('团队', '/teams'), p('客户消息', '/messages/notice')],
+          },
+          {
+            name: '外呼营销',
+            summary: '批量外呼任务与话术编排。',
+            href: '/edu-ai/outbound',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'sales',
+    domainHref: '/domains/trade',
+    domainName: '交易',
+    codename: 'SALES',
+    lead: 'AI 销售总监',
+    iconName: 'ShoppingBag',
+    pageCount: 53,
+    sections: [
+      {
+        id: 'orders',
+        title: '交易与订单',
+        summary: '下单、支付、钱包与发票。',
+        capabilities: [
+          {
+            name: '订单中心',
+            summary: '全部订单与订单状态。',
+            href: '/orders',
+          },
+          {
+            name: '收银与支付',
+            summary: '收银台与支付方式。',
+            href: '/vip/details',
+          },
+          {
+            name: '钱包',
+            summary: '余额、充值、提现与流水。',
+            href: '/assets?tab=wallet',
+          },
+          {
+            name: '发票',
+            summary: '开票申请与发票管理。',
+            href: '/settings/billing?tab=invoices',
+          },
+        ],
+      },
+      {
+        id: 'member',
+        title: '会员与权益',
+        summary: '会员中心、订阅、优惠券、积分与 VIP。',
+        capabilities: [
+          {
+            name: '会员中心',
+            summary: '会员总览、权益、优惠券、地址、收藏、历史、邀请、反馈、帮助与设置。',
+            href: '/member/dashboard',
+            pages: [
+              p('会员权益', '/member/benefits'),
+              p('优惠券', '/member/coupons'),
+              p('收货地址', '/member/addresses'),
+              p('我的收藏', '/favorites'),
+              p('浏览历史', '/member/history'),
+              p('意见反馈', '/feedback'),
+              p('帮助中心', '/help'),
+              p('设置', '/settings'),
+              p('积分', '/assets?tab=points'),
+              p('教育积分', '/assets?tab=edu-points'),
+              p('VIP', '/vip'),
+            ],
+          },
+          {
+            name: '会员订阅',
+            summary: '订阅计划、续费与退款。',
+            href: '/user/subscription',
+            pages: [p('退款', '/refund'), p('邀请奖励', '/invitations')],
+          },
+        ],
+      },
+      {
+        id: 'channel',
+        title: '渠道与佣金',
+        summary: '收益、交易员、分销与基金股票。',
+        capabilities: [
+          {
+            name: '收益中心',
+            summary: '佣金、收益与提现记录。',
+            href: '/earnings',
+          },
+          {
+            name: '交易员与分销',
+            summary: '交易员入驻、分销关系与邀请奖励。',
+            href: '/traders',
+            pages: [p('分销', '/distribution'), p('邀请奖励', '/invitations')],
+          },
+          {
+            name: '基金与股票',
+            summary: '基金数据与股票行情。',
+            href: '/fund-data',
+            pages: [p('股票分析', '/stock')],
+          },
+        ],
+      },
+      {
+        id: 'smart-sales',
+        title: '智能销售',
+        summary: '外呼与销售自动化。',
+        capabilities: [
+          {
+            name: '外呼营销',
+            summary: '批量外呼任务、话术与结果回看。',
+            href: '/edu-ai/outbound',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'finance',
+    domainHref: '/domains/trade',
+    domainName: '交易',
+    codename: 'FIN',
+    lead: 'AI 财务主管',
+    iconName: 'Wallet',
+    pageCount: 22,
+    sections: [
+      {
+        id: 'finance-ai',
+        title: '财务 AI',
+        summary: '智能记账、税务申报与财务账套。',
+        capabilities: [
+          {
+            name: '财务 AI',
+            summary: 'AI 记账与税务申报。',
+            href: '/finance-ai',
+          },
+          {
+            name: '账套与申报',
+            summary: '客户、凭证复核、报表结账与税务申报。',
+            href: '/finance-accounting',
+            adminOnly: true,
+          },
+        ],
+      },
+      {
+        id: 'cashflow',
+        title: '收支与结算',
+        summary: '钱包、支付、订单、发票与退款。',
+        capabilities: [
+          {
+            name: '收支总览',
+            summary: '钱包余额、收益与流水。',
+            href: '/assets?tab=wallet',
+            pages: [p('收益中心', '/earnings')],
+          },
+          {
+            name: '支付与订单',
+            summary: '支付流水与订单结算。',
+            href: '/orders',
+          },
+          {
+            name: '发票与退款',
+            summary: '开票、退款与售后结算。',
+            href: '/settings/billing?tab=invoices',
+            pages: [p('退款', '/refund')],
+          },
+        ],
+      },
+      {
+        id: 'billing',
+        title: '订阅与计费',
+        summary: '会员订阅与开发者账单。',
+        capabilities: [
+          {
+            name: '会员订阅',
+            summary: '会员订阅计划与续费。',
+            href: '/user/subscription',
+          },
+          {
+            name: '开发者账单',
+            summary: 'API 订阅、账单与用量计费。',
+            href: '/developer/billing',
+            pages: [
+              p('开发者订阅', '/developer/subscription'),
+              p('API 订阅包', '/developer/relay/subscriptions'),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'hr',
+    domainHref: '/domains/hr',
+    domainName: '人事部',
+    codename: 'HR',
+    lead: 'AI 人事经理',
+    iconName: 'UsersRound',
+    pageCount: 17,
+    sections: [
+      {
+        id: 'self-service',
+        title: '员工自助',
+        summary: '考勤、请假、工资条、绩效、培训与报销。',
+        capabilities: [
+          {
+            name: '考勤与请假',
+            summary: '我的考勤与请假申请。',
+            href: '/hr/my-attendance',
+            pages: [p('我的请假', '/hr/my-leave')],
+          },
+          {
+            name: '工资条',
+            summary: '每月工资条与明细。',
+            href: '/hr/my-payroll',
+          },
+          {
+            name: '绩效与培训',
+            summary: '我的绩效与培训记录。',
+            href: '/hr/my-perf',
+            pages: [p('我的培训', '/hr/my-training')],
+          },
+          {
+            name: '报销',
+            summary: '费用报销申请与进度。',
+            href: '/hr/my-expense',
+          },
+        ],
+      },
+      {
+        id: 'hr-admin',
+        title: '人事管理',
+        summary: '考勤、审批、人事数据与员工全周期。',
+        capabilities: [
+          {
+            name: '人事总台',
+            summary: '考勤、审批、数据看板与合同/试用/招聘/离职/发薪闭环。',
+            href: '/admin/hr-attendance',
+            adminOnly: true,
+            pages: [
+              p('人事审批', '/admin/hr-approval'),
+              p('人事数据', '/admin/hr-data'),
+              p('人事全周期', '/admin/hr-lifecycle'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'org',
+        title: '组织与行政',
+        summary: '团队、企业、成员与员工帮助。',
+        capabilities: [
+          {
+            name: '团队与成员',
+            summary: '团队、企业与成员。',
+            href: '/teams',
+            pages: [p('企业中心', '/enterprise'), pa('成员管理', '/members')],
+          },
+          {
+            name: '员工帮助',
+            summary: '帮助中心与反馈。',
+            href: '/help',
+            pages: [p('反馈', '/feedback')],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'tech',
+    domainHref: '/domains/developer',
+    domainName: '开发者',
+    codename: 'TECH',
+    lead: 'AI 首席架构师',
+    iconName: 'Code2',
+    pageCount: 160,
+    sections: [
+      {
+        id: 'developer',
+        title: '开发者平台',
+        summary: 'API、密钥、用量、订阅与开发者工具。',
+        capabilities: [
+          {
+            name: '开发者总台',
+            summary: 'API 文档、中转站、密钥与用量。',
+            href: '/developer',
+            pages: [
+              p('API 文档', '/developer/api-docs'),
+              p('中转站', '/developer/relay'),
+              p('API 密钥', '/developer/relay/keys'),
+              p('API 用量', '/developer/relay/usage'),
+              p('API 订阅包', '/developer/relay/subscriptions'),
+            ],
+          },
+          {
+            name: 'API 工具',
+            summary: '在线测试、Webhook、沙箱、限额、日志、版本与错误码。',
+            href: '/playground',
+            pages: [
+              p('Webhook', '/developer/webhooks'),
+              p('沙箱', '/developer/sandbox'),
+              p('限额', '/developer/limits'),
+              p('调用日志', '/developer/logs'),
+              p('版本', '/developer/versions'),
+              p('错误码', '/developer/error-codes'),
+              p('开发者通知', '/developer/notifications'),
+            ],
+          },
+          {
+            name: '团队与设置',
+            summary: '开发者团队、设置、订阅、账单与购买。',
+            href: '/developer/team',
+            pages: [
+              p('开发者设置', '/developer/settings'),
+              p('开发者账单', '/developer/billing'),
+              p('开发者订阅', '/developer/subscription'),
+              p('购买 API', '/purchase'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ai-engineering',
+        title: 'AI 工程',
+        summary: '模型、智能体、高级 AI 工具与工作区。',
+        capabilities: [
+          {
+            name: '模型中心',
+            summary: '模型总览、业务模型、财务与资源。',
+            href: '/models',
+          },
+          {
+            name: '智能体平台',
+            summary: '智能体、工作台、画布、团队、研发流水线与云端运行。',
+            href: '/agents',
+            pages: [
+              p('智能体工作台', '/agent-workbench'),
+              p('智能体画布', '/agent-canvas'),
+              p('研发流水线', '/forge'),
+              p('云端运行', '/cloud-run'),
+            ],
+          },
+          {
+            name: '高级 AI 工具',
+            summary: '记忆、子智能体、上下文、规格、计划、注册中心、A2A、编排与计算机操作。',
+            href: '/memory',
+            pages: [
+              p('子智能体', '/subagents'),
+              p('上下文', '/context'),
+              p('规格', '/spec'),
+              p('计划', '/plan'),
+              p('注册中心', '/registry'),
+              p('A2A', '/a2a'),
+              p('编排', '/orchestration'),
+              p('计算机操作', '/computer-use'),
+            ],
+          },
+          {
+            name: '工作区',
+            summary: '文件、项目与任务工作区。',
+            href: '/workspace',
+          },
+        ],
+      },
+      {
+        id: 'knowledge',
+        title: '知识与检索',
+        summary: '知识库、RAG、图谱、词法检索与仓库知识。',
+        capabilities: [
+          {
+            name: '知识库',
+            summary: '知识库、RAG、图谱、SAG2、仓库 Wiki、知识卡与团队知识。',
+            href: '/knowledge-base',
+            pages: [
+              p('知识 RAG', '/knowledge-rag'),
+              p('知识图谱', '/knowledge-graph'),
+              p('SAG2 词法检索', '/sag2'),
+              p('仓库 Wiki', '/repo-wiki'),
+              p('知识卡', '/knowledge-cards'),
+              p('团队知识', '/team-knowledge'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ops-device',
+        title: '运维与设备',
+        summary: '账号、声纹、媒体、网页工具与 IoT 设备。',
+        capabilities: [
+          {
+            name: '账号与签到',
+            summary: '账号池与服务端签到。',
+            href: '/checkin',
+            pages: [p('个人号池', '/account-pool')],
+          },
+          {
+            name: '声纹与媒体',
+            summary: '声纹库与媒体任务。',
+            href: '/voices',
+            pages: [p('媒体任务', '/media-tasks')],
+          },
+          {
+            name: '网页与设计工具',
+            summary: '网页抓取与设计稿转码。',
+            href: '/web-tools',
+            pages: [p('设计稿转码', '/figma-import')],
+          },
+          {
+            name: 'IoT 与自进化',
+            summary: 'IoT 设备后台与 Meta-Learner 自进化管理。',
+            href: '/edu-ai/tbox',
+            adminOnly: true,
+            pages: [p('Meta-Learner', '/admin/meta-learner')],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ops',
+    domainHref: '/domains/admin',
+    domainName: '管理',
+    codename: 'OPS',
+    lead: 'AI 运营总监',
+    iconName: 'Radio',
+    pageCount: 134,
+    sections: [
+      {
+        id: 'cockpit',
+        title: '运营总览',
+        summary: '经营与监控。',
+        capabilities: [
+          {
+            name: '运营后台',
+            summary: '管理后台总入口与经营统计。',
+            href: '/admin',
+            adminOnly: true,
+            pages: [
+              p('经营统计', '/admin/statistics'),
+            ],
+          },
+          {
+            name: '业务看板',
+            summary: '业务数据驾驶舱。',
+            href: '/admin/bi-dashboard',
+          },
+          {
+            name: '监控大屏',
+            summary: '监控大屏、告警、漏斗与系统监控。',
+            href: '/admin/monitor/panels',
+            adminOnly: true,
+            pages: [
+              p('告警', '/admin/monitor/alerts'),
+              p('漏斗', '/admin/monitor/funnel'),
+              p('系统监控', '/admin/system/monitor'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'content-ops',
+        title: '内容与社区运营',
+        summary: '内容审核、直播资讯、社区反馈。',
+        capabilities: [
+          {
+            name: '内容审核',
+            summary: '圈子动态与资讯分类审核。',
+            href: '/admin/circles/dynamics',
+            adminOnly: true,
+            pages: [p('资讯分类', '/admin/news/categories')],
+          },
+          {
+            name: '直播与资讯',
+            summary: '直播、资讯与公告运营。',
+            href: '/admin/live',
+            adminOnly: true,
+            pages: [
+              p('资讯管理', '/admin/news'),
+              p('公告管理', '/admin/announcements'),
+              p('直播课堂', '/live'),
+              p('资讯', '/news'),
+            ],
+          },
+          {
+            name: '社区与反馈',
+            summary: '社区、广场与用户反馈。',
+            href: '/community',
+            adminOnly: true,
+            pages: [p('广场', '/plaza'), p('用户反馈', '/admin/feedbacks')],
+          },
+        ],
+      },
+      {
+        id: 'growth-ops',
+        title: '增长与活动',
+        summary: '智能体市场、需求广场、活动与分销。',
+        capabilities: [
+          {
+            name: '智能体市场',
+            summary: '智能体、分类、审核、结算与需求广场。',
+            href: '/admin/agents',
+            adminOnly: true,
+            pages: [
+              p('分类', '/admin/agents/categories'),
+              p('审核', '/admin/agents/examine'),
+              p('结算', '/admin/agents/settlement'),
+              p('需求广场', '/admin/demand-square'),
+            ],
+          },
+          {
+            name: '营销活动',
+            summary: '活动、公告与分销。',
+            href: '/activities',
+            pages: [p('公告', '/announcements'), p('分销', '/distribution')],
+          },
+        ],
+      },
+      {
+        id: 'system',
+        title: '系统与发布',
+        summary: '工作流与 API 运维。',
+        capabilities: [
+          {
+            name: '工作流',
+            summary: '运营工作流编排。',
+            href: '/admin/workflows',
+            adminOnly: true,
+          },
+          {
+            name: 'API 运维',
+            summary: 'API 分组、日志与用量。',
+            href: '/admin/logs',
+            adminOnly: true,
+            pages: [
+              p('API 分组', '/admin/api-groups'),
+              p('API 用量', '/admin/api-usage'),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cs',
+    domainHref: '/domains/admin',
+    domainName: '管理',
+    codename: 'CS',
+    lead: 'AI 客服与合规官',
+    iconName: 'LifeBuoy',
+    pageCount: 39,
+    sections: [
+      {
+        id: 'ticket',
+        title: '工单与反馈',
+        summary: '工单、反馈与帮助中心。',
+        capabilities: [
+          {
+            name: '工单管理',
+            summary: '工单列表与工单回复。',
+            href: '/admin/ticket',
+            adminOnly: true,
+          },
+          {
+            name: '用户反馈',
+            summary: '后台反馈与用户侧反馈。',
+            href: '/admin/feedbacks',
+            adminOnly: true,
+            pages: [p('用户反馈', '/feedback')],
+          },
+          {
+            name: '帮助中心',
+            summary: '帮助与支持。',
+            href: '/help',
+            pages: [p('支持', '/support')],
+          },
+        ],
+      },
+      {
+        id: 'after-sale',
+        title: '售后与退款',
+        summary: '退款审核、订单售后与发票。',
+        capabilities: [
+          {
+            name: '退款审核',
+            summary: '后台退款审核与用户退款申请。',
+            href: '/admin/refund',
+            adminOnly: true,
+            pages: [p('退款', '/refund')],
+          },
+          {
+            name: '订单售后',
+            summary: '订单与发票售后。',
+            href: '/orders',
+            pages: [p('发票', '/settings/billing?tab=invoices')],
+          },
+        ],
+      },
+      {
+        id: 'compliance',
+        title: '合规与审计',
+        summary: '安全风控、授权审计、数据权利与人事合规。',
+        capabilities: [
+          {
+            name: '安全风控',
+            summary: '威胁看板、异常与 IP 信誉。',
+            href: '/admin/security/threat-dashboard',
+            adminOnly: true,
+            pages: [
+              p('安全异常', '/admin/security/anomalies'),
+              p('IP 信誉', '/admin/security/ip-reputation'),
+            ],
+          },
+          {
+            name: '授权应用',
+            summary: 'OAuth 授权应用与令牌。',
+            href: '/admin/oauth/apps',
+            adminOnly: true,
+            pages: [p('授权令牌', '/admin/oauth/tokens')],
+          },
+          {
+            name: '数据权利',
+            summary: '数据导出与数据权利。',
+            href: '/settings/data-rights',
+            pages: [p('数据导出', '/settings/data-export')],
+          },
+          {
+            name: '人事合规',
+            summary: '人事审批。',
+            href: '/admin/hr-approval',
+            adminOnly: true,
+          },
+        ],
+      },
+    ],
+  },
+]
+
+/**
+ * 部门名称与摘要统一从共享常量取，这里只保留本部门独有的组织结构。
+ * 这样三端改名只改一处，不会再出现 Web 叫「人事行政部」、手机叫「人事部」的漂移。
+ */
+export const COMPANY_PLAN_DEPARTMENTS: CompanyPlanDepartment[] = COMPANY_PLAN_DEPARTMENT_ROWS.map(
+  (row) => {
+    const meta = COMPANY_DEPARTMENT_META_BY_ID[row.id]
+    return { ...row, name: meta.name, summary: meta.summary }
+  },
+)
+
+export const COMPANY_PUBLIC_ASSETS = [
+  { href: '/agents', labelKey: 'market' },
+  { href: '/plaza', labelKey: 'plaza' },
+  { href: '/plugins', labelKey: 'pluginMarket' },
+  { href: '/all', labelKey: 'allFeatures' },
+  { href: '/settings', labelKey: 'settings' },
+] as const
+
+export function companyPlanDepartment(id: string): CompanyPlanDepartment | undefined {
+  return COMPANY_PLAN_DEPARTMENTS.find((d) => d.id === id)
+}
+
+/**
+ * 计数只依赖能力明细（`sections`），不依赖 `iconName` 之类的展示字段。
+ * 参数刻意收窄成 `Pick<…,'sections'>`：各端把部门派生成本地类型（例如 web 侧
+ * `CompanyDepartment` 把 iconName 换成了 icon 组件）之后仍可直接调用，不必再包一层转换。
+ */
+export function companyPlanCapabilityCount(dept: Pick<CompanyPlanDepartment, 'sections'>): number {
+  return dept.sections.reduce((n, s) => n + s.capabilities.length, 0)
+}
+
+export function companyPlanPageCount(dept: Pick<CompanyPlanDepartment, 'sections'>): number {
+  const set = new Set<string>()
+  for (const section of dept.sections) {
+    for (const cap of section.capabilities) {
+      set.add(cap.href)
+      for (const page of cap.pages ?? []) set.add(page.href)
+    }
+  }
+  return set.size
+}
+
+export const COMPANY_PLAN_TOTAL_CAPABILITIES = COMPANY_PLAN_DEPARTMENTS.reduce(
+  (n, d) => n + companyPlanCapabilityCount(d),
+  0,
+)
+
+export const COMPANY_PLAN_TOTAL_PAGES = COMPANY_PLAN_DEPARTMENTS.reduce(
+  (n, d) => n + d.pageCount,
+  0,
+)
+
+/** 能力库实际登记去重后的入口数（主入口 + 保留页面），如实展示检索覆盖面。 */
+export const COMPANY_PLAN_REGISTERED_PAGES = (() => {
+  const set = new Set<string>()
+  for (const dept of COMPANY_PLAN_DEPARTMENTS) {
+    for (const section of dept.sections) {
+      for (const cap of section.capabilities) {
+        set.add(cap.href)
+        for (const page of cap.pages ?? []) set.add(page.href)
+      }
+    }
+  }
+  return set.size
+})()

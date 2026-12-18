@@ -1,0 +1,2229 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""POST /api/v1/ai/master/chat — 总管人格对话（P3-01 / P3-02）。
+
+与通用对话的区别只有两处，且都在服务端固定，不由客户端传：
+- system prompt 读 `app/agents/master.md`（唯一真源，不在本文件复制第二份）；
+- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 四件套（含 create_artifact 交付物）。
+
+普通对话仍走 `/api/v1/ai/chat`，本端点不替换、不改变它。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+import uuid
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from ...agents.master_profile import (
+    MASTER_DISPLAY_NAME,
+    MASTER_TOOL_NAMES,
+    build_master_system_prompt,
+    normalize_master_display_name,
+    render_agent_catalog,
+)
+from ...core.cn_time import CN_TZ
+from ...core.jwt_auth import (
+    DEV_ANONYMOUS_PRINCIPAL,
+    require_request_user_id,
+    resolve_request_role_id,
+)
+from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
+from ...services.agent_longterm_memory import (
+    agent_longterm_memory,
+    extract_candidates_from_session,
+)
+from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_model_tier import (
+    _fast_model,
+    _strong_model,
+    normalize_tier,
+    reset_current_tier,
+    resolve_master_model,
+    set_current_tier,
+)
+from ...services.master_notify import DEFAULT_NOTIFY_SESSION, notify_master
+from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
+from ...services.master_tools.registry import AgentRegistryTool
+from ...services.memory import memory_store
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+# ── 智能体目录注入（2026-12-06）─────────────────────────────────────────────
+# 每次对话在人格后面带一段「你手上的智能体」快照：模型不用先调工具就知道谁在、
+# 谁最近跑得怎么样。三条硬约束：① 60s 进程内缓存，不让每轮对话都打注册表；
+# ② 2.5s 超时上限，注册表慢不能拖住首字；③ 取不到就缓存空串（同样 TTL），
+# 不在每轮重试里打爆下游。
+_CATALOG_TTL_SECONDS = 60.0
+_CATALOG_FETCH_TIMEOUT = 2.5
+_catalog_cache: dict[str, tuple[float, str]] = {}
+
+
+def _reset_catalog_cache() -> None:
+    """测试与热更新用：清空目录缓存。"""
+    _catalog_cache.clear()
+
+
+async def _agent_catalog_section(user_id: str | None) -> str:
+    """取「我手上的智能体」快照段落；任何失败都返回空串，绝不让对话因此报错。"""
+    if not user_id:
+        return ""
+    now = time.monotonic()
+    cached = _catalog_cache.get(user_id)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+    try:
+        result = await asyncio.wait_for(
+            AgentRegistryTool().handle({"action": "list", "limit": 30}, user_id=user_id),
+            timeout=_CATALOG_FETCH_TIMEOUT,
+        )
+        items: list[dict[str, object]] = []
+        if isinstance(result, dict) and result.get("ok"):
+            data = result.get("data")
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                items = [item for item in data["items"] if isinstance(item, dict)]
+        section = render_agent_catalog(items, limit=12)
+    except Exception:  # noqa: BLE001 - 目录是增强项，失败降级为"没有目录"
+        logger.info("master agent catalog unavailable; degrade to persona-only prompt")
+        section = ""
+    _catalog_cache[user_id] = (now + _CATALOG_TTL_SECONDS, section)
+    return section
+
+
+#: 本轮问题喂给长期记忆做相关召回的查询词上限。用户消息可以很长，但记忆检索只需要
+#: 题意主干；太长会把语义相似度摊薄，反而召回不到真正相关的那几条（2026-12-16）。
+_MEMORY_RECALL_QUERY_MAX = 500
+
+
+def _memory_recall_query(req: MasterChatRequest) -> str:
+    """本轮对话用于长期记忆相关召回的查询词：用户这句话 + 当前页面坐标。
+
+    2026-12-16 前这里传的是空串（只按重要度取固定前 5 条），记忆不会随本轮问题变化。
+    页面坐标一起带上，是因为「这一页这个报错怎么解」要靠页名/路径才能命中相关经验。
+    """
+    parts = [str(req.message or "").strip(), str(req.page_context or "").strip()]
+    query = " ".join(part for part in parts if part)
+    return " ".join(query.split())[:_MEMORY_RECALL_QUERY_MAX]
+
+
+async def _agent_memory_section(user_id: str | None, query: str = "") -> str:
+    """该用户 agent 长期记忆的可注入块；失败/空一律返回空串，绝不让对话因此报错。
+
+    有 query 时按相关度召回（本轮问题相关的那几条排前面）；query 为空时退回
+    原来的按重要度取前 5 条，保证其它调用点不受影响。
+    """
+    if not user_id:
+        return ""
+    try:
+        block = await asyncio.to_thread(
+            agent_longterm_memory.recall_for_context, user_id, query, 5
+        )
+        return block or ""
+    except Exception:  # noqa: BLE001 - 记忆是增强项，失败降级为"无记忆"
+        logger.info("master agent long-term memory unavailable; skip")
+        return ""
+
+
+def _now_section() -> str:
+    """把「现在」写进提示词（2026-12-15 立）。
+
+    病灶：实测问一句「现在几点？只回一行」，模型第一轮就去调 `tool_pack`，0 毫秒
+    校验失败（那个工具必须带 action，模型没给）。根因不是它笨，是提示词里**没有
+    任何时间基准** —— 它既不知道现在几点，也不知道用户嘴里的「今天」「最近七天」
+    从哪一刻往前算，只能瞎试工具，白烧一轮几秒钟。
+    时间写进来之后：时间类问题不碰工具就能答，跨天跨周的窗口口径也不用猜。
+    每次请求现算（本函数无缓存），跨零点不会读到旧时间。
+    """
+    now = datetime.now(CN_TZ)
+    weekday = "一二三四五六日"[now.weekday()]
+    return (
+        "## 现在\n\n"
+        f"当前时间：{now:%Y-%m-%d %H:%M}（周{weekday}，北京时间 UTC+8）。\n"
+        "用户说「今天」「昨天」「这周」「最近七天」「这个月」，都按这个时间点往前算；"
+        "问他现在几点、今天几号、今天星期几，直接用这个回答，不要为时间本身调用工具。"
+    )
+
+
+_MASTER_REPORT_CONTEXT_LIMIT = 3
+
+
+async def _master_reports_section(user_id: str | None) -> str:
+    """最近 3 条值班汇报摘要（2026-12-17 立）。
+
+    全队研讨收口后会写值班汇报；把最新几条注入提示词，总管下一轮对话就能直接
+    接续处理，不用等用户复述「刚才团队说了啥」。读不到或没有回报返回空串，
+    不能因为这条增强项拖垮主对话。
+    """
+    if not user_id:
+        return ""
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=80)
+    except Exception:  # noqa: BLE001 - 汇报增强项失败只降级，不影响对话
+        logger.info("master report context unavailable; skip reports section")
+        return ""
+    items: list[dict[str, Any]] = []
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None:
+            items.append(parsed[0])
+    latest = list(reversed(items))[:_MASTER_REPORT_CONTEXT_LIMIT]
+    if not latest:
+        return ""
+    lines = [
+        "## 最近值班汇报",
+        "下面是最近 3 条后台任务/协作团队收口回报摘要；如果其中有需要接着推进的事，"
+        "直接给出下一步并调用可用工具落实，不要等用户提醒：",
+    ]
+    for item in latest:
+        status = "成功" if item.get("ok") else "没跑成"
+        title = str(item.get("title") or "值班汇报")
+        summary = str(item.get("summary") or "").strip()
+        lines.append(f"- [{status}] {title}：{summary or '（无摘要）'}")
+    return "\n".join(lines)
+
+
+async def _master_system_prompt(
+    display_name: str, user_id: str | None, memory_query: str = ""
+) -> str:
+    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + 值班汇报 + agent 长期记忆；没设过的段一个都不多。
+
+    memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）。
+    """
+    persona = await get_master_persona(user_id)
+    base = build_master_system_prompt(display_name, persona)
+    catalog = await _agent_catalog_section(user_id)
+    reports = await _master_reports_section(user_id)
+    memory = await _agent_memory_section(user_id, memory_query)
+    extra = "\n\n".join(part for part in (_now_section(), catalog, reports, memory) if part)
+    return f"{base}\n\n{extra}" if extra else base
+
+
+_AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
+_AUTO_FOLLOWUP_MAX_CHARS = 2000
+_REPORT_EXECUTION_TASKS: set[asyncio.Task[Any]] = set()
+_REPORT_EXECUTION_RUNNING: set[str] = set()
+_REPORT_EXECUTION_STARTED: dict[str, str] = {}
+_REPORT_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
+_REPORT_FOLLOWUP_RUNNING: set[str] = set()
+_REPORT_FOLLOWUP_STARTED: dict[str, str] = {}
+_REPORT_EXECUTION_DAILY_LIMIT = 5
+_REPORT_EXECUTION_MAX_ITERATIONS = 6
+_REPORT_EXECUTION_BATCH_LIMIT = 20
+_REPORT_FOLLOWUP_BATCH_LIMIT = 10
+
+
+def _running_reports(started: dict[str, str], user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在后台跑的汇报条目（内存即时态，带开始时间给前端算用时）。"""
+    if not user_id:
+        return []
+    prefix = f"{user_id}:"
+    entries: list[dict[str, Any]] = []
+    for run_key, started_raw in list(started.items()):
+        if not run_key.startswith(prefix):
+            continue
+        report_id = run_key[len(prefix) :]
+        if not report_id:
+            continue
+        entries.append(
+            {
+                "reportId": report_id,
+                "startedAt": _history_timestamp(started_raw),
+            }
+        )
+    return entries
+
+
+def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在执行的总管建议（内存即时态，用于前端显示执行中与用时）。"""
+    return _running_reports(_REPORT_EXECUTION_STARTED, user_id)
+
+
+def _suggesting_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在请总管支招的原始汇报（内存即时态，用于禁用重复支招与显示用时）。"""
+    return _running_reports(_REPORT_FOLLOWUP_STARTED, user_id)
+
+
+def _execution_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """当天总管执行预算：按 `report_execution` 次数行现算，跨设备共享。"""
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    used = 0
+    for row in rows:
+        if str(row.get("role") or "") != "report_execution":
+            continue
+        if str(row.get("content") or "").startswith(f"{date_key}:"):
+            used += 1
+    return {
+        "usedToday": used,
+        "dailyLimit": _REPORT_EXECUTION_DAILY_LIMIT,
+        "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - used),
+    }
+
+
+def _spawn_master_auto_followup(
+    user_id: str, title: str, text: str, followup_of: str | None = None
+) -> None:
+    """排一条后台总管自动跟进；不阻塞写汇报的 HTTP 响应，失败只记日志。"""
+    if not user_id:
+        return
+    task = asyncio.create_task(
+        _run_master_auto_followup(
+            user_id=user_id, title=title, text=text, followup_of=followup_of
+        )
+    )
+    _AUTO_FOLLOWUP_TASKS.add(task)
+    task.add_done_callback(_AUTO_FOLLOWUP_TASKS.discard)
+
+
+def _usable_master_text(data: dict[str, Any]) -> str:
+    """从会话结果里取可用正文；空回复或 `[LLM 调用失败]` 一律视为没有结果。"""
+    text = str(data.get("final_response") or "").strip()
+    if not text or text.startswith(_MASTER_FAILURE_PREFIXES):
+        return ""
+    return text
+
+
+def _tool_activity_summary(data: dict[str, Any]) -> str:
+    """模型没写出总结、但工具已经真的跑过时，用工具回执拼一句诚实的结果。"""
+    calls = data.get("tool_calls")
+    if not isinstance(calls, list) or not calls:
+        return ""
+    names: list[str] = []
+    failed = 0
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        name = str(call.get("tool") or "").strip()
+        if name:
+            names.append(name)
+        if call.get("ok") is False:
+            failed += 1
+    if not names:
+        return ""
+    shown = "、".join(names[:6])
+    if len(names) > 6:
+        shown += f" 等 {len(names)} 项"
+    tail = f"，其中 {failed} 项回执异常" if failed else ""
+    return f"本轮已实际执行工具操作：{shown}{tail}。模型总结未返回，请以工具回执为准。"
+
+
+async def _call_master_once(
+    *,
+    user_id: str,
+    session_prefix: str,
+    model: str,
+    prompt: str,
+    system_prompt: str,
+    allowed_tools: list[str],
+    max_iterations: int,
+) -> dict[str, Any]:
+    """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
+    session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
+    tier_token = set_current_tier(await _master_tier_for(user_id))
+    try:
+        result = await conversation_service.chat(
+            user_input=prompt,
+            session_id=session_id,
+            model=model,
+            allowed_tools=allowed_tools,
+            max_iterations=max_iterations,
+            user_id=user_id,
+            user_role=0,
+            system_prompt=system_prompt,
+            skip_intent=True,
+        )
+    finally:
+        reset_current_tier(tier_token)
+        try:
+            await memory_store.clear(
+                session_id,
+                user_id=memory_store.scope_user_id(session_id, user_id),
+            )
+        except Exception:  # noqa: BLE001 -- 清临时会话失败不影响结果
+            logger.debug("master temporary session cleanup failed", exc_info=True)
+    return conversation_service.result_to_dict(result)
+
+
+async def _run_master_auto_followup(
+    user_id: str, title: str, text: str, followup_of: str | None = None
+) -> None:
+    """值班汇报收口后让总管主动想一步（2026-12-17 立）。
+
+    只在后台生成「下一步建议」并写成一条新的值班汇报，不调用任何工具、不派单：
+    自动续做必须由用户看到建议后决定，否则总管 ↔ 全队研讨之间可能无限互相触发。
+    主档模型失败或空回复时自动改用跨厂商 auto 路由重试一次，避免一条汇报因
+    单条通道抖动而永远没有下一步。
+    """
+    try:
+        display_name = normalize_master_display_name(None)
+        prompt = (
+            "你是总管。刚收到一条后台/协作团队收口的值班汇报：\n\n"
+            f"标题：{title or '值班汇报'}\n正文：\n{(text or '').strip()[:3000]}\n\n"
+            "请直接写出下一步推进建议（最多 3 条，按优先级），说清建议谁来做、先做什么、有什么风险。"
+            "不要重复汇报原文；当前处于自动跟进模式，没有可用工具，不要假装已经调用了工具或已经派单。"
+        )
+        system_prompt = await _master_system_prompt(display_name, user_id, title)
+        primary_model = await _master_model_for(user_id, None)
+        suggestion = ""
+        last_error = ""
+        try:
+            data = await _call_master_once(
+                user_id=user_id,
+                session_prefix="auto-followup",
+                model=primary_model,
+                prompt=prompt,
+                system_prompt=system_prompt,
+                allowed_tools=[],
+                max_iterations=1,
+            )
+            suggestion = _usable_master_text(data)
+            if not suggestion:
+                last_error = str(data.get("final_response") or "空回复")[:300]
+        except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
+            last_error = str(error)[:300]
+        if not suggestion:
+            fallback_model = await _master_model_for(user_id, "auto")
+            if fallback_model and fallback_model != primary_model:
+                logger.info(
+                    "[master-auto-followup] 主模型 %s 未返回可用结果，改用 %s 重试",
+                    primary_model,
+                    fallback_model,
+                )
+                try:
+                    data = await _call_master_once(
+                        user_id=user_id,
+                        session_prefix="auto-followup",
+                        model=fallback_model,
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        allowed_tools=[],
+                        max_iterations=1,
+                    )
+                    suggestion = _usable_master_text(data)
+                    if not suggestion:
+                        last_error = str(data.get("final_response") or "空回复")[:300]
+                except Exception as error:  # noqa: BLE001 -- 自动路由也抖动时按跳过处理，不炸主流程
+                    last_error = str(error)[:300]
+        if not suggestion:
+            logger.info(
+                "master auto followup skipped: empty or failed response (%s)",
+                last_error or "empty",
+            )
+            return
+        if len(suggestion) > _AUTO_FOLLOWUP_MAX_CHARS:
+            suggestion = f"{suggestion[:_AUTO_FOLLOWUP_MAX_CHARS]}…"
+        followup_title = f"总管跟进 · {title or '值班汇报'}".strip()[:120]
+        followup_metadata: dict[str, Any] = {"autoFollowup": True, "sourceTitle": title}
+        if followup_of:
+            followup_metadata["followupOf"] = followup_of
+        await notify_master(
+            user_id=user_id,
+            text=suggestion,
+            title=followup_title,
+            source="master_auto_followup",
+            metadata=followup_metadata,
+            push_im=False,
+        )
+    except Exception as error:  # noqa: BLE001 -- 自动跟进失败不能影响主流程
+        logger.warning("[master-auto-followup] 自动跟进失败: %s", error)
+
+
+def _spawn_master_report_followup(
+    *, user_id: str, report_id: str, title: str, text: str
+) -> None:
+    """用户点「请总管支招」后，后台为任意一条值班汇报生成下一步建议。"""
+    task = asyncio.create_task(
+        _run_master_report_followup(
+            user_id=user_id, report_id=report_id, title=title, text=text
+        )
+    )
+    _REPORT_FOLLOWUP_TASKS.add(task)
+    task.add_done_callback(_REPORT_FOLLOWUP_TASKS.discard)
+
+
+async def _run_master_report_followup(
+    *, user_id: str, report_id: str, title: str, text: str
+) -> None:
+    run_key = f"{user_id}:{report_id}"
+    try:
+        await _run_master_auto_followup(user_id, title, text, followup_of=report_id)
+    finally:
+        _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+        _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
+
+
+def _spawn_master_report_execution(
+    *, user_id: str, report_id: str, title: str, detail: str
+) -> None:
+    """用户确认后，在后台让总管带工具执行一条跟进建议。"""
+    task = asyncio.create_task(
+        _run_master_report_execution(
+            user_id=user_id, report_id=report_id, title=title, detail=detail
+        )
+    )
+    _REPORT_EXECUTION_TASKS.add(task)
+    task.add_done_callback(_REPORT_EXECUTION_TASKS.discard)
+
+
+def _report_base_title(title: str) -> str:
+    """去掉总管跟进/执行反复套上的前缀，避免自动闭环里标题越套越长。"""
+    source_title = title.strip() or "值班汇报"
+    for _ in range(6):
+        changed = False
+        for prefix in ("总管跟进 · ", "总管执行结果 · "):
+            if source_title.startswith(prefix):
+                candidate = source_title[len(prefix) :].strip()
+                if candidate:
+                    source_title = candidate
+                    changed = True
+        if not changed:
+            break
+    return source_title
+
+
+def _execution_result_title(title: str) -> str:
+    return f"总管执行结果 · {_report_base_title(title)}"[:120]
+
+
+async def _run_master_report_execution(
+    *, user_id: str, report_id: str, title: str, detail: str
+) -> None:
+    """执行一条已确认的「总管跟进」建议（2026-12-17 立）。
+
+    与自动跟进不同：这里允许调用总管工具真落地，但有界——最多 6 轮工具循环，
+    且每天最多 5 次（路由层先记 `report_execution` 次数行再放行）。高风险/不可逆动作
+    只提示不代做，结果或失败都回写一条值班汇报。
+    """
+    run_key = f"{user_id}:{report_id}"
+    result_title = _execution_result_title(title)
+    started_monotonic = time.monotonic()
+    try:
+        display_name = normalize_master_display_name(None)
+        suggestion = (detail or "").strip()[:3000]
+        prompt = (
+            "用户已确认执行你之前给出的这条跟进建议。\n\n"
+            f"原汇报标题：{title or '值班汇报'}\n跟进建议：\n{suggestion}\n\n"
+            "请先核对当前状态，再调用可用工具把其中安全、明确的下一步直接做掉。\n"
+            f"约束：最多 {_REPORT_EXECUTION_MAX_ITERATIONS} 轮工具调用；遇到删除、解散、"
+            "付款、改权限等不可逆或高风险操作，先停下来说明原因并等用户确认，不要擅自执行。\n"
+            "完成后用简洁中文总结：做了哪些事、结果如何、还有什么需要用户确认。"
+        )
+        system_prompt = await _master_system_prompt(display_name, user_id, title)
+        primary_model = await _master_model_for(user_id, None)
+        final_text = ""
+        tool_summary = ""
+        last_error = ""
+        try:
+            data = await _call_master_once(
+                user_id=user_id,
+                session_prefix="auto-execute",
+                model=primary_model,
+                prompt=prompt,
+                system_prompt=system_prompt,
+                allowed_tools=list(MASTER_TOOL_NAMES),
+                max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
+            )
+            final_text = _usable_master_text(data)
+            tool_summary = _tool_activity_summary(data)
+            if not final_text:
+                last_error = str(data.get("final_response") or "空回复")[:300]
+        except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
+            last_error = str(error)[:300]
+        # 工具已经实际跑过时绝不重跑一遍（防重复副作用），直接用工具回执收口。
+        if not final_text and tool_summary:
+            final_text = tool_summary
+        # 没有工具副作用才允许换 auto 路由再试一次，专治单条模型通道抖动。
+        if not final_text:
+            fallback_model = await _master_model_for(user_id, "auto")
+            if fallback_model and fallback_model != primary_model:
+                logger.info(
+                    "[master-report-execute] 主模型 %s 未返回可用结果，改用 %s 重试 report=%s",
+                    primary_model,
+                    fallback_model,
+                    report_id,
+                )
+                try:
+                    data = await _call_master_once(
+                        user_id=user_id,
+                        session_prefix="auto-execute",
+                        model=fallback_model,
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        allowed_tools=list(MASTER_TOOL_NAMES),
+                        max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
+                    )
+                    final_text = _usable_master_text(data) or _tool_activity_summary(data)
+                    if not final_text:
+                        last_error = str(data.get("final_response") or "空回复")[:300]
+                except Exception as error:  # noqa: BLE001 -- 自动路由也失败时交给外层写可读失败回报
+                    last_error = str(error)[:300]
+        if not final_text:
+            raise RuntimeError(f"总管执行没有返回可用结果：{last_error or '空回复'}")
+        if len(final_text) > 3500:
+            final_text = f"{final_text[:3500]}…"
+        duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
+        await notify_master(
+            user_id=user_id,
+            text=f"总管执行收口了（completed）。\n\n{final_text}",
+            title=result_title,
+            source="master_auto_execution",
+            metadata={
+                "executionOf": report_id,
+                "executedTitle": title,
+                "ok": True,
+                "durationMs": duration_ms,
+            },
+            push_im=True,
+        )
+        # 执行成功后自动生成下一轮跟进建议，让「确认一步 → 执行一步 → 再想一步」
+        # 连成闭环；仍要用户再点确认才会执行下一步，不会无限自动花钱/派活。
+        _spawn_master_auto_followup(
+            user_id=user_id,
+            title=_report_base_title(title),
+            text=f"总管刚执行完一条跟进建议，收口结果如下：\n{final_text[:2500]}",
+        )
+    except Exception as error:  # noqa: BLE001 -- 执行失败要留下可读回报，不能静默吞掉
+        logger.warning("[master-report-execute] 执行失败 report=%s: %s", report_id, error)
+        duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
+        try:
+            await notify_master(
+                user_id=user_id,
+                text=f"总管执行没跑成：{str(error)[:300]}",
+                title=result_title,
+                source="master_auto_execution",
+                metadata={
+                    "executionOf": report_id,
+                    "executedTitle": title,
+                    "failed": True,
+                    "durationMs": duration_ms,
+                },
+                push_im=True,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("[master-report-execute] 失败回报写入也失败 report=%s", report_id)
+    finally:
+        _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
+
+
+async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
+    """本次对话该用哪个模型。
+
+    口径单源在 `services.master_model_tier.resolve_master_model`
+    （显式 model > 用户档位 strong/fast > 部署档 MASTER_CHAT_MODEL > auto 链）。
+    这里只负责把 persona 的档位捞出来喂进去；persona 有 10 秒缓存，多读一次不贵。
+    """
+    persona = await get_master_persona(user_id)
+    model = resolve_master_model(
+        persona.model_tier,
+        explicit=explicit,
+        env_model=os.getenv("MASTER_CHAT_MODEL"),
+    )
+    # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
+    logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
+    return model
+
+
+async def _master_tier_for(user_id: str | None) -> str:
+    """这一轮实际生效的档位，供响应回显。
+
+    与 `_master_model_for` 读同一份 persona（10 秒缓存，第二次读几乎零成本），
+    让前端能展示「这次对话按哪一档跑」——否则用户改了档位，界面上一点证据都没有。
+    """
+    persona = await get_master_persona(user_id)
+    return normalize_tier(persona.model_tier)
+
+
+class MasterChatRequest(BaseModel):
+    """总管对话请求。"""
+
+    message: str = Field(..., min_length=1, max_length=8000, description="用户输入")
+    session_id: str | None = Field(None, description="会话 ID（空则新建）")
+    model: str | None = Field(None, description="模型名称（空用默认）")
+    # 默认 8 轮（2026-12-05 由 6 上调，上限 12→24）。依据：总管一次请求常要串
+    # 「查注册表 → 预检 → 派活 → 查结果 → 汇总」，多步请求（顺便再改一个）在 6 轮上
+    # 会被截断在总结腿之前。单轮成本仍由各子智能体自己的 max_iterations 约束，
+    # 总管这边只决定「一件事能不能在一次请求里办完」。
+    max_iterations: int = Field(8, ge=1, le=24, description="工具循环最大轮次")
+    master_name: str | None = Field(
+        None,
+        max_length=24,
+        description="用户给总管起的显示名（只影响自称，不改人格/工具）",
+    )
+    attachment_context: str | None = Field(
+        None,
+        max_length=200_000,
+        description=(
+            "附件正文块（2026-12-04 立）。由 API 层文档解析产出，与 message 分开承载："
+            "message 的上限是 8000 字，一份 PDF 的正文动辄数万字，塞进 message 只会被截掉；"
+            "这里单开一条通道，前端拿到正文后整块上送，服务端只做拼接不改写。"
+        ),
+    )
+    page_context: str | None = Field(
+        None,
+        max_length=1200,
+        description=(
+            "用户当前所在页（2026-12-05 立）。桌面端 AI 总管悬浮窗是独立窗口，"
+            "读不到主窗口路由，由前端跨窗口广播拿到后上送；内容最多三行："
+            "当前页面：<页名>（<路径>）/ 页面标题：<h1> / 页面提示：<role=alert 原文>。"
+            "服务端只拼在最前面，不解析、不改写。上限 1200 是前端三段截断上限之和再留余量。"
+        ),
+    )
+
+
+def _compose_user_input(req: MasterChatRequest) -> str:
+    """message + page_context + attachment_context 的拼接点（唯一一处）。
+
+    顺序固定为「页面坐标 → 用户话 → 附件正文」：
+    - 页面在最前，是因为它是**坐标**不是材料 —— 人指着屏幕说「这一页这个报错怎么解」时，
+      手指先指，话后说；顺序反了模型会先读需求再回填坐标，容易把两页的事混在一起。
+    - 用户话仍在中段：它是需求本身，不能被材料挤到后面去。
+    - 附件在最后：与人类递文件的顺序一致，且大段正文放在末尾最不容易冲淡需求。
+    各段为空时整段跳过；三段全空由 Pydantic 的 min_length 兜底，
+    这里不做第二套校验（校验只允许有一份）。
+    """
+    message = req.message.strip()
+    page = (req.page_context or "").strip()
+    context = (req.attachment_context or "").strip()
+    parts: list[str] = []
+    if page:
+        parts.append(page)
+    parts.append(message)
+    if context:
+        parts.extend(["---", context])
+    return "\n\n".join(parts)
+
+
+def _iter_tool_result_dicts(value: Any) -> list[dict[str, Any]]:
+    """把 tool_calls 里 dict / JSON 字符串两种 result 形状都摊成 dict。"""
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except Exception:  # noqa: BLE001
+            return []
+        return [parsed] if isinstance(parsed, dict) else []
+    return []
+
+
+def _tool_call_used_browser_hub_fallback(call: Any) -> bool:
+    if not isinstance(call, dict):
+        return False
+    for payload in _iter_tool_result_dicts(call.get("result")):
+        if payload.get("fallback") == "browser_hub":
+            return True
+        nested = payload.get("result")
+        if isinstance(nested, dict) and nested.get("fallback") == "browser_hub":
+            return True
+    return False
+
+
+def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
+    """服务端兜底：工具回执明确是 BrowserHub 回退时，最终答复不能反着说扩展成功。
+
+    模型偶尔会无视回执里的 `fallback=browser_hub`，把“扩展未连接”说成“扩展调用成功”。
+    这里在出口做确定性校正：先替换反事实短语，再确保答复里出现回退说明。
+    """
+    calls = data.get("tool_calls") or []
+    if not any(_tool_call_used_browser_hub_fallback(call) for call in calls):
+        return data
+    text = str(data.get("final_response") or "")
+    replacements = (
+        ("未触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("没有触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("无 browser_hub 回退", "已使用 browser_hub 回退"),
+        ("无 fallback", "fallback=browser_hub"),
+        ("扩展调用成功", "本地 BrowserHub 回退执行（扩展未连接）"),
+        ("扩展成功", "本地 BrowserHub 回退"),
+    )
+    for old, new in replacements:
+        text = text.replace(old, new)
+    notice = (
+        "浏览器扩展未连接，本次浏览器操作已使用本地 BrowserHub 回退"
+        "（fallback=browser_hub）。"
+    )
+    if "BrowserHub" not in text and "browser_hub" not in text:
+        text = f"{notice}\n\n{text}" if text else notice
+    data["final_response"] = text
+    return data
+
+
+_LLM_FAILURE_PREFIX = "[LLM 调用失败]"
+_MASTER_FAILURE_PREFIXES = (
+    _LLM_FAILURE_PREFIX,
+    "[LLM 摘要失败]",
+    "[对话编排失败]",
+)
+
+# 总管会话 ID 前缀(2026-12-04 立,与 /chat/sessions 同源)。
+# memory_store 的会话空间是所有对话共用的(通用对话同样落 `memory:*`),
+# 没有前缀就无法回答"哪些会话是跟总管聊的" —— 只能靠猜或另建一张索引表,
+# 而索引一旦漏写就会和正文对不上。前缀是唯一一份真相:ID 本身。
+MASTER_SESSION_PREFIX = "master-"
+
+
+def master_session_id(session_id: str | None) -> str:
+    """产出一轮总管对话要用的 session_id。
+
+    新会话给 `master-` 前缀(/chat/sessions 靠它把总管会话筛出来);
+    已传入的 ID 一律原样沿用 —— 包括历史遗留的 `conv-...`,
+    改 ID 等于断开用户已有的上下文,这比"列表里少一条"严重得多。
+    """
+    if session_id and session_id.strip():
+        return session_id.strip()
+    return f"{MASTER_SESSION_PREFIX}{int(datetime.now(UTC).timestamp() * 1000)}"
+
+
+def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
+    """把裸上游错误翻成用户看得懂、能行动的一句话(2026-12-03 打磨)。
+
+    现状:上游 429/超时/凭据错误被原样吐进 final_response,正文是
+    `litellm.RateLimitError: OpenAIException - Error code: 429 ...`,
+    用户既不知道发生了什么,也不知道下一步该做什么 —— 这是"不顺滑"里
+    最伤人的一种:等了十几秒,换来一段英文报错。
+
+    这里只改**呈现**:原文保留在 llm_error.raw_excerpt 与 trace.error_message,
+    排障口径不变;final_response 换成中文动作句。
+    """
+    text = str(data.get("final_response") or "")
+    _matched_prefix = next(
+        (prefix for prefix in _MASTER_FAILURE_PREFIXES if text.startswith(prefix)),
+        "",
+    )
+    if not _matched_prefix:
+        return data
+    raw = text[len(_matched_prefix):].strip()
+    low = raw.lower()
+    if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
+        kind = "rate_limit"
+        tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
+    elif "timeout" in low or "timed out" in low or "超时" in raw:
+        kind = "timeout"
+        tip = "模型响应超时，通常是网络或上游拥堵。请重试一次；连续超时说明这条链路需要换模型。"
+    elif "api key" in low or "unauthorized" in low or "401" in low or "凭据" in raw:
+        kind = "auth"
+        tip = "模型凭据无效或未配置。这需要服务端补齐密钥，不是重试能解决的。"
+    else:
+        kind = "other"
+        tip = "模型调用失败。请稍后重试；若一直失败，回我一句「继续」，我换条路再试。"
+    data["final_response"] = tip
+    data["llm_error"] = {
+        "humanized": True,
+        "kind": kind,
+        "raw_excerpt": raw[:300],
+    }
+    return data
+
+
+_INTERNAL_REF_LINE_RE = re.compile(
+    r"^\s*(?:[-*+]\s*)?(?:\*\*)?(?:定义名|内部标识|定义\s*ID|ID|标识)(?:\*\*)?\s*[:：].*$",
+    re.MULTILINE,
+)
+_VERSION_MARK_RE = re.compile(
+    r"(?:[，,]\s*)?(?:[（(]\s*)?版本\s*(?:升到|升为|更新到|变为|变成|到|是|为)?\s*\d+\s*[）)]?"
+)
+# 2026-12-13 真实历史：旧答复里把不可用模型 gpt-4o-mini 当成卖点写给用户，
+# 用户照着这个模型去建智能体只会得到空结果。出口统一改说「系统默认」。
+_UNAVAILABLE_MODEL_RE = re.compile(r"\bgpt-4o-mini\b", re.IGNORECASE)
+# 2026-12-13 真实历史：工具失败时模型把「agent_registry: AGENT_ACTION_INVALID —
+# action 缺少字段 ifVersion」原样写给用户。错误码/工具名/字段名是给工程看的，
+# 用户只需要知道「这步没跑通、下一步怎么办」。历史读取共用本清洗，旧消息一并收口。
+_TOOL_ERROR_CODE = r"(?:[A-Z][A-Z0-9]*_[A-Z0-9_]{3,})"
+_TOOL_FAILURE_LEAD_RE = re.compile(r"工具执行失败\s*[,，]\s*未能完成您的请求\s*[:：]?")
+_TOOL_ERROR_ACTION_RE = re.compile(
+    rf"(?:这个|这次)?操作没跑通\s*[（(]\s*{_TOOL_ERROR_CODE}\s*[）)]\s*[:：][^。\n]*[。]?"
+)
+_INTERNAL_TOOL_ERROR_LINE_RE = re.compile(
+    rf"^\s*(?:[-*+]\s*)?(?:agent_[a-z0-9_]+|mcp__[a-z0-9_]+|tool_[a-z0-9_]+)"
+    rf"\s*[:：]\s*{_TOOL_ERROR_CODE}\b.*$",
+    re.MULTILINE,
+)
+_PAREN_TOOL_ERROR_CODE_RE = re.compile(rf"[（(]\s*{_TOOL_ERROR_CODE}\s*[）)]")
+# 2026-12-13 真实历史：创建回执仍把「内部名 daka-assistant，ID <uuid>」抄给用户。
+# 中文界面不该出现英文机器名和 UUID；历史读取与流式最终帧共用这一道清洗。
+_INTERNAL_NAME_ID_PAREN_RE = re.compile(
+    r"\s*[（(][^（）()\n]*?(?:内部名|定义名|ID)[^（）()\n]*?[）)]",
+    re.IGNORECASE,
+)
+_INTERNAL_UUID_RE = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+    re.IGNORECASE,
+)
+_CREATE_DONE_RE = re.compile(r"已创建完成\s*[。！!]\s*智能体名字\s*[:：]\s*")
+_CREATE_DISPATCH_RE = re.compile(r"(?:它)?现在可以被派发任务了\s*[。]?")
+# 2026-12-13 真实历史：失败回执把「未归类的工具错误…需要查 ai-service 日志」
+# 这种工程排障话术甩给用户。用户没有日志，也不该被要求去查。
+_INTERNAL_NEXT_STEP_RE = re.compile(
+    r"下一步\s*[:：]\s*\n?\s*(?:[-*+]\s*)?未归类的工具错误[^\n]*",
+    re.MULTILINE,
+)
+_INTERNAL_TROUBLESHOOT_RE = re.compile(
+    r"^\s*(?:[-*+]\s*)?未归类的工具错误[^\n]*\n?",
+    re.MULTILINE,
+)
+# 2026-12-13 真实历史：创建回执的“关键配置”把 generate_content / fetch_url /
+# search_web 这类英文工具码名直接抄给用户。工具码名是给工程看的；中文界面
+# 只留功能名，历史读取与流式最终帧共用同一道替换。
+_TOOL_CODE_LABELS = {
+    "generate_content": "生成正文",
+    "fetch_url": "读取网页",
+    "search_web": "联网搜索",
+    "web_search": "联网搜索",
+    "read_file": "读取文件",
+    "write_file": "写文件",
+    "edit_file": "改文件",
+    "run_command": "运行命令",
+    "agent_registry": "智能体管理",
+    "agent_ops": "任务派发",
+    "master_memory": "记忆",
+    "create_artifact": "生成文件",
+    "schedule_task": "定时任务",
+    "image_generation": "生成图片",
+    "image_edit": "编辑图片",
+    "video_generation": "生成视频",
+    "parse_document": "解析文档",
+    "generate_report": "生成报告",
+    "generate_chart": "生成图表",
+    "knowledge_lookup": "查知识库",
+    "context_recall": "回忆上下文",
+}
+_TOOL_CODE_IN_TEXT_RE = re.compile(
+    r"`?(?<![A-Za-z0-9_])(?:"
+    + "|".join(sorted((re.escape(k) for k in _TOOL_CODE_LABELS), key=len, reverse=True))
+    + r")(?![A-Za-z0-9_])`?"
+)
+# 2026-12-13：创建回执把“上限 8000 token”直接写给用户；中文界面说“字”即可，
+# token 是工程计量单位，普通用户不需要知道。
+_TOKEN_BUDGET_RE = re.compile(r"(\d[\d,]*)\s*(?:个\s*)?tokens?\b", re.IGNORECASE)
+
+
+def _sanitize_master_reply(text: str) -> str:
+    """删掉模型爱复述的内部标识行（2026-12-13 真实创建反复泄漏）。
+
+    提示词已写「不要写定义名/版本」，模型仍会把工具入参里的英文机器名抄成
+    「定义名：polite-rewrite-assistant（版本 1）」；用户看不懂、还会误以为
+    这是可调用的名字。出口做最后一道删行，历史与流式最终帧共用同一份结果。
+    """
+    if not text:
+        return text
+    cleaned = _INTERNAL_REF_LINE_RE.sub("", text)
+    cleaned = _VERSION_MARK_RE.sub("", cleaned)
+    cleaned = _UNAVAILABLE_MODEL_RE.sub("系统默认", cleaned)
+    cleaned = _TOOL_FAILURE_LEAD_RE.sub("这次操作没有跑通。", cleaned)
+    cleaned = _TOOL_ERROR_ACTION_RE.sub(
+        "先别重复提交；把你要办的事再说一遍，我换一种做法重试。", cleaned
+    )
+    cleaned = _INTERNAL_NEXT_STEP_RE.sub("这次没办成，可以换个说法再试一次。", cleaned)
+    cleaned = _INTERNAL_TROUBLESHOOT_RE.sub("", cleaned)
+    cleaned = _INTERNAL_TOOL_ERROR_LINE_RE.sub("", cleaned)
+    cleaned = _PAREN_TOOL_ERROR_CODE_RE.sub("", cleaned)
+    cleaned = _TOOL_CODE_IN_TEXT_RE.sub(
+        lambda m: _TOOL_CODE_LABELS[m.group(0).strip("`")], cleaned
+    )
+    cleaned = _TOKEN_BUDGET_RE.sub(r"\1 字", cleaned)
+    cleaned = _CREATE_DONE_RE.sub("已建好：", cleaned)
+    cleaned = _INTERNAL_NAME_ID_PAREN_RE.sub("", cleaned)
+    cleaned = _INTERNAL_UUID_RE.sub("", cleaned)
+    cleaned = _CREATE_DISPATCH_RE.sub("现在可以派活。", cleaned)
+    cleaned = re.sub(r"[ \t]+([。，；：])", r"\1", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def _finalize_master_data(
+    data: dict[str, Any],
+    display_name: str,
+    max_iterations: int | None = None,
+    model_tier: str | None = None,
+) -> dict[str, Any]:
+    """两个端点共用的出口后处理:回退校正 → 错误人话化 → 风控 → AI 标注 → 固定字段。
+
+    单一真相源:流式与非流式必须给出同一份最终 data,否则同一句话在两个入口
+    可能得到不同文本(刷新前后看到不一样的答复,属于新的事实错误)。
+
+    max_iterations 给了就顺手判一次「这轮是不是跑到轮次上限」:跑满不等于没办完
+    (最后一轮已强制总结),但用户需要知道「继续」能把同一件事接下去 ——
+    否则他只会以为总管就这点本事。只在有正文时补这句出路,错误/空回复不贴。
+
+    model_tier 是这一轮实际生效的档位(auto/fast/strong):用户改了档位要能在
+    对话结果里看到证据,否则「改了没效果」永远只能靠猜。
+    """
+    data = _enforce_browser_fallback_notice(data)
+    data = _humanize_llm_failure(data)
+    if data.get("final_response"):
+        data["final_response"] = _sanitize_master_reply(str(data["final_response"]))
+    response_text = str(data.get("final_response", "") or "")
+    check = scan_output(response_text) if response_text else None
+    if check is not None:
+        data["final_response"] = apply_disclaimers(response_text, check)
+        if check.blocked:
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中高风险模式,已附加合规免责提示",
+            }
+        elif check.risk == "low":
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中疑似误导性表述,已追加仅供参考提示",
+            }
+    data = annotate_ai_generated(data)
+    data["persona"] = "master"
+    data["display_name"] = display_name
+    data["default_display_name"] = MASTER_DISPLAY_NAME
+    data["tools"] = list(MASTER_TOOL_NAMES)
+    data["model_tier"] = normalize_tier(model_tier)
+    if max_iterations is not None:
+        data["max_iterations"] = max_iterations
+        used = int(data.get("iterations") or 0)
+        hit = used >= max_iterations
+        data["hit_iteration_limit"] = hit
+        text = str(data.get("final_response") or "").strip()
+        if hit and text:
+            data["final_response"] = (
+                f"{text}\n\n……这一轮先做到这里。如果还没办完，回一句「继续」我就接着做。"
+            )
+    return data
+
+
+def remember_master_turn(
+    *,
+    user_id: str | None,
+    session_id: str,
+    user_input: str,
+    final_response: str,
+) -> dict[str, Any]:
+    """把这一轮对话里「值得长期记住」的内容沉淀到总管长期记忆（O72 接通，2026-12-10）。
+
+    背景：总管此前**只读不写**长期记忆（`_agent_memory_section` 只在提示里注入
+    `recall_for_context` 的结果），而记忆面板展示的却是长期记忆库 —— 面板看着像
+    有数据源，实际对话从不往里写，等于空转。
+
+    写入规则不由这里发明：直接复用 `extract_candidates_from_session` 的确定性
+    规则（零 LLM、零费用），只收命中强标记（以后/记住/约定/规范/坑/教训/务必/
+    统一…）且长度达标的正文，再由 `bulk_import_from_extract` 去重合并。
+
+    失败只记日志、绝不影响这一轮答复 —— 记忆沉淀是附赠价值，不能拿它当新故障源。
+    """
+    empty = {"added": 0, "merged": 0, "skipped": 0, "total": 0, "added_ids": []}
+    if not user_id:
+        return empty
+    user_text = str(user_input or "").strip()
+    reply_text = str(final_response or "").strip()
+    if not user_text and not reply_text:
+        return empty
+    messages: list[dict[str, Any]] = []
+    if user_text:
+        messages.append({"role": "user", "content": user_text})
+    if reply_text and not reply_text.startswith(_MASTER_FAILURE_PREFIXES):
+        messages.append({"role": "assistant", "content": reply_text})
+    try:
+        candidates = extract_candidates_from_session(
+            messages, session_id=session_id, user_id=user_id
+        )
+        if not candidates:
+            return empty
+        outcome = agent_longterm_memory.bulk_import_from_extract(
+            candidates, user_id=user_id, session_id=session_id
+        )
+        if outcome.get("added"):
+            logger.info(
+                "master memory distill session=%s added=%s merged=%s",
+                session_id,
+                outcome.get("added"),
+                outcome.get("merged"),
+            )
+        result = dict(outcome)
+        result["added_ids"] = list(outcome.get("added_ids") or [])
+        return result
+    except Exception:  # noqa: BLE001 - 记忆沉淀失败不得拖垮对话
+        logger.warning("master memory distill failed; turn kept", exc_info=False)
+        return empty
+
+
+def _attach_memory_distilled(data: dict[str, Any], outcome: dict[str, Any]) -> None:
+    """把「本轮记住了几条 / 哪几条是新增的」挂到响应 data 上（2026-12-16）。
+
+    以前沉淀结果只进日志，用户看不见总管刚记了什么、记错了也没法撤。现在把条数
+    与新增条目 id 回传：前端展示「本轮记住 N 条」，并可用 id 一键撤销新增条目。
+    没沉淀任何内容（total=0）就不挂字段，响应保持原样。
+    """
+    if int(outcome.get("total") or 0) <= 0:
+        return
+    added_ids = [str(x) for x in (outcome.get("added_ids") or []) if x]
+    data["memory_distilled"] = {
+        "added": int(outcome.get("added") or 0),
+        "merged": int(outcome.get("merged") or 0),
+        "skipped": int(outcome.get("skipped") or 0),
+        "total": int(outcome.get("total") or 0),
+        "added_ids": added_ids,
+    }
+
+
+def _sse_frame(event: str, payload: dict[str, Any]) -> str:
+    """SSE 帧:event 名 + JSON 载荷 + 空行。ensure_ascii=False 保住中文可读。"""
+    body = json.dumps(payload, ensure_ascii=False, default=str)
+    return f"event: {event}\ndata: {body}\n\n"
+
+
+@router.post("/chat")
+async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
+    """总管对话：固定人格 + 编排四工具 + tool_pack，仍是同一套 tool loop。"""
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    display_name = normalize_master_display_name(req.master_name)
+    session_id = master_session_id(req.session_id)
+    user_input = _compose_user_input(req)
+    memory_query = _memory_recall_query(req)
+    try:
+        tier_token = set_current_tier(await _master_tier_for(user_id))
+        try:
+            result = await conversation_service.chat(
+                user_input=user_input,
+                session_id=session_id,
+                model=await _master_model_for(user_id, req.model),
+                allowed_tools=list(MASTER_TOOL_NAMES),
+                max_iterations=req.max_iterations,
+                user_id=user_id,
+                user_role=resolve_request_role_id(request),
+                system_prompt=await _master_system_prompt(
+                    display_name, user_id, memory_query
+                ),
+                # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+                # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
+                skip_intent=True,
+            )
+        finally:
+            reset_current_tier(tier_token)
+        data = _finalize_master_data(
+            conversation_service.result_to_dict(result),
+            display_name,
+            req.max_iterations,
+            model_tier=await _master_tier_for(user_id),
+        )
+        outcome = remember_master_turn(
+            user_id=user_id,
+            session_id=session_id,
+            user_input=user_input,
+            final_response=str(data.get("final_response") or ""),
+        )
+        _attach_memory_distilled(data, outcome)
+        return {"code": 0, "message": "ok", "data": data}
+    except SessionOwnershipError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 与通用 chat 一致：结构化 500，不吐栈
+        raise HTTPException(status_code=500, detail=f"总管对话失败: {type(exc).__name__}") from exc
+
+
+@router.post("/chat/stream")
+async def master_chat_stream(req: MasterChatRequest, request: Request) -> StreamingResponse:
+    """总管对话的 SSE 版本(2026-12-03 流式打磨)。
+
+    与非流式 /chat 的差别只在"过程怎么交给前端":
+    - `stage`:工具调用开始/结束、摘要开始 —— 用户能看到"它在做什么",不是干等;
+    - `token`:摘要腿逐字推送 —— 回答边生成边出现;
+    - `final`:与非流式端点同形、同后处理的完整 data,前端以此为准覆盖;
+    - `error`:结构化失败(带 status),不吐内部栈。
+
+    编排本身仍是同一个 conversation_service.chat():两条通道不可能走出两种行为。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    display_name = normalize_master_display_name(req.master_name)
+    stream_session_id = master_session_id(req.session_id)
+    stream_user_input = _compose_user_input(req)
+    stream_memory_query = _memory_recall_query(req)
+
+    async def event_gen() -> AsyncIterator[str]:
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def on_event(event: str, payload: dict[str, Any]) -> None:
+            await queue.put(_sse_frame(event, payload))
+
+        async def on_token(text: str) -> None:
+            await queue.put(_sse_frame("token", {"text": text}))
+
+        async def run() -> None:
+            try:
+                tier_token = set_current_tier(await _master_tier_for(user_id))
+                try:
+                    result = await conversation_service.chat(
+                        user_input=stream_user_input,
+                        session_id=stream_session_id,
+                        model=await _master_model_for(user_id, req.model),
+                        allowed_tools=list(MASTER_TOOL_NAMES),
+                        max_iterations=req.max_iterations,
+                        user_id=user_id,
+                        user_role=resolve_request_role_id(request),
+                        system_prompt=await _master_system_prompt(
+                            display_name, user_id, stream_memory_query
+                        ),
+                        skip_intent=True,
+                        on_event=on_event,
+                        on_token=on_token,
+                    )
+                finally:
+                    reset_current_tier(tier_token)
+                data = _finalize_master_data(
+                    conversation_service.result_to_dict(result),
+                    display_name,
+                    req.max_iterations,
+                    model_tier=await _master_tier_for(user_id),
+                )
+                outcome = remember_master_turn(
+                    user_id=user_id,
+                    session_id=stream_session_id,
+                    user_input=stream_user_input,
+                    final_response=str(data.get("final_response") or ""),
+                )
+                _attach_memory_distilled(data, outcome)
+                await queue.put(_sse_frame("final", data))
+            except SessionOwnershipError as exc:
+                await queue.put(_sse_frame("error", {"message": str(exc), "status": 403}))
+            except Exception as exc:  # noqa: BLE001 - SSE 通道同样不吐栈
+                logger.exception("总管流式对话失败")
+                await queue.put(
+                    _sse_frame(
+                        "error",
+                        {"message": f"总管对话失败: {type(exc).__name__}", "status": 500},
+                    )
+                )
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(run())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            # 反代(nginx/next rewrite)不得攒包,否则流式退化成一次性
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+def _history_timestamp(value: Any) -> str | None:
+    """memory_store 的时间戳是 naive UTC；补 Z 后交给浏览器按本地时区显示。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if not text.endswith("Z") and "+" not in text:
+        return f"{text}Z"
+    return text
+
+
+def _parse_utc_naive(value: Any) -> datetime | None:
+    """把 memory_store 里的时间文本折成 naive UTC；坏值返回 None，不拖垮列表。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = f"{text[:-1]}+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(UTC).replace(tzinfo=None)
+    return parsed
+
+
+_REPORT_STATUS_RE = re.compile(r"收口了（([^）]+)）")
+_REPORT_KNOWN_PREFIXES = ("7×24 常驻", "已开启", "到点", "失败原因", "runId")
+
+
+def _report_title_and_body(content: str, metadata: dict[str, Any]) -> tuple[str, str]:
+    """拆出回报标题与正文：新消息从 metadata 取，旧消息按首个空行退回。"""
+    text = (content or "").strip()
+    meta_title = str(metadata.get("title") or "").strip() if isinstance(metadata, dict) else ""
+    if meta_title:
+        if text.startswith(meta_title):
+            text = text[len(meta_title) :].lstrip("\n").strip()
+        return meta_title, text
+    head, sep, tail = text.partition("\n\n")
+    head = head.strip()
+    if sep and head and len(head) <= 120 and not head.startswith(_REPORT_KNOWN_PREFIXES):
+        return head, tail.strip()
+    return "值班汇报", text
+
+
+def _report_ok_and_status(body: str, metadata: dict[str, Any] | None = None) -> tuple[bool, str]:
+    meta = metadata if isinstance(metadata, dict) else {}
+    match = _REPORT_STATUS_RE.search(body or "")
+    status = match.group(1).strip() if match else ""
+    status_lower = status.lower()
+    failed_status = status_lower in {
+        "failed",
+        "failure",
+        "error",
+        "timeout",
+        "cancelled",
+        "canceled",
+        "exception",
+    }
+    if failed_status or meta.get("failed") is True or meta.get("ok") is False:
+        ok = False
+    elif status:
+        # 明确的成功状态优先于正文里引用的「失败原因：」「没跑成」字样，
+        # 避免执行结果里复盘某个子项时被误判成整条汇报失败。
+        ok = True
+    elif meta.get("ok") is True:
+        ok = True
+    else:
+        ok = not ("没跑成" in body or "失败原因：" in body)
+    if not status:
+        status = "succeeded" if ok else "failed"
+    return ok, status
+
+
+def _report_summary(body: str, ok: bool) -> str:
+    """压成一行摘要：失败优先保留原因，成功保留产出正文，不把内部编号当内容。"""
+    lines = [line.strip() for line in (body or "").splitlines() if line.strip()]
+    picked: list[str] = []
+    if not ok:
+        for line in lines:
+            if "没跑成" in line or line.startswith("失败原因："):
+                picked.append(line)
+                break
+    for line in lines:
+        if line in picked:
+            continue
+        if line.startswith("runId："):
+            continue
+        if "收口了（" in line and ("值班这一轮" in line or line.startswith("到点替你跑的")):
+            continue
+        picked.append(line)
+        if len(picked) >= 2:
+            break
+    text = " ".join(" ".join(picked).split())
+    if not text:
+        return "这一轮没有文字产出"
+    return text[:160] + ("…" if len(text) > 160 else "")
+
+
+def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | None] | None:
+    content = str(row.get("content") or "").strip()
+    if not content:
+        return None
+    metadata_raw = row.get("metadata")
+    metadata: dict[str, Any] = metadata_raw if isinstance(metadata_raw, dict) else {}
+    title, body = _report_title_and_body(content, metadata)
+    ok, status = _report_ok_and_status(body, metadata)
+    if title.startswith("7×24 常驻") or "7×24 常驻值班" in body:
+        kind = "always_on"
+    elif metadata.get("source") == "scheduler":
+        kind = "schedule"
+    else:
+        kind = str(metadata.get("source") or "other")
+    created_raw = str(row.get("timestamp") or "").strip()
+    digest = hashlib.sha1(f"{created_raw}\n{content}".encode("utf-8", "ignore")).hexdigest()[:12]
+    raw_duration = metadata.get("durationMs")
+    duration_ms = (
+        raw_duration
+        if isinstance(raw_duration, int)
+        and not isinstance(raw_duration, bool)
+        and raw_duration >= 0
+        else None
+    )
+    item = {
+        "id": f"report-{digest}",
+        "title": title,
+        "kind": kind,
+        "ok": ok,
+        "status": status,
+        "summary": _report_summary(body, ok),
+        "detail": body[:2000] + ("…" if len(body) > 2000 else ""),
+        "created_at": _history_timestamp(created_raw),
+        "execution_of": str(metadata.get("executionOf") or "").strip() or None,
+        "followup_of": str(metadata.get("followupOf") or "").strip() or None,
+        "duration_ms": duration_ms,
+    }
+    return item, _parse_utc_naive(created_raw)
+
+
+def _report_followup_source_ids(rows: list[dict[str, Any]]) -> set[str]:
+    """已经生成过「总管跟进」建议的原始汇报 id 集合，防止同一汇报反复支招。"""
+    sources: set[str] = set()
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is None:
+            continue
+        source_id = parsed[0].get("followup_of")
+        if source_id:
+            sources.add(str(source_id))
+    return sources
+
+
+async def _load_report_rows(user_id: str | None, scan_limit: int = 300) -> list[dict[str, Any]]:
+    scoped_user_id = memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id)
+    rows = await memory_store.get(
+        DEFAULT_NOTIFY_SESSION,
+        limit=scan_limit,
+        user_id=scoped_user_id,
+    )
+    if user_id:
+        # 兼容旧落点：2026-12-17 之前 notify_master 把默认会话名拼成 `<user>:master-notify`，
+        # 存储层又加一层用户前缀，旧回报实际落在 `memory:{user}:{user}:master-notify`。
+        # 新写入已统一到 `master-notify`，这里把旧行并回来，避免升级后历史值班汇报消失。
+        legacy_rows = await memory_store.get(
+            f"{user_id}:{DEFAULT_NOTIFY_SESSION}",
+            limit=scan_limit,
+            user_id=scoped_user_id,
+        )
+        if legacy_rows:
+            rows = sorted(
+                [*rows, *legacy_rows],
+                key=lambda row: str(row.get("timestamp") or ""),
+            )[-scan_limit:]
+    return rows
+
+
+@router.get("/chat/sessions")
+async def master_chat_sessions(
+    request: Request,
+    limit: int = Query(30, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    """列出当前用户的总管会话(2026-12-04 立)。
+
+    为什么之前没有:会话 ID 之前随手用 `conv-{时间戳}`,与通用对话同形,
+    列表功能无从下手;用户点一次"新建任务",上一段跟总管的对话就再也找不回来。
+    现在新会话带 `master-` 前缀,这里按前缀筛选,标题与时间现从正文取 ——
+    不额外维护索引表(索引漏写一次,列表就和实际内容永久对不上)。
+
+    隐私口径:`list_sessions(user_id=...)` 只扫 `memory:{user_id}:` 与旧式
+    `memory:{id}` 两种键;再按 `master-` 前缀收窄后,跨用户的
+    `memory:{别人}:master-x` 因为开头不是 `master-` 自然被排除。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+
+    try:
+        session_ids = await memory_store.list_sessions(user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 列表失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话列表读取失败: {type(exc).__name__}"
+        ) from exc
+
+    candidates = sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX))
+
+    sessions: list[dict[str, Any]] = []
+    for sid in candidates:
+        try:
+            rows = await memory_store.get(sid, limit=100, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 单个会话读坏不拖垮整张列表
+            logger.warning("master sessions: 读取 %s 失败: %s", sid, exc)
+            continue
+        title = ""
+        custom_title = ""
+        last_message = ""
+        updated_at: str | None = None
+        search_parts: list[str] = []
+        for row in rows:
+            role = str(row.get("role") or "")
+            text = " ".join(str(row.get("content") or "").split())
+            # O74 改名:自定义标题以 role=session_title 的行承载,后写的覆盖先写的;
+            # 它不参与首条标题推导/末条消息/更新时间 —— 改名不该把会话顶到列表最前,
+            # 也不该把标题当成"最后说的话"。回放(/chat/history)只取 user/assistant,天然跳过它。
+            if role == "session_title":
+                if text:
+                    custom_title = text[:60]
+                continue
+            # report_seen 等内部水位行不参与标题/末条消息/更新时间推导。
+            if role not in ("user", "assistant"):
+                continue
+            if role == "user" and not title and text:
+                title = text[:40]
+            if text:
+                last_message = text[:60]
+                # 会话内搜索:前端下拉框此前只搜标题与末条消息,早期聊过的关键词
+                # 明明在正文里却搜不到;这里把命中的正文一并带回,列表仍零额外请求。
+                search_parts.append(text)
+            stamp = _history_timestamp(row.get("timestamp"))
+            if stamp:
+                updated_at = stamp
+        if not title and not last_message:
+            continue
+        fallback_title = "值班汇报" if sid == DEFAULT_NOTIFY_SESSION else "未命名对话"
+        sessions.append(
+            {
+                "session_id": sid,
+                "title": custom_title or title or fallback_title,
+                "last_message": last_message,
+                "search_text": " ".join(search_parts)[:2000],
+                "updated_at": updated_at,
+            }
+        )
+
+    sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    # 单测直接调函数时不走 FastAPI 参数注入，offset 会是 Query 默认对象；这里兜底成 0。
+    start = offset if isinstance(offset, int) else 0
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"sessions": sessions[start : start + limit], "total": len(sessions)},
+    }
+
+
+@router.get("/chat/reports")
+async def master_chat_reports(
+    request: Request,
+    limit: int = Query(50, ge=1, le=300),
+) -> dict[str, Any]:
+    """值班汇报收件箱（2026-12-17）：解析定时/常驻回报并给出未读数。
+
+    通知正文由 `master_notify` 写进 `master-notify` 会话；本端点只读不写，
+    把旧格式（无 metadata.title）与当前格式统一成结构化条目，供 Web/RN 两端
+    做「今日汇总 + 按常驻任务分组」的同一份渲染。已读水位以 `report_seen`
+    行落在同一会话内，天然按用户 Redis 持久化、跨设备同步。
+    `limit` 最多 300 条（与读取窗口同宽），供前端的「加载更早」逐页放大展示量。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        rows = await _load_report_rows(user_id)
+    except Exception as exc:  # noqa: BLE001 - 读取失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    items: list[dict[str, Any]] = []
+    created: list[datetime | None] = []
+    seen_raw: str | None = None
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role == "report_seen":
+            value = str(row.get("content") or "").strip()
+            if value:
+                seen_raw = value
+            continue
+        if role != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is None:
+            continue
+        item, created_dt = parsed
+        items.append(item)
+        created.append(created_dt)
+
+    items_newest = list(reversed(items))
+    created_newest = list(reversed(created))
+    seen_dt = _parse_utc_naive(seen_raw)
+    unread = sum(
+        1 for created_dt in created_newest if seen_dt is None or created_dt is None or created_dt > seen_dt
+    )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "items": items_newest[:limit],
+            "total": len(items_newest),
+            "unread": unread,
+            "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
+            "execution": _execution_budget(rows),
+            "executing": _executing_reports(user_id),
+            "suggesting": _suggesting_reports(user_id),
+        },
+    }
+
+
+class MasterReportCreateRequest(BaseModel):
+    """外部执行面写一条值班汇报到总管收件箱（只写当前登录用户自己的会话）。"""
+
+    title: str = Field(default="", max_length=120)
+    text: str = Field(min_length=1, max_length=4000)
+    source: str = Field(default="agent_report", max_length=60)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    push_im: bool = True
+    auto_followup: bool = Field(
+        default=False,
+        description="写完后是否让总管在后台自动生成一条下一步建议（只建议、不调工具）。",
+    )
+
+
+@router.post("/chat/reports")
+async def master_chat_report_create(
+    request: Request,
+    body: MasterReportCreateRequest,
+) -> dict[str, Any]:
+    """写一条值班汇报（2026-12-17）：给协作团队研讨等后台执行面统一回报入口。
+
+    直接复用 `master_notify`：写 `master-notify` 会话 + 可选 IM 推送，并统一带
+    `metadata.source` 供值班汇报收件箱分组。写会话失败必须返回 500，不能假装已送达。
+    """
+    principal = await require_request_user_id(request)
+    user_id = "" if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    result = await notify_master(
+        user_id=user_id,
+        text=body.text,
+        title=body.title.strip() or None,
+        source=body.source.strip() or "agent_report",
+        metadata=body.metadata,
+        push_im=body.push_im and bool(user_id),
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=500, detail="值班汇报写入失败")
+    auto_followup_scheduled = bool(
+        body.auto_followup
+        and user_id
+        and body.metadata.get("ok") is not False
+    )
+    if auto_followup_scheduled:
+        _spawn_master_auto_followup(
+            user_id=user_id,
+            title=body.title.strip() or "值班汇报",
+            text=body.text,
+        )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "written": bool(result.get("written")),
+            "sessionId": result.get("sessionId"),
+            "imPushCount": int(result.get("imPushCount") or 0),
+            "imPushOk": int(result.get("imPushOk") or 0),
+            "autoFollowupScheduled": auto_followup_scheduled,
+        },
+    }
+
+
+class MasterReportFollowupRequest(BaseModel):
+    """请总管针对任意一条值班汇报生成下一步建议。"""
+
+    report_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/chat/reports/followup")
+async def master_chat_report_followup(
+    request: Request,
+    body: MasterReportFollowupRequest,
+) -> dict[str, Any]:
+    """让总管给一条值班汇报「支招」（2026-12-17 立）。
+
+    定时任务/7×24 常驻失败或团队研讨都能一键请总管想下一步；后台只生成一条
+    `master_auto_followup` 建议（无工具），用户看过再决定是否交给总管执行。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再请总管支招")
+    user_id = principal
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+    target: dict[str, Any] | None = None
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None and parsed[0]["id"] == body.report_id:
+            target = parsed[0]
+    if target is None:
+        raise HTTPException(status_code=404, detail="这条汇报不存在或已过期")
+    if target.get("kind") == "master_auto_followup":
+        raise HTTPException(status_code=400, detail="这条已经是总管跟进建议，直接交给总管执行即可")
+    if body.report_id in _report_followup_source_ids(rows):
+        raise HTTPException(
+            status_code=400, detail="总管已经为这条汇报支过招了，直接看新的「总管跟进」建议即可"
+        )
+    run_key = f"{user_id}:{body.report_id}"
+    if run_key in _REPORT_FOLLOWUP_RUNNING:
+        return {"code": 0, "message": "ok", "data": {"queued": False, "reason": "running"}}
+    _REPORT_FOLLOWUP_RUNNING.add(run_key)
+    _REPORT_FOLLOWUP_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+        timespec="seconds"
+    )
+    title = _report_base_title(str(target.get("title") or "值班汇报"))
+    detail = str(target.get("detail") or "").strip() or str(target.get("summary") or "").strip()
+    try:
+        _spawn_master_report_followup(
+            user_id=user_id,
+            report_id=body.report_id,
+            title=title,
+            text=detail or "值班汇报没有更多正文",
+        )
+    except Exception as exc:  # noqa: BLE001
+        _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+        _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
+        raise HTTPException(
+            status_code=500, detail=f"总管支招任务排队失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"queued": True}}
+
+
+class MasterReportBatchFollowupRequest(BaseModel):
+    """批量请总管为多条值班汇报支招。"""
+
+    report_ids: list[str]
+
+
+@router.post("/chat/reports/followup-batch")
+async def master_chat_report_followup_batch(
+    request: Request,
+    body: MasterReportBatchFollowupRequest,
+) -> dict[str, Any]:
+    """把一批值班汇报一次性请总管支招（2026-12-17 立）。
+
+    护栏与单条支招同源：必须登录、只认非总管跟进的值班汇报、已经支过招或正在支招的
+    不重复排队；逐条返回排队回执，单条失败不拖垮整批。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再请总管支招")
+    user_id = principal
+    report_ids = list(
+        dict.fromkeys(str(rid).strip() for rid in body.report_ids if str(rid).strip())
+    )
+    if not report_ids:
+        raise HTTPException(status_code=400, detail="请选择要请总管支招的值班汇报")
+    if len(report_ids) > _REPORT_FOLLOWUP_BATCH_LIMIT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"一次最多请总管为 {_REPORT_FOLLOWUP_BATCH_LIMIT} 条汇报支招",
+        )
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    targets: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None:
+            targets[parsed[0]["id"]] = parsed[0]
+    suggested = _report_followup_source_ids(rows)
+
+    results: list[dict[str, Any]] = []
+    queued_count = 0
+    for report_id in report_ids:
+        target = targets.get(report_id)
+        if target is None:
+            results.append({"reportId": report_id, "queued": False, "reason": "not_found"})
+            continue
+        if target.get("kind") == "master_auto_followup":
+            results.append({"reportId": report_id, "queued": False, "reason": "not_report"})
+            continue
+        if report_id in suggested:
+            results.append(
+                {"reportId": report_id, "queued": False, "reason": "already_suggested"}
+            )
+            continue
+        run_key = f"{user_id}:{report_id}"
+        if run_key in _REPORT_FOLLOWUP_RUNNING:
+            results.append(
+                {"reportId": report_id, "queued": False, "reason": "already_running"}
+            )
+            continue
+        _REPORT_FOLLOWUP_RUNNING.add(run_key)
+        _REPORT_FOLLOWUP_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+            timespec="seconds"
+        )
+        title = _report_base_title(str(target.get("title") or "值班汇报"))
+        detail = str(target.get("detail") or "").strip() or str(target.get("summary") or "").strip()
+        try:
+            _spawn_master_report_followup(
+                user_id=user_id,
+                report_id=report_id,
+                title=title,
+                text=detail or "值班汇报没有更多正文",
+            )
+        except Exception as exc:  # noqa: BLE001
+            _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+            _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
+            logger.warning(
+                "[master-report-followup-batch] 支招任务排队失败 report=%s: %s",
+                report_id,
+                exc,
+            )
+            results.append({"reportId": report_id, "queued": False, "reason": "queue_failed"})
+            continue
+        queued_count += 1
+        results.append({"reportId": report_id, "queued": True})
+
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "results": results,
+            "queued": queued_count,
+            "skipped": len(results) - queued_count,
+        },
+    }
+
+
+class MasterReportExecuteRequest(BaseModel):
+    """用户确认执行一条「总管跟进」建议。"""
+
+    report_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/chat/reports/execute")
+async def master_chat_report_execute(
+    request: Request,
+    body: MasterReportExecuteRequest,
+) -> dict[str, Any]:
+    """把一条总管跟进建议交给总管带工具执行（2026-12-17 立）。
+
+    护栏：必须登录、只认 `master_auto_followup` 报告、每天最多 5 次、
+    同一条正在执行时不重复排队。次数行 `report_execution` 与已读水位同落
+    `master-notify` 会话，跨设备共享同一份预算读数。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再让总管执行")
+    user_id = principal
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    target: dict[str, Any] | None = None
+    budget = _execution_budget(rows)
+    executions_today = budget["usedToday"]
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None and parsed[0]["id"] == body.report_id:
+            target = parsed[0]
+
+    if target is None:
+        raise HTTPException(status_code=404, detail="这条汇报不存在或已过期")
+    if target.get("kind") != "master_auto_followup":
+        raise HTTPException(status_code=400, detail="只有总管跟进建议可以交给总管执行")
+    if executions_today >= _REPORT_EXECUTION_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"今天的总管执行次数已用完（{_REPORT_EXECUTION_DAILY_LIMIT} 次），"
+                "明天再来或直接在对话里让总管做"
+            ),
+        )
+    run_key = f"{user_id}:{body.report_id}"
+    if run_key in _REPORT_EXECUTION_RUNNING:
+        return {
+            "code": 0,
+            "message": "ok",
+            "data": {
+                "queued": False,
+                "reason": "running",
+                "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - executions_today),
+            },
+        }
+    try:
+        await memory_store.add(
+            DEFAULT_NOTIFY_SESSION,
+            "report_execution",
+            f"{date_key}:{body.report_id}",
+            metadata={"source": "report-execute", "reportId": body.report_id},
+            user_id=memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id),
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"记录执行次数失败: {type(exc).__name__}"
+        ) from exc
+
+    _REPORT_EXECUTION_RUNNING.add(run_key)
+    _REPORT_EXECUTION_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+        timespec="seconds"
+    )
+    try:
+        _spawn_master_report_execution(
+            user_id=user_id,
+            report_id=body.report_id,
+            title=str(target.get("title") or "值班汇报"),
+            detail=str(target.get("detail") or "") or str(target.get("summary") or ""),
+        )
+    except Exception as exc:  # noqa: BLE001
+        _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
+        raise HTTPException(
+            status_code=500, detail=f"总管执行任务排队失败: {type(exc).__name__}"
+        ) from exc
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "queued": True,
+            "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - executions_today - 1),
+        },
+    }
+
+
+class MasterReportBatchExecuteRequest(BaseModel):
+    """批量执行一组「总管跟进」建议。"""
+
+    report_ids: list[str]
+
+
+@router.post("/chat/reports/execute-batch")
+async def master_chat_report_execute_batch(
+    request: Request,
+    body: MasterReportBatchExecuteRequest,
+) -> dict[str, Any]:
+    """把一批待处理的「总管跟进」建议交给总管执行（2026-12-17 立）。
+
+    护栏与单条执行同源：必须登录、只认 `master_auto_followup`、同一条正在执行不重复排队、
+    共用每天 5 次预算；逐条返回排队回执，超预算/不存在/类型不符的条目跳过并带原因码。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再让总管执行")
+    user_id = principal
+    report_ids = list(
+        dict.fromkeys(str(rid).strip() for rid in body.report_ids if str(rid).strip())
+    )
+    if not report_ids:
+        raise HTTPException(status_code=400, detail="请选择要交给总管执行的跟进建议")
+    if len(report_ids) > _REPORT_EXECUTION_BATCH_LIMIT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"一次最多交给总管 {_REPORT_EXECUTION_BATCH_LIMIT} 条建议",
+        )
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    targets: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None:
+            targets[parsed[0]["id"]] = parsed[0]
+
+    budget = _execution_budget(rows)
+    executions_today = budget["usedToday"]
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    results: list[dict[str, Any]] = []
+    reserved_count = 0
+    queued_count = 0
+    for report_id in report_ids:
+        target = targets.get(report_id)
+        if target is None:
+            results.append({"reportId": report_id, "queued": False, "reason": "not_found"})
+            continue
+        if target.get("kind") != "master_auto_followup":
+            results.append({"reportId": report_id, "queued": False, "reason": "not_followup"})
+            continue
+        run_key = f"{user_id}:{report_id}"
+        if run_key in _REPORT_EXECUTION_RUNNING:
+            results.append(
+                {"reportId": report_id, "queued": False, "reason": "already_running"}
+            )
+            continue
+        if executions_today + reserved_count >= _REPORT_EXECUTION_DAILY_LIMIT:
+            results.append({"reportId": report_id, "queued": False, "reason": "over_budget"})
+            continue
+        try:
+            await memory_store.add(
+                DEFAULT_NOTIFY_SESSION,
+                "report_execution",
+                f"{date_key}:{report_id}",
+                metadata={"source": "report-execute-batch", "reportId": report_id},
+                user_id=memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "[master-report-execute-batch] 记录执行次数失败 report=%s: %s",
+                report_id,
+                exc,
+            )
+            results.append({"reportId": report_id, "queued": False, "reason": "record_failed"})
+            continue
+        reserved_count += 1
+        _REPORT_EXECUTION_RUNNING.add(run_key)
+        _REPORT_EXECUTION_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+            timespec="seconds"
+        )
+        try:
+            _spawn_master_report_execution(
+                user_id=user_id,
+                report_id=report_id,
+                title=str(target.get("title") or "值班汇报"),
+                detail=str(target.get("detail") or "") or str(target.get("summary") or ""),
+            )
+        except Exception as exc:  # noqa: BLE001
+            _REPORT_EXECUTION_RUNNING.discard(run_key)
+            _REPORT_EXECUTION_STARTED.pop(run_key, None)
+            logger.warning(
+                "[master-report-execute-batch] 执行任务排队失败 report=%s: %s",
+                report_id,
+                exc,
+            )
+            results.append({"reportId": report_id, "queued": False, "reason": "queue_failed"})
+            continue
+        queued_count += 1
+        results.append({"reportId": report_id, "queued": True})
+
+    used_after = executions_today + reserved_count
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "results": results,
+            "queued": queued_count,
+            "skipped": len(results) - queued_count,
+            "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - used_after),
+            "dailyLimit": _REPORT_EXECUTION_DAILY_LIMIT,
+            "usedToday": used_after,
+        },
+    }
+
+
+@router.post("/chat/reports/read")
+async def master_chat_reports_read(request: Request) -> dict[str, Any]:
+    """把值班汇报标记为全部已读：追加一行水位，不删任何历史记录。"""
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    now_text = datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="microseconds")
+    scoped_user_id = memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id)
+    try:
+        await memory_store.add(
+            DEFAULT_NOTIFY_SESSION,
+            "report_seen",
+            now_text,
+            metadata={"source": "report-read"},
+            user_id=scoped_user_id,
+        )
+    except Exception as exc:  # noqa: BLE001 - 标记失败要如实告诉前端，不能假装已读
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报已读标记失败: {type(exc).__name__}"
+        ) from exc
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"seen_at": _history_timestamp(now_text)},
+    }
+
+
+@router.delete("/chat/sessions/{session_id}")
+async def master_chat_session_delete(request: Request, session_id: str) -> dict[str, Any]:
+    """删除一条总管会话(2026-12-04 立)。
+
+    只放行 `master-` 前缀:memory_store 的会话空间与通用对话共用,
+    不设这道闸,一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能删除总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        await memory_store.clear(session_id, user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 删除失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话删除失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
+
+
+@router.patch("/chat/sessions/{session_id}")
+async def master_chat_session_rename(request: Request, session_id: str) -> dict[str, Any]:
+    """O74 给总管会话改名(2026-12-09 立)。
+
+    自定义标题以 role=session_title 的行追加进会话记忆(列表取最后一条),
+    不另建索引表 —— 与列表"标题现从正文取"共用同一套存储,不存在索引漏写对不上。
+    只放行 master- 前缀 + 归属校验,与删除/历史同一道闸,手滑的 ID 改不到别人主聊天。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能改名总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 -  body 不是 JSON 按空标题拒,不吐内部栈
+        body = {}
+    title = " ".join(str((body or {}).get("title") or "").split())
+    if not title:
+        raise HTTPException(status_code=400, detail="标题不能为空")
+    title = title[:60]
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        await memory_store.add(
+            session_id, "session_title", title, user_id=scoped_user_id
+        )
+    except Exception as exc:  # noqa: BLE001 - 改名失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话改名失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id, "title": title}}
+
+
+@router.get("/chat/history")
+async def master_chat_history(
+    request: Request,
+    session_id: str = Query(..., min_length=1, max_length=200),
+    limit: int = Query(60, ge=1, le=100),
+) -> dict[str, Any]:
+    """按会话 ID 读取总管历史，供刷新后回放气泡与工具卡。
+
+    只返回 user/assistant 两类消息；工具调用从 assistant 消息 metadata 取，
+    没有 metadata 的旧会话仍能正常回放文字。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        rows = await memory_store.get(session_id, limit=limit, user_id=scoped_user_id)
+    except Exception as exc:  # noqa: BLE001 - 历史读取失败给结构化 500，不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管历史读取失败: {type(exc).__name__}"
+        ) from exc
+
+    messages: list[dict[str, Any]] = []
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role not in ("user", "assistant"):
+            continue
+        metadata = row.get("metadata")
+        raw_calls = metadata.get("tool_calls") if isinstance(metadata, dict) else None
+        tool_calls = raw_calls if isinstance(raw_calls, list) else []
+        messages.append(
+            {
+                "role": role,
+                "content": (
+                    _sanitize_master_reply(str(row.get("content") or ""))
+                    if role == "assistant"
+                    else str(row.get("content") or "")
+                ),
+                "created_at": _history_timestamp(row.get("timestamp")),
+                "tool_calls": tool_calls,
+            }
+        )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"session_id": session_id, "messages": messages},
+    }
+
+
+@router.get("/persona")
+async def master_persona_snapshot(request: Request) -> dict[str, Any]:
+    """只读回显总管当前生效的沟通偏好（含模型档位）。
+
+    为什么要有：档位改完用户看不到任何证据；驾驶舱要显示「这轮按哪一档跑」，
+    也需要一个与对话结果同源的读取口。这里只读不写，字段与 persona 一一对应。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    persona = await get_master_persona(user_id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "style": persona.style,
+            "proactivity": persona.proactivity,
+            "preferredName": persona.preferred_name,
+            "modelTier": normalize_tier(persona.model_tier),
+        },
+    }
+
+
+@router.get("/model-route")
+async def master_model_route(request: Request) -> dict[str, Any]:
+    """档位 → 模型解析的只读快照（排查「改了档位没效果」用）。
+
+    回包里的 `model` 字段是上游回包名，可能被渠道改写；这里直接看服务进程内
+    档位、解析结果与三个候选来源，一眼分清「设置没写进去」还是「候选读不到」。
+    候选模型名属于部署配置，不含任何密钥。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    persona = await get_master_persona(user_id)
+    tier = normalize_tier(persona.model_tier)
+    env_model = os.getenv("MASTER_CHAT_MODEL")
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "tier": tier,
+            "resolved": resolve_master_model(tier, explicit=None, env_model=env_model),
+            "candidates": {
+                "strong": _strong_model(),
+                "fast": _fast_model(),
+                "env": env_model,
+            },
+        },
+    }
+
+
+class PersonaInvalidateRequest(BaseModel):
+    """设置保存后由 Node 侧调用的失效请求。"""
+
+    userId: str | None = Field(None, description="目标主体；缺省为当前登录用户")
+
+
+@router.post("/persona/invalidate")
+async def invalidate_master_persona(
+    req: PersonaInvalidateRequest, request: Request
+) -> dict[str, Any]:
+    """让该用户刚改的沟通偏好立刻生效（2026-12-09）。
+
+    偏好原本有进程内缓存，改完设置要等下一轮对话才重新读库；Node 侧保存成功
+    后调这里把这一格清掉，下一句对话直接按新偏好。只清本人 —— 票主体与
+    目标不一致一律 403，不开「管理员清别人」的暗门。
+    """
+    principal = await require_request_user_id(request)
+    caller = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    target = (req.userId or "").strip() or (caller or "")
+    if not target:
+        raise HTTPException(status_code=401, detail="需要登录后才能刷新沟通偏好")
+    if caller and target.lower() != caller.lower():
+        raise HTTPException(status_code=403, detail="只能刷新自己的沟通偏好")
+    clear_persona_cache(target)
+    return {"code": 0, "message": "ok", "data": {"userId": target}}
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

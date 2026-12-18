@@ -1,0 +1,13 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 0,
+  "total": 0,
+  "graded": 0,
+  "partial_count": 0,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": []
+}

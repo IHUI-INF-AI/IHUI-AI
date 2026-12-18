@@ -1,0 +1,157 @@
+{
+  "name": "@ihui/rn-app",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./pilot": {
+      "types": "./src/pilot.ts",
+      "import": "./src/pilot.ts",
+      "default": "./src/pilot.ts"
+    },
+    "./components/SearchInput": {
+      "types": "./src/components/SearchInput.tsx",
+      "import": "./src/components/SearchInput.tsx",
+      "default": "./src/components/SearchInput.tsx"
+    },
+    "./components/MasterTierPicker": {
+      "types": "./src/components/MasterTierPicker.tsx",
+      "import": "./src/components/MasterTierPicker.tsx",
+      "default": "./src/components/MasterTierPicker.tsx"
+    },
+    "./components/ai-ask-bridge": {
+      "types": "./src/components/ai-ask-bridge.ts",
+      "import": "./src/components/ai-ask-bridge.ts",
+      "default": "./src/components/ai-ask-bridge.ts"
+    },
+    "./features/*": {
+      "types": "./src/features/*.tsx",
+      "import": "./src/features/*.tsx",
+      "default": "./src/features/*.tsx"
+    },
+    "./features/agent-teams/use-agent-teams": {
+      "types": "./src/features/agent-teams/use-agent-teams.ts",
+      "import": "./src/features/agent-teams/use-agent-teams.ts",
+      "default": "./src/features/agent-teams/use-agent-teams.ts"
+    },
+    "./features/master/use-master-chat": {
+      "types": "./src/features/master/use-master-chat.ts",
+      "import": "./src/features/master/use-master-chat.ts",
+      "default": "./src/features/master/use-master-chat.ts"
+    },
+    "./features/master/use-master-agents": {
+      "types": "./src/features/master/use-master-agents.ts",
+      "import": "./src/features/master/use-master-agents.ts",
+      "default": "./src/features/master/use-master-agents.ts"
+    },
+    "./features/master/use-master-memory": {
+      "types": "./src/features/master/use-master-memory.ts",
+      "import": "./src/features/master/use-master-memory.ts",
+      "default": "./src/features/master/use-master-memory.ts"
+    },
+    "./features/master/use-master-persona": {
+      "types": "./src/features/master/use-master-persona.ts",
+      "import": "./src/features/master/use-master-persona.ts",
+      "default": "./src/features/master/use-master-persona.ts"
+    },
+    "./features/master/use-master-pulse": {
+      "types": "./src/features/master/use-master-pulse.ts",
+      "import": "./src/features/master/use-master-pulse.ts",
+      "default": "./src/features/master/use-master-pulse.ts"
+    },
+    "./features/master/use-master-morning-brief": {
+      "types": "./src/features/master/use-master-morning-brief.ts",
+      "import": "./src/features/master/use-master-morning-brief.ts",
+      "default": "./src/features/master/use-master-morning-brief.ts"
+    },
+    "./features/master/use-master-nudge": {
+      "types": "./src/features/master/use-master-nudge.ts",
+      "import": "./src/features/master/use-master-nudge.ts",
+      "default": "./src/features/master/use-master-nudge.ts"
+    },
+    "./features/distribution-order-list/distribution-order-status": {
+      "types": "./src/features/distribution-order-list/distribution-order-status.ts",
+      "import": "./src/features/distribution-order-list/distribution-order-status.ts",
+      "default": "./src/features/distribution-order-list/distribution-order-status.ts"
+    },
+    "./features/patrol/patrol-types": {
+      "types": "./src/features/patrol/patrol-types.ts",
+      "import": "./src/features/patrol/patrol-types.ts",
+      "default": "./src/features/patrol/patrol-types.ts"
+    },
+    "./features/devices/device-task-status": {
+      "types": "./src/features/devices/device-task-status.ts",
+      "import": "./src/features/devices/device-task-status.ts",
+      "default": "./src/features/devices/device-task-status.ts"
+    },
+    "./features/master/master-origin": {
+      "types": "./src/features/master/master-origin.ts",
+      "import": "./src/features/master/master-origin.ts",
+      "default": "./src/features/master/master-origin.ts"
+    },
+    "./features/master/MasterApprovalsScreen": {
+      "types": "./src/features/master/MasterApprovalsScreen.tsx",
+      "import": "./src/features/master/MasterApprovalsScreen.tsx",
+      "default": "./src/features/master/MasterApprovalsScreen.tsx"
+    },
+    "./features/master/MasterArtifactsScreen": {
+      "types": "./src/features/master/MasterArtifactsScreen.tsx",
+      "import": "./src/features/master/MasterArtifactsScreen.tsx",
+      "default": "./src/features/master/MasterArtifactsScreen.tsx"
+    },
+    "./features/master/use-master-artifacts": {
+      "types": "./src/features/master/use-master-artifacts.ts",
+      "import": "./src/features/master/use-master-artifacts.ts",
+      "default": "./src/features/master/use-master-artifacts.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run --environment jsdom --passWithNoTests"
+  },
+  "dependencies": {
+    "@ihui/api-client": "workspace:*",
+    "@ihui/design-tokens": "workspace:*",
+    "@ihui/types": "workspace:*",
+    "lucide-react": "^1.37.0",
+    "lucide-react-native": "^1.37.0",
+    "react-native-svg": "^15.15.5",
+    "@ihui/shared": "workspace:*",
+    "@ihui/ui-native": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-native": "^0.74.0 || ^0.76.0 || ^0.79.0 || ^0.86.0"
+  },
+  "devDependencies": {
+    "@ihui/eslint-config": "workspace:*",
+    "@testing-library/react": "^16.0.0",
+    "@types/react": "^19.0.0",
+    "jsdom": "^30.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-native": "^0.86.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "vitest": {
+    "environment": "jsdom",
+    "include": [
+      "src/**/__tests__/**/*.test.{ts,tsx}"
+    ],
+    "globals": false,
+    "testTimeout": 15000,
+    "hookTimeout": 15000
+  },
+  "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
+  "homepage": "https://aizhs.top"
+}

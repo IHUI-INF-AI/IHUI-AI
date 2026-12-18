@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "marker": "ai-super-app-acceptance:v1",
+  "rule": "AGENTS.md §0b 第 5 条：新页面/新功能必须回答「它让 AI 多做了什么」，答不上来 = 方向错误",
+  "section": "AI 增量",
+  "exemptionPrefixes": ["不适用", "本变更不涉及"],
+  "exemptionMinChars": 24,
+  "questions": [
+    {
+      "id": "delta",
+      "title": "它让 AI 多做了什么",
+      "match": ["让 AI 多做了什么", "AI 增量结论", "AI 多做了什么"],
+      "minChars": 24,
+      "placeholder": "一句话说清：这个功能让智能体多做成了哪件事，而不是多了个按钮",
+      "hint": "答不上来 = 方向错误（§0b 第 5 条）"
+    },
+    {
+      "id": "entry",
+      "title": "用户从哪个入口交给 AI",
+      "match": ["哪个入口", "入口", "唤起 AI"],
+      "minChars": 16,
+      "placeholder": "页面路径 / 组件 / @提及 / 右键菜单 / 错误态按钮，写具体位置",
+      "hint": "§0b 第 1 条：每个页面/状态都要有 AI 入口或协作路径"
+    },
+    {
+      "id": "fallback",
+      "title": "空态与错误态能否交给 AI",
+      "match": ["空态", "错误态", "失败态"],
+      "minChars": 16,
+      "placeholder": "空态/错误态点击后 AI 拿到什么、能做什么；确实不涉及就写「不适用 + 理由」",
+      "hint": "§0b 第 1 条：禁做只有说明 + 按钮的死胡同"
+    },
+    {
+      "id": "tool",
+      "title": "后端能力是否可被智能体调用",
+      "match": ["智能体调用", "tool", "工具化", "编排", "API 暴露"],
+      "minChars": 16,
+      "placeholder": "tool 名或路由 + 是否登记进能力清单；不可调用就说明为什么",
+      "hint": "§0b 第 2 条：不可被调用的能力不算完成"
+    },
+    {
+      "id": "context",
+      "title": "上下文是否贯通",
+      "match": ["上下文", "贯通", "交接"],
+      "minChars": 16,
+      "placeholder": "跨页/失败时带过去的上下文：错误原文、渠道、时间、对象 id",
+      "hint": "§0b 第 3 条：跨页交接必须带上下文"
+    }
+  ]
+}

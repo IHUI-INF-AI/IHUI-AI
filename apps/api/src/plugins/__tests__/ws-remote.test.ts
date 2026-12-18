@@ -1,0 +1,232 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 远程控制转发的真实连接测试：起一个最小 Fastify，挂上 wsRemote，
+ * 用真 WebSocket 客户端验证"同账号双向转发、跨账号不可见"。
+ *
+ * 每个用例用独立账号（token 直接当 userId），避免共享房间互相干扰。
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+import websocket from '@fastify/websocket'
+import WebSocket from 'ws'
+import type { AddressInfo } from 'node:net'
+
+vi.mock('../ws-helpers.js', () => ({
+  wsAuth: vi.fn(async (_socket: unknown, token: string | undefined) => {
+    if (!token || !token.startsWith('u-')) return null
+    return token
+  }),
+  wsUpgradeRequiresCredential: () => (_req: unknown, _reply: unknown, done: () => void) =>
+    done(),
+  WS_CLOSE: {
+    MISSING_TOKEN: 4001,
+    RATE_LIMITED: 4002,
+    INVALID_TOKEN: 4003,
+    ACCOUNT_CANCELLED: 4004,
+    TOO_MANY_CONNECTIONS: 4005,
+  },
+  WsUserConnectionLimiter: class {
+    acquire() {
+      return true
+    }
+    release() {}
+    currentCount() {
+      return 0
+    }
+  },
+}))
+
+import { wsRemote } from '../ws-remote.js'
+
+/**
+ * 收件箱必须在**构造 WebSocket 后立刻**挂上(2026-12-08):服务端握手首帧(host_ready/
+ * paired)常在客户端 `open` 事件之后紧接着到达,而 `open()` 是 Promise,await 恢复要等
+ * 微任务 —— 若等 open 之后再挂监听,首帧已经 emit 完而被丢掉(本机 Windows 实测 30s
+ * 等不到首帧,重试还会把上一个连接按「同设备接管」踢掉)。这里在 open() 里先建箱挂监听,
+ * collect() 复用它,首帧就有地方落。
+ */
+type Inbox = {
+  next: () => Promise<Buffer | string>
+}
+
+const inboxes = new WeakMap<WebSocket, Inbox>()
+
+function makeInbox(ws: WebSocket): Inbox {
+  const queue: (Buffer | string)[] = []
+  const waiters: ((value: Buffer | string) => void)[] = []
+  ws.on('message', (data: Buffer, isBinary: boolean) => {
+    const value = isBinary ? data : data.toString()
+    const waiter = waiters.shift()
+    if (waiter) waiter(value)
+    else queue.push(value)
+  })
+  return {
+    next: () =>
+      queue.length > 0
+        ? Promise.resolve(queue.shift() as Buffer | string)
+        : new Promise((resolve) => waiters.push(resolve)),
+  }
+}
+
+function collect(ws: WebSocket): Inbox {
+  const existing = inboxes.get(ws)
+  if (existing) return existing
+  const created = makeInbox(ws)
+  inboxes.set(ws, created)
+  return created
+}
+
+function open(url: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url)
+    inboxes.set(ws, makeInbox(ws))
+    ws.once('open', () => resolve(ws))
+    ws.once('error', reject)
+  })
+}
+
+describe('远程控制转发 /ws/remote', () => {
+  let app: FastifyInstance
+  let base = ''
+
+  beforeAll(async () => {
+    app = Fastify()
+    await app.register(websocket)
+    await app.register(wsRemote)
+    await app.listen({ port: 0, host: '127.0.0.1' })
+    const { port } = app.server.address() as AddressInfo
+    base = `ws://127.0.0.1:${port}/ws/remote`
+  })
+
+  afterAll(async () => {
+    await app.close()
+  })
+
+  it('同账号 host 与 viewer 双向转发', async () => {
+    const host = await open(`${base}?role=host&token=u-1`)
+    const hostInbox = collect(host)
+    const ready = JSON.parse(String(await hostInbox.next()))
+    expect(ready.type).toBe('host_ready')
+
+    const viewer = await open(`${base}?role=viewer&token=u-1`)
+    const viewerInbox = collect(viewer)
+    const paired = JSON.parse(String(await viewerInbox.next()))
+    expect(paired.type).toBe('paired')
+    expect(paired.hostOnline).toBe(true)
+
+    const joined = JSON.parse(String(await hostInbox.next()))
+    expect(joined.type).toBe('viewer_joined')
+
+    viewer.send(JSON.stringify({ type: 'input', event: { type: 'mouse_move', x: 0.2, y: 0.8 } }))
+    const input = JSON.parse(String(await hostInbox.next()))
+    expect(input.type).toBe('input')
+    expect(input.event.x).toBeCloseTo(0.2)
+
+    const frame = Buffer.from([1, 0, 0, 0, 0, 0, 0, 0, 0, 0xaa, 0xbb])
+    host.send(frame)
+    const received = await viewerInbox.next()
+    expect(Buffer.isBuffer(received)).toBe(true)
+    expect((received as Buffer).equals(frame)).toBe(true)
+
+    host.close()
+    viewer.close()
+  })
+
+  it('跨账号不可见', async () => {
+    const host = await open(`${base}?role=host&token=u-2`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const other = await open(`${base}?role=viewer&token=u-3`)
+    const otherInbox = collect(other)
+    const paired = JSON.parse(String(await otherInbox.next()))
+    expect(paired.type).toBe('paired')
+    expect(paired.hostOnline).toBe(false)
+
+    host.send(Buffer.from([9, 9, 9]))
+    const raced = await Promise.race([
+      otherInbox.next().then(() => 'got'),
+      new Promise((resolve) => setTimeout(() => resolve('timeout'), 200)),
+    ])
+    expect(raced).toBe('timeout')
+
+    host.close()
+    other.close()
+  })
+
+  it('host 离线会通知 viewer', async () => {
+    const host = await open(`${base}?role=host&token=u-4`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-4`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    host.close()
+    const offline = JSON.parse(String(await viewerInbox.next()))
+    expect(offline.type).toBe('host_offline')
+    viewer.close()
+  })
+
+  it('连接码：被控端登记后未登录控制端凭码直连，码一次性', async () => {
+    const host = await open(`${base}?role=host&token=u-5&deviceId=d5`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    host.send(JSON.stringify({ type: 'pair_code', code: 'AB23CD45' }))
+    const ack = JSON.parse(String(await hostInbox.next()))
+    expect(ack.type).toBe('pair_code_ack')
+    expect(ack.ok).toBe(true)
+
+    // 控制端不带任何登录 token，只带连接码；大小写不敏感
+    const viewer = await open(`${base}?role=viewer&pair=ab23cd45`)
+    const viewerInbox = collect(viewer)
+    const paired = JSON.parse(String(await viewerInbox.next()))
+    expect(paired.type).toBe('paired')
+    expect(paired.hostOnline).toBe(true)
+    expect(paired.deviceId).toBe('d5')
+
+    const joined = JSON.parse(String(await hostInbox.next()))
+    expect(joined.type).toBe('viewer_joined')
+
+    host.send(JSON.stringify({ type: 'clipboard', text: 'hi' }))
+    const relayed = JSON.parse(String(await viewerInbox.next()))
+    expect(relayed.type).toBe('clipboard')
+    expect(relayed.text).toBe('hi')
+
+    // 同一枚码再连一次必须被拒（一次性消费）
+    const replay = new WebSocket(`${base}?role=viewer&pair=AB23CD45`)
+    const closeCode = await new Promise<number>((resolve) => {
+      replay.on('close', (code: number) => resolve(code))
+      replay.on('error', () => undefined)
+    })
+    expect(closeCode).toBe(4003)
+
+    host.close()
+    viewer.close()
+  })
+
+  it('连接码：格式不合法或不存在都拒绝', async () => {
+    const host = await open(`${base}?role=host&token=u-6&deviceId=d6`)
+    const hostInbox = collect(host)
+    await hostInbox.next()
+    host.send(JSON.stringify({ type: 'pair_code', code: 'bad' }))
+    const ack = JSON.parse(String(await hostInbox.next()))
+    expect(ack.type).toBe('pair_code_ack')
+    expect(ack.ok).toBe(false)
+
+    const ghost = new WebSocket(`${base}?role=viewer&pair=ZZZZ9999`)
+    const closeCode = await new Promise<number>((resolve) => {
+      ghost.on('close', (code: number) => resolve(code))
+      ghost.on('error', () => undefined)
+    })
+    expect(closeCode).toBe(4003)
+    host.close()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

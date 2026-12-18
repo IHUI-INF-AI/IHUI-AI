@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "note": "关键修复的内容断言清单(2026-12-10 立)。为什么需要它:2026-12-05 的 d4d5b71285 已经把证据链并发写断链修过一次,12-05 的 3c7b402a45(标题还写着『并发合并丢失』)把整段锁实现连带删干净,此后一周无人察觉 —— 直到旧链累计 68 个重号、69 条孤儿才显形。回归测试能咬住『代码被删』,但测试没人跑就等于没有;本清单由每 2~30 分钟必跑的 security-audit 带着跑,删掉关键实现的那一笔会在下一轮就红。",
+  "entries": [
+    {
+      "path": "scripts/security/lib/evidence-chain.mjs",
+      "mustContain": [
+        "function acquireLock(",
+        "Number(last.seq) + 1",
+        "export function resolveChainPath"
+      ],
+      "why": "证据链并发分叉根治:追加锁 + seq 取链尾 + v1/v2 选链。历史:该实现于 2026-12-05 被合并整段删除,导致旧链 68 重号/69 孤儿。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/evidence-chain-append-lock.test.mjs",
+      "mustContain": ["8 进程并发追加"],
+      "why": "锁的跨进程回归:同进程并发测不出竞态,必须真多进程。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/security/seal-evidence-chain.mjs",
+      "mustContain": ["duplicateSeqs", "旧链只读封存"],
+      "why": "v2 封存器:旧链分叉时唯一允许的处置是另起链并把旧链指纹钉进 seal,不是重写历史。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/union-converge-take-theirs-doc.test.mjs",
+      "mustContain": ["PLAN_PARAMS"],
+      "why": "按形参名装配 plan() 实参:位序式写法已漂两次(declaredLoss、declaredOursLoss),漂一次就让 9 条断言全读空数组。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/git-sync-converge-arg-guard.test.mjs",
+      "mustContain": ["锚失效"],
+      "why": "装车锁的锚必须自证存在:旧锚 getOpt('--branch' 被 symbolic-ref 推导取代后 indexOf=-1,整条锁恒假了很长一段时间。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "apps/web/app/(main)/admin/tax-session/page.tsx",
+      "mustContain": ["shadow-elevation-sm"],
+      "why": "税局页三处阴影收编设计令牌:24e90e83f 落地后被并发合并回退成 shadow-sm,46150f07c 重落;再退回旧类名时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/miniapp-taro/zh-CN.json",
+      "mustContain": ["\"historyTitle\": \"版本历史\"", "\"diffTitle\": \"差异对比\""],
+      "why": "Spec 六项文案与 RN 口径对齐(feed636d1):历史/差异标题等曾被并发回退成旧词「导入历史」「版本对比」,再回旧词时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/app/src/features/wallet/WalletScreen.tsx",
+      "mustContain": ["convertSection", "wallet.convertTitle"],
+      "why": "余额兑换积分 UI 被上一合并吞掉后由 842863e64 重落;再被合并静默吞掉时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/mobile-rn/src/screens/WalletScreen.tsx",
+      "mustContain": ["'wallet.convertTitle': '余额兑换积分'"],
+      "why": "移动端钱包屏余额兑换文案,842863e64 重落(上一合并把内容吞掉);再被吞时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/constants/ui-routes.generated.ts",
+      "mustContain": [
+        "IHUI-GEN-PIN-BEGIN",
+        "generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs"
+      ],
+      "why": "四端 ui-routes 产物自述钉必须由生成器写出:手写壳/旧底稿回潮时没有生成器自述钉,check-miniapp-generated 自述钉对账会红(2026-12-16/17 两次残红);本清单先点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts",
+      "mustContain": ["IHUI-GEN-PIN-BEGIN", "generator: scripts/gen-i18n-compressed.mjs"],
+      "why": "小程序离线语言包由 gen-i18n-compressed 重生并带钉:2026-12-17 zh-TW 改字后未重生导致 G5/B2 红;派生件退回旧壳/手写时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/i18n/generated/remote-locale-manifest.gen.ts",
+      "mustContain": ["IHUI-GEN-PIN-BEGIN", "generator: scripts/gen-i18n-compressed.mjs"],
+      "why": "离线语言包清单与 remote-locales.gen.ts 同批派生同钉对账,判据同上。",
+      "since": "2026-12-17"
+    }
+  ]
+}

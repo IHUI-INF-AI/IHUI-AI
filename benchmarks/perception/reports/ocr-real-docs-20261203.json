@@ -1,0 +1,861 @@
+{
+  "generatedAt": "2026-12-03T09:40:36",
+  "root": "C:/IHUI-AI/docs",
+  "warmupOk": true,
+  "total": 83,
+  "ok": 82,
+  "empty": 1,
+  "exc": 0,
+  "emptyRate": 0.012,
+  "excRate": 0.0,
+  "avgChars": 339.9,
+  "medianChars": 226.0,
+  "p50Ms": 1077.2,
+  "p95Ms": 3616.6,
+  "maxMs": 4583.7,
+  "emptyFiles": [
+    "docs/engineering/assets/community-rn-topbar-shadow-crop-2026-11-27.png"
+  ],
+  "excFiles": [],
+  "slowest": [
+    {
+      "file": "docs/developer/incentive-program/images/TmgXb5Zxko1T25xFGIPc5ItqnVb.png",
+      "ms": 4583.7,
+      "chars": 1054,
+      "lines": 80,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/UOFybOrDaoWAZSxb8accq1g7nFc.png",
+      "ms": 4482.2,
+      "chars": 745,
+      "lines": 72,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/1.png",
+      "ms": 4219.8,
+      "chars": 971,
+      "lines": 49,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/app-permissions-dark-fixed-2026-11-26.png",
+      "ms": 3779.4,
+      "chars": 463,
+      "lines": 50,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-manual-2026-12-01.png",
+      "ms": 3616.6,
+      "chars": 379,
+      "lines": 58,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png",
+      "ms": 3596.9,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png",
+      "ms": 3577.5,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/cross-end-style-compare-2026-11-26.png",
+      "ms": 3230.0,
+      "chars": 1841,
+      "lines": 222,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/P1tab3sM2o5CoZxOtsDc74eEnEc.png",
+      "ms": 3210.5,
+      "chars": 1013,
+      "lines": 76,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-release-2026-12-01.png",
+      "ms": 3155.0,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    }
+  ],
+  "rows": [
+    {
+      "file": "docs/benchmark-evidence/2026-11/desktop-browser-ai-selftest-2026-11-30.png",
+      "ms": 1695.6,
+      "chars": 294,
+      "lines": 48,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-installer-2026-12-01.png",
+      "ms": 2905.8,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-manual-2026-12-01.png",
+      "ms": 3616.6,
+      "chars": 379,
+      "lines": 58,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.png",
+      "ms": 2371.8,
+      "chars": 456,
+      "lines": 61,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-2026-12-01.png",
+      "ms": 2796.7,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-release-2026-12-01.png",
+      "ms": 3155.0,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png",
+      "ms": 3577.5,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.png",
+      "ms": 1222.1,
+      "chars": 101,
+      "lines": 9,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png",
+      "ms": 3596.9,
+      "chars": 757,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/1.png",
+      "ms": 4219.8,
+      "chars": 971,
+      "lines": 49,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/EQgVbpTKNoRFuYxXuyYcUwYXnOd.png",
+      "ms": 2828.5,
+      "chars": 962,
+      "lines": 76,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/FWFSbLo4IoHrGtxCh8Xc0HR5nhh.png",
+      "ms": 657.5,
+      "chars": 144,
+      "lines": 31,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/image.png",
+      "ms": 642.5,
+      "chars": 105,
+      "lines": 28,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/KLgobXQm0oVGdax9diVcjmamnwh.png",
+      "ms": 2822.5,
+      "chars": 1014,
+      "lines": 82,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/P1tab3sM2o5CoZxOtsDc74eEnEc.png",
+      "ms": 3210.5,
+      "chars": 1013,
+      "lines": 76,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/TmgXb5Zxko1T25xFGIPc5ItqnVb.png",
+      "ms": 4583.7,
+      "chars": 1054,
+      "lines": 80,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/UOFybOrDaoWAZSxb8accq1g7nFc.png",
+      "ms": 4482.2,
+      "chars": 745,
+      "lines": 72,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_110547_067.png",
+      "ms": 1358.9,
+      "chars": 121,
+      "lines": 13,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_110903_183.png",
+      "ms": 612.6,
+      "chars": 109,
+      "lines": 24,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_111104_590.png",
+      "ms": 2503.9,
+      "chars": 494,
+      "lines": 52,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_111956_628.png",
+      "ms": 2290.0,
+      "chars": 459,
+      "lines": 51,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_112017_518.png",
+      "ms": 1185.5,
+      "chars": 85,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_112101_639.png",
+      "ms": 1511.3,
+      "chars": 170,
+      "lines": 39,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_112142_454.png",
+      "ms": 599.9,
+      "chars": 101,
+      "lines": 14,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/android-dev-package/dev-ai-world-20261130.png",
+      "ms": 1666.4,
+      "chars": 316,
+      "lines": 38,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/android-dev-package/dev-live-20261130.png",
+      "ms": 2517.7,
+      "chars": 370,
+      "lines": 39,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/android-dev-package/dev-publish-20261130.png",
+      "ms": 1049.0,
+      "chars": 94,
+      "lines": 17,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/app-permissions-dark-bug-2026-11-26.png",
+      "ms": 3004.4,
+      "chars": 440,
+      "lines": 45,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/app-permissions-dark-fixed-2026-11-26.png",
+      "ms": 3779.4,
+      "chars": 463,
+      "lines": 50,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-miniapp-2026-11-27.png",
+      "ms": 1834.0,
+      "chars": 129,
+      "lines": 27,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-miniapp-combined-empty-2026-11-27.png",
+      "ms": 588.8,
+      "chars": 89,
+      "lines": 20,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-miniapp-current-2026-11-27.png",
+      "ms": 875.8,
+      "chars": 159,
+      "lines": 23,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-miniapp-grid-2026-11-27.png",
+      "ms": 819.2,
+      "chars": 170,
+      "lines": 30,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-rn-h5-2026-11-27.png",
+      "ms": 1090.0,
+      "chars": 147,
+      "lines": 29,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-rn-h5-home-2026-11-27.png",
+      "ms": 754.1,
+      "chars": 106,
+      "lines": 27,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-rn-topbar-shadow-2026-11-27.png",
+      "ms": 889.3,
+      "chars": 147,
+      "lines": 29,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-rn-topbar-shadow-crop-2026-11-27.png",
+      "ms": 912.7,
+      "chars": 0,
+      "lines": 0,
+      "engine": "none",
+      "reason": "rapidocr:empty",
+      "status": "empty"
+    },
+    {
+      "file": "docs/engineering/assets/community-web-dark-2026-11-26.png",
+      "ms": 1504.4,
+      "chars": 464,
+      "lines": 72,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-web-light-2026-11-26.png",
+      "ms": 1548.6,
+      "chars": 459,
+      "lines": 75,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/community-web-light-2026-11-27.png",
+      "ms": 788.9,
+      "chars": 270,
+      "lines": 36,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/control-height-2026-11-28/withdraw-01-default.png",
+      "ms": 542.6,
+      "chars": 98,
+      "lines": 14,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/control-height-2026-11-28/withdraw-02-confirm.png",
+      "ms": 603.8,
+      "chars": 118,
+      "lines": 19,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/control-height-2026-11-28/withdraw-03-success.png",
+      "ms": 526.7,
+      "chars": 104,
+      "lines": 15,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/cross-end-style-compare-2026-11-26.png",
+      "ms": 3230.0,
+      "chars": 1841,
+      "lines": 222,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/typography-2026-11-28/font-withdraw-01-default.png",
+      "ms": 516.1,
+      "chars": 50,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/typography-2026-11-28/font-withdraw-02-filled.png",
+      "ms": 531.6,
+      "chars": 55,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/assets/web-nav-unified-2026-11-26.png",
+      "ms": 1270.5,
+      "chars": 78,
+      "lines": 25,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/evidence/1.28.1/a7-share-1.28.3-fail.png",
+      "ms": 811.1,
+      "chars": 203,
+      "lines": 34,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/evidence/1.28.1/a7-share-1.28.3-pass.png",
+      "ms": 905.5,
+      "chars": 204,
+      "lines": 32,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/evidence/1.28.1/a7-share-1.28.6-pass.png",
+      "ms": 798.2,
+      "chars": 188,
+      "lines": 31,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/agents-20261201.png",
+      "ms": 435.4,
+      "chars": 24,
+      "lines": 5,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/ai-world-20261201.png",
+      "ms": 413.8,
+      "chars": 28,
+      "lines": 8,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/articles-20261201.png",
+      "ms": 552.9,
+      "chars": 26,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/community-20261201.png",
+      "ms": 746.1,
+      "chars": 84,
+      "lines": 17,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/home-20261130.png",
+      "ms": 661.6,
+      "chars": 116,
+      "lines": 32,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/home-after-build-env-20261201.png",
+      "ms": 484.0,
+      "chars": 65,
+      "lines": 14,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/live-20261201.png",
+      "ms": 535.1,
+      "chars": 39,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/publish-20261201.png",
+      "ms": 474.1,
+      "chars": 34,
+      "lines": 10,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/settings-20261201.png",
+      "ms": 456.3,
+      "chars": 48,
+      "lines": 15,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/vip-20261201.png",
+      "ms": 1253.5,
+      "chars": 246,
+      "lines": 19,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/wallet-20261201.png",
+      "ms": 670.2,
+      "chars": 34,
+      "lines": 8,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/agents-20261130.png",
+      "ms": 974.0,
+      "chars": 190,
+      "lines": 36,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/ai-world-20261130.png",
+      "ms": 997.7,
+      "chars": 322,
+      "lines": 36,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/articles-20261130.png",
+      "ms": 1920.5,
+      "chars": 453,
+      "lines": 42,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/community-20261130.png",
+      "ms": 888.2,
+      "chars": 133,
+      "lines": 27,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/home-20261130.png",
+      "ms": 1035.2,
+      "chars": 205,
+      "lines": 30,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/live-20261130.png",
+      "ms": 923.4,
+      "chars": 388,
+      "lines": 37,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/publish-20261130.png",
+      "ms": 615.0,
+      "chars": 227,
+      "lines": 33,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/settings-20261130.png",
+      "ms": 1026.7,
+      "chars": 249,
+      "lines": 52,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/vip-20261130.png",
+      "ms": 2055.7,
+      "chars": 225,
+      "lines": 34,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/wallet-20261130.png",
+      "ms": 1499.4,
+      "chars": 223,
+      "lines": 31,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn-gate/login-password-20261130.png",
+      "ms": 1625.4,
+      "chars": 148,
+      "lines": 23,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn-gate/privacy-policy-20261130.png",
+      "ms": 2554.5,
+      "chars": 435,
+      "lines": 32,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/agents-20261130.png",
+      "ms": 1077.2,
+      "chars": 277,
+      "lines": 52,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/ai-world-20261130.png",
+      "ms": 2855.5,
+      "chars": 1052,
+      "lines": 121,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/articles-20261130.png",
+      "ms": 1030.6,
+      "chars": 232,
+      "lines": 44,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/community-20261130.png",
+      "ms": 1042.0,
+      "chars": 336,
+      "lines": 59,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/home-20261130.png",
+      "ms": 1535.9,
+      "chars": 449,
+      "lines": 60,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/live-20261130.png",
+      "ms": 2167.6,
+      "chars": 885,
+      "lines": 150,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/publish-20261130.png",
+      "ms": 867.0,
+      "chars": 291,
+      "lines": 57,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/settings-20261130.png",
+      "ms": 1149.7,
+      "chars": 398,
+      "lines": 82,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/vip-20261201.png",
+      "ms": 1213.5,
+      "chars": 424,
+      "lines": 74,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/web/wallet-20261201.png",
+      "ms": 1049.8,
+      "chars": 259,
+      "lines": 50,
+      "engine": "rapidocr",
+      "reason": "",
+      "status": "ok"
+    }
+  ]
+}

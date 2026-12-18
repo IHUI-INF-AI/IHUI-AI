@@ -1,0 +1,1195 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
+import type {
+  EduTeacherClass,
+  EduTeacherPlanForm,
+  EduTeacherPlanItem,
+  EduTeacherStudyPlan,
+  EduTeacherStudyPlanScreenProps,
+  EduTeacherTerm,
+} from '@ihui/types'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { TextField } from '../../components/TextField'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Checkbox,
+  KeyboardAware,
+  AppModal,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  OptionChip,
+  Sheet,
+  Tappable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
+import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
+import { FieldError } from '../../components/FieldError'
+export type {
+  EduTeacherClass,
+  EduTeacherPlanForm,
+  EduTeacherPlanItem,
+  EduTeacherStudyPlan,
+  EduTeacherStudyPlanScreenProps,
+  EduTeacherTerm,
+}
+
+/** 计划类型 → 取词键(模块层只存键名,禁在求值期调 t) */
+const PLAN_TYPE_KEY: Record<string, string> = {
+  monthly: 'eduTeacherStudyPlan.planTypeMonthly',
+  weekly: 'eduTeacherStudyPlan.planTypeWeekly',
+}
+
+/** 已知状态档 → 取词键;未知档(服务端未约束 status)在渲染处原样回显 */
+const PLAN_STATUS_KEY: Record<string, string> = {
+  draft: 'eduTeacherStudyPlan.statusDraft',
+  active: 'eduTeacherStudyPlan.statusActive',
+  completed: 'eduTeacherStudyPlan.statusCompleted',
+  archived: 'eduTeacherStudyPlan.statusArchived',
+}
+
+/** 状态切换候选(与 web `STATUS_ORDER` 同序) */
+const PLAN_STATUS_ORDER = ['draft', 'active', 'completed', 'archived'] as const
+
+/** 计划类型候选(后端 `z.enum(['monthly','weekly'])`) */
+const PLAN_TYPE_ORDER = ['monthly', 'weekly'] as const
+
+/** `YYYY-MM-DD` 或 ISO 串统一取日期段;空值给空串(不留 "-" 假占位) */
+function dayOf(value?: string | null): string {
+  if (!value) return ''
+  return value.slice(0, 10)
+}
+
+/** 状态徽章配色:语义 token 三档,零 hex */
+function badgeTone(tk: AppThemeTokens, status: string): { bg: string; fg: string } {
+  if (status === 'active') return { bg: tk.surface.muted, fg: tk.brandAccent.deep }
+  if (status === 'completed') return { bg: tk.success.light, fg: tk.success.deepText }
+  if (status === 'archived') return { bg: tk.surface.muted, fg: tk.text.secondary }
+  return { bg: tk.surface.muted, fg: tk.text.secondary }
+}
+
+/**
+ * 教师侧学习计划编排屏(共享层)——
+ * 承载 web `/edu/edu-management/study-plan`
+ * (`apps/web/app/(main)/edu/edu-management/study-plan/StudyPlanPage.tsx`)的可编排面:
+ *
+ * - 结构:顶栏(返回)→ 学期/班级选择 + 新建计划 → 计划列表(月计划折叠其拆解出的周计划)
+ *   → 选中计划详情(状态切换 / 自动拆解 / 条目勾选)
+ * - 受控:所有数据、提交、错误文案由宿主注入;本屏只持有「弹层开合」这一类纯视状态
+ *   (picker / 删除二次确认),业务状态一律不落这里
+ * - 与家长端 `EduChildStudyPlansScreen` **非同物**:那屏只读家长可见的计划表,
+ *   无学期/班级维度、无创建/拆解,故不复用
+ * - 日期:RN 无日期选择器依赖,起止日期按 `YYYY-MM-DD` 文本录入(web 用 `<input type="date">`,
+ *   提交契约同为字符串,故不引入新依赖)
+ * - 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadius
+ * - i18n:eduTeacherStudyPlan.*(新增)+ 复用 common.back/cancel/save/loading/retry
+ */
+export function EduTeacherStudyPlanScreen({
+  t,
+  terms,
+  classes,
+  plans,
+  items,
+  selectedTermId,
+  selectedClassId,
+  selectedPlanId,
+  form,
+  editingPlanId,
+  loading,
+  classesLoading = false,
+  itemsLoading = false,
+  saving,
+  deletingPlanId = null,
+  splittingPlanId = null,
+  error = '',
+  notice = '',
+  onBack,
+  onRetry,
+  onSelectTerm,
+  onSelectClass,
+  onSelectPlan,
+  onOpenCreate,
+  onOpenEdit,
+  onCloseForm,
+  onFormChange,
+  onSubmitForm,
+  onDeletePlan,
+  onAutoSplit,
+  onUpdateStatus,
+  onToggleItem,
+  colorScheme = 'light',
+}: EduTeacherStudyPlanScreenProps) {
+  // 弹层高度单一出口(R12):不在样式表里写 Dimensions.get
+  const formPanelMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const [picker, setPicker] = useState<'term' | 'class' | null>(null)
+  /** 删除二次确认:只认同一个计划 id,点别处自动失效 */
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+
+  const selectedTerm = terms.find((term) => term.id === selectedTermId) ?? null
+  const selectedClass = classes.find((item) => item.id === selectedClassId) ?? null
+  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) ?? null
+
+  const parentPlans = useMemo(() => plans.filter((plan) => !plan.parentPlanId), [plans])
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, EduTeacherStudyPlan[]>()
+    for (const plan of plans) {
+      if (!plan.parentPlanId) continue
+      const list = map.get(plan.parentPlanId) ?? []
+      list.push(plan)
+      map.set(plan.parentPlanId, list)
+    }
+    for (const [, list] of map) list.sort((a, b) => a.startDate.localeCompare(b.startDate))
+    return map
+  }, [plans])
+
+  const parentItems = useMemo(() => items.filter((item) => !item.parentItemId), [items])
+  const totalCount = parentItems.length
+  const completedCount = parentItems.filter((item) => item.completed).length
+  const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+  const canPickClass = Boolean(selectedTermId)
+  const canCreate = Boolean(selectedTermId && selectedClassId)
+
+  const planTypeLabel = (planType: string): string => {
+    const key = PLAN_TYPE_KEY[planType]
+    return key ? t(key) : planType
+  }
+  const statusLabel = (status: string): string => {
+    const key = PLAN_STATUS_KEY[status]
+    return key ? t(key) : status
+  }
+  const childPlansOf = (planId: string): EduTeacherStudyPlan[] => childrenByParent.get(planId) ?? []
+  const isUnsplitted = (plan: EduTeacherStudyPlan): boolean =>
+    plan.planType === 'monthly' && childPlansOf(plan.id).length === 0
+  const rangeText = (plan: EduTeacherStudyPlan): string =>
+    `${dayOf(plan.startDate)} ~ ${dayOf(plan.endDate)}`
+
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text>{t('eduTeacherStudyPlan.title')}</Text>
+      {/* 右侧占位:与返回键等宽,标题才是真居中 */}
+      <View style={styles.headerSpacer} />
+    </PageShell.Header>
+  )
+
+  if (loading && terms.length === 0) {
+    return (
+      <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduTeacherStudyPlan.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-teacher-study-plan-hero"
+        />
+        <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+      </PageShell>
+    )
+  }
+
+  if (error && terms.length === 0) {
+    return (
+      <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduTeacherStudyPlan.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-teacher-study-plan-hero"
+        />
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
+      </PageShell>
+    )
+  }
+
+  const formOpen = form !== null
+
+  return (
+    <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('eduTeacherStudyPlan.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-teacher-study-plan-hero"
+      />
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
+
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        <ErrorToast message={error && !formOpen ? error : null} />
+
+        {/* ── 学期 / 班级 / 新建 ── */}
+        <View style={styles.filterCard}>
+          <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.termLabel')}</Text>
+          <Tappable
+            style={styles.selectRow}
+            onPress={() => setPicker('term')}
+            accessibilityRole="button"
+          >
+            <Text style={selectedTerm ? styles.selectValue : styles.selectPlaceholder}>
+              {selectedTerm
+                ? `${selectedTerm.name}${selectedTerm.isCurrent ? t('eduTeacherStudyPlan.currentTermSuffix') : ''}`
+                : t('eduTeacherStudyPlan.selectTerm')}
+            </Text>
+            <Text style={styles.selectHint}>{t('eduTeacherStudyPlan.select')}</Text>
+          </Tappable>
+
+          <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.classLabel')}</Text>
+          <Tappable
+            style={[styles.selectRow, canPickClass ? null : styles.selectRowDisabled]}
+            onPress={() => (canPickClass ? setPicker('class') : undefined)}
+            disabled={!canPickClass}
+            accessibilityRole="button"
+          >
+            <Text style={selectedClass ? styles.selectValue : styles.selectPlaceholder}>
+              {classesLoading
+                ? t('common.loading')
+                : selectedClass
+                  ? `${selectedClass.name}${selectedClass.grade ? ` (${selectedClass.grade})` : ''}`
+                  : canPickClass
+                    ? t('eduTeacherStudyPlan.selectClass')
+                    : t('eduTeacherStudyPlan.selectTermFirst')}
+            </Text>
+            <Text style={styles.selectHint}>{t('eduTeacherStudyPlan.select')}</Text>
+          </Tappable>
+
+          <Button
+            variant="default"
+            style={[styles.createBtn, canCreate ? null : styles.btnDisabled]}
+            onPress={onOpenCreate}
+            disabled={!canCreate}
+          >
+            <Text style={styles.createBtnText}>{t('eduTeacherStudyPlan.createPlan')}</Text>
+          </Button>
+        </View>
+
+        {/* ── 计划列表 ── */}
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>{t('eduTeacherStudyPlan.planListTitle')}</Text>
+          {parentPlans.length > 0 ? (
+            <Text style={styles.sectionCount}>
+              {t('eduTeacherStudyPlan.planCount', { count: parentPlans.length })}
+            </Text>
+          ) : null}
+        </View>
+
+        {parentPlans.length === 0 ? (
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={
+              selectedClassId
+                ? t('eduTeacherStudyPlan.noPlans')
+                : t('eduTeacherStudyPlan.selectClassFirst')
+            }
+          />
+        ) : (
+          parentPlans.map((plan) => {
+            const tone = badgeTone(tk, plan.status)
+            const children = childPlansOf(plan.id)
+            const active = plan.id === selectedPlanId
+            return (
+              <View key={plan.id} style={styles.planBlock}>
+                <Tappable
+                  style={[styles.planCard, active ? styles.planCardActive : null]}
+                  onPress={() => {
+                    setConfirmingId(null)
+                    onSelectPlan(plan.id)
+                  }}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.planHead}>
+                    <Text
+                      style={[
+                        styles.planTitle,
+                        plan.status === 'completed' ? styles.planTitleDone : null,
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {plan.title}
+                    </Text>
+                    <View style={[styles.badge, { backgroundColor: tone.bg }]}>
+                      <Text style={[styles.badgeText, { color: tone.fg }]}>
+                        {statusLabel(plan.status)}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.metaRow}>
+                    <Text style={styles.metaChip}>{planTypeLabel(plan.planType)}</Text>
+                    {isUnsplitted(plan) ? (
+                      <Text style={[styles.metaChip, styles.metaChipWarn]}>
+                        {t('eduTeacherStudyPlan.unsplitted')}
+                      </Text>
+                    ) : null}
+                    <Text style={styles.metaText}>{rangeText(plan)}</Text>
+                  </View>
+
+                  <View style={styles.actionRow}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      style={styles.actionBtn}
+                      onPress={() => onOpenEdit(plan)}
+                    >
+                      <Text style={styles.actionText}>{t('eduTeacherStudyPlan.edit')}</Text>
+                    </Button>
+                    {isUnsplitted(plan) ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        style={[
+                          styles.actionBtn,
+                          splittingPlanId === plan.id ? styles.btnDisabled : null,
+                        ]}
+                        onPress={() => onAutoSplit(plan)}
+                        disabled={splittingPlanId === plan.id}
+                      >
+                        <Text style={styles.actionText}>
+                          {splittingPlanId === plan.id
+                            ? t('eduTeacherStudyPlan.splitting')
+                            : t('eduTeacherStudyPlan.autoSplit')}
+                        </Text>
+                      </Button>
+                    ) : null}
+                    {confirmingId === plan.id ? (
+                      <>
+                        <Button
+                          variant="destructive-soft"
+                          size="sm"
+                          style={styles.actionBtn}
+                          onPress={() => {
+                            setConfirmingId(null)
+                            onDeletePlan(plan)
+                          }}
+                          disabled={deletingPlanId === plan.id}
+                        >
+                          <Text style={[styles.actionText, styles.actionDangerText]}>
+                            {deletingPlanId === plan.id
+                              ? t('eduTeacherStudyPlan.deleting')
+                              : t('eduTeacherStudyPlan.deleteConfirm')}
+                          </Text>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          style={styles.actionBtn}
+                          onPress={() => setConfirmingId(null)}
+                        >
+                          <Text style={styles.actionText}>{t('common.cancel')}</Text>
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        style={styles.actionBtn}
+                        onPress={() => setConfirmingId(plan.id)}
+                      >
+                        <Text style={styles.actionText}>{t('eduTeacherStudyPlan.delete')}</Text>
+                      </Button>
+                    )}
+                  </View>
+                </Tappable>
+
+                {children.map((child) => (
+                  <Tappable
+                    key={child.id}
+                    style={[
+                      styles.childRow,
+                      child.id === selectedPlanId ? styles.childRowActive : null,
+                    ]}
+                    onPress={() => onSelectPlan(child.id)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.childTitle} numberOfLines={1}>
+                      {child.title}
+                    </Text>
+                    <Text style={styles.childMeta}>{rangeText(child)}</Text>
+                  </Tappable>
+                ))}
+              </View>
+            )
+          })
+        )}
+
+        {/* ── 选中计划详情 ── */}
+        {selectedPlan ? (
+          <View style={styles.detailCard}>
+            <Text style={styles.detailTitle} numberOfLines={2}>
+              {selectedPlan.title}
+            </Text>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaChip}>{planTypeLabel(selectedPlan.planType)}</Text>
+              <Text style={styles.metaText}>{rangeText(selectedPlan)}</Text>
+            </View>
+            {selectedPlan.description ? (
+              <Text style={styles.detailDesc}>{selectedPlan.description}</Text>
+            ) : null}
+            {totalCount > 0 ? (
+              <Text style={styles.progress}>
+                {t('eduTeacherStudyPlan.completionProgress', {
+                  completed: completedCount,
+                  total: totalCount,
+                  rate: completionRate,
+                })}
+              </Text>
+            ) : null}
+
+            <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.statusLabel')}</Text>
+            <View style={styles.statusRow}>
+              {PLAN_STATUS_ORDER.map((status) => {
+                const current = selectedPlan.status === status
+                return (
+                  <OptionChip
+                    key={status}
+                    selected={current}
+                    role="radio"
+                    onPress={() => onUpdateStatus(selectedPlan, status)}
+                    disabled={current || saving}
+                    label={statusLabel(status)}
+                    variant="outline"
+                    palette={{
+                      activeBg: tk.surface.muted,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.text.primary,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.statusChip}
+                    textStyle={styles.statusChipText}
+                  />
+                )
+              })}
+            </View>
+
+            {isUnsplitted(selectedPlan) ? (
+              <Button
+                variant="outline"
+                size="lg"
+                style={[
+                  styles.splitBtn,
+                  splittingPlanId === selectedPlan.id ? styles.btnDisabled : null,
+                ]}
+                onPress={() => onAutoSplit(selectedPlan)}
+                disabled={splittingPlanId === selectedPlan.id}
+              >
+                <Text style={styles.splitBtnText}>
+                  {splittingPlanId === selectedPlan.id
+                    ? t('eduTeacherStudyPlan.splitting')
+                    : t('eduTeacherStudyPlan.autoSplit')}
+                </Text>
+              </Button>
+            ) : null}
+
+            <Text style={styles.filterLabel}>
+              {t('eduTeacherStudyPlan.planItems')}
+              {totalCount > 0
+                ? ` ${t('eduTeacherStudyPlan.itemCount', { count: totalCount })}`
+                : ''}
+            </Text>
+            {itemsLoading ? (
+              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
+            ) : parentItems.length === 0 ? (
+              <EmptyState
+                bare
+                bareSize="body"
+                barePadding="none"
+                colorScheme={colorScheme}
+                title={t('eduTeacherStudyPlan.noItems')}
+              />
+            ) : (
+              parentItems.map((item) => {
+                const children = items.filter((child) => child.parentItemId === item.id)
+                return (
+                  <View key={item.id} style={styles.itemBlock}>
+                    <Tappable
+                      style={styles.itemRow}
+                      onPress={() => onToggleItem(item)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: item.completed }}
+                    >
+                      <Checkbox checked={item.completed} style={styles.checkboxAlign} />
+                      <View style={styles.itemMain}>
+                        <Text
+                          style={[styles.itemText, item.completed ? styles.itemTextDone : null]}
+                        >
+                          {item.content}
+                        </Text>
+                        {item.objective ? (
+                          <Text style={styles.itemMeta}>
+                            {t('eduTeacherStudyPlan.objectivePrefix', { value: item.objective })}
+                          </Text>
+                        ) : null}
+                        {item.notes ? (
+                          <Text style={styles.itemMeta}>
+                            {t('eduTeacherStudyPlan.notesPrefix', { value: item.notes })}
+                          </Text>
+                        ) : null}
+                        {item.dueDate ? (
+                          <Text style={styles.itemMeta}>{dayOf(item.dueDate)}</Text>
+                        ) : null}
+                      </View>
+                    </Tappable>
+                    {children.map((child) => (
+                      <Tappable
+                        key={child.id}
+                        style={[styles.itemRow, styles.itemRowChild]}
+                        onPress={() => onToggleItem(child)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: child.completed }}
+                      >
+                        <Checkbox checked={child.completed} style={styles.checkboxAlign} />
+                        <View style={styles.itemMain}>
+                          <Text
+                            style={[
+                              styles.itemTextSm,
+                              child.completed ? styles.itemTextDone : null,
+                            ]}
+                          >
+                            {child.content}
+                          </Text>
+                        </View>
+                      </Tappable>
+                    ))}
+                  </View>
+                )
+              })
+            )}
+          </View>
+        ) : (
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={t('eduTeacherStudyPlan.selectPlanHint')}
+          />
+        )}
+      </ScrollView>
+
+      {/* ── 学期选择 ── */}
+      <Sheet
+        open={picker === 'term'}
+        onOpenChange={(next) => {
+          if (!next) setPicker(null)
+        }}
+        title={t('eduTeacherStudyPlan.selectTerm')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+        // 列表行自带内边距,不加统一间距
+        contentGap={false}
+      >
+        {terms.length === 0 ? (
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={t('eduTeacherStudyPlan.noTerms')}
+          />
+        ) : (
+          terms.map((term) => (
+            <Tappable
+              key={term.id}
+              style={[styles.modalItem, term.id === selectedTermId ? styles.modalItemActive : null]}
+              onPress={() => {
+                onSelectTerm(term.id)
+                setPicker(null)
+              }}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.modalItemText,
+                  term.id === selectedTermId ? styles.modalItemTextActive : null,
+                ]}
+              >
+                {term.name}
+                {term.isCurrent ? t('eduTeacherStudyPlan.currentTermSuffix') : ''}
+              </Text>
+            </Tappable>
+          ))
+        )}
+        <Tappable
+          style={styles.modalCancel}
+          onPress={() => setPicker(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+        </Tappable>
+      </Sheet>
+
+      {/* ── 班级选择 ── */}
+      <Sheet
+        open={picker === 'class'}
+        onOpenChange={(next) => {
+          if (!next) setPicker(null)
+        }}
+        title={t('eduTeacherStudyPlan.selectClass')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+        contentGap={false}
+      >
+        {classesLoading ? (
+          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
+        ) : classes.length === 0 ? (
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={t('eduTeacherStudyPlan.noClasses')}
+          />
+        ) : (
+          classes.map((item) => (
+            <Tappable
+              key={item.id}
+              style={[
+                styles.modalItem,
+                item.id === selectedClassId ? styles.modalItemActive : null,
+              ]}
+              onPress={() => {
+                onSelectClass(item.id)
+                setPicker(null)
+              }}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.modalItemText,
+                  item.id === selectedClassId ? styles.modalItemTextActive : null,
+                ]}
+              >
+                {item.name}
+                {item.grade ? ` (${item.grade})` : ''}
+              </Text>
+            </Tappable>
+          ))
+        )}
+        <Tappable
+          style={styles.modalCancel}
+          onPress={() => setPicker(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+        </Tappable>
+      </Sheet>
+
+      {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
+      <AppModal visible={formOpen} variant="fade" onRequestClose={onCloseForm}>
+        <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={onCloseForm}>
+          {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
+          <Tappable
+            accessibilityRole="button"
+            style={styles.modalScrim}
+            feedback={false}
+            onPress={onCloseForm}
+            accessibilityLabel={t('common.close')}
+          />
+          <KeyboardAware style={styles.formAvoid} pointerEvents="box-none">
+            <View style={[styles.formPanel, formPanelMaxStyle]}>
+              <ScrollView keyboardShouldPersistTaps="handled">
+                <Text style={styles.modalTitle}>
+                  {editingPlanId
+                    ? t('eduTeacherStudyPlan.editPlanTitle')
+                    : t('eduTeacherStudyPlan.createPlanTitle')}
+                </Text>
+
+                {error ? <FieldError message={error} /> : null}
+                {!canCreate ? (
+                  <FieldError message={t('eduTeacherStudyPlan.selectClassFirst')} />
+                ) : null}
+
+                {form ? (
+                  <>
+                    <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.planTitle')}</Text>
+                    <TextField
+                      colorScheme={colorScheme}
+                      style={styles.input}
+                      value={form.title}
+                      onChangeText={(value) => onFormChange('title', value)}
+                      placeholder={t('eduTeacherStudyPlan.titlePlaceholder')}
+                      placeholderTextColor={tk.text.secondary}
+                      maxLength={200}
+                    />
+
+                    <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.planType')}</Text>
+                    <View style={styles.statusRow}>
+                      {PLAN_TYPE_ORDER.map((planType) => {
+                        const current = form.planType === planType
+                        return (
+                          <OptionChip
+                            key={planType}
+                            selected={current}
+                            role="radio"
+                            onPress={() => onFormChange('planType', planType)}
+                            label={planTypeLabel(planType)}
+                            variant="outline"
+                            palette={{
+                              activeBg: tk.surface.muted,
+                              activeBorder: tk.stroke.selected,
+                              activeText: tk.text.primary,
+                              activeWeight: FONT_WEIGHTS.semibold,
+                              inactiveBg: tk.surface.card,
+                              inactiveBorder: tk.stroke.default,
+                              inactiveText: tk.text.secondary,
+                              inactiveWeight: FONT_WEIGHTS.regular,
+                            }}
+                            style={styles.statusChip}
+                            textStyle={styles.statusChipText}
+                          />
+                        )
+                      })}
+                    </View>
+
+                    <View style={styles.rowTwo}>
+                      <View style={styles.rowCell}>
+                        <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.startDate')}</Text>
+                        <TextField
+                          colorScheme={colorScheme}
+                          style={styles.input}
+                          value={form.startDate}
+                          onChangeText={(value) => onFormChange('startDate', value)}
+                          placeholder="YYYY-MM-DD"
+                          placeholderTextColor={tk.text.secondary}
+                          autoCapitalize="none"
+                          maxLength={10}
+                        />
+                      </View>
+                      <View style={styles.rowCell}>
+                        <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.endDate')}</Text>
+                        <TextField
+                          colorScheme={colorScheme}
+                          style={styles.input}
+                          value={form.endDate}
+                          onChangeText={(value) => onFormChange('endDate', value)}
+                          placeholder="YYYY-MM-DD"
+                          placeholderTextColor={tk.text.secondary}
+                          autoCapitalize="none"
+                          maxLength={10}
+                        />
+                      </View>
+                    </View>
+
+                    <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.description')}</Text>
+                    <TextField
+                      colorScheme={colorScheme}
+                      style={[styles.input, styles.inputMultiline]}
+                      value={form.description}
+                      onChangeText={(value) => onFormChange('description', value)}
+                      placeholder={t('eduTeacherStudyPlan.descriptionPlaceholder')}
+                      placeholderTextColor={tk.text.secondary}
+                      multiline
+                      textAlignVertical="top"
+                    />
+                  </>
+                ) : null}
+
+                <View style={styles.formActions}>
+                  <Button variant="outline" size="lg" style={styles.rowCell} onPress={onCloseForm}>
+                    <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
+                  </Button>
+                  <Button
+                    variant="default"
+                    style={[styles.rowCell, saving ? styles.btnDisabled : null]}
+                    onPress={onSubmitForm}
+                    disabled={saving}
+                  >
+                    <Text style={styles.submitBtnText}>
+                      {saving
+                        ? t('eduTeacherStudyPlan.saving')
+                        : editingPlanId
+                          ? t('common.save')
+                          : t('eduTeacherStudyPlan.create')}
+                    </Text>
+                  </Button>
+                </View>
+              </ScrollView>
+            </View>
+          </KeyboardAware>
+        </View>
+      </AppModal>
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    scroll: { paddingBottom: rnSpacingFor.pageBottom },
+    /* 顶栏 */
+    headerBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingTop: rnSpacing.md,
+      paddingBottom: rnSpacing.sm,
+    },
+    headerTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    headerSpacer: { width: 32 },
+    subtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
+    notice: {
+      marginTop: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.success.light,
+      fontSize: rnType.label.size,
+      color: tk.success.deepText,
+    },
+    /* 选择区 */
+    filterCard: {
+      ...cardSurface(tk),
+      marginTop: rnSpacing.md,
+      padding: rnSpacing.md,
+      gap: rnSpacing.xs,
+    },
+    filterLabel: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    selectRow: {
+      minHeight: 42,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      backgroundColor: tk.surface.inputBg,
+    },
+    selectRowDisabled: { opacity: 0.5 },
+    selectValue: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    selectPlaceholder: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    selectHint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brandAccent.deep,
+    },
+    createBtn: {
+      marginTop: rnSpacing.md,
+    },
+    createBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tk, 'primary'),
+    },
+    btnDisabled: { opacity: 0.5 },
+    /* 计划列表 */
+    sectionHead: {
+      marginTop: rnSpacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    sectionCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    /* 空态 2026-12-15 迁 EmptyState bare(原 emptyText 的 body/medium + 上下留白由 barePadding 承担) */
+    planBlock: { marginTop: rnSpacing.sm },
+    planCard: {
+      ...cardSurface(tk),
+      padding: rnSpacing.md,
+    },
+    planCardActive: { borderColor: tk.stroke.selected },
+    planHead: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    planTitle: {
+      flex: 1,
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    planTitleDone: { color: tk.text.medium, textDecorationLine: 'line-through' },
+    badge: {
+      ...badgeBox,
+      flexShrink: 0,
+    },
+    badgeText: {
+      ...badgeTextStyle,
+    },
+    metaRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    metaChip: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaChipWarn: {
+      borderColor: tk.stroke.warning,
+      color: tk.warning.amberText,
+      backgroundColor: tk.warning.light,
+    },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    actionRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    actionBtn: {
+      paddingHorizontal: rnSpacing.sm,
+    },
+    actionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
+    actionDangerText: { color: tk.danger.deepText },
+    childRow: {
+      marginTop: rnSpacing.xs,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      marginLeft: rnSpacing.lg,
+      borderRadius: rnRadius.md,
+    },
+    childRowActive: { backgroundColor: tk.surface.muted },
+    childTitle: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
+    childMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    /* 详情 */
+    detailCard: {
+      ...cardSurface(tk),
+      marginTop: rnSpacing.lg,
+      padding: rnSpacing.md,
+    },
+    detailTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    detailDesc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
+    progress: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    statusRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
+    },
+    statusChip: {
+      minHeight: rnControlHeight.compact,
+      justifyContent: 'center',
+      paddingHorizontal: rnSpacing.md,
+    },
+    statusChipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+    },
+    splitBtn: {
+      marginTop: rnSpacing.md,
+    },
+    splitBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    itemsLoading: { marginTop: rnSpacing.md },
+    itemBlock: { marginTop: rnSpacing.xs },
+    itemRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+    },
+    itemRowChild: { marginLeft: rnSpacing.lg },
+    checkboxAlign: { marginTop: rnSpacing['2xs'] },
+    itemMain: { flex: 1 },
+    itemText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    itemTextSm: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
+    itemTextDone: { color: tk.text.medium, textDecorationLine: 'line-through' },
+    itemMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    /* 弹层 */
+    modalRoot: { flex: 1, justifyContent: 'flex-end' },
+    modalScrim: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: tk.overlay.modal,
+    },
+    modalTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    modalItem: {
+      paddingVertical: rnSpacing.md,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+    },
+    modalItemActive: { backgroundColor: tk.surface.muted },
+    modalItemText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    modalItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
+    modalCancelText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    formAvoid: { flex: 1, justifyContent: 'flex-end' },
+    formPanel: {
+      maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
+      backgroundColor: tk.surface.card,
+      borderTopLeftRadius: rnRadiusFor.panel,
+      borderTopRightRadius: rnRadiusFor.panel,
+      paddingHorizontal: rnSpacing.lg,
+      paddingTop: rnSpacing.lg,
+      paddingBottom: rnSpacing.xl,
+    },
+    input: {
+      marginTop: rnSpacing.sm,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    inputMultiline: { minHeight: 68, maxHeight: 140 },
+    rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
+    rowCell: { flex: 1 },
+    formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
+    ghostBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    submitBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tk, 'primary'),
+    },
+  } satisfies Record<string, ViewStyle | TextStyle>)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

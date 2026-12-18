@@ -1,0 +1,38 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 1,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "error": "TimeoutError: timed out",
+      "elapsed_s": 300.08,
+      "status": null,
+      "iterations": null,
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": ["special_deduction_calc", "social_insurance_calc"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

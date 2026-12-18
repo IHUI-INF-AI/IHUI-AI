@@ -1,0 +1,516 @@
+{
+  "bench": "competitor-parity",
+  "startedAt": "2026-12-01T13:11:19.637Z",
+  "srcFiles": 523,
+  "testFiles": 705,
+  "competitorItems": [
+    {
+      "id": "cc-subagent",
+      "vendor": "Claude Code",
+      "name": "子代理（独立上下文 / tools 限定 / model 路由）",
+      "source": "https://code.claude.com/docs/en/sub-agents",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/agent-inbox.ts",
+          "line": 12,
+          "text": "* 我方 `commands/subagent-collab.ts` 的 CollaborationManager 用的是**内存 EventTarget"
+        },
+        {
+          "file": "apps/cli/src/acp/deletion-tombstones.ts",
+          "line": 31,
+          "text": "* subagent-profile-revisions)删除/回收全是**硬删 + filter**,**没有墓碑**。"
+        },
+        {
+          "file": "apps/cli/src/acp/server.ts",
+          "line": 828,
+          "text": "subagentParent: {"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-hooks",
+      "vendor": "Claude Code",
+      "name": "Hooks 生命周期（PreToolUse/PostToolUse/SessionStart/Stop/PreCompact）",
+      "source": "https://code.claude.com/docs/en/plugins-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/server.ts",
+          "line": 713,
+          "text": "const hookRes = await runHook('cwdChanged', {"
+        },
+        {
+          "file": "apps/cli/src/commands/agent.ts",
+          "line": 214,
+          "text": "import { loadHooks, runSessionStartHooks, runSessionEndHooks, runHook, onHookRunEvent } from '../hooks/index.js';"
+        },
+        {
+          "file": "apps/cli/src/commands/hooks.ts",
+          "line": 38,
+          "text": "import { loadHooks, getHooksPath, computeHookContentDigests, runHook } from '../hooks/index.js';"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-permissions",
+      "vendor": "Claude Code",
+      "name": "权限规则 allow/deny/ask + auto 分类器",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/agent-snapshot.ts",
+          "line": 8,
+          "text": "* Qoder 的 `agentSnapshot` 带 `revision`/`model`/`permissionMode`/`skillRefs` 等字段,"
+        },
+        {
+          "file": "apps/cli/src/acp/server.ts",
+          "line": 131,
+          "text": "* D5(2026-09-18)工具级审批统一通道:经 ACP `session/request_permission` 向编辑器"
+        },
+        {
+          "file": "apps/cli/src/client/remote-adapter.ts",
+          "line": 33,
+          "text": "permissionMode?: AgentCoreOptions['permissionMode'];"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-mcp",
+      "vendor": "Claude Code",
+      "name": "MCP（stdio/http/sse/ws + OAuth + resources）",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/agent-snapshot.ts",
+          "line": 57,
+          "text": "readonly mcpServers?: readonly string[]"
+        },
+        {
+          "file": "apps/cli/src/acp/mcp-status-projection.ts",
+          "line": 9,
+          "text": "*   projectMcpServerStatus 把 raw status 投影成面向 UI 的归一化状态机:"
+        },
+        {
+          "file": "apps/cli/src/acp/server.ts",
+          "line": 53,
+          "text": "projectMcpServerStatus,"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-lsp",
+      "vendor": "Claude Code",
+      "name": "LSP 工具（跳定义/找引用/类型错误）",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/lsp/language-table.ts",
+          "line": 13,
+          "text": "*   2. 改前 `getLspClientForFile()` 对**未登记扩展名静默回退 TypeScript server**"
+        },
+        {
+          "file": "apps/cli/src/tools/lsp-workspace.ts",
+          "line": 9,
+          "text": "* 复用 lsp.ts 的 LspClient 单例管理(per workspace+language)。语言集合只在"
+        },
+        {
+          "file": "apps/cli/src/tools/lsp.ts",
+          "line": 287,
+          "text": "export class LspClient {"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-monitor",
+      "vendor": "Claude Code",
+      "name": "Monitor：后台命令逐行回喂",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [],
+      "verdict": "absent"
+    },
+    {
+      "id": "cc-worktree",
+      "vendor": "Claude Code",
+      "name": "EnterWorktree/ExitWorktree 隔离工作树",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/commands/agent.ts",
+          "line": 785,
+          "text": "// 会话级 worktree 隔离(enter_worktree / exit_worktree):与子代理隔离腿同一套创建/回收实现。"
+        },
+        {
+          "file": "apps/cli/src/commands/hooks.ts",
+          "line": 106,
+          "text": "*    确有一次落盘),\"没发生\"永不许被报成事件 —— 与 worktreeCreate 拒删路径不派发同形;"
+        },
+        {
+          "file": "apps/cli/src/commands/settings.ts",
+          "line": 167,
+          "text": "/** Worktree 快路径配置(默认关闭,启用后用 CoW 复制加速 worktree 创建) */"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cc-skills",
+      "vendor": "Claude Code",
+      "name": "Skill 工具（按需加载流程文档）",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/skill-evolution-apply.ts",
+          "line": 43,
+          "text": "* @param params.skillDir   技能目录(真实安装落点)"
+        },
+        {
+          "file": "apps/cli/src/acp/skill-evolution.ts",
+          "line": 150,
+          "text": "export function skillContentHash(skillDir: string): string {"
+        },
+        {
+          "file": "apps/cli/src/commands/agent.ts",
+          "line": 205,
+          "text": "import { loadSkills, formatSkillsForPrompt, type Skill } from '../skills/index.js';"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-checkpoint",
+      "vendor": "Cursor",
+      "name": "Checkpoints：改前快照 + 一键 restore 文件",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [
+        {
+          "file": "apps/cli/src/checkpoints/change-projection.ts",
+          "line": 6,
+          "text": "* 变更/明细/文件树的投影判据(goal-b49 W3 自 ./snapshot-store-host.ts 抽出,落 AGENTS §3「每页 < 250 行」)。"
+        },
+        {
+          "file": "apps/cli/src/checkpoints/hunks.ts",
+          "line": 27,
+          "text": "import { probeSnapshotRoot } from './snapshot-store-host.js';"
+        },
+        {
+          "file": "apps/cli/src/checkpoints/index.ts",
+          "line": 10,
+          "text": "*   - ./snapshot-store-host.ts = 唯一碰文件系统的适配层(存储形状 + 镜像读写);本文件不 import node:fs"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-queue",
+      "vendor": "Cursor",
+      "name": "Queued messages / steer at next tool call",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [
+        {
+          "file": "apps/cli/src/acp/agent-inbox.ts",
+          "line": 24,
+          "text": "*   delivery_mode(started/queued/steered) →  DeliveryMode 三态:queued(独立排队)/"
+        },
+        {
+          "file": "apps/cli/src/commands/agent.ts",
+          "line": 1168,
+          "text": "/** D106 引导交代(steer) — 透传 api-client 的 onSteer,REPL 借此打印\"引导已生效\"一行 */"
+        },
+        {
+          "file": "apps/cli/src/commands/repl.ts",
+          "line": 3111,
+          "text": "onSteer: (event) => {"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-nolimit",
+      "vendor": "Cursor",
+      "name": "工具调用次数无上限（刻意不设预算）",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [],
+      "verdict": "absent"
+    },
+    {
+      "id": "cur-browser",
+      "vendor": "Cursor",
+      "name": "Browser 工具（截图/交互/视觉验证）",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [
+        {
+          "file": "apps/cli/src/commands/agent.ts",
+          "line": 751,
+          "text": "// 浏览器自动化工具:注册后由模型按需调用(执行时经 MCP 连 playwright,不可用自动降级)"
+        },
+        {
+          "file": "apps/cli/src/tools/ai-endpoints.generated.ts",
+          "line": 482,
+          "text": "// input: apps/ai-service/app/routers/screenshot.py a75382e835211a2ad80fcde97361d27ae1296b59b7b41eab4597d3b0655c3da9"
+        },
+        {
+          "file": "apps/cli/src/tools/api-endpoints.generated.ts",
+          "line": 3288,
+          "text": "POST\t/api/browser/screenshot\tbrowser\tapps/api/src/routes/browser.ts\texact"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-imggen",
+      "vendor": "Cursor",
+      "name": "Image generation 工具",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [],
+      "verdict": "absent"
+    },
+    {
+      "id": "cur-grep",
+      "vendor": "Cursor",
+      "name": "Instant Grep 索引检索 + Explore 子代理",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [
+        {
+          "file": "apps/cli/src/commands/repl.ts",
+          "line": 115,
+          "text": "import { withEmbeddingCache } from '../memory/embedding-cache.js';"
+        },
+        {
+          "file": "apps/cli/src/memory/embedding-cache.ts",
+          "line": 8,
+          "text": "* 背景：`VectorSearch` 之前的 entries 是**进程内数组**，`/memory search` 每次都把"
+        },
+        {
+          "file": "apps/cli/src/memory/index.ts",
+          "line": 531,
+          "text": "export * from './hybrid-search.js';"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-cloud",
+      "vendor": "Cursor",
+      "name": "Cloud Agent（隔离 VM / 多仓 / artifacts）",
+      "source": "https://cursor.com/docs/cloud-agent",
+      "ours": [
+        {
+          "file": "apps/cli/src/client/index.ts",
+          "line": 18,
+          "text": "} from './remote-adapter.js';"
+        },
+        {
+          "file": "apps/cli/src/client/tui-client.ts",
+          "line": 53,
+          "text": "* `remote-adapter.ts` 的 per-turn sink 被永久装进同一个 fan-out 集合,第二次 send"
+        },
+        {
+          "file": "apps/cli/src/event-stream-ownership.ts",
+          "line": 15,
+          "text": "* \"加\"没有\"减\"也没有\"谁加过\",而 `client/remote-adapter.ts:86` 把 per-turn sink 永久装进同一"
+        }
+      ],
+      "verdict": "present"
+    },
+    {
+      "id": "cur-hooks",
+      "vendor": "Cursor",
+      "name": "hooks.json（preToolUse/beforeShellExecution/afterFileEdit/stop）",
+      "source": "https://cursor.com/docs/agent/overview",
+      "ours": [],
+      "verdict": "absent"
+    }
+  ],
+  "oursUnique": [
+    {
+      "id": "u-rate-budget",
+      "name": "窗口级工具调用速率预算（read/write/spawn 分档 + 不对称超限语义）",
+      "file": "apps/cli/src/tools/tool-call-rate-budget.ts",
+      "exists": true,
+      "lines": 216,
+      "tests": [
+        "apps/cli/tests/tool-call-rate-budget.test.ts"
+      ]
+    },
+    {
+      "id": "u-dedup",
+      "name": "只读结果去重与引用化（哈希+长度+产物可取回）",
+      "file": "apps/cli/src/tools/result-dedup.ts",
+      "exists": true,
+      "lines": 282,
+      "tests": [
+        "apps/cli/tests/artifact-recoverability.test.ts",
+        "apps/cli/tests/result-dedup.test.ts"
+      ]
+    },
+    {
+      "id": "u-diff",
+      "name": "结果差集视图（行多重集 + 变化量阈值）",
+      "file": "apps/cli/src/tools/result-diff-view.ts",
+      "exists": true,
+      "lines": 224,
+      "tests": [
+        "apps/cli/tests/result-diff-view.test.ts"
+      ]
+    },
+    {
+      "id": "u-path",
+      "name": "路径参数卫生层（六条确定规则 + 三条刻意不做）",
+      "file": "apps/cli/src/tools/path-arg-sanitizer.ts",
+      "exists": true,
+      "lines": 249,
+      "tests": [
+        "apps/cli/tests/path-arg-sanitizer.test.ts"
+      ]
+    },
+    {
+      "id": "u-inject",
+      "name": "工具结果指令注入检测（只标记不拦截）",
+      "file": "apps/cli/src/tools/result-injection-guard.ts",
+      "exists": true,
+      "lines": 272,
+      "tests": [
+        "apps/cli/tests/result-injection-guard.test.ts"
+      ]
+    },
+    {
+      "id": "u-recover",
+      "name": "引用可取回性闸（四项判据 + 注入式钩子）",
+      "file": "apps/cli/src/tools/artifact-recoverability.ts",
+      "exists": true,
+      "lines": 141,
+      "tests": [
+        "apps/cli/tests/artifact-recoverability.test.ts"
+      ]
+    },
+    {
+      "id": "u-argguide",
+      "name": "参数错误可执行建议（十类）",
+      "file": "apps/cli/src/tools/arg-error-guidance.ts",
+      "exists": true,
+      "lines": 140,
+      "tests": [
+        "apps/cli/tests/arg-guidance.test.ts"
+      ]
+    },
+    {
+      "id": "u-failguide",
+      "name": "工具失败可执行建议（七类）",
+      "file": "apps/cli/src/tools/tool-failure-guidance.ts",
+      "exists": true,
+      "lines": 103,
+      "tests": [
+        "apps/cli/tests/arg-guidance.test.ts"
+      ]
+    },
+    {
+      "id": "u-secret",
+      "name": "结果凭据打码（六类高置信形态）",
+      "file": "apps/cli/src/tools/secret-redaction.ts",
+      "exists": true,
+      "lines": 99,
+      "tests": [
+        "apps/cli/tests/secret-redaction.test.ts"
+      ]
+    },
+    {
+      "id": "u-benchgate",
+      "name": "基准读数回归闸（五判据 + 别名表）",
+      "file": "apps/cli/src/telemetry/bench-regression.ts",
+      "exists": true,
+      "lines": 372,
+      "tests": [
+        "apps/cli/tests/bench-regression.test.ts"
+      ]
+    },
+    {
+      "id": "u-portability",
+      "name": "跨协议 schema 可移植性",
+      "file": "apps/cli/src/tools/schema-portability.ts",
+      "exists": false,
+      "lines": 0,
+      "tests": []
+    },
+    {
+      "id": "u-pool",
+      "name": "子代理池内收割 / 扇出合并计划",
+      "file": "apps/cli/src/tools/subagent.ts",
+      "exists": true,
+      "lines": 1249,
+      "tests": [
+        "apps/cli/tests/a13-projection-equivalence.test.ts",
+        "apps/cli/tests/acl-followup-b49.test.ts",
+        "apps/cli/tests/cli-auth-refresh.test.ts",
+        "apps/cli/tests/code-mode-boundary.test.ts",
+        "apps/cli/tests/collab-identity-contract.test.ts",
+        "apps/cli/tests/concurrency-aimd-guard.test.ts",
+        "apps/cli/tests/concurrency-budget.test.ts",
+        "apps/cli/tests/danger-gate-caller-single-exit.test.ts",
+        "apps/cli/tests/danger-gate-wiring.test.ts",
+        "apps/cli/tests/delivery-card.test.ts",
+        "apps/cli/tests/egress-guard.test.ts",
+        "apps/cli/tests/f-097-hook-global-dispatch.test.ts",
+        "apps/cli/tests/function-call-readiness.test.ts",
+        "apps/cli/tests/g-654-derived-count.test.ts",
+        "apps/cli/tests/g-687-orphan-reconcile.test.ts",
+        "apps/cli/tests/g-688-unknown-vs-empty.test.ts",
+        "apps/cli/tests/g-706-failure-radius-worktree.test.ts",
+        "apps/cli/tests/g-719-tool-part-hydration.test.ts",
+        "apps/cli/tests/g-816003-termination-vocab.test.ts",
+        "apps/cli/tests/hook-event-sources-third-leg.test.ts",
+        "apps/cli/tests/hook-events-parity.test.ts",
+        "apps/cli/tests/hooks-extended.test.ts",
+        "apps/cli/tests/hunk-tracker-integration.test.ts",
+        "apps/cli/tests/hunk-tracker.test.ts",
+        "apps/cli/tests/merge-plan.test.ts",
+        "apps/cli/tests/p1-evidence-gaps-1108.test.ts",
+        "apps/cli/tests/path-guard-family-coverage.test.ts",
+        "apps/cli/tests/personas-contracts.test.ts",
+        "apps/cli/tests/precedence-effort-resolution.test.ts",
+        "apps/cli/tests/prompt-boundary.test.ts",
+        "apps/cli/tests/prompt-queue-kind.test.ts",
+        "apps/cli/tests/provider-request-admission.test.ts",
+        "apps/cli/tests/session-state-atomic-write.test.ts",
+        "apps/cli/tests/skills.test.ts",
+        "apps/cli/tests/stream-disclosure-wiring.test.ts",
+        "apps/cli/tests/subagent-activity-timeout.test.ts",
+        "apps/cli/tests/subagent-cascade-background.test.ts",
+        "apps/cli/tests/subagent-collab.test.ts",
+        "apps/cli/tests/subagent-depth.test.ts",
+        "apps/cli/tests/subagent-detach-state-vocabulary.test.ts",
+        "apps/cli/tests/subagent-extended.test.ts",
+        "apps/cli/tests/subagent-followup-queue.test.ts",
+        "apps/cli/tests/subagent-followup.test.ts",
+        "apps/cli/tests/subagent-harvest.test.ts",
+        "apps/cli/tests/subagent-idle-timeout.test.ts",
+        "apps/cli/tests/subagent-journal.test.ts",
+        "apps/cli/tests/subagent-permission-inheritance.test.ts",
+        "apps/cli/tests/subagent-personas.test.ts",
+        "apps/cli/tests/subagent-precedence-flag.test.ts",
+        "apps/cli/tests/subagent-precedence.test.ts",
+        "apps/cli/tests/subagent-profile-revisions.test.ts",
+        "apps/cli/tests/subagent-timeout-detach.test.ts",
+        "apps/cli/tests/team-task-board.test.ts",
+        "apps/cli/tests/tool-approval-audit-wiring.test.ts",
+        "apps/cli/tests/tool-call-rate-budget.test.ts",
+        "apps/cli/tests/tool-examples.test.ts",
+        "apps/cli/tests/tool-resources.test.ts",
+        "apps/cli/tests/tool-search-embedding-live.test.ts",
+        "apps/cli/tests/tool-surface-economics.test.ts",
+        "apps/cli/tests/turn-reservation.test.ts",
+        "apps/cli/tests/worker-pool-harvest.test.ts",
+        "apps/cli/tests/worker-pool-kill-evidence.test.ts",
+        "apps/cli/tests/worker-pool-kill-residual.test.ts",
+        "apps/cli/tests/worker-pool-set-max-workers.test.ts",
+        "apps/cli/tests/worker-protocol.test.ts",
+        "apps/cli/tests/worker-result-caps.test.ts",
+        "apps/cli/tests/worktree-containment.test.ts",
+        "apps/cli/tests/worktree.test.ts"
+      ]
+    }
+  ]
+}

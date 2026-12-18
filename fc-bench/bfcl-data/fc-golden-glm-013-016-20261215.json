@@ -1,0 +1,77 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "succeeded": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 213,
+      "calls": [
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"create\", \"description\": \"数据分析与报表助手：协助处理数据统计、清洗、分析与可视化，并输出结论与建议。\", \"name\": \"数据助手\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已为你创建好「数据助手」智能体：\n\n- **名称**：数据助手\n- **描述**：数据分析与报表助手，协助处理数据统计、清洗、分析与可视化，并输出结论与建议\n- **状态**：已创建，并自动接入任务派发\n\n提示：工具返回的是模拟回执（mock），尚未设置提示词和模型，使用的是默认配置。如果你希望我补充它的职责说明（systemPrompt）或指定模型，告诉我即可；也可以直接给它分配任务，例如「用数",
+      "elapsed_ms": 38755
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 20,
+      "calls": [
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_write\", \"content\": \"用户要求以后所有回复都使用中文。\", \"importance\": 0.9, \"kind\": \"preference\", \"source\": \"用户明确指示\", \"summary\": \"用户偏好：始终用中文回复\", \"tags\": [\"语言偏好\", \"中文\"]}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "好的，我已经记住了：以后都用中文回复你。",
+      "elapsed_ms": 35251
+    }
+  ]
+}

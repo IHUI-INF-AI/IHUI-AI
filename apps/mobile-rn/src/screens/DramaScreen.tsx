@@ -1,0 +1,177 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 2026-12-14 李总：所有 Web 页面必须同批有 RN 原生屏——本屏承接 Web /drama（AI 剧本增强工作台）
+import { useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { fetchApi } from '@ihui/api-client'
+import { BrandHero, getTokens, LabeledField, PageShell, ErrorToast } from '@ihui/rn-app'
+import { rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
+
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+
+interface DramaResult {
+  consistency?: unknown
+  pacing?: unknown
+  outline?: unknown
+  original?: string
+  rewritten?: string
+}
+
+export function DramaScreen() {
+  const navigation = useNavigation()
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+  const [scriptId, setScriptId] = useState('')
+  const [scriptTitle, setScriptTitle] = useState('')
+  const [sceneIndex, setSceneIndex] = useState('0')
+  const [lineIndex, setLineIndex] = useState('0')
+  const [content, setContent] = useState('')
+  const [instruction, setInstruction] = useState('')
+  const [result, setResult] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const run = async (path: string, body: Record<string, unknown>) => {
+    if (!scriptId.trim()) return
+    setBusy(true)
+    setError('')
+    try {
+      const res = await fetchApi<DramaResult>(path, { method: 'POST', body: JSON.stringify(body) })
+      if (!res.success) throw new Error(res.error || 'request failed')
+      setResult(JSON.stringify(res.data ?? {}, null, 2))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <PageShell
+      style={[styles.container, { backgroundColor: tk.surface.bg }]}
+      title={t('webViewPortal.dramaStudio')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('webViewPortal.dramaStudio')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+        <LabeledField
+          label={t('dramaScreen.scriptId')}
+          value={scriptId}
+          onChangeText={setScriptId}
+          colorScheme={resolvedTheme}
+        />
+        <LabeledField
+          label={t('dramaScreen.scriptTitle')}
+          value={scriptTitle}
+          onChangeText={setScriptTitle}
+          colorScheme={resolvedTheme}
+        />
+        <Button
+          variant="default"
+          size="lg"
+          disabled={busy}
+          onPress={() =>
+            void run(
+              `/api/drama/scripts/${scriptId.trim()}/enhance`,
+              scriptTitle.trim() ? { title: scriptTitle.trim() } : {},
+            )
+          }
+        >
+          {t('dramaScreen.enhanceScript')}
+        </Button>
+        {/* 项目禁分割线(2026-12-14):原来这里是 1px 横线,改成留白分组 */}
+        <View style={styles.hr} />
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <LabeledField
+              label={t('dramaScreen.sceneIndex')}
+              value={sceneIndex}
+              onChangeText={setSceneIndex}
+              colorScheme={resolvedTheme}
+            />
+          </View>
+          <View style={styles.half}>
+            <LabeledField
+              label={t('dramaScreen.lineIndex')}
+              value={lineIndex}
+              onChangeText={setLineIndex}
+              colorScheme={resolvedTheme}
+            />
+          </View>
+        </View>
+        <LabeledField
+          label={t('dramaScreen.lineContent')}
+          value={content}
+          onChangeText={setContent}
+          multiline
+          colorScheme={resolvedTheme}
+        />
+        <LabeledField
+          label={t('dramaScreen.instruction')}
+          value={instruction}
+          onChangeText={setInstruction}
+          multiline
+          colorScheme={resolvedTheme}
+        />
+        <Button
+          variant="default"
+          size="lg"
+          disabled={busy}
+          onPress={() =>
+            void run(
+              `/api/drama/scripts/${scriptId.trim()}/scenes/${sceneIndex}/lines/${lineIndex}/enhance`,
+              { content, instruction: instruction || undefined },
+            )
+          }
+        >
+          {t('dramaScreen.enhanceLine')}
+        </Button>
+        {error ? <ErrorToast message={error} /> : null}
+        {result ? (
+          <View style={styles.result}>
+            <Text style={[styles.label, { color: tk.text.secondary }]}>
+              {t('dramaScreen.result')}
+            </Text>
+            <Text selectable style={[styles.resultText, { color: tk.text.primary }]}>
+              {result}
+            </Text>
+          </View>
+        ) : null}
+      </ScrollView>
+    </PageShell>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  body: { flex: 1 },
+  bodyContent: {
+    gap: rnSpacing.md,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
+  label: { fontSize: rnType.caption.size },
+  row: { flexDirection: 'row', gap: rnSpacing.md },
+  half: { flex: 1 },
+  hr: { height: rnSpacing.md },
+  result: { gap: rnSpacing.xs },
+  resultText: { fontSize: rnType.caption.size },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

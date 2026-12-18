@@ -1,0 +1,220 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「我的智能体」列表卡片（2026-12-10 O76 拆分）：
+ * 从 MasterCreatedAgentsPanel.tsx 原样抽出；状态全部由 props 传入，
+ * 本文件不持有列表、不做请求，行为与文案不变。类型与空态见 card-meta。
+ */
+'use client'
+
+import {
+  Copy,
+  Loader2,
+  MessageCircle,
+  PauseCircle,
+  Pencil,
+  PlayCircle,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
+
+import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { agentAvatarStatus } from '@ihui/shared'
+import { AgentAvatar } from './agent-avatar'
+import { MasterButton } from './master-button'
+import { MasterDispatchButton } from './master-dispatch-composer'
+import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+import { judgeAgentHealth } from './master-agent-health'
+import {
+  SCOPE_LABELS,
+  STATUS_STYLES,
+  dateText,
+  retentionText,
+  type AgentDefinitionView,
+} from './created-agents-card-meta'
+
+export function AgentDefinitionCard({
+  item,
+  busy,
+  copying,
+  deleted,
+  selected,
+  onToggleSelect,
+  onToggle,
+  onDelete,
+  onRestore,
+  onEdit,
+  onCopy,
+  onChat,
+}: {
+  item: AgentDefinitionView
+  busy: boolean
+  copying: boolean
+  deleted: boolean
+  selected: boolean
+  onToggleSelect: () => void
+  onToggle: () => void
+  onDelete: () => void
+  onRestore: () => void
+  onEdit: () => void
+  onCopy: () => void
+  onChat: () => void
+}) {
+  const active = item.status === 'active'
+  const runsTotal = item.stats?.runsTotal ?? 0
+  const runs7d = item.stats?.runs7d ?? 0
+  const costPoints7d = Number(item.stats?.costPoints7d ?? 0)
+  const costText =
+    Number.isFinite(costPoints7d) && costPoints7d > 0 ? String(item.stats?.costPoints7d) : ''
+  const lastRunAt = item.stats?.lastRunAt ?? ''
+  const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
+  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter) : ''
+  const name = item.displayName?.trim() || '未命名智能体'
+  // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
+  const health = judgeAgentHealth({
+    runsTotal,
+    runs7d,
+    successRate: item.stats?.successRate,
+    lastRunAt: item.stats?.lastRunAt ?? null,
+  })
+  return (
+    <li
+      className={`rounded-lg border border-stroke-default bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
+        selected
+          ? 'border-stroke-warning-soft'
+          : health
+            ? health.borderClass
+            : 'border-stroke-subtle hover:border-stroke-default'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        {!item.isBuiltin && (
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggleSelect}
+            aria-label={`选择 ${name}`}
+            className="mt-2 h-3.5 w-3.5 shrink-0 accent-master-gold"
+          />
+        )}
+        <AgentAvatar
+          name={name}
+          status={agentAvatarStatus({
+            status: item.status,
+            lastRunStatus: item.stats?.lastRunStatus,
+          })}
+          size="md"
+          className="mt-0.5"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="truncate text-size-body font-semibold text-master-ink">{name}</h4>
+            {health && (
+              <TooltipProvider>
+                <Tooltip content={health.hint}>
+                  <span
+                    aria-label={health.hint}
+                    className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
+                  >
+                    {health.label}
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            <span
+              className={`rounded-md px-2 py-0.5 text-size-caption ${
+                STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
+              }`}
+            >
+              {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : '不可用'}
+            </span>
+          </div>
+          {item.description && (
+            <p className="mt-1.5 line-clamp-2 text-size-label leading-5 text-master-ink-muted">
+              {item.description}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
+            <span>{SCOPE_LABELS[item.scope] ?? '未知范围'}</span>
+            <span>· {masterRoleLabel(item.role)}</span>
+            <span>· v{item.version}</span>
+            <span>· {item.tools.length} 个工具</span>
+            {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
+            {retention && <span className="text-master-orange">· {retention}</span>}
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption tabular-nums text-master-ink-subtle">
+            <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>
+            {runs7d > 0 && <span>· 近 7 天 {runs7d} 次</span>}
+            {/* 全失败也要给 0%，不能被 successRate>0 挡掉。 */}
+            {runs7d > 0 && item.stats && (
+              <span>· 成功率 {Math.round(item.stats.successRate * 100)}%</span>
+            )}
+            {costText && <span>· 近 7 天用 {costText} 积分</span>}
+            {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
+            {lastRunLabel && <span>· {lastRunLabel}</span>}
+          </div>
+        </div>
+      </div>
+      {/* 操作区必须横跨整张卡片：它先前被塞在“复选框 + 头像”后面那条
+          只剩 156px 的内容列里，260px 宽的卡片上 6 个按钮会被挤成三行；
+          移出内容列后同样是 260px，3+3 就能排下。 */}
+      <div data-testid="agent-card-actions" className="mt-3 flex flex-wrap items-center gap-2">
+        {deleted ? (
+          <MasterButton onClick={onRestore} disabled={busy || item.isBuiltin}>
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            恢复
+          </MasterButton>
+        ) : (
+          <>
+            <MasterDispatchButton
+              agentName={item.displayName?.trim() || item.name}
+              disabled={!active}
+            />
+            <MasterButton onClick={onChat} disabled={!active}>
+              <MessageCircle className="h-3.5 w-3.5" />
+              对话
+            </MasterButton>
+            {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
+                和「全部（三套）」行同一口径：不给点了必失败的编辑入口。 */}
+            {!item.isBuiltin && (
+              <MasterButton onClick={onEdit}>
+                <Pencil className="h-3.5 w-3.5" />
+                编辑
+              </MasterButton>
+            )}
+            <MasterButton onClick={onCopy} disabled={copying}>
+              {copying ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              复制
+            </MasterButton>
+            <MasterButton onClick={onToggle} disabled={busy}>
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : active ? (
+                <PauseCircle className="h-3.5 w-3.5" />
+              ) : (
+                <PlayCircle className="h-3.5 w-3.5" />
+              )}
+              {active ? '停用' : '启用'}
+            </MasterButton>
+            <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
+              <Trash2 className="h-3.5 w-3.5" />
+              删除
+            </MasterButton>
+          </>
+        )}
+      </div>
+    </li>
+  )
+}
+
+export * from './created-agents-card-meta'

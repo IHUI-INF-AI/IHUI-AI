@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 23.42,
+  "by_domain": {
+    "publish": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-publish-memory",
+      "domain": "publish",
+      "goal": "翻我以前关于发布的会话，再查我的发布任务。",
+      "expected_tools": ["session_search", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 23.42,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '发布', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["session_search", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 搜索结果汇总\n\n### 1. 历史会话检索\n- 搜索关键词「发布」：**0 条命中**（当前 FTS 未启用，仅 LIKE 匹配）\n\n### 2. 发布任务队列（近 30 天，共 38 条）\n\n| 状态 | 数量 | 典型示例 |\n|------|------|----------|\n| **success** | 9 | 知乎、百家号、抖音、B站、微博、OSChina、WordPress、CSDN 均有成功案例 |\n| **fa",
+      "attempts": 1
+    }
+  ]
+}

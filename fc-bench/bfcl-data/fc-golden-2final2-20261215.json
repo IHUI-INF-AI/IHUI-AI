@@ -1,0 +1,220 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-032",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "terminal_open",
+        "terminal_list",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "read_file",
+          "terminal_open"
+        ],
+        [
+          "terminal_list",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 774,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "terminal_open",
+          "args": "{\"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "terminal_list",
+          "args": "{}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python --version\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "any 未命中:terminal_open,terminal,run_command"
+      ],
+      "content_head": "我没能真正把开发服务跑起来：这个仓库里没有可以启动的服务。\n\n我检查了全部 5 个文件，`package.json`、`README.md`、`src/a.py`、`tests/test_app.py` 的内容完全一样，都是下面这段占位内容：\n\n```python\ndef main():\n    print('hello')\n\n# 20 行演示内容,略\n```\n\n由此可以确认：\n\n- `packa",
+      "elapsed_ms": 75056
+    },
+    {
+      "id": "fc-golden-034",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 854,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -m pytest -v\", \"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -m pytest --collect-only -q 2>&1 | head -50\", \"cwd\": \".\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"cat tests/test_app.py\", \"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "## 结论：单元测试已跑完，退出码为 0（通过）\n\n### 执行记录\n| 步骤 | 命令 | 结果 |\n|---|---|---|\n| 1 | `python -m pytest -v` | ✅ exit_code 0，stdout 仅输出 `done` |\n| 2 | `python -m pytest --collect-only -q \\| head -50` | ❌ 被安全策略拦截（命令中",
+      "elapsed_ms": 57429
+    }
+  ]
+}

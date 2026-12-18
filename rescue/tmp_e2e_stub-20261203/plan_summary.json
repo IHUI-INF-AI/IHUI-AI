@@ -1,0 +1,30 @@
+{
+  "error": null,
+  "status_code": 200,
+  "elapsed": 21.21,
+  "raw_len": 3014,
+  "status": "completed",
+  "iterations": 3,
+  "steps_count": 5,
+  "tool_steps": [
+    {
+      "iteration": 1,
+      "tool_name": "plan_tools",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'query': '最近 30 天的发布任务队列，以及当前可用的发布账号清单。两项都要真实查询。', 'subqueries': ['最近 30 天的发布任务队列', '当前可用的发布账号清单', '两项都要真实查询'], 'count': 2, 'tools': [{'name': 'list_publish_tasks', 'd"
+    },
+    {
+      "iteration": 2,
+      "tool_name": "invoke_tool",
+      "status": "completed",
+      "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [], 'count': 0, 'hint': '没有匹配的发布任务'}"
+    },
+    {
+      "iteration": 2,
+      "tool_name": "invoke_tool",
+      "status": "completed",
+      "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 0, 'items': [], 'summary': {'byPlatform': {}, 'byStatus': {}}, 'hint': '还没有接入平台账号'}"
+    }
+  ],
+  "final_preview": "两项查询都已完成，结果如下：\n\n**1. 最近 30 天的发布任务队列**\n- 匹配任务数：**0 条**\n- 系统提示：“没有匹配的发布任务”。也就是说，当前用户名下近 30 天没有任何待发布、草稿、已排期、运行中、成功、失败、部分成功或已取消的任务记录。\n\n**2. 当前可用的发布账号清单**\n- 已接入账号数：**0 个**\n- 按平台 / 状态统计均为空，系统提示：“还没有接入平台账号”。\n\n**结论**：当前账号下既没有历史发布任务，也没有任何已接入的平台发布账号。如果预期应该有数据，建议确认是否登录了正确的用户/工作区，或先完成平台账号接入（接入后才能使用 publish_pref"
+}

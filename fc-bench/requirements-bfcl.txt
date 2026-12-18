@@ -1,0 +1,4 @@
+# BFCL 官方评测依赖（仅评测用，不装进 ai-service 运行环境）
+# 安装到仓库内独立目录，避免升级 numpy/tree-sitter 等运行时依赖：
+#   python -m pip install --no-deps --target fc-bench/.deps/bfcl_eval -r fc-bench/requirements-bfcl.txt
+bfcl-eval==2026.3.23

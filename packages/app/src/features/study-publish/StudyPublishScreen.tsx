@@ -1,0 +1,620 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppImage, Button } from '@ihui/ui-native'
+import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { LabeledField } from '../../components/LabeledField'
+import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
+import { X as CloseIcon } from 'lucide-react-native'
+import { BrandHero } from '../../components/BrandHero'
+export type { StageOption, StudyCategory, StudyPublishScreenProps }
+
+/** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
+
+/** 课程阶段选项 */
+
+/** StudyPublishScreen props(平台无关,wrapper 注入数据+回调) */
+
+const STAGES: readonly StageOption[] = [
+  { id: 0, name: '入门' },
+  { id: 1, name: '进阶' },
+  { id: 2, name: '精通' },
+] as const
+
+function CoverPicker({
+  label,
+  uri,
+  onPick,
+  onClear,
+  colorScheme,
+}: {
+  label: string
+  uri: string
+  onPick: () => void
+  onClear: () => void
+  colorScheme: 'light' | 'dark'
+}) {
+  const tk = getTokens(colorScheme)
+  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
+  const coverStyles = useMemo(() => createCoverStyles(tk), [tk])
+  if (uri) {
+    return (
+      <View style={fieldStyles.wrap}>
+        <Text style={fieldStyles.label}>{label}</Text>
+        <View style={coverStyles.previewWrap}>
+          <AppImage source={{ uri }} style={coverStyles.preview} resizeMode="cover" />
+          {/* 封面删除钮是绝对定位的定尺寸小圆盒,且盒上有底色/圆角 —— 属「整盒下移」那一档:
+              外层只承接定位与尺寸这几条纯布局档(命中区与位置一分不动),底色/圆角/居中连盒
+              一起下移到子 View 的数组形态上,并按外层定尺寸撑满,画出来的圆与改前逐像素同位。 */}
+          <Button
+            variant="overlay"
+            size="mini"
+            style={coverStyles.clearHit}
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel={`删除${label}`}
+          >
+            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
+          </Button>
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={fieldStyles.wrap}>
+      <Text style={fieldStyles.label}>{label}</Text>
+      {/* 上传占位盒带虚线描边与底色 —— 属「整盒下移」那一档:函数形态的 style 落在 Pressable 上会被
+          cssInterop 整份丢掉,盒子留外层又会把描边挤到 padding 内圈,所以外层只承接点击与无障碍语义,
+          盒子(含按压态)下移到子 View 的数组形态上,并用撑满档把父级 stretch 给的整行宽还给盒子。 */}
+      <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel={label}>
+        {({ pressed }) => (
+          <View
+            style={[coverStyles.boxFace, coverStyles.box, pressed ? coverStyles.pressed : null]}
+          >
+            <Text style={coverStyles.icon}>+</Text>
+            <Text style={coverStyles.hint}>点击上传</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  )
+}
+
+function VideoPicker({
+  uri,
+  onPick,
+  onClear,
+  colorScheme,
+}: {
+  uri: string
+  onPick: () => void
+  onClear: () => void
+  colorScheme: 'light' | 'dark'
+}) {
+  const tk = getTokens(colorScheme)
+  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
+  const coverStyles = useMemo(() => createCoverStyles(tk), [tk])
+  if (uri) {
+    return (
+      <View style={fieldStyles.wrap}>
+        <Text style={fieldStyles.label}>视频预览</Text>
+        <View style={coverStyles.previewWrap}>
+          <View style={coverStyles.preview} />
+          {/* 同上(封面那处关闭钮):定尺寸圆盒整盒下移,外层只留定位与尺寸。 */}
+          <Button
+            variant="overlay"
+            size="mini"
+            style={coverStyles.clearHit}
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel="删除视频"
+          >
+            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
+          </Button>
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={fieldStyles.wrap}>
+      <Text style={fieldStyles.label}>视频</Text>
+      {/* 与封面上传那一处同型:整盒下移 + 撑满档保持整行宽(见封面处的说明)。 */}
+      <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel="选择视频">
+        {({ pressed }) => (
+          <View
+            style={[coverStyles.boxFace, coverStyles.box, pressed ? coverStyles.pressed : null]}
+          >
+            <Text style={coverStyles.icon}>+</Text>
+            <Text style={coverStyles.hint}>点击上传视频</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  )
+}
+
+function CategoryPicker({
+  title,
+  options,
+  selectedId,
+  onSelect,
+  loading,
+  colorScheme,
+  askAiLabel,
+  onAskAi,
+}: {
+  title: string
+  options: readonly StudyCategory[]
+  selectedId: string
+  onSelect: (id: string) => void
+  loading: boolean
+  colorScheme: 'light' | 'dark'
+  askAiLabel?: string
+  onAskAi?: () => void
+}) {
+  const tk = getTokens(colorScheme)
+  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
+  return (
+    <View style={fieldStyles.wrap}>
+      <Text style={fieldStyles.label}>{title}</Text>
+      {loading ? (
+        <ScreenSkeleton variant="list" count={1} colorScheme={colorScheme} />
+      ) : options.length === 0 ? (
+        <EmptyState
+          dense
+          title="暂无赛道"
+          askAiLabel={onAskAi && askAiLabel ? askAiLabel : false}
+          onAskAi={onAskAi}
+          colorScheme={colorScheme}
+        />
+      ) : (
+        <CategoryMenu
+          items={options.map((o) => ({ id: o.id, label: o.name }))}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          colorScheme={colorScheme}
+        />
+      )}
+    </View>
+  )
+}
+
+function StagePicker({
+  selected,
+  onSelect,
+  colorScheme,
+}: {
+  selected: number
+  onSelect: (id: number) => void
+  colorScheme: 'light' | 'dark'
+}) {
+  const tk = getTokens(colorScheme)
+  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
+  return (
+    <View style={fieldStyles.wrap}>
+      <Text style={fieldStyles.label}>课程阶段</Text>
+      <CategoryMenu
+        items={STAGES.map((s) => ({ id: String(s.id), label: s.name }))}
+        selectedId={String(selected)}
+        onSelect={(id) => onSelect(Number(id))}
+        colorScheme={colorScheme}
+      />
+    </View>
+  )
+}
+
+function SubmitButton({
+  label,
+  onPress,
+  loading,
+}: {
+  label: string
+  onPress: () => void
+  loading: boolean
+}) {
+  return (
+    <Button
+      style={{ marginTop: rnSpacing.sm, width: '100%' }}
+      onPress={onPress}
+      disabled={loading}
+      loading={loading}
+      accessibilityLabel={label}
+    >
+      {label}
+    </Button>
+  )
+}
+
+function GroupForm({
+  title,
+  content,
+  category,
+  stage,
+  coverUri,
+  categories,
+  loadingCategories,
+  colorScheme,
+  submitting,
+  onTitleChange,
+  onContentChange,
+  onCategoryChange,
+  onStageChange,
+  onCoverPick,
+  onCoverClear,
+  onSubmit,
+  askAiLabel,
+  onAskAi,
+}: {
+  title: string
+  content: string
+  category: string
+  stage: number
+  coverUri: string
+  categories: readonly StudyCategory[]
+  loadingCategories: boolean
+  colorScheme: 'light' | 'dark'
+  submitting: boolean
+  onTitleChange: (v: string) => void
+  onContentChange: (v: string) => void
+  onCategoryChange: (v: string) => void
+  onStageChange: (v: number) => void
+  onCoverPick: () => void
+  onCoverClear: () => void
+  onSubmit: () => void
+  askAiLabel?: string
+  onAskAi?: () => void
+}) {
+  return (
+    <ScrollView style={formStyles.scroll} contentContainerStyle={formStyles.content}>
+      <CoverPicker
+        label="封面"
+        uri={coverUri}
+        onPick={onCoverPick}
+        onClear={onCoverClear}
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        label="合集标题"
+        value={title}
+        onChangeText={onTitleChange}
+        placeholder="请输入合集标题"
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        multiline
+        label="合集描述"
+        value={content}
+        onChangeText={onContentChange}
+        placeholder="请输入合集描述"
+        colorScheme={colorScheme}
+      />
+      <CategoryPicker
+        title="选择合集赛道"
+        options={categories}
+        selectedId={category}
+        onSelect={onCategoryChange}
+        loading={loadingCategories}
+        colorScheme={colorScheme}
+        askAiLabel={askAiLabel}
+        onAskAi={onAskAi}
+      />
+      <StagePicker selected={stage} onSelect={onStageChange} colorScheme={colorScheme} />
+      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
+    </ScrollView>
+  )
+}
+
+function VideoForm({
+  title,
+  content,
+  agent,
+  remark,
+  coverUri,
+  videoUri,
+  colorScheme,
+  submitting,
+  onTitleChange,
+  onContentChange,
+  onAgentChange,
+  onRemarkChange,
+  onCoverPick,
+  onCoverClear,
+  onVideoPick,
+  onVideoClear,
+  onSubmit,
+}: {
+  title: string
+  content: string
+  agent: string
+  remark: string
+  coverUri: string
+  videoUri: string
+  colorScheme: 'light' | 'dark'
+  submitting: boolean
+  onTitleChange: (v: string) => void
+  onContentChange: (v: string) => void
+  onAgentChange: (v: string) => void
+  onRemarkChange: (v: string) => void
+  onCoverPick: () => void
+  onCoverClear: () => void
+  onVideoPick: () => void
+  onVideoClear: () => void
+  onSubmit: () => void
+}) {
+  return (
+    <ScrollView style={formStyles.scroll} contentContainerStyle={formStyles.content}>
+      <CoverPicker
+        label="封面"
+        uri={coverUri}
+        onPick={onCoverPick}
+        onClear={onCoverClear}
+        colorScheme={colorScheme}
+      />
+      <VideoPicker
+        uri={videoUri}
+        onPick={onVideoPick}
+        onClear={onVideoClear}
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        label="课程标题"
+        value={title}
+        onChangeText={onTitleChange}
+        placeholder="请输入课程标题"
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        multiline
+        label="课程描述"
+        value={content}
+        onChangeText={onContentChange}
+        placeholder="请输入课程描述"
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        label="关联AI应用"
+        value={agent}
+        onChangeText={onAgentChange}
+        // search-exempt: 发布表单的带 label 字段(LabeledField 统一承载),不是搜索井——换 SearchInput 会拆掉 label 布局
+        placeholder="搜索智能体"
+        colorScheme={colorScheme}
+      />
+      <LabeledField
+        multiline
+        label="置顶评论"
+        value={remark}
+        onChangeText={onRemarkChange}
+        placeholder="请输入置顶评论"
+        colorScheme={colorScheme}
+      />
+      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
+    </ScrollView>
+  )
+}
+
+/**
+ * 课程发布共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
+ *
+ * 页头归属(2026-09-27,双层页头收敛,同 SettingsScreen 先例):本组件**不渲染内置页头/返回键**,
+ * 页头(标题 + 返回)由宿主 NavBar 提供 —— RN 端生产页(apps/mobile-rn/src/screens/StudyPublishScreen.tsx)
+ * 渲染 NavBar(标题按 mode 取「发布课程合集/发布视频」,比组件内写死一档更准)。此前组件自带
+ * BackChevron + 标题,与宿主 NavBar 同屏两条返回键两个标题(守门 145 DH2 判定型)。
+ * onBack 仍留在 props 契约中(可选成员),运行时不再消费。
+ */
+export function StudyPublishScreen({
+  colorScheme = 'light',
+  mode,
+  onModeChange,
+  groupTitle,
+  groupContent,
+  groupCategory,
+  groupStage,
+  groupCoverUri,
+  groupCategories,
+  groupLoadingCategories,
+  onGroupTitleChange,
+  onGroupContentChange,
+  onGroupCategoryChange,
+  onGroupStageChange,
+  onGroupCoverPick,
+  onGroupCoverClear,
+  onGroupSubmit,
+  videoTitle,
+  videoContent,
+  videoAgent,
+  videoRemark,
+  videoCoverUri,
+  videoUri,
+  onVideoTitleChange,
+  onVideoContentChange,
+  onVideoAgentChange,
+  onVideoRemarkChange,
+  onVideoCoverPick,
+  onVideoCoverClear,
+  onVideoPick,
+  onVideoClear,
+  onVideoSubmit,
+  submitting,
+  askAiLabel,
+  onAskAi,
+}: StudyPublishScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  return (
+    <View style={styles.root}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="发布作品"
+        style={{ marginBottom: rnSpacing.sm }}
+      />
+      {/* 合集/视频发布形态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="study-publish-mode-switch"
+        colorScheme={colorScheme}
+        value={mode}
+        onChange={(id) => onModeChange(id as 'group' | 'video')}
+        style={styles.tabSwitch}
+        items={[
+          // 共享屏不持有 t,文案由平台壳注入;此处沿用原有短标签口径
+          { id: 'group', label: '合集' },
+          { id: 'video', label: '视频' },
+        ]}
+      />
+      {mode === 'group' ? (
+        <GroupForm
+          title={groupTitle}
+          content={groupContent}
+          category={groupCategory}
+          stage={groupStage}
+          coverUri={groupCoverUri}
+          categories={groupCategories}
+          loadingCategories={groupLoadingCategories}
+          colorScheme={colorScheme}
+          submitting={submitting}
+          onTitleChange={onGroupTitleChange}
+          onContentChange={onGroupContentChange}
+          onCategoryChange={onGroupCategoryChange}
+          onStageChange={onGroupStageChange}
+          onCoverPick={onGroupCoverPick}
+          onCoverClear={onGroupCoverClear}
+          onSubmit={onGroupSubmit}
+          askAiLabel={askAiLabel}
+          onAskAi={onAskAi}
+        />
+      ) : (
+        <VideoForm
+          title={videoTitle}
+          content={videoContent}
+          agent={videoAgent}
+          remark={videoRemark}
+          coverUri={videoCoverUri}
+          videoUri={videoUri}
+          colorScheme={colorScheme}
+          submitting={submitting}
+          onTitleChange={onVideoTitleChange}
+          onContentChange={onVideoContentChange}
+          onAgentChange={onVideoAgentChange}
+          onRemarkChange={onVideoRemarkChange}
+          onCoverPick={onVideoCoverPick}
+          onCoverClear={onVideoCoverClear}
+          onVideoPick={onVideoPick}
+          onVideoClear={onVideoClear}
+          onSubmit={onVideoSubmit}
+        />
+      )}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: tk.surface.bg },
+    tabSwitch: { marginHorizontal: rnSpacingFor.pagePadX, marginVertical: rnSpacing.md },
+  })
+}
+
+const formStyles = StyleSheet.create({
+  scroll: { flex: 1 },
+  content: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    gap: rnSpacing['md-loose'],
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
+})
+
+// 以下四个 StyleSheet 均含主题色,不能模块级锁浅色:按当前 colorScheme 的 tokens 动态创建(组件内 useMemo)。
+function createFieldStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    wrap: { gap: rnSpacing['xs-loose'] },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    input: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadiusFor.control,
+      height: rnControlHeight.touch,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['sm-loose'],
+      fontSize: rnType.title.size,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    textarea: {
+      minHeight: 80,
+    },
+  })
+}
+
+function createCoverStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // 上传占位盒下移到子 View 后用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
+    boxFace: { width: '100%' },
+    box: {
+      height: 120,
+      borderRadius: rnRadiusFor.panel,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: 'transparent',
+      borderStyle: 'dashed',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing['xs-loose'],
+      backgroundColor: tk.surface.card,
+    },
+    previewWrap: {
+      position: 'relative',
+      borderRadius: rnRadiusFor.panel,
+      overflow: 'hidden',
+    },
+    preview: {
+      width: '100%',
+      height: 120,
+      borderRadius: rnRadiusFor.panel,
+    },
+    // 关闭钮:绝对定位定尺寸盒 + 共享 Button overlay 变体(半透明黑底/白描边/白图标),
+    // 只留定位与 24×24 尺寸,形状由唯一基座给。
+    clearHit: {
+      position: 'absolute',
+      top: 4,
+      right: 4,
+      width: 24,
+      height: 24,
+      paddingHorizontal: 0,
+    },
+    // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
+    icon: {
+      fontSize: ICON_SIZES['3xl'],
+      lineHeight: rnType.displayXl.lineHeight,
+      color: tk.text.medium,
+    },
+    hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    pressed: { opacity: 0.6 },
+  })
+}
+
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

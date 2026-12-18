@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-12-10",
+  "cases": 60,
+  "rules": 22,
+  "note": "2026-12-10 第二轮:规则 21→22,收窄 list_files 的目录词、拆掉 run_in_background 抢跑命令族、新增 render_repo_tree 规则",
+  "before": {
+    "on": {
+      "top1Rate": 0.9167,
+      "top5Rate": 1.0,
+      "devTop1": 0.7
+    },
+    "off": {
+      "top1Rate": 0.8667,
+      "top5Rate": 0.9667
+    }
+  },
+  "on": {
+    "top1": 57,
+    "top5": 60,
+    "top1Rate": 0.95,
+    "top5Rate": 1.0,
+    "byDomain": {
+      "core": {
+        "cases": 20,
+        "top1": 20,
+        "top5": 20,
+        "top1Rate": 1.0,
+        "top5Rate": 1.0
+      },
+      "office": {
+        "cases": 10,
+        "top1": 9,
+        "top5": 10,
+        "top1Rate": 0.9,
+        "top5Rate": 1.0
+      },
+      "dev": {
+        "cases": 10,
+        "top1": 9,
+        "top5": 10,
+        "top1Rate": 0.9,
+        "top5Rate": 1.0
+      },
+      "finance": {
+        "cases": 10,
+        "top1": 9,
+        "top5": 10,
+        "top1Rate": 0.9,
+        "top5Rate": 1.0
+      },
+      "edu": {
+        "cases": 10,
+        "top1": 10,
+        "top5": 10,
+        "top1Rate": 1.0,
+        "top5Rate": 1.0
+      }
+    },
+    "embeddingLoaded": true
+  },
+  "off": {
+    "top1": 53,
+    "top5": 58,
+    "top1Rate": 0.8833,
+    "top5Rate": 0.9667,
+    "byDomain": {
+      "core": {
+        "cases": 20,
+        "top1": 20,
+        "top5": 20,
+        "top1Rate": 1.0,
+        "top5Rate": 1.0
+      },
+      "office": {
+        "cases": 10,
+        "top1": 6,
+        "top5": 9,
+        "top1Rate": 0.6,
+        "top5Rate": 0.9
+      },
+      "dev": {
+        "cases": 10,
+        "top1": 10,
+        "top5": 10,
+        "top1Rate": 1.0,
+        "top5Rate": 1.0
+      },
+      "finance": {
+        "cases": 10,
+        "top1": 8,
+        "top5": 9,
+        "top1Rate": 0.8,
+        "top5Rate": 0.9
+      },
+      "edu": {
+        "cases": 10,
+        "top1": 9,
+        "top5": 10,
+        "top1Rate": 0.9,
+        "top5Rate": 1.0
+      }
+    }
+  }
+}

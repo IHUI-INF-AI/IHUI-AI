@@ -1,0 +1,335 @@
+{
+  "suite": "task-suite",
+  "total": 5,
+  "valid": 5,
+  "passed": 5,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 5,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 52.14,
+  "by_domain": {
+    "mixed": {
+      "total": 2,
+      "passed": 2
+    },
+    "memory": {
+      "total": 3,
+      "passed": 3
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": ["edu_my_bills", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 44.76,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_my_bills",
+                "arguments": {}
+              },
+              {
+                "id": "step-2",
+                "tool": "list_publish_tasks",
+                "arguments": {
+                  "status": null,
+                  "days": 30,
+                  "limit": 50
+                }
+              }
+            ],
+            "parallel": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_my_bills', 'ok': True, 'result':"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 汇总：我的账单 & 发布任务待处理项\n\n### 📄 我的学费账单（`edu_my_bills`）\n- **报名记录**：空（`enrollments: []`）\n- **缴费记录**：空（`payments: []`）\n- **账本流水**：空（`ledgers: []`）\n> 当前无任何应缴/已缴/欠费数据。\n\n---\n\n### 📋 发布任务队列（最近 30 天，共 38 条）\n| 状态 | 数量 | 说明 |\n|------|",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-read",
+      "domain": "memory",
+      "goal": "翻我以前关于 Function Call 的会话，再读 apps/ai-service/app/services/tool_search.py 前 30 行，说明检索开关。",
+      "expected_tools": ["session_search", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 41.29,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "Function Call",
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': 'Function Call', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps/ai-service/app/services/tool_search.py",
+            "offset": 1,
+            "limit": 30
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        }
+      ],
+      "successful_tools": ["session_search", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**会话检索**：未找到以往关于 “Function Call” 的历史记录（FTS 未启用，命中 0 条）。\n\n**`apps/ai-service/app/services/tool_search.py` 前 30 行关键信息**：\n\n| 内容 | 说明 |\n|------|------|\n| 文件定位 | 工具检索内核：把 156 个工具缩至 3–5 个候选，供 `tool_search` / `invoke_tool` 路由使用",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-leave",
+      "domain": "mixed",
+      "goal": "查我这个学期还差多少钱没交，再查我剩几天年假。",
+      "expected_tools": ["edu_my_bills", "hr_my_leaves"],
+      "http_status": 200,
+      "elapsed_s": 30.36,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_my_bills",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'ok': True, 'enrollments': [], 'payments': [], 'ledgers': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": {
+            "status": "approved"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "hr_my_leaves"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据查询结果：\n\n## 📚 学费账单\n**本学期暂无报名/账单记录**（`enrollments`、`payments`、`ledgers` 均为空），因此也就不存在“欠费”情况。  \n如果你确认已报名但查不到，可能是账号未绑定学员档案，或报名数据尚未同步。\n\n## 🏖 年假剩余天数\n`hr_my_leaves` 仅返回**已提交的请假单**，不包含“年假额度/剩余天数”的字段。当前返回：\n- 请假单列表为空\n- 员工档案未绑定（`em",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-context-publish",
+      "domain": "memory",
+      "goal": "回忆我以前关于发布账号的偏好，再查一下当前发布账号。",
+      "expected_tools": ["context_recall", "list_publish_accounts"],
+      "http_status": 200,
+      "elapsed_s": 60.54,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "context_recall",
+          "tool_args": {
+            "query": "发布账号 偏好 平台 账号 选择",
+            "session_id": "",
+            "top_k": 10
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'results': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": {
+            "platform": "",
+            "status": "",
+            "include_disabled": true,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        }
+      ],
+      "successful_tools": ["context_recall", "list_publish_accounts"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**未在历史会话中找到您关于发布账号的偏好记录**（context_recall 返回空）。\n\n---\n\n### 当前已接入的 17 个发布账号概览\n\n| 平台 | 账号名 | 状态 | 登录态 | 最近校验 | 备注 |\n|---|---|---|---|---|---|\n| **抖音** | 抖音(扫码登录 2026-09-16 01:05) | active | **degraded** | 2026-12-05 | 缺 acce",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-master-session",
+      "domain": "memory",
+      "goal": "查我的长期记忆里关于回复语言的偏好，再翻我以前相关会话确认。",
+      "expected_tools": ["master_memory", "session_search"],
+      "http_status": 200,
+      "elapsed_s": 83.75,
+      "status": "completed",
+      "iterations": 7,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "master_memory",
+          "tool_args": {
+            "action": "memory_search",
+            "query": "回复语言 偏好 语言",
+            "scope": "user",
+            "scopeId": "",
+            "projectPath": "",
+            "project": "",
+            "kind": "preference",
+            "tags": [],
+            "limit": 10,
+            "content": "",
+            "summary": "",
+            "importance": 0,
+            "source": "",
+            "memoryId": "",
+            "reason": ""
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'memory_search', 'meta': {'requestId': 'req_e912fd2c1777', 'durationMs': 0.0}, 'ok': True, 'data': {'items': [{'entry': {'id': '56e94327-9fe9-48af-b945-57a8cedf8253', 'l"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "回复语言 偏好 中文 英文",
+            "limit": 10,
+            "thread_id": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '回复语言 偏好 中文 英文', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 10,
+            "query": "语言 偏好",
+            "thread_id": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '语言 偏好', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 10,
+            "query": "中文",
+            "thread_id": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '中文', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "master_memory",
+          "tool_args": {
+            "action": "memory_search",
+            "kind": "preference",
+            "limit": 10,
+            "query": "语言",
+            "scope": "user",
+            "scopeId": "",
+            "projectPath": "",
+            "project": "",
+            "tags": [],
+            "content": "",
+            "summary": "",
+            "importance": 0,
+            "source": "",
+            "memoryId": "",
+            "reason": ""
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'memory_search', 'meta': {'requestId': 'req_6f895ef3d8ef', 'durationMs': 0.0}, 'ok': True, 'data': {'items': [{'entry': {'id': 'd736efa2-b85f-4a38-9f97-1640f1da5199', 'l"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "master_memory",
+          "tool_args": {
+            "action": "memory_search",
+            "kind": "preference",
+            "limit": 10,
+            "query": "偏好中文 交流",
+            "scope": "user",
+            "scopeId": "",
+            "projectPath": "",
+            "project": "",
+            "tags": [],
+            "content": "",
+            "summary": "",
+            "importance": 0,
+            "source": "",
+            "memoryId": "",
+            "reason": ""
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'memory_search', 'meta': {'requestId': 'req_06cc3cf8cfa0', 'durationMs': 0.0}, 'ok': True, 'data': {'items': [{'entry': {'id': '6e308b8d-c058-4b0f-a140-2da278c8dd6a', 'l"
+        }
+      ],
+      "successful_tools": [
+        "master_memory",
+        "session_search",
+        "session_search",
+        "session_search",
+        "master_memory",
+        "master_memory"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 查询结果总结\n\n### 长期记忆（`master_memory`）中的语言偏好记录\n\n找到 **3 条明确记录** 显示您偏好 **中文交流**：\n\n| 记录 ID | 来源会话 | 内容摘要 | 创建时间 |\n|---------|----------|----------|----------|\n| `6e308b8d-c058-4b0f-a140-2da278c8dd6a` | `task-suite-56a27290` |",
+      "attempts": 1
+    }
+  ]
+}

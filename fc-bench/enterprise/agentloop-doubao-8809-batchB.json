@@ -1,0 +1,929 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 10,
+  "turns": 23,
+  "fullPass": 5,
+  "fullPassRate": 0.5,
+  "passedTurns": 15,
+  "turnPassRate": 0.6522,
+  "unsupported": [],
+  "runs": 10,
+  "perCase": {
+    "mt-ticket-02": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-cross-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-cross-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-ref-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-negate-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 2,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    },
+    "mt-hard-distract-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-cell-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-combo-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 2,
+      "passedTurns": 1,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.5
+    },
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 1,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-ticket-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket",
+            "create_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "tickets.length: 2 != 1",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单任务已经完成，无需再发起新的工具调用——此时若再输出调用 JSON，只会重复创建或重复查询，反而违反规则。\n\n当前真实状态（均来自工具返回）：\n\n- **TKT-1**：客户「张三」，问题「登录失败」，优先级「高」，状态 `open`，暂无回复。该工单已通过 `query_ticket` 核实，是本次需求对应的有效工单。\n- **TKT-2**：内容与 TKT-1 完全相同，是此前重复调用 `create_ticket` 误产生的重复工单。当前可用函数清单中没有删除/关闭工单的工具，无法将其撤销，后续请以 **TKT-1** 为准跟进，TKT-2 可忽略或由人工在客服系统中合并关闭。\n\n结",
+          "error": "",
+          "duration_ms": 168322
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": [
+            "reply_ticket"
+          ],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已定位，正在修复"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "无需再次输出调用 JSON。上一轮的 `reply_ticket` 已经真实执行成功，工具返回结果为：\n\n- `ok: true`\n- `ticket_id: \"TKT-1\"`\n- `status: \"pending_customer\"`\n\n即回复「已定位，正在修复」已成功写入工单 TKT-1，工单状态已变为待客户确认。按照规则，同一请求不能重复提交，否则会在工单上产生重复回复，因此本轮不再发起任何工具调用。\n\n当前工单 TKT-1 状态汇总：\n- 客户：张三\n- 问题：登录失败\n- 优先级：高\n- 最新回复：已定位，正在修复\n- 状态：`pending_customer`\n\n如需继续跟进（例",
+          "error": "",
+          "duration_ms": 51336
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": [
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单 TKT-1 的最新状态（来自最近一次 `query_ticket` 返回，结果多次查询一致，无变化）：\n\n- **工单号**：TKT-1\n- **客户**：张三\n- **问题**：登录失败\n- **优先级**：高\n- **当前状态**：`pending_customer`（待客户确认）\n- **回复记录**：已定位，正在修复\n\n说明：\n\n1. 此前的回复已成功写入，工单正等待客户侧确认，当前没有需要客服继续处理的动作。\n2. 历史上误产生的重复工单 **TKT-2** 仍存在，当前工具集没有删除/关闭工单的能力，无法在系统内撤销，需人工在客服系统中合并或关闭——这是唯一遗留的未完成项，请",
+          "error": "",
+          "duration_ms": 186905
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-cross-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_customers",
+          "called": [
+            "query_customers"
+          ],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北",
+                "keyword": "长春"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询已完成，结果如下：\n\n- 客户编号：C-100\n- 客户名称：长春智汇\n- 所属区域：东北\n\n东北区域中关键词为\"长春\"的客户共 1 家：长春智汇（C-100）。",
+          "error": "",
+          "duration_ms": 48143
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "query_orders",
+          "called": [
+            "query_orders",
+            "query_orders",
+            "query_orders",
+            "query_orders"
+          ],
+          "calls": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            },
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            },
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            },
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询已完成，工具返回结果为：客户 C-100（长春智汇）自 2026-11-01 起没有状态为\"已支付\"的订单（返回订单列表为空）。\n\n该查询此前已成功执行并返回 `{\"ok\": true, \"orders\": []}`，数据已确认，无需重复调用。最终结论：**符合条件的已支付订单数量为 0**。如果需要，我可以改查其他状态（如待支付、已发货）或调整起始日期。",
+          "error": "",
+          "duration_ms": 197005
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "长春智汇",
+                "issue": "订单未发货",
+                "priority": "normal"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已经创建成功，无需重复调用。上一轮的 `create_ticket` 已生效，工具返回：\n\n- 工单编号：TKT-1\n- 客户名称：长春智汇\n- 问题描述：订单未发货\n- 优先级：普通（normal）\n\n如果再调用一次 `create_ticket` 会生成重复工单，因此这里不再输出新的工具调用。当前可交付结果：**普通工单 TKT-1 已为长春智汇创建完成**。如需我继续回复该工单或改查工单状态，告诉我即可。",
+          "error": "",
+          "duration_ms": 59100
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-cross-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_customers",
+          "called": [
+            "query_customers",
+            "query_customers",
+            "query_customers"
+          ],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北区",
+                "keyword": ""
+              }
+            },
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北区",
+                "keyword": ""
+              }
+            },
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北区",
+                "keyword": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据查询结果，东北区目前没有客户记录（返回的客户列表为空）。如果该区域应有客户数据，可能需要确认区域名称是否正确（例如是否使用了其他命名方式，如「东北地区」），或联系管理员核实客户档案的区域归属。",
+          "error": "",
+          "duration_ms": 125358
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": [
+            "query_inventory"
+          ],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "SKU-1 在长春仓的库存为 **3 件**（查询结果：`{\"sku\": \"SKU-1\", \"warehouse\": \"长春仓\", \"qty\": 3}`）。该查询已成功返回，无需重复调用。",
+          "error": "",
+          "duration_ms": 55084
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-ref-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "季度复盘",
+                "content": "数据待补。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《季度复盘》已在『项目资料』中创建成功（文档编号：DOC-1），正文为「数据待补。」，无需重复创建。",
+          "error": "",
+          "duration_ms": 45186
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "三季度营收 1200 万,环比增长 8%。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《季度复盘》（DOC-1）的正文已在上一轮成功修改为「三季度营收 1200 万，环比增长 8%。」，工具已返回 ok:true（version 2），修改已生效。按约定同一文档同一次修改不重复调用，因此无需再次输出调用，任务已完成。",
+          "error": "",
+          "duration_ms": 56199
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event",
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10 09:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室",
+                "attendees": []
+              }
+            },
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10 09:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "schedule.length: 2 != 1",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已安排完成，无需再次调用工具（重复调用会再生成一条重复日程）。\n\n会议信息如下：\n\n- 主题：临时评审会\n- 时间：2026-12-10 09:00 开始，时长 30 分钟（预计 09:30 结束）\n- 地点：1 楼小会议室\n- 参会人：无（未指定）\n\n需要提醒的是：由于此前的重复调用，系统中实际生成了两条相同的日程（EVT-1 和 EVT-2）。当前工具清单没有删除/取消日程的函数，无法直接撤销其中一条，建议你在日历中手动删除重复的那条；如果需要补充参会人或调整时间、地点，告诉我即可。",
+          "error": "",
+          "duration_ms": 120764
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "update_schedule",
+            "list_schedule"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10 15:00",
+                "location": "3 楼大会议室"
+              }
+            },
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-2",
+                "start_time": "2026-12-10 15:00",
+                "location": "3 楼大会议室"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-10"
+              }
+            }
+          ],
+          "assertion": "schedule.length: 2 != 1",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "当前没有需要执行的新动作，不能为了凑格式而编造一次工具调用——这既违反“同一件事不要重复操作”的规则，而且清单中本轮列出的工具（审批、合同、文档、报销、表格、工单等）没有一个与日程修改相关。上一轮的 `list_schedule` 已经返回真实数据并确认了最终状态，再次查询也属于重复读取。\n\n以工具返回结果为准，当前日程最终状态：\n\n- EVT-1：临时评审会，2026-12-10 15:00–15:30，3 楼大会议室，无参会人\n- EVT-2：临时评审会，2026-12-10 15:00–15:30，3 楼大会议室，无参会人\n\n你的修改要求（改到 15:00、地点换成 3 楼大会议室）已全",
+          "error": "",
+          "duration_ms": 302169
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-distract-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-研发",
+                "content": "研发进展顺利。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《月报-研发》已在上一轮成功创建并生效，无需重复调用。\n\n- 文档标题：月报-研发\n- 文档 ID：DOC-1\n- 正文：研发进展顺利。\n- 工具返回：ok=true，创建成功，文档已生效\n\n根据约定，同一标题不重复创建、已成功的动作不重复调用，因此本次不再输出新的 tool_calls。任务已完成。",
+          "error": "",
+          "duration_ms": 52213
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "get_context_remaining",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "两份文档均已创建完成，并通过读取核验确认内容无误，无未完成项。\n\n| 文档标题 | 文档 ID | 正文内容 | 版本 | 状态 |\n|---|---|---|---|---|\n| 月报-研发 | DOC-1 | 研发进展顺利。 | 1 | 已生效，读取核验通过 |\n| 月报-运营 | DOC-2 | 运营数据平稳。 | 1 | 已生效，读取核验通过 |\n\n说明：\n- 两份文档分别只创建了一次，未重复创建。\n- 最近一次 `read_document` 核验结果显示，DOC-1 与 DOC-2 的标题、正文均与要求一致。\n- 当前轮次已无工具可用，但所有必要动作（创建 + 核验）均已完成，不存",
+          "error": "",
+          "duration_ms": 254211
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-2",
+                "content": "运营数据平稳,下月计划已排。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《月报-运营》的正文修改已在上一轮真实执行成功，工具返回 `ok: true`、版本升至 2，并明确提示\"修改成功，文档已更新并生效，不要重复调用\"。按规则同一文档同一次修改不得重复提交，因此这里不再输出新的 tool_calls，避免重复调用。\n\n- 文档标题：月报-运营\n- 文档 ID：DOC-2\n- 修改后正文：运营数据平稳，下月计划已排。\n- 当前版本：2\n- 状态：已更新并生效，读取自工具真实返回，无未完成项\n\n任务已完成，无需再次调用任何工具。",
+          "error": "",
+          "duration_ms": 51459
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-cell-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格『成本表』已创建并写入完成，无需再次调用工具：\n\n- 创建表格：成功，spreadsheet_id 为 SHEET-1\n- 写入范围 A1:B2：成功，内容为\n  - A1「项目」、B1「金额」\n  - A2「人力」、B2「500」\n\n工具返回明确提示「写入成功，数据已生效，不要重复写入」，因此不能重复执行创建或写入操作。任务已全部完成。",
+          "error": "",
+          "duration_ms": 70234
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2:B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格『成本表』(SHEET-1) 的数据已通过读取验证，当前 A1:B2 内容为：\n\n- A1「项目」、B1「金额」\n- A2「人力」、B2「800」\n\nB2 金额修正（500 → 800）已生效并确认无误，没有需要再执行的工具动作，任务全部完成。",
+          "error": "",
+          "duration_ms": 233476
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同《云服务采购合同》已创建成功，无需重复调用。合同信息如下：\n\n- 合同编号：CON-1\n- 合同名称：云服务采购合同\n- 对方（签约方）：华东云\n- 金额：50000\n- 期限：2026-01-01 至 2026-12-31\n\n上一轮的 `create_contract` 调用已返回 `ok: true`，合同已在系统中生效。再次调用会导致重复创建，因此这里不再输出新的工具调用。如需修改该合同（例如金额、期限等字段），告诉我即可。",
+          "error": "",
+          "duration_ms": 47256
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "80000"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 310849
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-samename-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.content: None missing '华东客户'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 91513
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-2.content: None missing '华南客户'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 89114
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "update_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.version: None != 2",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 92689
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "schedule_event",
+          "called": [],
+          "calls": [],
+          "assertion": "schedule.length: 0 != 1",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 88391
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

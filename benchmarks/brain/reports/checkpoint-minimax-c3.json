@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-02T18:59:46.284Z",
+  "cmd": [
+    "node",
+    "C:\\IHUI-AI\\benchmarks\\brain\\node_modules\\tsx\\dist\\cli.mjs",
+    "C:\\IHUI-AI\\apps\\cli\\src\\index.ts"
+  ],
+  "model": "nvidia/minimaxai/minimax-m3.1-flash",
+  "home": "C:\\IHUI-AI\\benchmarks\\brain\\home-minimax",
+  "taskRuns": [
+    {
+      "id": "25-py-fix-slugify",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 4,
+          "agentMs": 163795,
+          "verifyMs": 211,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 38338,
+          "completionTokens": 202,
+          "totalTokens": 38540,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "26-multi-fix-cart-total",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 1297,
+          "agentMs": 36935,
+          "verifyMs": 92,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n+ actual - expected\r\n\r\n+ -39.800000000000004\r"
+        }
+      ]
+    },
+    {
+      "id": "27-multi-rename-export",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 46,
+          "agentMs": 43988,
+          "verifyMs": 60,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "file:///D:/DEVCAC%7E1/Temp/bench-23B1C6/loader.mjs:5\r\nimport { loadConfig } from './config.mjs';\r\n         ^^^^^^^^^^\r\nSyntaxError: The requested module './config.mjs' does not provide an export named 'loadConfig'\r\n    at #asyncInstantiate (node:internal/modules/esm/module_job:327:21)\r\n    at async ModuleJob.run (node:internal/modules/esm/module_job:431:5)\r\n    at async node:internal/modules/esm/loader:643:26\r\n    at async file:///C:/IHUI-AI/benchmarks/tasks/27-multi-rename-export/verify.mjs:8:16\r"
+        }
+      ]
+    },
+    {
+      "id": "28-multi-fix-date-format",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 4,
+          "agentMs": 216869,
+          "verifyMs": 27910,
+          "iterations": 2,
+          "stopReason": "error",
+          "promptTokens": 12265,
+          "completionTokens": 79,
+          "totalTokens": 12344,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n+ actual - expected\r\n\r\n+ '2026-8-7'\r"
+        }
+      ]
+    },
+    {
+      "id": "29-multi-fix-queue-drain",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 3,
+          "agentMs": 240405,
+          "verifyMs": 3078,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 39725,
+          "completionTokens": 129,
+          "totalTokens": 39854,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "30-multi-fix-api-error-map",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 3,
+          "agentMs": 402325,
+          "verifyMs": 142,
+          "iterations": 7,
+          "stopReason": "end_turn",
+          "promptTokens": 107244,
+          "completionTokens": 303,
+          "totalTokens": 107547,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "31-multi-fix-word-count",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 157979,
+          "verifyMs": 67,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 71489,
+          "completionTokens": 268,
+          "totalTokens": 71757,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n1 !== 4\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "32-multi-fix-cache-ttl",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 85768,
+          "verifyMs": 78,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: 未过期条目应命中\r\n\r\nnull !== 'v1'\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "33-hard-fix-debounce",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 108856,
+          "verifyMs": 421,
+          "iterations": 2,
+          "stopReason": "error",
+          "promptTokens": 12244,
+          "completionTokens": 52,
+          "totalTokens": 12296,
+          "verifyOutput": "✖ 等待期内不执行 (2.2388ms)\n✖ 停止触发后只执行一次 (74.7763ms)\n✔ 以最后一次调用的参数执行 (76.6043ms)\nℹ tests 3\nℹ suites 0\nℹ pass 1\nℹ fail 2\nℹ cancelled 0"
+        }
+      ]
+    },
+    {
+      "id": "34-hard-fix-retry",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 59280,
+          "verifyMs": 288,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "✖ 失败后重试直至成功 (0.6984ms)\n✖ 超过次数后抛出最后一次错误 (1.1085ms)\n✔ 首次成功不重试 (0.1736ms)\nℹ tests 3\nℹ suites 0\nℹ pass 1\nℹ fail 2\nℹ cancelled 0"
+        }
+      ]
+    },
+    {
+      "id": "35-hard-fix-lru",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 4,
+          "agentMs": 53363,
+          "verifyMs": 228,
+          "iterations": 2,
+          "stopReason": "error",
+          "promptTokens": 12268,
+          "completionTokens": 24,
+          "totalTokens": 12292,
+          "verifyOutput": "✖ 超容量淘汰最久未使用的键 (1.3239ms)\n✖ get 命中刷新最近使用顺序 (0.2739ms)\n✖ put 已存在的键更新值且不新增淘汰 (0.1681ms)\nℹ tests 3\nℹ suites 0\nℹ pass 0\nℹ fail 3\nℹ cancelled 0"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useCallback, useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { cardSurface, Button, buttonForeground, Loading as Spinner } from '@ihui/ui-native'
+import Loading from '../components/common/Loading'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { BookOpen, Check, Eye, EyeOff } from 'lucide-react-native'
+import {
+  createKnowledgeBase,
+  getKnowledgeBase,
+  getKnowledgeBaseCategories,
+  updateKnowledgeBase,
+} from '@ihui/api-client'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { BrandHero, CategoryMenu, ErrorState, TextField, ErrorToast } from '@ihui/rn-app'
+import { tokens } from '../theme/active-tokens'
+import { NavBar } from '../components/NavBar'
+import { NavChrome } from '../components/NavChrome'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/**
+ * 知识库条目新建/编辑 —— 对齐 web `/knowledge-base/edit` 与 `/knowledge-base/edit/[id]`。
+ *
+ * 契约按 apps/api/src/routes/other/knowledge-base-routes.ts 现读:
+ *  - `GET  /api/knowledge-base/categories` → `{ list: [{ id, name, count }] }`
+ *  - `POST /api/knowledge-base`            body `{ title, summary?, content?, categoryId?, isPublished? }`
+ *  - `GET  /api/knowledge-base/:id`        → `{ item }`(**不是** web 读的 `{ article }`)
+ *  - `PUT  /api/knowledge-base/:id`        body 同上,仅作者可改
+ *  - 表里没有 tags 列、POST/PUT 的 zod 也不收 tags ⇒ web 的标签输入是被静默丢弃的假字段,
+ *    本屏不提供。
+ *  - `categoryId` 的 zod 是 `z.uuid().optional()`,没有 null 通道 ⇒ 编辑态无法"清空分类",
+ *    故编辑态不提供"未分类"选项(避免出现"选了却没生效"的假操作)。
+ *  - `isPublished` 即可见性(默认 false = 草稿);列表接口当前不按它过滤,本屏只如实保存,
+ *    不对"草稿仅自己可见"作任何承诺。
+ */
+interface KbCategory {
+  id: string
+  name: string
+}
+
+interface KbItem {
+  id: string
+  title: string
+  summary?: string | null
+  content?: string | null
+  categoryId?: string | null
+  isPublished?: boolean
+}
+
+interface KbForm {
+  title: string
+  summary: string
+  content: string
+  categoryId: string
+  isPublished: boolean
+}
+
+const EMPTY_FORM: KbForm = {
+  title: '',
+  summary: '',
+  content: '',
+  categoryId: '',
+  isPublished: false,
+}
+
+export default function KnowledgeBaseEditScreen() {
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const navigation = useNavigation<NavigationProp>()
+  const route = useRoute()
+  const params = (route.params ?? {}) as { id?: string }
+  const editingId = typeof params.id === 'string' && params.id.length > 0 ? params.id : null
+
+  const [categories, setCategories] = useState<KbCategory[]>([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
+  const [categoriesError, setCategoriesError] = useState('')
+  const [form, setForm] = useState<KbForm>(EMPTY_FORM)
+  const [detailLoading, setDetailLoading] = useState(editingId !== null)
+  const [detailError, setDetailError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const loadCategories = useCallback(async () => {
+    setCategoriesLoading(true)
+    setCategoriesError('')
+    try {
+      const res = await getKnowledgeBaseCategories<KbCategory>()
+      if (!res.success) throw new Error(res.error)
+      setCategories(res.data?.list ?? [])
+    } catch {
+      setCategoriesError(t('knowledgeBaseEdit.categoryLoadFailed'))
+    } finally {
+      setCategoriesLoading(false)
+    }
+  }, [t])
+
+  const loadDetail = useCallback(async () => {
+    if (!editingId) return
+    setDetailLoading(true)
+    setDetailError('')
+    try {
+      const res = await getKnowledgeBase<{ item: KbItem }>(editingId)
+      if (!res.success) throw new Error(res.error)
+      const item = res.data?.item
+      if (!item) throw new Error('missing item')
+      setForm({
+        title: item.title,
+        summary: item.summary ?? '',
+        content: item.content ?? '',
+        categoryId: item.categoryId ?? '',
+        isPublished: item.isPublished ?? false,
+      })
+    } catch {
+      setDetailError(t('knowledgeBaseEdit.detailLoadFailed'))
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [editingId, t])
+
+  useEffect(() => {
+    void loadCategories()
+    void loadDetail()
+  }, [loadCategories, loadDetail])
+
+  const patch = <K extends keyof KbForm>(key: K, value: KbForm[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }))
+    setError('')
+  }
+
+  const submit = async () => {
+    if (saving) return
+    if (!form.title.trim()) {
+      setError(t('knowledgeBaseEdit.titleRequired'))
+      return
+    }
+    if (!form.content.trim()) {
+      setError(t('knowledgeBaseEdit.contentRequired'))
+      return
+    }
+    setSaving(true)
+    setError('')
+    const body = {
+      title: form.title.trim(),
+      // 新建时空摘要不传;编辑时传空串才能清掉旧摘要(undefined 会被 PUT 忽略)
+      summary: editingId ? form.summary.trim() : form.summary.trim() || undefined,
+      content: form.content,
+      categoryId: form.categoryId || undefined,
+      isPublished: form.isPublished,
+    }
+    try {
+      const res = editingId
+        ? await updateKnowledgeBase<KbItem>(editingId, body)
+        : await createKnowledgeBase<KbItem>(body)
+      if (!res.success) throw new Error(res.error)
+      navigation.goBack()
+    } catch {
+      setError(t('knowledgeBaseEdit.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const pickCategory = (id: string) => patch('categoryId', id)
+
+  return (
+    <View style={styles.container}>
+      <NavChrome>
+        <NavBar
+          title={editingId ? t('knowledgeBaseEdit.titleEdit') : t('knowledgeBaseEdit.titleCreate')}
+          onBack={() => navigation.goBack()}
+        />
+      </NavChrome>
+
+      {detailLoading ? (
+        <View style={styles.stateBox}>
+          <Loading text={t('knowledgeBaseEdit.loading')} />
+        </View>
+      ) : detailError ? (
+        <View style={styles.body}>
+          <ErrorState
+            message={detailError}
+            onRetry={() => void loadDetail()}
+            retryLabel={t('knowledgeBaseEdit.retry')}
+            colorScheme={resolvedTheme}
+          />
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <BrandHero
+            colorScheme={resolvedTheme}
+            eyebrow="IHUI AI"
+            title={
+              editingId ? t('knowledgeBaseEdit.titleEdit') : t('knowledgeBaseEdit.titleCreate')
+            }
+            style={{ marginBottom: rnSpacing.sm }}
+          />
+
+          <Text style={styles.subtitle}>{t('knowledgeBaseEdit.subtitle')}</Text>
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <BookOpen size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
+              <Text style={styles.cardTitle}>{t('knowledgeBaseEdit.articleInfo')}</Text>
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('knowledgeBaseEdit.titleLabel')}</Text>
+              <TextField
+                colorScheme={resolvedTheme}
+                value={form.title}
+                onChangeText={(value) => patch('title', value)}
+                placeholder={t('knowledgeBaseEdit.titlePlaceholder')}
+                style={styles.input}
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('knowledgeBaseEdit.summaryLabel')}</Text>
+              <TextField
+                colorScheme={resolvedTheme}
+                value={form.summary}
+                onChangeText={(value) => patch('summary', value)}
+                placeholder={t('knowledgeBaseEdit.summaryPlaceholder')}
+                style={styles.input}
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('knowledgeBaseEdit.categoryLabel')}</Text>
+              {categoriesLoading ? (
+                <Spinner style={styles.categoriesLoading} size="sm" color={tokens.text.secondary} />
+              ) : categoriesError ? (
+                <ErrorState
+                  message={categoriesError}
+                  onRetry={() => void loadCategories()}
+                  retryLabel={t('knowledgeBaseEdit.retry')}
+                  colorScheme={resolvedTheme}
+                  dense
+                />
+              ) : (
+                <>
+                  {/* 分类选择统一走共享 CategoryMenu(换行平铺);编辑态不给「未分类」项,口径不变 */}
+                  <CategoryMenu
+                    items={[
+                      ...(editingId
+                        ? []
+                        : [{ id: '', label: t('knowledgeBaseEdit.categoryUnset') }]),
+                      ...categories.map((category) => ({ id: category.id, label: category.name })),
+                    ]}
+                    selectedId={form.categoryId}
+                    onSelect={pickCategory}
+                    colorScheme={resolvedTheme}
+                    testID="kb-edit-category-bar"
+                  />
+                  {categories.length === 0 ? (
+                    <Text style={styles.muted}>{t('knowledgeBaseEdit.categoryEmpty')}</Text>
+                  ) : null}
+                </>
+              )}
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('knowledgeBaseEdit.visibilityLabel')}</Text>
+              {/* 可见性二选一同走 CategoryMenu(图标经统一条目核心渲染) */}
+              <CategoryMenu
+                items={[
+                  {
+                    id: 'draft',
+                    label: t('knowledgeBaseEdit.visibilityDraft'),
+                    icon: EyeOff,
+                    iconSize: ICON_SIZES.sm,
+                  },
+                  {
+                    id: 'published',
+                    label: t('knowledgeBaseEdit.visibilityPublished'),
+                    icon: Eye,
+                    iconSize: ICON_SIZES.sm,
+                  },
+                ]}
+                selectedId={form.isPublished ? 'published' : 'draft'}
+                onSelect={(id) => patch('isPublished', id === 'published')}
+                colorScheme={resolvedTheme}
+                testID="kb-edit-visibility-bar"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('knowledgeBaseEdit.contentLabel')}</Text>
+              <TextField
+                colorScheme={resolvedTheme}
+                value={form.content}
+                onChangeText={(value) => patch('content', value)}
+                placeholder={t('knowledgeBaseEdit.contentPlaceholder')}
+                multiline
+                textAlignVertical="top"
+                style={[styles.input, styles.textarea]}
+              />
+            </View>
+
+            {error ? <ErrorToast message={error} /> : null}
+
+            <Button
+              variant="default"
+              style={[styles.primaryBtn, saving && styles.disabled]}
+              onPress={() => void submit()}
+              disabled={saving}
+            >
+              {saving ? (
+                <Spinner size="sm" color={tokens.brand.ctaForeground} />
+              ) : (
+                <Check size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+              )}
+              <Text style={styles.primaryBtnText}>
+                {saving
+                  ? t('knowledgeBaseEdit.submitting')
+                  : editingId
+                    ? t('kbEditPage.submitLabel')
+                    : t('knowledgeBaseEdit.submitCreate')}
+              </Text>
+            </Button>
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: tokens.surface.bg },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
+  subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
+  stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
+  muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
+  card: {
+    ...cardSurface(tokens),
+    gap: rnSpacing.md,
+    padding: rnSpacing['md-loose'],
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  field: { gap: rnSpacing['xs-loose'] },
+  label: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  input: {
+    minHeight: rnControlHeight.medium,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+    borderRadius: rnRadius.md,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.strong,
+    color: tokens.text.primary,
+    fontSize: rnType.body.size,
+    backgroundColor: tokens.surface.inputBg,
+  },
+  textarea: { minHeight: 160, lineHeight: 21 },
+  categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
+  primaryBtn: {
+    gap: rnSpacing['xs-loose'],
+  },
+  primaryBtnText: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: buttonForeground(tokens, 'primary'),
+  },
+  disabled: { opacity: 0.5 },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

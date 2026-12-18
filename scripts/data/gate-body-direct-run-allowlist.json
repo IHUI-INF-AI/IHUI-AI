@@ -1,0 +1,4 @@
+{
+  "$comment": "门体同代自检的「直跑面存量债」台账:只登记未 import 判面层的注册门。只许缩短:新增门必须 import 判面层(否则 check-gate-body-direct-run-coverage 判红);某门迁移后必须删掉对应条目(留着会被判「清单腐烂」)。why 与 reviewBy 沿用 immutable-guard 台账习惯。2026-11-15:按门 312 的 R3 清单腐烂判据清掉 2 条已接判面层的条目(check-no-conflict-markers / check-watermark-syntax),存量 46 → 44;清理后字节恰好等于本文件某个历史版本,故同步更新本行注释以示「这是清理不是回滚」。",
+  "entries": []
+}

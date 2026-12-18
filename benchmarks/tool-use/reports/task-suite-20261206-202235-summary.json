@@ -1,0 +1,82 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 5.0,
+  "avg_elapsed_s": 109.87,
+  "by_domain": {
+    "media": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-media-parse-tables",
+      "domain": "media",
+      "goal": "解析 README.md 的文档结构，再提取里面的表格。",
+      "expected_tools": [
+        "parse_document",
+        "document_tables"
+      ],
+      "http_status": 200,
+      "elapsed_s": 109.87,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 6,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant",
+        "assistant",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN', 'error': 'steps 必须是非空数组'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 2, 'success_count': 1, 'failed_count': 1, 'total_budget_s': 45.0, 'results': [{'id': 'parse', 'tool': 'parse_document', 'ok': True, 'resul"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'write_table1', 'tool': 'parse_document', 'ok': True, '"
+        }
+      ],
+      "successful_tools": [
+        "parse_document",
+        "parse_document",
+        "parse_document"
+      ],
+      "missing": [
+        "document_tables"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "已完整解析 [README.md](C:/IHUI-AI/README.md) 并提取其中全部表格。\n\n## 文档结构\n\n该 README 当前是**索引层**，正文结构如下：\n\n1. 版权与商业许可声明\n2. 项目标题与定位\n3. 多语言入口（中 / 英 / 韩 / 日）\n4. **What it is**：维度-描述表\n5. **Key numbers (live-computed)**：指标表\n6. **Recent update",
+      "attempts": 1
+    }
+  ]
+}

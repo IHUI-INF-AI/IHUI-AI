@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-02T18:13:55.775Z",
+  "model": "nvidia/minimaxai/minimax-m3.1-flash",
+  "home": "C:\\IHUI-AI\\benchmarks\\brain\\home-minimax",
+  "cmd": [
+    "node",
+    "C:\\IHUI-AI\\benchmarks\\brain\\node_modules\\tsx\\dist\\cli.mjs",
+    "C:\\IHUI-AI\\apps\\cli\\src\\index.ts"
+  ],
+  "total": 8,
+  "trialTotal": 8,
+  "trialPassed": 3,
+  "passed": 3,
+  "passRate": 37.5,
+  "results": [
+    {
+      "id": "17-multi-extract",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 6003,
+          "agentMs": 267160,
+          "verifyMs": 99,
+          "durationMs": 267160,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 41931,
+          "completionTokens": 201,
+          "totalTokens": 42132,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: shared.mjs 必须存在\r\n\r\nfalse !== true\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "18-multi-fix-imports",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 396,
+          "agentMs": 122026,
+          "verifyMs": 137,
+          "durationMs": 122026,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 37188,
+          "completionTokens": 136,
+          "totalTokens": 37324,
+          "verifyOutput": "file:///D:/DEVCAC%7E1/Temp/bench-WtOZHs/server.mjs:5\r\nimport { PORT } from \"./config.mjs\";\r\n         ^^^^\r\nSyntaxError: The requested module './config.mjs' does not provide an export named 'PORT'\r\n    at #asyncInstantiate (node:internal/modules/esm/module_job:327:21)\r\n    at async ModuleJob.run (node:internal/modules/esm/module_job:431:5)\r\n    at async node:internal/modules/esm/loader:643:26\r\n    at async file:///C:/IHUI-AI/benchmarks/tasks/18-multi-fix-imports/verify.mjs:8:16\r"
+        }
+      ]
+    },
+    {
+      "id": "19-write-tests",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 125633,
+          "verifyMs": 76,
+          "durationMs": 125633,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: utils.test.mjs 必须存在\r\n\r\nfalse !== true\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "20-fix-clamp-edge",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 94,
+          "agentMs": 199002,
+          "verifyMs": 63,
+          "durationMs": 199002,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 50613,
+          "completionTokens": 277,
+          "totalTokens": 50890,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\nNaN !== 1\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "21-fix-array-average",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 1,
+          "agentMs": 254162,
+          "verifyMs": 86,
+          "durationMs": 254162,
+          "iterations": 7,
+          "stopReason": "end_turn",
+          "promptTokens": 101850,
+          "completionTokens": 786,
+          "totalTokens": 102636,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "22-fix-capitalize",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 42,
+          "agentMs": 149071,
+          "verifyMs": 58,
+          "durationMs": 149071,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 67808,
+          "completionTokens": 390,
+          "totalTokens": 68198,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "23-py-fix-gcd",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 109822,
+          "verifyMs": 61449,
+          "durationMs": 109822,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 25723,
+          "completionTokens": 55,
+          "totalTokens": 25778,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "24-fix-object-omit",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 5,
+          "agentMs": 108951,
+          "verifyMs": 64,
+          "durationMs": 108951,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 52671,
+          "completionTokens": 215,
+          "totalTokens": 52886,
+          "verifyOutput": ""
+        }
+      ]
+    }
+  ]
+}

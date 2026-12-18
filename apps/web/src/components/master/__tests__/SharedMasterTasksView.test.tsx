@@ -1,0 +1,110 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * Web 宿主「我的任务」契约测试（2026-12-09 立）。
+ *
+ * 守的是三件事，都是真出过问题的点：
+ *   ① 取数必须落在 Node 既有的 /api/agent-registry/runs（ai-service 的
+ *      /api/v1/ai/master/runs 在生产没有转发腿，实测 404）；
+ *   ② 空账本要出共享屏的空态，而不是白屏或错误条；
+ *   ③ 宿主把主题/语言这类端内真相注入共享屏，不能反过来让共享屏去读端内 API。
+ */
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const apiMock = vi.fn()
+
+vi.mock('../master-api', () => ({
+  masterApi: (...args: unknown[]) => apiMock(...args),
+}))
+
+// 精确控制与派单实况都是宿主侧的重组件，本用例只验取数面与空态，不把它们的依赖拖进来
+vi.mock('../MasterRunControlPanel', () => ({ MasterRunControlPanel: () => null }))
+vi.mock('../MasterDispatchInspector', () => ({ MasterDispatchInspector: () => null }))
+
+import { SharedMasterTasksView } from '../SharedMasterTasksView'
+
+describe('SharedMasterTasksView（Web 宿主）', () => {
+  beforeEach(() => {
+    apiMock.mockReset()
+    apiMock.mockResolvedValue({ items: [], total: 0 })
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('取数走 Node 既有的运行账本端点，且带排除隐藏项参数', async () => {
+    render(<SharedMasterTasksView />)
+    await waitFor(() => expect(apiMock).toHaveBeenCalled())
+    const firstPath = String(apiMock.mock.calls[0]?.[0] ?? '')
+    expect(firstPath).toContain('/api/agent-registry/runs')
+    expect(firstPath).toContain('excludeHidden=1')
+    expect(firstPath).not.toContain('/api/v1/ai/master/runs')
+  })
+
+  it('空账本渲染共享屏的空态文案，不是白屏', async () => {
+    render(<SharedMasterTasksView />)
+    await waitFor(() => expect(screen.getByText('还没有派出去的任务')).toBeTruthy())
+  })
+
+  it('取数失败时把可读原因带到屏幕上', async () => {
+    apiMock.mockRejectedValue(new Error('network down'))
+    render(<SharedMasterTasksView />)
+    // 2026-12-15 起报错统一过 describeMasterError：纯英文原文不再上屏，翻成中文人话。
+    await waitFor(() => expect(screen.getByText(/连不上服务/)).toBeTruthy())
+  })
+
+  /**
+   * 管线的最后一公里（2026-12-15 立）。
+   *
+   * 病灶实录：`t` 由宿主传给共享屏，屏内 `master-tasks-hierarchy` 用它画派发层级卡。
+   * 表里漏了 `masterTasks.taskCount` 时，卡右上角直接把键名印给用户（真实浏览器已拍到）。
+   * 前面的调用点扫描只说"表里有这个键"，说不出"渲染出来不裸"；这里补掉这一层：
+   * 真渲染一条总管派发 + 两个子任务，正文既不能出现键名，也必须出现「2 个任务」。
+   */
+  it('派发层级卡渲染成中文，不把键名印给用户', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (String(path).includes('/runs?')) {
+        return {
+          items: [
+            {
+              id: 'run-parent',
+              definitionName: '总管',
+              goal: '把这件事拆成两件',
+              status: 'running',
+              mode: 'multi',
+              createdAt: '2026-12-15T00:00:00.000Z',
+              metadata: { hierarchy: 'master' },
+            },
+            {
+              id: 'run-child-1',
+              definitionName: '子智能体',
+              goal: '第一件',
+              status: 'running',
+              parentRunId: 'run-parent',
+              createdAt: '2026-12-15T00:01:00.000Z',
+            },
+            {
+              id: 'run-child-2',
+              definitionName: '子智能体',
+              goal: '第二件',
+              status: 'running',
+              parentRunId: 'run-parent',
+              createdAt: '2026-12-15T00:02:00.000Z',
+            },
+          ],
+        }
+      }
+      return { items: [] }
+    })
+
+    render(<SharedMasterTasksView />)
+    await waitFor(() => expect(screen.getByText('2 个任务')).toBeTruthy())
+    expect(screen.getByText(/总管派发 · 任务分解/)).toBeTruthy()
+    expect(document.body.textContent ?? '').not.toMatch(/masterTasks\.[A-Za-z]/)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,341 @@
+{
+  "apiChain": null,
+  "durationMs": 6948,
+  "feature": "desktop_browser_ai_control",
+  "ok": true,
+  "sample": "智汇AI自检-20261130",
+  "screenshotBytes": 237590,
+  "screenshotPath": "D:\\IHUI-Build\\desktop-browser-selftest.png",
+  "steps": [
+    {
+      "ms": 808,
+      "ok": true,
+      "result": {
+        "action": "navigate",
+        "ok": true,
+        "url": "http://127.0.0.1:50362/",
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "navigate"
+    },
+    {
+      "ms": 1918,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "page": {
+            "ok": true,
+            "readyState": "complete",
+            "scrollY": 0,
+            "title": "内置浏览器自检",
+            "url": "http://127.0.0.1:50362/",
+            "viewport": {
+              "h": 860,
+              "w": 1280
+            }
+          },
+          "window": {
+            "active": 1,
+            "degraded": false,
+            "open": true,
+            "pip": false,
+            "tabs": [
+              {
+                "id": 1,
+                "title": "http://127.0.0.1:50362/",
+                "url": "http://127.0.0.1:50362/"
+              }
+            ],
+            "url": "http://127.0.0.1:50362/"
+          }
+        },
+        "via": "main-window-ipc"
+      },
+      "step": "ipc_probe"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "found": true,
+        "ok": true,
+        "selector": "#kw",
+        "visible": true
+      },
+      "step": "wait_for_element #kw"
+    },
+    {
+      "ms": 3,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "selector": "#kw",
+        "value": "智汇AI自检-20261130"
+      },
+      "step": "type #kw"
+    },
+    {
+      "ms": 26,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.33333396911621,
+          "w": 42.66666793823242,
+          "x": 181.59375,
+          "y": 161.875
+        },
+        "selector": "#go",
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:50362/"
+      },
+      "step": "click #go"
+    },
+    {
+      "ms": 6,
+      "ok": true,
+      "result": {
+        "count": 1,
+        "nodes": [
+          {
+            "id": "out",
+            "rect": {
+              "h": 23,
+              "w": 1264,
+              "x": 8,
+              "y": 187
+            },
+            "tag": "div",
+            "text": "结果:智汇AI自检-20261130"
+          }
+        ],
+        "ok": true,
+        "title": "已点击:智汇AI自检-20261130",
+        "url": "http://127.0.0.1:50362/"
+      },
+      "step": "extract_dom #out"
+    },
+    {
+      "ms": 1405,
+      "ok": true,
+      "result": {
+        "height": 1346,
+        "ok": true,
+        "screenshotBase64Length": 316788,
+        "width": 1942
+      },
+      "step": "screenshot"
+    },
+    {
+      "ms": 2,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "page": {
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:50362/",
+          "viewport": {
+            "h": 860,
+            "w": 1280
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "state"
+    },
+    {
+      "ms": 1215,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "page": {
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:50362/",
+          "viewport": {
+            "h": 860,
+            "w": 1280
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "suspend_resume"
+    },
+    {
+      "ms": 184,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 2,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            },
+            {
+              "id": 2,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "new_tab"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "switch_tab",
+        "ok": true,
+        "tabId": 1,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            },
+            {
+              "id": 2,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "switch_tab index=0"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "action": "close_tab",
+        "ok": true,
+        "tabId": 2,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "close_tab index=1"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "action": "reload",
+        "ok": true,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "reload"
+    },
+    {
+      "ms": 728,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "openedWindow": true,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "open": true,
+          "pip": false,
+          "tabs": [
+            {
+              "id": 1,
+              "title": "http://127.0.0.1:50362/",
+              "url": "http://127.0.0.1:50362/"
+            }
+          ],
+          "url": "http://127.0.0.1:50362/"
+        }
+      },
+      "step": "new_tab after closed"
+    }
+  ],
+  "url": "http://127.0.0.1:50362/"
+}

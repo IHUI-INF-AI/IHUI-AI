@@ -1,0 +1,159 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { ChevronLeft, Trophy } from 'lucide-react'
+import { eduApi, buildQs, selectClass } from '@/lib/edu'
+import { cn } from '@/lib/utils'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import {
+  Button,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
+
+interface Paper {
+  id: string
+  title: string
+  isPublished: boolean
+}
+interface Record {
+  id: string
+  paperId: string
+  userId: string
+  score: string
+  isPassed: boolean
+  status: string
+  submittedAt: string | null
+}
+
+const RANK_BADGE = [
+  'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  'bg-muted text-muted-foreground',
+  'bg-orange-700/15 text-orange-700 dark:text-orange-400',
+]
+
+export default function EduExamRankingPage() {
+  const t = useTranslations('admin.edu.exam.ranking')
+  const [paperId, setPaperId] = React.useState('')
+
+  const { data: papersData } = useQuery({
+    queryKey: ['edu', 'exam', 'papers', 'all'],
+    queryFn: () => eduApi<{ list: Paper[] }>(`/api/admin/exam/papers?page=1&pageSize=100`),
+  })
+  const papers = papersData?.list ?? []
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['edu', 'exam', 'records', 'rank', paperId],
+    queryFn: () =>
+      eduApi<{ list: Record[] }>(
+        `/api/admin/exam/records${buildQs({ page: 1, pageSize: 100, paperId })}`,
+      ).then((d) => d.list ?? []),
+    enabled: !!paperId,
+  })
+
+  const ranked = React.useMemo(() => {
+    const list = (data ?? []).filter((r) => r.status === 'submitted' || r.status === 'graded')
+    return list.sort((a, b) => Number(b.score) - Number(a.score))
+  }, [data])
+
+  const columns: Column<(typeof ranked)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colRank'),
+      render: (_r, idx) => (
+        <>
+          {idx < 3 ? (
+            <span
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-md text-label font-bold',
+                RANK_BADGE[idx],
+              )}
+            >
+              {idx + 1}
+            </span>
+          ) : (
+            <span className="text-body text-muted-foreground">{idx + 1}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colUser'),
+      render: (r) => <>{r.userId.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colPassed'),
+      render: (r) => <>{r.isPassed ? t('passed') : t('notPassed')}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+  ]
+
+  return (
+    <AdminPageContainer>
+      <div>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
+        <p className="page-subtitle">{t('subtitle')}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/admin/edu/exam">
+            <ChevronLeft className="h-4 w-4" />
+            {t('backToExam')}
+          </Link>
+        </Button>
+        <div className="w-full max-w-sm">
+          <Select value={paperId} onValueChange={setPaperId}>
+            <SelectTrigger className={selectClass} aria-label={t('selectPaper')}>
+              <SelectValue placeholder={t('paperPlaceholder')} />
+            </SelectTrigger>
+            <SelectContent>
+              {papers.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <DataTable<(typeof ranked)[number]>
+        columns={columns}
+        data={ranked}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? error.message : undefined}
+        emptyState={
+          <>
+            <Trophy className="empty-state-icon" />
+            {t('noRecords')}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
+    </AdminPageContainer>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

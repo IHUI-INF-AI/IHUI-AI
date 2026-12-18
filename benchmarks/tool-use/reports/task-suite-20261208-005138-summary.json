@@ -1,0 +1,52 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 12.15,
+  "by_domain": {
+    "education": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-students-arrears",
+      "domain": "education",
+      "goal": "列出学员名单，再查欠费名单，看看哪些学员还没交费。",
+      "expected_tools": ["edu_list_students", "edu_list_arrears"],
+      "http_status": 200,
+      "elapsed_s": 12.15,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_list_students', 'ok': True, 'res"
+        }
+      ],
+      "successful_tools": ["edu_list_students", "edu_list_arrears"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "目前系统里**暂无任何在读学员**，也就没有欠费记录：\n\n| 数据源 | 总条数 | 说明 |\n|--------|--------|------|\n| 学员名册 (`edu_list_students`) | 0 | 没有符合条件的报名记录 |\n| 欠费名单 (`edu_list_arrears`) | 0 | 没有 `totalFee > paidAmount` 的报名记录 |\n\n如果想进一步缩小范围（例如按**业务线、班级、学期*",
+      "attempts": 1
+    }
+  ]
+}

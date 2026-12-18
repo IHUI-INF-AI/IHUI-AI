@@ -1,0 +1,695 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, useState, type ReactNode } from 'react'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
+import { LONGTERM_MEMORY_TYPE_LABELS, type LongTermMemoryEntry } from '@ihui/api-client'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { TFunction } from '../../types'
+
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
+
+import { SearchInput } from '../../components/SearchInput'
+import { TextField } from '../../components/TextField'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+
+import { cardSurface, Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
+/** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
+export interface MemoryScreenProps {
+  t: TFunction
+  /** 登录态:false 时渲染「请先登录」提示(对齐原屏 user 空判断) */
+  loggedIn: boolean
+  /** 已由 wrapper 按 scope 服务端参数拉取、type/关键词前端过滤后的条目 */
+  entries: MemoryEntry[]
+  loading: boolean
+  refreshing: boolean
+  /** 加载失败文案(非空渲染错误态 + 重试) */
+  error: string
+  deleting: boolean
+  /** 新建记忆提交中 */
+  saving: boolean
+  search: string
+  onSearchChange: (text: string) => void
+  scopeFilter: MemoryScope | null
+  onScopeFilterChange: (scope: MemoryScope | null) => void
+  typeFilter: MemoryEntryType | null
+  onTypeFilterChange: (type: MemoryEntryType | null) => void
+  /** 当前展开的条目 id(内容超 3 行时展开/收起) */
+  expandedId: string | null
+  onToggleExpand: (id: string) => void
+  createVisible: boolean
+  onOpenCreate: () => void
+  onCloseCreate: () => void
+  newText: string
+  onNewTextChange: (text: string) => void
+  newCategory: string
+  onNewCategoryChange: (category: string) => void
+  newType: MemoryEntryType
+  onNewTypeChange: (type: MemoryEntryType) => void
+  newScope: MemoryScope
+  onNewScopeChange: (scope: MemoryScope) => void
+  /** 提交新建记忆(必填校验与 Alert 由 wrapper 处理) */
+  onCreateSubmit: () => void
+  /** 删除记忆(确认 Alert 由 wrapper 处理) */
+  onDelete: (entry: MemoryEntry) => void
+  /**
+   * 打开单条记忆的详情页(web `/memory/[id]`,承载方式由各端 wrapper 决定)。
+   * 可选:那张页带编辑+保存,而本组件只有新建/删除 —— 给了就多一个出口,不给就维持原样。
+   */
+  onOpenDetail?: (id: string) => void
+  /** 下拉刷新 */
+  onRefresh: () => void
+  /** 错误态重试 */
+  onRetry: () => void
+  onBack: () => void
+  /**
+   * 长期记忆(2026-12-02 接入)。这是 `/api/longterm-memory/*` 那套数据 ——
+   * 自动抽取的落库面,此前只有 web 能看能管。**传了才显示第二个 tab**;
+   * 不传维持原样,向后兼容老调用方。
+   */
+  longTermEntries?: LongTermMemoryEntry[]
+  longTermLoading?: boolean
+  longTermError?: string
+  onLongTermRefresh?: () => void
+  onLongTermDelete?: (memoryId: string) => void
+  onLongTermImportant?: (memoryId: string) => void
+  /**
+   * 页面级横幅槽(web: 自动记忆开关卡片,含全局闸与极性判定)。
+   * 位置在页头之后、tab 之前;不传则不渲染,RN / 小程序零影响。
+   */
+  renderBanner?: () => ReactNode
+  /**
+   * 空态补充动作槽(web: 空态的 AI 协助入口)。
+   * 位置紧贴 EmptyState 下方;不传时渲染与原屏一致。
+   */
+  renderEmptyExtra?: () => ReactNode
+  colorScheme?: 'light' | 'dark'
+}
+
+const SCOPE_KEYS: Record<MemoryScope, string> = {
+  global: 'memory.scope.global',
+  user: 'memory.scope.user',
+  session: 'memory.scope.session',
+  project: 'memory.scope.project',
+}
+
+const TYPE_KEYS: Record<MemoryEntryType, string> = {
+  preference: 'memory.type.preference',
+  convention: 'memory.type.convention',
+  decision: 'memory.type.decision',
+  fact: 'memory.type.fact',
+  feedback: 'memory.type.feedback',
+  skill_ref: 'memory.type.skill_ref',
+}
+
+const SCOPES: readonly MemoryScope[] = ['global', 'user', 'session', 'project']
+const TYPES: readonly MemoryEntryType[] = [
+  'preference',
+  'convention',
+  'decision',
+  'fact',
+  'feedback',
+  'skill_ref',
+]
+
+const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+function formatTime(iso: string): string {
+  try {
+    return timeFormatter.format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+/**
+ * MemoryScreen 我的记忆(共享层) — props 注入式跨端组件
+ *
+ * 2026-09-15 承接 mobile-rn MemoryScreen(M3 补齐:web /memory 移动端入口)1:1 迁移:
+ * - 结构:头部(返回/标题/新建)→ 搜索框 → scope/type 筛选 chips → 记忆条目列表
+ *   (分类 + 类型/作用域徽章 + 内容展开收起 + 来源/时间 + 删除)→ 新建记忆底部弹层
+ * - 平台无关:API(fetchApi /api/memory*)、导航、Alert、登录态由 wrapper 注入
+ * - 样式:getTokens(colorScheme) 语义 token(零 hex)
+ * - i18n:沿用 memory. 与 common. 命名空间既有 key(mobile-rn i18n)
+ */
+export function MemoryScreen({
+  t,
+  loggedIn,
+  entries,
+  loading,
+  refreshing,
+  error,
+  deleting,
+  saving,
+  search,
+  onSearchChange,
+  scopeFilter,
+  onScopeFilterChange,
+  typeFilter,
+  onTypeFilterChange,
+  expandedId,
+  onToggleExpand,
+  createVisible,
+  onOpenCreate,
+  onCloseCreate,
+  newText,
+  onNewTextChange,
+  newCategory,
+  onNewCategoryChange,
+  newType,
+  onNewTypeChange,
+  newScope,
+  onNewScopeChange,
+  onCreateSubmit,
+  onDelete,
+  onOpenDetail,
+  onRefresh,
+  onRetry,
+  onBack,
+  longTermEntries,
+  longTermLoading = false,
+  longTermError = '',
+  onLongTermRefresh,
+  onLongTermDelete,
+  onLongTermImportant,
+  renderBanner,
+  renderEmptyExtra,
+  colorScheme = 'light',
+}: MemoryScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  /** 两套记忆系统在这里并到一屏:交互记忆(/api/memory)与长期记忆(/api/longterm-memory) */
+  const [tab, setTab] = useState<'memory' | 'longterm'>('memory')
+  const showTabs = longTermEntries !== undefined
+
+  const renderEntry = ({ item }: { item: MemoryEntry }) => {
+    const expanded = expandedId === item.id
+    return (
+      <View style={styles.card}>
+        <Tappable accessibilityRole="button" onPress={() => onToggleExpand(item.id)}>
+          <View style={styles.entryHeadRow}>
+            <Text style={styles.categoryText} numberOfLines={1}>
+              {item.category}
+            </Text>
+            <View style={styles.miniTag}>
+              <Text style={styles.miniTagText}>{t(TYPE_KEYS[item.type])}</Text>
+            </View>
+            <View style={styles.miniTag}>
+              <Text style={styles.miniTagText}>{t(SCOPE_KEYS[item.scope])}</Text>
+            </View>
+          </View>
+          <Text style={styles.entryText} numberOfLines={expanded ? undefined : 3}>
+            {item.text}
+          </Text>
+          <Text style={styles.metaText}>
+            {t('memory.source')}: {item.source} · {t('memory.updatedAt')}:{' '}
+            {formatTime(item.updatedAt)}
+          </Text>
+        </Tappable>
+        <View style={styles.rowActions}>
+          {onOpenDetail ? (
+            <Button
+              variant="outline"
+              size="mini"
+              style={styles.detailBtn}
+              onPress={() => onOpenDetail(item.id)}
+              accessibilityLabel={t('memory.detail')}
+            >
+              <Text style={styles.detailText}>{t('memory.detail')}</Text>
+            </Button>
+          ) : null}
+          <Button
+            variant="destructive-outline"
+            size="mini"
+            style={styles.deleteBtn}
+            onPress={() => onDelete(item)}
+            disabled={deleting}
+          >
+            <Text style={styles.deleteText}>{t('memory.delete')}</Text>
+          </Button>
+        </View>
+      </View>
+    )
+  }
+
+  /**
+   * 长期记忆卡片:类型标签 + 重要度星 + 内容 + 提升/删除。
+   * 与交互记忆卡片共用同一套容器样式,差异只在徽章与动作 —— 两套数据在用户眼里
+   * 是"我的记忆"的两个来源,不该长成两种卡片。
+   */
+  const renderLongTermEntry = ({ item }: { item: LongTermMemoryEntry }) => (
+    <View style={styles.card}>
+      <View style={styles.entryHeadRow}>
+        <Text style={styles.categoryText} numberOfLines={1}>
+          {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
+        </Text>
+        <View style={styles.miniTag}>
+          <RatingStars value={Math.max(0, Math.min(5, item.importance))} colorScheme={colorScheme} size="xs" />
+        </View>
+      </View>
+      <Text style={styles.entryText} numberOfLines={4}>
+        {item.content}
+      </Text>
+      <Text style={styles.metaText}>
+        {formatTime(item.updated_at)} · {item.access_count}
+      </Text>
+      <View style={styles.rowActions}>
+        {onLongTermImportant ? (
+          <Button
+            variant="outline"
+            size="mini"
+            style={styles.detailBtn}
+            onPress={() => onLongTermImportant(item.memory_id)}
+          >
+            <Text style={styles.detailText}>{t('memory.longTerm.upgrade')}</Text>
+          </Button>
+        ) : null}
+        {onLongTermDelete ? (
+          <Button
+            variant="destructive-outline"
+            size="mini"
+            style={styles.deleteBtn}
+            onPress={() => onLongTermDelete(item.memory_id)}
+          >
+            <Text style={styles.deleteText}>{t('memory.delete')}</Text>
+          </Button>
+        ) : null}
+      </View>
+    </View>
+  )
+
+  if (loading) {
+    return <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+  }
+
+  if (!loggedIn) {
+    return (
+      <View style={[styles.container, styles.center]}>
+        <Text style={styles.mutedText}>{t('memory.loginRequired')}</Text>
+      </View>
+    )
+  }
+
+  return (
+    <PageShell
+      style={styles.container}
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text>{t('memory.title')}</Text>
+          <Tappable
+            accessibilityRole="button"
+            onPress={onOpenCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.createText}>{t('memory.create')}</Text>
+          </Tappable>
+        </PageShell.Header>
+      }
+    >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('memory.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="memory-hero"
+      />
+      {renderBanner ? <View style={styles.bannerSlot}>{renderBanner()}</View> : null}
+
+      {showTabs ? (
+        /* 互动记忆/长期记忆 = 同屏互斥视图切换 ⇒ 分段页签(原下划线页签自成一档) */
+        <SegmentedTabs
+          testID="memory-tab-switch"
+          colorScheme={colorScheme}
+          value={tab}
+          onChange={(id) => {
+            setTab(id as 'memory' | 'longterm')
+            if (id === 'longterm') onLongTermRefresh?.()
+          }}
+          style={styles.tabSwitch}
+          items={[
+            { id: 'memory', label: t('memory.tab.interactive') },
+            { id: 'longterm', label: t('memory.tab.longterm') },
+          ]}
+        />
+      ) : null}
+
+      {tab === 'longterm' ? (
+        longTermError ? (
+          <ErrorState
+            message={longTermError}
+            onRetry={() => onLongTermRefresh?.()}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        ) : longTermLoading ? (
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+        ) : (
+          <FlatList
+            keyboardShouldPersistTaps="handled"
+            data={longTermEntries ?? []}
+            keyExtractor={(item) => item.memory_id}
+            refreshControl={
+              <Refreshable refreshing={false} onRefresh={() => onLongTermRefresh?.()} />
+            }
+            ListEmptyComponent={
+              <EmptyState
+                title={t('memory.longTerm.empty')}
+                desc={t('memory.longTerm.emptyHint')}
+                colorScheme={colorScheme}
+              />
+            }
+            contentContainerStyle={styles.listContent}
+            renderItem={renderLongTermEntry}
+          />
+        )
+      ) : error ? (
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
+      ) : (
+        <FlatList
+          keyboardShouldPersistTaps="handled"
+          data={entries}
+          keyExtractor={(item) => item.id}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+          ListHeaderComponent={
+            <View style={styles.filterHeader}>
+              {/* 搜索 */}
+              <SearchInput
+                colorScheme={colorScheme}
+                value={search}
+                onChangeText={onSearchChange}
+                placeholder={t('memory.searchPlaceholder')}
+              />
+              {/* scope/type 筛选统一走 CategoryMenu(换行平铺);再点选中项 = 取消筛选,口径不变 */}
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('memory.all') },
+                  ...SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) })),
+                ]}
+                selectedId={scopeFilter ?? ''}
+                onSelect={(id) =>
+                  onScopeFilterChange(
+                    id === '' ? null : scopeFilter === id ? null : (id as MemoryScope),
+                  )
+                }
+                colorScheme={colorScheme}
+
+                style={styles.chipsRow}
+
+                testID="memory-scope-filter-bar"
+              />
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('memory.all') },
+                  ...TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) })),
+                ]}
+                selectedId={typeFilter ?? ''}
+                onSelect={(id) =>
+                  onTypeFilterChange(
+                    id === '' ? null : typeFilter === id ? null : (id as MemoryEntryType),
+                  )
+                }
+                colorScheme={colorScheme}
+
+                style={styles.chipsRow}
+
+                testID="memory-type-filter-bar"
+              />
+            </View>
+          }
+          ListEmptyComponent={
+            <View>
+              <EmptyState
+                title={t('memory.empty')}
+                desc={t('memory.emptyHint')}
+                colorScheme={colorScheme}
+              />
+              {renderEmptyExtra ? (
+                <View style={styles.emptyExtra}>{renderEmptyExtra()}</View>
+              ) : null}
+            </View>
+          }
+          contentContainerStyle={styles.listContent}
+          renderItem={renderEntry}
+        />
+      )}
+
+      {/* 新建记忆 Modal(安卓返回键/onCancel 与右上角"取消"同语义关闭,不得让返回键穿透整屏) */}
+      <Sheet
+        open={createVisible}
+        onOpenChange={(next) => {
+          if (!next) onCloseCreate()
+        }}
+        title={t('memory.createTitle')}
+        // 表单字段各自带下边距,不加统一间距
+        contentGap={false}
+        headerAction={
+          <Tappable
+            accessibilityRole="button"
+            onPress={onCloseCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+          </Tappable>
+        }
+      >
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.textInput}
+          value={newText}
+          onChangeText={onNewTextChange}
+          placeholder={t('memory.textPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          numberOfLines={4}
+          textAlignVertical="top"
+        />
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.categoryInput}
+          value={newCategory}
+          onChangeText={onNewCategoryChange}
+          placeholder={t('memory.categoryPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.fieldLabel}>{t('memory.typeLabel')}</Text>
+        <CategoryMenu
+          items={TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) }))}
+          selectedId={newType}
+          onSelect={(id) => onNewTypeChange(id as MemoryEntryType)}
+          colorScheme={colorScheme}
+          style={styles.chipsRowTight}
+          testID="memory-new-type-bar"
+        />
+        <Text style={styles.fieldLabel}>{t('memory.scopeLabel')}</Text>
+        <CategoryMenu
+          items={SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) }))}
+          selectedId={newScope}
+          onSelect={(id) => onNewScopeChange(id as MemoryScope)}
+          colorScheme={colorScheme}
+          style={styles.chipsRowTight}
+          testID="memory-new-scope-bar"
+        />
+        <Button
+          variant="default"
+          size="touch"
+          style={styles.saveBtn}
+          onPress={onCreateSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
+        </Button>
+      </Sheet>
+    </PageShell>
+  )
+}
+
+/**
+ * 样式:颜色全部走 AppThemeTokens 语义 token,零 hex(共享层惯例)。
+ */
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    bannerSlot: { paddingTop: rnSpacing.sm },
+    emptyExtra: { marginTop: rnSpacing.sm, alignItems: 'center' },
+    container: {
+      flex: 1,
+      backgroundColor: tk.surface.bg,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    mutedText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    /* 头部(返回/标题/新建) */
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: rnSpacing.lg, // px-4
+      paddingTop: rnSpacing.md, // pt-3
+      paddingBottom: rnSpacing.sm, // pb-2
+    },
+    headerTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    createText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brand.DEFAULT,
+    },
+    /** 两套记忆的切换条:横向等宽,选中项用品牌色下划线 —— 与 web 的 tab 形态对齐 */
+    tabSwitch: { marginTop: rnSpacing.md },
+    listContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    filterHeader: {
+      marginBottom: rnSpacing.md,
+    },
+    chipsRow: {
+      marginTop: rnSpacing.sm,
+    },
+    chipsRowTight: {
+      marginTop: rnSpacing['xs-loose'], // mt-1.5
+    },
+    /* 记忆条目卡片 */
+    card: {
+      ...cardSurface(tk),
+      marginBottom: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
+    },
+    entryHeadRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing['xs-loose'],
+    },
+    categoryText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    miniTag: {
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+      paddingHorizontal: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing['2xs'],
+    },
+    miniTagText: {
+      fontSize: rnType.badge.size,
+      color: tk.text.secondary,
+    },
+    entryText: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    deleteBtn: {
+      alignSelf: 'flex-start',
+    },
+    deleteText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    rowActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    detailBtn: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: rnSpacing.sm,
+    },
+    detailText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    /* 新建记忆弹层 */
+    cancelText: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+    },
+    textInput: {
+      minHeight: 96,
+      borderRadius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      padding: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      textAlignVertical: 'top',
+    },
+    categoryInput: {
+      marginTop: rnSpacing.sm,
+      minHeight: rnControlHeight.regular,
+      borderRadius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      paddingHorizontal: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    fieldLabel: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+    },
+    saveBtn: {
+      marginTop: rnSpacing.lg,
+    },
+    saveBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brand.ctaForeground,
+    },
+  } satisfies Record<string, ViewStyle | TextStyle>)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

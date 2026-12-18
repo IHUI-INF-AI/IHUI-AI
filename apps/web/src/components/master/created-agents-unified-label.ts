@@ -1,0 +1,88 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「全部（三套）」条目的取名拆分（2026-12-12；2026-12-17 判据上收 `@ihui/shared/master`）。
+ * Web 与 RN 共用同一份 `unifiedRowLabel` / `isMasterAgent`，本文件只原样转出。
+ */
+import { isMasterAgent, unifiedRowLabel } from '@ihui/shared/master'
+
+export { isMasterAgent, unifiedRowLabel }
+
+/**
+ * 「全部（三套）」的三档看法（2026-12-14）。
+ *
+ * 为什么要有：三套体系合起来一百三十多条，平铺时想知道「现在谁能派活」
+ * 「哪只我给停了」「哪只最近跑挂了」只能下眼扫。判据集中在这一处 ——
+ * 三套体系的 status 词汇互不相同（注册表 published/draft/archived，
+ * 工作台 active/disabled/deleted），别处再抄一遍必然漂移。
+ */
+import { isFailureRun } from './master-failure-brief'
+
+/** 这些状态表示「这只已经不能派活了」：归档、软删、被停用。 */
+export const HIDDEN_STATUS = new Set(['archived', 'deleted', 'disabled'])
+
+export type UnifiedStatusFilter = 'all' | 'dispatchable' | 'stopped' | 'failed'
+
+/**
+ * 一条统一项的三档标记，全部由已有字段推出来，不新增接口字段：
+ *  - 可派：注册表项看「没被停」且不是总管本人（接口只给工作台项带 dispatchable）；
+ *  - 已停：状态落在 HIDDEN_STATUS；
+ *  - 跑挂：最近一次结局属于失败档（failed/timeout/canceled/cancelled）。
+ */
+export function unifiedStatusOf(input: {
+  source?: string | null
+  name?: string | null
+  status?: string | null
+  dispatchable?: boolean
+  stats?: { lastRunStatus?: string | null } | null
+}): { dispatchable: boolean; stopped: boolean; failed: boolean } {
+  const source = input.source ?? ''
+  const status = (input.status ?? '').trim().toLowerCase()
+  const stopped = HIDDEN_STATUS.has(status)
+  const dispatchable =
+    source === 'registry'
+      ? !stopped && !isMasterAgent(input)
+      : source === 'workspace'
+        ? input.dispatchable === true
+        : false
+  return {
+    dispatchable,
+    stopped,
+    failed: isFailureRun(String(input.stats?.lastRunStatus ?? '')),
+  }
+}
+
+export function matchesUnifiedFilter(
+  input: Parameters<typeof unifiedStatusOf>[0],
+  filter: UnifiedStatusFilter,
+): boolean {
+  if (filter === 'all') return true
+  const flags = unifiedStatusOf(input)
+  if (filter === 'dispatchable') return flags.dispatchable
+  if (filter === 'stopped') return flags.stopped
+  return flags.failed
+}
+
+/**
+ * 定义状态的中文名唯一源（2026-12-16 收敛）。
+ *
+ * 三套体系的 status 词汇互不相同（注册表 active/disabled/draft，工作台 published/disabled/deleted，
+ * 角色 active/archived），此前履历抽屉直接印英文 `item.status`、组织视图另抄一份映射 ——
+ * 两处各写一份必然漂移。认不出的状态也不把英文键名甩给用户，统一说「状态未知」。
+ */
+const DEFINITION_STATUS_TEXT: Record<string, string> = {
+  active: '在用',
+  disabled: '未启用',
+  draft: '草稿',
+  published: '已上架',
+  deleted: '已删除',
+  archived: '已归档',
+}
+
+export function unifiedStatusText(status?: string | null): string {
+  const key = (status ?? '').trim().toLowerCase()
+  return DEFINITION_STATUS_TEXT[key] ?? '状态未知'
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

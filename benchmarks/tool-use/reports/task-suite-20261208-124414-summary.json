@@ -1,0 +1,55 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 32.54,
+  "by_domain": {
+    "browser": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-browser-selfcheck-shot",
+      "domain": "browser",
+      "goal": "先做一次浏览器自检，再截一张当前页面图。",
+      "expected_tools": ["browser_selfcheck", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 32.54,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_selfcheck",
+          "tool_args": {
+            "url": "",
+            "checks": ["页面可访问", "无白屏", "无控制台错误"]
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_selfcheck', 'ok': False, 'error': '缺少 url 参数'}"
+        }
+      ],
+      "successful_tools": [],
+      "missing": ["browser_selfcheck", "browser_screenshot"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "浏览器自检工具需要一个具体的 URL 参数。请告诉我您想要检查哪个页面的 URL？",
+      "attempts": 1
+    }
+  ]
+}

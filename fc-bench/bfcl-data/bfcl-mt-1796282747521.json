@@ -1,0 +1,103 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "Doubao-Seed-2.1-Pro",
+  "scope": "轮级 tool_calls 集合与官方 ground_truth 相等；不含官方状态执行校验",
+  "startedAt": "2026-12-03T07:25:47.521Z",
+  "elapsedMs": 110381,
+  "items": 1,
+  "plannedItems": 1,
+  "totalTurns": 4,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "document/temp/final_report.pdf",
+                "pattern": "budget analysis"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "document/temp/final_report.pdf"
+              }
+            }
+          ],
+          "truth": [
+            "sort('final_report.pdf')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "document/previous_report.pdf",
+                "destination": "document/temp/previous_report.pdf"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "document/temp/final_report.pdf",
+                "file_name2": "document/temp/previous_report.pdf"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ]
+        }
+      ]
+    }
+  ]
+}

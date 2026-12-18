@@ -1,0 +1,419 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 对话模板 —— 对齐 web `/chat/templates`。
+ *
+ * 契约(按 apps/api/src/routes/chat-templates.ts 实读):
+ *  - `GET /api/chat/templates` 返回 `{ list, total, page, pageSize, categories }`;
+ *  - 对外投影只有 id/title/description/content/categoryId/createdAt 六键,
+ *    web 页曾假设的"使用次数"在该端点并不存在,故本屏不渲染这个假字段;
+ *  - 鉴权由服务端 `authenticate` 承担,fetchApi 自动携带凭据。
+ *
+ * 使用动线:RN 的 `Chat` 路由只声明了 conversationId/title/modelName/modelId/remark/
+ * autoSendPrompt(没有 web 的 sessionStorage draft 通道),而 `autoSendPrompt` 会把
+ * 带 `{主题}` 占位的模板原样发给模型 —— 那不是 web 的"放入草稿"语义。故这里改为
+ * 「预览 + 复制 + 去对话」:复制到剪贴板,由用户在输入框粘贴并补全占位符。
+ */
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ListDialog } from '../components/common/ListDialog'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { LayoutTemplate, Sparkles } from 'lucide-react-native'
+import { fetchApi } from '@ihui/api-client'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { BrandHero, CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
+import Empty from '../components/common/Empty'
+import { tokens } from '../theme/active-tokens'
+import { NavBar } from '../components/NavBar'
+import { NavChrome } from '../components/NavChrome'
+import { appAlert } from '../components/BottomPops'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+import { useClipboard } from '../hooks/use-clipboard'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 服务端 pageSize 上限 50(chat-templates.ts 的 query schema) */
+const PAGE_SIZE = 50
+
+interface ChatTemplate {
+  id: string
+  title: string
+  description: string | null
+  content: string
+  categoryId: string | null
+  createdAt: string
+}
+
+interface ChatTemplateCategory {
+  id: string
+  name: string
+}
+
+interface ChatTemplatesData {
+  list: ChatTemplate[]
+  total: number
+  page: number
+  pageSize: number
+  categories: ChatTemplateCategory[]
+}
+
+export default function ChatTemplatesScreen() {
+  const { t, locale } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const navigation = useNavigation<NavigationProp>()
+  const { copy } = useClipboard()
+
+  const [templates, setTemplates] = useState<ChatTemplate[]>([])
+  const [categories, setCategories] = useState<ChatTemplateCategory[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [activeCat, setActiveCat] = useState('all')
+  const [preview, setPreview] = useState<ChatTemplate | null>(null)
+  const [notice, setNotice] = useState('')
+
+  const dateFmt = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
+    [locale],
+  )
+
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      const res = await fetchApi<ChatTemplatesData>('/api/chat/templates', {
+        params: { page: 1, pageSize: PAGE_SIZE },
+      })
+      if (!res.success) {
+        setError(t('chatTemplates.loadFailed'))
+        return
+      }
+      setTemplates(res.data.list)
+      setCategories(res.data.categories)
+    } catch {
+      setError(t('chatTemplates.loadFailed'))
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const catName = useCallback(
+    (id: string | null): string => {
+      if (!id) return ''
+      return categories.find((c) => c.id === id)?.name ?? ''
+    },
+    [categories],
+  )
+
+  /** 搜索与分类都在已取回的一页数据上过滤(接口虽支持 category,重复请求只会多打一次后端) */
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return templates.filter((tpl) => {
+      if (activeCat !== 'all' && tpl.categoryId !== activeCat) return false
+      if (!q) return true
+      return (
+        tpl.title.toLowerCase().includes(q) ||
+        (tpl.description ?? '').toLowerCase().includes(q) ||
+        tpl.content.toLowerCase().includes(q)
+      )
+    })
+  }, [templates, query, activeCat])
+
+  const onCopy = async (text: string): Promise<boolean> => {
+    const ok = await copy(text)
+    setNotice(ok ? t('chatTemplates.copied') : t('chatTemplates.copyFailed'))
+    return ok
+  }
+
+  const openPreview = (tpl: ChatTemplate) => {
+    setNotice('')
+    setPreview(tpl)
+  }
+
+  const closePreview = () => {
+    setPreview(null)
+    setNotice('')
+  }
+
+  const copyAndChat = async (tpl: ChatTemplate) => {
+    const ok = await copy(tpl.content)
+    if (!ok) {
+      setNotice(t('chatTemplates.copyFailed'))
+      return
+    }
+    setPreview(null)
+    // Chat 的参数全是可选项,但该路由声明为对象形参,必须显式给空对象
+    navigation.navigate('Chat', {})
+    appAlert(t('common.ok'), t('chatTemplates.copied'))
+  }
+
+  const renderCard = ({ item }: { item: ChatTemplate }) => (
+    <Tappable style={styles.card} onPress={() => openPreview(item)}>
+      <View style={styles.cardTitleRow}>
+        <Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />
+        <Text style={styles.cardTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+      </View>
+      {item.description ? (
+        <Text style={styles.cardDesc} numberOfLines={2}>
+          {item.description}
+        </Text>
+      ) : null}
+      <Text style={styles.cardContent} numberOfLines={2}>
+        {item.content}
+      </Text>
+      <View style={styles.cardMeta}>
+        <View style={styles.cardMetaLeft}>
+          {item.categoryId ? <Text style={styles.badge}>{catName(item.categoryId)}</Text> : null}
+          <Text style={styles.metaText}>{t('chatTemplates.use')}</Text>
+        </View>
+        <Text style={styles.metaText}>
+          {Number.isNaN(new Date(item.createdAt).getTime())
+            ? '—'
+            : dateFmt.format(new Date(item.createdAt))}
+        </Text>
+      </View>
+    </Tappable>
+  )
+
+  const isEmpty = !loading && !error && visible.length === 0
+  const emptyText =
+    templates.length === 0 ? t('chatTemplates.empty') : t('chatTemplates.emptySearch')
+
+  return (
+    <View style={styles.container}>
+      <NavChrome>
+        <NavBar
+          title={t('chatTemplates.title')}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;'all'=全部 */
+            <CategoryMenu
+              items={[
+                { id: 'all', label: t('chatTemplates.all') },
+                ...categories.map((c) => ({ id: c.id, label: c.name })),
+              ]}
+              selectedId={activeCat}
+              onSelect={setActiveCat}
+              colorScheme={resolvedTheme}
+              testID="chat-templates-category-bar"
+            />
+          }
+        />
+      </NavChrome>
+
+      <FlatList
+        keyboardShouldPersistTaps="handled"
+        data={visible}
+        keyExtractor={(item) => item.id}
+        renderItem={renderCard}
+        contentContainerStyle={styles.body}
+        refreshControl={
+          <Refreshable
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true)
+              void load()
+            }}
+          />
+        }
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <BrandHero
+              colorScheme={resolvedTheme}
+              eyebrow="IHUI AI"
+              title={t('chatTemplates.title')}
+              style={{ marginBottom: rnSpacing.sm }}
+            />
+
+            <Text style={styles.subtitle}>{t('chatTemplates.subtitle')}</Text>
+            <SearchInput
+              colorScheme={resolvedTheme}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('chatTemplates.searchPlaceholder')}
+            />
+            {loading ? (
+              <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
+            ) : error ? (
+              <ErrorState
+                message={error}
+                onRetry={() => {
+                  setLoading(true)
+                  void load()
+                }}
+                retryLabel={t('chatTemplates.retry')}
+                colorScheme={resolvedTheme}
+              />
+            ) : isEmpty ? (
+              <Empty
+                bare
+                bareSize="bodySm"
+                bareTone="secondary"
+                barePadding="4xl"
+                icon={<LayoutTemplate size={ICON_SIZES['4xl']} color={tokens.text.secondary} />}
+                text={emptyText}
+              />
+            ) : null}
+          </View>
+        }
+      />
+
+      {/* 2026-12-12 收编 ListDialog:圆角/遮罩/标题栏/关闭钮交底座,
+          「复制 / 去对话」两个动作从内容末尾移到 footer,常驻卡底不随正文滚。 */}
+      <ListDialog
+        visible={preview !== null}
+        onClose={closePreview}
+        title={preview?.title ?? t('chatTemplates.previewTitle')}
+        closeLabel={t('common.close')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+        footer={
+          <View style={styles.previewFooter}>
+            <Button
+              variant="default"
+              size="touch"
+              onPress={() => {
+                if (preview) void onCopy(preview.content)
+              }}
+            >
+              <Text style={styles.buttonText}>{t('chatTemplates.copy')}</Text>
+            </Button>
+            <Button
+              variant="outline"
+              size="touch"
+              onPress={() => {
+                if (preview) void copyAndChat(preview)
+              }}
+            >
+              <Text style={styles.secondaryButtonText}>{t('chatTemplates.goChat')}</Text>
+            </Button>
+          </View>
+        }
+      >
+        <View style={styles.previewBody}>
+          <Text style={styles.sheetLabel}>{t('chatTemplates.contentLabel')}</Text>
+          <ScrollView style={styles.sheetContentBox}>
+            <Text selectable style={styles.sheetContent}>
+              {preview?.content ?? ''}
+            </Text>
+          </ScrollView>
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        </View>
+      </ListDialog>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: tokens.surface.bg },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
+  header: { gap: rnSpacing['sm-loose'] },
+  subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
+  loading: { paddingVertical: rnSpacing['2xl'] },
+  card: {
+    ...cardSurface(tokens),
+    padding: rnSpacing.lg,
+    gap: rnSpacing.sm,
+  },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
+  cardTitle: {
+    flex: 1,
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  cardDesc: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.secondary,
+  },
+  cardContent: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontFamily: RN_FONT_FAMILIES.mono,
+    color: tokens.text.secondary,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['xs-loose'],
+    borderRadius: rnRadiusFor.popover,
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.stroke.subtle,
+    backgroundColor: tokens.surface.inputBg,
+  },
+  cardMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cardMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 1 },
+  badge: {
+    ...badgeBox,
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+    backgroundColor: tokens.surface.muted,
+  },
+  metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
+  // ── 预览弹窗:容器/遮罩/标题栏已交 ListDialog,这里只留内容段与动作行 ──
+  previewBody: {
+    flex: 1,
+    gap: rnSpacing['sm-loose'],
+    paddingHorizontal: rnSpacing.lg,
+    paddingTop: rnSpacing['sm-loose'],
+  },
+  previewFooter: { gap: rnSpacing.sm },
+  sheetLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
+  sheetContentBox: {
+    flex: 1,
+    padding: rnSpacing['sm-loose'],
+    borderRadius: rnRadiusFor.popover,
+    // 2026-12-12 修 R2:本块原先铺页底档底色,暗色主题下与页底、弹层卡底同色,整块内容区读不出
+    // 边界。按四层契约 L1「区域容器不铺色,靠间距/描边分区」改为透明 + 单层描边,明暗两档都能
+    // 读出这块内容区的范围。(注:注释里不回写被禁的令牌字面量 —— 本门按正则扫块文本,注释也会命中。)
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.default,
+  },
+  sheetContent: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.primary,
+  },
+  notice: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  buttonText: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
+  },
+  secondaryButtonText: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

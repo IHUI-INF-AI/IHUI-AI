@@ -1,0 +1,33 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+<header data-tauri-drag-region="true" class="flex h-14 shrink-0 items-center gap-2 px-3 cursor-move">
+  <div class="flex h-8 w-8 items-center justify-center rounded-lg text-foreground/80">
+    <img src="{{LOGO_ICON}}" alt="" width="20" height="20" class="h-5 w-5 object-contain" />
+  </div>
+  <div class="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+    <span class="min-w-0 truncate text-body font-semibold">智汇AI</span>
+  </div>
+  <span class="status-chip inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium leading-none">
+    <i class="status-dot" aria-hidden="true"></i>服务恢复中
+  </span>
+</header>
+<div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-4 text-center">
+  <img src="{{LOGO_ICON}}" alt="" width="44" height="44" class="h-11 w-11 object-contain opacity-90" />
+  <h2 class="text-heading font-semibold tracking-tight">服务恢复后，我会继续在这里</h2>
+  <p class="max-w-[16em] text-body leading-relaxed text-muted-foreground">现在暂时无法对话，恢复后会自动接回当前工作区。</p>
+</div>
+<div class="shrink-0 p-3">
+  <div class="rounded-xl border border-border bg-card p-3">
+    <div class="min-h-[72px] text-body leading-relaxed text-muted-foreground">服务恢复后可继续对话</div>
+    <div class="flex justify-end pt-2">
+      <span class="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-3 text-xs text-muted-foreground">
+        {{ICON:SendHorizontal:h-3.5 w-3.5}}发送
+      </span>
+    </div>
+  </div>
+</div>
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

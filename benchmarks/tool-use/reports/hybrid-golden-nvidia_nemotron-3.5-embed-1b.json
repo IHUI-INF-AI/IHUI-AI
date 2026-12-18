@@ -1,0 +1,56 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-embed-1b",
+  "cases": "golden",
+  "results": [
+    {
+      "alpha": 1.0,
+      "top1": 0.74,
+      "top5": 0.98,
+      "mrr": 0.8464
+    },
+    {
+      "alpha": 0.8,
+      "top1": 0.79,
+      "top5": 1.0,
+      "mrr": 0.8795
+    },
+    {
+      "alpha": 0.6,
+      "top1": 0.82,
+      "top5": 0.99,
+      "mrr": 0.8964
+    },
+    {
+      "alpha": 0.5,
+      "top1": 0.81,
+      "top5": 0.99,
+      "mrr": 0.8964
+    },
+    {
+      "alpha": 0.4,
+      "top1": 0.8,
+      "top5": 0.99,
+      "mrr": 0.8926
+    },
+    {
+      "alpha": 0.2,
+      "top1": 0.79,
+      "top5": 0.97,
+      "mrr": 0.88
+    },
+    {
+      "alpha": 0.0,
+      "top1": 0.76,
+      "top5": 0.97,
+      "mrr": 0.8584
+    }
+  ],
+  "best_alpha": 0.6,
+  "best": {
+    "alpha": 0.6,
+    "top1": 0.82,
+    "top5": 0.99,
+    "mrr": 0.8964
+  }
+}

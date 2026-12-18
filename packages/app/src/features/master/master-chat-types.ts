@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」会话数据层的类型与常量（2026-12-10 O76 第二十八刀），从 hook 内原样抽出。
+ */
+import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+
+/**
+ * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
+ * 不在本文件另立一份:两处同名同形必然漂移,而屏要拿它渲染抽屉。
+ */
+export type { MasterSessionSummary }
+
+/** 存储适配器。RN 的 AsyncStorage 与 Taro storage 都是同步/异步混用,统一成 Promise 口径。 */
+export interface MasterChatStorage {
+  getItem(key: string): Promise<string | null>
+  setItem(key: string, value: string): Promise<void>
+  removeItem(key: string): Promise<void>
+}
+
+export type MasterRequest = <T>(
+  url: string,
+  init?: {
+    method?: string
+    headers?: Record<string, string>
+    body?: string
+    params?: Record<string, string | number>
+  },
+) => Promise<{ success: boolean; data?: T; message?: string; status?: number }>
+
+/**
+ * 流式通道的注入口(2026-12-04)。
+ *
+ * 为什么要注入而不是在共享层直接 fetch:RN 的 fetch 没有 response.body(读不了增量),
+ * 小程序要走 Taro.request 的 enableChunked —— 两端的"怎么读"天然不同。
+ * 但"读到之后怎么切帧"是同一件事,已抽到 sse-parse.ts,所以这里只要一个
+ * "给我 URL 和 body,我给你丢文本块"的最小契约。
+ *
+ * 实现方只管把每个文本块交给 onChunk;解析、落气泡、收尾都在本 hook 内完成。
+ * 抛异常 = 这条端不支持流式,hook 会自动回落到非流式,不是功能不可用。
+ */
+export interface MasterStreamRequest {
+  url: string
+  body: string
+  onChunk: (text: string) => void
+  /** 共享层取消本轮时传入；实现方应中止底层连接（不支持则忽略，状态层仍按轮次号丢弃旧结果）。 */
+  signal?: AbortSignal
+}
+
+export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
+
+/** 本轮长期记忆沉淀回执（与 Web master-chat-panel-types 同形）。 */
+export interface MasterMemoryDistilled {
+  added?: number
+  merged?: number
+  skipped?: number
+  total?: number
+  /** 本轮真新增条目的 memory_id，「撤销」按它逐条删。 */
+  added_ids?: string[]
+}
+
+export interface ChatPayload {
+  session_id?: string
+  final_response?: string
+  display_name?: string
+  memory_distilled?: MasterMemoryDistilled | null
+}
+
+export interface SessionsPayload {
+  sessions?: Array<{
+    session_id?: string
+    title?: string
+    last_message?: string
+    updated_at?: string
+  }>
+}
+
+export interface HistoryPayload {
+  session_id?: string
+  messages?: Array<{ role?: string; content?: string; created_at?: string }>
+}
+
+export interface UseMasterChatOptions {
+  request: MasterRequest
+  /** 可选流式通道。缺省或不支持时 send 自动走非流式,调用方不必分两套。 */
+  stream?: MasterStreamStarter
+  storage?: MasterChatStorage
+  /** 上次会话 ID 的落盘键;两端共用同一个键名,便于将来做跨端互通 */
+  storageKey?: string
+  /** 总管接口前缀;少了它,后面接 web 同款网关时不必改三处 */
+  apiBase?: string
+  /**
+   * 历史回放前缀（默认同 apiBase）。
+   * 单聊的会话列表/流式在 `/api/master/chat/{id}/chat` 下，而历史接口是三端共用的
+   * `/api/master/chat/history`，故单独留一个可覆盖的前缀，不在业务层写特判。
+   */
+  historyBase?: string
+}
+
+export interface UseMasterChatResult {
+  messages: MasterChatMessage[]
+  sending: boolean
+  errorText: string
+  sessionId: string | null
+  /** 挂载即回放上次会话时为 true,宿主可借此显示骨架而不误判空态 */
+  restoring: boolean
+  sessions: MasterSessionSummary[]
+  sessionsLoading: boolean
+  send: (text: string) => Promise<void>
+  /** 停止当前流式回复（已收到的部分保留；随后可立刻再次 send）。 */
+  stop: () => void
+  newSession: () => void
+  openSession: (sessionId: string) => Promise<void>
+  deleteSession: (sessionId: string) => Promise<void>
+  refreshSessions: () => Promise<void>
+  /** 本轮长期记忆沉淀回执；null 表示这轮没有沉淀或已被收起 */
+  memoryNotice: MasterMemoryDistilled | null
+  dismissMemoryNotice: () => void
+  /** 按 added_ids 逐条撤销刚新增的记忆；返回成功条数供宿主提示 */
+  undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
+}
+
+export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
+export const NET_TEXT = '网络不通,检查一下连接。'

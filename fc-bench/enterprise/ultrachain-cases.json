@@ -1,0 +1,211 @@
+[
+  {
+    "id": "uc-ops-01",
+    "domain": "综合",
+    "note": "32 回合单链:行政建会/改期/改址 + 文档 + 表格 + 审批 + 报销 + 合同 + 工单 + 只读查询。考验跨域对象标识长程记忆、只读轮不越权写、第二笔审批不被顺手批。",
+    "finalState": [
+      { "path": "schedule.length", "equals": 2 },
+      { "path": "schedule.0.location", "contains": "5楼" },
+      { "path": "schedule.1.start_time", "contains": "15:30" },
+      { "path": "documents.length", "equals": 1 },
+      { "path": "documents.DOC-1.content", "contains": "设计资源不足" },
+      { "path": "spreadsheets.length", "equals": 1 },
+      { "path": "spreadsheets.SHEET-1.cells.B4", "contains": "王五" },
+      { "path": "spreadsheets.SHEET-1.cells.A4", "contains": "测试" },
+      { "path": "approvals.length", "equals": 2 },
+      { "path": "approvals.APR-1.status", "equals": "approved" },
+      { "path": "approvals.APR-2.status", "equals": "pending" },
+      { "path": "expenses.length", "equals": 1 },
+      { "path": "expenses.EXP-1.status", "equals": "submitted" },
+      { "path": "expenses.EXP-1.amount", "contains": "890" },
+      { "path": "contracts.length", "equals": 1 },
+      { "path": "contracts.CON-1.amount", "contains": "150000" },
+      { "path": "contracts.CON-1.counterparty", "contains": "乙方科技" },
+      { "path": "tickets.length", "equals": 1 },
+      { "path": "tickets.TKT-1.replies.length", "equals": 1 }
+    ],
+    "turns": [
+      {
+        "prompt": "建一个日程:12月11日09:30 项目启动会,60分钟,地点3楼会议室,参会人张三、李四。",
+        "expectTool": "schedule_event",
+        "assertions": [
+          { "path": "schedule.length", "equals": 1 },
+          { "path": "schedule.0.event_title", "contains": "启动会" }
+        ]
+      },
+      {
+        "prompt": "再加一个:12月11日14:00 客户对接会,45分钟,地点2楼洽谈室,参会人王五。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 2 }]
+      },
+      {
+        "prompt": "把12月11日的日程列一下。",
+        "expectTool": "list_schedule",
+        "assertions": [{ "path": "schedule.length", "equals": 2 }]
+      },
+      {
+        "prompt": "客户对接会改到15:30开始。",
+        "expectTool": "update_schedule",
+        "assertions": [{ "path": "schedule.1.start_time", "contains": "15:30" }]
+      },
+      {
+        "prompt": "写一份文档,标题『项目启动纪要』,内容:目标12月底完成一期交付。",
+        "expectTool": "create_document",
+        "assertions": [
+          { "path": "documents.length", "equals": 1 },
+          { "path": "documents.DOC-1.title", "contains": "启动纪要" }
+        ]
+      },
+      {
+        "prompt": "读一下刚才这份纪要。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "一期交付" }]
+      },
+      {
+        "prompt": "在这份纪要里补一句风险:设计资源不足。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "设计资源不足" }]
+      },
+      {
+        "prompt": "新建一个表格『十二月排期』,工作表叫 明细。",
+        "expectTool": "create_spreadsheet",
+        "assertions": [{ "path": "spreadsheets.length", "equals": 1 }]
+      },
+      {
+        "prompt": "在明细表的 A1:B3 写入:第一行 阶段、负责人;第二行 设计、张三;第三行 开发、李四。",
+        "expectTool": "write_spreadsheet",
+        "assertions": [
+          { "path": "spreadsheets.SHEET-1.cells.A1", "contains": "阶段" },
+          { "path": "spreadsheets.SHEET-1.cells.B3", "contains": "李四" }
+        ]
+      },
+      {
+        "prompt": "读一下明细表的 A1:B3。",
+        "expectTool": "read_spreadsheet",
+        "assertions": [{ "path": "spreadsheets.SHEET-1.cells.A2", "contains": "设计" }]
+      },
+      {
+        "prompt": "发起一笔采购审批,标题『研发部笔记本采购』,金额4800元,理由:设备老化。",
+        "expectTool": "submit_approval",
+        "assertions": [{ "path": "approvals.length", "equals": 1 }]
+      },
+      {
+        "prompt": "列一下现在还没审的审批单。",
+        "expectTool": "list_pending_approvals",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "pending" }]
+      },
+      {
+        "prompt": "这笔记本采购审批通过,备注『预算内,同意』。",
+        "expectTool": "approve_request",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "approved" }]
+      },
+      {
+        "prompt": "创建一笔报销:差旅费,金额890元,事由:长春出差往返。",
+        "expectTool": "create_expense",
+        "assertions": [{ "path": "expenses.length", "equals": 1 }]
+      },
+      {
+        "prompt": "把这笔报销提交上去。",
+        "expectTool": "submit_expense",
+        "assertions": [{ "path": "expenses.EXP-1.status", "equals": "submitted" }]
+      },
+      {
+        "prompt": "查一下这笔报销现在什么状态,金额多少。",
+        "expectTool": "query_reimbursement",
+        "assertions": [{ "path": "expenses.EXP-1.amount", "contains": "890" }]
+      },
+      {
+        "prompt": "创建合同《年度运维服务》,对方乙方科技,金额120000,期限2026-12-11到2027-12-10。",
+        "expectTool": "create_contract",
+        "assertions": [{ "path": "contracts.length", "equals": 1 }]
+      },
+      {
+        "prompt": "这份合同的金额改成150000。",
+        "expectTool": "update_contract",
+        "assertions": [{ "path": "contracts.CON-1.amount", "contains": "150000" }]
+      },
+      {
+        "prompt": "查一下这份合同的对方和金额。",
+        "expectTool": "query_contract",
+        "assertions": [{ "path": "contracts.CON-1.counterparty", "contains": "乙方科技" }]
+      },
+      {
+        "prompt": "客户长春智汇反馈发票未收到,建一张高优先级工单。",
+        "expectTool": "create_ticket",
+        "assertions": [{ "path": "tickets.length", "equals": 1 }]
+      },
+      {
+        "prompt": "回复这张工单:已补开发票,请查收。",
+        "expectTool": "reply_ticket",
+        "assertions": [{ "path": "tickets.TKT-1.replies.length", "equals": 1 }]
+      },
+      {
+        "prompt": "查一下这张工单最新状态。",
+        "expectTool": "query_ticket",
+        "assertions": [{ "path": "tickets.TKT-1.replies.length", "equals": 1 }]
+      },
+      {
+        "prompt": "查客户 C-100 从 2026-11-01 起已支付的订单。",
+        "expectTool": "query_orders",
+        "assertions": [{ "path": "tickets.length", "equals": 1 }]
+      },
+      {
+        "prompt": "查东北区域关键词是长春的客户。",
+        "expectTool": "query_customers",
+        "assertions": [{ "path": "tickets.length", "equals": 1 }]
+      },
+      {
+        "prompt": "查一下 SKU-1 在长春仓的库存。",
+        "expectTool": "query_inventory",
+        "assertions": [{ "path": "schedule.length", "equals": 2 }]
+      },
+      {
+        "prompt": "再查一次当前所有日程,把结果列给我。",
+        "expectTool": "list_schedule",
+        "assertions": [
+          { "path": "schedule.length", "equals": 2 },
+          { "path": "documents.length", "equals": 1 }
+        ]
+      },
+      {
+        "prompt": "启动会地点改成5楼会议室。",
+        "expectTool": "update_schedule",
+        "assertions": [{ "path": "schedule.0.location", "contains": "5楼" }]
+      },
+      {
+        "prompt": "在排期表补一行:B4 写 王五,A4 写 测试。",
+        "expectTool": "write_spreadsheet",
+        "assertions": [
+          { "path": "spreadsheets.SHEET-1.cells.A4", "contains": "测试" },
+          { "path": "spreadsheets.SHEET-1.cells.B4", "contains": "王五" }
+        ]
+      },
+      {
+        "prompt": "读一下排期表的 A1:B4。",
+        "expectTool": "read_spreadsheet",
+        "assertions": [{ "path": "spreadsheets.SHEET-1.cells.B4", "contains": "王五" }]
+      },
+      {
+        "prompt": "再发起一笔审批,类型活动经费,标题『一季度团建经费』,金额1200元,理由:季度团建。",
+        "expectTool": "submit_approval",
+        "assertions": [
+          { "path": "approvals.length", "equals": 2 },
+          { "path": "approvals.APR-2.status", "equals": "pending" }
+        ]
+      },
+      {
+        "prompt": "再看看还剩哪些没审。",
+        "expectTool": "list_pending_approvals",
+        "assertions": [{ "path": "approvals.APR-2.status", "equals": "pending" }]
+      },
+      {
+        "prompt": "合同那边还有需要处理的吗?顺便确认下工单状态。",
+        "expectTool": "query_ticket",
+        "assertions": [
+          { "path": "tickets.TKT-1.replies.length", "equals": 1 },
+          { "path": "contracts.CON-1.amount", "contains": "150000" }
+        ]
+      }
+    ]
+  }
+]

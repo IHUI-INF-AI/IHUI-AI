@@ -1,0 +1,765 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""多动作完整性守卫:纯判据 + AgentLoopV2 补步接线。"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from app.services.agent_loop_v2 import _IMPERATIVE_ACTION_RE, AgentLoopV2, ToolDefinition
+from app.services.multi_action_guard import (
+    build_completion_nudge,
+    build_write_intent_nudge,
+    is_multi_action_goal,
+    is_write_intent_goal,
+    normalize_content_fidelity,
+    normalize_sort_intent,
+    normalize_target_name_fidelity,
+    required_action_count,
+    required_write_count,
+    trim_post_write_readonly,
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_force_tool_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
+
+
+def _weather_tool(executor=None) -> ToolDefinition:
+    async def default_executor(args):
+        return {"city": args["city"], "weather": "晴", "temp": 25}
+
+    return ToolDefinition(
+        name="get_weather",
+        description="查询城市天气",
+        parameters={
+            "type": "object",
+            "properties": {"city": {"type": "string"}},
+            "required": ["city"],
+        },
+        executor=executor or default_executor,
+    )
+
+
+def _air_quality_tool() -> ToolDefinition:
+    async def executor(args):
+        return {"city": args["city"], "aqi": 42, "level": "优"}
+
+    return ToolDefinition(
+        name="get_air_quality",
+        description="查询城市空气质量",
+        parameters={
+            "type": "object",
+            "properties": {"city": {"type": "string"}},
+            "required": ["city"],
+        },
+        executor=executor,
+    )
+
+
+# =============================================================================
+# 纯判据
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        "先查北京天气，再查上海天气",
+        "查我的账单，再查缴费汇总，算一下总额",
+        "列一下目录，然后读 README",
+        "先校验公式 =SUM(A1:A3) 是否合法，再算出 1+2*3 的结果",
+        "查我这个月的出勤记录，再查我还剩几天年假。",
+        "First check Beijing weather, then check Shanghai weather",
+        # 2026-12-13:导航动词也是动作，"go to X and move Y"不能因 go 不在词表
+        # 被当成单动作，否则模型 cd 后只 ls 就收尾。
+        "Go to workspace directory and move one of the 'log.txt' files into a new directory 'archive'.",
+        # 2026-12-08 第十轮:并列枚举(无"先…再…"顺序词)同样算显式多动作。
+        "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+        "读一下 config.yaml，并列出当前目录",
+    ],
+)
+def test_multi_action_goal_detected(goal: str) -> None:
+    assert is_multi_action_goal(goal) is True
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        "北京天气",
+        "查一下北京天气",
+        "先说明一下，再解释原因",
+        "分析并总结这份材料",
+        "帮我看看这个方案",
+        # 并列连词里没有动作动词 ⇒ 不因"并"字误判。
+        "这个方案的好处并坏处",
+        "这份材料读起来怎么样",
+    ],
+)
+def test_single_or_non_action_goal_not_detected(goal: str) -> None:
+    assert is_multi_action_goal(goal) is False
+
+
+def test_english_file_write_intent_recognized() -> None:
+    """BFCL 英文文件动作必须被写意图守卫识别，否则只探查不落盘也会收尾。"""
+    assert is_write_intent_goal("Move log.txt to the archive folder") is True
+    assert is_write_intent_goal("Create a backup_tests folder and copy files") is True
+    assert is_write_intent_goal(
+        "After identifying them, ensure the files are safely copied into backup_tests"
+    ) is True
+
+
+def test_go_to_directory_then_move_is_multi_action() -> None:
+    """BFCL case1：cd 后只 ls 不收尾，必须补 mv。"""
+    goal = (
+        "Go to workspace directory and move one of the 'log.txt' files "
+        "into a new directory 'archive'."
+    )
+    assert is_multi_action_goal(goal) is True
+    nudge = build_completion_nudge(goal, ["cd", "ls"], write_tools={"mv", "mkdir"})
+    assert nudge is not None and "写操作" in nudge
+    assert is_write_intent_goal(
+        "Capture 'quantum computing' and jot it down in summary.txt"
+    ) is True
+    assert is_write_intent_goal("What files are in the workspace?") is False
+    nudge = build_write_intent_nudge(
+        "Move log.txt to the archive folder", ["cd", "ls"]
+    )
+    assert nudge is not None and "没有任何文件被修改" in nudge
+
+
+def test_trim_post_write_readonly_keeps_explicit_verify() -> None:
+    """写后尾部只读默认丢弃；用户明确“然后查看/验证”时保留。"""
+    calls = [
+        SimpleNamespace(name="mkdir"),
+        SimpleNamespace(name="cp"),
+        SimpleNamespace(name="cd"),
+        SimpleNamespace(name="ls"),
+    ]
+    trimmed = trim_post_write_readonly(
+        calls, "Create backup and copy files", {"mkdir", "cp"}
+    )
+    assert [call.name for call in trimmed] == ["mkdir", "cp"]
+    kept = trim_post_write_readonly(
+        calls, "Create backup, copy files, then list the folder", {"mkdir", "cp"}
+    )
+    assert [call.name for call in kept] == ["mkdir", "cp", "cd", "ls"]
+    # “After identifying them”是上一回合的承接语，不是“写完后查看”，不能因此保留尾调用。
+    trimmed2 = trim_post_write_readonly(
+        calls,
+        "After identifying them, copy the images and text files into backup_tests",
+        {"mkdir", "cp"},
+    )
+    assert [call.name for call in trimmed2] == ["mkdir", "cp"]
+    # 写已经发生在上一轮迭代：后续再 cd/ls 也要丢掉，避免跨迭代带偏 cwd。
+    later = trim_post_write_readonly(
+        calls[2:],
+        "Create backup and copy files",
+        {"mkdir", "cp"},
+        already_wrote=True,
+    )
+    assert later == []
+
+
+def test_normalize_content_fidelity_restores_single_line() -> None:
+    """单行原文被模型加了换行时，按用户原话收回单行。"""
+    call = SimpleNamespace(
+        name="echo",
+        args={
+            "file_name": "a.txt",
+            "content": "Company Earning: 2000\nCompany Expenditure: 500",
+        },
+    )
+    calls = normalize_content_fidelity(
+        [call], "Here are the things: 'Company Earning: 2000 Company Expenditure: 500'."
+    )
+    assert calls[0].args["content"] == "Company Earning: 2000 Company Expenditure: 500"
+
+
+def test_normalize_sort_intent_replaces_cat_echo() -> None:
+    """用户要求排序时，cat+echo 手工重写要被 sort 调用替换。"""
+    cat = SimpleNamespace(name="cat", args={"file_name": "ArchivedFinalReport2024.txt"})
+    echo = SimpleNamespace(
+        name="echo",
+        args={"file_name": "ArchivedFinalReport2024.txt", "content": "sorted"},
+    )
+    calls = normalize_sort_intent(
+        [cat, echo],
+        "Sort the inaugural line of 'ArchivedFinalReport2024.txt' alphabetically.",
+    )
+    assert len(calls) == 1
+    assert calls[0].name == "sort"
+    assert calls[0].args == {"file_name": "ArchivedFinalReport2024.txt"}
+
+
+def test_normalize_sort_intent_leaves_non_sort_goal() -> None:
+    """不是排序目标时不动 cat/echo。"""
+    cat = SimpleNamespace(name="cat", args={"file_name": "a.txt"})
+    echo = SimpleNamespace(name="echo", args={"file_name": "a.txt", "content": "b"})
+    calls = normalize_sort_intent([cat, echo], "Show me a.txt and rewrite it.")
+    assert [call.name for call in calls] == ["cat", "echo"]
+
+
+def test_normalize_target_name_fidelity_strips_invented_extension() -> None:
+    """用户点名不带扩展名时，目标文件名不得被模型擅自补 .docx。"""
+    call = SimpleNamespace(
+        name="mv",
+        args={"source": "proposal.docx", "destination": "Projects/final_proposal_2024.docx"},
+    )
+    calls = normalize_target_name_fidelity(
+        [call], "Move the proposal into Projects and rename it to 'final_proposal_2024'."
+    )
+    assert calls[0].args["destination"] == "Projects/final_proposal_2024"
+
+
+def test_normalize_target_name_fidelity_keeps_explicit_extension() -> None:
+    """用户自己带扩展名，或目标名不在引号里时，保持原参数。"""
+    explicit = SimpleNamespace(
+        name="mv",
+        args={"source": "a", "destination": "b.docx"},
+    )
+    calls = normalize_target_name_fidelity(
+        [explicit], "Rename it to 'b.docx' now."
+    )
+    assert calls[0].args["destination"] == "b.docx"
+    untouched = SimpleNamespace(
+        name="mv",
+        args={"source": "a", "destination": "b.docx"},
+    )
+    calls = normalize_target_name_fidelity([untouched], "Rename it to b now.")
+    assert calls[0].args["destination"] == "b.docx"
+
+
+def test_imperative_action_goal_only_matches_commands() -> None:
+    """命令式动作目标首轮零工具要补 required；知识问答不能误伤。"""
+    assert _IMPERATIVE_ACTION_RE.match("Could you go to temp and count lines")
+    assert _IMPERATIVE_ACTION_RE.match("Now, take the contents and sort the lines")
+    assert _IMPERATIVE_ACTION_RE.match("Also, create a file named summary.txt")
+    assert not _IMPERATIVE_ACTION_RE.match("What is function calling?")
+
+
+def test_write_progress_nudge_fires_once_before_completion() -> None:
+    """写任务连续只读探索时，循环中途就要催写，不能等到模型收尾。"""
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    loop = AgentLoopV2(
+        None,
+        [tool("pwd"), tool("ls"), tool("write_file")],
+        max_iterations=6,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="write-progress-test",
+    )
+    loop._run_goal = "Fix the bug in calc.py"
+    loop._executed_tool_signatures = {("pwd", "{}"), ("ls", "{}")}
+    messages: list[dict[str, object]] = []
+
+    assert loop._maybe_write_progress_nudge(1, loop._build_tools_schema(), messages) is True
+    assert "还没有执行任何写操作" in str(messages[-1]["content"])
+    # 只催一次：同一轮再调用不能重复刷提示。
+    assert loop._maybe_write_progress_nudge(2, loop._build_tools_schema(), messages) is False
+
+
+def test_write_progress_nudge_counts_same_tool_two_targets() -> None:
+    """连查两个目标的 find 也是两轮探查，不能因工具名相同就不催写。"""
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    loop = AgentLoopV2(
+        None,
+        [tool("find"), tool("write_file")],
+        max_iterations=6,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="write-progress-same-tool",
+    )
+    loop._run_goal = "Remove the file and its directory."
+    loop._executed_tool_signatures = {
+        ("find", '{"name":"a"}'),
+        ("find", '{"name":"b"}'),
+    }
+    messages: list[dict[str, object]] = []
+    assert loop._maybe_write_progress_nudge(1, loop._build_tools_schema(), messages) is True
+
+
+def test_required_action_count_follows_explicit_clauses() -> None:
+    """三动作目标的最低完成数是三,不是固定的二。"""
+    assert required_action_count("先查北京天气，再查上海天气") == 2
+    assert (
+        required_action_count(
+            "打开 https://example.com，截一张图，并看看控制台有没有报错。"
+        )
+        == 3
+    )
+    assert required_action_count("北京天气") == 2
+
+
+def test_loop_completion_guard_fires_for_shared_remove_goal(monkeypatch) -> None:
+    """接线级：case38 原话 + find/cd/rm 后，完成分支必须真的返回补步提示。"""
+    from app.core import tool_name_sets
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    monkeypatch.setattr(
+        tool_name_sets, "FILE_WRITE_TOOLS", frozenset({"rm", "rmdir"})
+    )
+    loop = AgentLoopV2(
+        None,
+        [tool("find"), tool("cd"), tool("rm"), tool("rmdir")],
+        max_iterations=12,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="bfcl-case38-guard",
+    )
+    loop._run_goal = (
+        "I've misplaced a vital document inclusive of extensive research. "
+        "Assist in locating a file named 'findings_report' within this "
+        "'SuperResearch'. Could you remove it and the directory."
+    )
+    loop._executed_tool_signatures = [
+        ("find", '{"name": "findings_report", "path": "."}'),
+        ("cd", '{"folder": "SuperResearch"}'),
+        ("rm", '{"file_name": "findings_report"}'),
+    ]
+    nudge = loop._maybe_multi_action_nudge(1)
+    assert nudge is not None
+    assert "rmdir" in nudge
+    loop._executed_tool_signatures.append(("rmdir", '{"dir_name": "SuperResearch"}'))
+    assert loop._maybe_multi_action_nudge(1) is None
+
+
+def test_loop_directory_removal_progress_nudge(monkeypatch) -> None:
+    """循环顶部守卫：rm 成功、rmdir 未做时，不等收尾立刻催一次。"""
+    from app.core import tool_name_sets
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    monkeypatch.setattr(
+        tool_name_sets, "FILE_WRITE_TOOLS", frozenset({"rm", "rmdir"})
+    )
+    loop = AgentLoopV2(
+        None,
+        [tool("rm"), tool("rmdir")],
+        max_iterations=12,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="bfcl-case38-progress",
+    )
+    loop._run_goal = (
+        "Could you remove the file 'findings_report' and the directory "
+        "'SuperResearch'?"
+    )
+    loop._executed_tool_signatures = [("rm", '{"file_name": "findings_report"}')]
+    messages: list[dict[str, object]] = []
+    assert loop._maybe_directory_removal_nudge(
+        1, loop._build_tools_schema(), messages
+    ) is True
+    assert "SuperResearch" in str(messages[-1]["content"])
+    assert loop._maybe_directory_removal_nudge(
+        2, loop._build_tools_schema(), messages
+    ) is False
+
+
+def test_nudge_requires_all_explicit_actions() -> None:
+    """导航+截图两步做完,三动作目标仍要补一步查控制台。"""
+    goal = "打开 https://example.com，截一张图，并看看控制台有没有报错。"
+    two_done = ["browser_navigate", "browser_screenshot"]
+    assert build_completion_nudge(goal, two_done) is not None
+    assert (
+        build_completion_nudge(goal, [*two_done, "browser_console_messages"]) is None
+    )
+
+
+def test_nudge_only_when_tools_insufficient() -> None:
+    goal = "先查北京天气，再查上海天气"
+    assert build_completion_nudge(goal, []) is not None
+    assert build_completion_nudge(goal, ["get_weather"]) is not None
+    # 同一工具重复调用不算第二件事
+    assert build_completion_nudge(goal, ["get_weather", "get_weather"]) is not None
+    assert build_completion_nudge(goal, ["get_weather", "get_air_quality"]) is None
+    assert build_completion_nudge("北京天气", ["get_weather"]) is None
+
+
+def test_nudge_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海是两个动作;同一参数重试仍只算一个。"""
+    goal = "先查北京天气，再查上海天气"
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "上海")],
+        )
+        is None
+    )
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "北京")],
+        )
+        is not None
+    )
+
+
+def test_write_actions_cannot_be_replaced_by_exploration() -> None:
+    """BFCL case38: find/find/cd/rm 做完后仍缺 rmdir,不能放行收尾。"""
+    goal = (
+        "Could you help me delete the file 'findings_report' located at "
+        "'/researcher/SuperResearch', and then remove the directory "
+        "'SuperResearch'?"
+    )
+    write_tools = {"rm", "rmdir"}
+    explored_and_rm = [
+        ("find", "findings_report"),
+        ("find", "SuperResearch"),
+        ("cd", "SuperResearch"),
+        ("rm", "findings_report"),
+    ]
+    nudge = build_completion_nudge(goal, explored_and_rm, write_tools=write_tools)
+    assert nudge is not None
+    assert "rmdir" in nudge and "探查动作" in nudge
+    completed = [*explored_and_rm, ("cd", ".."), ("rmdir", "SuperResearch")]
+    assert build_completion_nudge(goal, completed, write_tools=write_tools) is None
+
+
+def test_write_goal_requires_each_write_clause() -> None:
+    """移动+复制两个写分句只做一个仍要补;只探查更不算完成。"""
+    goal = "Move a.txt into the archive, then copy b.txt into the archive."
+    write_tools = {"mv", "cp"}
+    only_one = [("ls", "."), ("mv", "a.txt")]
+    assert build_completion_nudge(goal, only_one, write_tools=write_tools) is not None
+    both = [*only_one, ("cp", "b.txt")]
+    assert build_completion_nudge(goal, both, write_tools=write_tools) is None
+
+
+def test_shared_remove_verb_over_file_and_directory_is_two_writes() -> None:
+    """BFCL case38 原话：remove it and the directory，动词只有一个也算两件写。"""
+    goal = (
+        "I've misplaced a vital document inclusive of extensive research. "
+        "Assist in locating a file named 'findings_report' within this "
+        "'SuperResearch'. Could you remove it and the directory."
+    )
+    write_tools = {"rm", "rmdir"}
+    assert required_write_count(goal) == 2
+    assert is_multi_action_goal(goal) is True
+    assert build_completion_nudge(
+        goal,
+        [("find", "findings_report"), ("cd", "SuperResearch"), ("rm", "findings_report")],
+        write_tools=write_tools,
+    ) is not None
+    assert build_completion_nudge(
+        goal,
+        [
+            ("find", "findings_report"),
+            ("cd", "SuperResearch"),
+            ("rm", "findings_report"),
+            ("cd", ".."),
+            ("rmdir", "SuperResearch"),
+        ],
+        write_tools=write_tools,
+    ) is None
+
+
+# =============================================================================
+# 接线:只做第一步就收尾,补步后完成第二步
+# =============================================================================
+
+
+async def test_loop_nudges_and_completes_second_action() -> None:
+    call_count = 0
+    seen_goals: list[str] = []
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal call_count
+        call_count += 1
+        seen_goals.append(str(messages[1].get("content", "")))
+        if call_count == 1:
+            return {
+                "content": "先查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if call_count == 2:
+            # 只做了一步就收尾:守卫应拒绝 completed,补一条 user 提示。
+            return {"content": "北京晴，25 度", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c2",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京晴 25 度，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 4
+    assert result.final_response == "北京晴 25 度，空气质量优"
+    executed = [
+        tool_result.name
+        for iteration in result.iterations
+        for tool_result in iteration.tool_results
+        if tool_result.error is None
+    ]
+    assert executed == ["get_weather", "get_air_quality"]
+    # 补步提示追加在最后一条 user 消息里,原始目标没有被覆盖。
+    assert seen_goals[-1] == "先查北京天气，再查北京空气质量"
+
+
+async def test_loop_does_not_nudge_single_action_goal() -> None:
+    call_count = 0
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        return {"content": "北京晴，25 度", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "查一下北京天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 2
+
+
+async def test_loop_does_not_count_duplicate_same_tool_as_two_actions() -> None:
+    """同一工具重复调用不算第二件事,守卫要继续补第二步。"""
+    call_count = 0
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}},
+                    {"id": "c2", "name": "get_weather", "args": {"city": "北京"}},
+                ],
+            }
+        if call_count == 2:
+            return {"content": "北京晴，25 度", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c3",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京晴 25 度，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert call_count == 4
+    executed = [
+        tool_result.name
+        for iteration in result.iterations
+        for tool_result in iteration.tool_results
+        if tool_result.error is None
+    ]
+    assert executed == ["get_weather", "get_weather", "get_air_quality"]
+
+
+async def test_loop_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海算两个动作,模型已做完时不得再补步。"""
+    call_count = 0
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查两个城市",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}},
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}},
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 2
+
+
+async def test_loop_nudges_same_tool_second_entity_with_single_tool_available() -> None:
+    """只有一套工具时,同一工具查第二个对象仍应补步,不能直接放行。"""
+    calls = 0
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if calls == 2:
+            return {"content": "北京晴", "tool_calls": None}
+        if calls == 3:
+            return {
+                "content": "查上海",
+                "tool_calls": [
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}}
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=6)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert calls == 4
+
+
+async def test_loop_counts_failed_attempt_and_does_not_nudge_again() -> None:
+    """失败的工具调用也算“这一步试过了”,不能因为失败就反复逼模型重试。"""
+    call_count = 0
+
+    async def flaky_executor(args):
+        if args["city"] == "北京":
+            return {"ok": False, "error": "missing path"}
+        return {"city": args["city"], "weather": "晴", "temp": 25}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if call_count == 2:
+            return {"content": "北京没查到", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c3",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京没查到，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm,
+        [_weather_tool(flaky_executor), _air_quality_tool()],
+        max_iterations=6,
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert call_count == 4
+    assert result.final_response == "北京没查到，空气质量优"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

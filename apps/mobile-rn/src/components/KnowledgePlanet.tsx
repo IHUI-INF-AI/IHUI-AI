@@ -1,0 +1,410 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
+
+/**
+ * KnowledgePlanet 知识星球内容展示组件(mobile-rn 端)
+ *
+ * 对齐历史项目 KnowledgePlanet/index.vue(官方资讯 / 星球社区双 tab + 资讯卡片):
+ * - 标题栏:「知识星球」+「进入星球」入口(popular-courses-more,onEnter)
+ * - 双 Tab:官方资讯 / 星球社区(popular-courses-tab,selectedTab 驱动列表切换)
+ * - 卡片:封面图(左)+ 内容列(标题 / 作者徽章 / 相对时间 / 摘要)
+ * - 卡片社交计数:分类标签 + 浏览 / 评论 / 点赞 / 转发(图标 + 数字,line-box)
+ * - 下拉刷新(refreshing/onRefresh 由父级驱动)
+ * - 空态提示
+ * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(列表 gap 间距)
+ * - 配色仅走 brand 黑 / success 绿 / warning 橙 / danger 红(禁用 purple/indigo)
+ */
+import { useTabSelection } from '../hooks/use-tab-selection'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
+import { tokens, currentRnTheme } from '../theme/active-tokens'
+import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
+import Empty from './common/Empty'
+import { formatRelativeTime } from '@ihui/shared'
+import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
+
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
+import { useI18n } from '../i18n'
+import { badgeBox, cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+
+export interface KnowledgePlanetItem {
+  id: string
+  title: string
+  cover?: string
+  summary?: string
+  author?: string
+  createdAt: number
+  /** 分类标签(对齐原项目 classification / typeBox-title) */
+  category?: string
+  /** 浏览数(对齐原项目 NumberOfVisitors) */
+  views?: number
+  /** 评论数(对齐原项目 message-Box) */
+  comments?: number
+  /** 点赞数(对齐原项目 Like) */
+  likes?: number
+  /** 转发数(对齐原项目 NumberOfForwarding) */
+  forwards?: number
+}
+
+export interface KnowledgePlanetProps {
+  items: KnowledgePlanetItem[]
+  onItemClick: (id: string) => void
+  onRefresh?: () => void
+  refreshing?: boolean
+  /** 「进入星球」回调(对齐原项目 popular-courses-more) */
+  onEnter?: () => void
+  /** 「星球社区」Tab 列表(对齐原项目 kList2);缺省时社区 Tab 复用 items */
+  communityItems?: KnowledgePlanetItem[]
+  /** Tab 切换回调(对齐原项目 handleTabClick) */
+  onTabChange?: (index: number) => void
+}
+
+const DEFAULT_AUTHOR = 'AI 智汇社'
+
+const LIST_PADDING = rnSpacing.none
+const CARD_PADDING = HOME_CARD_PADDING_PX
+
+const COVER_WIDTH = 100
+const COVER_HEIGHT = 80
+
+const TITLE_FONT_SIZE = rnType.strong.size
+const SUMMARY_FONT_SIZE = rnType.label.size
+const META_FONT_SIZE = rnType.caption.size
+
+const STAT_GAP = rnSpacing.xs
+const STAT_TEXT_SIZE = 11
+
+/** 星球 Tab(对齐原项目 popular-courses-tab:官方资讯 / 星球社区) */
+const PLANET_TAB_KEYS: ReadonlyArray<string> = [
+  'knowledgePlanet.newOfficial',
+  'knowledgePlanet.newCommunity',
+]
+
+/** 大数字缩略展示(万),保留 1 位小数 */
+function formatCount(
+  value: number,
+  t: (k: string, v?: Record<string, string | number>) => string,
+): string {
+  if (value >= 10000) {
+    const w = value / 10000
+    return t('ranking.wanSuffix', { v: w >= 100 ? Math.round(w) : w.toFixed(1) })
+  }
+  return String(value)
+}
+
+interface StatProps {
+  icon: LucideIcon
+  value?: number
+}
+
+/** 单个社交计数:图标 + 数字(无值时整体不渲染) */
+function Stat({ icon: Icon, value }: StatProps) {
+  const { t } = useI18n()
+  if (value === undefined) return null
+  return (
+    <View style={styles.stat}>
+      <Icon size={ICON_SIZES.xs} color={tokens.text.secondary} strokeWidth={1.8} />
+      <Text style={[styles.statText, scaleText(styles.statText)]} allowFontScaling={false}>
+        {formatCount(value, t)}
+      </Text>
+    </View>
+  )
+}
+
+export function KnowledgePlanet({
+  items,
+  onItemClick,
+  onRefresh,
+  refreshing = false,
+  onEnter,
+  communityItems,
+  onTabChange,
+}: KnowledgePlanetProps) {
+  const [selectedTab, handleTabPress] = useTabSelection(0, onTabChange)
+  const { t } = useI18n()
+
+  // 资讯 Tab 用 items;社区 Tab 优先 communityItems,缺省复用 items(向后兼容单列表调用方)
+  const activeItems = selectedTab === 0 ? items : (communityItems ?? items)
+
+  const renderItem = ({ item }: { item: KnowledgePlanetItem }) => {
+    const author = item.author ?? DEFAULT_AUTHOR
+    const hasSocial =
+      item.category !== undefined ||
+      item.views !== undefined ||
+      item.comments !== undefined ||
+      item.likes !== undefined ||
+      item.forwards !== undefined
+    return (
+      // 按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
+      // 空对象而整份内联样式静默消失(守门 131 立项那一型)。改为外层裸 Pressable 只承接点击,
+      // 卡片的视觉盒落到子 View 的数组形态上,并用撑满档保持原来"整行宽"的卡片外观。
+      <Tappable
+        onPress={() => onItemClick(item.id)}
+        accessibilityRole="button"
+        accessibilityLabel={item.title}
+      >
+        {({ pressed }) => (
+          <View style={[styles.cardFace, styles.card, pressed ? styles.cardPressed : null]}>
+            <View style={styles.cardTop}>
+              {item.cover ? (
+                <AppImage source={{ uri: item.cover }} style={styles.cover} resizeMode="cover" />
+              ) : null}
+              <View style={[styles.content, item.cover ? styles.contentGap : null]}>
+                <Text style={styles.title} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <View style={styles.metaRow}>
+                  <View style={styles.authorBadge}>
+                    <Text
+                      style={[styles.authorText, scaleText(styles.authorText)]}
+                      numberOfLines={1}
+                      allowFontScaling={false}
+                    >
+                      {author}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.timeText, scaleText(styles.timeText)]}
+                    allowFontScaling={false}
+                  >
+                    {formatRelativeTime(item.createdAt)}
+                  </Text>
+                </View>
+                {item.summary ? (
+                  <Text style={styles.summary} numberOfLines={2}>
+                    {item.summary}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            {/* 社交计数行(对齐原项目 line-box:分类 + 浏览 | 评论 / 点赞 / 转发) */}
+            {hasSocial ? (
+              <View style={styles.socialRow}>
+                <View style={styles.socialLeft}>
+                  {item.category ? (
+                    <View style={styles.categoryBadge}>
+                      <Text
+                        style={[styles.categoryText, scaleText(styles.categoryText)]}
+                        numberOfLines={1}
+                        allowFontScaling={false}
+                      >
+                        {item.category}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Stat icon={Eye} value={item.views} />
+                </View>
+                <View style={styles.socialRight}>
+                  <Stat icon={MessageCircle} value={item.comments} />
+                  <Stat icon={ThumbsUp} value={item.likes} />
+                  <Stat icon={Share2} value={item.forwards} />
+                </View>
+              </View>
+            ) : null}
+          </View>
+        )}
+      </Tappable>
+    )
+  }
+
+  return (
+    <View style={styles.wrapper}>
+      {/* 标题栏:知识星球 + 进入星球(对齐原项目 popular-courses-title) */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.headerIcon} />
+          <Text style={styles.headerTitle}>{t('webViewPortal.knowledgePlanet')}</Text>
+        </View>
+        <MoreLink
+          label={t('knowledgePlanet.enter')}
+          onPress={onEnter}
+          colorScheme={currentRnTheme()}
+        />
+      </View>
+
+      {/* Tab 切换(对齐原项目 popular-courses-tab-box) */}
+      {/* 双 Tab 走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="knowledge-planet-tab-switch"
+        colorScheme={currentRnTheme()}
+        value={PLANET_TAB_KEYS[selectedTab] ?? PLANET_TAB_KEYS[0]!}
+        onChange={(id) => handleTabPress(PLANET_TAB_KEYS.indexOf(id))}
+        style={styles.tabSwitch}
+        items={PLANET_TAB_KEYS.map((tabKey) => ({ id: tabKey, label: t(tabKey) }))}
+      />
+
+      {/* 资讯 / 社区列表(随 Tab 切换) */}
+      <FlatList
+        data={activeItems}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
+        refreshControl={
+          onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+        }
+        ListEmptyComponent={
+          <Empty
+            bare
+            bareSize="body"
+            bareTone="medium"
+            barePadding="5xl"
+            text={t('common.emptyContent')}
+          />
+        }
+      />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    width: '100%',
+  } as ViewStyle,
+  // ── 标题栏(对齐原项目 popular-courses-title) ──
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: LIST_PADDING,
+    paddingVertical: rnSpacing['sm-loose'],
+  } as ViewStyle,
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  } as ViewStyle,
+  headerIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: rnRadiusFor.popover,
+    backgroundColor: tokens.brand.cta,
+    marginRight: rnSpacing.sm,
+  } as ViewStyle,
+  headerTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tokens.text.primary,
+  } as TextStyle,
+  // ── Tab 切换:外观交给全仓唯一分段页签 ──
+  tabSwitch: {
+    marginHorizontal: LIST_PADDING,
+    marginBottom: rnSpacing.sm,
+  } as ViewStyle,
+  listContent: {
+    padding: LIST_PADDING,
+  } as ViewStyle,
+  // 卡片原本挂在 Pressable 自身盒上,而该盒由父容器拉伸得到整行宽;按压态下移到子 View 后,
+  // 外层退化为按内容收拢,故在这一层显式撑满父槽位,取的是百分比而非新数值。
+  cardFace: {
+    width: '100%',
+  } as ViewStyle,
+  card: {
+    ...cardSurfaceRaised(tokens, 'subtle'),
+    padding: CARD_PADDING,
+  } as ViewStyle,
+  cardPressed: {
+    backgroundColor: tokens.surface.muted,
+  } as ViewStyle,
+  cardTop: {
+    flexDirection: 'row',
+  } as ViewStyle,
+  cover: {
+    width: COVER_WIDTH,
+    height: COVER_HEIGHT,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: tokens.surface.muted,
+  } as ImageStyle,
+  content: {
+    flex: 1,
+    justifyContent: 'space-between',
+  } as ViewStyle,
+  contentGap: {
+    marginLeft: rnSpacing.md,
+  } as ViewStyle,
+  title: {
+    fontSize: TITLE_FONT_SIZE,
+    lineHeight: TITLE_FONT_SIZE + 4,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  } as TextStyle,
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing['xs-loose'],
+  } as ViewStyle,
+  authorBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.surface.muted,
+  } as ViewStyle,
+  authorText: {
+    fontSize: META_FONT_SIZE,
+    lineHeight: META_FONT_SIZE + 2,
+    color: tokens.text.primary,
+    fontWeight: FONT_WEIGHTS.semibold,
+  } as TextStyle,
+  timeText: {
+    fontSize: META_FONT_SIZE,
+    lineHeight: META_FONT_SIZE + 2,
+    color: tokens.text.secondary,
+  } as TextStyle,
+  summary: {
+    marginTop: rnSpacing['xs-loose'],
+    fontSize: SUMMARY_FONT_SIZE,
+    lineHeight: SUMMARY_FONT_SIZE + 6,
+    color: tokens.text.secondary,
+  } as TextStyle,
+  // ── 社交计数行(对齐原项目 line-box) ──
+  socialRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: CARD_PADDING,
+    paddingTop: rnSpacing.sm,
+  } as ViewStyle,
+  socialLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['sm-loose'],
+  } as ViewStyle,
+  socialRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.md,
+  } as ViewStyle,
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: STAT_GAP,
+  } as ViewStyle,
+  statText: {
+    fontSize: STAT_TEXT_SIZE,
+    lineHeight: STAT_TEXT_SIZE + 3,
+    color: tokens.text.secondary,
+  } as TextStyle,
+  categoryBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.warning.DEFAULT,
+  } as ViewStyle,
+  categoryText: {
+    fontSize: META_FONT_SIZE,
+    lineHeight: META_FONT_SIZE + 2,
+    color: tokens.surface.light,
+    fontWeight: FONT_WEIGHTS.semibold,
+  } as TextStyle,
+})
+
+export default KnowledgePlanet
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,205 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL 纯 GorillaFileSystem 题；回合通过 = cwd/目录/文件内容与官方 ground_truth 状态完全相等且本回合至少一次工具调用；整题通过 = 全部回合通过",
+  "ids": [
+    "multi_turn_base_10"
+  ],
+  "startedAt": "2026-12-12T19:43:42+0800",
+  "elapsedMs": 74817,
+  "items": 1,
+  "totalTurns": 5,
+  "passedTurns": 4,
+  "turnAccuracy": 0.8,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_10",
+      "turns": 5,
+      "passed": 4,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "proposal"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "Projects/final_proposal_2024"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "Projects"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Projects"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "final_proposal_2024"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Projects"
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "notes.md"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "notes.md"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "notes.md",
+                "file_name2": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "modelPerDomain": {
+    "表格": "qwen3.5:4b"
+  },
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 11424
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 7373
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3602
+        }
+      ],
+      "turnsPassed": 3,
+      "run": 0
+    }
+  ]
+}

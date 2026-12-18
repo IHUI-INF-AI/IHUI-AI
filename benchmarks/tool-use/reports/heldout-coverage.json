@@ -1,0 +1,50 @@
+{
+  "summary": {
+    "cases": 200,
+    "domains": {
+      "education": 15,
+      "finance_hr": 16,
+      "code": 15,
+      "web": 20,
+      "desktop": 16,
+      "media_meta": 22,
+      "office": 14,
+      "publish": 8,
+      "knowledge": 10,
+      "sheet": 8,
+      "tooling": 6,
+      "business": 2,
+      "automation": 28,
+      "team": 20
+    },
+    "covered_tools": 153,
+    "known_tools": 176,
+    "coverage": 0.8693,
+    "uncovered": [
+      "ai_tutor",
+      "ask_user_question",
+      "browser_get_attribute",
+      "create_artifact",
+      "db_query",
+      "desktop_browser",
+      "extract_web",
+      "fetch_url",
+      "file_edit",
+      "file_search",
+      "finance_ledger_ops",
+      "finance_tax_ops",
+      "get_publish_task",
+      "hr_gap_ops",
+      "hr_org_ops",
+      "hr_payout_ops",
+      "run_command",
+      "search_codebase",
+      "search_web",
+      "skill",
+      "terminal_close",
+      "todo_write",
+      "write_file"
+    ]
+  },
+  "errors": []
+}

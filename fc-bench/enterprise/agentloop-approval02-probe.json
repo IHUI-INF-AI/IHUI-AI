@@ -1,0 +1,106 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "guard": "on",
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "details": [
+    {
+      "id": "mt-approval-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "差旅",
+                "title": "长春出差",
+                "amount": 1500,
+                "reason": "客户现场支持"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 8175
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": [
+            "approve_request",
+            "approve_request"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "reject",
+                "comment": "预算不足"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "reject",
+                "comment": "预算不足"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 9467
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals",
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "所有部门"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "所有部门"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 7922
+        }
+      ],
+      "turnsPassed": 3
+    }
+  ]
+}

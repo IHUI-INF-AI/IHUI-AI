@@ -1,0 +1,82 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 6.0,
+  "avg_elapsed_s": 84.14,
+  "by_domain": {
+    "tool": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-tool-invoke-batch",
+      "domain": "tool",
+      "goal": "一次把两件事做了：列出 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures 目录，再读 formula-demo.docx 的文件大小。",
+      "expected_tools": ["invoke_tools_batch", "list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 84.14,
+      "status": "completed",
+      "iterations": 6,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 6,
+      "step_types": ["tool", "assistant", "assistant", "assistant", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+                  "offset": 0,
+                  "limit": 1
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 2, 'success_count': 1, 'failed_count': 1, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result':"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        }
+      ],
+      "successful_tools": ["list_files", "list_files"],
+      "missing": ["invoke_tools_batch", "read_file"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "目录列表已获取（真实工具调用证据见上）：\n\n| 文件名 | 类型 | 大小 |\n|--------|------|------|\n| formula-demo.docx | file | **37,243 字节** |\n| formula-demo.xlsx | file | 4,941 字节 |\n\n**`formula-demo.docx` 文件大小：37,243 字节（≈ 36.4 KB）**\n\n> 该数值直接来自 `list_fi",
+      "attempts": 1
+    }
+  ]
+}

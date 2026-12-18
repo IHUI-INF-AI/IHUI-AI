@@ -1,0 +1,633 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * PlazaScreen AI需求广场页(mobile-rn 端 wrapper)
+ *
+ * 对齐历史项目 pagesA/plaza/index.vue(AI 需求广场):
+ * - 顶部 NavBar(标题「AI需求广场」+ 菜单按钮打开 Drawer,对齐 navigation-bars showMenu)+ 右侧搜索开关
+ * - 状态切换 chips(待接单 2 / 开发中 4 / 已完成 6 / 我的任务 9,对齐 .vue Status 组件)
+ * - 搜索框(对齐 .vue SearchInput,showSearchBox 切换)
+ * - 双列卡片(头像/createdName/标题/描述/日期范围/周期/价格/状态按钮,对齐 .vue CardContent)
+ * - 下拉刷新 + 上拉分页(对齐 .vue scrolltolower)
+ * - 空态(对齐 .vue empty:千万级空白市场)+ 加载态(Loading)+ 错误重试
+ * - 悬浮发布按钮(对齐 .vue floating-publish-btn:居中,100rpx×100rpx≈50dp,圆角 15rpx≈8dp)
+ * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
+ * - FloatBox 悬浮提示
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import {
+  deleteConversation,
+  getAgentCategories,
+  getPlazaList,
+  listConversations,
+  type AgentCategoryItem,
+} from '@ihui/api-client'
+import {
+  PlazaScreen as SharedPlazaScreen,
+  type CategoryItem,
+  type PlazaScreenProps,
+} from '@ihui/rn-app'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { navigateRoot, type RootNav } from '../navigation/navigate-root'
+import {
+  openDrawerConversation,
+  openDrawerHome,
+  openDrawerNewChat,
+} from '../navigation/drawer-actions'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
+import { FloatBox, type FloatBoxType } from '../components/FloatBox'
+import { NavBar, type NavBarAction } from '../components/NavBar'
+// 底部导航(对齐原 customTabBar 5 主 Tab,PlazaScreen 对应「广场」Tab)
+import TabBar, { type TabBarKey } from '../components/TabBar'
+import { tabBarScrollReserve } from '../components/TabBar.styles'
+import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
+import { Search, User, LayoutGrid, X } from 'lucide-react-native'
+import { PanelLeftRounded } from '../components/PanelLeftRounded'
+
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnType,
+  rnCssLight,
+  rnSpacing,
+} from '@ihui/design-tokens'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
+
+import { copyText } from '../lib/clipboard-copy'
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+const PAGE_SIZE = 10
+
+/** 免费资料链接(对齐原项目 plaza/index.vue lingqu → setClipboardData) */
+const FREE_RESOURCE_URL =
+  'https://aizhihuishe.feishu.cn/wiki/GPs7wff9PiDekQkKvBncryrmnIh?from=from_copylink'
+
+const PLAZA_TASK_STATUS = {
+  waiting: 'waiting',
+  developing: 'developing',
+  completed: 'completed',
+  mine: 'mine',
+} as const
+
+const FLOAT_BOX_DEFAULT = { visible: false, type: 'info' as FloatBoxType, message: '' }
+
+/**
+ * 需求赛道 fallback(对齐原项目 plaza/index.vue category(1) → categorySaidao 首项「全公司」;
+ * RN 无中文赛道名接口 ⇒ 兜底 5 项走 i18n 键,消费侧 makePlazaCategoryFallback 解析)
+ * [2026-10-24 修复头尾脱节]原定义名 FALLBACK_TRACKS 与两处引用名 PLAZA_CATEGORY_FALLBACK
+ * 改名改半(HEAD 即 TS2304 悬空引用),本次一并接正。
+ */
+const PLAZA_TRACK_FALLBACK_KEYS: ReadonlyArray<{ id: string; nameKey: string }> = [
+  { id: '', nameKey: 'plaza.index.trackAll' },
+  { id: 'tech', nameKey: 'plaza.index.trackTech' },
+  { id: 'design', nameKey: 'plaza.index.trackDesign' },
+  { id: 'market', nameKey: 'plaza.index.trackMarket' },
+  { id: 'operation', nameKey: 'plaza.index.trackOperation' },
+]
+
+export function PlazaScreen() {
+  const { t } = useI18n()
+  const { user } = useAuth()
+  const navigation = useNavigation<NavigationProp>()
+  const rootNav = navigation.getParent<RootNav>()
+  // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
+  const insets = useSafeAreaInsets()
+
+  /** 赛道兜底 5 项(nameKey→展示词,语言切换后新拉取自然用新语言) */
+  const makePlazaCategoryFallback = useCallback(
+    (): AgentCategoryItem[] =>
+      PLAZA_TRACK_FALLBACK_KEYS.map((f) => ({ id: f.id, name: t(f.nameKey) })),
+    [t],
+  )
+
+  /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;Plaza 为 RootStack 独立路由,经 Main 聚焦 Tab) */
+  const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key)
+  }
+
+  const [status, setStatus] = useState<string>(PLAZA_TASK_STATUS.waiting)
+  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
+  const [floatBox, setFloatBox] = useState(FLOAT_BOX_DEFAULT)
+  // 需求赛道筛选(对齐原项目 plaza/index.vue:顶栏 showFenLei 分类按钮 → categorySaidao 赛道弹层)
+  const [trackCategories, setTrackCategories] = useState<ReadonlyArray<AgentCategoryItem>>(() =>
+    makePlazaCategoryFallback(),
+  )
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [categoryVisible, setCategoryVisible] = useState(false)
+  // 身份切换弹窗(对齐原项目 plaza/index.vue L78-108:切换身份 Modal)
+  const [identityVisible, setIdentityVisible] = useState(false)
+  // 开发者须知弹窗(对齐原项目 L110-150:开发者须知 Modal,5 条规则)
+  const [noticeVisible, setNoticeVisible] = useState(false)
+  // 详情居中弹层(2026-11-05:与小程序共用共享屏实现;弹层内「查看详情」再跳详情页)
+  const [detailItem, setDetailItem] = useState<PlazaScreenProps['items'][number] | null>(null)
+  const { resolvedTheme } = useTheme()
+  const trackCategoryItems = useMemo<CategoryItem[]>(
+    () => trackCategories.map((cat) => ({ id: cat.id, label: cat.name })),
+    [trackCategories],
+  )
+
+  // Drawer 侧滑抽屉
+  const [drawerVisible, setDrawerVisible] = useState(false)
+  const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
+  const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
+
+  const showFloat = useCallback((message: string, type: FloatBoxType = 'error') => {
+    setFloatBox({ visible: true, type, message })
+  }, [])
+
+  const hideFloat = useCallback(() => {
+    setFloatBox((prev) => ({ ...prev, visible: false }))
+  }, [])
+
+  /**
+   * 取一页广场需求。状态组/搜索词/赛道进依赖 —— 换任一项时 hook 自动重取首屏(替换语义),
+   * 不再手工 setLoading(true) + setError('') + setItems([]) + setPage(1) 四连。
+   * 后端回 `{list, total}` ⇒ PageData 形态,到底判据走 total 分支。
+   * 失败仍走 showFloat 浮层喊出(本屏既有口径:错误同时进列表错误态与浮层)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        const isMyTask = status === PLAZA_TASK_STATUS.mine
+        const res = await getPlazaList({
+          page: q.page,
+          pageSize: q.pageSize,
+          taskStatus: isMyTask ? undefined : status || undefined,
+          search: search.trim() || undefined,
+          creator: isMyTask ? user?.id : undefined,
+          // 赛道筛选(对齐原项目 categorys 参数,''=全公司,非空时传单元素数组)
+          categories: selectedCategory ? [selectedCategory] : undefined,
+        })
+        // status/errorCode 必须跟着 throw 一起走:toUserFriendlyMessage 的判序是
+        // errorCode → HTTP status → 文案正则。只抛 message 时,401 的
+        // "Invalid or expired token" 会先撞上参数类正则(/invalid/),用户看到的是
+        // "提交的信息有误,请检查后重试"而不是"登录已过期"(真机实测:进广场 tab 即弹)。
+        // 出口用 apiFailureToError —— 全仓另有 212 处同型 `throw new Error(res.error)`,
+        // 迁移时逐处换成本函数,不要各处手搓 Object.assign。
+        if (!res.success) throw apiFailureToError(res)
+        return {
+          success: true as const,
+          data: {
+            list: (res.data.list ?? []) as PlazaScreenProps['items'],
+            total: res.data.total ?? 0,
+          },
+        }
+      } catch (e: unknown) {
+        // 透出服务端的具体原因(如 429 需人机验证);错误体无可用信息时才回退本页通用文案
+        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const errMsg = detail.trim() ? toUserFriendlyMessage(e) : t('plaza.index.loadFailedRefresh')
+        showFloat(errMsg)
+        return { success: false as const, error: errMsg }
+      }
+    },
+    [status, search, selectedCategory, user?.id, showFloat, t],
+  )
+
+  const list = usePaginatedList<PlazaScreenProps['items'][number]>(fetcher, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
+
+  const onSubmitSearch = () => {
+    setSearch(searchInput)
+    setShowSearch(false)
+  }
+
+  const onPublish = () => {
+    navigation.navigate('PostCreate', {})
+  }
+
+  const showDetail = (item: PlazaScreenProps['items'][number]) => {
+    // 2026-11-05:先开共享「详情居中弹层」(与小程序同屏);弹层内「查看详情」再导航。
+    setDetailItem(item)
+  }
+
+  // ── 需求赛道加载(对齐原项目 plaza/index.vue category(1) → categorySaidao) ──
+  // 数据源与 HomeScreen 复用同一 getAgentCategories API(agentCategory),
+  // 失败回退静态 5 项,保证筛选弹层非空。
+  const loadTrackCategories = useCallback(async (): Promise<void> => {
+    try {
+      const res = await getAgentCategories()
+      if (res.success && res.data && Array.isArray(res.data.agentCategory)) {
+        setTrackCategories([{ id: '', name: t('plaza.index.trackAll') }, ...res.data.agentCategory])
+        return
+      }
+    } catch {
+      // 分类加载失败:保持兜底列表,不阻塞主流程
+    }
+    setTrackCategories(makePlazaCategoryFallback())
+  }, [makePlazaCategoryFallback, t])
+
+  useEffect(() => {
+    void loadTrackCategories()
+  }, [loadTrackCategories])
+
+  // 选择赛道(对齐原项目 changeSaidao:单选,选"全公司"清空 → reGet)
+  const onSelectCategory = (id: string): void => {
+    setSelectedCategory(id)
+    setCategoryVisible(false)
+  }
+
+  // ── Drawer 回调 ──
+  const loadDrawerConversations = useCallback(async () => {
+    const res = await listConversations({ page: 1, pageSize: 50 })
+    if (res.success) {
+      const list: DrawerConversationItem[] = res.data.conversations.map((c) =>
+        toDrawerConversationItem(c, t('plaza.index.untitledConv')),
+      )
+      setDrawerConversations(list)
+    } else {
+      setDrawerConversations([])
+    }
+    setDrawerConversationsLoaded(true)
+  }, [t])
+
+  useEffect(() => {
+    if (drawerVisible && !drawerConversationsLoaded && user) {
+      void loadDrawerConversations()
+    }
+  }, [drawerVisible, drawerConversationsLoaded, user, loadDrawerConversations])
+
+  const handleDrawerNavigate = (tab: DrawerTab) => {
+    setDrawerVisible(false)
+    if (tab === 'square') {
+      navigateRoot(rootNav, 'Plaza')
+      return
+    }
+    if (tab === 'share') {
+      navigateRoot(rootNav, 'Main', { screen: 'NewsMain' })
+      return
+    }
+    navigateDrawerTab(rootNav, tab)
+  }
+
+  const handleDrawerNavigateCompany = () => {
+    setDrawerVisible(false)
+    navigateRoot(rootNav, 'Distribution')
+  }
+
+  const handleDrawerClaimFree = () => {
+    setDrawerVisible(false)
+    // 真复制资料链接后再提示(对齐原项目 lingqu → setClipboardData)
+    copyText(FREE_RESOURCE_URL)
+    showFloat(t('plaza.index.linkCopied'), 'success')
+  }
+
+  // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
+  // (setPendingDeleteId/drawerTab 在本组件无声明)的「删帖子」IIFE 尾块焊在一起,
+  // 属另一会话旧基线回写事故。按本组件可查证符号(load/showFloat/loadDrawerConversations)
+  // 重建为 ProfileScreen 同型语义:删除失败回滚+toast,成功刷新+toast。
+  const handleDrawerDeleteConversation = (id: string) => {
+    const snapshot = drawerConversations
+    setDrawerConversations((prev) => prev.filter((c) => c.id !== id))
+    void (async () => {
+      const res = await deleteConversation(id)
+      if (!res.success) {
+        setDrawerConversations(snapshot)
+        showFloat(t('profile.delFailedRetry'), 'warning')
+        return
+      }
+      list.refresh()
+      showFloat(t('plaza.index.delOk'), 'success')
+    })()
+  }
+
+  const handleDrawerOpenSettings = () => {
+    setDrawerVisible(false)
+    navigateRoot(rootNav, 'Settings')
+  }
+
+  const handleDrawerOpenMessages = () => {
+    setDrawerVisible(false)
+    navigateRoot(rootNav, 'MessageCenter')
+  }
+
+  const drawerUser = {
+    avatar: user?.avatar,
+    nickname: user?.nickname ?? user?.username ?? t('plaza.index.notLoggedIn'),
+    level: ((user as { isVip?: boolean } | null)?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
+  }
+
+  const leftActions = useMemo<ReadonlyArray<NavBarAction>>(
+    () => [
+      {
+        icon: PanelLeftRounded,
+        a11yLabel: t('common.menu'),
+        onPress: () => setDrawerVisible(true),
+      },
+    ],
+    [t],
+  )
+
+  return (
+    <View style={styles.container}>
+      <View style={StyleSheet.absoluteFill}>
+        <SharedPlazaScreen
+          t={t}
+          items={list.items}
+          loading={list.loading}
+          refreshing={list.refreshing}
+          loadingMore={list.loadingMore}
+          error={list.error}
+          status={status}
+          search={search}
+          showSearch={showSearch}
+          onRefresh={list.refresh}
+          onEndReached={list.loadMore}
+          onStatusChange={setStatus}
+          onSearchChange={setSearchInput}
+          onSubmitSearch={onSubmitSearch}
+          onPressItem={showDetail}
+          onPublish={onPublish}
+          contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+          contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
+          trackFilter={{
+            visible: categoryVisible,
+            items: trackCategoryItems,
+            selectedId: selectedCategory,
+            onSelect: onSelectCategory,
+            onVisibleChange: setCategoryVisible,
+            panelTitle: t('plaza.index.trackPanelTitle'),
+          }}
+          identitySheet={{
+            visible: identityVisible,
+            title: t('plaza.index.identityTitle'),
+            items: [
+              { id: 'demander', label: t('plaza.index.identityFindDemander') },
+              { id: 'developer', label: t('plaza.index.identityImDev') },
+            ],
+            user: {
+              avatar: user?.avatar,
+              name: user?.nickname || user?.username || t('plaza.index.notLoggedInUser'),
+              subtext: t('plaza.index.identitySub'),
+            },
+            footer: {
+              title: t('plaza.index.devNoticeTitle'),
+              text: t('plaza.index.footerDesc'),
+              onPress: () => {
+                setIdentityVisible(false)
+                setNoticeVisible(true)
+              },
+            },
+            onSelect: (id: string) => {
+              setIdentityVisible(false)
+              if (id === 'developer') {
+                void AsyncStorage.setItem('userStatus', 'developer')
+                  .then(() => {
+                    navigation.navigate('Developer', { id: 'self' })
+                  })
+                  .catch(() => {
+                    // 本地写入失败也照常进入开发者页(身份态非关键,不卡流程)
+                    navigation.navigate('Developer', { id: 'self' })
+                  })
+              } else {
+                void AsyncStorage.setItem('userStatus', 'nomal')
+              }
+            },
+            onClose: () => setIdentityVisible(false),
+          }}
+          detail={{
+            item: detailItem,
+            onClose: () => setDetailItem(null),
+            onOpenDetail: (item) => {
+              setDetailItem(null)
+              navigation.navigate('PostDetail', { id: String(item.id) })
+            },
+          }}
+          onRetry={list.refresh}
+          colorScheme={resolvedTheme}
+        />
+      </View>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay>
+        <NavBar
+          title={t('plaza.index.title')}
+          // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键
+          // (NavBar 左侧是「onBack ? 返回键 : null」+ leftActions.map 两段并列,非替代关系)。
+          leftActions={leftActions}
+          rightActions={[
+            {
+              // 2026-10-28 用户定:FolderOpen「分类」换 LayoutGrid 纯图标去文字(位置不动,
+              // 仍在右侧操作区首位,紧邻身份钮),a11yLabel 保语义
+              icon: LayoutGrid,
+              a11yLabel: t('plaza.index.navCategory'),
+              // 对齐原项目 navigation-bars showFenLei → 赛道筛选弹层(ScrollTitle + Tab)
+              onPress: () => setCategoryVisible(true),
+            },
+            {
+              icon: User,
+              // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):身份入口不再在图标后挂文字,a11yLabel 保语义
+              a11yLabel: t('plaza.index.identityLabel'),
+              // 对齐原项目 plaza/index.vue setshowBottom → 切换身份弹窗
+              onPress: () => setIdentityVisible(true),
+            },
+          ]}
+          rightAction={
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              onPress={() => setShowSearch((v) => !v)}
+              accessibilityLabel={t('common.search')}
+            >
+              {showSearch ? (
+                <X size={ICON_SIZES.md} color={tokens.text.medium} />
+              ) : (
+                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
+              )}
+            </Button>
+          }
+        />
+      </NavChrome>
+      <FloatBox
+        visible={floatBox.visible}
+        type={floatBox.type}
+        message={floatBox.message}
+        onHide={hideFloat}
+      />
+      <Drawer
+        visible={drawerVisible}
+        onClose={() => setDrawerVisible(false)}
+        user={drawerUser}
+        conversations={drawerConversations}
+        onNavigate={handleDrawerNavigate}
+        onNavigateCompany={handleDrawerNavigateCompany}
+        onClaimFree={handleDrawerClaimFree}
+        onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
+        onSelectConversation={(id) =>
+          openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
+        }
+        onDeleteConversation={handleDrawerDeleteConversation}
+        onOpenSettings={handleDrawerOpenSettings}
+        onOpenMessages={handleDrawerOpenMessages}
+        onGoHome={() => openDrawerHome(rootNav, () => setDrawerVisible(false))}
+      />
+      {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
+      <AppModal
+        visible={noticeVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setNoticeVisible(false)}
+      >
+        <Tappable
+          style={styles.categoryMask}
+          onPress={() => setNoticeVisible(false)}
+          accessibilityLabel={t('plaza.index.closeDevNotice')}
+        >
+          <Pressable style={styles.identityCard} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.identityTitle}>{t('plaza.index.devNoticeTitle')}</Text>
+            <View style={styles.noticeList}>
+              <Text style={styles.noticeItem}>
+                <Text style={styles.noticeBold}>{t('plaza.index.n1t')}</Text>
+                {t('plaza.index.n1b')}
+              </Text>
+              <Text style={styles.noticeItem}>
+                <Text style={styles.noticeBold}>{t('plaza.index.n2t')}</Text>
+                {t('plaza.index.n2b')}
+              </Text>
+              <Text style={styles.noticeItem}>
+                <Text style={styles.noticeBold}>{t('plaza.index.n3t')}</Text>
+                {t('plaza.index.n3b')}
+              </Text>
+              <Text style={styles.noticeItem}>
+                <Text style={styles.noticeBold}>{t('plaza.index.n4t')}</Text>
+                {t('plaza.index.n4b')}
+              </Text>
+              <Text style={styles.noticeItem}>
+                <Text style={styles.noticeBold}>{t('plaza.index.n5t')}</Text>
+                {t('plaza.index.n5b')}
+              </Text>
+            </View>
+            <Button
+              variant="default"
+              size="touch"
+              style={styles.identityBtn}
+              onPress={() => setNoticeVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.gotIt')}
+            >
+              <Text style={styles.identityBtnTextPrimary}>{t('common.gotIt')}</Text>
+            </Button>
+          </Pressable>
+        </Tappable>
+      </AppModal>
+      {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
+      <TabBar activeTab="home" onChange={handleTabChange} docked />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: tokens.surface.bg,
+  } as ViewStyle,
+  navIcon: {
+    fontSize: ICON_SIZES.xl,
+    lineHeight: rnType.heading.lineHeight,
+    // 底是 surface.bg(暗色 #242424):恒定黑图标在暗色主题下 1.06 ⇒ 换随主题翻面的主文字档。
+    color: tokens.text.primary,
+  } as TextStyle,
+  // 需求赛道筛选弹层样式(圆角守门:仅 8/12)
+  categoryMask: {
+    flex: 1,
+    backgroundColor: rnCssLight.black50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: rnSpacing['2xl'],
+  } as ViewStyle,
+  // ── 身份切换弹窗(对齐原项目 plaza identity-card) ──
+  identityCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: tokens.surface.card,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.subtle,
+    borderRadius: rnRadiusFor.panel,
+    padding: rnSpacing['2xl'],
+    alignItems: 'center',
+  } as ViewStyle,
+  identityTitle: {
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tokens.text.primary, // 随主题翻面;原 gray[900] 恒定深,暗主题叠 surface.card 对比度不足
+    marginBottom: rnSpacing['xs-loose'],
+  },
+  // ── 身份用户区(对齐原项目 plaza identity-user:头像 + 昵称 + 副文案) ──
+  identityUser: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    gap: rnSpacing.md,
+    marginBottom: rnSpacing.xl,
+  } as ViewStyle,
+  identityUserInfo: {
+    flex: 1,
+  } as ViewStyle,
+  identityNickname: {
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: buttonForeground(tokens, 'outline'),
+    marginBottom: rnSpacing.xs,
+  } as TextStyle,
+  identitySubtext: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.medium,
+  },
+  identityButtons: { flexDirection: 'row', gap: rnSpacing.md, width: '100%' },
+  identityBtn: {
+    flex: 1,
+  },
+  identityBtnTextOutline: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    color: tokens.text.primary,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  identityBtnTextPrimary: {
+    fontSize: rnType.strong.size,
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  identityFooter: { marginTop: rnSpacing.xl, alignItems: 'center' },
+  identityFooterTitle: {
+    fontSize: rnType.body.size,
+    color: tokens.brandAccent.deep,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginBottom: rnSpacing['2xs'],
+  },
+  identityFooterText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.medium,
+  },
+  noticeList: { width: '100%', marginTop: rnSpacing.md, gap: rnSpacing.md },
+  noticeItem: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.medium,
+    lineHeight: rnType.body.lineHeight,
+  },
+  noticeBold: { fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

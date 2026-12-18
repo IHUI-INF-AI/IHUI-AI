@@ -1,0 +1,39 @@
+{
+  "web": "http://localhost:3005",
+  "api": "http://127.0.0.1:8900",
+  "ok": true,
+  "results": [
+    {
+      "name": "公开分享页",
+      "path": "/s/zdb8ms",
+      "status": 200,
+      "metaRobots": "noindex, nofollow, nocache",
+      "xRobotsTag": null,
+      "noindex": true
+    },
+    {
+      "name": "编辑态工作区",
+      "path": "/apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+      "status": 200,
+      "metaRobots": "noindex, nofollow, nocache",
+      "xRobotsTag": null,
+      "noindex": true
+    },
+    {
+      "name": "应用设置",
+      "path": "/apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/settings",
+      "status": 200,
+      "metaRobots": "noindex, nofollow, nocache",
+      "xRobotsTag": null,
+      "noindex": true
+    },
+    {
+      "name": "我的应用",
+      "path": "/apps",
+      "status": 200,
+      "metaRobots": "noindex, nofollow, nocache",
+      "xRobotsTag": null,
+      "noindex": true
+    }
+  ]
+}

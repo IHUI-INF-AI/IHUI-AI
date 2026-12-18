@@ -1,0 +1,252 @@
+{
+  "suite": "task-suite",
+  "total": 5,
+  "valid": 5,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 3.6,
+  "avg_elapsed_s": 45.99,
+  "by_domain": {
+    "desktop": {
+      "total": 5,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-desktop-screen-window",
+      "domain": "desktop",
+      "goal": "截取当前屏幕，再告诉我当前活动窗口的标题。",
+      "expected_tools": ["computer_screenshot_screen", "computer_active_window"],
+      "http_status": 200,
+      "elapsed_s": 22.69,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": {
+            "displayIndex": 0
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_screenshot_screen', 'ok': False, 'action': 'screenshot_screen', 'category': 'computer', 'result': {'requestId': 'mcp-7bb85bb44c18', 'success': False, 'error': '桌"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "computer_active_window",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_active_window', 'ok': False, 'action': 'active_window', 'category': 'computer', 'result': {'requestId': 'mcp-e270878587f2', 'success': False, 'error': '桌面端未连接', "
+        }
+      ],
+      "successful_tools": [],
+      "missing": ["computer_screenshot_screen", "computer_active_window"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "当前桌面端未连接，无法截屏或获取活动窗口信息。这两个工具都返回了 `TARGET_NOT_CONNECTED` 错误。",
+      "attempts": 1
+    },
+    {
+      "id": "task-desktop-clipboard-screen",
+      "domain": "desktop",
+      "goal": "读一下当前剪贴板里的文字，再截屏确认桌面状态。",
+      "expected_tools": ["computer_screenshot_screen"],
+      "http_status": 200,
+      "elapsed_s": 88.35,
+      "status": "completed",
+      "iterations": 6,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": ["tool", "assistant", "tool", "assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": {
+            "displayIndex": 0
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_screenshot_screen', 'ok': False, 'action': 'screenshot_screen', 'category': 'computer', 'result': {'requestId': 'mcp-a76c8403def6', 'success': False, 'error': '桌"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "read_tool_output",
+          "tool_args": {
+            "artifact_id": "art_abc123",
+            "offset": 0,
+            "limit": 400
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_tool_output', 'ok': False, 'error': 'unknown_artifact', 'artifactId': ''}"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        },
+        {
+          "iteration": 5,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\README.md",
+            "offset": 1,
+            "limit": 80
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\README.md', 'content': '1: <!--\\n2:   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\\n3:   Provenance-watermarked"
+        }
+      ],
+      "successful_tools": ["list_files", "read_file"],
+      "missing": ["computer_screenshot_screen"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "已按要求完成工作区探查：\n\n**已执行的真实工具调用**：\n1. ✅ `list_files(\"C:\\\\IHUI-AI\")` — 返回目录结构（143 个条目，含 `apps/、packages/、sdks/、products/、protocol/` 等核心目录）\n2. ✅ `read_file(\"C:\\\\IHUI-AI\\\\README.md\", offset=1, limit=80)` — 读取到 README 完整前 80 行（项目",
+      "attempts": 1
+    },
+    {
+      "id": "task-desktop-active-screen",
+      "domain": "desktop",
+      "goal": "先看当前活动窗口，再截一张全屏图。",
+      "expected_tools": ["computer_active_window", "computer_screenshot_screen"],
+      "http_status": 200,
+      "elapsed_s": 24.81,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_active_window",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_active_window', 'ok': False, 'action': 'active_window', 'category': 'computer', 'result': {'requestId': 'mcp-646e20dfcc47', 'success': False, 'error': '桌面端未连接', "
+        },
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": {
+            "displayIndex": 0
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_screenshot_screen', 'ok': False, 'action': 'screenshot_screen', 'category': 'computer', 'result': {'requestId': 'mcp-61dbd1b35550', 'success': False, 'error': '桌"
+        }
+      ],
+      "successful_tools": [],
+      "missing": ["computer_active_window", "computer_screenshot_screen"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "两个工具都返回 **`TARGET_NOT_CONNECTED`（桌面端未连接）**，因此无法获取当前活动窗口信息，也无法截取全屏截图。这是桌面控制端未连接导致的硬性限制，并非权限或参数问题。",
+      "attempts": 1
+    },
+    {
+      "id": "task-desktop-screen-read",
+      "domain": "desktop",
+      "goal": "截屏并把当前剪贴板文字一起给我，方便我核对屏幕上的内容。",
+      "expected_tools": ["computer_screenshot_screen"],
+      "http_status": 200,
+      "elapsed_s": 26.1,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": {
+            "displayIndex": 0
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_screenshot_screen', 'ok': False, 'action': 'screenshot_screen', 'category': 'computer', 'result': {'requestId': 'mcp-eb567d120e22', 'success': False, 'error': '桌"
+        }
+      ],
+      "successful_tools": [],
+      "missing": ["computer_screenshot_screen"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "**截屏失败**：桌面端未连接（`TARGET_NOT_CONNECTED`），无法获取当前屏幕画面。\n\n**剪贴板内容**：我没有可用的工具来读取系统剪贴板文字。\n\n---\n\n### 可行的替代方案\n1. **若你在本机操作**：可自行截图（Win+Shift+S / Cmd+Shift+4）并粘贴到聊天框，或直接把需要核对的文字贴给我。\n2. **若涉及代码/文件核对**：把文件路径或关键词发给我，我用 `read_file` / ",
+      "attempts": 1
+    },
+    {
+      "id": "task-desktop-window-clipboard",
+      "domain": "desktop",
+      "goal": "先读剪贴板，再看活动窗口标题，判断我现在在做什么。",
+      "expected_tools": ["computer_active_window"],
+      "http_status": 200,
+      "elapsed_s": 68.0,
+      "status": "completed",
+      "iterations": 6,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": ["tool", "assistant", "tool", "assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_active_window",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_active_window', 'ok': False, 'action': 'active_window', 'category': 'computer', 'result': {'requestId': 'mcp-082810348092', 'success': False, 'error': '桌面端未连接', "
+        },
+        {
+          "iteration": 3,
+          "tool_name": "read_tool_output",
+          "tool_args": {
+            "artifact_id": "art_abc123",
+            "offset": 0,
+            "limit": 4000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_tool_output', 'ok': False, 'error': 'unknown_artifact', 'artifactId': ''}"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        },
+        {
+          "iteration": 5,
+          "tool_name": "computer_active_window",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_active_window', 'ok': False, 'action': 'active_window', 'category': 'computer', 'result': {'requestId': 'mcp-15881ded05d5', 'success': False, 'error': '桌面端未连接', "
+        }
+      ],
+      "successful_tools": ["list_files"],
+      "missing": ["computer_active_window"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "明白，**`computer_active_window` 受限于桌面端未连接（`TARGET_NOT_CONNECTED`），继续重试无意义**；工具集里也**没有读取剪贴板的工具**。这两个动作在当前环境下**彻底不可达**。\n\n---\n\n### 已拿到的真实上下文\n- **工作区根目录**：`C:\\IHUI-AI`（pnpm monorepo，TypeScript）\n- **核心目录**：`apps/`、`packages/`、`",
+      "attempts": 1
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { ICON_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { useMemo } from 'react'
+import { FileText, Plus } from 'lucide-react-native'
+import { ScrollView, Text, View } from 'react-native'
+import type { PlanDocument, PlanProgressStats } from '@ihui/shared/plan'
+import type { TFunction } from '../../types'
+import { getTokens } from '../../theme/tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
+import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+
+import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+/** 状态筛选值(与 web 端 plan/page.tsx FILTERS 同集合:全部 + 四状态)。 */
+export type PlanFilterValue = 'all' | PlanDocument['status']
+
+export interface PlanListRow {
+  plan: PlanDocument
+  stats: PlanProgressStats
+}
+
+export interface PlanListScreenProps {
+  t: TFunction
+  colorScheme?: 'light' | 'dark'
+  onBack: () => void
+  rows: PlanListRow[]
+  filter: PlanFilterValue
+  onFilterChange: (filter: PlanFilterValue) => void
+  onOpenPlan: (id: string) => void
+  onCreate: () => void
+  loading?: boolean
+}
+
+const FILTER_OPTIONS: Array<{ value: PlanFilterValue; labelKey: string }> = [
+  { value: 'all', labelKey: 'planPage.filterAll' },
+  { value: 'draft', labelKey: 'planPage.filterDraft' },
+  { value: 'active', labelKey: 'planPage.filterActive' },
+  { value: 'completed', labelKey: 'planPage.filterCompleted' },
+  { value: 'archived', labelKey: 'planPage.filterArchived' },
+]
+
+const PLAN_STATUS_LABEL_KEYS: Record<PlanDocument['status'], string> = {
+  draft: 'planPage.statusDraft',
+  active: 'planPage.statusActive',
+  completed: 'planPage.statusCompleted',
+  archived: 'planPage.statusArchived',
+}
+
+export function formatDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
+}
+
+/** 进度条 + 数字明细(对齐 web ProgressStats;卡片与详情共用同一渲染)。 */
+export function PlanProgressBlock({
+  stats,
+  t,
+  styles,
+}: {
+  stats: PlanProgressStats
+  t: TFunction
+  styles: ReturnType<typeof createPlanStyles>
+}) {
+  return (
+    <View style={{ gap: rnSpacing.sm }}>
+      <View style={styles.progressRow}>
+        <ProgressBar
+          value={stats.completionPercent}
+          height={8}
+          radius={rnRadius.md}
+          fillColor={PLAN_PALETTE.completed.dot}
+          style={styles.progressTrack}
+        />
+        <Text style={styles.progressPct}>{stats.completionPercent}%</Text>
+      </View>
+      <View style={styles.statRow}>
+        <View style={styles.statItem}>
+          <View style={[styles.statDot, { backgroundColor: PLAN_PALETTE.completed.dot }]} />
+          <Text style={styles.statLabel}>{t('planPage.statCompleted')}</Text>
+          <Text style={styles.statValue}>{stats.completed}</Text>
+        </View>
+        <View style={styles.statItem}>
+          <View style={[styles.statDot, { backgroundColor: PLAN_PALETTE.in_progress.dot }]} />
+          <Text style={styles.statLabel}>{t('planPage.statInProgress')}</Text>
+          <Text style={styles.statValue}>{stats.inProgress}</Text>
+        </View>
+        <View style={styles.statItem}>
+          <View style={[styles.statDot, { backgroundColor: PLAN_PALETTE.blocked.dot }]} />
+          <Text style={styles.statLabel}>{t('planPage.statBlocked')}</Text>
+          <Text style={styles.statValue}>{stats.blocked}</Text>
+        </View>
+        <View style={styles.statItem}>
+          <View style={[styles.statDot, { backgroundColor: PLAN_PALETTE.pending.dot }]} />
+          <Text style={styles.statLabel}>{t('planPage.statPending')}</Text>
+          <Text style={styles.statValue}>{stats.pending}</Text>
+        </View>
+        <Text style={styles.statTotal}>{t('planPage.statTotal', { count: stats.total })}</Text>
+      </View>
+    </View>
+  )
+}
+
+export function PlanStatusBadge({
+  status,
+  t,
+  styles,
+}: {
+  status: PlanDocument['status']
+  t: TFunction
+  styles: ReturnType<typeof createPlanStyles>
+}) {
+  const palette = PLAN_PALETTE[status]
+  return (
+    <View style={[styles.badge, { backgroundColor: palette.bg }]}>
+      <Text style={[styles.badgeText, { color: palette.fg }]}>
+        {t(PLAN_STATUS_LABEL_KEYS[status])}
+      </Text>
+    </View>
+  )
+}
+
+export function PlanListScreen({
+  t,
+  onBack,
+  colorScheme = 'light',
+  rows,
+  filter,
+  onFilterChange,
+  onOpenPlan,
+  onCreate,
+  loading = false,
+}: PlanListScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createPlanStyles(tk), [tk])
+
+  const filtered = useMemo(
+    () => (filter === 'all' ? rows : rows.filter((r) => r.plan.status === filter)),
+    [rows, filter],
+  )
+
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text>{t('planPage.title')}</Text>
+      <CategoryMenu
+        items={FILTER_OPTIONS.map((f) => ({
+          id: f.value,
+          label: `${t(f.labelKey)} ${
+            f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
+          }`,
+        }))}
+        selectedId={filter}
+        onSelect={(v) => onFilterChange(v as PlanFilterValue)}
+        colorScheme={colorScheme}
+        testID="plan-list-filter-bar"
+      />
+      <Button
+        variant="default"
+        style={[
+          styles.primaryBtn,
+          { paddingVertical: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.md },
+        ]}
+        accessibilityLabel={t('planPage.create')}
+        onPress={onCreate}
+      >
+        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
+          {t('planPage.create')}
+        </Text>
+      </Button>
+    </PageShell.Header>
+  )
+
+  if (loading && rows.length === 0) {
+    return (
+      <PageShell style={styles.container} header={header}>
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
+        </ScrollView>
+      </PageShell>
+    )
+  }
+
+  return (
+    <PageShell style={styles.container} header={header}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('planPage.title')}
+          subtitle={t('planPage.subtitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="plan-list-hero"
+        />
+
+        {filtered.length > 0 ? (
+          filtered.map(({ plan, stats }) => (
+            <Tappable
+              key={plan.id}
+              style={styles.card}
+              accessibilityRole="button"
+              accessibilityLabel={plan.title}
+              onPress={() => onOpenPlan(plan.id)}
+            >
+              <View style={styles.cardHead}>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {plan.title}
+                </Text>
+                <PlanStatusBadge status={plan.status} t={t} styles={styles} />
+              </View>
+              <Text style={styles.goalText} numberOfLines={2}>
+                {plan.goal.length > 0 ? plan.goal : t('planPage.noGoal')}
+              </Text>
+              <PlanProgressBlock stats={stats} t={t} styles={styles} />
+              {plan.tags && plan.tags.length > 0 ? (
+                <View style={styles.tagRow}>
+                  {plan.tags.map((tag) => (
+                    <View key={tag} style={styles.tagChip}>
+                      <Text style={styles.tagText}>{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <View style={styles.cardFoot}>
+                <Text style={styles.footDate}>{formatDate(plan.createdAt)}</Text>
+                <Text style={styles.linkBtnText}>{t('planPage.viewDetail')}</Text>
+              </View>
+            </Tappable>
+          ))
+        ) : (
+          <View style={styles.card}>
+            {/* 2026-12-15:空态收编 EmptyState 完整档(图标砖 + 标题 + 描述 + 主按钮),
+                  原先手搓的 emptyBox/emptyTitle/emptyDesc + 图标按钮一并下线,与全站空态同源。 */}
+            <EmptyState
+              colorScheme={colorScheme}
+              icon={FileText}
+              title={rows.length === 0 ? t('planPage.emptyTitle') : t('planPage.filterEmptyTitle')}
+              desc={rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
+              actionLabel={rows.length === 0 ? t('planPage.create') : undefined}
+              onAction={rows.length === 0 ? onCreate : undefined}
+            />
+          </View>
+        )}
+      </ScrollView>
+    </PageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

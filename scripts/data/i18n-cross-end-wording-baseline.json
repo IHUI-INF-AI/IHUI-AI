@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "owner": "cross-end-i18n",
+  "expires": "2027-06-30",
+  "generatedAt": "2026-12-16T15:50:07.480Z",
+  "face": "HEAD",
+  "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。 2026-12-16 第二次刷新:rn 侧 1a3bbc127 统一全角标点时漏了小程序词包,本次对齐 102 键纯标点漂移 + vip.viewEnterprise 统一到 Web 口径(查看企业版方案)+ 删除 RN 五语言零调用僵尸键 webViewPortal.hint;余 3 键裁定为 platform-adaptation 入库,故 driftTotal/cleared 33→36、uncleared 0。",
+  "evidence": [
+    "scripts/check-i18n-cross-end-wording.mjs:227(--worktree/HEAD 面取值)",
+    "scripts/data/i18n-cross-end-waivers.jsonl:securitySettings.readOnlyHint(platform-adaptation,expires 2027-06-30)",
+    "packages/i18n/messages/miniapp-taro/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。)",
+    "packages/i18n/messages/mobile-rn/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。两步验证请在「安全中心」开启或关闭)",
+    "packages/i18n/messages/mobile-rn/{zh-CN,zh-TW,en,ja,ko}.json:spec.applyTitle|diffTitle|historyEmpty|historyTitle|reviewTitle|tasksEmpty|tasksFailed|tasksTitle|aiAssistantChat.empty|studyIndex.catDouyin|vip.subtitle 共 11 键 × 5 语言 = 55 条已删除(三证:apps 与 packages/app 源码对 t('spec.*') 等 11 键 0 处调用;无动态拼接;check-i18n-keys --target=mobile-rn 删后仍 0 缺失,397 文件 3511 键 5 语言 parity OK)",
+    "packages/i18n/messages/miniapp-taro/zh-CN.json: 102 键纯标点漂移按 RN 全角口径对齐(commit 1a3bbc127 漏改小程序词包)",
+    "packages/i18n/messages/mobile-rn/zh-CN.json:vip.viewEnterprise 由「查看企业版」统一为 Web/小程序已有的「查看企业版方案」",
+    "packages/i18n/messages/mobile-rn/{zh-CN,zh-TW,en,ja,ko}.json:webViewPortal.hint 五语言零调用(RN 源码 0 处引用,仅小程序 about/web-portal 页面使用)删除",
+    "scripts/data/i18n-cross-end-waivers.jsonl:chat.mcp.mobileSettingsHint|connectedAccounts.bindOnWeb|connectedAccounts.webBindHint 裁定 platform-adaptation"
+  ],
+  "refreshProcedure": {
+    "trigger": "等其余各线全部落 main 后,在最终尖(origin/main 现读)上一次性刷新;严禁在旧尖或本特性分支上刷新",
+    "precondition": "git fetch origin main && git rev-parse origin/main;在 origin/main 的 detached 干净检出上执行(工作树 clean,不用任何人的分支树)",
+    "commands": [
+      "node scripts/check-i18n-cross-end-wording.mjs --gate --push --json > .ihui-agent/tmp/word-gate-final.json",
+      "node -e 'const fs=require(\"fs\");const j=JSON.parse(fs.readFileSync(\".ihui-agent/tmp/word-gate-final.json\",\"utf8\"));const b=JSON.parse(fs.readFileSync(\"scripts/data/i18n-cross-end-wording-baseline.json\",\"utf8\"));Object.assign(b.dims,j.gate.values);b.generatedAt=new Date().toISOString();b.face=\"HEAD\";fs.writeFileSync(\"scripts/data/i18n-cross-end-wording-baseline.json\",JSON.stringify(b,null,2)+\"\\n\")'"
+    ],
+    "resignFields": [
+      "generatedAt(改为最终尖刷新时刻)",
+      "face(固定 HEAD,证明量的是终尖入库面)",
+      "owner(确认仍为 cross-end-i18n;换线须显式改并通知)",
+      "expires(重新设定到期日,不得沿用已过期值)",
+      "evidence(逐条按最终尖行号重指 file:line)",
+      "why(补一句刷新依据:最终尖 sha + 各线落地批次)",
+      "note(重写未裁定/存量说明,不得把新增未裁洗成存量)"
+    ],
+    "guard": "刷新只允许把每个 dim 重置为最终尖现读值;若某维相对旧基线是恶化,必须在同枚提交说明里逐维给出 file:line 证据,否则保持旧值让 303p 拦住,不许借刷新抹平。"
+  },
+  "dims": {
+    "driftTotal": 36,
+    "cleared": 36,
+    "uncleared": 0,
+    "invalid": 0,
+    "expired": 0,
+    "rot": 0
+  },
+  "note": "2026-12-13 刷新:mobile-rn 词条包删掉 11 个零调用僵尸键(5 语言共 55 条),同名键漂移 44→33、未裁定 11→0、已裁 33(其中 1 条原在册键随删除离场,故 cleared 由 34 落到 33,属总池收缩而非裁定退回)。逐维:driftTotal 34→33 与 cleared 34→33 均因僵尸键离场,uncleared 0→0、invalid/expired/rot 全 0;门面自证 worktree 与 HEAD 现读一致。其余 33 条维持 2026-12-05 口径。 2026-12-16 刷新:driftTotal 33→36、cleared 33→36(新增 3 条 platform-adaptation:chat.mcp.mobileSettingsHint / connectedAccounts.bindOnWeb / connectedAccounts.webBindHint,均因小程序端能力缺口),uncleared 0→0、invalid/expired/rot 全 0;其余 33 条维持 2026-12-05 口径。"
+}

@@ -1,0 +1,458 @@
+[
+  {
+    "pattern": "black-*",
+    "reason": "结构透明度阶:叠层 alpha,随皮肤会破坏既有层级",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "black",
+    "reason": "纯黑结构色:叠层基准",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "white-*",
+    "reason": "结构透明度阶:叠层 alpha,随皮肤会破坏既有层级",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "white",
+    "reason": "纯白结构色:叠层基准",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "brand-*",
+    "reason": "品牌主红资产(logo/强调),不随皮肤",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "brand",
+    "reason": "品牌主红资产(logo/强调),不随皮肤",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "success-*",
+    "reason": "语义·成功色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "warning-*",
+    "reason": "语义·警告色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "danger-*",
+    "reason": "语义·危险色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "destructive-*",
+    "reason": "语义·危险色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "info-*",
+    "reason": "语义·信息色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "info",
+    "reason": "语义·信息色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "gold-*",
+    "reason": "语义·金色/VIP 恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "gold",
+    "reason": "语义·金色/VIP 恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "vip-*",
+    "reason": "VIP 金色档恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "rank-*",
+    "reason": "排行装饰(金银铜/头像渐变),语义恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "toast-*",
+    "reason": "提示条语义色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "notification-*",
+    "reason": "提示条语义色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "warm-bg",
+    "reason": "暖色提示条语义",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "scrim-*",
+    "reason": "遮罩:对比度优先,恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "scrim",
+    "reason": "遮罩:对比度优先,恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "neutral-*",
+    "reason": "中性结构阶:组件结构灰,不属皮肤面",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "model-type-*",
+    "reason": "模型类型徽章语义(文本/图像/AV)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "miniapp-green-*",
+    "reason": "小程序品牌绿恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "miniapp-green",
+    "reason": "小程序品牌绿恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "payment-purple-*",
+    "reason": "支付品牌渐变恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "alipay-blue",
+    "reason": "第三方平台品牌色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "wechat-green",
+    "reason": "第三方平台品牌色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "ai-input-glow-*",
+    "reason": "AI 输入光晕装饰(品牌红)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "agent-name",
+    "reason": "AI 名称色:web 零消费,暂不接入皮肤",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "chat-bubble-user",
+    "reason": "微信绿语义气泡色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "foreground-rgb",
+    "reason": "rgb 三元组:当前零消费,透明叠层兼容占位",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "primary-rgb",
+    "reason": "rgb 三元组:当前零消费,透明叠层兼容占位",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "muted-rgb",
+    "reason": "rgb 三元组:当前零消费,透明叠层兼容占位",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "pink-tint",
+    "reason": "粉色装饰 tint:语义 pink 恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-inverse",
+    "reason": "深底反白描边:叠层 alpha,随皮肤会消失",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "gradient-*",
+    "reason": "装饰渐变(卡片左右),品牌资产",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "success",
+    "reason": "语义·成功色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "warning",
+    "reason": "语义·警告色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "danger",
+    "reason": "语义·危险色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "destructive",
+    "reason": "语义·危险色恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-danger",
+    "reason": "语义·危险描边恒定",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "ai-input-glow",
+    "reason": "AI 输入光晕基色(品牌红)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "chrome",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "cta",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "cta-foreground",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "float-indicator-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "glow-gold-soft",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "glow-gold-strong",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "link",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "link-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "master-*",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "muted-soft",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "pinned-tag-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "screen-canvas",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "selection",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "selection-foreground",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "streamed-container-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "streamed-container-bg-hover",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-brand-ai",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-danger-rgb",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-focus",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-info",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-success",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-warning",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-brand-ai-soft",
+    "reason": "语义·AI 描边淡边恒定(品牌 AI 语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-danger-soft",
+    "reason": "语义·危险描边淡边恒定(危险语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-info-soft",
+    "reason": "语义·信息描边淡边恒定(信息语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-success-soft",
+    "reason": "语义·成功描边淡边恒定(成功语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-warning-soft",
+    "reason": "语义·警告描边淡边恒定(警告语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "surface-dark",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "surface-light",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "tag-inactive-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "text-medium",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "text-tertiary",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "track-active-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  }
+]

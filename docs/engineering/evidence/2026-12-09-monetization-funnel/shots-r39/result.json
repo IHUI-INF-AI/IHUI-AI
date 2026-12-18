@@ -1,0 +1,142 @@
+[
+  {
+    "tag": "en",
+    "path": "/context",
+    "title": "Context",
+    "lang": "zh-CN",
+    "htmlLangOk": false,
+    "expect": "Context",
+    "expectOk": true,
+    "shot": "en_context.png"
+  },
+  {
+    "tag": "en",
+    "path": "/agent-runtime",
+    "title": "Runtime Center",
+    "lang": "zh-CN",
+    "htmlLangOk": false,
+    "expectOk": null,
+    "shot": "en_agent_runtime.png"
+  },
+  {
+    "tag": "en",
+    "path": "/distribution/commission",
+    "title": "Distribution",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_distribution_commission.png"
+  },
+  {
+    "tag": "en",
+    "path": "/help",
+    "title": "Help Center",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_help.png"
+  },
+  {
+    "tag": "en",
+    "path": "/distribution",
+    "title": "Distribution",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_distribution.png"
+  },
+  {
+    "tag": "en",
+    "path": "/recruitment",
+    "title": "Careers",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_recruitment.png"
+  },
+  {
+    "tag": "en",
+    "path": "/vip",
+    "title": "VIP Membership",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_vip.png"
+  },
+  {
+    "tag": "en",
+    "path": "/live",
+    "title": "Live",
+    "lang": "en",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "en_live.png"
+  },
+  {
+    "tag": "ja",
+    "path": "/context",
+    "title": "コンテキスト",
+    "lang": "ja",
+    "htmlLangOk": true,
+    "expect": "コンテキスト",
+    "expectOk": true,
+    "shot": "ja_context.png"
+  },
+  {
+    "tag": "ja",
+    "path": "/recruitment",
+    "title": "採用情報",
+    "lang": "ja",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "ja_recruitment.png"
+  },
+  {
+    "tag": "ko",
+    "path": "/context",
+    "title": "컨텍스트",
+    "lang": "ko",
+    "htmlLangOk": true,
+    "expect": "컨텍스트",
+    "expectOk": true,
+    "shot": "ko_context.png"
+  },
+  {
+    "tag": "zh-TW",
+    "path": "/vip",
+    "title": "VIP 會員",
+    "lang": "zh-TW",
+    "htmlLangOk": true,
+    "expect": "VIP 會員",
+    "expectOk": true,
+    "shot": "zhTW_vip.png"
+  },
+  {
+    "tag": "zh",
+    "path": "/context",
+    "title": "上下文",
+    "lang": "zh",
+    "htmlLangOk": true,
+    "expect": "上下文",
+    "expectOk": true,
+    "shot": "zh_context.png"
+  },
+  {
+    "tag": "zh",
+    "path": "/vip",
+    "title": "VIP 会员",
+    "lang": "zh",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "zh_vip.png"
+  },
+  {
+    "tag": "zh",
+    "path": "/recruitment",
+    "title": "招募计划",
+    "lang": "zh",
+    "htmlLangOk": true,
+    "expectOk": null,
+    "shot": "zh_recruitment.png"
+  }
+]

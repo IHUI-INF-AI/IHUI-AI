@@ -1,0 +1,339 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
+import { useNavigation } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BrandHero, EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+  GLYPH_BOX_SIZES,
+} from '@ihui/design-tokens'
+import {
+  BadgeCheck,
+  BookOpen,
+  Bot,
+  Boxes,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Crown,
+  Gem,
+  LayoutGrid,
+  Megaphone,
+  MessageCircle,
+  Receipt,
+  SearchX,
+  Settings,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native'
+import type { RootNav } from '../navigation/root-nav'
+import { tokens } from '../theme/active-tokens'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+import { MENU_SECTIONS, type MenuSection } from './profileMenuData'
+
+type MenuItemView = MenuSection['items'][number] & { label: string }
+
+interface VisibleSection {
+  titleKey: string
+  title: string
+  items: MenuItemView[]
+}
+
+/** 分组视觉图标只属于本页呈现层,菜单全集仍由 profileMenuData 单一提供 */
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  'menu.sectionCompany': LayoutGrid,
+  'menu.sectionOrder': Receipt,
+  'menu.sectionWallet': Wallet,
+  'menu.sectionVip': Crown,
+  'menu.sectionPoints': Gem,
+  'menu.sectionPromote': Megaphone,
+  'menu.sectionStudy': BookOpen,
+  'menu.sectionExam': ClipboardCheck,
+  'menu.sectionAi': Bot,
+  'menu.sectionSocial': Users,
+  'menu.sectionAuth': BadgeCheck,
+  'menu.sectionAgent': Boxes,
+  'menu.sectionCommunity': MessageCircle,
+  'menu.sectionSettings': Settings,
+}
+
+/**
+ * 「全部功能」—— 我的页的长尾入口收口页。
+ *
+ * 立因:首页曾把 13 组菜单整段铺在创作内容之后,订单/钱包要翻几屏才找得到。
+ * 首页现在只留九宫格高频入口,低频功能在这里按分组折叠 + 搜索直达;
+ * 不另造一套菜单数据,判据仍只读 `profileMenuData.ts`。
+ */
+export function ProfileAllFunctionsScreen(): React.JSX.Element {
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const navigation = useNavigation<RootNav>()
+  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+
+  const normalizedQuery = query.trim().toLowerCase()
+
+  const visibleSections = useMemo<VisibleSection[]>(() => {
+    return MENU_SECTIONS.map((section) => {
+      const title = section.titleText ?? t(section.titleKey)
+      const allItems = section.items.map((item) => ({
+        ...item,
+        label: item.labelText ?? t(item.labelKey),
+      }))
+      const titleHit = normalizedQuery.length > 0 && title.toLowerCase().includes(normalizedQuery)
+      const items = normalizedQuery
+        ? allItems.filter((item) => titleHit || item.label.toLowerCase().includes(normalizedQuery))
+        : allItems
+      return { titleKey: section.titleKey, title, items }
+    }).filter((section) => section.items.length > 0)
+  }, [normalizedQuery, t])
+
+  const openItem = (key: string) => {
+    if (key === 'AiMain') {
+      navigation.navigate('Main', { screen: 'AiMain' })
+      return
+    }
+    if (key === 'CompanyHub') {
+      navigation.navigate('Main', { screen: 'CompanyMain' })
+      return
+    }
+    // 178+ 路由联合类型在 React Navigation v6 下无法被 navigate 重载收窄,
+    // 这里与 ProfileScreen 的 navigateRoot 同一条边界:只在 helper 内断言。
+    navigation.navigate(key as never)
+  }
+
+  return (
+    <PageShell
+      style={styles.screen}
+      title={t('profile.allFunctions')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + rnSpacing['2xl'] },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('profile.allFunctions')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+        {/* 搜索框走全仓唯一出口 SearchInput(与资讯/文章列表同形同高同描边);
+            此前这里是第二套:44 高 + stroke.strong 描边 + 绝对定位图标手搓。 */}
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('profile.searchFunctions')}
+          accessibilityLabel={t('profile.searchFunctions')}
+          colorScheme={resolvedTheme}
+        />
+
+        {visibleSections.length === 0 ? (
+          <EmptyState
+            dense
+            icon={SearchX}
+            title={t('profile.noFunctionsFound')}
+            colorScheme={resolvedTheme}
+          />
+        ) : (
+          visibleSections.map((section) => {
+            const isOpen = normalizedQuery.length > 0 || expanded[section.titleKey] === true
+            const SectionIcon = SECTION_ICONS[section.titleKey] ?? LayoutGrid
+            return (
+              <View key={section.titleKey} style={styles.section}>
+                <Tappable
+                  style={styles.sectionHeader}
+                  onPress={() => {
+                    if (normalizedQuery) return
+                    setExpanded((prev) => ({ ...prev, [section.titleKey]: !isOpen }))
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={section.title}
+                  accessibilityState={{ disabled: normalizedQuery.length > 0 }}
+                >
+                  <View style={styles.sectionIcon}>
+                    <SectionIcon
+                      size={ICON_SIZES.lg}
+                      color={tokens.text.primary}
+                      strokeWidth={1.7}
+                    />
+                  </View>
+                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  <View style={styles.sectionMeta}>
+                    <View style={styles.sectionCountPill}>
+                      <Text style={styles.sectionCount}>{section.items.length}</Text>
+                    </View>
+                    <View style={[styles.chevronBox, isOpen ? styles.chevronOpen : undefined]}>
+                      <ChevronDown size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                    </View>
+                  </View>
+                </Tappable>
+                {isOpen ? (
+                  <View style={styles.card}>
+                    {section.items.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <Tappable
+                          key={item.key}
+                          style={styles.menuRow}
+                          onPress={() => openItem(item.key)}
+                          accessibilityRole="button"
+                          accessibilityLabel={item.label}
+                        >
+                          {typeof Icon === 'string' ? (
+                            <Text style={styles.menuIconText}>{Icon}</Text>
+                          ) : (
+                            <Icon size={ICON_SIZES.xl} color={tokens.text.primary} />
+                          )}
+                          <Text style={styles.menuLabel} numberOfLines={1}>
+                            {item.label}
+                          </Text>
+                          <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
+                        </Tappable>
+                      )
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            )
+          })
+        )}
+      </ScrollView>
+    </PageShell>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: tokens.surface.bg,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing['sm-loose'],
+  },
+  headerTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    gap: rnSpacing.md,
+  },
+  section: {
+    gap: rnSpacing.sm,
+  },
+  sectionHeader: {
+    ...cardSurface(tokens),
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing['sm-loose'],
+  },
+  sectionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: rnRadiusFor.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: tokens.surface.muted,
+  },
+  sectionTitle: {
+    flex: 1,
+    // 2026-12-14 收口到唯一档 16/bold(原 15/semibold,属全端 44 屏散档之一)。
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tokens.text.primary,
+  },
+  sectionMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  sectionCountPill: {
+    minWidth: 24,
+    height: 20,
+    paddingHorizontal: rnSpacing['xs-loose'],
+    borderRadius: rnRadiusFor.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: tokens.surface.muted,
+  },
+  sectionCount: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+    fontVariant: ['tabular-nums'],
+  },
+  chevronOpen: {
+    transform: [{ rotate: '180deg' }],
+  },
+  chevronBox: {
+    width: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    ...cardSurface(tokens),
+    overflow: 'hidden',
+    // 展开的子项卡片相对父组标题左缩进 16dp:此前父子同 x(都在 14dp 内边距上),
+    // 「OPC 公司」这类子项和「公司」组标题左对齐,看不出谁是谁的下级。
+    marginLeft: rnSpacing.lg,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    // 与 sectionHeader 同为 56(原 48):子项比父组矮 8,展开后整列像缩水。
+    minHeight: 56,
+    paddingHorizontal: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing['sm-loose'],
+    gap: rnSpacing.md,
+  },
+  menuIconText: {
+    width: GLYPH_BOX_SIZES.xs,
+    textAlign: 'center',
+    fontSize: GLYPH_BOX_SIZES.xs,
+    lineHeight: GLYPH_BOX_SIZES.xs,
+  },
+  menuLabel: {
+    flex: 1,
+    fontSize: rnType.body.size,
+    color: tokens.text.primary,
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

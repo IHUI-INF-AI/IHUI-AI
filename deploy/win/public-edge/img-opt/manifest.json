@@ -1,0 +1,153 @@
+{
+  "/images/logo.png": {
+    "avif": "6644ca96f971cf54.avif"
+  },
+  "/images/xiaofang-assets/xiaofang.png": {
+    "avif": "26f5ffd94602e40a.avif",
+    "webp": "26f5ffd94602e40a.webp"
+  },
+  "/images/logo.svg": {
+    "avif": "c98457ae07aa79cc.avif",
+    "webp": "c98457ae07aa79cc.webp"
+  },
+  "/images/logo-dark.svg": {
+    "avif": "02b94b8c4fe267ab.avif",
+    "webp": "02b94b8c4fe267ab.webp"
+  },
+  "/footer/model/2.png": {
+    "avif": "a153a05053f11651.avif",
+    "webp": "a153a05053f11651.webp"
+  },
+  "/footer/model/3x.png": {
+    "webp": "31de342928120fbf.webp"
+  },
+  "/footer/model/4.png": {
+    "avif": "91061e1bfccb6858.avif",
+    "webp": "91061e1bfccb6858.webp"
+  },
+  "/footer/model/5.png": {
+    "avif": "5f6ea77a79809390.avif",
+    "webp": "5f6ea77a79809390.webp"
+  },
+  "/footer/model/6.png": {
+    "avif": "e8121650b381d255.avif",
+    "webp": "e8121650b381d255.webp"
+  },
+  "/footer/model/7.png": {
+    "avif": "00cf56d37e750612.avif",
+    "webp": "00cf56d37e750612.webp"
+  },
+  "/footer/model/8x.png": {
+    "avif": "aabccf52a316c1d3.avif",
+    "webp": "aabccf52a316c1d3.webp"
+  },
+  "/footer/model/9.png": {
+    "avif": "0f80b9e6bde02a90.avif",
+    "webp": "0f80b9e6bde02a90.webp"
+  },
+  "/footer/tuiguangpingtai/xiaohongshu.png": {
+    "avif": "bde4701fe8cc49b1.avif",
+    "webp": "bde4701fe8cc49b1.webp"
+  },
+  "/footer/tuiguangpingtai/douyin.png": {
+    "avif": "f0ff162bba34f420.avif",
+    "webp": "f0ff162bba34f420.webp"
+  },
+  "/footer/tuiguangpingtai/wechat-channels.png": {
+    "avif": "d70c3dc264a91dd3.avif",
+    "webp": "d70c3dc264a91dd3.webp"
+  },
+  "/footer/tuiguangpingtai/kuaishou.png": {
+    "avif": "71339d5fe0e0fa50.avif",
+    "webp": "71339d5fe0e0fa50.webp"
+  },
+  "/footer/tuiguangpingtai/wechat.png": {
+    "avif": "c9e2201bac3a6ee2.avif",
+    "webp": "c9e2201bac3a6ee2.webp"
+  },
+  "/footer/tuiguangpingtai/qq.png": {
+    "avif": "408d3a74c9eecd89.avif",
+    "webp": "408d3a74c9eecd89.webp"
+  },
+  "/footer/tuiguangpingtai/bilibili.png": {
+    "avif": "1efc84acaf089a56.avif",
+    "webp": "1efc84acaf089a56.webp"
+  },
+  "/footer/tuiguangpingtai/youtube.png": {
+    "avif": "db03aca3436de64a.avif",
+    "webp": "db03aca3436de64a.webp"
+  },
+  "/footer/tuiguangpingtai/x.png": {
+    "avif": "b6a65b8211fe1b19.avif",
+    "webp": "b6a65b8211fe1b19.webp"
+  },
+  "/footer/tuiguangpingtai/facebook.png": {
+    "avif": "87dec98c99dac4d5.avif",
+    "webp": "87dec98c99dac4d5.webp"
+  },
+  "/footer/tuiguangpingtai/baidu.png": {
+    "avif": "f13ac7b0ec4bf349.avif",
+    "webp": "f13ac7b0ec4bf349.webp"
+  },
+  "/footer/tuiguangpingtai/weibo.png": {
+    "avif": "36cc3bf3a6640e0b.avif",
+    "webp": "36cc3bf3a6640e0b.webp"
+  },
+  "/footer/tuiguangpingtai/telegram.png": {
+    "avif": "3bb82a2e68af6df0.avif",
+    "webp": "3bb82a2e68af6df0.webp"
+  },
+  "/footer/tuiguangpingtai/google.png": {
+    "avif": "d6959e146089093b.avif",
+    "webp": "d6959e146089093b.webp"
+  },
+  "/footer/tuiguangpingtai/github.png": {
+    "avif": "776cbfb0faa2841a.avif",
+    "webp": "776cbfb0faa2841a.webp"
+  },
+  "/footer/tuiguangpingtai/reddit-36.png": {
+    "avif": "9c22bed3c2150efa.avif",
+    "webp": "9c22bed3c2150efa.webp"
+  },
+  "/brands/bbx.svg": {
+    "avif": "51e531de3e99dbb1.avif",
+    "webp": "51e531de3e99dbb1.webp"
+  },
+  "/brands/zhipu-160.webp": {
+    "avif": "61ba93e8543874ef.avif"
+  },
+  "/brands/brand8-160.webp": {
+    "avif": "8192c15367a72086.avif"
+  },
+  "/brands/ali-160.webp": {
+    "avif": "31b704e3e3f3942e.avif"
+  },
+  "/brands/dbsfdx-160.webp": {
+    "avif": "f8f6553bea81a82e.avif"
+  },
+  "/brands/jldx-160.webp": {
+    "avif": "84af1c276b8c0fc3.avif"
+  },
+  "/brands/openai-160.webp": {
+    "avif": "d279d04aacba974b.avif"
+  },
+  "/brands/ybx-160.webp": {
+    "avif": "3ac2c0a2cc686eba.avif"
+  },
+  "/brands/yushu-160.webp": {
+    "avif": "fd755f630f438198.avif"
+  },
+  "/footer/shujuku/1.png": {
+    "webp": "81a111a88f4a1f0b.webp"
+  },
+  "/footer/shujuku/2.png": {
+    "webp": "8840b00cf122c3b4.webp"
+  },
+  "/footer/shujuku/3.png": {
+    "webp": "cadd5b3fe915f0a7.webp"
+  },
+  "/footer/shujuku/4.png": {
+    "avif": "6863017c320bc454.avif",
+    "webp": "6863017c320bc454.webp"
+  }
+}

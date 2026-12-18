@@ -1,0 +1,280 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { Brain } from 'lucide-react-native'
+import { createMemoryEntry } from '@ihui/api-client'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { BrandHero, CategoryMenu, TextField, FieldError } from '@ihui/rn-app'
+import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
+import { tokens } from '../theme/active-tokens'
+import { NavBar } from '../components/NavBar'
+import { NavChrome } from '../components/NavChrome'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/**
+ * 新建记忆 —— 对齐 web `/memory/new`。
+ *
+ * 契约按 apps/api/src/routes/memory.ts 现读:
+ *  - `POST /api/memory` body 即 `MemoryCreateInput`(scope/type/category/text 必填,
+ *    source/sessionId/projectKey 可选);响应是新建的 `MemoryEntry`。
+ *  - `scope` 只决定 Redis key 分组;`sessionId/projectKey` 后端不强制,本屏也不假装强制。
+ *  - 提交成功后 web 跳回 `/memory`,本屏 goBack(入口即记忆列表)。
+ */
+const SCOPE_OPTIONS: ReadonlyArray<{ value: MemoryScope; labelKey: string; hintKey: string }> = [
+  { value: 'global', labelKey: 'memoryNew.scopeGlobal', hintKey: 'memoryNew.scopeGlobalHint' },
+  { value: 'project', labelKey: 'memoryNew.scopeProject', hintKey: 'memoryNew.scopeProjectHint' },
+  { value: 'session', labelKey: 'memoryNew.scopeSession', hintKey: 'memoryNew.scopeSessionHint' },
+  { value: 'user', labelKey: 'memoryNew.scopeUser', hintKey: 'memoryNew.scopeUserHint' },
+]
+
+const TYPE_OPTIONS: ReadonlyArray<{ value: MemoryEntryType; labelKey: string }> = [
+  { value: 'preference', labelKey: 'memoryNew.typePreference' },
+  { value: 'convention', labelKey: 'memoryNew.typeConvention' },
+  { value: 'decision', labelKey: 'memoryNew.typeDecision' },
+  { value: 'fact', labelKey: 'memoryNew.typeFact' },
+  { value: 'feedback', labelKey: 'memoryNew.typeFeedback' },
+  { value: 'skill_ref', labelKey: 'memoryNew.typeSkillRef' },
+]
+
+export default function MemoryNewScreen() {
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const navigation = useNavigation<NavigationProp>()
+
+  const [scope, setScope] = useState<MemoryScope>('session')
+  const [type, setType] = useState<MemoryEntryType>('fact')
+  const [category, setCategory] = useState('')
+  const [text, setText] = useState('')
+  const [sessionId, setSessionId] = useState('')
+  const [projectKey, setProjectKey] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const scopeHintKey =
+    SCOPE_OPTIONS.find((option) => option.value === scope)?.hintKey ?? 'memoryNew.scopeSessionHint'
+
+  const submit = async () => {
+    if (saving) return
+    if (!text.trim()) {
+      setError(t('memoryNew.textRequired'))
+      return
+    }
+    setSaving(true)
+    setError('')
+    const body: MemoryCreateInput = {
+      scope,
+      type,
+      category: category.trim() || t('memoryNew.uncategorized'),
+      text: text.trim(),
+      source: 'mobile-rn',
+      sessionId: sessionId.trim() || undefined,
+      projectKey: projectKey.trim() || undefined,
+    }
+    try {
+      const res = await createMemoryEntry<MemoryEntry>(body)
+      if (!res.success) throw new Error(res.error)
+      navigation.goBack()
+    } catch {
+      setError(t('memoryNew.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      <NavChrome>
+        <NavBar title={t('memoryNew.title')} onBack={() => navigation.goBack()} />
+      </NavChrome>
+
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('memoryNew.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
+        <Text style={styles.subtitle}>{t('memoryNew.subtitle')}</Text>
+
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Brain size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
+            <Text style={styles.cardTitle}>{t('memoryNew.formTitle')}</Text>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.scopeLabel')}</Text>
+            {/* 作用域/类型选择统一走共享 CategoryMenu(换行平铺) */}
+            <CategoryMenu
+              items={SCOPE_OPTIONS.map((option) => ({
+                id: option.value,
+                label: t(option.labelKey),
+              }))}
+              selectedId={scope}
+              onSelect={(id) => {
+                setScope(id as MemoryScope)
+                setError('')
+              }}
+              colorScheme={resolvedTheme}
+
+              testID="memory-new-scope-bar"
+            />
+            <Text style={styles.hint}>{t(scopeHintKey)}</Text>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.typeLabel')}</Text>
+            <CategoryMenu
+              items={TYPE_OPTIONS.map((option) => ({
+                id: option.value,
+                label: t(option.labelKey),
+              }))}
+              selectedId={type}
+              onSelect={(id) => {
+                setType(id as MemoryEntryType)
+                setError('')
+              }}
+              colorScheme={resolvedTheme}
+
+              testID="memory-new-type-bar"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.categoryLabel')}</Text>
+            <TextField
+              colorScheme={resolvedTheme}
+              value={category}
+              onChangeText={(value) => {
+                setCategory(value)
+                setError('')
+              }}
+              placeholder={t('memoryNew.categoryPlaceholder')}
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.textLabel')}</Text>
+            <TextField
+              colorScheme={resolvedTheme}
+              value={text}
+              onChangeText={(value) => {
+                setText(value)
+                setError('')
+              }}
+              placeholder={t('memoryNew.textPlaceholder')}
+              multiline
+              textAlignVertical="top"
+              maxLength={2000}
+              style={[styles.input, styles.textarea]}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.sessionLabel')}</Text>
+            <TextField
+              colorScheme={resolvedTheme}
+              value={sessionId}
+              onChangeText={setSessionId}
+              placeholder={t('memoryNew.sessionPlaceholder')}
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>{t('memoryNew.projectLabel')}</Text>
+            <TextField
+              colorScheme={resolvedTheme}
+              value={projectKey}
+              onChangeText={setProjectKey}
+              placeholder={t('memoryNew.projectPlaceholder')}
+              style={styles.input}
+            />
+          </View>
+
+          {error ? <FieldError message={error} /> : null}
+
+          <Button
+            variant="default"
+            style={[styles.primaryBtn, saving && styles.disabled]}
+            onPress={() => void submit()}
+            disabled={saving}
+          >
+            {saving ? <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /> : null}
+            <Text style={styles.primaryBtnText}>
+              {saving ? t('memoryNew.submitting') : t('memoryNew.submit')}
+            </Text>
+          </Button>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: tokens.surface.bg },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
+  subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
+  card: {
+    ...cardSurface(tokens),
+    gap: rnSpacing.md,
+    padding: rnSpacing['md-loose'],
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  field: { gap: rnSpacing['xs-loose'] },
+  label: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
+  input: {
+    minHeight: rnControlHeight.medium,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+    borderRadius: rnRadius.md,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.strong,
+    color: tokens.text.primary,
+    fontSize: rnType.body.size,
+    backgroundColor: tokens.surface.inputBg,
+  },
+  textarea: { minHeight: 120, lineHeight: 21 },
+  primaryBtn: {
+    gap: rnSpacing['xs-loose'],
+  },
+  primaryBtnText: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: buttonForeground(tokens, 'primary'),
+  },
+  disabled: { opacity: 0.5 },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

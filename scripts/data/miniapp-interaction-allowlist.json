@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "scripts/check-miniapp-interaction-hygiene.mjs(守门 290)的具名豁免账本。每条必须有 file / rule / count / owner / expires(YYYY-MM-DD,当天仍在期) / evidence(可复核的文件:行号或读数) / rationale(为什么今日不能修或为什么不是缺陷)。A3(advisory 档)同样挂账:count 少于现读 = 未挂账 advisory(逐条点名,不折退出码);count 多于现读 = 清单腐烂 advisory。到期 / 缺字段 / A3 挂账期 < 2027-01-31 = 红。本账本只给人认领用,脚本只读不写。",
+  "entries": []
+}

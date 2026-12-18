@@ -1,0 +1,34 @@
+{
+  "overall": 1.0,
+  "duration_ms": 0,
+  "storage_kind": "in-memory",
+  "embed_kind": "bag-hash",
+  "dimensions": [
+    {
+      "name": "write_consistency",
+      "score": 1.0,
+      "detail": "写入 10 条,读回命中 10/10,无内容串改"
+    },
+    {
+      "name": "recall_at_k",
+      "score": 1.0,
+      "detail": "3 主题 × 3 事实,3 查询 top3 命中 3/3"
+    },
+    {
+      "name": "precision_at_k",
+      "score": 1.0,
+      "detail": "A 主题查询 top3 中属 A 3 条(含 0 条污染)"
+    },
+    {
+      "name": "mutation_correct",
+      "score": 1.0,
+      "detail": "删除后无幽灵命中; 更新向量后可按新语义召回"
+    },
+    {
+      "name": "noise_robustness",
+      "score": 1.0,
+      "detail": "top1 命中强相关: True(命中 strong)"
+    }
+  ],
+  "generated_at": "2026-12-09T19:40:21+08:00"
+}

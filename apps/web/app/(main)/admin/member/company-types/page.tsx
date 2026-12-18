@@ -1,0 +1,208 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { confirmDialog, Tooltip } from '@/components/feedback'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Edit, Trash2, Building2 } from 'lucide-react'
+
+import { CompanyTypeFilter } from './CompanyTypeFilter'
+import { CompanyTypeDialog } from './CompanyTypeDialog'
+import { PAGE_SIZE, fetchCompanyTypes, EMPTY_FORM, companyTypeToForm } from './helpers'
+import { apiOrThrow } from '@/lib/api'
+import type { CompanyType, CompanyTypeForm } from './types'
+import { AdminPageContainer } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { cn } from '@/lib/utils'
+import { formatDateOnly } from '@/lib/date-utils'
+import { Button } from '@ihui/ui-react'
+
+export default function AdminMemberCompanyTypesPage() {
+  const qc = useQueryClient()
+  const [page, setPage] = React.useState(1)
+  const [open, setOpen] = React.useState(false)
+  const [editing, setEditing] = React.useState<CompanyType | null>(null)
+  const [form, setForm] = React.useState<CompanyTypeForm>(EMPTY_FORM)
+  const [err, setErr] = React.useState<string | null>(null)
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['admin', 'member', 'company-types', page],
+    queryFn: () => fetchCompanyTypes({ page }),
+  })
+
+  const saveMut = useMutation({
+    mutationFn: () => {
+      const body = {
+        name: form.name.trim(),
+        description: form.description.trim() || undefined,
+        sort: Number(form.sort) || 0,
+        status: form.status ? 1 : 0,
+      }
+      if (editing) {
+        return apiOrThrow<{ type: CompanyType }>(`/api/admin/members/company-types/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        })
+      }
+      return apiOrThrow<{ type: CompanyType }>(`/api/admin/members/company-types`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+    },
+    onSuccess: () => {
+      toast.success(editing ? '更新成功' : '创建成功')
+      qc.invalidateQueries({ queryKey: ['admin', 'member', 'company-types'] })
+      closeDialog()
+    },
+    onError: (e: Error) => setErr(e.message),
+  })
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) =>
+      apiOrThrow(`/api/admin/members/company-types/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('删除成功')
+      qc.invalidateQueries({ queryKey: ['admin', 'member', 'company-types'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  function openCreate() {
+    setEditing(null)
+    setForm(EMPTY_FORM)
+    setErr(null)
+    setOpen(true)
+  }
+  function openEdit(type: CompanyType) {
+    setEditing(type)
+    setForm(companyTypeToForm(type))
+    setErr(null)
+    setOpen(true)
+  }
+  function closeDialog() {
+    if (saveMut.isPending) return
+    setOpen(false)
+    setEditing(null)
+    setErr(null)
+  }
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.name.trim()) {
+      setErr('名称不能为空')
+      return
+    }
+    saveMut.mutate()
+  }
+  function handleDelete(type: CompanyType) {
+    void confirmDialog({ title: `确定删除「${type.name}」？` }).then((ok) => {
+      if (ok) deleteMut.mutate(type.id)
+    })
+  }
+
+  const total = data?.total ?? 0
+  const types = data?.list ?? []
+
+  const columns: Column<CompanyType>[] = [
+    { key: 'name', title: '名称', render: (t) => <span className="font-medium">{t.name}</span> },
+    { key: 'description', title: '描述', render: (t) => t.description ?? '—' },
+    { key: 'sort', title: '排序', render: (t) => t.sort },
+    {
+      key: 'status',
+      title: '状态',
+      render: (t) => {
+        const enabled = t.status === 1
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              enabled
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn('h-1.5 w-1.5 rounded-full', enabled ? 'bg-emerald-500' : 'bg-muted-foreground')}
+            />
+            {enabled ? '启用' : '禁用'}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (t) => (
+        <span className="text-label text-muted-foreground">
+          {t.createdAt ? formatDateOnly(t.createdAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (t) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="删除">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDelete(t)}
+                className="text-destructive hover:text-destructive"
+                disabled={deleteMut.isPending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <AdminPageContainer>
+      <CompanyTypeFilter onCreate={openCreate} />
+      <DataTable
+        columns={columns}
+        data={types}
+        rowKey={(t) => t.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <div className="empty-state">
+              <Building2 className="empty-state-icon" />
+              暂无数据
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
+      />
+      <CompanyTypeDialog
+        open={open}
+        editing={editing}
+        form={form}
+        setForm={setForm}
+        err={err}
+        savePending={saveMut.isPending}
+        onSubmit={submit}
+        onClose={closeDialog}
+      />
+    </AdminPageContainer>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

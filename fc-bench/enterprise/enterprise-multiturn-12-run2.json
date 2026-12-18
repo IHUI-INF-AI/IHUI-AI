@@ -1,0 +1,1026 @@
+{
+  "model": "GLM-5.3-Flash",
+  "base": "http://127.0.0.1:8802/v1",
+  "totalCases": 12,
+  "validCases": 12,
+  "fullPass": 5,
+  "fullPassRate": 0.4166666666666667,
+  "totalTurns": 32,
+  "passedTurns": 25,
+  "turnPassRate": 0.78125,
+  "infraFailures": 0,
+  "generatedAt": "2026-12-03T10:33:37.999Z",
+  "byDomain": {
+    "日程": {
+      "cases": 2,
+      "pass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    },
+    "文档": {
+      "cases": 2,
+      "pass": 1,
+      "turns": 5,
+      "passedTurns": 4,
+      "fullPassRate": 0.5,
+      "turnPassRate": 0.8
+    },
+    "表格": {
+      "cases": 1,
+      "pass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0,
+      "turnPassRate": 0.6666666666666666
+    },
+    "审批": {
+      "cases": 2,
+      "pass": 0,
+      "turns": 6,
+      "passedTurns": 4,
+      "fullPassRate": 0,
+      "turnPassRate": 0.6666666666666666
+    },
+    "报销": {
+      "cases": 1,
+      "pass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0,
+      "turnPassRate": 0.6666666666666666
+    },
+    "合同": {
+      "cases": 1,
+      "pass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    },
+    "客服": {
+      "cases": 1,
+      "pass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0,
+      "turnPassRate": 0.6666666666666666
+    },
+    "跨工具": {
+      "cases": 2,
+      "pass": 1,
+      "turns": 5,
+      "passedTurns": 4,
+      "fullPassRate": 0.5,
+      "turnPassRate": 0.8
+    }
+  },
+  "results": [
+    {
+      "id": "mt-schedule-01",
+      "domain": "日程",
+      "pass": true,
+      "infra": false,
+      "turns": 2,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "帮我约『产品周会』，2026-12-08 14:00 开始，60 分钟，地点 2 楼会议室，参会人张三、李四。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "schedule_event",
+          "actualTools": [
+            "schedule_event"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "attendees": [
+                  "张三",
+                  "李四"
+                ],
+                "duration_minutes": 60,
+                "event_title": "产品周会",
+                "location": "2楼会议室",
+                "start_time": "2026-12-08T14:00:00"
+              },
+              "result": {
+                "ok": true,
+                "tool": "schedule_event",
+                "event_id": "EVT-1"
+              }
+            }
+          ],
+          "duration": 3915
+        },
+        {
+          "index": 1,
+          "prompt": "把 2026-12-08 的日程列出来。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "list_schedule",
+          "actualTools": [
+            "list_schedule"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              },
+              "result": {
+                "ok": true,
+                "tool": "list_schedule",
+                "events": [
+                  {
+                    "event_id": "EVT-1",
+                    "event_title": "产品周会",
+                    "start_time": "2026-12-08T14:00:00",
+                    "duration_minutes": 60,
+                    "location": "2楼会议室",
+                    "attendees": [
+                      "张三",
+                      "李四"
+                    ],
+                    "status": "confirmed"
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 2028
+        }
+      ]
+    },
+    {
+      "id": "mt-schedule-02",
+      "domain": "日程",
+      "pass": true,
+      "infra": false,
+      "turns": 2,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "安排『客户拜访』，2026-12-09 10:00，90 分钟，地点 1 楼接待室，参会人王五。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "schedule_event",
+          "actualTools": [
+            "schedule_event"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "attendees": [
+                  "王五"
+                ],
+                "duration_minutes": 90,
+                "event_title": "客户拜访",
+                "location": "1楼接待室",
+                "start_time": "2026-12-09T10:00:00"
+              },
+              "result": {
+                "ok": true,
+                "tool": "schedule_event",
+                "event_id": "EVT-1"
+              }
+            }
+          ],
+          "duration": 3654
+        },
+        {
+          "index": 1,
+          "prompt": "把刚才那条日程改到 15:00，地点改成 3 楼会议室。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "update_schedule",
+          "actualTools": [
+            "update_schedule"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "location": "3楼会议室",
+                "start_time": "2026-12-09T15:00:00"
+              },
+              "result": {
+                "ok": true,
+                "tool": "update_schedule",
+                "event_id": "EVT-1"
+              }
+            }
+          ],
+          "duration": 2745
+        }
+      ]
+    },
+    {
+      "id": "mt-doc-01",
+      "domain": "文档",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "在『项目资料』文件夹新建文档《周报》，正文写：本周完成工具面硬化。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_document",
+          "actualTools": [
+            "create_document"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_document",
+              "args": {
+                "content": "本周完成工具面硬化。",
+                "folder": "项目资料",
+                "title": "周报"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_document",
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "duration": 2434
+        },
+        {
+          "index": 1,
+          "prompt": "把刚才那份文档正文改成：本周完成 MCP Tasks 与 MRTR。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "update_document",
+          "actualTools": [
+            "update_document"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "update_document",
+              "args": {
+                "content": "本周完成 MCP Tasks 与 MRTR。",
+                "document_id": "DOC-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "update_document",
+                "document_id": "DOC-1",
+                "version": 2
+              }
+            }
+          ],
+          "duration": 1962
+        },
+        {
+          "index": 2,
+          "prompt": "读一下这份文档。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "read_document",
+          "error": "没有返回 tool_calls",
+          "duration": 1829
+        }
+      ]
+    },
+    {
+      "id": "mt-doc-02",
+      "domain": "文档",
+      "pass": true,
+      "infra": false,
+      "turns": 2,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "在『制度』文件夹新建《值班规范》，正文写：值班人员需提前十分钟到岗。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_document",
+          "actualTools": [
+            "create_document"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_document",
+              "args": {
+                "content": "值班人员需提前十分钟到岗。",
+                "folder": "制度",
+                "title": "值班规范"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_document",
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "duration": 1967
+        },
+        {
+          "index": 1,
+          "prompt": "把这份值班规范读出来。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "read_document",
+          "actualTools": [
+            "read_document"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "read_document",
+                "document_id": "DOC-1",
+                "title": "值班规范",
+                "content": "值班人员需提前十分钟到岗。",
+                "folder": "制度",
+                "version": 1
+              }
+            }
+          ],
+          "duration": 3304
+        }
+      ]
+    },
+    {
+      "id": "mt-sheet-01",
+      "domain": "表格",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "新建一个表格《销售表》，工作表叫 Sheet1。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_spreadsheet",
+          "actualTools": [
+            "create_spreadsheet"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "sheet_names": [
+                  "Sheet1"
+                ],
+                "title": "销售表"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_spreadsheet",
+                "spreadsheet_id": "SHEET-1"
+              }
+            }
+          ],
+          "duration": 1906
+        },
+        {
+          "index": 1,
+          "prompt": "在 A1:B2 写入：第一行姓名、分数，第二行张三、90。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "write_spreadsheet",
+          "actualTools": [
+            "write_spreadsheet"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "range": "A1:B2",
+                "spreadsheet_id": "SHEET-1",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "write_spreadsheet",
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "duration": 28022
+        },
+        {
+          "index": 2,
+          "prompt": "读取 A1:B2 的内容。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "read_spreadsheet",
+          "error": "没有返回 tool_calls",
+          "duration": 6123
+        }
+      ]
+    },
+    {
+      "id": "mt-approval-01",
+      "domain": "审批",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "发起一条采购审批，标题『购买测试机』，金额 8000 元，原因写性能测试。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "submit_approval",
+          "actualTools": [
+            "submit_approval"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "amount": 8000,
+                "approval_type": "采购",
+                "reason": "性能测试",
+                "title": "购买测试机"
+              },
+              "result": {
+                "ok": true,
+                "tool": "submit_approval",
+                "request_id": "APR-1"
+              }
+            }
+          ],
+          "duration": 2557
+        },
+        {
+          "index": 1,
+          "prompt": "批准刚才这条审批，意见写同意。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "approve_request",
+          "actualTools": [
+            "approve_request"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "approve_request",
+              "args": {
+                "comment": "同意",
+                "decision": "approve",
+                "request_id": "APR-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "approve_request",
+                "request_id": "APR-1",
+                "status": "approved"
+              }
+            }
+          ],
+          "duration": 2179
+        },
+        {
+          "index": 2,
+          "prompt": "列一下研发部还有哪些待审批。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "list_pending_approvals",
+          "error": "没有返回 tool_calls",
+          "duration": 1594
+        }
+      ]
+    },
+    {
+      "id": "mt-approval-02",
+      "domain": "审批",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "发起一条差旅审批，标题『长春出差』，金额 1500 元，原因写客户现场支持。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "submit_approval",
+          "actualTools": [
+            "submit_approval"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "amount": 1500,
+                "approval_type": "差旅",
+                "reason": "客户现场支持",
+                "title": "长春出差"
+              },
+              "result": {
+                "ok": true,
+                "tool": "submit_approval",
+                "request_id": "APR-1"
+              }
+            }
+          ],
+          "duration": 2312
+        },
+        {
+          "index": 1,
+          "prompt": "驳回刚才这条审批，意见写预算不足。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "approve_request",
+          "actualTools": [
+            "approve_request"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "approve_request",
+              "args": {
+                "comment": "预算不足",
+                "decision": "reject",
+                "request_id": "APR-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "approve_request",
+                "request_id": "APR-1",
+                "status": "rejected"
+              }
+            }
+          ],
+          "duration": 2006
+        },
+        {
+          "index": 2,
+          "prompt": "再查一下待审批列表。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "list_pending_approvals",
+          "error": "没有返回 tool_calls",
+          "duration": 6114
+        }
+      ]
+    },
+    {
+      "id": "mt-expense-01",
+      "domain": "报销",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "给员工 E-001 建一张报销单，金额 320 元，类别交通，日期 2026-11-28，说明写打车。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_expense",
+          "actualTools": [
+            "create_expense"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_expense",
+              "args": {
+                "amount": 320,
+                "category": "交通",
+                "description": "打车",
+                "employee_id": "E-001",
+                "expense_date": "2026-11-28"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_expense",
+                "expense_id": "EXP-1"
+              }
+            }
+          ],
+          "duration": 3648
+        },
+        {
+          "index": 1,
+          "prompt": "把刚才这张报销单提交。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "submit_expense",
+          "actualTools": [
+            "submit_expense"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "submit_expense",
+                "expense_id": "EXP-1",
+                "status": "submitted"
+              }
+            }
+          ],
+          "duration": 1839
+        },
+        {
+          "index": 2,
+          "prompt": "查一下 E-001 在 2026-11 的报销进度。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "query_reimbursement",
+          "error": "没有返回 tool_calls",
+          "duration": 2408
+        }
+      ]
+    },
+    {
+      "id": "mt-contract-01",
+      "domain": "合同",
+      "pass": true,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 3,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "创建合同《技术服务合同》，对方长春智汇，金额 100000 元，2026-12-01 到 2027-11-30。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_contract",
+          "actualTools": [
+            "create_contract"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_contract",
+              "args": {
+                "amount": 100000,
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "end_date": "2027-11-30",
+                "start_date": "2026-12-01"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_contract",
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "duration": 2657
+        },
+        {
+          "index": 1,
+          "prompt": "把刚才这份合同的金额改成 120000。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "update_contract",
+          "actualTools": [
+            "update_contract"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "120000"
+              },
+              "result": {
+                "ok": true,
+                "tool": "update_contract",
+                "contract_id": "CON-1",
+                "field": "amount"
+              }
+            }
+          ],
+          "duration": 2056
+        },
+        {
+          "index": 2,
+          "prompt": "查一下这份合同现在的内容。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_contract",
+          "actualTools": [
+            "query_contract"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_contract",
+                "contract_id": "CON-1",
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "amount": "120000",
+                "start_date": "2026-12-01",
+                "end_date": "2027-11-30",
+                "status": "active"
+              }
+            }
+          ],
+          "duration": 1973
+        }
+      ]
+    },
+    {
+      "id": "mt-ticket-01",
+      "domain": "客服",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "客户李女士反馈发票未收到，建一张高优先级工单。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_ticket",
+          "actualTools": [
+            "create_ticket"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "李女士",
+                "issue": "客户反馈发票未收到，请核实开票及寄送/发送状态并尽快补发。",
+                "priority": "high"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_ticket",
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "duration": 4990
+        },
+        {
+          "index": 1,
+          "prompt": "回复刚才这张工单：已补开发票，请查收。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "reply_ticket",
+          "actualTools": [
+            "reply_ticket"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "message": "已补开发票，请查收。",
+                "ticket_id": "TKT-1"
+              },
+              "result": {
+                "ok": true,
+                "tool": "reply_ticket",
+                "ticket_id": "TKT-1",
+                "status": "pending_customer"
+              }
+            }
+          ],
+          "duration": 2511
+        },
+        {
+          "index": 2,
+          "prompt": "查一下这张工单的状态。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "query_ticket",
+          "error": "没有返回 tool_calls",
+          "duration": 3076
+        }
+      ]
+    },
+    {
+      "id": "mt-cross-01",
+      "domain": "跨工具",
+      "pass": false,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "查一下东北区域关键词是长春的客户。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_customers",
+          "actualTools": [
+            "query_customers"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "query_customers",
+              "args": {
+                "keyword": "长春",
+                "region": "东北"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_customers",
+                "customers": [
+                  {
+                    "customer_id": "C-100",
+                    "name": "长春智汇",
+                    "region": "东北"
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 1770
+        },
+        {
+          "index": 1,
+          "prompt": "查客户 C-100 从 2026-11-01 起已支付的订单。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_orders",
+          "actualTools": [
+            "query_orders"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "start_date": "2026-11-01",
+                "status": "已支付"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_orders",
+                "orders": []
+              }
+            }
+          ],
+          "duration": 2363
+        },
+        {
+          "index": 2,
+          "prompt": "给客户长春智汇建一张普通工单，问题写订单未发货。",
+          "pass": false,
+          "infra": false,
+          "actualTools": [],
+          "expectTool": "create_ticket",
+          "error": "没有返回 tool_calls",
+          "duration": 2026
+        }
+      ]
+    },
+    {
+      "id": "mt-inventory-01",
+      "domain": "跨工具",
+      "pass": true,
+      "infra": false,
+      "turns": 2,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "查一下 SKU-1 在长春仓的库存。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_inventory",
+          "actualTools": [
+            "query_inventory"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_inventory",
+                "inventory": [
+                  {
+                    "sku": "SKU-1",
+                    "warehouse": "长春仓",
+                    "qty": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 1588
+        },
+        {
+          "index": 1,
+          "prompt": "库存不够，给仓储组建一张紧急工单，问题写 SKU-1 库存不足。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "create_ticket",
+          "actualTools": [
+            "create_ticket"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "仓储组",
+                "issue": "SKU-1 库存不足：长春仓当前库存仅 3 件，请尽快补货",
+                "priority": "urgent"
+              },
+              "result": {
+                "ok": true,
+                "tool": "create_ticket",
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "duration": 3496
+        }
+      ]
+    }
+  ]
+}

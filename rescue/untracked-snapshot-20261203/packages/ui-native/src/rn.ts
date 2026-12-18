@@ -1,0 +1,98 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 本包对 react-native 的唯一入口。
+ *
+ * 为什么需要它：RN 0.86 把类型拆到了 Libraries 各模块，`ViewProps` 的原定义在
+ * `Libraries/Components/View/ViewPropTypes.d.ts`，`types/index.d.ts` 只是 re-export。
+ * NativeWind 4.2.7 的 `react-native-css-interop/types.d.ts` 仍按旧的
+ * `declare module "react-native"` 写增强 —— module augmentation 只能增强被解析到的
+ * 那一个模块文件，打不到 re-export 出来的符号，于是 className 在 web 的 tsc 程序里
+ * 于全包 83 处全部缺失（TS2769）。
+ *
+ * 已实测无效的四条路（禁止再试，避免重复踩坑）：
+ *   ① /// <reference types="nativewind/types" />            TS 的 types 指令只认包名
+ *   ② /// <reference types="react-native-css-interop/types" /> pnpm 的 .pnpm 层兄弟依赖不可见
+ *   ③ declare module 'react-native' + 手写 className          增强不到 re-export 符号
+ *   ④ declare module 'react-native/Libraries/.../ViewPropTypes'
+ *      + tsconfig files 显式加载                               pnpm symlink 下解析不到该 deep 模块名
+ *
+ * 本文件只在**类型层**补 className，运行期导出的就是原组件本身，不改变任何行为；
+ * NativeWind 的 babel 插件照旧按 JSX 上的 className 产出规则，与类型无关。
+ *
+ * 关键：props 一律取 `React.ComponentProps<typeof 原组件>` 而**不是**硬编码 ViewProps。
+ * 因为 miniapp-taro 的 tsconfig 把 `react-native` 替换成了 Taro 的替身类型，那套
+ * ViewProps 带自己的 cssInterop 等成员；写死 ViewProps 会在 miniapp 侧丢属性（实测 41 个
+ * TS2322）。取 ComponentProps 让两端各用自己环境的完整 props，再叠加 className。
+ *
+ * 保留两种身份：这些组件既当值用，也当类型用（如 `useRef<View>(null)`），
+ * 且 Tappable 依赖 `React.ComponentRef<typeof Pressable>`，故一律用
+ * ForwardRefExoticComponent 而非 ComponentType，ref 类型不丢。
+ */
+import {
+  ActivityIndicator,
+  Animated as _Animated,
+  Image as _Image,
+  Modal,
+  PanResponder,
+  Pressable as _Pressable,
+  Text as _Text,
+  TextInput as _TextInput,
+  useColorScheme,
+  useWindowDimensions,
+  View as _View,
+} from 'react-native'
+
+type WithClass<T> = T & { className?: string }
+
+export const View = _View as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _View>> &
+    React.RefAttributes<React.ComponentRef<typeof _View>>
+>
+export type View = React.ComponentRef<typeof _View>
+
+export const Text = _Text as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _Text>> &
+    React.RefAttributes<React.ComponentRef<typeof _Text>>
+>
+export type Text = React.ComponentRef<typeof _Text>
+
+/** Pressable 的 ref 实际就是底层 View 实例（RN 与 miniapp 两套类型都如此），
+ *  若取 `ComponentRef<typeof _Pressable>` 会解析成 `View & null` 的交叉，ref 传参即报 TS2322。 */
+export const Pressable = _Pressable as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _Pressable>> &
+    React.RefAttributes<React.ComponentRef<typeof _View>>
+>
+export type Pressable = React.ComponentRef<typeof _View>
+
+export const TextInput = _TextInput as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _TextInput>> &
+    React.RefAttributes<React.ComponentRef<typeof _TextInput>>
+>
+export type TextInput = React.ComponentRef<typeof _TextInput>
+
+export const Image = _Image as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _Image>> &
+    React.RefAttributes<React.ComponentRef<typeof _Image>>
+>
+
+/** Animated 的整体类型断言：运行期就是原对象，只把 View/Text 的 props 放宽出 className。 */
+export const Animated = _Animated as typeof _Animated & {
+  View: React.ComponentType<React.ComponentProps<typeof _Animated.View> & { className?: string }>
+  Text: React.ComponentType<React.ComponentProps<typeof _Animated.Text> & { className?: string }>
+}
+
+export { ActivityIndicator, Modal, PanResponder, useColorScheme, useWindowDimensions }
+
+export type {
+  PressableProps,
+  StyleProp,
+  TextInputProps,
+  TextProps,
+  TextStyle,
+  ViewProps,
+  ViewStyle,
+} from 'react-native'
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

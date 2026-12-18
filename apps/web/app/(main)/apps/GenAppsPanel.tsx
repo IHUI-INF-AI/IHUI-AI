@@ -1,0 +1,317 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles, Trash2 } from 'lucide-react'
+
+import { useLocale, useTranslations } from 'next-intl'
+import { cn } from '@/lib/utils'
+import { toast } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
+import { useConfirm } from '@/hooks/use-confirm'
+import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
+import type { GenAppDetail } from '@/gen-app/types'
+import { Button, NativeSelect } from '@ihui/ui-react'
+
+const STATUS_STYLE: Record<string, string> = {
+  draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  archived: 'bg-muted text-muted-foreground',
+}
+
+function fmtDate(value: string | null | undefined, locale: string): string {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale, {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d)
+}
+
+export function GenAppsPanel() {
+  const t = useTranslations('apps')
+  const locale = useLocale()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
+  const [items, setItems] = React.useState<GenAppDetail[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [q, setQ] = React.useState('')
+  const [status, setStatus] = React.useState('')
+  const [trashOpen, setTrashOpen] = React.useState(false)
+  const [trash, setTrash] = React.useState<
+    Array<{ id: string; name: string; deletedAt: string; purgeAt: string; expired: boolean }>
+  >([])
+  const [trashLoading, setTrashLoading] = React.useState(false)
+
+  const load = React.useCallback(async () => {
+    setLoading(true)
+    try {
+      const data = await listMyApps({ pageSize: 60, status, q })
+      setItems(data.items ?? [])
+    } catch {
+      toast.error(t('loadAppsFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [q, status, t])
+
+  React.useEffect(() => {
+    void load()
+  }, [load])
+
+  const loadTrash = async () => {
+    setTrashLoading(true)
+    try {
+      const data = await listTrashApps()
+      setTrash(data.items ?? [])
+    } catch {
+      toast.error(t('loadTrashFailed'))
+    } finally {
+      setTrashLoading(false)
+    }
+  }
+
+  const onDelete = async (app: GenAppDetail) => {
+    const confirmed = await confirm({
+      title: t('trash'),
+      description: t('moveToTrashConfirm', { name: app.name }),
+      variant: 'destructive',
+    })
+    if (!confirmed) return
+    setBusyId(app.id)
+    try {
+      await deleteGenApp(app.id)
+      toast.success(t('movedToTrash'))
+      await load()
+    } catch {
+      toast.error(t('deleteFailed'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const onRestore = async (id: string) => {
+    setBusyId(id)
+    try {
+      await restoreGenApp(id)
+      toast.success(t('restored'))
+      await Promise.all([load(), loadTrash()])
+    } catch {
+      toast.error(t('restoreFailed'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <ConfirmDialogRenderer />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-title font-semibold">{t('genTitle')}</h2>
+          <p className="mt-1 text-caption text-muted-foreground">{t('genSubtitle')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => {
+              setTrashOpen((v) => !v)
+              if (!trashOpen) void loadTrash()
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
+          >
+            <ArchiveRestore className="h-4 w-4" />
+            {t('trash')}
+          </Button>
+          <Link
+            href="/chat"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            {t('createByChat')}
+          </Link>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('searchApps')}
+          className="h-9 w-56 rounded-md border border-stroke-default bg-background px-3 text-caption outline-none focus:ring-2 focus:ring-stroke-focus"
+        />
+        <NativeSelect
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="h-9 rounded-md border border-stroke-default bg-background px-2 text-caption"
+        >
+          <option value="">{t('allStatus')}</option>
+          <option value="draft">{t('statusDraft')}</option>
+          <option value="published">{t('statusPublished')}</option>
+          <option value="archived">{t('statusArchived')}</option>
+        </NativeSelect>
+        {loading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
+      </div>
+
+      {trashOpen ? (
+        <div className="rounded-lg bg-muted/30 p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-caption font-medium">{t('trashTitle')}</p>
+            {trashLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          </div>
+          {trash.length === 0 ? (
+            <p className="text-caption text-muted-foreground">{t('trashEmpty')}</p>
+          ) : (
+            <ul className="space-y-2">
+              {trash.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background px-3 py-2"
+                >
+                  <div>
+                    <p className="text-caption font-medium">{item.name}</p>
+                    <p className="text-caption text-muted-foreground">
+                      {t('deletedAt', { date: fmtDate(item.deletedAt, locale) })} ·{' '}
+                      {item.expired
+                        ? t('expiredPending')
+                        : t('purgeAt', { date: fmtDate(item.purgeAt, locale) })}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => void onRestore(item.id)}
+                    className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
+                  >
+                    {busyId === item.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ArchiveRestore className="h-3.5 w-3.5" />
+                    )}
+                    {t('restore')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
+      {loading && items.length === 0 ? (
+        <div className="flex h-40 items-center justify-center text-caption text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadingApps')}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-lg p-8 text-center">
+          <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="mt-3 text-body font-medium">{t('noGenApps')}</p>
+          <p className="mt-1 text-caption text-muted-foreground">{t('noGenAppsHint')}</p>
+          <Link
+            href="/chat"
+            className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
+          >
+            {t('goCreate')}
+          </Link>
+          <div className="mt-3 flex justify-center">
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'gen_apps.empty' }} />
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((app) => (
+            <article
+              key={app.id}
+              className="flex flex-col rounded-lg bg-card p-4 shadow-elevation-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate section-title-sm">{app.name}</h3>
+                  <p className="mt-1 line-clamp-2 min-h-[2.4em] text-caption text-muted-foreground">
+                    {app.description || t('noDesc')}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
+                    STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
+                  )}
+                >
+                  {app.status === 'draft'
+                    ? t('statusDraft')
+                    : app.status === 'published'
+                      ? t('statusPublished')
+                      : app.status === 'archived'
+                        ? t('statusArchived')
+                        : app.status}
+                </span>
+              </div>
+
+              <p className="mt-2 text-caption text-muted-foreground">
+                {t('pagesAndTables', {
+                  pages: app.pageCount,
+                  tables: app.collectionCount ?? 0,
+                  version: app.version,
+                })}
+                {app.status === 'published'
+                  ? ' · ' + t('onlineVersion', { version: app.publishedVersion ?? '' })
+                  : ''}
+              </p>
+              <p className="mt-0.5 text-caption text-muted-foreground">
+                {t('updatedAt', { date: fmtDate(app.updatedAt, locale) })}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/apps/${app.id}`}
+                  className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
+                >
+                  {t('openApp')}
+                </Link>
+                <Link
+                  href={`/apps/${app.id}/settings`}
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
+                >
+                  <Settings2 className="h-3.5 w-3.5" /> {t('settings')}
+                </Link>
+                {app.status === 'published' ? (
+                  <Link
+                    href={`/s/${app.shortCode}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
+                  >
+                    {t('publicPage')}
+                  </Link>
+                ) : null}
+                <Button
+                  variant="bare"
+                  size="sm"
+                  type="button"
+                  aria-label={t('deleteAppAria', { name: app.name })}
+                  disabled={busyId === app.id}
+                  onClick={() => void onDelete(app)}
+                  className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                >
+                  {busyId === app.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

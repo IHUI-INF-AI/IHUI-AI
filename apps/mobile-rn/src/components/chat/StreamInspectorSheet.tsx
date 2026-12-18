@@ -1,0 +1,434 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 原始 SSE 流帧检查器(移动形态,对齐 Web `stream-inspector.tsx`)。
+ *
+ * 数据面不新开采集层:直接消费 `@ihui/api-client` 的 stream-frame-log 环形缓冲
+ * (默认关闭,手动开启;最多 2000 帧)。移动端只做三件 Web 也做的事:
+ *  - 开/停采集、按 kind 过滤、清空;
+ *  - 逐帧查看 seq/相对时间/类型/字节/原文,展开看最多 2000 字;
+ *  - 复制单帧或把整段 JSONL 交给系统分享面板。
+ *
+ * 关闭面板即停采集,避免后台静默累积对话原文。
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import BottomPops from '../BottomPops'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
+import {
+  clearStreamFrames,
+  countStreamFrames,
+  exportStreamFramesJsonl,
+  getStreamFrames,
+  isStreamFrameCaptureOn,
+  setStreamFrameCapture,
+  type RawStreamFrame,
+} from '@ihui/api-client'
+import { Copy, Download, Play, Square, Trash2 } from 'lucide-react-native'
+import { CloseButton, Button, Tappable, shareContent } from '@ihui/ui-native'
+import type { TFunction } from '@ihui/types'
+import { tokens } from '../../theme/active-tokens'
+import { CategoryMenu, EmptyState } from '@ihui/rn-app'
+
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useTheme } from '../../context/ThemeContext'
+
+import { copyText } from '../../lib/clipboard-copy'
+const RENDER_CAP = 300
+const RAW_PREVIEW_CAP = 2000
+
+export type StreamInspectorToast = (
+  message: string,
+  type?: 'info' | 'success' | 'warning' | 'error',
+) => void
+
+export interface StreamInspectorSheetProps {
+  visible: boolean
+  t: TFunction
+  onClose: () => void
+  onToast?: StreamInspectorToast
+}
+
+export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamInspectorSheetProps) {
+  const { resolvedTheme } = useTheme()
+  // 弹层高度单一出口(R12):不在 StyleSheet 里写 Dimensions.get —— 那个值取一次就定死
+  // 限高档(nearFull)由 BottomPops 底座按 heightRatio 承接,件内不再自持 hook
+  const [on, setOn] = useState(false)
+  const [frames, setFrames] = useState<readonly RawStreamFrame[]>([])
+  const [total, setTotal] = useState(0)
+  const [kindFilter, setKindFilter] = useState('')
+  const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!visible) return
+    const initial = isStreamFrameCaptureOn()
+    setOn(initial)
+    setFrames(getStreamFrames())
+    setTotal(countStreamFrames())
+    return () => setStreamFrameCapture(false)
+  }, [visible])
+
+  useEffect(() => {
+    if (!visible || !on) return
+    const pull = () => {
+      setFrames(getStreamFrames())
+      setTotal(countStreamFrames())
+    }
+    pull()
+    const timer = setInterval(pull, 500)
+    return () => clearInterval(timer)
+  }, [visible, on])
+
+  const kinds = useMemo(() => {
+    const set = new Set<string>()
+    for (const frame of frames) set.add(frame.kind)
+    return Array.from(set).sort()
+  }, [frames])
+
+  const visibleFrames = useMemo(() => {
+    const filtered = kindFilter ? frames.filter((frame) => frame.kind === kindFilter) : frames
+    return filtered.slice(-RENDER_CAP)
+  }, [frames, kindFilter])
+
+  const toggle = () => {
+    const next = !isStreamFrameCaptureOn()
+    setStreamFrameCapture(next)
+    setOn(next)
+    if (!next) {
+      setFrames(getStreamFrames())
+      setTotal(countStreamFrames())
+    }
+  }
+
+  const handleClear = () => {
+    clearStreamFrames()
+    setFrames([])
+    setTotal(0)
+    setKindFilter('')
+    setExpandedSeq(null)
+  }
+
+  const handleCopy = (frame: RawStreamFrame) => {
+    try {
+      copyText(frame.raw)
+      onToast?.(t('chat.streamInspectorCopied'), 'success')
+    } catch {
+      onToast?.(t('chat.streamInspectorCopyFailed'), 'error')
+    }
+  }
+
+  const handleExport = () => {
+    const text = exportStreamFramesJsonl()
+    if (!text) {
+      onToast?.(t('chat.streamInspectorExportEmpty'), 'info')
+      return
+    }
+    void shareContent({ message: text, title: 'ihui-sse-frames.jsonl' }, () =>
+      onToast?.(t('chat.streamInspectorExportFailed'), 'error'),
+    ).then((outcome) => {
+      if (outcome === 'shared') onToast?.(t('chat.streamInspectorExported'), 'success')
+    })
+  }
+
+  return (
+    <BottomPops
+      visible={visible}
+      onClose={onClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
+    >
+      <View style={styles.sheet}>
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
+            <Text style={styles.subtitle}>{t('chat.streamInspectorSubtitle')}</Text>
+          </View>
+          <CloseButton hitSlop={8} onPress={onClose} accessibilityLabel={t('common.close')} />
+        </View>
+
+        <FlatList
+          style={styles.list}
+          data={visibleFrames}
+          keyExtractor={(item) => String(item.seq)}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View style={styles.controls}>
+              <View style={styles.actionRow}>
+                <Button
+                  variant={on ? 'destructive-soft' : 'tertiary'}
+                  size="mini"
+                  style={styles.action}
+                  onPress={toggle}
+                  accessibilityRole="button"
+                >
+                  {on ? (
+                    <Square size={ICON_SIZES.sm} color={tokens.danger.deepText} />
+                  ) : (
+                    <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  )}
+                  <Text style={[styles.actionText, on && styles.actionStopText]}>
+                    {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
+                  </Text>
+                </Button>
+                <Button
+                  variant="tertiary"
+                  size="mini"
+                  style={styles.action}
+                  onPress={handleExport}
+                  accessibilityRole="button"
+                >
+                  <Download size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
+                </Button>
+                <Button
+                  variant="tertiary"
+                  size="mini"
+                  style={styles.action}
+                  onPress={handleClear}
+                  accessibilityRole="button"
+                >
+                  <Trash2 size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
+                </Button>
+              </View>
+
+              <Text style={styles.count}>
+                {t('chat.streamInspectorCount', {
+                  total,
+                  shown: visibleFrames.length,
+                })}
+              </Text>
+
+              {/* sheet-flex-ok: 横向筛选条只占固定高度，不参与纵向弹性分配 */}
+              {/* 事件类型筛选统一走共享 CategoryMenu(横滑条);''=全部 */}
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('chat.streamInspectorFilterAll') },
+                  ...kinds.map((kind) => ({ id: kind, label: kind })),
+                ]}
+                selectedId={kindFilter}
+                onSelect={setKindFilter}
+                colorScheme={resolvedTheme}
+                testID="stream-inspector-kind-bar"
+              />
+            </View>
+          }
+          renderItem={({ item }) => (
+            <FrameRow
+              frame={item}
+              t={t}
+              expanded={expandedSeq === item.seq}
+              onToggle={() => setExpandedSeq(expandedSeq === item.seq ? null : item.seq)}
+              onCopy={() => handleCopy(item)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              colorScheme={resolvedTheme}
+              title={on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
+              bare
+              bareSize="bodySm"
+              bareTone="secondary"
+              barePadding="xl"
+            />
+          }
+          ListFooterComponent={
+            total > RENDER_CAP ? (
+              <Text style={styles.footerNote}>
+                {t('chat.streamInspectorTruncated', { n: RENDER_CAP })}
+              </Text>
+            ) : null
+          }
+        />
+      </View>
+    </BottomPops>
+  )
+}
+
+function FrameRow({
+  frame,
+  t,
+  expanded,
+  onToggle,
+  onCopy,
+}: {
+  frame: RawStreamFrame
+  t: TFunction
+  expanded: boolean
+  onToggle: () => void
+  onCopy: () => void
+}) {
+  return (
+    <View style={styles.frame}>
+      <Tappable
+        style={styles.frameHead}
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={t(
+          expanded ? 'chat.streamInspectorCollapse' : 'chat.streamInspectorExpand',
+        )}
+      >
+        <Text style={styles.seq}>#{frame.seq}</Text>
+        <Text style={styles.time}>{(frame.atMs / 1000).toFixed(2)}s</Text>
+        <Text style={styles.kind} numberOfLines={1}>
+          {frame.kind}
+        </Text>
+        <Text style={styles.bytes}>{frame.bytes}B</Text>
+        <Text style={styles.rawPreview} numberOfLines={1}>
+          {frame.raw}
+        </Text>
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
+          hitSlop={6}
+          onPress={(e) => {
+            e.stopPropagation()
+            onCopy()
+          }}
+
+          accessibilityLabel={t('chat.streamInspectorCopyOne')}
+        >
+          <Copy size={ICON_SIZES.sm} color={tokens.text.secondary} />
+        </Button>
+      </Tappable>
+      {expanded ? (
+        <Text style={styles.rawFull}>
+          {frame.raw.length > RAW_PREVIEW_CAP
+            ? `${frame.raw.slice(0, RAW_PREVIEW_CAP)}…`
+            : frame.raw}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  // 底色/圆角/投影/限高由 BottomPops 底座统一提供(showHeader=false + scroll=false + nearFull);
+  // 本件只保留内容内边距与满高布局,让 FlatList 在底座封顶高度内自己滚。
+  sheet: {
+    flex: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingTop: rnSpacing.md,
+    paddingBottom: rnSpacing.lg,
+  },
+  header: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+    marginBottom: rnSpacing.sm,
+  },
+  headerText: {
+    flex: 1,
+    gap: rnSpacing.xs,
+  },
+  title: {
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  subtitle: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
+  controls: {
+    gap: rnSpacing.sm,
+    marginBottom: rnSpacing.sm,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: rnSpacing.xs,
+  },
+  action: {
+    gap: rnSpacing.xs,
+  },
+  actionText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+  },
+  actionStopText: {
+    color: tokens.danger.deepText,
+  },
+  count: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+  listContent: {
+    paddingBottom: rnSpacing.sm,
+  },
+  list: {
+    flex: 1,
+  },
+  frame: {
+    marginBottom: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: 'transparent',
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.stroke.default,
+  },
+  frameHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: rnSpacing.xs,
+  },
+  seq: {
+    width: 46,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
+  time: {
+    width: 48,
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+  kind: {
+    width: 78,
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.brandAccent.deep,
+  },
+  bytes: {
+    width: 42,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
+  rawPreview: {
+    flex: 1,
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+  rawFull: {
+    marginHorizontal: rnSpacing.xs,
+    marginBottom: rnSpacing.xs,
+    padding: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.card,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+  },
+  footerNote: {
+    paddingVertical: rnSpacing.xs,
+    textAlign: 'center',
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

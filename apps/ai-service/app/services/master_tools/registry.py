@@ -1,0 +1,811 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""总管智能体 · `agent_registry` 工具（P3-04）。
+
+十二个注册表动作（含 batch 批量治理），全部走 API 内部 `/ops`，不直连数据库；
+删除只创建审批，不代替用户确认。返回统一信封 `{ok, action, data|error, meta}`，永不抛裸异常。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import uuid
+from typing import Any
+
+import httpx
+
+from ...core.internal_ticket import (
+    InternalServiceCredentialError,
+    internal_service_headers,
+)
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+
+TOOL_NAME = "agent_registry"
+
+ACTION_VALUES = [
+    "list",
+    "inspect",
+    "create",
+    "update",
+    "clone",
+    "disable",
+    "enable",
+    "rollback",
+    "precheck_delete",
+    "delete",
+    "restore",
+    "batch",
+]
+
+INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["action"],
+    "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/inspect/create/update/clone/disable/enable/rollback/precheck_delete/delete/restore/batch'},
+        "id": {"type": "string", "format": "uuid"},
+        "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"},
+        "displayName": {"type": "string", "maxLength": 100},
+        "description": {"type": "string", "maxLength": 2000},
+        "scope": {"type": "string", "description": "作用域:personal 个人、team 团队", "enum": ["personal", "team"]},
+        "teamId": {"type": "string", "format": "uuid"},
+        "role": {"type": "string", "maxLength": 32},
+        "systemPrompt": {"type": "string", "maxLength": 8000},
+        "model": {"type": "string", "maxLength": 100},
+        "temperature": {"type": "number", "minimum": 0, "maximum": 2},
+        "maxTokens": {"type": "integer", "minimum": 1, "maximum": 200000},
+        "tools": {"type": "array", "items": {"type": "string"}, "maxItems": 32},
+        "skills": {"type": "array", "items": {"type": "string"}, "maxItems": 16},
+        "permissions": {"type": "object"},
+        "memoryPolicy": {"type": "object"},
+        "budget": {"type": "object"},
+        "concurrencyLimit": {"type": "integer", "minimum": 1, "maximum": 8},
+        "isDispatchable": {"type": "boolean"},
+        "metadata": {"type": "object"},
+        "ifVersion": {"type": "integer", "minimum": 1},
+        "targetVersion": {"type": "integer", "minimum": 1},
+        "precheckToken": {"type": "string", "maxLength": 128},
+        "reason": {"type": "string", "maxLength": 500},
+        "includeVersions": {"type": "boolean", "default": False},
+        "query": {"type": "string", "maxLength": 80},
+        "status": {"type": "string", "description": "状态:active 启用、disabled 停用、deleted 已删除", "enum": ["active", "disabled", "deleted"]},
+        "mine": {"type": "boolean", "default": False},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "cursor": {"type": "string", "maxLength": 256},
+    },
+}
+
+# 2026-12-18 批量治理：一只一只调太慢，模型容易漏报/吞掉中间失败。
+# batch 只收治理类子动作（不含 create/clone/list/inspect，禁止嵌套 batch）；
+# 每项仍按单动作口径独立解析身份、独立回执，互不连坐。
+_BATCH_ACTIONS = (
+    "update",
+    "disable",
+    "enable",
+    "rollback",
+    "precheck_delete",
+    "delete",
+    "restore",
+)
+_BATCH_MAX_ITEMS = 20
+_BATCH_ITEM_OMITTED_KEYS = frozenset(
+    ("items", "action", "includeVersions", "query", "status", "mine", "limit", "cursor")
+)
+INPUT_SCHEMA["properties"]["items"] = {
+    "type": "array",
+    "maxItems": _BATCH_MAX_ITEMS,
+    "description": (
+        "batch 专用：一次要治理的条目列表，每项是一个动作对象（自带 action、用 displayName 或 id 指明目标、"
+        f"以及要改的字段），最多 {_BATCH_MAX_ITEMS} 项；子动作只允许 {'/'.join(_BATCH_ACTIONS)}，"
+        "不能嵌套 batch。删除项没带 precheckToken 时工具会先自动预检再生成审批。"
+    ),
+    "items": {
+        "type": "object",
+        "required": ["action"],
+        "additionalProperties": False,
+        "properties": {
+            "action": {"type": "string", "enum": list(_BATCH_ACTIONS), "description": "子动作名"},
+            **{
+                key: value
+                for key, value in INPUT_SCHEMA["properties"].items()
+                if key not in _BATCH_ITEM_OMITTED_KEYS
+            },
+        },
+    },
+}
+
+DESCRIPTION = (
+    "管理智能体定义：list/inspect/create/update/clone/disable/enable/rollback/"
+    "precheck_delete/delete/restore/batch。list 默认列出全部可见定义（个人、团队、系统内置），"
+    "用户说能力词也能命中；只有用户原话明确说「只要我创建的」时才按回执里的 scope=personal 过滤回答，"
+    "不要用 mine=true 把系统内置样例藏掉。回执带近 7 天与累计战绩 stats"
+    "（runs7d/runsTotal/successRate/lastRunAt/lastRunStatus）。"
+    "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
+    "批量治理（一次停用/启用/修改/删除多只）用 batch：items 每项一个动作、最多 20 项，逐项返回回执"
+    "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
+    "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
+    "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
+    "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
+    "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
+)
+
+_ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
+_SINGLE_ACTION_ARGS = _ALLOWED_ARGS - {"items"}
+
+# 2026-12-12 真实对话复现：模型会按完整 schema 回填所有字段，list 时也带上
+# `id=00000000-...`、`name=""`、`displayName=""` 等占位值；注册表 ops 的严格校验
+# 把空 name 判成 `参数 name 不合法`，于是「看看我有哪些智能体」三套来源全失败。
+# 2026-12-14 归一：判据升到 core.tool_argument_hygiene.is_blank_tool_value，与本文件
+# 之外的五套工具共用同一份实现（本文件不再保留第二份）。
+# 这些动作模型经常只给中文名/机器名（「把打卡小助手停用」），API 却只认 id。
+# 先在工具层用 inspect 把名字换成 id；delete 还得顺手补 ifVersion。
+_NAME_LOOKUP_ACTIONS = frozenset(
+    ("disable", "enable", "delete", "precheck_delete", "restore", "update")
+)
+
+
+def build_action_payload(
+    arguments: dict[str, Any],
+    *,
+    action: str,
+    allowed_keys: frozenset[str],
+    list_keys: frozenset[str] = frozenset(),
+    coerce: Any = None,
+) -> dict[str, Any]:
+    """把模型回填的完整参数收敛成当前动作真正需要的一小份。
+
+    list 是最容易被完整 schema 回填拖垮的动作：注册表/工作台/角色三套的 ops
+    都要求 `name`、`id` 非空才有意义，但 list 根本不需要它们。这里按动作
+    白名单裁字段，空值一律不发送，让 list 只带 query/limit/cursor 这类真参数。
+    """
+    payload: dict[str, Any] = {"action": action}
+    for key, value in arguments.items():
+        if key == "action" or key not in allowed_keys or _is_blank_tool_value(value):
+            continue
+        if coerce is not None:
+            value = coerce(key, value)
+            if value is _DROP:
+                continue
+        payload[key] = value
+    if action == "list":
+        payload = {key: value for key, value in payload.items() if key == "action" or key in list_keys}
+    return payload
+
+# list 摘要字段：description 必须留（总管的回答要能说清「这个智能体是干什么的」），
+# 但只带前 200 字 —— 列表一次最多 100 条，全文会把上下文吃掉。
+_LIST_SUMMARY_KEYS = ("displayName", "stats")
+_LIST_DESCRIPTION_MAX = 200
+
+_STATUS_LABELS = {"active": "能用", "disabled": "已停用", "deleted": "已删除"}
+
+
+def _inspect_summary(definition: dict[str, Any], *, include_meta: bool = True) -> dict[str, Any]:
+    """只把「人能读的配置」交给模型；id/name/version 收进 meta，答复里不许出现。
+
+    create/update/clone 不再回 meta：模型实测会把「定义 id」抄进答复；而后续
+    update/rollback 已支持用中文名解析（`_fill_identity`），不需要把 id 交给它。
+    inspect 仍保留 meta，供前端「打开完整配置」按钮取 id。
+    """
+    summary = _list_summary(definition)
+    model = definition.get("model")
+    max_tokens = definition.get("maxTokens")
+    data: dict[str, Any] = {
+        "displayName": summary.get("displayName"),
+        "description": summary.get("description") or "",
+        "statusLabel": summary.get("statusLabel"),
+        "sourceLabel": summary.get("sourceLabel"),
+        "dispatchLabel": summary.get("dispatchLabel"),
+        "modelLabel": "系统默认" if not model else str(model),
+        "temperature": definition.get("temperature"),
+        "maxTokensLabel": "不限" if max_tokens in (None, "") else max_tokens,
+        "concurrencyLimit": definition.get("concurrencyLimit"),
+        "tools": definition.get("tools") if isinstance(definition.get("tools"), list) else [],
+        "systemPrompt": definition.get("systemPrompt") or "",
+    }
+    if include_meta:
+        data["meta"] = {
+            "id": definition.get("id"),
+            "name": definition.get("name"),
+            "version": definition.get("version"),
+            "note": "只用于后续 update/rollback 调用，禁止写进给用户的答复",
+        }
+    return data
+
+
+def _list_summary(item: dict[str, Any]) -> dict[str, Any]:
+    out = {key: item.get(key) for key in _LIST_SUMMARY_KEYS if key in item}
+    status = str(item.get("status") or "").strip().lower()
+    scope = str(item.get("scope") or "").strip().lower()
+    is_master = str(item.get("name") or "").strip().lower() == "master"
+    raw_display = str(item.get("displayName") or "").strip()
+    raw_description = str(item.get("description") or "").strip()
+    display_name = raw_display
+    capability = ""
+    # 系统内置的 displayName 常是「前端开发专家:React/Next.js/...」，描述也是同一串；
+    # 直接回给模型会变成「名字:能力 —— 名字」，重复且难读。这里按首个冒号拆成
+    # 名字（displayName）+ 能力（description），与 Web 端 unifiedRowLabel 同一口径。
+    match = re.match(r"^([^:：]{1,60})[:：]\s*(.+)$", raw_display)
+    if match:
+        display_name = match.group(1).strip()
+        capability = match.group(2).strip()
+    out["displayName"] = display_name
+    # 2026-12-12 真实对话：模型拿到只有中文名的列表后，仍会自己拼一个英文短名去
+    # inspect（frontend-expert），然后 AGENT_NOT_FOUND。给它一个可直接复制的句柄，
+    # 查看时原样填进 name，不用猜。
+    out["inspectName"] = display_name
+    out["statusLabel"] = "不接派活" if is_master else _STATUS_LABELS.get(status, status if status else "能用")
+    if item.get("isBuiltin") or scope == "system":
+        out["sourceLabel"] = "系统内置"
+    elif scope == "team":
+        out["sourceLabel"] = "团队共享"
+    else:
+        out["sourceLabel"] = "我创建的"
+    out["dispatchLabel"] = "可派活" if item.get("isDispatchable", True) and not is_master else "不接派活"
+    # 总管本人不是“被停用”，只是不参与派活；回答层按 kindLabel 直说，不猜状态。
+    out["kindLabel"] = "总管本人" if is_master else "下属智能体"
+    if is_master:
+        out["description"] = "负责统一调度和管理其他智能体，常驻，不接派活"
+    else:
+        description = capability or raw_description
+        if description and description != raw_display:
+            out["description"] = description[:_LIST_DESCRIPTION_MAX]
+    return out
+
+# 注册表的 name 是机器标识（^[a-z0-9][a-z0-9_-]{0,31}$），displayName 才是给人看的中文名。
+# 2026-12-12 实测：用户说「帮我建一个打卡小助手」，模型把中文直接塞进 name、又漏了
+# scope / systemPrompt，注册表回 VALIDATION_FAILED，总管只能转述「操作失败,请稍后重试」——
+# 用户的原话是「新增」，功能等于没有。这里在工具层把这一步补全，不再把模型的小失误当用户错误。
+_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+
+# 模型给数字/布尔/数组传字符串是 function call 的高频形态（实测 2026-12-12：
+# temperature="0.7"、maxTokens="4000"、isDispatchable="true"、tools="web_search" 四型
+# 全被注册表的严格 schema 判成 VALIDATION_FAILED，总管只能回「操作失败,请稍后重试」）。
+# 纠偏放在工具层：能无歧义还原的就还原，还原不了就丢掉这一项，让必填校验自己去给可整改的错。
+_DROP = object()
+_NUMBER_KEYS = frozenset(
+    ("temperature", "maxTokens", "limit", "concurrencyLimit", "ifVersion", "targetVersion")
+)
+_BOOL_KEYS = frozenset(("isDispatchable", "mine", "includeVersions"))
+_ARRAY_KEYS = frozenset(("tools", "skills"))
+_OBJECT_KEYS = frozenset(("permissions", "memoryPolicy", "budget", "metadata"))
+_TRUE_WORDS = frozenset(("true", "1", "yes", "on"))
+_FALSE_WORDS = frozenset(("false", "0", "no", "off"))
+
+# 2026-12-13 真实派活：总管给新建智能体填了 gpt-4o-mini，本区上游直接 403
+# 「This model is not available in your region」，子智能体每次跑都是空正文。
+# 用户没点名模型时，宁可留空走系统默认，也不要绑定一个本区不可用的模型。
+_UNUSABLE_DEFAULT_MODELS = frozenset(("gpt-4o-mini",))
+
+# create 用不到的字段（update/list 的版本号与游标）。模型实测会把 ifVersion 一并带上，
+# 注册表严格的 positive() 直接判「参数 ifVersion 不合法」，整条创建被打回。
+_CREATE_IGNORED_KEYS = frozenset(
+    (
+        "ifVersion",
+        "targetVersion",
+        "precheckToken",
+        "runId",
+        "definitionId",
+        "runStatus",
+        "afterSeq",
+        "days",
+        "sessionId",
+        "offset",
+        "cursor",
+        "includeVersions",
+        "query",
+        "status",
+        "mine",
+        "limit",
+    )
+)
+
+
+def _coerce_value(key: str, value: Any) -> Any:
+    if key in _NUMBER_KEYS and isinstance(value, str):
+        text = value.strip()
+        if re.fullmatch(r"[+-]?\d+", text):
+            return int(text)
+        try:
+            return float(text)
+        except ValueError:
+            return _DROP
+    if key in _BOOL_KEYS and isinstance(value, str):
+        text = value.strip().lower()
+        if text in _TRUE_WORDS:
+            return True
+        if text in _FALSE_WORDS:
+            return False
+        return _DROP
+    if key in _ARRAY_KEYS:
+        if isinstance(value, str):
+            return [value] if value.strip() else []
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, (str, int, float))]
+    if key in _OBJECT_KEYS and isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except ValueError:
+            return _DROP
+        return parsed if isinstance(parsed, dict) else _DROP
+    if key == "items":
+        # 模型偶发把 items 写成 JSON 字符串；还原成列表，非列表/坏 JSON 当作没给。
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except ValueError:
+                return _DROP
+            return parsed if isinstance(parsed, list) else _DROP
+        return value if isinstance(value, list) else _DROP
+    return value
+
+
+def _slugify_agent_name(text: str) -> str:
+    """英文/数字转 slug；纯中文等非 ASCII 名字退化成稳定可读的 agent-<8位>。"""
+    ascii_part = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    if ascii_part:
+        return (ascii_part[:32].rstrip("-") or "agent")
+    return f"agent-{uuid.uuid4().hex[:8]}"
+
+
+def _normalize_list(payload: dict[str, Any]) -> dict[str, Any]:
+    """list 不把 `mine` 当硬过滤。
+
+    2026-12-12 真实对话：用户问「现在有哪些智能体？」，模型自行传了
+    `{action:list, mine:true}`，注册表只回 1 个个人定义，11 个系统内置
+    （前端开发专家、架构师、总管本人等）全被藏掉，总管回答「只有 1 个」。
+    系统内置是所有人共享的可用编制，不能因为模型猜了一个 mine 就消失；
+    这里统一摘掉 mine，让回执带上全部可见定义，回答层再按 scope 区分归属。
+    """
+    if payload.get("action") != "list":
+        return payload
+    out = dict(payload)
+    out.pop("mine", None)
+    return out
+
+
+def _normalize_inspect(payload: dict[str, Any]) -> dict[str, Any]:
+    """inspect 只接受 id / name / displayName / includeVersions。
+
+    2026-12-12 真实对话：列表不再回 UUID 后，模型把中文名塞进 id
+    （`id=frontend-dev-expert`），API 的 uuid 校验先拦下，按名字解析的分支根本
+    到不了。非 UUID 的 id 直接丢掉，保留 name/displayName 让 API 按中文名解析。
+    """
+    if payload.get("action") != "inspect":
+        return payload
+    out = {key: value for key, value in payload.items() if key in {"action", "id", "name", "displayName", "includeVersions"}}
+    raw_id = out.get("id")
+    if raw_id is not None and not _UUID_RE.match(str(raw_id).strip()):
+        out.pop("id", None)
+    return out
+
+
+def _normalize_create(payload: dict[str, Any]) -> dict[str, Any]:
+    """create 的必填四项（scope/name/displayName/systemPrompt）就地补齐。
+
+    边界：除机器名外只补缺省；机器名不接受模型自拟值，统一由显示名生成。
+    中文名挪进 displayName，name 重新生成 —— 这是唯一能让「说一句话就建好」成立的做法。
+    """
+    if payload.get("action") != "create":
+        return payload
+    out = {key: value for key, value in payload.items() if key not in _CREATE_IGNORED_KEYS}
+    if str(out.get("model") or "").strip().lower() in _UNUSABLE_DEFAULT_MODELS:
+        out.pop("model", None)
+    display = str(out.get("displayName") or "").strip()
+    raw_name = str(out.get("name") or "").strip()
+    if raw_name and not _NAME_RE.match(raw_name) and not display:
+        display = raw_name[:100]
+    # 机器名不取模型自拟的英文名（2026-12-13 真实创建：模型把
+    # `polite-rewrite-assistant` 填进参数，又在答复里写「定义名：…（版本 1）」）。
+    # 机器名只是内部标识，统一由中文显示名生成；模型没拿到这个名字，就不会再抄给用户。
+    name = _slugify_agent_name(display) if display else f"agent-{uuid.uuid4().hex[:8]}"
+    if not display:
+        display = name
+    out["name"] = name[:32]
+    out["displayName"] = display[:100]
+    out.setdefault("scope", "personal")
+    if not str(out.get("systemPrompt") or "").strip():
+        desc = str(out.get("description") or "").strip()
+        out["systemPrompt"] = f"你是{display}。" + (
+            desc if desc else "按用户的要求完成分内工作：先给结论，再给必要的过程；不确定时先问一句。"
+        )
+    # 用户建智能体就是为了派活；建完落在「不可被派发」等于建了个摆设。
+    out.setdefault("isDispatchable", True)
+    # 个人智能体不需要 teamId；模型偶发会塞一个编造的 teamId（实测报
+    # 「参数 teamId 不合法」把整条 create 打回）。scope 不是 team 时直接裁掉，
+    # 属于 create 用不到的字段，不改变用户明确选择的 team 分支。
+    if out.get("scope") != "team":
+        out.pop("teamId", None)
+    return out
+
+
+def _api_base_url() -> str:
+    override = os.environ.get("API_INTERNAL_BASE_URL", "").strip()
+    if override:
+        return override.rstrip("/")
+    from ...core.config import settings
+
+    return str(getattr(settings, "api_service_url", "http://localhost:8802")).rstrip("/")
+
+
+def _legacy_secret() -> str:
+    return (
+        os.environ.get("AI_CALLBACK_SECRET", "").strip()
+        or os.environ.get("INTERNAL_SERVICE_TOKEN", "").strip()
+    )
+
+
+class MasterToolError(Exception):
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        retryable: bool = False,
+        details: dict[str, Any] | None = None,
+        suggestion: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.retryable = retryable
+        self.details = details or {}
+        self.suggestion = suggestion
+
+
+def _error_body(error: MasterToolError) -> dict[str, Any]:
+    return {
+        "code": error.code,
+        "message": error.message,
+        "retryable": error.retryable,
+        "details": error.details,
+        **({"suggestion": error.suggestion} if error.suggestion else {}),
+    }
+
+
+def _approval_details(result: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "approvalId": result.get("approvalId") or result.get("id"),
+        "impactHash": result.get("impactHash"),
+        "expiresAt": result.get("expiresAt"),
+    }
+
+
+def _shape_outcome(action: str, result: Any) -> tuple[Any, MasterToolError | None]:
+    """把注册表原始回执收敛成人类可读的形态；单动作与 batch 共用这一份口径。"""
+    if action == "delete" and isinstance(result, dict):
+        if str(result.get("status") or "") == "pending":
+            return None, MasterToolError(
+                "APPROVAL_REQUIRED",
+                "已生成删除审批，请在主窗口「待你确认」处理；不要重复发起",
+                details=_approval_details(result),
+                suggestion="等待用户在「待你确认」处理；不要重复调用 delete",
+            )
+    if action == "list" and isinstance(result, dict):
+        raw_items = result.get("items")
+        if not isinstance(raw_items, list):
+            raw_items = result.get("list")
+        items = raw_items if isinstance(raw_items, list) else []
+        summaries = [_list_summary(item) for item in items if isinstance(item, dict)]
+        return (
+            {
+                "total": result.get("total", len(items)),
+                "count": len(items),
+                "dispatchableCount": sum(
+                    1 for summary in summaries if summary.get("dispatchLabel") == "可派活"
+                ),
+                "masterCount": sum(1 for summary in summaries if summary.get("kindLabel") == "总管本人"),
+                "items": summaries,
+                "nextCursor": result.get("nextCursor"),
+            },
+            None,
+        )
+    if action == "inspect" and isinstance(result, dict):
+        raw_definition = result.get("definition")
+        definition = raw_definition if isinstance(raw_definition, dict) else result
+        return _inspect_summary(definition), None
+    if action in {"create", "update", "clone"} and isinstance(result, dict):
+        raw_definition = result.get("definition")
+        definition = raw_definition if isinstance(raw_definition, dict) else result
+        return _inspect_summary(definition, include_meta=False), None
+    if action in {"enable", "disable"} and isinstance(result, dict):
+        # 停用/启用只回人能读的状态；原始 definition 里还有 id/name 等内部字段。
+        status = str(result.get("status") or "")
+        return {"statusLabel": _STATUS_LABELS.get(status, status), "version": result.get("version")}, None
+    return result, None
+
+
+class AgentRegistryTool:
+    name = TOOL_NAME
+    description = DESCRIPTION
+    input_schema = INPUT_SCHEMA
+
+    def __init__(
+        self,
+        *,
+        base_url: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._base_url = (base_url or _api_base_url()).rstrip("/")
+        self._transport = transport
+
+    def _build_payload(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        action = str(arguments.get("action") or "").strip()
+        if action not in ACTION_VALUES:
+            raise MasterToolError(
+                "AGENT_ACTION_INVALID",
+                f"未知 action: {action!r}",
+                suggestion=f"可用 action: {', '.join(ACTION_VALUES)}",
+            )
+        if action == "batch":
+            # 批量调用只认 items：模型按完整 schema 回填的顶层占位字段一律不带。
+            return build_action_payload(
+                arguments,
+                action="batch",
+                allowed_keys=frozenset(("items",)),
+                coerce=_coerce_value,
+            )
+        payload = build_action_payload(
+            arguments,
+            action=action,
+            allowed_keys=_SINGLE_ACTION_ARGS,
+            list_keys=frozenset(("query", "limit", "cursor", "status")),
+            coerce=_coerce_value,
+        )
+        payload = _normalize_inspect(payload)
+        return payload
+
+    async def _fill_identity(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        """把「停用打卡小助手」这类只有名字的请求补成 id 和当前版本。"""
+        action = str(payload.get("action") or "")
+        if action not in _NAME_LOOKUP_ACTIONS or payload.get("id"):
+            return payload
+        display_name = str(payload.get("displayName") or "").strip()
+        name = str(payload.get("name") or "").strip()
+        # update 的 name 可能是用户要改成的新机器名，不能拿来当查询条件。
+        ref = display_name or ("" if action == "update" else name)
+        if not ref:
+            return payload
+        raw = await self._post_ops({"action": "inspect", "displayName": ref}, user_id=user_id)
+        definition = raw.get("definition") if isinstance(raw, dict) else None
+        if not isinstance(definition, dict):
+            definition = raw if isinstance(raw, dict) else {}
+        resolved_id = str(definition.get("id") or "").strip()
+        if not resolved_id:
+            return payload
+        payload["id"] = resolved_id
+        payload.pop("displayName", None)
+        if action != "update":
+            payload.pop("name", None)
+        # disable / enable / update / delete / precheck_delete 都带乐观锁；
+        # 模型只给名字时按刚 inspect 到的当前版本补，避免「缺少字段 ifVersion」。
+        if action in {"delete", "precheck_delete", "disable", "enable", "update"} and not payload.get(
+            "ifVersion"
+        ):
+            version = definition.get("version")
+            if version is not None:
+                payload["ifVersion"] = version
+        return payload
+
+    async def _run_single(self, payload: dict[str, Any], *, user_id: str) -> Any:
+        """执行一次单动作 ops 请求；假 UUID 查不到时回落名字解析重试一次。"""
+        try:
+            return await self._post_ops(payload, user_id=user_id)
+        except MasterToolError as error:
+            # 2026-12-13 真实对话：模型给「会议纪要助手」停用/启用时，会同时塞一个
+            # 自己编的 UUID；_fill_identity 看到 id 就跳过名字解析，API 报
+            # AGENT_NOT_FOUND。只在「有可读名字」时丢掉 id 重解析一次，且仅限
+            # 幂等的按 id 动作；create 等有副作用的动作绝不重放。
+            retryable = (
+                error.code == "AGENT_NOT_FOUND"
+                and payload.get("action") in _NAME_LOOKUP_ACTIONS
+                and (payload.get("displayName") or payload.get("name"))
+            )
+            if not retryable:
+                raise
+            retry_payload = {
+                key: value
+                for key, value in payload.items()
+                if key not in {"id", "ifVersion"}
+            }
+            retry_payload = await self._fill_identity(retry_payload, user_id=user_id)
+            if not retry_payload.get("id"):
+                raise
+            return await self._post_ops(retry_payload, user_id=user_id)
+
+    async def _run_batch(self, items: list[Any], *, user_id: str) -> dict[str, Any]:
+        """逐项执行批量治理，单项失败不影响后续，汇总成可逐条汇报的回执。"""
+        outcomes = [
+            await self._run_batch_item(index, raw_item, user_id=user_id)
+            for index, raw_item in enumerate(items)
+        ]
+        return {
+            "total": len(items),
+            "succeeded": sum(1 for item in outcomes if item["status"] == "done"),
+            "pendingApproval": sum(1 for item in outcomes if item["status"] == "pending_approval"),
+            "failed": sum(1 for item in outcomes if item["status"] == "failed"),
+            "items": outcomes,
+        }
+
+    async def _run_batch_item(self, index: int, raw_item: Any, *, user_id: str) -> dict[str, Any]:
+        if not isinstance(raw_item, dict):
+            return {
+                "index": index,
+                "action": "",
+                "target": "",
+                "status": "failed",
+                "ok": False,
+                "error": _error_body(
+                    MasterToolError(
+                        "AGENT_BATCH_INPUT_INVALID",
+                        f"第 {index + 1} 项必须是包含 action 的对象",
+                    )
+                ),
+            }
+        action = str(raw_item.get("action") or "").strip()
+        target = str(raw_item.get("displayName") or raw_item.get("name") or "").strip()
+        base: dict[str, Any] = {"index": index, "action": action, "target": target}
+
+        def failed(error: MasterToolError) -> dict[str, Any]:
+            return {**base, "status": "failed", "ok": False, "error": _error_body(error)}
+
+        if action not in _BATCH_ACTIONS:
+            return failed(
+                MasterToolError(
+                    "AGENT_ACTION_INVALID",
+                    f"batch 不支持子动作 {action!r}，请逐只单独调用该动作",
+                    suggestion=f"batch 子动作可用: {', '.join(_BATCH_ACTIONS)}",
+                )
+            )
+        try:
+            payload = build_action_payload(
+                raw_item,
+                action=action,
+                allowed_keys=_SINGLE_ACTION_ARGS,
+                coerce=_coerce_value,
+            )
+            payload = await self._fill_identity(payload, user_id=user_id)
+            if action == "delete" and not payload.get("precheckToken") and payload.get("id"):
+                # 批量删除不必让模型先逐只 precheck：工具层顺手预检拿一次性 token，
+                # 有阻断项就直接记该项失败，能删的仍只是逐只生成审批、不代替用户确认。
+                precheck = await self._post_ops(
+                    {"action": "precheck_delete", "id": payload["id"]}, user_id=user_id
+                )
+                blocking = precheck.get("blocking") if isinstance(precheck, dict) else None
+                if isinstance(blocking, list) and blocking:
+                    raise MasterToolError(
+                        "AGENT_DELETE_BLOCKED",
+                        "删除预检有阻断项，没有发起审批",
+                        details={"blocking": blocking},
+                        suggestion="先处理阻断项（停掉在跑的运行/派单/定时任务/市场商品等）再删",
+                    )
+                token = str(precheck.get("precheckToken") or "") if isinstance(precheck, dict) else ""
+                if not token:
+                    raise MasterToolError("STORAGE_UNAVAILABLE", "删除预检未返回预检凭据")
+                payload["precheckToken"] = token
+            result = await self._run_single(payload, user_id=user_id)
+        except MasterToolError as error:
+            return failed(error)
+        except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
+            return failed(
+                MasterToolError(
+                    "STORAGE_UNAVAILABLE",
+                    f"注册表服务不可用: {error}",
+                    retryable=True,
+                )
+            )
+        shaped, shape_error = _shape_outcome(action, result)
+        if shape_error is not None:
+            if shape_error.code == "APPROVAL_REQUIRED":
+                return {
+                    **base,
+                    "status": "pending_approval",
+                    "ok": False,
+                    "approvalId": shape_error.details.get("approvalId"),
+                    "impactHash": shape_error.details.get("impactHash"),
+                    "expiresAt": shape_error.details.get("expiresAt"),
+                    "error": _error_body(shape_error),
+                }
+            return failed(shape_error)
+        if isinstance(shaped, dict) and shaped.get("displayName"):
+            target = str(shaped["displayName"])
+        return {**base, "target": target, "status": "done", "ok": True, "result": shaped}
+
+    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        request_id = f"req_{uuid.uuid4().hex[:12]}"
+        started = time.monotonic()
+
+        def envelope(data: Any = None, error: MasterToolError | None = None) -> dict[str, Any]:
+            body: dict[str, Any] = {
+                "action": str(arguments.get("action") or ""),
+                "meta": {
+                    "requestId": request_id,
+                    "durationMs": round((time.monotonic() - started) * 1000, 2),
+                },
+            }
+            if error is not None:
+                body["ok"] = False
+                body["error"] = _error_body(error)
+            else:
+                body["ok"] = True
+                body["data"] = data
+            return body
+
+        try:
+            payload = self._build_payload(arguments)
+            if payload.get("action") == "batch":
+                items = payload.get("items")
+                if not isinstance(items, list) or not items:
+                    raise MasterToolError(
+                        "AGENT_BATCH_INPUT_INVALID",
+                        "batch 需要非空的 items 数组",
+                        suggestion="把要办的每一只写成一项，每项带 action 与 displayName（或 id）",
+                    )
+                if len(items) > _BATCH_MAX_ITEMS:
+                    raise MasterToolError(
+                        "AGENT_BATCH_INPUT_INVALID",
+                        f"batch 一次最多 {_BATCH_MAX_ITEMS} 项，当前 {len(items)} 项",
+                        suggestion="拆成多次 batch 调用",
+                    )
+                return envelope(data=await self._run_batch(items, user_id=user_id))
+            payload = _normalize_create(_normalize_list(payload))
+            payload = await self._fill_identity(payload, user_id=user_id)
+            result = await self._run_single(payload, user_id=user_id)
+        except MasterToolError as error:
+            return envelope(error=error)
+        except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
+            return envelope(
+                error=MasterToolError(
+                    "STORAGE_UNAVAILABLE",
+                    f"注册表服务不可用: {error}",
+                    retryable=True,
+                )
+            )
+
+        data, shape_error = _shape_outcome(payload["action"], result)
+        if shape_error is not None:
+            return envelope(error=shape_error)
+        return envelope(data=data)
+
+    async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:
+        headers = internal_service_headers(
+            user_id,
+            "agent-registry",
+            legacy_token=_legacy_secret(),
+        )
+        async with httpx.AsyncClient(timeout=15.0, transport=self._transport) as client:
+            response = await client.post(
+                f"{self._base_url}/api/internal/agent-registry/ops",
+                headers=headers,
+                json=payload,
+            )
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise MasterToolError(
+                "STORAGE_UNAVAILABLE",
+                f"注册表响应不是 JSON (HTTP {response.status_code})",
+                retryable=response.status_code >= 500,
+            ) from error
+
+        if response.status_code >= 400 or body.get("code") != 0:
+            code = str(body.get("errorCode") or "AGENT_API_ERROR")
+            raise MasterToolError(
+                code,
+                str(body.get("message") or f"注册表请求失败 HTTP {response.status_code}"),
+                retryable=response.status_code >= 500,
+                details={"httpStatus": response.status_code},
+            )
+        data = body.get("data")
+        if not isinstance(data, dict) or "result" not in data:
+            raise MasterToolError("STORAGE_UNAVAILABLE", "注册表响应缺少 data.result")
+        return data["result"]
+
+
+agent_registry_tool = AgentRegistryTool()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

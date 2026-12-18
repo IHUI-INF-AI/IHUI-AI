@@ -1,0 +1,775 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * CommunityHomeScreen — 「智汇AI」社区首页(跨端共享屏,纯 UI、props 注入)。
+ *
+ * 单源化来源:小程序 `pages/community/index` 与 web `/community`(`PageClient.tsx`)。
+ * 两端此前各写一份「标题 + 搜索 + 运营轮播 + 分类胶囊 + 最近使用 + 我的智能体 + 推荐」,
+ * 本屏把区块结构与样式收口;取数/登录/支付/跳转仍由宿主负责(与 AgentMarketScreen 同约)。
+ *
+ * 宿主契约:
+ *  - `labels` 由宿主按自己的 i18n 命名空间翻译后传入 —— 共享层不假设键名;
+ *  - 各区块数据为空时按小程序语义处理:轮播/分类/我的智能体整块隐藏,最近使用显示空态文案;
+ *  - 搜索防抖由宿主做(web 300ms),本屏只回调 `onKeywordChange` / `onSearch`。
+ */
+
+import { useMemo, useState } from 'react'
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  RADIUS_FULL,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+  rnCssLight,
+} from '@ihui/design-tokens'
+import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
+import { Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
+
+/**
+ * banner 文案压暗层:1×128 的透明→黑 60% 竖向渐变 PNG(data URI)。
+ * RN 没有 CSS 渐变;此前用 64px 纯黑60 + 上方 24px 黑25 两段矩形拼接,交界处会在
+ * 实拍图(天空/海面)上留下明显横带,且与 web/小程序的 `from-black-60 via-black-20
+ * to-transparent` 不同形。这里用同一组 alpha 停点生成位图,再横向拉伸铺满 banner,
+ * 三端叠的是同一条渐变曲线。
+ */
+const BANNER_MASK_URI =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAACACAYAAADK+QP0AAAA1UlEQVR4nD3E5yoFYAAA0GvvvffeeyUikZtIRCISkYhEJCKRiEQkIm+rU/rOjxOJ/ItRbChO8UpQYihJyUpRaihN6cpQZihL2cpRbihP+SpQYahIxSpRqcpC5apQpapC1apRrepC9WpQo5pCzWpRq9pC7epQp7pC3epRr/rUrwENakjDGtGoxjSuCU0qqilNa0azmtO8FrSoJS1rRata07o2tKktbWtHu9rTvg50qCMd60SnOtO5LnSpK13rRre6070e9KgnPetFr3rTuz70qS9960e/f60DH+9JbBAAAAAAAElFTkSuQmCC'
+
+/**
+ * 无图 banner 的深色兜底来自 @ihui/shared/ui/community-banner-spec（三端唯一源）；
+ * 真图失败后不再回落浅品牌底，而用同组深底 + 白字 + 同心圆纹理。
+ */
+
+/**
+ * 分类接口的 `icon` 是**语义图标名**(code/edit/image/book/megaphone),不是图片 URL。
+ * 旧实现把它塞进 `<Image source={{uri}}>`,web/RN 都会渲染出 16px 空白占位,
+ * 让胶囊文字前多一段幽灵留白。三端统一只渲染文字胶囊,不用这个字段当图源。
+ */
+
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { SectionHeader } from '../../components/SectionHeader'
+import { SearchInput } from '../../components/SearchInput'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+
+import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { formatPriceCny } from '@ihui/shared/utils/format'
+export type CommunityHomeLabelKey =
+  | 'title'
+  | 'subtitle'
+  | 'posts'
+  | 'searchPlaceholder'
+  | 'banners'
+  | 'categories'
+  | 'recent'
+  | 'recentHint'
+  | 'recentEmpty'
+  | 'myAgents'
+  | 'recommended'
+  /** 推荐区空态(可选;未传时回退中文「暂无推荐」) */
+  | 'recommendedEmpty'
+  | 'more'
+  | 'unknownAgent'
+  | 'voiceHint'
+  | 'imageHint'
+  | 'free'
+
+export type CommunityHomeLabels = Record<
+  Exclude<CommunityHomeLabelKey, 'free' | 'recommendedEmpty'>,
+  string
+> & {
+  /** 免费徽标(可选;旧宿主未传时回退「免费」,避免破坏既有调用方) */
+  free?: string
+  /** 推荐区空态文案(可选;旧宿主未传时回退中文兜底,不阻塞首屏) */
+  recommendedEmpty?: string
+}
+
+export interface CommunityHomeBanner {
+  id: string
+  title?: string
+  description?: string
+  image?: string
+}
+
+export interface CommunityHomeCategory {
+  id: string
+  name: string
+  icon?: string
+}
+
+export interface CommunityHomeAgent {
+  id: string
+  name: string
+  description?: string
+  avatar?: string
+  cover?: string
+  isFree?: boolean
+  price?: number
+  isVipExclusive?: boolean
+}
+
+export interface CommunityHomeScreenProps {
+  labels: CommunityHomeLabels
+  colorScheme?: 'light' | 'dark'
+  keyword: string
+  onKeywordChange: (value: string) => void
+  onSearch: () => void
+  banners?: CommunityHomeBanner[]
+  categories?: CommunityHomeCategory[]
+  /** 当前选中的分类 id(可选;宿主在本地筛选时传入,用于高亮胶囊) */
+  activeCategoryId?: string
+  recent?: CommunityHomeAgent[]
+  myAgents?: CommunityHomeAgent[]
+  recommended?: CommunityHomeAgent[]
+  recommendedLoading?: boolean
+  onPressBanner?: (banner: CommunityHomeBanner) => void
+  onPressCategory?: (category: CommunityHomeCategory) => void
+  onPressRecent?: (agent: CommunityHomeAgent) => void
+  onPressMyAgent?: (agent: CommunityHomeAgent) => void
+  onPressRecommended?: (agent: CommunityHomeAgent) => void
+  onPressPosts?: () => void
+  onPressMore?: () => void
+  /**
+   * 「我的智能体」区头的更多入口（web 跳 /agents/my；不传则区头不渲染更多，
+   * 与 RN 端现状完全一致 —— recent 与 recommended 仍共用 onPressMore）。
+   */
+  onPressMoreMyAgents?: () => void
+  onVoiceHint?: () => void
+  onImageHint?: () => void
+  /**
+   * 嵌入式模式:宿主已有自己的纵向滚动容器(如 RN 首页)时传 true,
+   * 本屏只渲染内容片段、不再自带第二层 ScrollView(对齐 SharedHomeScreen 的 embedded 契约)。
+   */
+  embedded?: boolean
+  /**
+   * 底部内容留白(px)。默认 96(web 无悬浮 TabBar 时的档位);RN 宿主传
+   * 180 —— 悬浮胶囊 + 其上方 90px 淡出层会盖住最后一排卡片的“免费”徽标,
+   * 留白必须越过淡出层顶沿,否则滚到底仍有半张卡被吃掉。
+   */
+  contentPaddingBottom?: number
+  /** 顶部内容留白(px,默认 0;RN 顶栏改悬浮后由宿主传顶栏高度)。 */
+  contentPaddingTop?: number
+}
+
+function AvatarDot({ agent }: { agent: CommunityHomeAgent }) {
+  return (
+    <Avatar size={32} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // 底部留白必须覆盖悬浮 TabBar(约 62)+ 呼吸区(32):只留 20 时最后一行卡片在
+    // 滚到底后仍有半张压在 TabBar 下面,三端横向对比时会被读成"卡片被截断"。
+    container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留 64+32=96,不是留白语义
+    header: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
+    headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
+    subtitle: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
+    postsBtn: {
+      gap: rnSpacing['xs-loose'],
+      paddingHorizontal: rnSpacing.md,
+      marginTop: rnSpacing.xs,
+    },
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
+    // 尾随入口(语音/图片)随 SearchInput 的 trailingSlot 走行内排布,不再绝对定位叠在输入框上
+    searchTrailing: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+    },
+
+    section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacingFor.pagePadX },
+    sectionHeader: { marginBottom: rnSpacing.md },
+    bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
+    banner: {
+      borderRadius: rnRadiusFor.card,
+      overflow: 'hidden',
+      justifyContent: 'flex-end',
+    },
+    bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+    bannerMask: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: '100%',
+      height: '100%',
+    },
+    bannerSparkle: {
+      position: 'absolute',
+      right: rnSpacing.lg,
+      top: rnSpacing.xs,
+      fontSize: GLYPH_BOX_SIZES.lg,
+      fontWeight: FONT_WEIGHTS.semibold,
+      opacity: 0.1,
+    },
+    bannerRingLarge: {
+      position: 'absolute',
+      width: 88,
+      height: 88,
+      borderRadius: RADIUS_FULL,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: rnCssLight.strokeInverse,
+      right: -22,
+      top: -26,
+    },
+    bannerRingSmall: {
+      position: 'absolute',
+      width: 46,
+      height: 46,
+      borderRadius: RADIUS_FULL,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.inverse,
+      right: 30,
+      top: 26,
+    },
+    bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+    bannerTitle: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.gray['50'],
+    },
+    bannerSubtitle: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.gray['200'],
+    },
+    /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
+    // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
+    recentRow: { gap: rnSpacing.sm },
+    recentCard: {
+      width: 224,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadiusFor.card,
+      padding: rnSpacing.sm,
+    },
+    recentName: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    recentHintRow: {
+      marginTop: rnSpacing['2xs'],
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'stretch',
+      justifyContent: 'space-between',
+      rowGap: rnSpacing.lg,
+    },
+    card: {
+      flexGrow: 0,
+      flexShrink: 1,
+      minWidth: 0,
+      minHeight: 264,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadiusFor.card,
+      overflow: 'hidden',
+    },
+    cardCover: { height: 128, width: '100%' },
+    cardCoverImg: { width: '100%', height: '100%' },
+    cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
+    cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
+    vipBadge: {
+      ...badgeBox,
+      backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
+      position: 'absolute',
+      top: 8,
+      left: 8,
+    },
+    priceBadge: {
+      ...badgeBox,
+      alignSelf: 'flex-start',
+      marginTop: 'auto',
+    },
+    cardName: {
+      minWidth: 0,
+      minHeight: 44,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    cardDesc: {
+      minHeight: 36,
+      minWidth: 0,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+  })
+}
+
+export function CommunityHomeScreen({
+  labels,
+  colorScheme = 'light',
+  keyword,
+  onKeywordChange,
+  onSearch,
+  banners = [],
+  categories = [],
+  activeCategoryId,
+  recent = [],
+  myAgents = [],
+  recommended = [],
+  recommendedLoading = false,
+  onPressBanner,
+  onPressCategory,
+  onPressRecent,
+  onPressMyAgent,
+  onPressRecommended,
+  onPressPosts,
+  onPressMore,
+  onPressMoreMyAgents,
+  onVoiceHint,
+  onImageHint,
+  embedded = false,
+  contentPaddingBottom,
+  contentPaddingTop,
+}: CommunityHomeScreenProps) {
+  const tk: AppThemeTokens = useMemo(() => getTokens(colorScheme), [colorScheme])
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const txt = tk.text
+  const surface = tk.surface
+  const [failedBanners, setFailedBanners] = useState<Record<string, boolean>>({})
+  const { width } = useWindowDimensions()
+  const isWide = width >= 700
+  const cardWidth = isWide ? '32%' : '48%'
+  const cardMaxWidth = isWide ? '32.5%' : '49%'
+  // 桌面面板实测约 790px:三张 240 宽的 banner + 两条 8px 缝正好落在 744px 内容区,
+  // 不会再出现「第三张被右缘切一半」;移动端一张满宽,避免固定 260 宽在 390 屏的露边。
+  const bannerWidth = isWide ? 240 : Math.max(240, width - 32)
+  // web `h-32` / 小程序 128 / RN 同一档:三端 banner 都是 128 高,宽屏不再抬到 160。
+  const bannerHeight = 128
+  const containerStyle = [
+    styles.container,
+    contentPaddingTop === undefined ? null : { paddingTop: contentPaddingTop },
+    contentPaddingBottom === undefined ? null : { paddingBottom: contentPaddingBottom },
+  ]
+
+  const content = (
+    <>
+      <View style={styles.header}>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1, paddingRight: rnSpacing.md }}>
+            <Text style={[styles.title, { color: txt.primary }]}>{labels.title}</Text>
+            <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
+          </View>
+          {onPressPosts ? (
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.postsBtn}
+              onPress={onPressPosts}
+            >
+              <Plus size={ICON_SIZES.md} color={txt.primary} />
+              <Text
+                style={{
+                  fontSize: rnType.body.size,
+                  lineHeight: rnType.body.lineHeight,
+                  color: txt.primary,
+                }}
+              >
+                {labels.posts}
+              </Text>
+            </Button>
+          ) : null}
+        </View>
+
+        <View style={styles.searchRow}>
+          <SearchInput
+            colorScheme={colorScheme}
+            containerStyle={styles.searchField}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={labels.searchPlaceholder}
+            onSubmit={onSearch}
+            onSearchIconPress={onSearch}
+            voiceEnabled={false}
+            trailingSlot={
+              onVoiceHint || onImageHint ? (
+                <View style={styles.searchTrailing}>
+                  {onVoiceHint ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={onVoiceHint}
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.voiceHint}
+                    >
+                      <Mic size={ICON_SIZES.md} color={txt.secondary} />
+                    </Button>
+                  ) : null}
+                  {onImageHint ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={onImageHint}
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.imageHint}
+                    >
+                      <ImageIcon size={ICON_SIZES.md} color={txt.secondary} />
+                    </Button>
+                  ) : null}
+                </View>
+              ) : null
+            }
+          />
+        </View>
+      </View>
+
+      {banners.length > 0 ? (
+        <View style={styles.section}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.bannerRow}
+          >
+            {banners.slice(0, 6).map((b, index) => {
+              const hasImage = !!b.image && !failedBanners[b.id]
+              const fallbackTone =
+                COMMUNITY_BANNER_FALLBACK_TONES[index % COMMUNITY_BANNER_FALLBACK_TONES.length]
+              return (
+                <Tappable
+                  key={b.id}
+                  style={[
+                    styles.banner,
+                    {
+                      backgroundColor: fallbackTone,
+                      width: bannerWidth,
+                      height: bannerHeight,
+                    },
+                  ]}
+                  onPress={() => onPressBanner?.(b)}
+                  accessibilityRole="button"
+                  accessibilityLabel={b.title || labels.banners}
+                >
+                  {!hasImage ? (
+                    <>
+                      <View style={styles.bannerRingLarge} />
+                      <View style={styles.bannerRingSmall} />
+                      {/* 2026-11-28:字符 ✦ → lucide 矢量图标(web PageClient 装饰星同型) */}
+                      <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
+                        <Sparkle
+                          size={ICON_SIZES['4xl']}
+                          color={tk.gray['50']}
+                          fill={tk.gray['50']}
+                          strokeWidth={0}
+                        />
+                      </View>
+                    </>
+                  ) : null}
+                  {hasImage ? (
+                    <Image
+                      source={{ uri: b.image as string }}
+                      style={styles.bannerImg}
+                      onError={() => setFailedBanners((prev) => ({ ...prev, [b.id]: true }))}
+                    />
+                  ) : null}
+                  {hasImage ? (
+                    <AppImage
+                      source={{ uri: BANNER_MASK_URI }}
+                      style={styles.bannerMask}
+                      resizeMode="stretch"
+                    />
+                  ) : null}
+                  <View style={styles.bannerText}>
+                    <Text style={styles.bannerTitle} numberOfLines={1}>
+                      {b.title || labels.banners}
+                    </Text>
+                    {b.description ? (
+                      <Text style={styles.bannerSubtitle} numberOfLines={1}>
+                        {b.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Tappable>
+              )
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {categories.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader
+            accent
+            title={labels.categories}
+            colorScheme={colorScheme}
+            style={styles.sectionHeader}
+          />
+          {/* 分类胶囊统一走 CategoryMenu(换行平铺);回调仍交回整个分类对象,口径不变 */}
+          <CategoryMenu
+            items={categories.slice(0, 12).map((c) => ({ id: c.id, label: c.name }))}
+            selectedId={activeCategoryId ?? null}
+            onSelect={(id) => {
+              const c = categories.find((x) => x.id === id)
+              if (c) onPressCategory?.(c)
+            }}
+            colorScheme={colorScheme}
+            testID="community-home-category-bar"
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <SectionHeader
+          accent
+          title={labels.recent}
+          moreText={labels.more}
+          onMore={onPressMore}
+          colorScheme={colorScheme}
+          style={styles.sectionHeader}
+        />
+        {recent.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.recentRow}
+          >
+            {recent.slice(0, 8).map((a) => (
+              <Tappable
+                key={a.id}
+                style={[
+                  styles.recentCard,
+                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
+                ]}
+                onPress={() => onPressRecent?.(a)}
+                accessibilityRole="button"
+                accessibilityLabel={a.name}
+              >
+                <AvatarDot agent={a} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
+                    {a.name}
+                  </Text>
+                  <View style={styles.recentHintRow}>
+                    <Clock size={ICON_SIZES.xs} color={txt.secondary} />
+                    <Text style={[styles.recentHint, { color: txt.secondary }]}>
+                      {labels.recentHint}
+                    </Text>
+                  </View>
+                </View>
+              </Tappable>
+            ))}
+          </ScrollView>
+        ) : (
+          <EmptyState
+            bare
+            bareSize="body"
+            bareTone="secondary"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={labels.recentEmpty}
+          />
+        )}
+      </View>
+
+      {myAgents.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader
+            accent
+            title={labels.myAgents}
+            moreText={labels.more}
+            onMore={onPressMoreMyAgents}
+            colorScheme={colorScheme}
+            style={styles.sectionHeader}
+          />
+          {/* 2026-12-14 美化:原实现是一排白底描边胶囊(只有名字、单行堆叠),与上方
+              「最近使用」的卡片形态分叉,真机实拍读成一堆按钮而不是一列可用入口。
+              改为与最近使用同源的横滑卡(同宽 224、同样的头像点与圆角/描边档),
+              一屏内两段"智能体入口"从此同形。 */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.recentRow}
+          >
+            {myAgents.slice(0, 8).map((a) => (
+              <Tappable
+                key={a.id}
+                style={[
+                  styles.recentCard,
+                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
+                ]}
+                onPress={() => onPressMyAgent?.(a)}
+                accessibilityRole="button"
+                accessibilityLabel={a.name}
+              >
+                <AvatarDot agent={a} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
+                    {a.name}
+                  </Text>
+                </View>
+              </Tappable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <SectionHeader
+          accent
+          title={labels.recommended}
+          moreText={labels.more}
+          onMore={onPressMore}
+          colorScheme={colorScheme}
+          style={styles.sectionHeader}
+        />
+        {recommendedLoading && recommended.length === 0 ? (
+          /* 骨架卡(2026-12-17 收编共享 ScreenSkeleton grid 档):不再本屏手绘骨架块与呼吸样式。 */
+          <ScreenSkeleton variant="grid" count={2} colorScheme={colorScheme} />
+        ) : recommended.length === 0 ? (
+          /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
+             不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */
+          <EmptyState
+            bare
+            bareSize="body"
+            bareTone="secondary"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={labels.recommendedEmpty ?? '暂无推荐'}
+          />
+        ) : (
+          <View style={styles.grid}>
+            {recommended.map((a) => (
+              <Tappable
+                key={a.id}
+                style={[
+                  styles.card,
+                  {
+                    borderColor: tk.stroke.default,
+                    backgroundColor: surface.card,
+                    width: cardWidth,
+                    maxWidth: cardMaxWidth,
+                  },
+                ]}
+                onPress={() => onPressRecommended?.(a)}
+                accessibilityRole="button"
+                accessibilityLabel={a.name}
+              >
+                <View style={[styles.cardCover, { backgroundColor: surface.muted }]}>
+                  {a.cover ? (
+                    <AppImage
+                      source={{ uri: a.cover }}
+                      style={styles.cardCoverImg}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
+                      <Avatar
+                        size={64}
+                        name={a.name}
+                        source={a.avatar ? { uri: a.avatar } : undefined}
+                        backgroundColor={surface.card}
+                        textColor={txt.primary}
+                      />
+                    </View>
+                  )}
+                  {a.isVipExclusive ? (
+                    <View style={styles.vipBadge}>
+                      <Text
+                        style={{
+                          fontSize: rnType.badge.size,
+                          lineHeight: rnType.badge.lineHeight,
+                          fontWeight: FONT_WEIGHTS.bold,
+                          color: tk.brand.ctaForeground,
+                        }}
+                      >
+                        VIP
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.cardBody}>
+                  <Text style={[styles.cardName, { color: txt.primary }]} numberOfLines={2}>
+                    {a.name}
+                  </Text>
+                  {a.description ? (
+                    <Text style={[styles.cardDesc, { color: txt.secondary }]} numberOfLines={2}>
+                      {a.description}
+                    </Text>
+                  ) : (
+                    <View style={{ minHeight: 36 }} />
+                  )}
+                  <View
+                    style={[
+                      styles.priceBadge,
+                      {
+                        backgroundColor: a.isFree ? tk.success.lightest : surface.muted,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontSize: rnType.label.size,
+                        lineHeight: rnType.label.lineHeight,
+                        fontWeight: FONT_WEIGHTS.semibold,
+                        color: a.isFree ? tk.success.deepText : tk.brand.cta,
+                      }}
+                    >
+                      {a.isFree
+                        ? (labels.free ?? '免费')
+                        : typeof a.price === 'number'
+                          ? formatPriceCny(a.price)
+                          : ''}
+                    </Text>
+                  </View>
+                </View>
+              </Tappable>
+            ))}
+          </View>
+        )}
+      </View>
+    </>
+  )
+
+  if (embedded) {
+    return <View style={[{ backgroundColor: surface.bg }, containerStyle]}>{content}</View>
+  }
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: surface.bg }}
+      contentContainerStyle={containerStyle}
+      keyboardShouldPersistTaps="handled"
+    >
+      {content}
+    </ScrollView>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

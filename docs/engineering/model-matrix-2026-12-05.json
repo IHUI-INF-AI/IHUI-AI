@@ -1,0 +1,65 @@
+{
+  "models": [
+    {
+      "model": "agnes/agnes-3.0-flash",
+      "verdict": "scored",
+      "attributable": true,
+      "reason": "",
+      "foreign_tasks": 0,
+      "degraded_ratio": 0.0,
+      "models_seen": [
+        "agnes-3-0-flash",
+        "gpt-6-luna-classic",
+        "nvidia/nemotron-3-ultra-550b-a55b"
+      ],
+      "total": 1,
+      "passed": 1,
+      "errors": 0,
+      "pass_rate": 1.0,
+      "tokens": 539,
+      "tokens_per_task": 539.0,
+      "duration_ms": 48057.5,
+      "duration_per_task_ms": 48057.5,
+      "categories": {
+        "fix": {
+          "total": 1,
+          "passed": 1,
+          "pass_rate": 1.0
+        }
+      }
+    },
+    {
+      "model": "openrouter/openai/gpt-4o-mini",
+      "verdict": "scored",
+      "attributable": false,
+      "reason": "",
+      "foreign_tasks": 1,
+      "degraded_ratio": 1.0,
+      "models_seen": [
+        "agnes-3-0-flash",
+        "gpt-6-luna-classic"
+      ],
+      "total": 1,
+      "passed": 0,
+      "errors": 0,
+      "pass_rate": 0.0,
+      "tokens": 276,
+      "tokens_per_task": 276.0,
+      "duration_ms": 14674.6,
+      "duration_per_task_ms": 14674.6,
+      "categories": {
+        "fix": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0
+        }
+      }
+    }
+  ],
+  "routing": {
+    "fix": "agnes/agnes-3.0-flash",
+    "overall": "agnes/agnes-3.0-flash"
+  },
+  "scored": 2,
+  "unjudged": 0
+}

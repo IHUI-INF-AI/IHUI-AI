@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "note": "存量横向数值/rpx 字面量台账；只减不增。新增必须走 rnSpacing.* 或 home-layout-spec token。",
+  "entries": [
+    {
+      "file": "apps/mobile-rn/src/components/chat/GoalCard.tsx",
+      "prop": "marginHorizontal",
+      "value": "rpx(12)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/components/chat/GoalCard.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(10)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/components/Drawer.tsx",
+      "prop": "paddingHorizontal",
+      "value": "6",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/components/Drawer.tsx",
+      "prop": "paddingHorizontal",
+      "value": "8",
+      "count": 6
+    },
+    {
+      "file": "apps/mobile-rn/src/components/Drawer.tsx",
+      "prop": "paddingLeft",
+      "value": "8",
+      "count": 2
+    },
+    {
+      "file": "apps/mobile-rn/src/components/Drawer.tsx",
+      "prop": "paddingRight",
+      "value": "8",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+      "prop": "marginHorizontal",
+      "value": "rpx(12)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(10)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(20)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(6)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+      "prop": "paddingLeft",
+      "value": "rpx(8)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ProfileScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(20)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/ProfileScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(40)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "rpx(2)",
+      "count": 1
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx",
+      "prop": "marginHorizontal",
+      "value": "16",
+      "count": 1
+    },
+    {
+      "file": "packages/app/src/features/master/master-screen-persona-sheet.tsx",
+      "prop": "marginRight",
+      "value": "8",
+      "count": 1
+    },
+    {
+      "file": "packages/app/src/features/master/master-screen-persona-sheet.tsx",
+      "prop": "paddingHorizontal",
+      "value": "10",
+      "count": 1
+    },
+    {
+      "file": "packages/app/src/features/master/master-screen-persona-sheet.tsx",
+      "prop": "paddingHorizontal",
+      "value": "12",
+      "count": 2
+    },
+    {
+      "file": "packages/app/src/features/master/master-screen-persona-sheet.tsx",
+      "prop": "paddingHorizontal",
+      "value": "14",
+      "count": 1
+    }
+  ]
+}

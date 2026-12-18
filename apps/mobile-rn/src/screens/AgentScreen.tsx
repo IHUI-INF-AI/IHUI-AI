@@ -1,0 +1,994 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { readNumber } from '../lib/read-number'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
+import { AppModal } from '../components/common/AppModal'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
+import { appAlert } from '../components/BottomPops'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootNav } from '../navigation/root-nav'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
+import {
+  deleteConversation,
+  fetchApi,
+  getAgentCategories,
+  getAgentDetail,
+  getAgentUseHistory,
+  getAgents,
+  getAiModels,
+  getTokenBalance,
+  listConversations,
+  type Agent,
+  type AgentCategoryItem,
+  type AiModel,
+} from '@ihui/api-client'
+import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
+import { AgentScreen as SharedAgentScreen, BrandHero, type AgentScreenItem } from '@ihui/rn-app'
+import { tokens } from '../theme/active-tokens'
+// 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
+// (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
+import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../lib/web-asset-url'
+import Carousel from '../components/Carousel'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
+import FloatBox, { type FloatBoxType } from '../components/FloatBox'
+// 对齐 Uniapp tools/index.vue float-box:悬浮导航(赚米/客服/反馈),原页面 5 个核心 Tab 页均有,补齐 AgentScreen
+// 底部导航(对齐原 customTabBar 5 主 Tab,AgentScreen 对应「AI」Tab)
+import TabBar, { type TabBarKey } from '../components/TabBar'
+import { tabBarScrollReserve } from '../components/TabBar.styles'
+import ModelList, { type ModelListGroup, type ModelListItem } from '../components/ModelList'
+import NavBar from '../components/NavBar'
+import RecentAgents, { type RecentAgentItem } from '../components/RecentAgents'
+import MyAgents, { type MyAgentItem } from '../components/MyAgents'
+import IntelligentAssistant from '../components/IntelligentAssistant'
+import { SearchOverlay } from '../components/SearchOverlay'
+import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
+import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+/** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
+import type { CarouselItem } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import { useI18n, t as tStatic } from '../i18n'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { FREE_RESOURCE_URL } from '../constants/links'
+import {
+  type LucideIcon,
+  Bot,
+  Film,
+  LayoutGrid,
+  Palette,
+  Search,
+  Sparkles,
+} from 'lucide-react-native'
+
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnCssLight,
+  rnCssDark,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { PanelLeftRounded } from '../components/PanelLeftRounded'
+import { useRefreshOnFocus } from '../hooks'
+import { useHostPorts } from '../host/use-host-ports'
+
+import { copyText } from '../lib/clipboard-copy'
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+type ViewMode = 'shared' | 'local'
+
+// ── 赛道分类弹层静态 fallback(对齐 Uniapp tools/index.vue 两行并列结构) ──
+// API(getAgentCategories)失败时使用,避免列表为空
+//   第一行:agentCategory(赛道,首项"全公司" id='')—— 对应接口参数 agentCategory
+//   第二行:agentMainCategory(主分类,首项"全部" id='all')—— 对应接口参数 agentMainCategory
+const AGENT_CATEGORY_FALLBACK: ReadonlyArray<{ id: string; nameKey: string }> = [
+  { id: '', nameKey: 'plaza.index.trackAll' },
+  { id: 'tech', nameKey: 'plaza.index.trackTech' },
+  { id: 'design', nameKey: 'plaza.index.trackDesign' },
+  { id: 'market', nameKey: 'plaza.index.trackMarket' },
+  { id: 'operation', nameKey: 'plaza.index.trackOperation' },
+]
+const AGENT_MAIN_CATEGORY_FALLBACK: ReadonlyArray<{ id: string; nameKey: string }> = [
+  { id: 'all', nameKey: 'agent.mainAll' },
+  { id: 'writing', nameKey: 'agent.mainWriting' },
+  { id: 'coding', nameKey: 'agent.mainCoding' },
+  { id: 'office', nameKey: 'agent.mainOffice' },
+  { id: 'learning', nameKey: 'agent.mainLearning' },
+]
+/** fallback 表(nameKey)→ 消费类型 AgentCategoryItem(展示词由调用处 t 解析) */
+function resolveFallback(
+  items: ReadonlyArray<{ id: string; nameKey: string }>,
+  t: (key: string) => string,
+): AgentCategoryItem[] {
+  return items.map((it) => ({ id: it.id, name: t(it.nameKey) }))
+}
+
+function mapToItem(a: Agent): AgentScreenItem {
+  return {
+    id: a.agentId,
+    name: a.name,
+    avatar: resolveAgentAvatarUrl(a.avatar),
+    description: a.description,
+    isVipExclusive: a.isVipExclusive,
+    useCount: a.usageCount,
+  }
+}
+
+function readModelType(v: unknown): 'image' | 'av' | 'text' {
+  return v === 'image' || v === 'av' ? v : 'text'
+}
+
+function modelIcon(type: 'image' | 'av' | 'text' | string | undefined): LucideIcon {
+  if (type === 'image') return Palette
+  if (type === 'av') return Film
+  return Bot
+}
+
+function toModelListItem(m: AiModel): ModelListItem {
+  const inputPrice = readNumber(m.inputPrice) ?? 0
+  const outputPrice = readNumber(m.outputPrice) ?? 0
+  return {
+    id: m.id,
+    name: publicModelLabel(m.name),
+    description: m.description ?? '',
+    icon: modelIcon(readModelType(m.type)),
+    vendor: resolveModelVendorAsset({ id: m.id, name: m.name, provider: m.provider }),
+    isFree: inputPrice === 0 && outputPrice === 0,
+  }
+}
+
+/** 普通用户只看一份统一模型目录：不再按接入平台（provider）分组，厂商只决定图标。 */
+function buildModelGroups(models: AiModel[], groupLabel: string): ModelListGroup[] {
+  return [{ vendor: groupLabel, models: models.map(toModelListItem) }]
+}
+
+// 目录一次取全(服务端 findAgentsList 的 limit(pageSize) 无上限钳制),首屏只渲染一页,
+// 余下由「加载更多」按 AGENT_PAGE_STEP 递增 —— 该屏 nestedInScrollView 分支是 items.map()(无虚拟化),
+// 一次把 124 张卡全挂上去会卡;分开「取数上限」与「渲染步长」两个量才是这两者的正解。
+const AGENT_FETCH_LIMIT = 200
+const AGENT_PAGE_STEP = 24
+
+export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}) {
+  const { onNavigate } = useHostPorts()
+  const { t } = useI18n()
+  const { token, user } = useAuth()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const navigation = useNavigation<NavigationProp>()
+  const rootNav = navigation.getParent<RootNav>()
+  const [viewMode, setViewMode] = useState<ViewMode>('shared')
+  const [items, setItems] = useState<AgentScreenItem[]>([])
+  // 首屏只渲染前 visibleCount 条,余量由「加载更多」递增(见 AGENT_FETCH_LIMIT 头注)
+  const [visibleCount, setVisibleCount] = useState(AGENT_PAGE_STEP)
+  // 完整智能体列表(与 items 同源,保留 model 等映射时丢失的字段,供点击跳转带模型参数)
+  const [agents, setAgents] = useState<Agent[]>([])
+  const [aiModels, setAiModels] = useState<AiModel[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedModelIds, setSelectedModelIds] = useState<string[]>([])
+  const [bannersDismissedFor, setBannersDismissedFor] = useState<readonly Agent[] | null>(null)
+  const [recentAgents, setRecentAgents] = useState<RecentAgentItem[]>([])
+  // 我的AI APP(对齐 Uniapp tools/index MyAgents.vue):走 GET /api/agents/my 的**真实「我的」**集合。
+  // 2026-11-26 实拍:此前「与智能体列表同源取前 6 条」,首屏「最近使用」与「我的 AI APP」渲染成
+  // 同一批卡片(轮播也派生自同一列表 ⇒ 三重重复),用户看到的是同一批卡被贴了三遍。
+  // 三态(2026-12-16,与智汇值「未加载≠0」同批):null=未加载/失败(整段隐藏,不谎报
+  // 「暂无智能体」)；[]=接口成功但确实没有；[...]=有数据。
+  const [myAgents, setMyAgents] = useState<MyAgentItem[] | null>(null)
+  // 智汇值卡(对齐 Uniapp Intelligent-assistant.vue):getTokenBalance 返回余额,失败保持 0
+  const [tokenQuantity, setTokenQuantity] = useState<number | undefined>(undefined)
+  // 搜索弹窗(2026-10-15 与 web 端一致):顶栏搜索按钮开 SearchOverlay(遮罩 + 三段面板,
+  // 弹窗内直接出结果),取代原页内展开搜索框(showSearchBox/searchKeyword 已删)
+  const [searchOverlayVisible, setSearchOverlayVisible] = useState(false)
+  // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
+  const [showBackToTop, setShowBackToTop] = useState(false)
+  const contentScrollRef = useRef<ScrollView>(null)
+  // FloatBox toast 提示
+  const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
+    visible: false,
+    type: 'info',
+    message: '',
+  })
+  const showToast = useCallback((message: string, type: FloatBoxType = 'info'): void => {
+    setToast({ visible: true, type, message })
+  }, [])
+  // Drawer 侧滑抽屉
+  const [drawerVisible, setDrawerVisible] = useState(false)
+  const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
+  const [drawerHistoryTotal, setDrawerHistoryTotal] = useState(0)
+  const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
+  // 赛道分类弹层(对齐 Uniapp s_t_b 两行并列)
+  const [tagWrapVisible, setTagWrapVisible] = useState(false)
+  const [activeCategory, setActiveCategory] = useState<string>('')
+  const [activeMain, setActiveMain] = useState<string>('all')
+  // 分类字典:初始用静态 fallback,API 成功后覆盖
+  const [agentCategoryList, setAgentCategoryList] = useState<ReadonlyArray<AgentCategoryItem>>(() =>
+    resolveFallback(AGENT_CATEGORY_FALLBACK, t),
+  )
+  const [agentMainCategoryList, setAgentMainCategoryList] = useState<
+    ReadonlyArray<AgentCategoryItem>
+  >(() => resolveFallback(AGENT_MAIN_CATEGORY_FALLBACK, t))
+
+  /** 最近使用智能体(对齐 HomeScreen loadRecentAgents:getAgentUseHistory → 并行查详情关联
+   *  名称/头像;失败降级用智能体列表前 5 条) */
+  const loadRecentAgents = useCallback(
+    async (fallback: Agent[] = []): Promise<void> => {
+      const applyFallback = (): void => {
+        setRecentAgents(
+          fallback
+            .slice(0, 5)
+            .map((a) => ({ id: a.agentId, name: a.name, avatar: resolveAgentAvatarUrl(a.avatar) })),
+        )
+      }
+      // 游客没有使用历史:直接走已加载列表兜底,省一次 401 请求。
+      if (!token) {
+        applyFallback()
+        return
+      }
+      try {
+        const res = await getAgentUseHistory({ page: 1, pageSize: 5 })
+        if (res.success && (res.data.list?.length ?? 0) > 0) {
+          const bots = (res.data.list ?? []).slice(0, 5)
+          // 列表页已经拿到完整 published 列表:命中 ID 直接复用,不再为每条历史并发补详情。
+          const knownById = new Map(fallback.map((a) => [a.agentId, a]))
+          const details = await Promise.all(
+            bots.map(async (b) => {
+              const known = knownById.get(b.botId)
+              if (known) return known
+              try {
+                const d = await getAgentDetail(b.botId)
+                return d.success ? d.data : null
+              } catch {
+                return null
+              }
+            }),
+          )
+          const items: RecentAgentItem[] = details
+            .filter((d): d is Agent => d !== null)
+            .map((d) => ({ id: d.agentId, name: d.name, avatar: resolveAgentAvatarUrl(d.avatar) }))
+          if (items.length > 0) {
+            setRecentAgents(items)
+            return
+          }
+        }
+      } catch {
+        // 接口失败走降级
+      }
+      applyFallback()
+    },
+    [token],
+  )
+
+  /** 我的 AI APP:走 GET /api/agents/my 取真实「我的」集合。
+   *
+   * 为什么不复用 loadAgents 的列表:`/api/agents` 是**公开广场**,其前 6 条与「最近使用」重合 ⇒
+   * 首屏两段展示同一批卡片(2026-11-26 RN 实拍)。`/api/agents/my` 只返回当前账号拥有的智能体,
+   * 与「最近使用」天然错开。
+   *
+   * 2026-12-16 实测:该接口已直接返回 avatar(/agents/coze/xxx.webp,与 name 同一行),
+   * 优先取它;缺省再按 agentId 从已加载的 published 列表里补;都不行由 AgentMyApps
+   * 的「首字母兜底 + 失败卸载图片层」承接(不显白块)。 */
+  const loadMyAgents = useCallback(
+    async (known: readonly Agent[]): Promise<void> => {
+      // 游客没有「我的」集合:跳过必然 401 的请求。
+      if (!token) return
+      try {
+        const res = await fetchApi<{
+          list?: { agentId: string; name: string; avatar?: string | null }[]
+        }>('/api/agents/my', {
+          params: { page: 1, pageSize: 6 },
+        })
+        if (!res.success) return
+        const byId = new Map(known.map((a) => [a.agentId, a]))
+        setMyAgents(
+          (res.data?.list ?? []).slice(0, 6).map((a) => ({
+            agentId: a.agentId,
+            agentName: a.name,
+            avatar: resolveAgentAvatarUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
+          })),
+        )
+      } catch {
+        // 接口异常或未登录:保持空态(段隐藏),不打断首屏其它区
+      }
+    },
+    [token],
+  )
+
+  const loadAgents = useCallback(
+    async (opts?: { agentCategory?: string; agentMainCategory?: string }): Promise<void> => {
+      const res = await getAgents({
+        status: 'published',
+        pageSize: AGENT_FETCH_LIMIT,
+        agentCategory: opts?.agentCategory,
+        agentMainCategory: opts?.agentMainCategory,
+      })
+      if (res.success) {
+        setAgents(res.data.list ?? [])
+        setItems((res.data.list ?? []).map(mapToItem))
+        setVisibleCount(AGENT_PAGE_STEP)
+        // MyAgents 我的AI APP:走 GET /api/agents/my 真实「我的」集合(见 loadMyAgents 头注),
+        // 不再用公开列表前 6 条冒名 —— 那会让本段与「最近使用」显示同一批卡
+        void loadMyAgents(res.data.list ?? [])
+        // RecentAgents 最近使用:走 getAgentUseHistory 独立加载(见 loadRecentAgents),
+        // 失败时降级取列表前 5 条(对齐 HomeScreen 模式)
+        void loadRecentAgents(res.data.list ?? [])
+      } else setError(apiFailureToText(res, t('agentScreen.loadFailed')))
+    },
+    [t, loadRecentAgents, loadMyAgents],
+  )
+
+  const loadModels = useCallback(async () => {
+    try {
+      const res = await getAiModels({ pageSize: 100 })
+      if (res.success) {
+        setAiModels(res.data.list ?? [])
+      } else {
+        // 模型列表加载失败不阻塞页面,toast 提示(模型选择视图降级为空)
+        showToast(res.error || t('agentScreen.loadFailed'), 'warning')
+      }
+    } catch {
+      showToast(t('agentScreen.loadFailed'), 'warning')
+    }
+  }, [showToast, t])
+
+  const loadCategories = useCallback(async (): Promise<void> => {
+    try {
+      const res = await getAgentCategories()
+      if (res.success && res.data) {
+        const main = Array.isArray(res.data.agentMainCategory) ? res.data.agentMainCategory : []
+        const sub = Array.isArray(res.data.agentCategory) ? res.data.agentCategory : []
+        setAgentMainCategoryList([
+          ...resolveFallback(AGENT_MAIN_CATEGORY_FALLBACK.slice(0, 1), t),
+          ...main,
+        ])
+        setAgentCategoryList([...resolveFallback(AGENT_CATEGORY_FALLBACK.slice(0, 1), t), ...sub])
+      } else {
+        // 分类加载失败不阻塞页面,toast 提示(分类弹层降级为静态 fallback)
+        showToast(res?.error || t('agentScreen.loadFailed'), 'warning')
+      }
+    } catch {
+      showToast(t('agentScreen.loadFailed'), 'warning')
+    }
+  }, [showToast, t])
+
+  const load = useCallback(async () => {
+    setError(null)
+    // 模型/分类是首屏非核心数据:并行发出,但不让它们拖住智能体列表的加载态收起。
+    const extrasPromise = Promise.allSettled([loadModels(), loadCategories()])
+    try {
+      await loadAgents()
+    } catch (e) {
+      setError(toFriendlyOr(e, t('agentScreen.loadFailed')))
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+    void extrasPromise
+  }, [loadAgents, loadModels, loadCategories, t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
+  useRefreshOnFocus(load)
+
+  /** 顶部轮播(对齐 Uniapp tools/index.vue banner_carousel):
+   * 直接由已加载的智能体列表派生(只取有可用头像的前 5 条)。此前这里又单独打了一次
+   * `GET /api/agents?pageSize=50`,与主列表请求并发重复;头像不可用时也不再生成空白 slide。 */
+  const banners = useMemo<CarouselItem[]>(() => {
+    // 同一批 agents 的轮播全挂后不再渲染;列表刷新成新数组时自动重新尝试。
+    if (bannersDismissedFor === agents) return []
+    const list: CarouselItem[] = []
+    for (const a of agents) {
+      const img = resolveWebAssetUrl(a.avatar)
+      if (!img) continue
+      list.push({ img, title: a.name, link: a.agentId })
+      if (list.length >= 5) break
+    }
+    return list
+  }, [agents, bannersDismissedFor])
+
+  /** 智汇值卡余额(对齐 Uniapp Intelligent-assistant.vue getTokenCount):
+   *  调 getTokenBalance 取真实余额,失败保持 0 */
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getTokenBalance()
+        if (!cancelled && res.success) setTokenQuantity(res.data.balance)
+      } catch {
+        // 失败保持 0(未登录/网络异常/接口不可用均静默,不阻塞页面)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  const modelGroups = useMemo<ModelListGroup[]>(
+    () => buildModelGroups(aiModels, t('home.availableModels')),
+
+    [aiModels, t],
+  )
+
+  /** 已选模型名(消费 selectedModelIds,供"开始对话"入口展示;未命中回退 id) */
+  const selectedModelName = useMemo<string>(() => {
+    if (selectedModelIds.length === 0) return ''
+    const id = selectedModelIds[0] ?? ''
+    for (const g of modelGroups) {
+      const m = g.models.find((x) => x.id === id)
+      if (m) return m.name
+    }
+    return id
+  }, [selectedModelIds, modelGroups])
+
+  /** 开始对话(选中模型后进入通用聊天页,仅带模型名) */
+  const handleStartModelChat = useCallback((): void => {
+    if (selectedModelIds.length === 0) return
+    onNavigate('Chat', { modelName: selectedModelName })
+  }, [onNavigate, selectedModelIds.length, selectedModelName])
+
+  const handleToastHide = useCallback((): void => {
+    setToast((prev) => ({ ...prev, visible: false }))
+  }, [])
+
+  const handleContentScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
+      setShowBackToTop(event.nativeEvent.contentOffset.y > 200)
+    },
+    [],
+  )
+
+  const handleBackToTop = useCallback((): void => {
+    contentScrollRef.current?.scrollTo({ y: 0, animated: true })
+  }, [])
+
+  const handleItemClick = useCallback(
+    (id: string) => {
+      if (!token) {
+        appAlert(t('common.hint'), t('profile.userCard.loginRequired'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+        ])
+        return
+      }
+      const agent = items.find((a) => a.id === id)
+      // 完整智能体详情(取绑定模型,补全跳转参数)
+      const full = agents.find((a) => a.agentId === id)
+      onNavigate('AgentChat', {
+        agentId: id,
+        name: agent?.name ?? full?.name ?? '',
+      })
+    },
+    [token, t, onNavigate, items, agents, navigation],
+  )
+
+  // ── MyAgents 我的AI APP 点击(对齐 Uniapp MyAgents.vue navigateTo → AI 助手) ──
+  const handleMyAgentPress = useCallback(
+    (item: MyAgentItem): void => {
+      if (!token) {
+        appAlert(t('common.hint'), t('profile.userCard.loginRequired'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+        ])
+        return
+      }
+      const id = item.agentId ?? item.id
+      if (!id) return
+      onNavigate('AgentChat', { agentId: id, name: item.agentName ?? item.name })
+    },
+    [token, t, onNavigate, navigation],
+  )
+  /** 我的AI员工(对齐 Uniapp MyAgents.vue goToTeam → /pages/tools/ai_group/index) */
+  const handleTeamPress = useCallback((): void => {
+    onNavigate('AiGroup')
+  }, [onNavigate])
+  /** 智汇值卡充值(对齐 Uniapp Intelligent-assistant.vue topupClick → /pagesA/top-up/index) */
+  const handleRechargePress = useCallback((): void => {
+    if (!token) {
+      navigation.navigate('Login')
+      return
+    }
+    onNavigate('AppTopup')
+  }, [token, navigation, onNavigate])
+
+  // ── 两行分类按钮回调 ──
+  const handleCategorySelect = useCallback((id: string): void => {
+    setActiveCategory(id)
+  }, [])
+  const handleMainSelect = useCallback(
+    (id: string): void => {
+      setActiveMain(id)
+      setTagWrapVisible(false)
+      const mainParam = id === 'all' ? '' : id
+      void loadAgents({ agentCategory: activeCategory, agentMainCategory: mainParam })
+    },
+    [activeCategory, loadAgents],
+  )
+  const trackCategoryItems = useMemo<CategoryItem[]>(
+    () => agentCategoryList.map((cat) => ({ id: cat.id, label: cat.name })),
+    [agentCategoryList],
+  )
+  const mainCategoryItems = useMemo<CategoryItem[]>(
+    () => agentMainCategoryList.map((main) => ({ id: main.id, label: main.name })),
+    [agentMainCategoryList],
+  )
+
+  // ── Drawer 历史对话懒加载(对齐 ProfileScreen loadDrawerConversations:
+  // 首次打开 Drawer 时拉取,后续复用缓存) ──
+  const loadDrawerConversations = useCallback(async (): Promise<void> => {
+    try {
+      const res = await listConversations({ page: 1, pageSize: 50 })
+      if (res.success) {
+        const items: DrawerConversationItem[] = (res.data.conversations ?? []).map((c) =>
+          toDrawerConversationItem(c, t('plaza.index.untitledConv')),
+        )
+        setDrawerConversations(items)
+        setDrawerHistoryTotal(res.data.total ?? items.length)
+      } else {
+        // 静默失败:不弹错误(对齐 ProfileScreen 写法)
+        setDrawerConversations([])
+        setDrawerHistoryTotal(0)
+      }
+    } catch {
+      // 网络/数据异常静默降级,避免 useEffect void 调用产生未捕获 promise 拒绝
+      setDrawerConversations([])
+      setDrawerHistoryTotal(0)
+    }
+    setDrawerConversationsLoaded(true)
+  }, [t])
+
+  useEffect(() => {
+    if (drawerVisible && !drawerConversationsLoaded && token) {
+      void loadDrawerConversations()
+    }
+  }, [drawerVisible, drawerConversationsLoaded, token, loadDrawerConversations])
+
+  // ── NavBar 按钮回调 ──
+  const handleCategoryPress = useCallback((): void => {
+    setTagWrapVisible((prev) => !prev)
+  }, [])
+  const handleMenuPress = useCallback((): void => {
+    setDrawerVisible(true)
+  }, [])
+  const handleSearchPress = useCallback((): void => {
+    // 与 web 端一致(2026-10-15):开 SearchOverlay 弹窗,取代页内展开搜索框
+    setSearchOverlayVisible(true)
+  }, [])
+
+  // ── Drawer 回调 ──
+  const closeDrawer = useCallback((): void => setDrawerVisible(false), [])
+  const handleDrawerNavigate = useCallback(
+    (tab: DrawerTab): void => {
+      setDrawerVisible(false)
+      navigateDrawerTab(rootNav, tab)
+    },
+    [rootNav],
+  )
+  const handleDrawerNavigateCompany = useCallback((): void => {
+    setDrawerVisible(false)
+    navigation.navigate('Distribution')
+  }, [navigation])
+  const handleDrawerClaimFree = useCallback((): void => {
+    setDrawerVisible(false)
+    try {
+      copyText(FREE_RESOURCE_URL)
+      showToast(t('aiAssistant.copyOkToast'), 'success')
+    } catch {
+      showToast(t('profile.copyFailRetry'), 'warning')
+    }
+  }, [showToast, t])
+  const handleDrawerCreateNewChat = useCallback((): void => {
+    setDrawerVisible(false)
+    // 新建对话进入通用聊天页;带默认标题进入全新对话
+    navigation.navigate('Chat', { title: t('aiAssistant.title') })
+  }, [navigation, t])
+  const handleDrawerSelectConversation = useCallback(
+    (id: string): void => {
+      setDrawerVisible(false)
+      const conv = drawerConversations.find((c) => c.id === id)
+      navigation.navigate('AgentChat', { agentId: id, name: conv?.title ?? '' })
+    },
+    [navigation, drawerConversations],
+  )
+  const handleDrawerDeleteConversation = useCallback(
+    (id: string): void => {
+      appAlert(t('profile.dlgDelConvTitle'), t('profile.dlgDelConvBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('profile.deleteBtn'),
+          style: 'destructive',
+          onPress: () => {
+            // 乐观删除:先从本地列表移除,API 失败时回滚(对齐 ProfileScreen 删除对话体验)
+            const snapshot = drawerConversations
+            setDrawerConversations((prev) => prev.filter((c) => c.id !== id))
+            void (async () => {
+              const res = await deleteConversation(id)
+              if (!res.success) {
+                setDrawerConversations(snapshot)
+                showToast(t('profile.delFailedRetry'), 'warning')
+              } else {
+                showToast(t('home.matDeletedOk'), 'success')
+              }
+            })()
+          },
+        },
+      ])
+    },
+    [drawerConversations, showToast, t],
+  )
+  const handleDrawerOpenSettings = useCallback((): void => {
+    setDrawerVisible(false)
+    navigation.navigate('Settings')
+  }, [navigation])
+  const handleDrawerOpenMessages = useCallback((): void => {
+    setDrawerVisible(false)
+    navigation.navigate('MessageCenter')
+  }, [navigation])
+  const handleDrawerGoHome = useCallback((): void => {
+    setDrawerVisible(false)
+    navigation.navigate('Main', { screen: 'HomeMain' })
+  }, [navigation])
+
+  const drawerUser = {
+    avatar: user?.avatar,
+    nickname: user?.nickname ?? user?.username ?? t('home.notLoggedIn'),
+    level: (user?.isVip === 1 ? 'vip' : 'normal') as 'vip' | 'normal',
+  }
+
+  /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
+  const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(rootNav, key, 'aiShop')
+  }
+
+  return (
+    <View style={styles.shell}>
+      <View style={StyleSheet.absoluteFill}>
+        <ScrollView
+          ref={contentScrollRef}
+          style={styles.contentScroll}
+          contentContainerStyle={{
+            paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+            paddingBottom: tabBarScrollReserve(insets.bottom),
+          }}
+          onScroll={handleContentScroll}
+          scrollEventThrottle={16}
+          refreshControl={
+            <Refreshable
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true)
+                void load()
+              }}
+            />
+          }
+        >
+          {/* 2026-12-06:总管是主通用智能体,入口必须首屏可见。抽屉里它排在整列
+              历史对话之后,进 App 根本看不到,所以在 AI 首屏顶部常驻一张入口卡。 */}
+          {/* 2026-12-10 真机定案:此处原先写 `style={({pressed}) => …}` —— Pressable 被
+              cssInterop 接管后函数形态被展开成 `{}`,整份样式静默消失,真机上呈现为
+              图标在上/标题在下/chevron 更下/左缘贴屏的竖排全宽裸块(四次打包+探针实测)。
+              改用 Tappable:内部持 pressed、以数组形态交给原生 Pressable。 */}
+          <BrandHero
+            eyebrow="IHUI AI"
+            title={t('nav.master')}
+            subtitle={t('nav.masterHint')}
+            icon={
+              <Sparkles
+                size={ICON_SIZES['2xl']}
+                color={resolvedTheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+              />
+            }
+            onPress={() => navigation.navigate('Master')}
+            colorScheme={resolvedTheme}
+            accessibilityLabel={t('nav.master')}
+            style={styles.masterEntry}
+            testID="master-entry"
+          />
+          {banners.length > 0 ? (
+            <View style={styles.carouselWrap}>
+              <Carousel
+                banner={banners}
+                // 头像全挂(图超时/403)时整块收掉:派生自头像的营销位留着只会是一大片灰
+                onAllSlidesFailed={() => setBannersDismissedFor(agents)}
+                onItemPress={(item) => {
+                  // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
+                  // 对齐 Uniapp banner_carousel @item-click → ai_assistant)
+                  if (!token) {
+                    appAlert(t('common.hint'), t('profile.userCard.loginRequired'), [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+                    ])
+                    return
+                  }
+                  onNavigate('AgentChat', {
+                    agentId: item.link,
+                    name: item.title,
+                  })
+                }}
+              />
+            </View>
+          ) : null}
+          {/* 搜索框已改弹窗形态(2026-10-15 与 web 端一致):原页内展开的 SearchInput(showSearchBox)
+            已删,顶栏搜索按钮统一开文件尾 <SearchOverlay /> */}
+          {recentAgents.length > 0 ? (
+            <RecentAgents items={recentAgents} onItemClick={(item) => handleItemClick(item.id)} />
+          ) : null}
+          {/* IntelligentAssistant 智汇值卡(对齐 Uniapp Intelligent-assistant.vue:小方欢迎卡 + 剩余智汇值 + 充值) */}
+          <View style={styles.sectionWrap}>
+            <IntelligentAssistant tokenQuantity={tokenQuantity} onRecharge={handleRechargePress} />
+          </View>
+          {/* MyAgents 我的AI APP(对齐 Uniapp tools/index MyAgents.vue:标题 + 我的AI员工入口 + 横滑卡片)
+              myAgents===null(未加载/失败)时整段不渲染:不把「没拉到」谎报成「暂无智能体」 */}
+          {myAgents !== null ? (
+            <View style={styles.sectionWrap}>
+              <MyAgents
+                items={myAgents}
+                onItemClick={handleMyAgentPress}
+                onTeamPress={handleTeamPress}
+              />
+            </View>
+          ) : null}
+          {/* 视图切换走全仓唯一分段页签(与分类菜单分工:这里切视图,分类菜单管筛选) */}
+          <SegmentedTabs
+            testID="agent-view-switch"
+            colorScheme={resolvedTheme}
+            value={viewMode}
+            onChange={(id) => setViewMode(id as ViewMode)}
+            style={styles.viewSwitch}
+            items={[
+              { id: 'shared', label: t('chat.navAgent') },
+              { id: 'local', label: t('home.modelSelectTitle') },
+            ]}
+          />
+          <View style={styles.viewport}>
+            {viewMode === 'shared' ? (
+              <SharedAgentScreen
+                t={t}
+                onRetry={() => {
+                  void load()
+                }}
+                colorScheme={resolvedTheme}
+                items={items.slice(0, visibleCount)}
+                loading={loading}
+                refreshing={refreshing}
+                error={error}
+                onRefresh={() => {
+                  setRefreshing(true)
+                  void load()
+                }}
+                onPressItem={(id) => handleItemClick(id)}
+                onBack={() => navigation.goBack()}
+                nestedInScrollView
+                onNavigate={onNavigate}
+                contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+              />
+            ) : (
+              <>
+                <ModelList
+                  groups={modelGroups}
+                  selectionMode="single"
+                  selectedIds={selectedModelIds}
+                  onSelectChange={setSelectedModelIds}
+                />
+                {/* 已选模型操作条(对齐 Uniapp 模型选择后进入对话;消费 selectedModelIds,避免死状态) */}
+                {selectedModelIds.length > 0 ? (
+                  <View style={styles.modelSelectionBar}>
+                    <Text style={styles.modelSelectionText} numberOfLines={1}>
+                      {tStatic('uiText.selectedModel')}
+                      {selectedModelName}
+                    </Text>
+                    <Button
+                      variant="default"
+                      size="mini"
+                      onPress={handleStartModelChat}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('aiAssistant.startChat')}
+                    >
+                      <Text style={styles.modelStartBtnText}>{t('aiAssistant.startChat')}</Text>
+                    </Button>
+                  </View>
+                ) : null}
+              </>
+            )}
+          </View>
+          {viewMode === 'shared' && items.length > visibleCount ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              style={styles.loadMoreBtn}
+              onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
+              accessibilityLabel={t('resources.loadMore')}
+            >
+              <Text style={styles.loadMoreText}>{t('resources.loadMore')}</Text>
+            </Button>
+          ) : null}
+        </ScrollView>
+      </View>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay>
+        <NavBar
+          title={t('agentScreen.title')}
+          // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
+          // 并从左侧移到右侧操作区(左侧只留导航菜单,右侧并列搜索,左导航/右操作)
+          leftActions={[
+            { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
+          ]}
+          rightActions={[
+            {
+              icon: LayoutGrid,
+              a11yLabel: t('plaza.index.navCategory'),
+              onPress: handleCategoryPress,
+            },
+            { icon: Search, a11yLabel: t('common.search'), onPress: handleSearchPress },
+          ]}
+        />
+      </NavChrome>
+      {showBackToTop ? (
+        <ScrollJumpButton
+          direction="top"
+          onPress={handleBackToTop}
+          label={t('common.backToTop')}
+          colorScheme={resolvedTheme}
+          style={{ position: 'absolute', ...JUMP_CENTER, bottom: scrollJumpInsetPx() }}
+        />
+      ) : null}
+      <FloatBox
+        visible={toast.visible}
+        type={toast.type}
+        message={toast.message}
+        onHide={handleToastHide}
+      />
+      {/* 悬浮栏(赚米/客服/反馈)由 App.tsx 的 GlobalFloatBox 单点渲染;
+          此处曾另挂一份,两份同屏叠出双栏,且这份的「反馈」错跳 Settings。 */}
+      <Drawer
+        visible={drawerVisible}
+        onClose={closeDrawer}
+        user={drawerUser}
+        conversations={drawerConversations}
+        historyTotal={drawerHistoryTotal}
+        onNavigate={handleDrawerNavigate}
+        onNavigateCompany={handleDrawerNavigateCompany}
+        onClaimFree={handleDrawerClaimFree}
+        onCreateNewChat={handleDrawerCreateNewChat}
+        onSelectConversation={handleDrawerSelectConversation}
+        onDeleteConversation={handleDrawerDeleteConversation}
+        onOpenSettings={handleDrawerOpenSettings}
+        onOpenMessages={handleDrawerOpenMessages}
+        onGoHome={handleDrawerGoHome}
+      />
+      <AppModal
+        visible={tagWrapVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setTagWrapVisible(false)}
+      >
+        <View style={styles.trackOverlay}>
+          <Tappable style={{ flex: 1 }} onPress={() => setTagWrapVisible(false)} />
+          {/* 顶距自加 `insets.top`:targetSdk 36 起 Android 强制 edge-to-edge,本 Modal 的窗口
+           *  同样铺进状态栏带,而它渲染在 App.tsx `<SafeAreaView edges={['top']}>` 单点之外
+           *  (守门 97 M1)。真机实测两行赛道 chip 曾落在 y=10..74,压在时钟/电量下面。 */}
+          <View style={[styles.trackContent, { paddingTop: insets.top + TRACK_PADDING_V }]}>
+            <CategoryMenu
+              items={trackCategoryItems}
+              selectedId={activeCategory}
+              onSelect={handleCategorySelect}
+              colorScheme={resolvedTheme}
+              testID="agent-track-bar"
+            />
+            <CategoryMenu
+              items={mainCategoryItems}
+              selectedId={activeMain}
+              onSelect={handleMainSelect}
+              colorScheme={resolvedTheme}
+              testID="agent-main-category-bar"
+            />
+          </View>
+        </View>
+      </AppModal>
+      {/* 搜索弹窗(2026-10-15 与 web 端一致:顶栏搜索钮开此弹层,遮罩 + 三段面板,
+       *  弹窗内直接出结果,与 HomeScreen 共用同一 SearchOverlay 形态) */}
+      <SearchOverlay
+        visible={searchOverlayVisible}
+        onClose={() => setSearchOverlayVisible(false)}
+      />
+      {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
+      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
+    </View>
+  )
+}
+
+/** 赛道弹层自身上下留白(与状态栏避让无关,单列以免和 `insets.top` 混成一个数) */
+const TRACK_PADDING_V = rnSpacing['sm-loose']
+
+const styles = StyleSheet.create({
+  shell: { flex: 1, backgroundColor: tokens.surface.bg },
+  contentScroll: { flex: 1 },
+  carouselWrap: {
+    marginTop: rnSpacing['sm-loose'],
+    marginHorizontal: rnSpacingFor.pagePadX,
+    borderRadius: rnRadius['2xl'],
+    overflow: 'hidden',
+  },
+  sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rnSpacing.sm },
+  // 总管入口卡(2026-12-17):共享 BrandHero 承接暖金纸感 / 墨色双主题品牌锚点,
+  // 只保留页面级外边距;卡内排版、图标槽、星芒纹理统一由组件单一源维护。
+  masterEntry: {
+    marginTop: rnSpacing['sm-loose'],
+    marginHorizontal: rnSpacingFor.pagePadX,
+  },
+  viewSwitch: {
+    marginHorizontal: rnSpacingFor.pagePadX,
+    marginTop: rnSpacing['sm-loose'],
+    marginBottom: rnSpacing.sm,
+  },
+  viewport: { minHeight: 400, paddingHorizontal: rnSpacingFor.pagePadX },
+  // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
+  modelSelectionBar: {
+    ...cardSurface(tokens),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: rnSpacing.md,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['sm-loose'],
+  },
+  modelSelectionText: {
+    flex: 1,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.primary,
+    marginRight: rnSpacing['xs-loose'],
+  },
+
+  modelStartBtnText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  loadMoreBtn: {
+    marginTop: rnSpacing['xs-loose'],
+    marginBottom: rnSpacing.md,
+    marginHorizontal: rnSpacing.sm,
+  },
+  loadMoreText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
+  // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
+  trackOverlay: { flex: 1, backgroundColor: rnCssLight.black50 },
+  trackContent: {
+    backgroundColor: tokens.surface.card,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    // paddingTop 由组件内联注入 `insets.top + TRACK_PADDING_V`(见弹层处注释)
+    paddingBottom: TRACK_PADDING_V,
+    borderBottomLeftRadius: rnRadius.xl,
+    borderBottomRightRadius: rnRadius.xl,
+    gap: rnSpacing['xs-loose'],
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

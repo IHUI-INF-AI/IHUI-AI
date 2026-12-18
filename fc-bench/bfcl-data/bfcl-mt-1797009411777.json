@@ -1,0 +1,281 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "endpoints": [
+    "openrouter/nvidia/nemotron-3.5-super-vl:free"
+  ],
+  "endpointSwitches": 0,
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-11T17:16:51.777Z",
+  "elapsedMs": 22694,
+  "items": 20,
+  "plannedItems": 20,
+  "totalTurns": 70,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 20,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "turns": 5,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_3",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_4",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_5",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_6",
+      "turns": 5,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_7",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_8",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_10",
+      "turns": 5,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_11",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_13",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_14",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_15",
+      "turns": 5,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_16",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_17",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_18",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_19",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"openrouter/nvidia/nemotron-3.5-super-vl:free is not a valid model ID\",\"code\":400},\"user_id\":\"org_33jJjdFJwfMSoSE0XKReg25NEp7\"}"
+        }
+      ]
+    }
+  ]
+}

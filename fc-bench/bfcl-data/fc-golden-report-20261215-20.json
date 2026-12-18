@@ -1,0 +1,419 @@
+{
+  "model": "glm-5.4",
+  "passed": 8,
+  "total": 20,
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "README.md 的前 20 行内容是：\n\n```\n(mock 文件内容)\n```\n\n看起来这个文件目前只有一行占位内容（mock 文件内容），还没有实际的 README 正文。需要我帮你写一份 README 吗？",
+      "elapsed_ms": 11671
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "file_search",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 22770
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "read_file",
+        "list_files",
+        "file_search",
+        "file_search",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "read_file",
+          "list_files"
+        ],
+        [
+          "file_search",
+          "file_search",
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 20976
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，内容为：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 11227
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "当前 git 状态：分支 `main`，工作区干净，没有待提交的改动。",
+      "elapsed_ms": 18522
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "tests 目录下有两个文件：\n\n- `a.py`\n- `b.md`",
+      "elapsed_ms": 13896
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "fetch_url",
+        "fetch_readable"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "fetch_url"
+        ],
+        [
+          "fetch_readable"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 25274
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。"
+      ],
+      "content_head": "",
+      "elapsed_ms": 25165
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2053
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:run_command,list_files"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2030
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2053
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:read_file,file_search,list_files,run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2041
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [
+        "agent_registry"
+      ],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "漏调:agent_registry"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2050
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:agent_registry,agent_ops"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2053
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2044
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [
+        "master_memory"
+      ],
+      "violated": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "未调用任何工具",
+        "漏调:master_memory"
+      ],
+      "content_head": "",
+      "elapsed_ms": 1085
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "sheet_formula_eval"
+        ],
+        [
+          "document_tables",
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:workbook_read_range,workbook_open"
+      ],
+      "content_head": "",
+      "elapsed_ms": 17207
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "image_generation",
+        "image_generation"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 17178
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 18680
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "未调用任何工具",
+        "any 未命中:parse_document,read_file"
+      ],
+      "content_head": "",
+      "elapsed_ms": 19
+    }
+  ]
+}

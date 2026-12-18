@@ -1,0 +1,127 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 4.0,
+  "avg_elapsed_s": 90.7,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 90.7,
+      "status": "completed",
+      "iterations": 4,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": ["tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": [{}],
+            "period": "2025-12",
+            "child_edu_monthly": "2000",
+            "infant_monthly": "2000",
+            "housing_loan_monthly": "0",
+            "rent_tier": "city_pop_le_1m",
+            "elderly_only_monthly": "0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2025-12', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2025-12",
+            "employees": [{}],
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.6",
+            "base_cap_ratio": "3.0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': False, 'errorCode': 'INVALID_INPUT', 'message': 'employees[0].gross: 金额缺失或形态非法'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": [
+              {
+                "name": "员工1",
+                "children": [
+                  {
+                    "age": 3
+                  }
+                ]
+              }
+            ],
+            "period": "2025-12",
+            "child_edu_monthly": 2000,
+            "infant_monthly": 2000,
+            "housing_loan_monthly": 0,
+            "rent_tier": "city_pop_le_1m",
+            "elderly_only_monthly": 0,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2025-12', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2025-12",
+            "employees": [
+              {
+                "name": "员工1",
+                "gross": 12000
+              }
+            ],
+            "social_avg_wage": 8000,
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": 0.6,
+            "base_cap_ratio": 3,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": [
+        "special_deduction_calc",
+        "special_deduction_calc",
+        "social_insurance_calc"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**计算结果汇总（按月薪 12,000 元、长春、1 个 3 岁孩子）**\n\n---\n\n### 1️⃣ 专项附加扣除（每月）\n| 项目 | 月扣除额 | 说明 |\n|------|----------|------|\n| 子女教育 | **1,000 元** | 每孩 2,000 元 × 1/2 分摊 = 1,000 元/月 |\n| 3 岁以下婴幼儿照护 | 0 元 | 孩子已满 3 岁，不符合条件 |\n| 继续教育 / 大病医疗 / ",
+      "attempts": 1
+    }
+  ]
+}

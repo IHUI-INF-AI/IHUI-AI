@@ -1,0 +1,113 @@
+{
+  "_note": "I-04 深链生成的人工覆盖：仅覆盖自动 basename 会指错屏/参数名不一致/嵌套 tab 的行。每行必须写 reason，gate 会校验键必须存在于契约。",
+  "/exam/[id]": {
+    "screen": "ExamIntro",
+    "reason": "Web /exam/[id] 是考试介绍页（RootStack ExamIntro 参数 id）；契约 basename 误指 ExamQuestion（参数 examId，直接开考）。"
+  },
+  "/edu-ai/aigc-tools": {
+    "screen": "EduAi",
+    "reason": "教育 AI 四页共用一个入口屏，basename 为 EduAiHubScreen 但 RootStack 路由名是 EduAi。"
+  },
+  "/edu-ai/certification": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/edu-ai/courses": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/edu-ai/policy": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/finance-ai": {
+    "screen": "FinanceAi",
+    "reason": "basename FinanceAiHubScreen，RootStack 路由名 FinanceAi。"
+  },
+  "/student": {
+    "screen": "Student",
+    "reason": "basename StudentCenterScreen，RootStack 路由名 Student。"
+  },
+  "/news": {
+    "screen": "__NESTED_MAIN_NEWS__",
+    "reason": "NewsScreen 现为 MainTabs 的 NewsMain 子路由（动态 tab），深链必须写在 linking Main.screens 下，不能作为顶层屏。"
+  },
+  "/plaza": {
+    "screen": "Plaza",
+    "reason": "2026-12-09 广场降为社区内二级页后 PlazaMain 已不在 MainTabs；/plaza 现由上屏 Plaza 承载（与手写段 Plaza: 'plaza' 同值），不再走嵌套 tab。"
+  },
+  "/company": {
+    "screen": "__NESTED_MAIN_COMPANY__",
+    "reason": "CompanyMainScreen 是 MainTabs 的 CompanyMain 子路由，不是 RootStack 屏；深链走手写段 Main.screens.CompanyMain='company'，生成器这里只做归属核对，不重复发顶层键。"
+  },
+  "/enterprise": {
+    "screen": "Enterprise",
+    "reason": "2026-12-15 起 /enterprise 有独立原生屏 EnterpriseScreen（企业服务介绍 + 咨询入口），不再借道 CompanyMain：那张是企业内容页，语义不同。"
+  },
+  "/cloud-run": {
+    "screen": "CloudRun",
+    "reason": "basename CloudRunsScreen，RootStack 路由名是 CloudRun。"
+  },
+  "/developer/enterprise": {
+    "screen": "VipEnterprise",
+    "reason": "VipServiceScreen 一个文件导出三屏（VipCredits/VipEnterprise/VipRefund），basename 指不到具体屏；web 企业版页对应 VipEnterprise。"
+  },
+  "/vip/enterprise": {
+    "screen": "VipEnterprise",
+    "reason": "同上：企业版会员页 → VipEnterprise。"
+  },
+  "/vip/refund": { "screen": "VipRefund", "reason": "同上：退款页 → VipRefund。" },
+  "/settings": {
+    "screen": "Settings",
+    "reason": "web /settings 是设置总入口，App 对应 Settings 屏；契约 basename 把 SecuritySettingsScreen 定到 settings，与手写段 Settings: 'settings' 同 pattern，React Navigation 判冲突后整份 linking 失效（2026-11-30 release 包实测：所有 ihui:// 深链落首页）。SecuritySettings 是账户安全子屏，已在手写段以 settings/login-security 独立注册。"
+  },
+  "/edu/courses/[id]/learn": {
+    "screen": "CourseChapter",
+    "paramMap": { "id": "courseId" },
+    "reason": "CourseChapter 参数键是 courseId，不是 id；URL 段改名不影响 Web 路径形状。"
+  },
+  "/learn/[id]/rate": {
+    "screen": "CourseComment",
+    "paramMap": { "id": "courseId" },
+    "reason": "CourseComment 参数键是 courseId。"
+  },
+  "/user/[id]": {
+    "screen": "UserPublic",
+    "paramMap": { "id": "userId" },
+    "reason": "UserPublic 参数键是 userId。"
+  },
+  "/teams/[id]": {
+    "screen": "TeamWorkspace",
+    "paramMap": { "id": "teamId" },
+    "reason": "TeamWorkspace 参数键是 teamId。"
+  },
+  "/skills-market/[id]": {
+    "screen": "SkillMarketDetail",
+    "paramMap": { "id": "name" },
+    "reason": "SkillMarketDetail 参数键是 name。"
+  },
+  "/knowledge-rag/[id]": {
+    "screen": "KnowledgeDoc",
+    "reason": "KnowledgeDoc 还要求 title，路径无法提供；打开后由屏内取详情补标题，深链只保证 id 到达。"
+  },
+  "/blog/[slug]": {
+    "paramMap": { "slug": "id" },
+    "reason": "ArticleDetail 的参数键是 id（RootStackParamList 与屏内 route.params.id），不是 slug；URL 段改名不影响 Web 路径形状。旧值是 blog/:slug，深链进来 params 里只有 slug，屏读 id 得到空 = 文章页打不开。"
+  },
+  "/capability-apps/[id]": {
+    "paramMap": { "id": "appId" },
+    "reason": "CapabilityAppView 的参数键是 appId；旧 pattern 给 id，屏内 route.params.appId 为空直接进「缺少 appId」分支 = 空屏。"
+  },
+  "/company/departments/[dept]": {
+    "paramMap": { "dept": "deptId" },
+    "reason": "CompanyDepartmentScreen 的参数键是 deptId（App 内跳转也传 deptId）；旧 pattern 给 dept，屏读 deptId 为空回落 'gm' —— 点销售部链接会看到总经办，是明确的错页。"
+  },
+  "/admin/theme/edit/[id]": {
+    "paramMap": { "id": "route" },
+    "reason": "AdminConsole 的参数键是 { section?, route? }，web 路由管理页统一由 route 承载（屏内 initialKey 从 route 剥掉 admin/ 前缀查 ADMIN_PAGES）。旧 pattern 给 id，屏收到 route 为空 → initialKey 为空 → 落回驾驶舱 = 用户点主题编辑看到概览的静默错页；改名后走降级卡如实告知该页手机端未适配。"
+  },
+  "/knowledge-rag/[id]/chunks": {
+    "screen": "KnowledgeDoc",
+    "aliasOf": "/knowledge-rag/[id]",
+    "reason": "同一屏的分块视图，作为上一条 alias。"
+  },
+  "/traders": {
+    "screen": "Traders",
+    "reason": "basename TradersScreen，RootStack 路由名 Traders（2026-12-15 由桌面专属转原生屏）。"
+  },
+  "/agents": {
+    "screen": "__NESTED_MAIN_AI__",
+    "reason": "AgentScreen 现只作为 MainTabs 的 AiMain 子路由（与 /ai 同一屏）；旧 RootStack Agent 副本已下线，深链走手写段 Main.screens.AiMain（含 alias agents）。"
+  }
+}

@@ -1,0 +1,194 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 站内消息详情抽屉(2026-11-27) —— RN 与小程序共用同一份实现。
+ *
+ * 数据一律由 @ihui/shared/notifications 的 buildNoticeDetail 投影后传入;
+ * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
+ * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
+ */
+
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { useMemo, useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { NoticeDetailSheetProps } from '@ihui/types'
+import { noticeTypeLabelKey } from '@ihui/shared/notifications'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+
+import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
+/** 详情/Props 类型 re-export(单一来源 @ihui/types) */
+export type { NoticeDetailSheetProps }
+
+export function NoticeDetailSheet({
+  t,
+  visible,
+  detail,
+  onClose,
+  onCopy,
+  onOpenSession,
+  onDelete,
+  colorScheme = 'light',
+}: NoticeDetailSheetProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  // 复制反馈就地做在共享组件里:三端不必各自弹 Toast,也避免"点了没动静"。
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    setCopied(false)
+  }, [detail?.id])
+  const handleCopy = () => {
+    if (!detail || !onCopy) return
+    onCopy(detail)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    // 2026-12-12 收编 ui-native Sheet 底座:遮罩/滑入/抓手/下拉关闭/高度封顶/标题栏
+    // 交底座。原先自绘 maxHeight '82%'(裸百分比在 Fabric 下不产生可测量边界)+ 手写
+    // 顶部圆角;正文自带 ScrollView,故 scroll={false} 免叠两层滚动。
+    <Sheet
+      open={visible && detail !== null}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={t('messageDetail.title')}
+      heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+      scroll={false}
+      headerAction={
+        <Tappable
+          accessibilityRole="button"
+          onPress={onClose}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={t('common.close')}
+        >
+          <Text style={styles.closeText}>{t('common.close')}</Text>
+        </Tappable>
+      }
+    >
+      {detail && (
+        <>
+          <View style={styles.metaRow}>
+            <View style={styles.typeChip}>
+              <Text style={styles.typeText}>{t(noticeTypeLabelKey(detail.type))}</Text>
+            </View>
+            {detail.createdAt.length > 0 && (
+              <Text style={styles.metaText}>
+                {formatDateByTemplate(detail.createdAt, 'YYYY-MM-DD HH:mm')}
+              </Text>
+            )}
+          </View>
+
+          <Text style={styles.subject}>{detail.title || t('messageDetail.title')}</Text>
+
+          {/* 全文区:保留换行;超长内容内部滚动,不把抽屉撑出屏幕 */}
+          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+            <Text style={styles.content} selectable>
+              {detail.content || t('messageDetail.notFound')}
+            </Text>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            {onDelete && (
+              <Button
+                variant="destructive-outline"
+                size="sm"
+                style={styles.dangerBtn}
+                onPress={() => onDelete(detail)}
+              >
+                {t('common.delete')}
+              </Button>
+            )}
+            {onCopy && (
+              <Button variant="outline" onPress={handleCopy} disabled={detail.content.length === 0}>
+                <Text style={styles.secondaryBtnText}>
+                  {copied ? t('messageDetail.copied') : t('messageDetail.copy')}
+                </Text>
+              </Button>
+            )}
+            {detail.sessionId && onOpenSession && (
+              <Button onPress={() => onOpenSession(detail.sessionId as string)}>
+                <Text style={styles.primaryBtnText}>{t('messageDetail.viewSession')}</Text>
+              </Button>
+            )}
+          </View>
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // ── 容器/遮罩/标题栏已交 ui-native Sheet,这里只留内容段样式 ──
+    closeText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    typeChip: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+    },
+    typeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    subject: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    body: {
+      marginTop: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: 'transparent',
+      // 抽屉有 maxHeight 82%:正文必须可收缩,否则超长消息会把 footer/关闭按钮顶出屏幕
+      flexShrink: 1,
+    },
+    bodyContent: { padding: rnSpacing.md },
+    content: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    footer: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.md,
+    },
+    dangerBtn: { marginRight: 'auto' },
+    secondaryBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    primaryBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

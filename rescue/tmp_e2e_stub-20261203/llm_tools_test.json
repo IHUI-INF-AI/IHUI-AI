@@ -1,0 +1,5 @@
+{
+  "ok": true,
+  "tool_count": 124,
+  "result": "{'content': '', 'model': 'agnes-3.0-flash', 'usage': {'completion_tokens': 30, 'prompt_tokens': 31511, 'total_tokens': 31541, 'completion_tokens_details': None, 'prompt_tokens_details': {'audio_tokens': None, 'cached_tokens': 0, 'image_tokens': None, 'text_tokens': None, 'video_tokens': None, 'initial_prompt_tokens': None}, 'cached_tokens': 0, 'cache_creation_tokens': 0}, 'stub': False, 'finish_reason': 'tool_calls', 'tool_calls': [{'id': 'call_6b2b597340bf4565bb6c4c79', 'type': 'function', 'fun"
+}

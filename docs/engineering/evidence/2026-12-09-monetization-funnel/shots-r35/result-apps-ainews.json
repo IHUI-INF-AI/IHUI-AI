@@ -1,0 +1,18 @@
+[
+ {
+  "p": "/apps",
+  "lang": "en-US",
+  "status": "ok",
+  "zh": 0,
+  "sample": [],
+  "missing": []
+ },
+ {
+  "p": "/ai-news",
+  "lang": "en-US",
+  "status": "ok",
+  "zh": 0,
+  "sample": [],
+  "missing": []
+ }
+]

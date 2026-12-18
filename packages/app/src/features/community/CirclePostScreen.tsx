@@ -1,0 +1,283 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Plus, X } from 'lucide-react-native'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import type { TFunction } from '../../types'
+import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { TextField } from '../../components/TextField'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+
+import { AppImage, Button, Loading } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
+/**
+ * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
+ * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
+ */
+export interface CircleOption {
+  id: string
+  name: string
+}
+
+export interface CirclePostImage {
+  key: string
+  /** 已解析为绝对 URL 的缩略图地址(上传成功后由薄壳回填) */
+  uri: string
+}
+
+export interface CirclePostScreenProps {
+  t: TFunction
+  colorScheme: AppThemeMode
+  onBack: () => void
+  circles: CircleOption[]
+  circlesLoading: boolean
+  selectedCircleId: string
+  onSelectCircle: (id: string) => void
+  title: string
+  onTitleChange: (value: string) => void
+  content: string
+  onContentChange: (value: string) => void
+  images: CirclePostImage[]
+  onPickImage: () => void
+  onRemoveImage: (key: string) => void
+  uploading: boolean
+  error: string | null
+  submitting: boolean
+  onSubmit: () => void
+  onCancel: () => void
+}
+
+const MAX_IMAGES = 9
+
+export function CirclePostScreen({
+  t,
+  colorScheme,
+  onBack,
+  circles,
+  circlesLoading,
+  selectedCircleId,
+  onSelectCircle,
+  title,
+  onTitleChange,
+  content,
+  onContentChange,
+  images,
+  onPickImage,
+  onRemoveImage,
+  uploading,
+  error,
+  submitting,
+  onSubmit,
+  onCancel,
+}: CirclePostScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  return (
+    <PageShell
+      style={styles.container}
+      header={
+        <PageShell.Header inset={0}>
+          <BackChevron
+            onPress={onBack}
+            label={t('circlePostPage.back')}
+            colorScheme={colorScheme}
+          />
+          <Text style={styles.title}>{t('circlePostPage.title')}</Text>
+        </PageShell.Header>
+      }
+    >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('circlePostPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="community-hero"
+      />
+      <Text style={styles.cardTitle}>{t('circlePostPage.cardTitle')}</Text>
+
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('circlePostPage.selectCircle')}</Text>
+          {circlesLoading ? (
+            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
+          ) : (
+            /* 选圈统一走共享 CategoryMenu(换行平铺) */
+            <CategoryMenu
+              items={circles.map((c) => ({ id: c.id, label: c.name }))}
+              selectedId={selectedCircleId}
+              onSelect={onSelectCircle}
+              colorScheme={colorScheme}
+
+              testID="circle-post-circle-bar"
+            />
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('circlePostPage.titleLabel')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={title}
+            onChangeText={onTitleChange}
+            placeholder={t('circlePostPage.titlePlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            maxLength={200}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('circlePostPage.contentLabel')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.textarea}
+            multiline
+            value={content}
+            onChangeText={onContentChange}
+            placeholder={t('circlePostPage.contentPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            textAlignVertical="top"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('circlePostPage.images')}</Text>
+          <View style={styles.imageRow}>
+            {images.map((img) => (
+              <View key={img.key} style={styles.thumbBox}>
+                <AppImage source={{ uri: img.uri }} style={styles.thumb} />
+                <Button
+                  variant="overlay"
+                  size="icon-3xs"
+
+                  style={styles.thumbRemove}
+                  accessibilityLabel="移除图片"
+                  onPress={() => onRemoveImage(img.key)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <X size={ICON_SIZES.sm} color={tk.surface.light} />
+                </Button>
+              </View>
+            ))}
+            {images.length < MAX_IMAGES ? (
+              <Button
+                variant="secondary"
+                size="lg"
+                style={styles.thumbAdd}
+                accessibilityLabel="添加图片"
+                onPress={onPickImage}
+                disabled={uploading || images.length >= MAX_IMAGES}
+              >
+                {uploading ? (
+                  <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
+                ) : (
+                  <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
+                )}
+              </Button>
+            ) : null}
+          </View>
+        </View>
+
+        {error ? <ErrorToast message={error} /> : null}
+
+        <View style={styles.actions}>
+          <Button onPress={onSubmit} disabled={submitting}>
+            {t('circlePostPage.submit')}
+          </Button>
+          <Button variant="outline" onPress={onCancel} disabled={submitting}>
+            <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
+          </Button>
+        </View>
+      </ScrollView>
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      marginTop: rnSpacing.lg,
+    },
+    scroll: { paddingBottom: rnSpacingFor.pageBottom },
+    section: { marginTop: rnSpacing.md },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+      marginBottom: rnSpacing.xs,
+    },
+    input: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
+      borderRadius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    textarea: {
+      minHeight: 140,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+    thumbBox: {
+      width: 84,
+      height: 84,
+      borderRadius: rnRadiusFor.popover,
+      overflow: 'hidden',
+      backgroundColor: tk.surface.muted,
+    },
+    thumb: { width: '100%', height: '100%' },
+    thumbRemove: {
+      position: 'absolute',
+      top: 2,
+      right: 2,
+    },
+    thumbAdd: {
+      width: 84,
+      height: 84,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
+    cancelText: { color: tk.text.primary, fontSize: rnType.body.size },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

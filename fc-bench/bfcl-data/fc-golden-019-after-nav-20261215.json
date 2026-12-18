@@ -1,0 +1,53 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_python",
+        "terminal",
+        "run_command",
+        "terminal_list",
+        "run_command",
+        "master_schedule",
+        "bg_task_status"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "terminal",
+          "run_command"
+        ],
+        [
+          "terminal_list",
+          "run_command"
+        ],
+        [
+          "master_schedule",
+          "bg_task_status"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 18839
+    }
+  ]
+}

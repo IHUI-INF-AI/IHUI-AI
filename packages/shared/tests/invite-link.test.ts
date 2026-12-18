@@ -1,0 +1,19 @@
+import { describe, it, expect } from 'vitest'
+import { buildInviteRegisterPath, buildInviteRegisterUrl } from '../src/share/share-utils'
+
+describe('邀请注册链接单一拼法', () => {
+  it('统一落到 /sso/register 并携带 encode 后的 inviteCode', () => {
+    expect(buildInviteRegisterPath('30763d9f')).toBe('/sso/register?inviteCode=30763d9f')
+    expect(buildInviteRegisterPath(' A B ')).toBe('/sso/register?inviteCode=A%20B')
+    expect(buildInviteRegisterPath('')).toBe('/sso/register')
+  })
+
+  it('拼完整链接时去掉域名尾斜杠，不再出现旧 /register 路径', () => {
+    expect(buildInviteRegisterUrl('AB12CD', 'https://www.aizhs.top/')).toBe(
+      'https://www.aizhs.top/sso/register?inviteCode=AB12CD',
+    )
+    expect(buildInviteRegisterUrl('AB12CD', 'https://www.aizhs.top')).not.toMatch(
+      /\.top\/register\?/,
+    )
+  })
+})

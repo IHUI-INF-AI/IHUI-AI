@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 85.59,
+  "by_domain": {
+    "publish": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-publish-accounts-tasks",
+      "domain": "publish",
+      "goal": "查我的发布账号和发布任务，判断有没有闲置账号。",
+      "expected_tools": ["list_publish_accounts", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 85.59,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["list_publish_accounts", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据查询结果，你共有 **17 个发布账号**，近 30 天内有 **38 条发布任务记录**。以下是闲置账号判断：\n\n---\n\n### ✅ 真正闲置且可用的账号（健康 + 近 30 天零发布）\n\n| 平台 | 账号ID | 显示名称 | 会话状态 | 近 30 天任务 |\n|------|--------|----------|----------|-------------|\n| **掘金** | 13 | 掘金(扫码登录 2026",
+      "attempts": 1
+    }
+  ]
+}

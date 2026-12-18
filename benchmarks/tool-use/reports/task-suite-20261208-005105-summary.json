@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 13.72,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-hr-attendance-leave",
+      "domain": "finance_hr",
+      "goal": "查我这个月的出勤记录，再查我还剩几天年假。",
+      "expected_tools": ["hr_my_attendance", "hr_my_leaves"],
+      "http_status": 200,
+      "elapsed_s": 13.72,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_attendance",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_attendance', 'ok': True, 'periodMonth': '2025-07', 'monthly': [], 'employee': None, 'message': '2025-07 暂无月结考勤(或未绑定员工档案)。'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+        }
+      ],
+      "successful_tools": ["hr_my_attendance", "hr_my_leaves"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**本月（2025-07）出勤记录**：暂无月结考勤数据（或未绑定员工档案）。\n\n**年假剩余天数**：`hr_my_leaves` 只能返回已提交的请假单列表（类型、起止、天数、状态等），**不包含年假余额字段**。当前查询也返回空列表（或未绑定员工档案），因此无法直接得知还剩几天年假。\n\n如需查看年假余额，通常需要在人事系统的“年假余额/假期账户”页面查看，或联系 HR 确认。如果您有其他可用的自助查询入口（如专门的余额查询工具），",
+      "attempts": 1
+    }
+  ]
+}

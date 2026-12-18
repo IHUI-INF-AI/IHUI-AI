@@ -1,0 +1,122 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8802/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 1,
+  "turnPassRate": 0.3333,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 1,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.3333
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.title: None missing '销售表'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 23562
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A1: None != '姓名'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 19247
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "所有操作均已成功完成，无需再次调用工具。读取结果如下：\n\n| 单元格 | 内容 |\n|---|---|\n| A1 | 姓名 |\n| B1 | 分数 |\n| A2 | 张三 |\n| B2 | 90 |\n\n表格《销售表》（ID：SHEET-1，工作表 Sheet1）中 A1:B2 的数据与写入内容一致：第一行为表头「姓名、分数」，第二行为「张三、90」。",
+          "error": "",
+          "duration_ms": 119769
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

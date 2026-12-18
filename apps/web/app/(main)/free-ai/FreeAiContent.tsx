@@ -1,0 +1,138 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 免费开始使用 AI — 零 Key 引导页(P3 3-4 B 档,2026-09-17 立)。
+ *
+ * 三条路径卡:云免费档(国内:硅基流动/智谱;海外:Groq)/ 本地 OLLAMA(桌面端,零网络)/
+ * 每卡含步骤 + 官网外链 + key 填写入口(/settings 或 /models)。
+ * A 档(平台内置试用额度)属商务决策,未含在本页(见 PROJECT_PLAN 3-4)。
+ */
+
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Cloud, Cpu, ExternalLink, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
+import { FREE_AI_PATHS, type FreeAiIconName } from '@ihui/shared/data/free-ai'
+
+import { FreeTokenRadar } from './FreeTokenRadar'
+import { FreeTokenCards } from './FreeTokenCards'
+
+interface PathCard {
+  icon: FreeAiIconName
+  titleKey: string
+  descKey: string
+  steps: readonly string[]
+  linkUrl: string
+  linkLabelKey: string
+  afterKey: string
+}
+
+/**
+ * 三条路径的清单已下沉 `@ihui/shared/data/free-ai`（App 端同屏同源），这里只做字段改名：
+ * 共享层叫 `stepKeys`，本组件历史上叫 `steps`，为不牵动下面整段 JSX 保持原名。
+ */
+const CARDS: PathCard[] = FREE_AI_PATHS.map((p) => ({
+  icon: p.icon,
+  titleKey: p.titleKey,
+  descKey: p.descKey,
+  steps: p.stepKeys,
+  linkUrl: p.linkUrl,
+  linkLabelKey: p.linkLabelKey,
+  afterKey: p.afterKey,
+}))
+
+export function FreeAiContent() {
+  const t = useTranslations('freeAi')
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-10" data-testid="free-ai-page">
+      {/* Hero */}
+      <div className="mb-8 text-center">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-md bg-cta/10 px-3 py-1 text-label font-medium text-primary">
+          <Rocket className="h-3.5 w-3.5" />
+          {t('heroBadge')}
+        </div>
+        <h1 className="page-title sm:text-3xl">{t('heroTitle')}</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-body leading-relaxed text-muted-foreground">
+          {t('heroSub')}
+        </p>
+      </div>
+
+      {/* 免费额度雷达：今天能白拿什么，全部来自官方信源，带原话快照 */}
+      <FreeTokenRadar />
+
+      {/* 三条路径 */}
+      <div className="grid gap-4 md:grid-cols-3">
+        {CARDS.map((card) => (
+          <div key={card.titleKey} className="flex flex-col rounded-lg bg-card p-4">
+            <div className="mb-2 flex items-center gap-2">
+              {card.icon === 'cloud' ? (
+                <Cloud className="h-5 w-5 text-primary" />
+              ) : (
+                <Cpu className="h-5 w-5 text-primary" />
+              )}
+              <h2 className="section-title-sm">{t(card.titleKey)}</h2>
+            </div>
+            <p className="mb-3 text-label leading-relaxed text-muted-foreground">
+              {t(card.descKey)}
+            </p>
+            <ol className="mb-4 flex-1 space-y-2">
+              {card.steps.map((step) => (
+                <li key={step} className="flex items-start gap-2 text-label leading-relaxed">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-muted text-size-badge font-semibold">
+                    {card.steps.indexOf(step) + 1}
+                  </span>
+                  <span className="text-muted-foreground">{t(step)}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="space-y-2">
+              <a
+                href={card.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+              >
+                {t(card.linkLabelKey)}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              <p className="flex items-start gap-1.5 text-label text-muted-foreground">
+                <KeyRound className="mt-0.5 h-3 w-3 shrink-0" />
+                {t(card.afterKey)}
+                <Link href="/settings" className="shrink-0 text-primary hover:underline">
+                  {t('goSettings')}
+                </Link>
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 免责/安全说明 */}
+      <div className="mt-8 flex items-start gap-2 rounded-lg bg-muted/30 p-3 text-label leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+        <p>{t('securityNote')}</p>
+      </div>
+
+      {/* 我的额度卡册：领一次亮一张，活动结束变绝版 */}
+      <FreeTokenCards />
+
+      {/* 完成后 */}
+      <div className="mt-6 text-center">
+        <Link
+          href="/chat"
+          className="inline-flex items-center gap-1.5 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+        >
+          <Rocket className="h-4 w-4" />
+          {t('startChat')}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+export default FreeAiContent
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

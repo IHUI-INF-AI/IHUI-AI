@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 87.14,
+  "by_domain": {
+    "education": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-tuition-payment",
+      "domain": "education",
+      "goal": "查学费项目和缴费记录，核对一下收款情况。",
+      "expected_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 87.14,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_tuition_fees",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        }
+      ],
+      "successful_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两个查询都返回了空结果：\n\n| 数据类型 | 结果 |\n|---------|------|\n| **学费项目** (`edu_list_tuition_fees`) | 总计 0 条，第 1 页为空 |\n| **缴费记录** (`edu_list_payment_records`) | 总计 0 条，第 1 页为空 |\n\n---\n\n### 可能的原因\n1. **数据确实为空** —— 系统里暂无学费标准或缴费流水。  \n2. **需要",
+      "attempts": 1
+    }
+  ]
+}

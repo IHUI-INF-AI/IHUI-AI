@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-18T00:54:29.634Z",
+  "fileCount": 1372,
+  "rules": [
+    {
+      "id": "R1",
+      "label": "裸 ActivityIndicator",
+      "fix": "区块级加载用 components/common/Loading;行内小转圈用 @ihui/ui-native 的 Loading(size 传像素档,20=原 small / 36=原 large)"
+    },
+    {
+      "id": "R2",
+      "label": "裸 <Modal>",
+      "fix": "弹层用 components/common/AppModal(variant: fade 居中 / slide 底部面板 / full 全屏 / none 自绘动画);存量逐批迁移"
+    },
+    {
+      "id": "R3",
+      "label": "activeOpacity 手写按压反馈",
+      "fix": "按压反馈用 @ihui/ui-native 的 Tappable;可点卡片用共享 PressableCard"
+    },
+    {
+      "id": "R4",
+      "label": "裸 <TextInput>",
+      "fix": "输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input"
+    },
+    {
+      "id": "R5",
+      "label": "屏内自建空态样式块",
+      "fix": "空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块"
+    },
+    {
+      "id": "R6",
+      "label": "可替代却手写的裸 <Pressable>",
+      "fix": "按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样"
+    },
+    {
+      "id": "R7",
+      "label": "语义色字面量(端内另开一条色源)",
+      "fix": "颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors"
+    },
+    {
+      "id": "R8",
+      "label": "裸 <RefreshControl>(颜色各写一套)",
+      "fix": "下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt"
+    },
+    {
+      "id": "R9",
+      "label": "远程图无失败兜底(<Image source={{uri}})",
+      "fix": "远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样"
+    },
+    {
+      "id": "R10",
+      "label": "裸 <KeyboardAvoidingView>(behavior 各写一套)",
+      "fix": "用 @ihui/ui-native 的 KeyboardAware(不写 behavior,默认值已按端定好);特殊档位显式传 behavior 覆盖"
+    },
+    {
+      "id": "R11",
+      "label": "直接调 console.*(日志无唯一出口、按环境调不了档)",
+      "fix": "日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)"
+    },
+    {
+      "id": "R12",
+      "label": "Dimensions.get 静态取屏高(分屏/折叠屏后不跟着变)",
+      "fix": "弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义"
+    },
+    {
+      "id": "R13",
+      "label": "时间字符串本地手拼(各写一份 pad/模板,locale 与时区各端不一致)",
+      "fix": "时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, 'YYYY-MM-DD HH:mm')"
+    },
+    {
+      "id": "R14",
+      "label": "文件体积本地手算(各写一份 1024 进制,单位与小数位各自决定)",
+      "fix": "体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判"
+    },
+    {
+      "id": "R15",
+      "label": "分转元本地手算((x / 100).toFixed(2) 或 (x / 100).toLocaleString() 各写一份)",
+      "fix": "分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点"
+    },
+    {
+      "id": "R16",
+      "label": "RN 原生 <Switch> 直取(共享自绘开关零消费)",
+      "fix": "开关统一走 @ihui/ui-native 的 Switch(checked / onCheckedChange,几何取 switch-spec);trackColor / thumbColor / ios_backgroundColor 一律删(配色由 spec 定)"
+    },
+    {
+      "id": "R17",
+      "label": "useColorScheme 直取(绕过用户主题偏好,色档第二条出口)",
+      "fix": "色档一律取 @ihui/ui-native 的 useAppColorScheme()(端注入的 resolvedTheme 优先,无 Provider 才回落系统);只有 ThemeContext 与 color-scheme 本体可以直接读系统"
+    },
+    {
+      "id": "R18",
+      "label": "Linking.openURL 直取(外链打开无统一失败出口)",
+      "fix": "外链一律走 @ihui/ui-native 的 openExternal(url, onFail)(返回 boolean、从不抛,失败提示文案由调用方按语境选 i18n key)"
+    },
+    {
+      "id": "R19",
+      "label": "Share.share 直取(系统分享无统一结果语义)",
+      "fix": "分享一律走 @ihui/ui-native 的 shareContent({title?,message?,url?}, onFail?)(返回 'shared'|'dismissed'|'failed'、从不抛;Android 只认 message)"
+    },
+    {
+      "id": "R20",
+      "label": "TouchableOpacity 直取(按压第三种实现)",
+      "fix": "按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘,pressed 态在组件内部持有)"
+    },
+    {
+      "id": "R21",
+      "label": "Clipboard.setString 直取(写剪贴板无统一失败出口)",
+      "fix": "写剪贴板一律走 apps/mobile-rn/src/lib/clipboard-copy 的 copyText(text)(空串判失败、抛错 log.warn 并返 false、从不抛)"
+    },
+    {
+      "id": "R22",
+      "label": "MediaLibrary.requestPermissionsAsync 直取(相册权限两种返回形态)",
+      "fix": "相册权限一律走 apps/mobile-rn/src/lib/album-permission 的 ensureAlbumPermission()(返回 boolean;提示文案按语境留在调用点)"
+    },
+    {
+      "id": "R23",
+      "label": "自建分页状态机(分页列表多实现)",
+      "fix": "分页列表一律走 @ihui/shared/hooks/use-paginated-list 的 usePaginatedList(fetcher, pageSize, { dedupeBy }):无限滚动用 loadMore,页码翻页型用 goToPage;后端不给 total 时 fetcher 必须回数组形态,回 total:0 会让 hasMore 恒 false"
+    },
+    {
+      "id": "R24",
+      "label": "Linking.openSettings 直取(跳设置页无失败兜底)",
+      "fix": "跳系统设置页一律走 @ihui/ui-native 的 openAppSettings(onFail)(返回 boolean、从不抛;失败文案按语境走 onFail,不传则由端注册的全局兜底接管)"
+    },
+    {
+      "id": "R25",
+      "label": "Alert.alert / Alert.prompt 直取(原生提示窗第二条出口)",
+      "fix": "确认/提示一律走 apps/mobile-rn/src/components/BottomPops.tsx 的 appAlert(title, message?, buttons?);按钮档 style 只有 default / cancel / destructive 三种"
+    },
+    {
+      "id": "R26",
+      "label": "手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)",
+      "fix": "<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因"
+    },
+    {
+      "id": "R27",
+      "label": "手搓搜索框(TextField/TextInput + 搜索语义 placeholder,未经 SearchInput)",
+      "fix": "搜索框一律用 @ihui/rn-app 的 SearchInput(value / onChangeText / placeholder / onSubmit / colorScheme);需要额外尾随入口时给 SearchInput 加能力 prop,不要在屏内自建第二套搜索井"
+    },
+    {
+      "id": "R28",
+      "label": "SearchInput 未传 colorScheme(暗档会糊一块亮档白底搜索井)",
+      "fix": "所有 <SearchInput> 一律传 colorScheme={...}(共享屏取 props.colorScheme,端内屏取 resolvedTheme);组件按注入的明暗档取 token,不传即默认 light"
+    },
+    {
+      "id": "R29",
+      "label": "手搓字号(fontSize 数值字面量,未经 rnType 档位)",
+      "fix": "字号一律取 rnType 档位(@ihui/design-tokens):徽标 badge / 辅助 caption / 说明 label / 小正 bodySm / 正文 body / 强调 strong / 标题 title;需要整块形态时直接展开 ...rnType.bodySm(自带 fontSize/lineHeight/weight)"
+    },
+    {
+      "id": "R30",
+      "label": "Button 的 label 未按变体上文字色(黑底黑字,整块读成无字按钮)",
+      "fix": "packages/ui-native/src/button.tsx 的 renderButtonLabel 必须用 BUTTON_LABEL_TONE 按变体给 Text 上色(default→text-cta-foreground / destructive→text-destructive-foreground / outline·ghost→text-foreground);改 buttonVariants 的字色档时两处同改"
+    },
+    {
+      "id": "R31",
+      "label": "手搓空态(自绘 emptyText/emptyWrap 等样式键,未走 ScreenStates.EmptyState)",
+      "fix": "空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套"
+    },
+    {
+      "id": "R32",
+      "label": "手搓徽标几何(未走 badgeBox / badgeTextStyle)",
+      "fix": "只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因"
+    },
+    {
+      "id": "R33",
+      "label": "本地同名组件影子实现(与共享组件同名却另写一份)",
+      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星、LabeledField 的带标签字段、OptionChip 的可选标签);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
+    },
+    {
+      "id": "R34",
+      "label": "Button 仍叠 buttonAppearance 外观块(两套按钮外观打架)",
+      "fix": "Button 外观只走 variant(default/secondary/tertiary/ghost/outline/destructive)与 size(mini/sm/regular/md/lg/touch),样式键只留布局;只有 Tappable/PressScale 等遗留容器才展开 buttonAppearance"
+    },
+    {
+      "id": "R35",
+      "label": "Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)",
+      "fix": "Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`"
+    },
+    {
+      "id": "R36",
+      "label": "头像框带描边(任何 borderWidth/borderColor/伪描边环)",
+      "fix": "头像框一律不画描边:删除 avatar 样式块与头像组件上的 borderWidth/borderColor(含各边)与 padding+backgroundColor 伪环;需要区分层次靠底色/间距,状态改右下角小圆角方点,名称/名次色只进徽章"
+    },
+    {
+      "id": "R37",
+      "label": "头像成圆/胶囊(full、半径≥短边一半、rounded-full)",
+      "fix": "头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius['2xl'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full"
+    },
+    {
+      "id": "R38",
+      "label": "手写选择片(Tappable/Button + 本地样式或 className 自绘)",
+      "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;禁止用 Tappable/Button 配 bg-cta/bg-muted 或 brand.cta 内联样式自绘紧凑选择片;仅整行列表项/卡片(内含共享 Checkbox/Radio)保留行级 Tappable"
+    },
+    {
+      "id": "R39",
+      "label": "头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)",
+      "fix": "身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial"
+    },
+    {
+      "id": "R40",
+      "label": "非 Button 路径直取 buttonAppearance 自绘按钮外观",
+      "fix": "删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距"
+    },
+    {
+      "id": "R41",
+      "label": "Button 用 className 手写底色/圆角/内边距等视觉覆盖",
+      "fix": "删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类"
+    },
+    {
+      "id": "R42",
+      "label": "手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)",
+      "fix": "复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标"
+    },
+    {
+      "id": "R43",
+      "label": "手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)",
+      "fix": "关闭按钮一律改用 @ihui/ui-native 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon"
+    },
+    {
+      "id": "R44",
+      "label": "手写纯图标按钮(Tappable 包单个图标自绘)",
+      "fix": "纯图标按钮一律改用 @ihui/ui-native 的 Button:variant=\"icon-muted|secondary|tertiary|destructive|overlay...\",size=\"icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl\";样式只留布局,禁止再写 Tappable 包单个图标自绘"
+    },
+    {
+      "id": "R45",
+      "label": "手写骨架屏(skeleton*/shimmer* 自绘样式块)",
+      "fix": "骨架加载态一律改用 components/ScreenStates 的 ScreenSkeleton(variant=\"list|card|grid\", count, colorScheme 显式传主题)或 Loading variant=\"skeleton\";禁止再写本地 skeleton*/shimmer* 骨架块样式"
+    },
+    {
+      "id": "R46",
+      "label": "手写页内错误提示条(本地 errorBar/errorRow/errorBox/errorWrap 等样式或 alert 容器,未走 ErrorToast/ErrorState)",
+      "fix": "错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误留在字段旁。删掉本地 errorBar/errorBanner/errorStrip/errorRow/errorBox/errorWrap/errorRetry 样式与自绘 alert 条;确需例外(如字段级校验)在命中行上方写 `error-presentation-exempt: 原因`"
+    }
+  ],
+  "totals": {
+    "R1": 0,
+    "R2": 0,
+    "R3": 0,
+    "R4": 0,
+    "R5": 0,
+    "R6": 0,
+    "R7": 0,
+    "R8": 0,
+    "R9": 0,
+    "R10": 0,
+    "R11": 0,
+    "R12": 0,
+    "R13": 0,
+    "R14": 0,
+    "R15": 0,
+    "R16": 0,
+    "R17": 0,
+    "R18": 0,
+    "R19": 0,
+    "R20": 0,
+    "R21": 0,
+    "R22": 0,
+    "R23": 0,
+    "R24": 0,
+    "R25": 0,
+    "R26": 0,
+    "R27": 0,
+    "R28": 0,
+    "R29": 0,
+    "R30": 0,
+    "R31": 0,
+    "R32": 0,
+    "R33": 0,
+    "R34": 0,
+    "R35": 0,
+    "R36": 0,
+    "R37": 0,
+    "R38": 0,
+    "R39": 0,
+    "R40": 0,
+    "R41": 0,
+    "R42": 0,
+    "R43": 0,
+    "R44": 0,
+    "R45": 0,
+    "R46": 0
+  },
+  "files": {
+    "R1": {},
+    "R2": {},
+    "R3": {},
+    "R4": {},
+    "R5": {},
+    "R6": {},
+    "R7": {},
+    "R8": {},
+    "R9": {},
+    "R10": {},
+    "R11": {},
+    "R12": {},
+    "R13": {},
+    "R14": {},
+    "R15": {},
+    "R16": {},
+    "R17": {},
+    "R18": {},
+    "R19": {},
+    "R20": {},
+    "R21": {},
+    "R22": {},
+    "R23": {},
+    "R24": {},
+    "R25": {},
+    "R26": {},
+    "R27": {},
+    "R28": {},
+    "R29": {},
+    "R30": {},
+    "R31": {},
+    "R32": {},
+    "R33": {},
+    "R34": {},
+    "R35": {},
+    "R36": {},
+    "R37": {},
+    "R38": {},
+    "R39": {},
+    "R40": {},
+    "R41": {},
+    "R42": {},
+    "R43": {},
+    "R44": {},
+    "R45": {},
+    "R46": {}
+  }
+}

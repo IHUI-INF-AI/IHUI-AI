@@ -1,0 +1,280 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」共享屏的三类列表行（2026-12-10 O76 第三十二刀），从屏内 renderItem 系列原样抽出。
+ *
+ * 气泡、会话行、智能体行：只管画与回传动作，选中态/忙碌态/确认弹层都由屏本体持有。
+ */
+import { LoaderCircle, MessageSquare, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
+import { Text, View } from 'react-native'
+import { agentAvatarStatus } from '@ihui/shared'
+import type { AppThemeTokens } from '../../theme/tokens'
+import { MasterAgentAvatar } from './master-agent-avatar'
+import type {
+  MasterAgentSummary,
+  MasterChatMessage,
+  MasterSessionSummary,
+} from './master-screen-types'
+import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
+import type { createMasterStyles } from './master-styles'
+
+import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
+type ScreenStyles = ReturnType<typeof createMasterStyles>
+
+export function MasterMessageRow({
+  item,
+  styles,
+  tk,
+  speaking,
+  speakLabel,
+  stopSpeakLabel,
+  onSpeak,
+  onStopSpeak,
+}: {
+  item: MasterChatMessage
+  styles: ScreenStyles
+  tk: AppThemeTokens
+  speaking: boolean
+  speakLabel: string
+  stopSpeakLabel: string
+  onSpeak?: (id: string, content: string) => void
+  onStopSpeak?: () => void
+}) {
+  const isUser = item.role === 'user'
+
+  return (
+    <FadeSlideIn offsetY={8} duration={220}>
+      <View style={isUser ? styles.bubbleRowUser : styles.assistantBlock}>
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
+          <Text
+            style={
+              isUser
+                ? styles.bubbleUserText
+                : [styles.bubbleAssistantText, item.error ? styles.bubbleNoticeText : null]
+            }
+          >
+            {item.content}
+          </Text>
+        </View>
+        {!isUser && !item.error && onSpeak ? (
+          <Button
+            variant="icon-muted"
+            size="icon-sm"
+            onPress={() => {
+              if (speaking) {
+                onStopSpeak?.()
+                return
+              }
+              onSpeak(item.id, item.content)
+            }}
+            accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
+          >
+            {speaking ? (
+              <Square size={ICON_SIZES.md} color={tk.text.secondary} />
+            ) : (
+              <Volume2 size={ICON_SIZES.md} color={tk.text.secondary} />
+            )}
+          </Button>
+        ) : null}
+      </View>
+    </FadeSlideIn>
+  )
+}
+
+export function MasterSessionRow({
+  item,
+  styles,
+  tk,
+  active,
+  onOpen,
+  onDelete,
+  onClose,
+}: {
+  item: MasterSessionSummary
+  styles: ScreenStyles
+  tk: AppThemeTokens
+  active: boolean
+  onOpen?: (sessionId: string) => void
+  onDelete?: (sessionId: string) => void
+  onClose: () => void
+}) {
+  const stamp = formatSessionTime(item.updatedAt)
+
+  return (
+    <Tappable
+      style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
+      onPress={() => {
+        onOpen?.(item.sessionId)
+        onClose()
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`打开对话:${item.title}`}
+    >
+      <View style={styles.sessionBody}>
+        <Text style={styles.sessionTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+        {item.lastMessage ? (
+          <Text style={styles.sessionPreview} numberOfLines={1}>
+            {item.lastMessage}
+          </Text>
+        ) : null}
+        {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
+      </View>
+      {onDelete ? (
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
+
+          onPress={() => onDelete?.(item.sessionId)}
+
+          accessibilityLabel={`删除对话:${item.title}`}
+        >
+          <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+        </Button>
+      ) : null}
+    </Tappable>
+  )
+}
+
+export function MasterAgentRow({
+  item,
+  styles,
+  tk,
+  canEditDefinition,
+  agentDeleteBusyId,
+  definitionDeleteBusyId,
+  onOpenAgent,
+  onOpenAgentChat,
+  onDeleteAgent,
+  onDeleteDefinition,
+  onEditDefinition,
+  onConfirmWorkspace,
+  onConfirmDefinition,
+}: {
+  item: MasterAgentSummary
+  styles: ScreenStyles
+  tk: AppThemeTokens
+  canEditDefinition: boolean
+  agentDeleteBusyId: string | null
+  definitionDeleteBusyId: string | null
+  onOpenAgent?: (agentId: string) => void
+  /** 单聊入口（2026-12-16）：有定义 id 的智能体才能开单独对话，与 Web 单聊抽屉同一条接口。 */
+  onOpenAgentChat?: (definitionId: string, name: string) => void
+  onDeleteAgent?: (agentId: string) => void
+  onDeleteDefinition?: (definitionId: string) => void
+  onEditDefinition: (definitionId: string) => void
+  onConfirmWorkspace: (agentId: string) => void
+  onConfirmDefinition: (agentId: string) => void
+}) {
+  // 两条删除链不一样，必须按来源分开：
+  // - 工作台条目：删市场智能体（后端连带停用它的调度定义）；
+  // - 注册表条目：删定义本身，走预检 → 审批单 → 批准，进回收站 30 天可恢复；
+  // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
+  // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
+  const canDeleteWorkspace =
+    item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
+  const canDeleteDefinition =
+    item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
+  const canDelete = canDeleteWorkspace || canDeleteDefinition
+  const canEdit = canEditDefinition && !!item.definitionId
+  // 「看详情」只对工作台条目有意义：AgentDetail 路由打的是 /api/agents/:id（工作台智能体 id）。
+  // 注册表条目的 id 是定义 id、角色条目的 id 是角色 id，传进去只会 404「找不到对应的资源」（2026-12-16 真机实测）。
+  const canOpen = item.source === 'workspace' && !!onOpenAgent
+  const canChat = !!item.definitionId && !!onOpenAgentChat
+  const busy = canDeleteWorkspace
+    ? item.id === agentDeleteBusyId
+    : item.id === definitionDeleteBusyId
+  return (
+    <View style={styles.agentRow}>
+      <MasterAgentAvatar
+        tk={tk}
+        name={item.name}
+        status={agentAvatarStatus({ status: item.status })}
+        size="sm"
+      />
+      <View style={styles.sessionBody}>
+        <Text style={styles.sessionTitle} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <View style={styles.agentMetaRow}>
+          <Text style={styles.agentMeta}>{item.sourceLabel}</Text>
+          {item.dispatchable ? (
+            <View style={styles.agentBadge}>
+              <Text style={styles.agentBadgeText}>已接调度</Text>
+            </View>
+          ) : null}
+          {item.status !== 'active' ? (
+            <Text style={styles.agentMeta}>
+              {item.status === 'disabled' ? '已停用' : item.status}
+            </Text>
+          ) : null}
+        </View>
+        {item.description ? (
+          <Text style={styles.sessionPreview} numberOfLines={2}>
+            {item.description}
+          </Text>
+        ) : null}
+        {canOpen || canEdit || canChat ? (
+          <View style={styles.agentActionRow}>
+            {canChat ? (
+              <Tappable
+                style={styles.agentActionButton}
+                onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
+                accessibilityRole="button"
+                accessibilityLabel={`单聊:${item.name}`}
+              >
+                <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
+                <Text style={styles.agentActionText}>单聊</Text>
+              </Tappable>
+            ) : null}
+            {canOpen ? (
+              <Button
+                variant="secondary"
+                size="mini"
+                style={styles.agentActionButton}
+                onPress={() => onOpenAgent?.(item.id)}
+                accessibilityLabel={`看详情:${item.name}`}
+              >
+                <Text style={styles.agentActionText}>看详情</Text>
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button
+                variant="secondary"
+                size="mini"
+                style={styles.agentActionButton}
+                onPress={() => onEditDefinition(item.definitionId ?? '')}
+                accessibilityLabel={`改提示词:${item.name}`}
+              >
+                <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <Text style={styles.agentActionText}>改提示词</Text>
+              </Button>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+      {canDelete ? (
+        <Button
+          variant="icon-muted"
+          size="icon-2xs"
+          onPress={() => {
+            if (canDeleteWorkspace) onConfirmWorkspace(item.id)
+            else onConfirmDefinition(item.id)
+          }}
+          disabled={busy}
+          accessibilityLabel={`删除智能体:${item.name}`}
+        >
+          {busy ? (
+            <LoaderCircle size={ICON_SIZES.md} color={tk.text.secondary} />
+          ) : (
+            <Trash2 size={ICON_SIZES.md} color={AGENT_DELETE_COLOR} />
+          )}
+        </Button>
+      ) : null}
+    </View>
+  )
+}

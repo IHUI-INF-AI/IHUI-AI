@@ -1,0 +1,221 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管 AI 输入卡跨端结构契约回归锁（2026-12-18）。
+ *
+ * 李总要求「多端真正同一个组件，除非明确要求某一端单独变化」：
+ * - 档位选择器本体必须只有一份共享实现，Web 与 RN 都只留薄壳；
+ * - RN 输入卡的文本区/手柄/工具条必须直接读共享 spec，不许端内再抄数字；
+ * - Web 基准类名必须留在原地，谁改 Web 就会触发本测试，逼着同批更新共享 spec 与 RN。
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+import { MASTER_COMPOSER_SPEC } from '../master-composer-spec'
+
+function repoRoot(): string {
+  let dir = dirname(fileURLToPath(import.meta.url))
+  while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) dir = dirname(dir)
+  return dir
+}
+
+const ROOT = repoRoot()
+const read = (rel: string): string => {
+  const full = join(ROOT, rel)
+  expect(existsSync(full), `${rel} 必须存在`).toBe(true)
+  return readFileSync(full, 'utf8')
+}
+const stripComments = (src: string): string =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+const norm = (src: string): string => src.replace(/\s+/g, ' ')
+
+const SHARED_PICKER = 'packages/app/src/components/MasterTierPicker.tsx'
+const WEB_PICKER = 'apps/web/src/components/master/master-tier-picker.tsx'
+const RN_PICKER = 'apps/mobile-rn/src/components/chat/MasterTierPicker.tsx'
+const RN_INPUT = 'apps/mobile-rn/src/components/InputArea.tsx'
+const WEB_INPUT_CORE = 'apps/web/src/components/chat/web-input-core.tsx'
+const WEB_MESSAGE_INPUT = 'apps/web/src/components/chat/message-input.tsx'
+
+describe('master composer shared spec', () => {
+  it('把 Web 基准的正文、手柄、工具条与档位面板几何收成一份', () => {
+    expect(MASTER_COMPOSER_SPEC.shell.radius).toBe(12)
+    expect(MASTER_COMPOSER_SPEC.shell.borderWidth).toBe(1)
+    expect(MASTER_COMPOSER_SPEC.handle).toMatchObject({
+      width: 56,
+      height: 6,
+      radius: 6,
+      borderWidth: 1,
+    })
+    expect(MASTER_COMPOSER_SPEC.input).toMatchObject({
+      defaultLines: 3,
+      fontSize: 14,
+      lineHeight: 19.25,
+      wrapperPadX: 12,
+      wrapperPadTop: 8,
+      padLeft: 0,
+      padRight: 12,
+      padTop: 0,
+      padBottom: 0,
+      placeholderOpacity: 0.7,
+      maxHeight: 320,
+      clearButton: 24,
+      clearRight: 24,
+      clearTop: 4,
+      counterRight: 24,
+      counterOpacity: 0.6,
+    })
+    expect(MASTER_COMPOSER_SPEC.handle.dragStep).toBe(8)
+    expect(MASTER_COMPOSER_SPEC.toolbar).toMatchObject({
+      padX: 8,
+      padTop: 4,
+      padBottom: 8,
+      gap: 4,
+      control: 32,
+      icon: 16,
+      clusterGap: 4,
+    })
+    expect(MASTER_COMPOSER_SPEC.tierPicker.trigger).toMatchObject({
+      height: 32,
+      padX: 10,
+      gap: 4,
+      radius: 6,
+      borderWidth: 1,
+      fontSize: 11,
+      icon: 14,
+      chevron: 12,
+    })
+    expect(MASTER_COMPOSER_SPEC.tierPicker.panel).toMatchObject({
+      width: 260,
+      radius: 12,
+      borderWidth: 1,
+      pad: 6,
+      gap: 4,
+      offset: 6,
+      edge: 8,
+    })
+  })
+})
+
+describe('master tier picker single implementation', () => {
+  it('共享组件直接消费共享 spec 与共享选项/说明', () => {
+    const src = stripComments(read(SHARED_PICKER))
+    expect(src).toContain("from '@ihui/shared/ui/master-composer-spec'")
+    expect(src).toContain('MASTER_COMPOSER_SPEC')
+    expect(src).toContain('MODEL_TIER_OPTIONS')
+    expect(src).toContain('MODEL_TIER_PANEL_HINT')
+    expect(src).toContain('measureInWindow')
+    expect(src).toContain('SPEC.trigger.height')
+    expect(src).toContain('SPEC.panel.width')
+  })
+
+  it('档位选择器不得用 Pressable 函数式 style（NativeWind interop 会吞掉整份内联样式）', () => {
+    const src = stripComments(read(SHARED_PICKER))
+    expect(src).toContain("from '@ihui/ui-native'")
+    expect(src).toContain('<Tappable')
+    expect(src).not.toMatch(/style=\{\s*\(/)
+  })
+
+  it('Web 与 RN 都只保留薄壳，不再各自画一套档位界面', () => {
+    const web = stripComments(read(WEB_PICKER))
+    const rn = stripComments(read(RN_PICKER))
+    expect(web).toContain("from '@ihui/rn-app/components/MasterTierPicker'")
+    expect(rn).toContain("from '@ihui/rn-app/components/MasterTierPicker'")
+    for (const [name, src] of [
+      ['web', web],
+      ['rn', rn],
+    ] as const) {
+      expect(src, `${name} 壳不得再直接渲染档位图标`).not.toMatch(/\bGauge\b/)
+      expect(src, `${name} 壳不得再遍历选项自绘面板`).not.toContain('MODEL_TIER_OPTIONS.map')
+      expect(src, `${name} 壳不得再自建弹层`).not.toMatch(/\bAppModal\b|\bPortalPanel\b/)
+    }
+  })
+})
+
+describe('RN composer follows the shared Web-baseline spec', () => {
+  const src = stripComments(read(RN_INPUT))
+
+  it('文本区不再在 web 外层留白之外再叠一层内边距', () => {
+    expect(src).toContain("from '@ihui/shared/ui/master-composer-spec'")
+    expect(src).toContain('paddingHorizontal: MASTER_COMPOSER_SPEC.input.wrapperPadX')
+    expect(src).toContain('paddingTop: MASTER_COMPOSER_SPEC.input.wrapperPadTop')
+    expect(src).toContain('paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft')
+    expect(src).toContain('paddingRight: MASTER_COMPOSER_SPEC.input.padRight')
+    expect(src).toContain('paddingTop: MASTER_COMPOSER_SPEC.input.padTop')
+    expect(src).toContain('paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom')
+    expect(src).toContain('lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.placeholderOpacity')
+  })
+
+  it('手柄、工具条、外壳都从共享 spec 取数', () => {
+    expect(src).toContain('MASTER_COMPOSER_SPEC.shell.radius')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.shell.borderWidth')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.handle.width')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.handle.height')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.handle.borderWidth')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.gap')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
+    expect(src).not.toMatch(/expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.stroke\.strong/)
+  })
+
+  it('行为级对齐 Web：拖拽调高、清空/计数、流式打断并发送与停止', () => {
+    expect(src).toContain('PanResponder')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.handle.dragStep')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.maxHeight')
+    expect(src).toContain('clearInTextRow')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.clearButton')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.counterRight')
+    expect(src).toContain('onInterruptAndSend && hasDraft')
+    expect(src).toContain('onStop')
+    expect(src).toContain('styles.sendCluster')
+    expect(src).toContain('styles.stopInShell')
+    expect(src).toContain('styles.interruptInShell')
+    expect(src).not.toContain('isExpanded')
+    expect(src).not.toContain('AppModal')
+  })
+
+  it('RN 宿主接线停止/打断并发送，+ 不再弹错位的新对话确认框', () => {
+    const screen = stripComments(read('apps/mobile-rn/src/screens/MasterScreen.tsx'))
+    expect(screen).toContain('onStop={() => chat.stop()}')
+    expect(screen).toContain('onInterruptAndSend=')
+    expect(screen).not.toContain("appAlert('新对话'")
+    const slot = stripComments(read('apps/mobile-rn/src/components/chat/MasterInputSlot.tsx'))
+    expect(slot).toContain('onStop={state.onStop}')
+    expect(slot).toContain('onInterruptAndSend={state.interruptAndSend}')
+    expect(slot).toContain('<AddPanel')
+  })
+
+  it('共享会话语义支持停止与打断：旧请求回包按轮次号丢弃', () => {
+    const hook = stripComments(read('packages/app/src/features/master/use-master-chat.ts'))
+    const stream = stripComments(read('packages/app/src/features/master/master-chat-stream.ts'))
+    expect(hook).toContain('const stop = useCallback')
+    expect(hook).toContain('runSeqRef')
+    expect(hook).toContain('AbortController')
+    expect(hook).toContain('signal: controller?.signal')
+    expect(stream).toContain('signal?: AbortSignal')
+    expect(stream).toContain("err.name === 'AbortError'")
+  })
+})
+
+describe('Web baseline stays pinned to the same spec', () => {
+  it('web 输入核心的手柄/文本区类名与 spec 同值', () => {
+    const core = norm(stripComments(read(WEB_INPUT_CORE)))
+    expect(core).toContain('px-3 pt-2')
+    expect(core).toContain('h-1.5 w-14')
+    expect(core).toContain('rounded-md border border-stroke-default bg-card')
+    expect(core).toContain("height: customHeight ?? '3lh'")
+    expect(core).toContain('text-body leading-snug')
+    expect(core).toContain("'pr-3'")
+  })
+
+  it('web 输入壳与工具条类名与 spec 同值', () => {
+    const input = norm(stripComments(read(WEB_MESSAGE_INPUT)))
+    expect(input).toContain('rounded-xl border border-stroke-default bg-card')
+    expect(input).toContain('px-2 pb-2 pt-1')
+    expect(input).toContain('gap-1')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

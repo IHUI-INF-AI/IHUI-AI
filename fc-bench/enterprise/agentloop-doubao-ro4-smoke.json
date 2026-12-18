@@ -1,0 +1,96 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8802/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 0,
+  "turnPassRate": 0.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 41662
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A1: None != '姓名'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 16322
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A2: None != '张三'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 16072
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

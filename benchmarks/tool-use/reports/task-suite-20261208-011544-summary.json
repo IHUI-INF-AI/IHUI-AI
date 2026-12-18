@@ -1,0 +1,100 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 5.0,
+  "avg_elapsed_s": 439.96,
+  "by_domain": {
+    "education": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-refunds-records",
+      "domain": "education",
+      "goal": "查退款申请和缴费记录，看看有没有待处理的退款。",
+      "expected_tools": ["edu_list_refunds", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 439.96,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 8,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_refunds",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_ARGUMENTS', 'error': \"参数校验失败: $: 'classId' is a required property\", 'path': '$', 'expected': 'required', 'got': {'status': 'pending', 'page': 1,"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_ARGUMENTS', 'error': \"参数校验失败: $: 'classId' is a required property\", 'path': '$', 'expected': 'required', 'got': {'page': 1, 'pageSize': 20}, 're"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'edu_list_refunds', 'schema': {'name': 'edu_list_refunds', 'description': '教育管理-退费记录查询:按学员/班级/状态分页查询退费单(status: pending 待审批/approved 已通过/rejected 已驳回)。', 'inpu"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'edu_list_payment_records', 'schema': {'name': 'edu_list_payment_records', 'description': '教育管理-缴费记录查询:按学员/班级/状态(paid/pending 等)分页查询缴费流水(amount 单位元)。', 'input_"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "edu_list_refunds",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "edu_list_refunds",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        }
+      ],
+      "successful_tools": [
+        "get_tool_schema",
+        "get_tool_schema",
+        "edu_list_refunds",
+        "edu_list_refunds",
+        "edu_list_payment_records"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**查询结果汇总：**\n\n| 项目 | 结果 |\n|------|------|\n| **待处理退款（pending）** | 无（total = 0） |\n| **全部退款记录（所有状态）** | 无（total = 0） |\n| **缴费记录（所有状态）** | 无（total = 0） |\n\n**结论：**  \n当前账号下**没有任何待处理的退款申请**，也没有任何缴费流水记录。",
+      "attempts": 1
+    }
+  ]
+}

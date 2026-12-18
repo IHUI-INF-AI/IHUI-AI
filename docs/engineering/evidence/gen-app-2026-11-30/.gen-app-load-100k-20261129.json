@@ -1,0 +1,26 @@
+{
+  "url": "http://127.0.0.1:8900/api/public/gen-apps/zdb8ms",
+  "tenantId": "aizhihui",
+  "total": 100000,
+  "concurrency": 200,
+  "elapsedSeconds": 184.32,
+  "rps": 542.5,
+  "statuses": {
+    "200": 32049,
+    "ERR": 67951
+  },
+  "latencyMs": {
+    "min": 6.8,
+    "p50": 38.7,
+    "p95": 1400.2,
+    "p99": 1537,
+    "max": 2776.2
+  },
+  "errorSamples": [
+    "fetch failed",
+    "fetch failed",
+    "fetch failed",
+    "fetch failed",
+    "fetch failed"
+  ]
+}

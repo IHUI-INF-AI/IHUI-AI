@@ -1,0 +1,391 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
+import {
+  addCanvasEdge,
+  addCanvasNode,
+  appendMissingAiPanelNodes,
+  cloneCanvasData,
+  createCanvasId,
+  createCanvasNode,
+  duplicateCanvasNode,
+  moveCanvasNodesBy,
+  normalizeCanvasDocument,
+  removeCanvasEdge,
+  removeCanvasNodes,
+  serializeCanvasDocument,
+  setCanvasViewport,
+  updateCanvasNode,
+  updateCanvasNodeData,
+} from './document'
+import type {
+  CanvasDocument,
+  CanvasEdge,
+  CanvasNode,
+  CanvasPoint,
+  CanvasViewport,
+} from './types'
+
+export interface CanvasStoreState {
+  doc: CanvasDocument
+  selectedNodeIds: string[]
+  selectedEdgeId: string | null
+  dirty: boolean
+  canUndo: boolean
+  canRedo: boolean
+  revision: number
+}
+
+export interface CanvasMutationOptions {
+  /** 是否进撤销栈,默认 true;拖拽/输入过程中传 false */
+  history?: boolean
+}
+
+/**
+ * 跨端画布状态仓库(框架无关,Web 与 RN 共用同一套编辑语义与撤销重做)。
+ * 通过 useSyncExternalStore 绑定到各自框架。
+ */
+export class CanvasStore {
+  private state: CanvasStoreState
+  private listeners = new Set<() => void>()
+  private past: CanvasDocument[] = []
+  private future: CanvasDocument[] = []
+  private txSnapshot: CanvasDocument | null = null
+  private txStartJson: string | null = null
+  private readonly historyLimit: number
+
+  constructor(initial?: CanvasDocument, options: { historyLimit?: number } = {}) {
+    this.historyLimit = options.historyLimit ?? CANVAS_HISTORY_LIMIT
+    this.state = {
+      doc: normalizeCanvasDocument(initial),
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+      dirty: false,
+      canUndo: false,
+      canRedo: false,
+      revision: 0,
+    }
+  }
+
+  getState = (): CanvasStoreState => this.state
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  private emit(): void {
+    for (const listener of this.listeners) listener()
+  }
+
+  private emitState(patch: Partial<CanvasStoreState>, bumpRevision = true): void {
+    this.state = {
+      ...this.state,
+      ...patch,
+      revision: bumpRevision ? this.state.revision + 1 : this.state.revision,
+    }
+    this.emit()
+  }
+
+  private pushHistory(snapshot: CanvasDocument): void {
+    this.past.push(snapshot)
+    if (this.past.length > this.historyLimit) {
+      this.past.splice(0, this.past.length - this.historyLimit)
+    }
+    this.future = []
+  }
+
+  private cleanSelection(doc: CanvasDocument, selectedNodeIds: string[], selectedEdgeId: string | null): {
+    selectedNodeIds: string[]
+    selectedEdgeId: string | null
+  } {
+    const nodeIds = new Set(doc.nodes.map((node) => node.id))
+    const nextNodes = selectedNodeIds.filter((id) => nodeIds.has(id))
+    const nextEdge = selectedEdgeId && doc.edges.some((edge) => edge.id === selectedEdgeId) ? selectedEdgeId : null
+    return { selectedNodeIds: nextNodes, selectedEdgeId: nextEdge }
+  }
+
+  private commit(
+    nextDocument: CanvasDocument,
+    options: CanvasMutationOptions & { dirty?: boolean } = {},
+  ): void {
+    if (nextDocument === this.state.doc) return
+    const history = options.history !== false
+    if (history && !this.txSnapshot) {
+      this.pushHistory(cloneCanvasData(this.state.doc))
+    }
+    const prevSelection = this.cleanSelection(
+      nextDocument,
+      this.state.selectedNodeIds,
+      this.state.selectedEdgeId,
+    )
+    this.state = {
+      ...this.state,
+      doc: nextDocument,
+      ...prevSelection,
+      dirty: options.dirty === false ? this.state.dirty : true,
+      canUndo: this.past.length > 0 || this.txSnapshot !== null,
+      canRedo: this.future.length > 0,
+      revision: this.state.revision + 1,
+    }
+    this.emit()
+  }
+
+  private mutate(
+    updater: (doc: CanvasDocument) => CanvasDocument,
+    options?: CanvasMutationOptions,
+  ): boolean {
+    const next = updater(this.state.doc)
+    if (next === this.state.doc) return false
+    this.commit(next, options)
+    return true
+  }
+
+  // ─── 事务:拖拽/连续输入只产生一条撤销记录 ───
+  beginTransaction(): void {
+    if (this.txSnapshot) return
+    this.txSnapshot = cloneCanvasData(this.state.doc)
+    this.txStartJson = serializeCanvasDocument(this.state.doc)
+  }
+
+  endTransaction(): void {
+    if (!this.txSnapshot) return
+    const snapshot = this.txSnapshot
+    const startJson = this.txStartJson
+    this.txSnapshot = null
+    this.txStartJson = null
+    if (startJson !== serializeCanvasDocument(this.state.doc)) {
+      this.pushHistory(snapshot)
+      this.state = {
+        ...this.state,
+        dirty: true,
+        canUndo: true,
+        canRedo: false,
+        revision: this.state.revision + 1,
+      }
+      this.emit()
+    }
+  }
+
+  cancelTransaction(): void {
+    if (!this.txSnapshot) return
+    const snapshot = this.txSnapshot
+    this.txSnapshot = null
+    this.txStartJson = null
+    this.commit(snapshot, { history: false, dirty: this.state.dirty })
+  }
+
+  // ─── 文档生命周期 ───
+  replaceDocument(
+    document: CanvasDocument | unknown,
+    options: { markClean?: boolean; resetHistory?: boolean } = {},
+  ): void {
+    const normalized = normalizeCanvasDocument(document)
+    if (options.resetHistory !== false) {
+      this.past = []
+      this.future = []
+      this.txSnapshot = null
+      this.txStartJson = null
+    }
+    const markClean = options.markClean !== false
+    this.state = {
+      doc: normalized,
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+      dirty: !markClean,
+      canUndo: this.past.length > 0,
+      canRedo: this.future.length > 0,
+      revision: this.state.revision + 1,
+    }
+    this.emit()
+  }
+
+  markClean(): void {
+    if (!this.state.dirty) return
+    this.emitState({ dirty: false }, false)
+  }
+
+  undo(): void {
+    if (this.txSnapshot) this.endTransaction()
+    const previous = this.past.pop()
+    if (!previous) return
+    this.future.push(cloneCanvasData(this.state.doc))
+    const selection = this.cleanSelection(previous, this.state.selectedNodeIds, this.state.selectedEdgeId)
+    this.state = {
+      doc: previous,
+      ...selection,
+      dirty: true,
+      canUndo: this.past.length > 0,
+      canRedo: true,
+      revision: this.state.revision + 1,
+    }
+    this.emit()
+  }
+
+  redo(): void {
+    if (this.txSnapshot) this.endTransaction()
+    const next = this.future.pop()
+    if (!next) return
+    this.past.push(cloneCanvasData(this.state.doc))
+    const selection = this.cleanSelection(next, this.state.selectedNodeIds, this.state.selectedEdgeId)
+    this.state = {
+      doc: next,
+      ...selection,
+      dirty: true,
+      canUndo: true,
+      canRedo: this.future.length > 0,
+      revision: this.state.revision + 1,
+    }
+    this.emit()
+  }
+
+  // ─── 标题/视口 ───
+  setTitle(title: string): void {
+    const clean = title.trim().slice(0, CANVAS_MAX_TITLE_LENGTH) || '未命名画布'
+    if (clean === this.state.doc.title) return
+    this.commit({ ...this.state.doc, title: clean })
+  }
+
+  setViewport(viewport: CanvasViewport): void {
+    this.commit(setCanvasViewport(this.state.doc, viewport), { history: false })
+  }
+
+  // ─── 节点 ───
+  addNode(
+    type: string,
+    point: CanvasPoint,
+    overrides: Partial<Omit<CanvasNode, 'type' | 'x' | 'y'>> = {},
+  ): CanvasNode | null {
+    if (this.state.doc.nodes.length >= 600) return null
+    const node = createCanvasNode(type, point, overrides)
+    const nextDocument = addCanvasNode(this.state.doc, node)
+    if (nextDocument === this.state.doc) return null
+    this.commit(nextDocument)
+    this.emitState({ selectedNodeIds: [node.id], selectedEdgeId: null })
+    return node
+  }
+
+  updateNode(
+    nodeId: string,
+    patch: Partial<Pick<CanvasNode, 'title' | 'x' | 'y' | 'width' | 'height' | 'data'>>,
+    options?: CanvasMutationOptions,
+  ): void {
+    this.mutate((doc) => updateCanvasNode(doc, nodeId, patch), options)
+  }
+
+  moveNodeTo(nodeId: string, x: number, y: number, options?: CanvasMutationOptions): void {
+    this.mutate((doc) => updateCanvasNode(doc, nodeId, { x, y }), options)
+  }
+
+  moveNodesBy(nodeIds: readonly string[], dx: number, dy: number, options?: CanvasMutationOptions): void {
+    this.mutate((doc) => moveCanvasNodesBy(doc, nodeIds, dx, dy), options)
+  }
+
+  resizeNode(
+    nodeId: string,
+    width: number,
+    height: number,
+    options?: CanvasMutationOptions,
+  ): void {
+    this.mutate((doc) => updateCanvasNode(doc, nodeId, { width, height }), options)
+  }
+
+  setNodeData(
+    nodeId: string,
+    dataPatch: Record<string, unknown>,
+    options?: CanvasMutationOptions,
+  ): void {
+    this.mutate((doc) => updateCanvasNodeData(doc, nodeId, dataPatch), options)
+  }
+
+  removeNodes(nodeIds: readonly string[]): void {
+    if (nodeIds.length === 0) return
+    this.mutate((doc) => removeCanvasNodes(doc, nodeIds))
+  }
+
+  duplicateNode(nodeId: string): CanvasNode | null {
+    const result = duplicateCanvasNode(this.state.doc, nodeId)
+    if (!result.node) return null
+    this.commit(result.document)
+    this.emitState({ selectedNodeIds: [result.node.id], selectedEdgeId: null })
+    return result.node
+  }
+
+  bringNodeToFront(nodeId: string): void {
+    const topZ = this.state.doc.nodes.reduce((max, node) => Math.max(max, node.z), 0)
+    this.mutate((doc) => updateCanvasNode(doc, nodeId, { z: topZ + 1 }))
+  }
+
+  // ─── 连线 ───
+  connect(source: string, target: string, options?: { sourcePort?: string; targetPort?: string }): CanvasEdge | null {
+    const result = addCanvasEdge(this.state.doc, source, target, options)
+    if (!result.edge) return null
+    this.commit(result.document)
+    this.emitState({ selectedEdgeId: result.edge.id })
+    return result.edge
+  }
+
+  removeEdge(edgeId: string): void {
+    this.mutate((doc) => removeCanvasEdge(doc, edgeId))
+  }
+
+  // ─── 选择 ───
+  selectNodes(nodeIds: readonly string[]): void {
+    const valid = new Set(this.state.doc.nodes.map((node) => node.id))
+    const next = Array.from(new Set(nodeIds.filter((id) => valid.has(id))))
+    const same =
+      next.length === this.state.selectedNodeIds.length &&
+      next.every((id, index) => id === this.state.selectedNodeIds[index])
+    if (same && this.state.selectedEdgeId === null) return
+    this.emitState({ selectedNodeIds: next, selectedEdgeId: null }, false)
+  }
+
+  selectNode(nodeId: string | null, additive = false): void {
+    if (!nodeId) {
+      this.clearSelection()
+      return
+    }
+    if (!additive) {
+      this.selectNodes([nodeId])
+      return
+    }
+    const exists = this.state.selectedNodeIds.includes(nodeId)
+    this.selectNodes(exists ? this.state.selectedNodeIds.filter((id) => id !== nodeId) : [...this.state.selectedNodeIds, nodeId])
+  }
+
+  selectEdge(edgeId: string | null): void {
+    if (this.state.selectedEdgeId === edgeId && this.state.selectedNodeIds.length === 0) return
+    this.emitState({ selectedEdgeId: edgeId, selectedNodeIds: [] }, false)
+  }
+
+  clearSelection(): void {
+    if (this.state.selectedNodeIds.length === 0 && this.state.selectedEdgeId === null) return
+    this.emitState({ selectedNodeIds: [], selectedEdgeId: null }, false)
+  }
+
+  // ─── AI 面板组件批量导入 ───
+  importAiPanelComponents(): number {
+    const result = appendMissingAiPanelNodes(this.state.doc)
+    if (result.added === 0) return 0
+    this.commit(result.document)
+    return result.added
+  }
+
+  /** 供适配层恢复文档内容(保持当前撤销栈;直接替换 doc) */
+  restoreDocument(document: CanvasDocument): void {
+    this.commit(normalizeCanvasDocument(document), { history: true })
+  }
+
+  createEdgeId(): string {
+    return createCanvasId('edge')
+  }
+}
+
+export function createCanvasStore(initial?: CanvasDocument): CanvasStore {
+  return new CanvasStore(initial)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

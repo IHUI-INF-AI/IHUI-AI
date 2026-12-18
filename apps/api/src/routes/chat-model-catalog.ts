@@ -1,0 +1,607 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 聊天模型统一目录(2026-12-02 立)。
+ *
+ * 背景:此前选择器并行拉两条腿 —— 平台目录走 ai-service `/llm/models`,个人号池走
+ * `/api/account-pool/models`,前端用 sessionStorage 记「哪些 id 属于号池」再分流发送。
+ * 同一份模型清单被拆成两个接口、两套健康判定和一套客户端路由记忆,任何一端漏登记就会
+ * 把号池模型误送平台腿。
+ *
+ * 本端点把两腿在服务端合并成一份清单:每条模型带 `channel`(platform|pool),
+ * 选择器只认这一个接口;发送时 `/api/ai/chat/stream` 按同一个 channel 在服务端分流。
+ * 号池行 = 本人池 ∪ 运营池 ∪ 他人共享到运营池(与转发器选号面一致)。
+ * 平台行优先,号池独有的才追加 —— 与旧前端合并顺序一致,避免同名模型被号池覆盖。
+ */
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import { checkAuth } from '../plugins/auth.js'
+import { isSystemAdminUser } from '../db/queries.js'
+import { success, error } from '../utils/response.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import {
+  listUserPoolModels,
+  type UserPoolModelItem,
+} from '../services/relay-account-pool-service.js'
+import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.js'
+import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
+import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
+import { attributeError } from '@ihui/shared/utils/error-attribution'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
+import {
+  getExactModelContextCapacity,
+  normalizeContextLength,
+} from '@ihui/api-client/model-context-capacity'
+import { loadModelContextIndex } from '../services/model-context-index.js'
+import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
+
+export type ChatModelChannel = 'platform' | 'pool'
+export type ChatModelPoolScope = 'personal' | 'ops'
+
+/** 一条接入通道(平台 id / 某平台号池 id),聚合行内部展开用 */
+export interface ChatModelRoute {
+  id: string
+  channel: ChatModelChannel
+  provider: string
+  name?: string
+  pool_scope?: ChatModelPoolScope
+  bare_model?: string
+  account_count?: number
+  source?: 'preset' | 'upstream'
+  points_multiplier?: number
+  context_length?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  /** 该通道自己的健康结论:平台通道可能额度耗尽,同行的号池通道仍可用 */
+  health_status?: string
+  health_error?: string
+  health_reason?: string
+  verified?: boolean
+}
+
+export interface ChatModelCatalogItem {
+  id: string
+  name: string
+  provider: string
+  channel: ChatModelChannel
+  context_length: number
+  input_price: number
+  points_multiplier?: number
+  category?: string
+  model_tier?: string
+  capabilities?: Record<string, unknown>
+  caps_verified?: unknown
+  health_status?: string
+  health_error?: string
+  health_reason?: string
+  verified?: boolean
+  verifiedAt?: number
+  reasoning_efforts?: string[]
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  /** 号池行才有:可调度账号数(平台行不带) */
+  account_count?: number
+  /** 号池行来源:preset=登记行,upstream=上游清单现拉 */
+  source?: 'preset' | 'upstream'
+  /**
+   * 2026-12-03 立:模型身份键(裸名+区)。选择器按它把同名多渠道聚成一行;
+   * 不同接入端口(trae/workbuddy/…)不再是不同模型。
+   */
+  model_key?: string
+  /** 裸上游名(已剥平台前缀与区段) */
+  bare_model?: string
+  /** 号池归属档;聚合行跨档时缺省(展开 routes 各自带) */
+  pool_scope?: ChatModelPoolScope
+  /** 该模型可用的全部接入通道(平台 + 各号池平台),顺序:平台 > 本人号池 > 运营池 */
+  routes?: ChatModelRoute[]
+  /** 接入通道数 */
+  route_count?: number
+  /** 2026-12-14:普通用户展示的真实模型名(ai-service 由 relay_display_name 透出) */
+  public_name?: string
+  /** 普通用户统一智汇AI品牌行:前端据此隐藏上游图标,只显示平台标识 */
+  public_brand?: boolean
+  [key: string]: unknown
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+/**
+ * 单条通道的上下文 = max(它自己明确上报的值, 官方精确表兜底)。
+ *
+ * 不能反过来「精确表优先」:精确表只覆盖了一部分模型,而且部分条目是保守下限;
+ * 上游明确上报了更大的窗口时,应当以上游为准。32000 占位值由
+ * `normalizeContextLength` 收敛成未知,不会进 max。
+ */
+function resolveRouteContextLength(id: string, reported: unknown): number {
+  const fromReport = normalizeContextLength(asNumber(reported)) ?? 0
+  const fromOfficial = getExactModelContextCapacity(id) ?? 0
+  return Math.max(fromReport, fromOfficial)
+}
+
+function mapPlatformModel(
+  raw: Record<string, unknown>,
+  knownVendorCodes?: ReadonlySet<string>,
+): ChatModelCatalogItem | null {
+  const id = asString(raw.id) ?? asString(raw.model) ?? asString(raw.name)
+  if (!id) return null
+  const provider = asString(raw.provider) ?? 'unknown'
+  const identity = poolModelIdentity(provider, id, knownVendorCodes)
+  return {
+    ...raw,
+    id,
+    name: publicModelLabel(asString(raw.name) ?? id),
+    provider,
+    channel: 'platform',
+    context_length: resolveRouteContextLength(id, raw.context_length),
+    input_price: asNumber(raw.input_price) ?? 0,
+    model_key: identity.key,
+    bare_model: identity.bareModel,
+  }
+}
+
+function mapPoolModel(
+  item: UserPoolModelItem & { reasoning_efforts?: string[] },
+  knownVendorCodes?: ReadonlySet<string>,
+): ChatModelCatalogItem {
+  const identity = poolModelIdentity(item.provider, item.id, knownVendorCodes)
+  const publicName = asString((item as unknown as Record<string, unknown>).public_name)
+  return {
+    id: item.id,
+    name: publicModelLabel(item.name),
+    provider: item.provider,
+    channel: 'pool',
+    pool_scope: item.poolScope,
+    model_key: identity.key,
+    bare_model: identity.bareModel,
+    ...(publicName ? { public_name: publicModelLabel(publicName) } : {}),
+    // 2026-12-15:数据库里 32000 是抓取占位值,精确官方容量(如 GLM-5.4 的 1M)
+    // 与上游明确上报值取较高者;32000 由 resolveRouteContextLength 收敛为未知。
+    context_length: resolveRouteContextLength(item.id, item.contextLength),
+    input_price: 0,
+    ...(item.inputPricePerMillion !== undefined
+      ? { inputPricePerMillion: item.inputPricePerMillion }
+      : {}),
+    ...(item.outputPricePerMillion !== undefined
+      ? { outputPricePerMillion: item.outputPricePerMillion }
+      : {}),
+    ...(item.pointsMultiplier !== undefined ? { points_multiplier: item.pointsMultiplier } : {}),
+    ...(item.category ? { category: item.category } : {}),
+    ...(item.modelTier ? { model_tier: item.modelTier } : {}),
+    ...(item.reasoning_efforts?.length ? { reasoning_efforts: item.reasoning_efforts } : {}),
+    // 号池清单本身已按「上游清单现拉成功且在册」fail-closed,能出现的行即已验证。
+    health_status: 'healthy',
+    health_reason: '',
+    verified: item.verified === true,
+    verifiedAt: item.verifiedAt,
+    account_count: item.accountCount,
+    source: item.source,
+  }
+}
+
+/** 单条 route 只留选择器需要的传输/定价字段,避免把整行元数据递归进 routes */
+function toRoute(item: ChatModelCatalogItem): ChatModelRoute {
+  return {
+    id: item.id,
+    channel: item.channel,
+    provider: item.provider,
+    name: item.name,
+    ...(item.pool_scope ? { pool_scope: item.pool_scope } : {}),
+    ...(item.bare_model ? { bare_model: item.bare_model } : {}),
+    ...(item.account_count !== undefined ? { account_count: item.account_count } : {}),
+    ...(item.source ? { source: item.source } : {}),
+    ...(item.points_multiplier !== undefined ? { points_multiplier: item.points_multiplier } : {}),
+    ...(item.context_length ? { context_length: item.context_length } : {}),
+    ...(item.inputPricePerMillion !== undefined
+      ? { inputPricePerMillion: item.inputPricePerMillion }
+      : {}),
+    ...(item.outputPricePerMillion !== undefined
+      ? { outputPricePerMillion: item.outputPricePerMillion }
+      : {}),
+    ...(item.health_status ? { health_status: item.health_status } : {}),
+    ...(item.health_error ? { health_error: item.health_error } : {}),
+    ...(item.health_reason ? { health_reason: item.health_reason } : {}),
+    ...(item.verified !== undefined ? { verified: item.verified } : {}),
+  }
+}
+
+function routeRank(route: ChatModelRoute): number {
+  if (route.channel === 'platform') return 0
+  return route.pool_scope === 'personal' ? 1 : 2
+}
+
+/**
+ * 2026-12-03 立:一个模型键聚一行。
+ * 旧行为是「同 id 平台行优先,号池行丢掉」,结果同名模型在不同端口各出一条;
+ * 现在平台与号池通道都挂到同一行,发送端按 routes 选通道。
+ * 顶层 id 仍取一条真实句柄(优先平台,其次本人号池,再运营池),旧客户端零破坏。
+ * 平台通道已在判死清单里时,由 preferLiveAccountPool 把顶层改到有账号的号池通道。
+ */
+function aggregateCatalog(
+  routes: ChatModelCatalogItem[],
+  maxContextByKey: ReadonlyMap<string, number> = new Map(),
+): ChatModelCatalogItem[] {
+  const groups = new Map<string, ChatModelCatalogItem[]>()
+  for (const route of routes) {
+    const key = route.model_key ?? `${route.channel}|${route.id.toLowerCase()}`
+    const list = groups.get(key) ?? []
+    list.push(route)
+    groups.set(key, list)
+  }
+
+  const out: ChatModelCatalogItem[] = []
+  for (const [key, list] of groups) {
+    const sorted = [...list].sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
+    const platform = sorted.find((row) => row.channel === 'platform')
+    const preferred = platform ?? sorted[0]!
+    const poolRoutes = sorted.filter((row) => row.channel === 'pool')
+    const scopes = new Set(poolRoutes.map((row) => row.pool_scope).filter(Boolean))
+    const accountCount = poolRoutes.reduce((sum, row) => sum + (row.account_count ?? 0), 0)
+    // 2026-12-15:顶层上下文取「所有通道 + 全库明确上报值」的最大值。
+    // 旧行为取第一条正值,平台行 200K 会盖住 OpenRouter/官方直连行的 1M;
+    // 32000 占位值已在各通道映射和索引里收敛为未知,不参与 max。
+    const routeContext = sorted.reduce((max, row) => Math.max(max, row.context_length ?? 0), 0)
+    const contextLength = Math.max(routeContext, maxContextByKey.get(key) ?? 0)
+    out.push({
+      ...preferred,
+      id: preferred.id,
+      model_key: key,
+      bare_model: preferred.bare_model,
+      ...(contextLength ? { context_length: contextLength } : { context_length: 0 }),
+      pool_scope:
+        poolRoutes.length > 0 && scopes.size === 1
+          ? (poolRoutes[0]!.pool_scope as ChatModelPoolScope)
+          : undefined,
+      account_count: poolRoutes.length > 0 ? accountCount : undefined,
+      routes: sorted.map(toRoute),
+      route_count: sorted.length,
+    })
+  }
+
+  // 平台行保持原顺序,号池独有行追加在后(与旧合并顺序一致)
+  out.sort((a, b) => {
+    const ap = a.channel === 'platform' ? 0 : 1
+    const bp = b.channel === 'platform' ? 0 : 1
+    return ap - bp
+  })
+  return out
+}
+
+/**
+ * 平台通道已被判死(quota/auth 等)且同一行还有可调度账号时,顶层发送值改走号池。
+ * 健康的平台通道保持原样。routes 顺序不变,选择器仍能看到两条通道。
+ */
+function preferLiveAccountPool(
+  models: ChatModelCatalogItem[],
+  unavailableIds: ReadonlySet<string>,
+): ChatModelCatalogItem[] {
+  return models.map((model) => {
+    const routes = model.routes ?? []
+    const platform = routes.find((route) => route.channel === 'platform')
+    if (!platform || !unavailableIds.has(platform.id)) return model
+    const pool = routes.find((route) => route.channel === 'pool' && (route.account_count ?? 0) > 0)
+    if (!pool) return model
+    return {
+      ...model,
+      id: pool.id,
+      channel: 'pool',
+      pool_scope: pool.pool_scope,
+      bare_model: pool.bare_model ?? model.bare_model,
+      ...(model.public_brand ? {} : { provider: pool.provider }),
+    }
+  })
+}
+
+/**
+ * 选择器目录的硬预算(2026-12-13 立)。
+ *
+ * 背景:2026-12-13 01:04–01:40 生产 `/api/chat/models` 反复被 WEB-ROUTER 在 8s 处判超时,
+ * 同时 API 请求日志只有 incoming、没有 completion。根因是平台腿(20s)与号池腿串行等待,
+ * 而号池腿的 qoder 上游探测单号可等 60s;选择器每打开一次就再起一轮探测,越积越多,
+ * 最终把请求生命周期拖到路由超时之后。
+ *
+ * 这里给两腿各自加硬预算并并行启动:平台 4s、号池 3.5s,总耗时不超过 5.5s,稳在路由 8s 以内。
+ * 任一条腿超时只降级该腿(平台超时→只返回号池;号池超时→只返回平台),绝不让整个目录挂死。
+ * 号池超时后再开 60s 冷却,期间直接跳过号池腿,避免每个请求都重新点燃 60s 探测。
+ */
+const CHAT_CATALOG_PLATFORM_BUDGET_MS = 4_000
+// 2026-12-13:号池目录冷启动实测 3.6s,3.5s 预算会把整份号池行切掉(只剩 7 条平台行),
+// 选择器随后 409「不在号池清单」。6s 仍低于路由 8s 上限,给冷探测留出余量;
+// 热缓存下通常 <200ms,不会把每轮请求都拖到 6s。
+const CHAT_CATALOG_POOL_BUDGET_MS = 6_000
+const CHAT_CATALOG_POOL_COOLDOWN_MS = 60_000
+let chatCatalogPoolCooldownUntil = 0
+
+// 平台目录最近一次成功快照(2026-12-15 立)。
+// ai-service 一重启/重载,平台腿就会短暂 fetch failed;此时若只返回号池行,
+// 选择器会突然丢掉 caps_verified/capabilities,同一模型的能力徽章时有时无。
+// 保留最近一次成功目录 10 分钟,平台腿失败时用它兜底,宁可短暂显示上次实测结果,
+// 也不让用户看到"能力凭空消失"。
+const CHAT_CATALOG_PLATFORM_CACHE_MS = 10 * 60_000
+let chatCatalogPlatformCache: unknown[] = []
+let chatCatalogPlatformCacheAt = 0
+
+/** 测试隔离用:清掉进程级平台目录快照,避免上一个用例的成功结果被下一个失败用例复用。 */
+export function resetChatModelCatalogPlatformCacheForTest(): void {
+  chatCatalogPlatformCache = []
+  chatCatalogPlatformCacheAt = 0
+}
+
+async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      task,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label}超时(${budgetMs}ms)`)), budgetMs)
+        timer.unref?.()
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
+  server.addHook('preHandler', checkAuth)
+
+  server.get('/models', async (request: FastifyRequest, reply) => {
+    if (!request.userId) {
+      return reply.status(401).send(error(401, '请先登录', 'UNAUTHORIZED'))
+    }
+    const userId = request.userId
+    const auth = request.headers.authorization
+    let payload: Record<string, unknown> = {}
+    let platformOk = true
+
+    // 三腿并行启动:平台目录、管理员判定、号池目录互不等待。
+    // 平台腿的 fetch 自身也设 4s deadline,这里再套同一预算,连读 body 一起封顶。
+    const platformTask = (async () => {
+      const upstream = await aiServiceFetch(request, '/api/llm/models', {
+        method: 'GET',
+        headers: auth ? { Authorization: auth } : {},
+        timeoutMs: CHAT_CATALOG_PLATFORM_BUDGET_MS,
+      })
+      if (!upstream.ok) return { ok: false, status: upstream.status, payload: {} }
+      return {
+        ok: true,
+        status: upstream.status,
+        payload: (await upstream.json()) as Record<string, unknown>,
+      }
+    })()
+    // 管理员判定失败按非管理员处理(fail-closed),且最多等 2s,不能拖住目录。
+    const adminTask = isSystemAdminUser(userId).catch(() => false)
+    const poolTask =
+      Date.now() >= chatCatalogPoolCooldownUntil
+        ? listUserPoolModels(userId, {
+            includeOpsPool: true,
+            splitScopes: true,
+            // 目录先读预置行:冷启动 12 个上游并发探测会越过 6s 预算,整份号池行被切掉,
+            // 选择器随后 409。fast 只影响“看见”,发送端 isPoolChatModel 仍做完整复核。
+            fast: true,
+          })
+        : null
+
+    try {
+      const platform = await withDeadline(
+        platformTask,
+        CHAT_CATALOG_PLATFORM_BUDGET_MS,
+        '平台模型目录',
+      )
+      if (!platform.ok) {
+        platformOk = false
+        request.log.warn(
+          { status: platform.status },
+          '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
+        )
+      } else {
+        payload = platform.payload
+        const models = Array.isArray(payload.models) ? payload.models : []
+        if (models.length > 0) {
+          chatCatalogPlatformCache = models
+          chatCatalogPlatformCacheAt = Date.now()
+        }
+      }
+    } catch (e) {
+      platformOk = false
+      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
+    }
+
+    let admin = false
+    try {
+      admin = await withDeadline(adminTask, 2_000, '管理员判定')
+    } catch {
+      admin = false
+    }
+    const cachedPlatformFresh =
+      chatCatalogPlatformCache.length > 0 &&
+      Date.now() - chatCatalogPlatformCacheAt < CHAT_CATALOG_PLATFORM_CACHE_MS
+    const platformModels =
+      platformOk && Array.isArray(payload.models) && payload.models.length > 0
+        ? (payload.models as unknown[])
+        : cachedPlatformFresh
+          ? chatCatalogPlatformCache
+          : []
+    if (!platformOk && cachedPlatformFresh) {
+      platformOk = true
+      request.log.warn(
+        '[chat-model-catalog] 平台模型目录不可用,回退最近一次成功快照(仍带实测能力字段)',
+      )
+    }
+    const rawModels = platformModels
+    // 积分倍率补全要查库,同样给 1.5s 硬预算;失败就按原目录返回,不能把目录拖到路由超时。
+    let withPoints: unknown = rawModels
+    try {
+      withPoints = await withDeadline(attachPointsMultiplier(rawModels), 1_500, '积分倍率补全')
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 积分倍率补全超时,本次按原目录返回')
+    }
+    const platformRows = Array.isArray(withPoints) ? withPoints : []
+    // 厂商 code 集合来自平台目录:号池 id 形如 `<端口>/<厂商>/<模型>` 时,
+    // 只剥这层已知厂商前缀,才能与平台腿的 `<厂商>/<模型>` 对齐成同一个模型键。
+    const knownVendorCodes = new Set<string>()
+    for (const row of platformRows) {
+      const provider = asString(asRecord(row)?.provider)
+      if (provider) knownVendorCodes.add(provider.toLowerCase())
+    }
+    // 2026-12-15:全库最大明确窗口索引与号池清单并行跑;索引只贡献上下文数字,
+    // 失败/超时都不能把目录拖垮。先挂 catch,避免池腿等待期间出现未处理拒绝。
+    const contextIndexTask = loadModelContextIndex(knownVendorCodes)
+      .then((map) => ({ ok: true as const, map }))
+      .catch((error: unknown) => ({ ok: false as const, error }))
+
+    const rawRoutes: ChatModelCatalogItem[] = []
+    const routeSeen = new Set<string>()
+    for (const row of platformRows) {
+      const obj = asRecord(row)
+      if (!obj) continue
+      const id = asString(obj.id) ?? asString(obj.model) ?? asString(obj.name)
+      if (!id) continue
+      if (!admin && isRestrictedModel(id)) continue
+      const mapped = mapPlatformModel(obj, knownVendorCodes)
+      if (!mapped) continue
+      // 2026-12-03:通道句柄必须带 provider —— 同一 model_id 可能由多个反代平台
+      // (codearts/zcode/loomy…)各自公开,只按 id 去重会把其余端口静默丢掉,
+      // 后台就只剩一条候选,无法在平台之间自动切换。
+      const key = `${mapped.channel}|${mapped.provider}|${mapped.id}`
+      if (routeSeen.has(key)) continue
+      routeSeen.add(key)
+      rawRoutes.push(mapped)
+    }
+
+    try {
+      // 2026-12-03:目录可见面 = 执行面。转发器对任何登录用户都开放运营池/共享池,
+      // 不能只给管理员开;否则普通用户看得到平台行、看不到自己实际能用的号池行。
+      // 管理员差异只在平台受限模型过滤,不在号池归属。
+      // splitScopes=true:同一模型在个人池与运营池都有号时各出一条带 poolScope 的路线,
+      // 目录聚合成一行,选择器的切换键才有真实的两档可选面。
+      if (!poolTask) throw new Error('号池模型目录处于超时冷却期')
+      const poolRows = await withDeadline(poolTask, CHAT_CATALOG_POOL_BUDGET_MS, '号池模型目录')
+      const enriched = attachPoolReasoningEfforts(poolRows)
+      for (const item of enriched) {
+        if (!item?.id) continue
+        const mapped = mapPoolModel(item, knownVendorCodes)
+        // 同上:同一裸模型名可同时挂在 trae/workbuddy/qoder… 多个端口,
+        // provider 是句柄的一部分,不能只按 id 去重。
+        const key = `${mapped.channel}|${mapped.pool_scope ?? ''}|${mapped.provider}|${mapped.id}`
+        if (routeSeen.has(key)) continue
+        routeSeen.add(key)
+        rawRoutes.push(mapped)
+      }
+    } catch (e) {
+      // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
+      // 超时则进入 60s 冷却,后续请求直接走平台腿,避免反复点燃长探测。
+      if (attributeError(e).failureReason === 'timeout') {
+        chatCatalogPoolCooldownUntil = Date.now() + CHAT_CATALOG_POOL_COOLDOWN_MS
+      }
+      request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
+    }
+
+    let maxContextByKey = new Map<string, number>()
+    try {
+      const contextIndex = await withDeadline(contextIndexTask, 1_000, '模型上下文索引')
+      if (contextIndex.ok) {
+        maxContextByKey = contextIndex.map
+      } else {
+        request.log.warn(
+          contextIndex.error,
+          '[chat-model-catalog] 上下文窗口索引失败,本次只用通道上报值',
+        )
+      }
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 上下文窗口索引超时,本次只用通道上报值')
+    }
+
+    const models = aggregateCatalog(rawRoutes, maxContextByKey)
+    // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
+    // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,
+    // 用户才能一眼认出 GLM-5.4、Claude Sonnet 5、GPT-Image 2.5。
+    // 管理员保留真实 display_name/provider 用于运维核对;个人号池是用户自己的
+    // BYOK 资产,保留原名。
+    const visibleModels = admin
+      ? models
+      : models.map((model) => {
+          if (model.channel === 'pool' && model.poolScope === 'personal') return model
+          return {
+            ...model,
+            provider: 'zhihui',
+            public_brand: true,
+          }
+        })
+    try {
+      // 目录响应与发送判定共用这份通道快照:用户选中后立刻发送时不必再跑一遍号池清单。
+      // 记全部号池路线(含被平台行聚合进去的),发送端才能按 poolScope 跨端口选号。
+      const poolRoutes = rawRoutes.filter((route) => route.channel === 'pool')
+      rememberPoolChatModels(
+        userId,
+        poolRoutes.map((route) => ({
+          id: route.id,
+          provider: route.provider,
+          bareModel: route.bare_model ?? route.id,
+          poolScope: (route.pool_scope ?? 'ops') as PoolScope,
+        })),
+      )
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 记录号池通道快照失败(不影响本轮目录)')
+    }
+
+    if (!platformOk && models.length === 0) {
+      return reply.status(502).send(error(502, '模型目录暂时不可用'))
+    }
+
+    // 平台判死清单只约束「平台通道」:同 id 的号池通道走的是用户自己的 key,
+    // 平台的 quota/auth 结论不能跨通道把号池行也标死。
+    // 但平台腿自己的判死要保留 —— 选择器据此把该通道降级,首选可用的号池腿。
+    const platformRouteIds = new Set<string>()
+    const poolRouteIds = new Set<string>()
+    for (const model of models) {
+      for (const route of model.routes ?? []) {
+        if (route.channel === 'platform') platformRouteIds.add(route.id)
+        else poolRouteIds.add(route.id)
+      }
+    }
+    const rawUnavailable = Array.isArray(payload.unavailable) ? payload.unavailable : []
+    const unavailable = rawUnavailable.filter((row) => {
+      const obj = asRecord(row)
+      const id = obj ? asString(obj.id) : undefined
+      // 只属于号池的 id:平台判死清单里的同名条目是上游平台的结论,不适用。
+      return !(id && poolRouteIds.has(id) && !platformRouteIds.has(id))
+    })
+    const unavailableIds = new Set(
+      unavailable.flatMap((row) => {
+        const obj = asRecord(row)
+        const id = obj ? asString(obj.id) : undefined
+        return id ? [id] : []
+      }),
+    )
+    const routedModels = preferLiveAccountPool(visibleModels, unavailableIds)
+
+    // 平台目录失败时 default 不能继续指向 'auto'(auto 仍要平台路由),否则降级态
+    // 选中的默认项一点发送就失败;有号池行就落到第一条号池模型,没有才退回 auto。
+    const platformDefault = asString(payload.default)
+    const poolDefault = models.find((m) => m.channel === 'pool')?.id
+    const defaultModel = platformOk ? (platformDefault ?? 'auto') : (poolDefault ?? 'auto')
+
+    return reply.send(
+      success({
+        models: routedModels,
+        unavailable,
+        default: defaultModel,
+        stub_mode: payload.stub_mode === true,
+      }),
+    )
+  })
+}
+
+export default chatModelCatalogRoutes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,225 @@
+{
+  "model": "glm-5.4",
+  "base": "http://127.0.0.1:8802/v1",
+  "total": 5,
+  "valid": 5,
+  "pass": 4,
+  "passRate": 0.8,
+  "infraFailures": 0,
+  "infraRate": 0,
+  "avgLatencyMs": 4646,
+  "generatedAt": "2026-12-03T08:20:23.783Z",
+  "byDomain": {
+    "日程": {
+      "total": 5,
+      "pass": 4,
+      "passRate": 0.8
+    }
+  },
+  "results": [
+    {
+      "id": "schedule-event-01",
+      "domain": "日程",
+      "prompt": "帮我安排产品评审会，2026-12-08 09:30 开始，开 60 分钟，地点会议室 A，参会人张伟、李娜。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "产品评审会",
+          "start_time": "2026-12-08T09:30:00",
+          "duration_minutes": 60,
+          "location": "会议室 A",
+          "attendees": [
+            "张伟",
+            "李娜"
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 3460,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "产品评审会",
+        "start_time": "2026-12-08T09:30:00",
+        "duration_minutes": 60,
+        "location": "会议室 A",
+        "attendees": [
+          "张伟",
+          "李娜"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-02",
+      "domain": "日程",
+      "prompt": "帮我安排季度复盘会，2026-12-09 10:00 开始，开 60 分钟，地点会议室 B，参会人王强、赵敏。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "季度复盘会",
+          "start_time": "2026-12-09T10:00:00",
+          "duration_minutes": 60,
+          "location": "会议室 B",
+          "attendees": [
+            "王强",
+            "赵敏"
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 3661,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "季度复盘会",
+        "start_time": "2026-12-09T10:00:00",
+        "duration_minutes": 60,
+        "location": "会议室 B",
+        "attendees": [
+          "王强",
+          "赵敏"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-03",
+      "domain": "日程",
+      "prompt": "帮我安排客户方案评审，2026-12-10 14:00 开始，开 60 分钟，地点线上腾讯会议，参会人陈晨、刘洋。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "客户方案评审",
+          "start_time": "2026-12-10T14:00:00",
+          "duration_minutes": 60,
+          "location": "线上腾讯会议",
+          "attendees": [
+            "陈晨",
+            "刘洋"
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 5158,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "客户方案评审",
+        "start_time": "2026-12-10T14:00:00",
+        "duration_minutes": 60,
+        "location": "线上腾讯会议",
+        "attendees": [
+          "陈晨",
+          "刘洋"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-04",
+      "domain": "日程",
+      "prompt": "帮我安排供应链周会，2026-12-11 15:30 开始，开 60 分钟，地点3 楼培训室，参会人周涛、孙悦。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "供应链周会",
+          "start_time": "2026-12-11T15:30:00",
+          "duration_minutes": 60,
+          "location": "3 楼培训室",
+          "attendees": [
+            "周涛",
+            "孙悦"
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 5400,
+      "pass": false,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "供应链周会",
+        "start_time": "2026-12-11T15:30:00",
+        "duration_minutes": 60,
+        "location": "3楼培训室",
+        "attendees": [
+          "周涛",
+          "孙悦"
+        ]
+      },
+      "error": "参数 location 期望 \"3 楼培训室\" 实际 \"3楼培训室\""
+    },
+    {
+      "id": "schedule-event-05",
+      "domain": "日程",
+      "prompt": "帮我安排预算沟通会，2026-12-14 16:00 开始，开 60 分钟，地点会议室 C，参会人吴磊、郑爽。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "预算沟通会",
+          "start_time": "2026-12-14T16:00:00",
+          "duration_minutes": 60,
+          "location": "会议室 C",
+          "attendees": [
+            "吴磊",
+            "郑爽"
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 5552,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "预算沟通会",
+        "start_time": "2026-12-14T16:00:00",
+        "duration_minutes": 60,
+        "location": "会议室 C",
+        "attendees": [
+          "吴磊",
+          "郑爽"
+        ]
+      },
+      "error": null
+    }
+  ],
+  "failures": [
+    {
+      "id": "schedule-event-04",
+      "domain": "日程",
+      "prompt": "帮我安排供应链周会，2026-12-11 15:30 开始，开 60 分钟，地点3 楼培训室，参会人周涛、孙悦。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "供应链周会",
+          "start_time": "2026-12-11T15:30:00",
+          "duration_minutes": 60,
+          "location": "3 楼培训室",
+          "attendees": [
+            "周涛",
+            "孙悦"
+          ]
+        }
+      },
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "供应链周会",
+        "start_time": "2026-12-11T15:30:00",
+        "duration_minutes": 60,
+        "location": "3楼培训室",
+        "attendees": [
+          "周涛",
+          "孙悦"
+        ]
+      },
+      "status": 200,
+      "infra": false,
+      "error": "参数 location 期望 \"3 楼培训室\" 实际 \"3楼培训室\""
+    }
+  ]
+}

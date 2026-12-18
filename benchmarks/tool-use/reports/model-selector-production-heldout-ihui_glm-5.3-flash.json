@@ -1,0 +1,174 @@
+{
+  "provider": "ihui_relay",
+  "model": "ihui/glm-5.3-flash",
+  "cases": "heldout",
+  "retrieval": "production",
+  "alpha": 0.4,
+  "total": 5,
+  "correct": 0,
+  "top1": 0.0,
+  "valid": 0,
+  "top1_valid": 0,
+  "invalid": 5,
+  "retrieval_hit": 5,
+  "top1_on_retrieval_hit": 0.0,
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "misses": [
+    {
+      "id": "held-edu-001",
+      "expected": ["edu_my_bills"],
+      "candidates": [
+        "edu_my_bills",
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_list_tuition_fees",
+        "todo_read"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.14,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_create_payment_record",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.0,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": ["edu_list_payment_records"],
+      "candidates": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_refunds",
+        "edu_list_fee_reminders",
+        "edu_list_arrears"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.03,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": ["edu_create_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.02,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": ["edu_approve_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.0,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": ["edu_my_bills"],
+      "candidates": [
+        "edu_my_bills",
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_list_tuition_fees",
+        "todo_read"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.14,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_create_payment_record",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.0,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": ["edu_list_payment_records"],
+      "candidates": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_refunds",
+        "edu_list_fee_reminders",
+        "edu_list_arrears"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.03,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": ["edu_create_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.02,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": ["edu_approve_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.0,
+      "raw": "ERROR: 404 Client Error: Not Found for url: http://127.0.0.1:8813/v1/chat/completions"
+    }
+  ]
+}

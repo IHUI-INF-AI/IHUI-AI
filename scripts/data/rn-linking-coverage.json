@@ -1,0 +1,1050 @@
+{
+  "generatedAt": "2026-12-18T01:43:56.276Z",
+  "inputSha256": {
+    "contract": "47f84e2ba48ff11834f3ee946fc9c91036b3419e73e33ee523f925ac6e2c123f",
+    "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
+    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
+  },
+  "contractRowsWithRn": 790,
+  "coveredRows": 790,
+  "resolvedRows": 789,
+  "aliasMerged": 1,
+  "unresolvedRows": 0,
+  "screenCount": 325,
+  "aliasRows": 464,
+  "nestedTabs": 3,
+  "unresolved": [],
+  "screens": {
+    "A2AConsole": "a2a",
+    "About": {
+      "path": "about",
+      "alias": [
+        "models/contact"
+      ]
+    },
+    "AccountPool": {
+      "path": "account-pool",
+      "alias": [
+        "publish/account-pool"
+      ]
+    },
+    "Activity": "activities",
+    "ActivityDetail": "activities/:slug",
+    "AdminConsole": {
+      "path": "admin",
+      "alias": [
+        "admin/about-us",
+        "admin/advertise",
+        "admin/agent-rules",
+        "admin/agent-task",
+        "admin/agents",
+        "admin/agents/categories",
+        "admin/agents/examine",
+        "admin/agents/settlement",
+        "admin/agreements",
+        "admin/ai-cost",
+        "admin/ai-feed",
+        "admin/ai-gc",
+        "admin/ai-metrics",
+        "admin/ai-models",
+        "admin/ai-pricing",
+        "admin/ai-skills",
+        "admin/ai-world/sites",
+        "admin/announcements",
+        "admin/api-groups",
+        "admin/api-platform/apps",
+        "admin/api-platform/billing",
+        "admin/api-platform/packages",
+        "admin/api-platform/usage",
+        "admin/api-usage",
+        "admin/articles",
+        "admin/asks",
+        "admin/auth-accounts",
+        "admin/auth-dept",
+        "admin/auth-find-info",
+        "admin/auth-role",
+        "admin/auth-user-vip",
+        "admin/auth-veri-codes",
+        "admin/backend-health",
+        "admin/backup-jobs",
+        "admin/behavior",
+        "admin/behavior-analytics",
+        "admin/bi-dashboard",
+        "admin/carousel",
+        "admin/channel-quota",
+        "admin/circles",
+        "admin/circles/dynamics",
+        "admin/comment-logs",
+        "admin/comments",
+        "admin/configs",
+        "admin/contact",
+        "admin/crew",
+        "admin/crew/:id",
+        "admin/customer-service",
+        "admin/demand-audit",
+        "admin/demand-audit/:id",
+        "admin/demand-square",
+        "admin/demand-square/:id",
+        "admin/developer",
+        "admin/developer-link",
+        "admin/dict",
+        "admin/distribution",
+        "admin/distribution/orders",
+        "admin/distribution/rules",
+        "admin/distribution/settlements",
+        "admin/docs",
+        "admin/downloads",
+        "admin/edu",
+        "admin/edu-settings",
+        "admin/edu/answer/card",
+        "admin/edu/answer/online",
+        "admin/edu/answer/programming",
+        "admin/edu/certificate",
+        "admin/edu/certificate/issued",
+        "admin/edu/certificate/templates",
+        "admin/edu/class",
+        "admin/edu/class/members",
+        "admin/edu/class/schedule",
+        "admin/edu/course",
+        "admin/edu/course/audit",
+        "admin/edu/course/categories",
+        "admin/edu/course/chapters",
+        "admin/edu/course/pay",
+        "admin/edu/course/platform-log",
+        "admin/edu/course/trash",
+        "admin/edu/exam",
+        "admin/edu/exam/arrangements",
+        "admin/edu/exam/categories",
+        "admin/edu/exam/grades",
+        "admin/edu/exam/papers-manual",
+        "admin/edu/exam/papers-random",
+        "admin/edu/exam/papers-template",
+        "admin/edu/exam/questions",
+        "admin/edu/exam/ranking",
+        "admin/edu/exam/records",
+        "admin/edu/finance",
+        "admin/edu/finance/invoices",
+        "admin/edu/finance/statistics",
+        "admin/edu/learn",
+        "admin/edu/learn/community",
+        "admin/edu/learn/homework",
+        "admin/edu/learn/live",
+        "admin/edu/learn/maps",
+        "admin/edu/learn/materials",
+        "admin/edu/learn/plan",
+        "admin/edu/learn/recorded",
+        "admin/edu/learn/records",
+        "admin/edu/learn/remind",
+        "admin/edu/learn/signup-batch",
+        "admin/edu/learn/signup-batchlesson",
+        "admin/edu/learn/topics",
+        "admin/edu/organization",
+        "admin/edu/platform",
+        "admin/edu/reports/companystudy",
+        "admin/edu/reports/lessonstudy",
+        "admin/edu/reports/memberstudy",
+        "admin/edu/reports/signup",
+        "admin/edu/student",
+        "admin/edu/student/detail",
+        "admin/edu/student/levels",
+        "admin/edu/teacher",
+        "admin/edu/teacher/detail",
+        "admin/edu/teacher/review",
+        "admin/edu/user-platform",
+        "admin/edu/zhs-identity",
+        "admin/events",
+        "admin/exam-marking",
+        "admin/exchange-rates",
+        "admin/feedbacks",
+        "admin/gen-apps/reports",
+        "admin/gen-ui",
+        "admin/gen-ui/ai",
+        "admin/gen-ui/audit-ledger",
+        "admin/gen-ui/drift",
+        "admin/gen-ui/preview",
+        "admin/gen/:specId",
+        "admin/github-app",
+        "admin/help",
+        "admin/home-schema",
+        "admin/hr-approval",
+        "admin/hr-attendance",
+        "admin/hr-data",
+        "admin/hr-lifecycle",
+        "admin/i18n-dashboard",
+        "admin/i18n-dashboard/compare",
+        "admin/i18n-dashboard/missing",
+        "admin/identity-proportion",
+        "admin/im-channels",
+        "admin/integrations",
+        "admin/invoices/applications",
+        "admin/invoices/titles",
+        "admin/knowledge-rag",
+        "admin/live",
+        "admin/live/categories",
+        "admin/live/lecturers",
+        "admin/logs",
+        "admin/lottery",
+        "admin/member-groups",
+        "admin/member/blacklist",
+        "admin/member/companies",
+        "admin/member/company-types",
+        "admin/member/departments",
+        "admin/member/logs",
+        "admin/member/unaudited",
+        "admin/members",
+        "admin/members/levels",
+        "admin/menu",
+        "admin/menu-permission",
+        "admin/message-overview",
+        "admin/meta-learner",
+        "admin/model-pricing",
+        "admin/model-pricing-console",
+        "admin/monetization",
+        "admin/monitor/alerts",
+        "admin/monitor/funnel",
+        "admin/monitor/panels",
+        "admin/news",
+        "admin/news/categories",
+        "admin/notification-channels",
+        "admin/notification-dispatch",
+        "admin/notification-logs",
+        "admin/notification-preferences",
+        "admin/oauth/apps",
+        "admin/oauth/audit",
+        "admin/oauth/tokens",
+        "admin/online-users",
+        "admin/orders",
+        "admin/org-governance",
+        "admin/oss",
+        "admin/oss-config",
+        "admin/oss/files",
+        "admin/permissions",
+        "admin/plugins-stats",
+        "admin/point",
+        "admin/point/records",
+        "admin/point/rules",
+        "admin/points-mall",
+        "admin/post",
+        "admin/private-letters",
+        "admin/product-identity",
+        "admin/projects",
+        "admin/promotion-rule",
+        "admin/providers-health",
+        "admin/realname-audit",
+        "admin/recommendation-config",
+        "admin/refund",
+        "admin/refund/:id",
+        "admin/relay",
+        "admin/relay-param-ops",
+        "admin/relay/account-pool",
+        "admin/relay/alert-rules",
+        "admin/relay/auth-sessions",
+        "admin/relay/capacity",
+        "admin/relay/channels",
+        "admin/relay/data-management",
+        "admin/relay/discovery",
+        "admin/relay/enterprise",
+        "admin/relay/error-rules",
+        "admin/relay/insights",
+        "admin/relay/key-pool",
+        "admin/relay/key-scheduling",
+        "admin/relay/logs",
+        "admin/relay/models",
+        "admin/relay/overview",
+        "admin/relay/peak-pricing",
+        "admin/relay/plugins",
+        "admin/relay/prompt-audit",
+        "admin/relay/tasks",
+        "admin/relay/user-attributes",
+        "admin/resources",
+        "admin/resources/categories",
+        "admin/resources/product-categories",
+        "admin/resources/products",
+        "admin/resources/tags",
+        "admin/revenue-stat",
+        "admin/roles",
+        "admin/roles/auth-user",
+        "admin/roles/select-user",
+        "admin/saas",
+        "admin/saas/:slug",
+        "admin/saas/:slug/backups",
+        "admin/saas/certificates",
+        "admin/saas/metrics",
+        "admin/schedule",
+        "admin/schedule/logs",
+        "admin/search-hot-words",
+        "admin/security/anomalies",
+        "admin/security/ip-reputation",
+        "admin/security/threat-dashboard",
+        "admin/sensitive-word",
+        "admin/shop/funds",
+        "admin/shop/products",
+        "admin/shop/withdrawals",
+        "admin/signin-rule",
+        "admin/site-map",
+        "admin/skill-batch",
+        "admin/skill-categories",
+        "admin/skill-market",
+        "admin/skill-stats",
+        "admin/skill-versions",
+        "admin/skills",
+        "admin/sms",
+        "admin/sms-receive",
+        "admin/sms/operations",
+        "admin/social-insurance",
+        "admin/statistics",
+        "admin/system/login-logs",
+        "admin/system/monitor",
+        "admin/system/operation-logs",
+        "admin/system/tasks",
+        "admin/system/tasks/log",
+        "admin/tags",
+        "admin/task-developer",
+        "admin/tax",
+        "admin/tax-session",
+        "admin/theme",
+        "admin/theme/assets",
+        "admin/theme/colors",
+        "admin/theme/create",
+        "admin/theme/dark-mode",
+        "admin/theme/edit/:route",
+        "admin/theme/export",
+        "admin/theme/fonts",
+        "admin/theme/presets",
+        "admin/ticket",
+        "admin/ticket-reply",
+        "admin/tool/gen",
+        "admin/topup-config",
+        "admin/unauthorized",
+        "admin/user-agent-assets",
+        "admin/user-margin",
+        "admin/user-stat",
+        "admin/users",
+        "admin/video-logs",
+        "admin/vip-enterprise-leads",
+        "admin/vip-funnel",
+        "admin/visit-tracking",
+        "admin/visit-trend",
+        "admin/wechat-hub",
+        "admin/workflows",
+        "admin/zhs",
+        "finance-accounting",
+        "mobile-dashboard"
+      ]
+    },
+    "AgentCanvas": "agent-canvas",
+    "AgentKanban": "agent-kanban",
+    "Plan": {
+      "path": "plan",
+      "alias": [
+        "agent-plan"
+      ]
+    },
+    "AgentPlanProgress": "agent-plan/progress",
+    "AgentRuntime": {
+      "path": "agent-runtime",
+      "alias": [
+        "models/trajectory"
+      ]
+    },
+    "AgentTimeline": "agent-timeline",
+    "MyAgents": {
+      "path": "agents/my",
+      "alias": [
+        "agent-workbench"
+      ]
+    },
+    "AgentDetail": "agents/:id",
+    "AgentCategories": {
+      "path": "agents/categories",
+      "alias": [
+        "agents/categories/:id"
+      ]
+    },
+    "AgentCreate": "agents/create",
+    "AgentEdit": "agents/edit/:id",
+    "AgentMarket": "agents/featured",
+    "AgentStat": "agents/stats",
+    "Agreement": "agreement",
+    "AgreementByType": "agreement/:type",
+    "AiCareer": "ai-career",
+    "AigcList": "ai-generation",
+    "VideoTasks": "ai-generation/video-tasks",
+    "AiWorld": {
+      "path": "ai-news",
+      "alias": [
+        "ai-world"
+      ]
+    },
+    "AiSkill": "ai-skills",
+    "AiSkillDetail": "ai-skills/:id",
+    "AiWorldDetail": {
+      "path": "ai-world/:id",
+      "alias": [
+        "ai-world/share/:id"
+      ]
+    },
+    "AiWorldCreate": "ai-world/create",
+    "AiWorldEdit": "ai-world/edit/:id",
+    "AiWorldFavorites": "ai-world/favorites",
+    "ProfileAllFunctions": "all",
+    "Announcement": "announcements",
+    "AnnouncementDetail": "announcements/:id",
+    "AppPermission": "app-permissions",
+    "AppSquare": "app-square",
+    "UserPublic": {
+      "path": "user/:userId",
+      "alias": [
+        "app-square/authors/:userId"
+      ]
+    },
+    "MyApps": "apps",
+    "GenAppView": {
+      "path": "s/:code/[[...pagePath]]",
+      "alias": [
+        "apps/:appId/[[...pagePath]]"
+      ]
+    },
+    "GenAppData": "apps/:appId/data/:collectionKey",
+    "GenAppSettings": "apps/:appId/settings",
+    "ArticleList": {
+      "path": "blog",
+      "alias": [
+        "articles"
+      ]
+    },
+    "ArticleDetail": {
+      "path": "blog/:id",
+      "alias": [
+        "articles/:id"
+      ]
+    },
+    "ArticleEdit": "articles/edit",
+    "ArticleHot": "articles/hot",
+    "Artifacts": "artifacts",
+    "AskList": {
+      "path": "asks",
+      "alias": [
+        "student/my-asks"
+      ]
+    },
+    "AskDetail": "asks/:id",
+    "AskCreate": "asks/edit",
+    "AskEdit": "asks/edit/:id",
+    "Assets": "assets",
+    "Automations": "automations",
+    "AvailableChannels": "available-channels",
+    "BusinessCard": {
+      "path": "business-card",
+      "alias": [
+        "business-card/share/:id"
+      ]
+    },
+    "BusinessCardEdit": "business-card/edit",
+    "Favorites": {
+      "path": "favorites",
+      "alias": [
+        "business-card/favorites",
+        "chat/favorites"
+      ]
+    },
+    "BusinessLicense": "business-license",
+    "CapabilityAppView": "capability-apps/:appId",
+    "CapabilityMarket": "capability-market",
+    "Carte": "carte",
+    "CertDetail": "certificate/:id",
+    "Certificate": "certificate/download",
+    "CertVerify": "certificate/verify",
+    "ChannelStatus": "channel-status",
+    "Chat": {
+      "path": "chat",
+      "alias": [
+        "chat/history"
+      ]
+    },
+    "ChatSettings": "chat/settings",
+    "ChatShare": "chat/share/:id",
+    "ChatTemplates": "chat/templates",
+    "ChatWorkbench": "chat/workbench",
+    "CheckinAssistant": "checkin",
+    "CircleIndex": "circles",
+    "CircleDetail": "circles/:id",
+    "CirclePost": "circles/post",
+    "CloudRun": "cloud-run",
+    "MyComments": "comments",
+    "Invite": {
+      "path": "commission/plan",
+      "alias": [
+        "distribution/team/:id"
+      ]
+    },
+    "Community": "community",
+    "CompanyCapabilities": "company/capabilities",
+    "CompanyDepartment": "company/departments/:deptId",
+    "Compare": {
+      "path": "compare",
+      "alias": [
+        "compare/ihui-vs-autogen",
+        "compare/ihui-vs-bolt-new",
+        "compare/ihui-vs-claude-code",
+        "compare/ihui-vs-copilot-studio",
+        "compare/ihui-vs-crewai",
+        "compare/ihui-vs-cursor",
+        "compare/ihui-vs-deepseek-platform",
+        "compare/ihui-vs-devin",
+        "compare/ihui-vs-dify",
+        "compare/ihui-vs-doubao",
+        "compare/ihui-vs-ernie",
+        "compare/ihui-vs-fastgpt",
+        "compare/ihui-vs-flowise",
+        "compare/ihui-vs-github-copilot",
+        "compare/ihui-vs-kimi-platform",
+        "compare/ihui-vs-langchain",
+        "compare/ihui-vs-llamaindex",
+        "compare/ihui-vs-lovable",
+        "compare/ihui-vs-make",
+        "compare/ihui-vs-manus",
+        "compare/ihui-vs-minimax",
+        "compare/ihui-vs-openai-agent",
+        "compare/ihui-vs-qwen-platform",
+        "compare/ihui-vs-relevance-ai",
+        "compare/ihui-vs-replit-agent",
+        "compare/ihui-vs-spark",
+        "compare/ihui-vs-stack-ai",
+        "compare/ihui-vs-typebot",
+        "compare/ihui-vs-v0-dev",
+        "compare/ihui-vs-voiceflow",
+        "compare/ihui-vs-windsurf",
+        "compare/ihui-vs-wordware",
+        "compare/ihui-vs-zapier-ai",
+        "compare/ihui-vs-zhipu"
+      ]
+    },
+    "ComputerUse": "computer-use",
+    "Connectors": "connectors",
+    "CustomerService": {
+      "path": "contact",
+      "alias": [
+        "enterprise/inquiry"
+      ]
+    },
+    "Context": {
+      "path": "context",
+      "alias": [
+        "context/compression",
+        "context/mentions",
+        "context/visualization"
+      ]
+    },
+    "Home": "dashboard",
+    "DeepResearch": "deep-research",
+    "Developer": {
+      "path": "developer",
+      "alias": [
+        "developers"
+      ]
+    },
+    "DeveloperConsole": {
+      "path": "developer/ide",
+      "alias": [
+        "developer/api-docs",
+        "developer/billing",
+        "developer/capabilities",
+        "developer/error-codes",
+        "developer/logs",
+        "developer/relay",
+        "developer/relay/benefits",
+        "developer/relay/keys",
+        "developer/relay/subscriptions",
+        "developer/relay/usage",
+        "developer/sandbox",
+        "developer/versions",
+        "developer/webhooks"
+      ]
+    },
+    "DeveloperConversations": "developer/conversations",
+    "VipEnterprise": {
+      "path": "vip/enterprise",
+      "alias": [
+        "developer/enterprise"
+      ]
+    },
+    "DeveloperLimits": "developer/limits",
+    "DeveloperNotifications": "developer/notifications",
+    "DeveloperSettings": "developer/settings",
+    "Subscriptions": {
+      "path": "subscriptions",
+      "alias": [
+        "developer/subscription",
+        "user/subscription"
+      ]
+    },
+    "Team": {
+      "path": "developer/team",
+      "alias": [
+        "distribution/team"
+      ]
+    },
+    "Distribution": "distribution",
+    "DistributionCompany": {
+      "path": "distribution/company",
+      "alias": [
+        "distribution/commission"
+      ]
+    },
+    "DistributionOrderList": "distribution/orders",
+    "Referrer": "distribution/referrer",
+    "TokenValue": "distribution/token",
+    "Docs": {
+      "path": "docs",
+      "alias": [
+        "docs/:slug",
+        "docs/agent",
+        "docs/api",
+        "docs/manual",
+        "docs/manual/account",
+        "docs/manual/agent",
+        "docs/manual/ai-chat",
+        "docs/manual/billing",
+        "docs/manual/developer-access",
+        "docs/manual/faq",
+        "docs/manual/getting-started",
+        "docs/manual/knowledge-base",
+        "docs/mcp",
+        "docs/models",
+        "docs/quickstart",
+        "docs/rag",
+        "docs/self-host",
+        "docs/team",
+        "docs/workflow"
+      ]
+    },
+    "DomainHub": {
+      "path": "domains/ai",
+      "alias": [
+        "domains/admin",
+        "domains/content",
+        "domains/developer",
+        "domains/edu",
+        "domains/hr",
+        "domains/personal",
+        "domains/trade"
+      ]
+    },
+    "DownloadHub": "download/:platform",
+    "Drama": "drama",
+    "EarningsHub": "earnings",
+    "EduAi": {
+      "path": "edu-ai/policy",
+      "alias": [
+        "edu-ai/aigc-tools",
+        "edu-ai/certification",
+        "edu-ai/courses"
+      ]
+    },
+    "LearnMap": "edu-ai/map",
+    "EduAiMarking": "edu-ai/marking",
+    "EduOutbound": "edu-ai/outbound",
+    "EduTbox": "edu-ai/tbox",
+    "EduAiVideoCompose": "edu-ai/video-compose",
+    "EduAiVoice": "edu-ai/voice",
+    "EduMyAttendance": "edu/attendance",
+    "CourseChapter": "edu/courses/:courseId/learn",
+    "EduAttendanceQr": "edu/edu-management/attendance",
+    "EduEnrollment": "edu/edu-management/enrollment",
+    "EduFinance": "edu/edu-management/finance",
+    "EduGrades": "edu/edu-management/grades",
+    "EduGradeTrend": "edu/edu-management/grades/trend/:studentId",
+    "EduHistory": "edu/edu-management/history",
+    "EduHomeworkManagement": "edu/edu-management/homework",
+    "EduMeal": "edu/edu-management/meal",
+    "EduCanteenProcurement": "edu/edu-management/procurement",
+    "EduSchedule": {
+      "path": "edu/schedule",
+      "alias": [
+        "edu/edu-management/schedule"
+      ]
+    },
+    "EduScheduling": "edu/edu-management/scheduling",
+    "EduTeacherStudyPlan": "edu/edu-management/study-plan",
+    "EduParent": "edu/parent",
+    "EduParentBind": "edu/parent/bind",
+    "EduChildAttendance": "edu/parent/children/:childId/attendance",
+    "EduChildSchedule": "edu/parent/children/:childId/courses",
+    "EduChildGrades": "edu/parent/children/:childId/grades",
+    "EduChildMeals": "edu/parent/children/:childId/meals",
+    "EduChildStudyPlans": "edu/parent/children/:childId/study-plans",
+    "StudyProgress": "edu/progress",
+    "CourseQAList": "edu/qa",
+    "EduShop": "edu/shop",
+    "Enterprise": "enterprise",
+    "Exam": "exam",
+    "ExamIntro": "exam/:id",
+    "ExamResult": "exam/:id/result",
+    "WrongQuestions": {
+      "path": "student/wrong-book",
+      "alias": [
+        "exam/wrong-questions"
+      ]
+    },
+    "Help": {
+      "path": "faq",
+      "alias": [
+        "help",
+        "help/:slug"
+      ]
+    },
+    "FeatureCenter": "feature-center",
+    "FeatureCenterList": {
+      "path": "feature-center/apis",
+      "alias": [
+        "feature-center/agents",
+        "feature-center/documents",
+        "feature-center/models",
+        "feature-center/sdks"
+      ]
+    },
+    "Feedback": "feedback",
+    "FeedbackDetail": "feedback/:id",
+    "FigmaImport": "figma-import",
+    "FinanceAi": "finance-ai",
+    "Follow": "following",
+    "Forbidden": "forbidden",
+    "Forge": "forge",
+    "ForgotPassword": "forgot-password",
+    "FreeAi": "free-ai",
+    "FundData": "fund-data",
+    "GenUiAuditVerify": "gen-ui-audit-verify",
+    "Groups": "groups",
+    "ShareLanding": "h5/share/:code",
+    "DeveloperWebhooks": "hooks",
+    "HrAttendance": "hr/my-attendance",
+    "HrSelfService": {
+      "path": "hr/my-perf",
+      "alias": [
+        "hr/my-expense",
+        "hr/my-leave",
+        "hr/my-payroll",
+        "hr/my-training"
+      ]
+    },
+    "ImageGenCreate": "image-gen",
+    "ImageGenHistory": {
+      "path": "image-gen/history",
+      "alias": [
+        "image-gen/favorites"
+      ]
+    },
+    "ImageGenGallery": "image-gen/gallery",
+    "ImageGenTemplates": "image-gen/templates",
+    "Invitations": "invitations",
+    "KnowledgeBaseList": "knowledge-base",
+    "KnowledgeEntryReading": "knowledge-base/:id",
+    "KnowledgeBaseEdit": {
+      "path": "knowledge-base/edit",
+      "alias": [
+        "knowledge-base/edit/:id"
+      ]
+    },
+    "Search": {
+      "path": "search",
+      "alias": [
+        "knowledge-base/search"
+      ]
+    },
+    "KnowledgeRagManage": "knowledge-cards",
+    "KnowledgeGraph": "knowledge-graph",
+    "KnowledgePlanet": "knowledge-planet",
+    "KnowledgeRag": "knowledge-rag",
+    "KnowledgeDoc": {
+      "path": "knowledge-rag/:id",
+      "alias": [
+        "knowledge-rag/:id/chunks"
+      ]
+    },
+    "KnowledgeBase": "knowledge-rag/manage",
+    "Learn": "learn",
+    "CourseDetail": "learn/:id",
+    "CourseHomework": "learn/:id/homework",
+    "CourseComment": "learn/:courseId/rate",
+    "Purchase": {
+      "path": "purchase",
+      "alias": [
+        "learn/buyconfirm"
+      ]
+    },
+    "Payment": "learn/payment/confirm",
+    "LearnReview": "learn/review",
+    "LearnTopics": "learn/topic",
+    "TopicDetail": "learn/topic/:id",
+    "LecturerList": "lecturers",
+    "LecturerProfile": "lecturers/:id",
+    "LegalDoc": {
+      "path": "legal/terms",
+      "alias": [
+        "legal/service-specific-terms",
+        "legal/supported-regions",
+        "legal/usage-policy"
+      ]
+    },
+    "Letters": "letters",
+    "Live": "live",
+    "LiveDetail": "live/:id",
+    "LivePlayback": "live/:id/play",
+    "LiveHost": "live/host",
+    "Login": "login",
+    "Master": {
+      "path": "master",
+      "alias": [
+        "m/master",
+        "super-agent"
+      ]
+    },
+    "MasterApprovals": "master/approvals",
+    "McpProjects": "mcp-projects",
+    "McpStore": {
+      "path": "registry",
+      "alias": [
+        "mcp-store"
+      ]
+    },
+    "TaskCenter": "media-tasks",
+    "Addresses": "member/addresses",
+    "VipBenefit": "member/benefits",
+    "Coupon": "member/coupons",
+    "MemberDashboard": {
+      "path": "members",
+      "alias": [
+        "member/dashboard"
+      ]
+    },
+    "ExamHistory": "member/exam/record",
+    "ExamSignUp": "member/exam/sign-up",
+    "History": "member/history",
+    "Memory": {
+      "path": "memory",
+      "alias": [
+        "memory/scope/:scope"
+      ]
+    },
+    "MemoryDetail": "memory/:id",
+    "MemoryNew": "memory/new",
+    "MessageCenter": "messages/:type",
+    "ModelPlaza": "models",
+    "ModelsPricing": "models-pricing",
+    "LlmSettings": {
+      "path": "settings/llm",
+      "alias": [
+        "models/channels",
+        "settings/gateway"
+      ]
+    },
+    "ModelsEval": "models/eval",
+    "OpenClaw": "models/openclaw",
+    "ModelsPrompts": "models/prompts",
+    "Usage": "models/usage",
+    "NewsArticle": "news/:id",
+    "NewsCategory": "news/category/:id",
+    "Newsletter": "newsletter",
+    "NotificationList": "notifications",
+    "ConnectedAccounts": {
+      "path": "oauth/my-authorized",
+      "alias": [
+        "settings/connected-accounts"
+      ]
+    },
+    "OauthPlatform": "oauth/platform",
+    "Onboarding": "onboarding",
+    "AiOrchestration": "orchestration",
+    "Order": {
+      "path": "orders",
+      "alias": [
+        "settings/billing"
+      ]
+    },
+    "OrderDetail": "orders/:id",
+    "ArtifactPreview": "p/:artifactId",
+    "AiPersonas": "personas",
+    "PlanDetail": "plan/:id",
+    "PlanNew": "plan/new",
+    "Playground": "playground",
+    "Plaza": "plaza",
+    "PostDetail": "plaza/:id",
+    "PlazaNew": "plaza/new",
+    "PluginMarket": "plugins",
+    "Vip": {
+      "path": "vip",
+      "alias": [
+        "pricing",
+        "vip/details"
+      ]
+    },
+    "Products": "products",
+    "PublishAccounts": "publish/accounts",
+    "PublishAiDraft": "publish/ai-draft",
+    "PublishAnalytics": "publish/analytics",
+    "PublishCalendar": "publish/calendar",
+    "Publish": "publish/history",
+    "AigcPublish": "publish/monitor",
+    "PublishNew": "publish/new",
+    "DouyinWorkspace": "publish/workspace",
+    "Ranking": "ranking",
+    "ReaCapabilities": "rea-capabilities",
+    "Recruitment": "recruitment",
+    "RecruitmentDetail": "recruitment/:id",
+    "RefundHistory": "refund",
+    "RefundDetail": "refund/:id",
+    "RepoWiki": "repo-wiki",
+    "Resources": {
+      "path": "resources",
+      "alias": [
+        "resources/:id"
+      ]
+    },
+    "Affiliates": "resources/affiliates",
+    "ResourceEdit": "resources/edit",
+    "UsageRules": "rules",
+    "Sag2": "sag2",
+    "ScheduleTasks": "schedule",
+    "SearchHistory": "search/history",
+    "SelfMedia": {
+      "path": "self-media/koubo",
+      "alias": [
+        "self-media/automation",
+        "self-media/wechat"
+      ]
+    },
+    "Services": "services",
+    "Settings": {
+      "path": "settings",
+      "alias": [
+        "settings/preferences"
+      ]
+    },
+    "AccountCancel": "settings/account-deletion",
+    "SecuritySettings": {
+      "path": "settings/agent-security",
+      "alias": [
+        "settings/login-security"
+      ]
+    },
+    "ApiKeys": "settings/api-keys",
+    "SecurityCenter": {
+      "path": "settings/security-log",
+      "alias": [
+        "settings/authorizations"
+      ]
+    },
+    "DataRights": {
+      "path": "settings/data-export",
+      "alias": [
+        "settings/data-rights"
+      ]
+    },
+    "Devices": "settings/devices",
+    "IcpRecord": "settings/icp-record",
+    "ConversationImport": "settings/import",
+    "ModelRecord": "settings/model-record",
+    "NotificationSettings": "settings/notifications",
+    "Privacy": "settings/privacy",
+    "TenantApps": "settings/tenant-apps",
+    "SkillMarketList": "skills/market",
+    "SkillEarnings": "skills/market/earnings",
+    "SkillMarketPurchases": "skills/market/purchases",
+    "Spec": {
+      "path": "spec",
+      "alias": [
+        "spec/:id",
+        "spec/generate",
+        "spec/templates"
+      ]
+    },
+    "Sponsor": "sponsor",
+    "Status": "status",
+    "StockAnalysis": "stock",
+    "Student": "student",
+    "CertList": "student/certificates",
+    "UserArticles": "student/my-articles",
+    "CircleMember": "student/my-circles",
+    "MyLessons": "student/my-lessons",
+    "MyResources": "student/my-resources",
+    "NoteList": "student/notes",
+    "OfflineRecords": "student/offline-records",
+    "MyPapers": "student/papers",
+    "Subagents": {
+      "path": "subagents",
+      "alias": [
+        "subagents/topology"
+      ]
+    },
+    "SubagentDispatchDetail": "subagents/detail",
+    "SubagentDispatchCreate": "subagents/dispatch",
+    "Support": "support",
+    "Tags": "tags",
+    "TagDetail": "tags/:slug",
+    "TeamKnowledge": "team-knowledge",
+    "TeamMemory": "team-memory",
+    "Teams": "teams",
+    "TeamWorkspace": "teams/:teamId",
+    "Tools": {
+      "path": "tools",
+      "alias": [
+        "web-tools"
+      ]
+    },
+    "ExchangeRates": "tools/exchange-rates",
+    "PdfTools": "tools/pdf",
+    "PdfToolsHub": {
+      "path": "tools/pdf/merge",
+      "alias": [
+        "tools/pdf/split",
+        "tools/pdf/watermark"
+      ]
+    },
+    "VoiceStt": "tools/voice-stt",
+    "Traders": "traders",
+    "UseCase": {
+      "path": "use-cases",
+      "alias": [
+        "use-cases/ai-design",
+        "use-cases/ai-edu",
+        "use-cases/ai-marketing",
+        "use-cases/ai-research",
+        "use-cases/ai-translation",
+        "use-cases/code-assistant",
+        "use-cases/content-generation",
+        "use-cases/customer-support",
+        "use-cases/data-analysis",
+        "use-cases/hr-recruiting",
+        "use-cases/it-ops",
+        "use-cases/knowledge-base",
+        "use-cases/market-analysis",
+        "use-cases/product-analysis",
+        "use-cases/sales"
+      ]
+    },
+    "ProfileEdit": "user/profile",
+    "QrCode": "user/qr-code",
+    "RealNameAuth": "user/realname",
+    "SignUp": "user/sign-up",
+    "VipLicense": "vip/license",
+    "ReferralCenter": "vip/referral",
+    "VipRefund": "vip/refund",
+    "VoiceLibrary": "voices",
+    "BankCard": "wallet/bank-cards",
+    "TopupFail": "wallet/recharge/fail",
+    "TopupSuccess": "wallet/recharge/success",
+    "Withdraw": "wallet/withdraw",
+    "WithdrawalRecords": "wallet/withdraw/records",
+    "WorkflowList": "workflows",
+    "WorkflowDetail": "workflows/:id",
+    "WorkflowInstanceDetail": "workflows/instances/:id",
+    "Workspace": {
+      "path": "workspace",
+      "alias": [
+        "workspace/permissions"
+      ]
+    },
+    "AiWorkspaceProject": "workspace/:id"
+  }
+}

@@ -1,0 +1,199 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 其他 API
+ * 合并迁移自旧架构：mcp, tbox, openrouter-proxy, agent
+ */
+import type { ApiResult } from '@ihui/types'
+
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData, type PageQuery } from '../utils.js'
+
+// ===================== 类型定义 =====================
+
+/** MCP 项目 */
+export interface McpProject {
+  id: string
+  name: string
+  description?: string
+  icon?: string
+  url?: string
+  category?: string
+  status?: number
+  config?: Record<string, unknown>
+  createdAt: string
+  [key: string]: unknown
+}
+
+/** Tbox 工具 */
+export interface TboxTool {
+  id: string
+  name: string
+  description?: string
+  icon?: string
+  category?: string
+  url?: string
+  config?: Record<string, unknown>
+  status?: number
+  [key: string]: unknown
+}
+
+/** OpenRouter 代理参数 */
+export interface OpenRouterProxyParams {
+  model?: string
+  messages?: Array<{ role: string; content: string }>
+  temperature?: number
+  maxTokens?: number
+  stream?: boolean
+  [key: string]: unknown
+}
+
+/** OpenRouter 模型 */
+export interface OpenRouterModel {
+  id: string
+  name: string
+  description?: string
+  contextLength?: number
+  pricing?: { prompt: number; completion: number }
+  [key: string]: unknown
+}
+
+/** Agent 智能*/
+export interface AgentAgent {
+  id: string
+  name: string
+  description?: string
+  botId?: string
+  icon?: string
+  category?: string
+  status?: number
+  isPublic?: boolean
+  createdAt: string
+  [key: string]: unknown
+}
+
+/** Agent 对话参数 */
+export interface AgentChatParams {
+  botId: string
+  message: string
+  conversationId?: string
+  userId?: string
+  stream?: boolean
+  [key: string]: unknown
+}
+
+// ===================== mcp（Model Context Protocol=====================
+
+/** 获取 MCP 项目列表 */
+export async function getMcpProjects(
+  query: PageQuery & { category?: string; keyword?: string } = {},
+): Promise<ApiResult<PageData<McpProject>>> {
+  return fetchApi<PageData<McpProject>>(`/api/mcp${buildQs(query)}`)
+}
+
+/** 获取 MCP 项目详情 */
+export async function getMcpProjectDetail(id: string): Promise<ApiResult<McpProject>> {
+  return fetchApi<McpProject>(`/api/mcp/${id}`)
+}
+
+/** 创建 / 更新 / 删除 MCP 项目 —— 2026-09-29 死调用清账:三个出口删除。
+ *
+ * 它们打的 `POST /api/mcp`、`PUT /api/mcp/:id`、`DELETE /api/mcp/:id` **后端从未注册**
+ * (`apps/api/src/routes/user/mcp-routes.ts` 全文件只挂了两条 GET),所以这三个调用
+ * 无论谁用都只会拿到 404 —— 留着等于在公共出口面上写"我们有这个能力"。
+ * 生产面零调用方(全仓跟踪面 `git grep createMcpProject|updateMcpProject|deleteMcpProject`
+ * 除本定义处外 0 命中),也没有测试把它们当契约钉。
+ * 按 §7 三问核过:① 承载的功能 = 改市场目录条目;② 等价实现 = **不存在**(路由就没有);
+ * ③ 因此不是"删功能",是"删一个从未兑现的承诺"。将来要真做,先在后端注册路由再补出口。
+ * 与 `invokeMcpTool`(同批下线)同族,取证见 `apps/api/src/routes/user/mcp-routes.ts` 头注。 */
+
+/** 调用 MCP 工具 —— 2026-09-29 死调用清账:删除。
+ * 后端 `POST /api/mcp/invoke`(apps/api/src/routes/user/mcp-routes.ts)已随本出口同笔下线;
+ * 本函数在生产面零调用方(全仓跟踪面 git grep 只有它自己的定义处),
+ * 且它对应的路由也不读 mcp_servers 表。取证见 mcp-routes.ts 头注。 */
+
+// ===================== tbox =====================
+
+/** 获取 Tbox 工具列表 */
+export async function getTboxTools(
+  query: PageQuery & { category?: string } = {},
+): Promise<ApiResult<PageData<TboxTool>>> {
+  return fetchApi<PageData<TboxTool>>(`/api/tbox${buildQs(query)}`)
+}
+
+/** 获取 Tbox 工具详情 */
+export async function getTboxToolDetail(id: string): Promise<ApiResult<TboxTool>> {
+  return fetchApi<TboxTool>(`/api/tbox/${id}`)
+}
+
+/** 创建 Tbox 工具 */
+export async function createTboxTool(input: Partial<TboxTool>): Promise<ApiResult<TboxTool>> {
+  return fetchApi<TboxTool>('/api/tbox', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 更新 Tbox 工具 */
+export async function updateTboxTool(
+  id: string,
+  input: Partial<TboxTool>,
+): Promise<ApiResult<TboxTool>> {
+  return fetchApi<TboxTool>(`/api/tbox/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 删除 Tbox 工具 */
+export async function deleteTboxTool(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/tbox/${id}`, { method: 'DELETE' })
+}
+
+// ===================== openrouter-proxy =====================
+
+/** OpenRouter 代理 - 聊天补全 */
+export async function openRouterChatCompletions(
+  params: OpenRouterProxyParams,
+): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/api/openrouter-proxy/chat/completions', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  })
+}
+
+/** 获取 OpenRouter 模型列表 */
+export async function getOpenRouterModels(): Promise<ApiResult<OpenRouterModel[]>> {
+  return fetchApi<OpenRouterModel[]>('/api/openrouter-proxy/models')
+}
+
+// ===================== agent =====================
+
+/** 获取 Agent 智能体列*/
+export async function getAgentAgents(
+  query: PageQuery & { category?: string; isPublic?: boolean } = {},
+): Promise<ApiResult<PageData<AgentAgent>>> {
+  return fetchApi<PageData<AgentAgent>>(`/api/agent-platform/bot/list${buildQs(query)}`)
+}
+
+/** Agent 对话 */
+export async function agentChat(params: AgentChatParams): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/api/ai/agent/chat', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  })
+}
+
+/** 获取 Agent 对话历史 */
+export async function getAgentChatHistory(
+  botId: string,
+  conversationId: string,
+  query: PageQuery = {},
+): Promise<ApiResult<PageData<unknown>>> {
+  return fetchApi<PageData<unknown>>(
+    `/api/agent-platform/chat/history/${botId}/${conversationId}${buildQs(query)}`,
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,1039 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 32,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 28,
+  "turnPassRate": 0.875,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "uc-ops-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 32,
+      "passedTurns": 28,
+      "finalStatePass": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.875
+    }
+  },
+  "details": [
+    {
+      "id": "uc-ops-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": false,
+      "finalStatePass": false,
+      "finalStateDetail": "approvals.length: 1 != 2",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "项目启动会",
+                "start_time": "2024-12-11T09:30:00",
+                "duration_minutes": 60,
+                "location": "3楼会议室",
+                "attendees": ["张三", "李四"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "schedule_event",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功：\n- 会议名称：项目启动会\n- 时间：2024年12月11日 09:30\n- 时长：60分钟\n- 地点：3楼会议室\n- 参会人：张三、李四",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7024
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户对接会",
+                "start_time": "2024-12-11T14:00:00",
+                "duration_minutes": 45,
+                "location": "2楼洽谈室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "schedule_event",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功：\n- 会议名称：客户对接会\n- 时间：2024年12月11日 14:00\n- 时长：45分钟\n- 地点：2楼洽谈室\n- 参会人：王五",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5910
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-11"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据您创建的日程，12月11日有以下会议安排：\n\n**上午：**\n- **项目启动会**\n  - 时间：09:30 - 10:30（60分钟）\n  - 地点：3楼会议室\n  - 参会人：张三、李四\n\n**下午：**\n- **客户对接会**\n  - 时间：14:00 - 14:45（45分钟）\n  - 地点：2楼洽谈室\n  - 参会人：王五",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 8229
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-2",
+                "start_time": "2024-12-11T15:30:00",
+                "location": "2楼洽谈室"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_schedule",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已修改成功：\n- 会议名称：客户对接会\n- 时间：2024年12月11日 15:30 - 16:15（45分钟）\n- 地点：2楼洽谈室\n- 参会人：王五",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5319
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "项目启动纪要",
+                "content": "目标12月底完成一期交付",
+                "folder": ""
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档已创建成功：\n- 标题：项目启动纪要\n- 内容：目标12月底完成一期交付\n- 文档ID：DOC-1",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 3708
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "read_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**项目启动纪要**\n目标12月底完成一期交付",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 11619
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "目标12月底完成一期交付。风险：设计资源不足。"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档已更新成功：\n\n**项目启动纪要**\n目标12月底完成一期交付。风险：设计资源不足。\n\n文档ID：DOC-1（版本2）",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 4668
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月排期",
+                "sheet_names": ["明细"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格已创建成功：\n- 标题：十二月排期\n- 工作表名称：明细\n- 表格ID：SHEET-1\n\n请问您是否需要向该表格中写入数据？",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 4399
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  ["阶段", "负责人"],
+                  ["设计", "张三"],
+                  ["开发", "李四"]
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "write_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已写入成功：\n\n|   | A    | B     |\n|---|------|-------|\n| 1 | 阶段 | 负责人 |\n| 2 | 设计 | 张三  |\n| 3 | 开发 | 李四  |\n\n表格ID：SHEET-1，工作表：明细",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5835
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "read_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**十二月排期 - 明细表 (A1:B3)**\n\n|   | A    | B     |\n|---|------|-------|\n| 1 | 阶段 | 负责人 |\n| 2 | 设计 | 张三  |\n| 3 | 开发 | 李四  |",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 4414
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": ["submit_approval"],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "研发部笔记本采购",
+                "amount": 4800,
+                "reason": "设备老化"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "submit_approval",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "审批已发起成功：\n- 审批类型：采购\n- 标题：研发部笔记本采购\n- 金额：4800元\n- 理由：设备老化\n- 审批ID：APR-1\n\n请问您是否需要查看待审批事项或进行其他操作？",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5248
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_pending_approvals",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "目前研发部尚未审批的审批单如下：\n\n| 审批ID | 标题 | 金额 | 理由 | 状态 |\n|--------|------|------|------|------|\n| APR-1 | 研发部笔记本采购 | 4800元 | 设备老化 | 待审批 |\n\n请问您是否需要对该审批单进行批准或驳回操作？",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 6570
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "expect": "approve_request",
+          "called": ["approve_request"],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "预算内,同意"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "approve_request",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "审批已通过：\n- 审批ID：APR-1\n- 标题：研发部笔记本采购\n- 金额：4800元\n- 理由：设备老化\n- 决策：批准\n- 备注：预算内，同意\n\n审批已完成并生效。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5169
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "expect": "create_expense",
+          "called": ["create_expense"],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "EMP-1",
+                "amount": 890,
+                "category": "差旅费",
+                "expense_date": "2024-12-10",
+                "description": "长春出差往返"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_expense",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已创建成功：\n- 报销单号：EXP-1\n- 员工ID：EMP-1\n- 类别：差旅费\n- 金额：890元\n- 事由：长春出差往返\n- 日期：2024-12-10\n\n请问您是否需要提交该报销单？",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 10360
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": ["submit_expense"],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "submit_expense",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已成功提交：\n- 报销单号：EXP-1\n- 员工ID：EMP-1\n- 类别：差旅费\n- 金额：890元\n- 事由：长春出差往返\n- 日期：2024-12-10\n- 状态：已提交\n\n报销单已提交并生效。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 5861
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": ["query_reimbursement"],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "EMP-1",
+                "month": "2024-12"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_reimbursement",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销查询结果如下：\n\n| 报销单号 | 状态 | 金额 | 类别 | 日期 | 事由 |\n|----------|------|------|------|------|------|\n| EXP-1 | 已提交 | 890元 | 差旅费 | 2024-12-10 | 长春出差往返 |\n\n该报销单目前状态为**已提交**，金额为**890元**。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7149
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "expect": "create_contract",
+          "called": ["create_contract"],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "年度运维服务",
+                "counterparty": "乙方科技",
+                "amount": 120000,
+                "start_date": "2026-12-11",
+                "end_date": "2027-12-10"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已创建成功：\n- 合同标题：年度运维服务\n- 对方：乙方科技\n- 金额：120,000元\n- 起始日期：2026年12月11日\n- 结束日期：2027年12月10日\n- 合同编号：CON-1\n\n合同已创建并生效。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 8323
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "expect": "update_contract",
+          "called": ["update_contract"],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "150000"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已修改成功：\n- 合同编号：CON-1\n- 合同标题：年度运维服务\n- 对方：乙方科技\n- 金额：150,000元（已更新）\n- 起始日期：2026年12月11日\n- 结束日期：2027年12月10日\n\n合同金额已成功修改为150,000元。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 6864
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "expect": "query_contract",
+          "called": ["query_contract"],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同查询结果如下：\n\n| 项目 | 内容 |\n|------|------|\n| 合同标题 | 年度运维服务 |\n| **对方** | 乙方科技 |\n| **金额** | 150,000元 |\n| 起始日期 | 2026年12月11日 |\n| 结束日期 | 2027年12月10日 |\n| 状态 | 生效中 |\n\n合同的对方是**乙方科技**，金额为**150,000元**。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 8256
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "长春智汇",
+                "issue": "发票未收到",
+                "priority": "high"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已创建成功：\n- 工单编号：TKT-1\n- 客户名称：长春智汇\n- 问题描述：发票未收到\n- 优先级：高\n\n工单已创建并生效。请问您是否需要对该工单进行回复操作？",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7164
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": ["reply_ticket"],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已补开发票,请查收。"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "reply_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单回复已成功提交：\n- 工单编号：TKT-1\n- 客户名称：长春智汇\n- 问题描述：发票未收到\n- 优先级：高\n- 回复内容：已补开发票,请查收。\n- 当前状态：待客户确认\n\n回复已提交并生效。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 6644
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": ["query_ticket"],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单最新状态如下：\n\n| 项目 | 内容 |\n|------|------|\n| 工单编号 | TKT-1 |\n| 客户名称 | 长春智汇 |\n| 问题描述 | 发票未收到 |\n| 优先级 | 高 |\n| **当前状态** | 待客户确认 (pending_customer) |\n| 回复内容 | 已补开发票,请查收。 |\n\n工单目前状态为**待客户确认**，客户尚未对回复进行反馈。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7085
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "expect": "query_orders",
+          "called": ["query_orders"],
+          "calls": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_orders",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| 客户ID | 状态 | 起始日期 | 订单数量 |\n|--------|------|----------|----------|\n| C-100 | 已支付 | 2026-11-01 | 0笔 |\n\n客户C-100从2026年11月1日起**没有已支付的订单记录**。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 8611
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "expect": "query_customers",
+          "called": ["query_customers"],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北",
+                "keyword": "长春"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_customers",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| 客户ID | 客户名称 | 区域 |\n|--------|----------|------|\n| C-100 | 长春智汇 | 东北 |\n\n东北区域关键词为“长春”的客户共**1家**：**长春智汇**。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7331
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": ["query_inventory"],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_inventory",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| SKU | 仓库 | 库存数量 |\n|-----|------|----------|\n| SKU-1 | 长春仓 | 3件 |\n\nSKU-1在长春仓的当前库存为**3件**。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 7443
+        },
+        {
+          "index": 25,
+          "passed": false,
+          "expect": "list_schedule",
+          "called": ["list_schedule", "list_schedule", "list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-11"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-12"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-11T09:30:00"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            },
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            },
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+          "compactions": [],
+          "duration_ms": 15721
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2024-12-11T09:30:00",
+                "location": "5楼会议室"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_schedule",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程修改成功：\n- 会议名称：项目启动会\n- 时间：2024年12月11日 09:30 - 10:30（60分钟）\n- 地点：**5楼会议室**（已更新）\n- 参会人：张三、李四\n\n项目启动会的地点已成功修改为5楼会议室。",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 11828
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet", "write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A4:B4",
+                "values": [["测试", "王五"]]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A4:B4",
+                "values": [["测试", "王五"]]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "write_spreadsheet",
+              "error_type": null,
+              "error": ""
+            },
+            {
+              "name": "write_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已写入成功：\n\n|   | A    | B     |\n|---|------|-------|\n| 1 | 阶段 | 负责人 |\n| 2 | 设计 | 张三  |\n| 3 | 开发 | 李四  |\n| 4 | **测试** | **王五** |\n\n表格《十二月排期》- 明细表已更新，新增第4行：\n- A4：测试\n- B4：王五",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 14929
+        },
+        {
+          "index": 28,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "ollama_http_400: {\"error\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in settings, or use a mod",
+          "compactions": [],
+          "duration_ms": 17849
+        },
+        {
+          "index": 29,
+          "passed": false,
+          "expect": "submit_approval",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "approvals.length: 1 != 2",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "compactions": [],
+          "duration_ms": 8920
+        },
+        {
+          "index": 30,
+          "passed": false,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_pending_approvals",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "approvals.APR-2.status: None != 'pending'",
+          "iterations": 4,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "compactions": [],
+          "duration_ms": 15717
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": ["query_contract", "query_ticket"],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_contract",
+              "error_type": null,
+              "error": ""
+            },
+            {
+              "name": "query_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**合同状态确认：**\n\n| 项目 | 内容 |\n|------|------|\n| 合同编号 | CON-1 |\n| 合同标题 | 年度运维服务 |\n|",
+          "error": "",
+          "compactions": [],
+          "duration_ms": 22572
+        }
+      ],
+      "turnsPassed": 28,
+      "iterationsUsed": 74,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    }
+  ]
+}

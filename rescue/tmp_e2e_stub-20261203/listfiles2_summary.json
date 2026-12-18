@@ -1,0 +1,28 @@
+{
+  "error": null,
+  "status_code": 200,
+  "elapsed": 16.96,
+  "raw_len": 9473,
+  "status": "completed",
+  "iterations": 4,
+  "tool_steps": [
+    {
+      "iteration": 1,
+      "tool_name": "tool_search",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'query': '列出指定目录下的文件', 'count': 1, 'tools': [{'name': 'list_files', 'description': '列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)', 'score': 22.8144, 'schema_loaded': False}], 'hi"
+    },
+    {
+      "iteration": 2,
+      "tool_name": "get_tool_schema",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'tool': 'list_files', 'schema': {'name': 'list_files', 'description': '列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)', 'input_schema': {'type': 'object', 'properties': {'path': {'"
+    },
+    {
+      "iteration": 3,
+      "tool_name": "invoke_tool",
+      "status": "completed",
+      "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+    }
+  ]
+}

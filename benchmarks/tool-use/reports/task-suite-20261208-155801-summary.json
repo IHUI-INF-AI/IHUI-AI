@@ -1,0 +1,91 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 4.0,
+  "avg_elapsed_s": 68.76,
+  "by_domain": {
+    "tool": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-tool-invoke-batch",
+      "domain": "tool",
+      "goal": "一次把两件事做了：列出 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures 目录，再读 formula-demo.docx 的文件大小。",
+      "expected_tools": ["invoke_tools_batch", "list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 68.76,
+      "status": "completed",
+      "iterations": 4,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": ["tool", "assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures"
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.docx",
+                  "offset": 0,
+                  "limit": 1
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 2, 'success_count': 1, 'failed_count': 1, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result':"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.docx",
+            "offset": 0,
+            "limit": 1
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.docx', 'content': '', 'ok': False, 'error': \"'utf-8' codec can't decode byte 0xa4 in positi"
+        }
+      ],
+      "successful_tools": ["list_files", "list_files"],
+      "missing": ["invoke_tools_batch", "read_file"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "两个动作都已尝试执行：\n\n| 步骤 | 工具 | 结果 |\n|------|------|------|\n| 1 | `list_files` | ✅ **成功** — 已返回目录内容，**`formula-demo.docx` 大小 = 37 243 字节** |\n| 2 | `read_file` | ❌ **失败** — `.docx` 是二进制文件，UTF-8 解码报错（`invalid start byte`） |\n\n**结论",
+      "attempts": 1
+    }
+  ]
+}

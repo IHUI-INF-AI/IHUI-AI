@@ -1,0 +1,39 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 0,
+  "budget_hard_stops": 1,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-auto-toolpack",
+      "domain": "automation",
+      "goal": "把和定时、自动化相关的工具都找出来给我看看。",
+      "expected_tools": ["tool_pack"],
+      "http_status": 200,
+      "elapsed_s": 0.86,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(104.9% ≥ 100%)",
+      "transport_error": false,
+      "infra_error": true,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": ["tool_pack"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

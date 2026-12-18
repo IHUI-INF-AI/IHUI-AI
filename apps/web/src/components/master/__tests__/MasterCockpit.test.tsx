@@ -1,0 +1,312 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// MasterCockpit 用 useRouter/usePathname 做「进页归位」与「打开工作台 / 审批」跳转;
+// 单测里没有 App Router 上下文,不 mock 会抛 invariant expected app router to be mounted。
+const { routerPushMock, routerReplaceMock } = vi.hoisted(() => ({
+  routerPushMock: vi.fn(),
+  routerReplaceMock: vi.fn(),
+}))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/master',
+  useRouter: () => ({
+    push: routerPushMock,
+    replace: routerReplaceMock,
+    back: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}))
+
+vi.mock('../MasterCreatedAgentsPanel', () => ({
+  MasterCreatedAgentsPanel: () => <div data-testid="master-agents">智能体库</div>,
+}))
+vi.mock('../MasterPulseRail', () => ({
+  MasterPulseRail: (props: {
+    onOpenHealth?: () => void
+    onOpenLedger?: () => void
+    onOpenExpand?: () => void
+    onOpenMonetize?: () => void
+  }) => (
+    <div data-testid="master-pulse">
+      动态栏
+      <button type="button" onClick={() => props.onOpenHealth?.()}>
+        动态栏体检
+      </button>
+      <button type="button" onClick={() => props.onOpenLedger?.()}>
+        动态栏账本
+      </button>
+      <button type="button" onClick={() => props.onOpenExpand?.()}>
+        动态栏扩编
+      </button>
+      <button type="button" onClick={() => props.onOpenMonetize?.()}>
+        动态栏变现
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../MasterStatusBar', () => ({
+  MasterStatusBar: () => <div data-testid="master-status">状态条</div>,
+}))
+vi.mock('../MasterRegistryConsole', () => ({
+  MasterRegistryConsole: ({
+    initialView,
+    onViewChange,
+  }: {
+    initialView?: string
+    onViewChange?: (view: string) => void
+  }) => (
+    <div data-testid="master-workspace" data-view={initialView ?? 'registry'}>
+      工作区面板
+      <button type="button" onClick={() => onViewChange?.('ledger')}>
+        工作区切到经营账本
+      </button>
+    </div>
+  ),
+}))
+vi.mock('@/hooks/use-master-persona', () => ({
+  useMasterPersona: () => ({
+    persona: { style: null, proactivity: null, preferredName: null },
+    loaded: true,
+    save: vi.fn(),
+  }),
+}))
+vi.mock('../MasterPersonaSettings', () => ({
+  MasterPersonaSettings: () => <div data-testid="master-persona-form">偏好表单</div>,
+}))
+vi.mock('../MasterScheduleDialog', () => ({
+  MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div data-testid="master-schedule-dialog" role="dialog" aria-label="待办">
+        <button type="button" onClick={onClose}>
+          关闭待办
+        </button>
+      </div>
+    ) : null,
+}))
+vi.mock('@/hooks/use-master-pending-count', () => ({
+  useMasterPendingCount: () => 2,
+}))
+
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { __resetOverlayStack, pushOverlay } from '@/lib/overlay-stack'
+import { MasterCockpit } from '../MasterCockpit'
+
+afterEach(cleanup)
+
+/** 面板形态档由视口宽推导（ai-panel-bucket）：这里直接改 innerWidth 模拟档位。 */
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+}
+
+beforeEach(() => {
+  // 每个用例从「面板不在总管形态」起步：进页 effect 会把它切过去，断言才说明问题。
+  useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
+  // 默认按停靠档（桌面工作面）跑；手机档另有专门用例。
+  setViewportWidth(1440)
+  __resetOverlayStack()
+})
+
+describe('MasterCockpit', () => {
+  it('这一页不再自带对话框：只留智能体库与动态栏', () => {
+    render(<MasterCockpit />)
+
+    expect(screen.queryByTestId('master-chat')).toBeNull()
+    expect(screen.getByTestId('master-agents')).toBeTruthy()
+    expect(screen.getByTestId('master-pulse')).toBeTruthy()
+    expect(screen.getByText('AI 总管')).toBeTruthy()
+  })
+
+  it('宽屏(≥1536)进页即把全局面板切到总管形态（对话唯一入口）', () => {
+    setViewportWidth(1600)
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+  })
+
+  it('1440 停靠对话时收成页签：不把面板打成浮窗，库/动态可切换', async () => {
+    setViewportWidth(1440)
+    render(<MasterCockpit />)
+
+    await waitFor(() => {
+      expect(useAiPanelStore.getState().masterMode).toBe(true)
+      expect(useAiPanelStore.getState().floatMode).toBe(false)
+      expect(document.querySelector('[data-master-panes]')?.getAttribute('data-compact')).toBe(
+        'true',
+      )
+    })
+
+    const panes = document.querySelector('[data-master-panes]') as HTMLElement
+    expect(panes.getAttribute('data-pane')).toBe('agents')
+    fireEvent.click(screen.getByRole('button', { name: '动态' }))
+    expect(panes.getAttribute('data-pane')).toBe('pulse')
+    expect(useAiPanelStore.getState().floatMode).toBe(false)
+  })
+
+  it('浮窗档(1024–1279)不自动开：停靠位在这一档不存在', () => {
+    setViewportWidth(1100)
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(false)
+    expect(useAiPanelStore.getState().open).toBe(false)
+  })
+
+  it('手机宽度不自动打开面板：全屏抽屉会把驾驶舱整页盖死', () => {
+    setViewportWidth(390)
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(false)
+    expect(useAiPanelStore.getState().open).toBe(false)
+    // 页面本身照常渲染，页头仍留着「总管对话」这个手动入口
+    expect(screen.getByTestId('master-agents')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /打开总管对话/ })).toBeTruthy()
+  })
+
+  it('页头「总管对话」把全局面板切回总管形态', () => {
+    render(<MasterCockpit />)
+    useAiPanelStore.setState({ masterMode: false })
+
+    fireEvent.click(screen.getByRole('button', { name: /打开总管对话/ }))
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+  })
+
+  it('页头「运营」一键打开统一的工作区抽屉，先落体检页签', () => {
+    render(<MasterCockpit />)
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('health')
+  })
+
+  it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区抽屉的对应页签', () => {
+    render(<MasterCockpit />)
+    const cases: Array<[string, string]> = [
+      ['动态栏体检', 'health'],
+      ['动态栏账本', 'ledger'],
+      ['动态栏扩编', 'expand'],
+      ['动态栏变现', 'monetize'],
+    ]
+    for (const [buttonName, view] of cases) {
+      fireEvent.click(screen.getByRole('button', { name: buttonName }))
+      expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe(view)
+      fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
+      expect(screen.queryByTestId('master-workspace')).toBeNull()
+    }
+  })
+
+  it('页头「运营」记住上次停留的运营页签：上次看扩编，下次点运营直接回扩编', () => {
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: '动态栏扩编' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
+    fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
+  })
+
+  it('抽屉里切换页签后宿主同步记住：下次页头「运营」落在新页签，不再跳回旧页签', () => {
+    render(<MasterCockpit initialView="health" />)
+    fireEvent.click(screen.getByRole('button', { name: '工作区切到经营账本' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
+  })
+
+  it('页头「工作台」跳 /workspace（工作区抽屉已收敛为独立页）', () => {
+    routerPushMock.mockClear()
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
+    expect(routerPushMock).toHaveBeenCalledWith('/workspace')
+  })
+
+  it('偏好按钮打开沟通偏好弹层，关闭即收起', () => {
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: /偏好/ }))
+    expect(screen.getByRole('dialog', { name: '沟通偏好设置' })).toBeTruthy()
+    expect(screen.getByTestId('master-persona-form')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '关闭沟通偏好' }))
+    expect(screen.queryByTestId('master-persona-form')).toBeNull()
+  })
+
+  it('Esc 也能收起沟通偏好弹层', () => {
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: /偏好/ }))
+    expect(screen.getByRole('dialog', { name: '沟通偏好设置' })).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-persona-form')).toBeNull()
+  })
+
+  /**
+   * 工作区抽屉与更上层抽屉的 Esc 互斥（2026-12-14）。
+   * 少了这一条，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉 ——
+   * 用户明明只想退最上面那层，回头发现底下的活也跟着没了。
+   */
+  it('Esc 收起工作区抽屉', () => {
+    render(<MasterCockpit initialView="health" />)
+    expect(screen.getByTestId('master-workspace')).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('上面还压着一层抽屉时，Esc 不关工作区，只让上面那层退', () => {
+    render(<MasterCockpit initialView="health" />)
+    // 模拟「履历抽屉」压在驾驶舱之上（它自己会消费这次 Esc 并卸载）。
+    pushOverlay('agent-brief:test')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByTestId('master-workspace')).toBeTruthy()
+  })
+
+  it('深链 ?view=schedule 进页直接弹「待办」弹层，不是注册台抽屉', () => {
+    render(<MasterCockpit initialView="schedule" />)
+    expect(screen.getByTestId('master-schedule-dialog')).toBeTruthy()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('Esc 收起定时任务弹层', () => {
+    render(<MasterCockpit initialView="schedule" />)
+    expect(screen.getByTestId('master-schedule-dialog')).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-schedule-dialog')).toBeNull()
+  })
+
+  it('深链 ?view=ledger 进页把统一工作区直接铺到经营账本页签，Esc 可收起', () => {
+    render(<MasterCockpit initialView="ledger" />)
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('深链 ?view=expand 进页把统一工作区直接铺到扩编页签，Esc 可收起', () => {
+    render(<MasterCockpit initialView="expand" />)
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('深链 ?view=monetize 进页把统一工作区直接铺到变现页签，Esc 可收起', () => {
+    render(<MasterCockpit initialView="monetize" />)
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('monetize')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

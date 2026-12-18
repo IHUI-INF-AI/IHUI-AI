@@ -1,0 +1,40 @@
+{
+  "cases": 100,
+  "recall@1": 0.74,
+  "recall@5": 0.98,
+  "mrr": 0.8464,
+  "misses": [
+    {
+      "id": "code-002",
+      "domain": "code",
+      "user": "列一下 apps/ai-service/app/services 目录",
+      "expected": "list_files",
+      "rank": 9,
+      "top5": [
+        "terminal",
+        "get_diagnostics",
+        "list_symbol_definitions",
+        "git_operations",
+        "run_command"
+      ]
+    },
+    {
+      "id": "media-015",
+      "domain": "media_meta",
+      "user": "看下我的待办",
+      "expected": "todo_read",
+      "rank": 6,
+      "top5": [
+        "schedule_task",
+        "bg_task_status",
+        "run_in_background",
+        "subagent_job",
+        "cancel_scheduled_task"
+      ]
+    }
+  ],
+  "aliases": "benchmarks/tool-use/data/tool-aliases.json",
+  "synonyms": "benchmarks/tool-use/data/query-synonyms.json",
+  "lexicon": "benchmarks/tool-use/data/bilingual-lexicon.json",
+  "lexicon_scope": "docs"
+}

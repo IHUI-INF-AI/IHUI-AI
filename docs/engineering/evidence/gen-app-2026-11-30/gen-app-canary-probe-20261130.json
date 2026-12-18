@@ -1,0 +1,1 @@
+{"n":500,"concurrency":5,"result":{"200|stable":475,"200|canary":25},"p50":45,"p95":49,"max":715}

@@ -1,0 +1,396 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Package, ShoppingCart } from 'lucide-react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { cardSurface, Button, buttonForeground, AppImage, Dialog, Loading } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+
+/**
+ * 教育商城共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/edu/shop/page.tsx)。
+ *
+ * 双 Tab:课程商品(封面/标题/讲师/课时/价格或免费,购买 CTA)· 我的订单
+ * (标题/单号/金额/状态,取消确认模态)。分页 loadMore。
+ *
+ * 平台侧注入取数与副作用:GET /api/edu/courses、GET /api/edu/orders/my、
+ * POST /api/edu/orders、POST /api/edu/orders/:id/cancel 全留在各端薄壳。
+ */
+export interface EduShopCourseView {
+  id: string
+  title: string
+  coverImage?: string | null
+  intro?: string | null
+  price?: string | null
+  originalPrice?: string | null
+  isFree?: boolean
+  lecturerName?: string | null
+  lessonCount?: number | null
+}
+
+export interface EduShopOrderView {
+  id: string
+  orderNo: string
+  targetTitle?: string | null
+  quantity: number
+  payAmount?: string | null
+  status: string
+  createdAt?: string | null
+}
+
+export interface EduShopScreenProps {
+  t: (key: string, params?: Record<string, string | number>) => string
+  colorScheme?: 'light' | 'dark'
+  onBack: () => void
+  courses: EduShopCourseView[]
+  coursesLoading: boolean
+  coursesError: string | null
+  hasMoreCourses: boolean
+  onLoadMoreCourses: () => void
+  onRetryCourses: () => void
+  orders: EduShopOrderView[]
+  ordersLoading: boolean
+  ordersError: string | null
+  hasMoreOrders: boolean
+  onLoadMoreOrders: () => void
+  onRetryOrders: () => void
+  onBuy: (course: EduShopCourseView) => void
+  onCancelOrder: (id: string) => void
+  actionPending: boolean
+  formatDate?: (iso: string | null) => string
+  /** 订单状态显示词(薄壳注入 t('eduShop.status.<status>'),键缺失回退原值) */
+  orderStatusLabel?: (status: string) => string
+  /** 不画屏内页头(Web 用统一子功能页外壳时传 true,避免双返回键) */
+  hideHeader?: boolean
+  /** 课程网格列数(默认 1;Web 桌面端传 3) */
+  numColumns?: number
+  /** 底部翻页槽(Web 传页码条;RN 不传走 loadMore) */
+  renderPager?: (tab: 'courses' | 'orders') => ReactNode
+  /** Tab 级门槽(返回非 null 时该 tab 只渲染它;Web 未登录看订单时传 AuthGatePrompt) */
+  renderTabGate?: (tab: 'courses' | 'orders') => ReactNode
+  /** 订单卡片额外操作槽(Web 传待支付订单的「立即支付」;RN 不传) */
+  renderOrderExtra?: (order: EduShopOrderView) => ReactNode
+}
+
+export function EduShopScreen({
+  t,
+  colorScheme = 'light',
+  onBack,
+  courses,
+  coursesLoading,
+  coursesError,
+  hasMoreCourses,
+  onLoadMoreCourses,
+  onRetryCourses,
+  orders,
+  ordersLoading,
+  ordersError,
+  hasMoreOrders,
+  onLoadMoreOrders,
+  onRetryOrders,
+  onBuy,
+  onCancelOrder,
+  actionPending,
+  formatDate,
+  orderStatusLabel,
+  hideHeader,
+  numColumns,
+  renderPager,
+  renderTabGate,
+  renderOrderExtra,
+}: EduShopScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const [tab, setTab] = useState<'courses' | 'orders'>('courses')
+  const [cancelTarget, setCancelTarget] = useState<EduShopOrderView | null>(null)
+  const fmt = formatDate ?? ((iso: string | null) => iso ?? '')
+  const cols = numColumns ?? 1
+  const tabGate = renderTabGate?.(tab) ?? null
+
+  return (
+    <PageShell
+      style={styles.container}
+      title={t('eduShop.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
+    >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('eduShop.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-shop-hero"
+      />
+      {/* 课程/订单两格走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="edu-shop-switch"
+        colorScheme={colorScheme}
+        value={tab}
+        onChange={(id) => setTab(id === 'orders' ? 'orders' : 'courses')}
+        style={styles.tabSwitch}
+        items={[
+          { id: 'courses', label: t('eduShop.courses') },
+          { id: 'orders', label: t('eduShop.orders') },
+        ]}
+      />
+      <ScrollView contentContainerStyle={styles.body}>
+        {tabGate ? (
+          tabGate
+        ) : tab === 'courses' ? (
+          coursesError ? (
+            <ErrorState
+              message={coursesError}
+              onRetry={onRetryCourses}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
+          ) : courses.length === 0 && !coursesLoading ? (
+            <EmptyState
+              icon={<Package size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
+              title={t('eduShop.emptyCourses')}
+              colorScheme={colorScheme}
+            />
+          ) : (
+            <>
+              <View style={[styles.list, cols > 1 && styles.listGrid]}>
+                {courses.map((c) => (
+                  <View key={c.id} style={[styles.card, cols > 1 && styles.gridCard]}>
+                    {c.coverImage ? (
+                      <AppImage source={{ uri: c.coverImage }} style={styles.cover} />
+                    ) : null}
+                    <View style={styles.cardBody}>
+                      <Text style={styles.courseTitle}>{c.title}</Text>
+                      {c.lecturerName || c.lessonCount ? (
+                        <Text style={styles.meta}>
+                          {[
+                            c.lecturerName,
+                            (c.lessonCount ?? 0) > 0
+                              ? t('eduShop.lessons', { n: c.lessonCount ?? 0 })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      ) : null}
+                      <View style={styles.priceRow}>
+                        {c.isFree ? (
+                          <Text style={styles.freeBadge}>{t('eduShop.free')}</Text>
+                        ) : (
+                          <>
+                            <Text style={styles.price}>{c.price ?? '—'}</Text>
+                            {c.originalPrice ? (
+                              <Text style={styles.originalPrice}>{c.originalPrice}</Text>
+                            ) : null}
+                          </>
+                        )}
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onPress={() => onBuy(c)}
+                          disabled={actionPending}
+                          style={[styles.buyBtn, actionPending && styles.btnDisabled]}
+                        >
+                          <ShoppingCart size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+                          <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
+                        </Button>
+                      </View>
+                    </View>
+                  </View>
+                ))}
+                {coursesLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
+                {hasMoreCourses && !coursesLoading ? (
+                  <Button variant="tertiary" size="regular" onPress={onLoadMoreCourses}>
+                    <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
+                  </Button>
+                ) : null}
+              </View>
+              {renderPager?.('courses')}
+            </>
+          )
+        ) : ordersError ? (
+          <ErrorState
+            message={ordersError}
+            onRetry={onRetryOrders}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        ) : orders.length === 0 && !ordersLoading ? (
+          <EmptyState title={t('eduShop.emptyOrders')} colorScheme={colorScheme} />
+        ) : (
+          <>
+            <View style={styles.list}>
+              {orders.map((o) => (
+                <View key={o.id} style={styles.card}>
+                  <View style={styles.cardHeadRow}>
+                    <Text style={styles.courseTitle} numberOfLines={1}>
+                      {o.targetTitle ?? o.orderNo}
+                    </Text>
+                    <Text style={styles.statusBadge}>
+                      {orderStatusLabel ? orderStatusLabel(o.status) : o.status}
+                    </Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    {o.orderNo} · x{o.quantity} · {fmt(o.createdAt ?? null)}
+                  </Text>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
+                    {renderOrderExtra?.(o)}
+                    {o.status === 'pending' ? (
+                      <Button
+                        variant="tertiary"
+                        size="regular"
+                        onPress={() => setCancelTarget(o)}
+                        style={styles.minorBtn}
+                      >
+                        <Text style={styles.minorBtnText}>{t('eduShop.cancelOrder')}</Text>
+                      </Button>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+              {ordersLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
+              {hasMoreOrders && !ordersLoading ? (
+                <Button variant="tertiary" size="regular" onPress={onLoadMoreOrders}>
+                  <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
+                </Button>
+              ) : null}
+            </View>
+            {renderPager?.('orders')}
+          </>
+        )}
+      </ScrollView>
+
+      <Dialog
+        visible={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        title={t('eduShop.cancelConfirmTitle')}
+        padding={20}
+      >
+        <Text style={styles.modalDesc}>
+          {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
+        </Text>
+        <View style={styles.modalActions}>
+          <Button
+            variant="tertiary"
+            size="regular"
+            onPress={() => setCancelTarget(null)}
+            style={styles.minorBtn}
+          >
+            <Text style={styles.minorBtnText}>{t('common.cancel')}</Text>
+          </Button>
+          <Button
+            variant="destructive"
+            onPress={() => {
+              if (cancelTarget) onCancelOrder(cancelTarget.id)
+              setCancelTarget(null)
+            }}
+          >
+            <Text style={styles.dangerBtnText}>{t('eduShop.cancelOrder')}</Text>
+          </Button>
+        </View>
+      </Dialog>
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    title: { ...rnType.heading, color: tk.text.primary },
+    // 切换条外观交给唯一分段页签,这里只留外边距
+    tabSwitch: { marginBottom: rnSpacing.md },
+    body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
+    list: { gap: rnSpacing.md },
+    listGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.none,
+      rowGap: rnSpacing.md,
+      justifyContent: 'space-between',
+    },
+    gridCard: { width: '32%' },
+    card: {
+      ...cardSurface(tk),
+      overflow: 'hidden',
+      gap: rnSpacing.sm,
+    },
+    cover: { width: '100%', height: 140, backgroundColor: tk.surface.muted },
+    cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
+    cardHeadRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    courseTitle: { flex: 1, ...rnType.title, color: tk.text.primary },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    priceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: rnSpacing.xs,
+    },
+    price: { ...rnType.title, color: tk.brand.cta },
+    originalPrice: {
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
+      textDecorationLine: 'line-through',
+      marginLeft: rnSpacing.sm,
+    },
+    freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    statusBadge: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    buyBtn: {
+      gap: rnSpacing.xs,
+    },
+    buyBtnText: {
+      fontSize: rnType.body.size,
+      color: buttonForeground(tk, 'primary'),
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    moreBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'tertiary'),
+    },
+    minorBtn: {
+      paddingHorizontal: rnSpacing.md,
+    },
+    minorBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'tertiary'),
+    },
+    dangerBtnText: {
+      fontSize: rnType.body.size,
+      color: buttonForeground(tk, 'danger'),
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    modalDesc: { ...rnType.body, color: tk.text.secondary },
+    modalActions: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+      justifyContent: 'flex-end',
+      marginTop: rnSpacing.md,
+    },
+    btnDisabled: { opacity: 0.6 },
+    btnPressed: { opacity: 0.6 },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

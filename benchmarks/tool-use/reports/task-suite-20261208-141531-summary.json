@@ -1,0 +1,77 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 30.67,
+  "by_domain": {
+    "browser": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-browser-shot-console",
+      "domain": "browser",
+      "goal": "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+      "expected_tools": ["browser_navigate", "browser_screenshot", "browser_console_messages"],
+      "http_status": 200,
+      "elapsed_s": 30.67,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_console_messages",
+          "tool_args": {
+            "session_id": "current",
+            "level": "all",
+            "limit": 50,
+            "textContains": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_console_messages', 'ok': False, 'error': '当前没有可读的浏览器会话,请先 browser_navigate 建立会话', 'errorCode': 'SESSION_NOT_FOUND'}"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_screenshot"],
+      "missing": ["browser_console_messages"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "\n(已调用工具)",
+      "attempts": 1
+    }
+  ]
+}

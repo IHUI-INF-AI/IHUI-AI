@@ -1,0 +1,40 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "graded": 1,
+  "partial_count": 1,
+  "skipped_count": 0,
+  "via_agent": true,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-012",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 37,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "any 未命中:read_file,list_files"
+      ],
+      "content_head": "[error] admin 账号池 上游不可用: upstream 401",
+      "elapsed_ms": 63238,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search,run_command",
+        "forbidden:write_file"
+      ]
+    }
+  ]
+}

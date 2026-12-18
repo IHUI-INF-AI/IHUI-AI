@@ -1,0 +1,114 @@
+diff --git a/README.en.md b/README.en.md
+index 974e4bb27..79d4b610c 100644
+--- a/README.en.md
++++ b/README.en.md
+@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
+ 
+ <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+ **2026-11-29**
++- 🚀 Feature/Improvement:任务级执行评测脚手架与 12 条只读用例 (1597a40bc)
++- 🚀 Feature/Improvement:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a)
++- 🔧 Chore/Other:全仓 CI 收尾与双远端同源 (9fab863ee)
++- 🐞 Fix:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd8)
++- 🐞 Fix:AI 退回回单优先专用退款流水号 (2a6f3a852)
++- 🐞 Fix:补齐回单冲突状态列词条 (f606a82b2)
+ - 📚 Docs:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
+ - 🔧 Chore/Other:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
+ - 🐞 Fix:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)
+diff --git a/README.ja.md b/README.ja.md
+index 3cbb9e44b..0d45c300c 100644
+--- a/README.ja.md
++++ b/README.ja.md
+@@ -2227,6 +2227,12 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
+ 
+ <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+ **2026-11-29**
++- 🚀 機能/改善:任务级执行评测脚手架与 12 条只读用例 (1597a40bc)
++- 🚀 機能/改善:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a)
++- 🔧 その他:全仓 CI 收尾与双远端同源 (9fab863ee)
++- 🐞 修正:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd8)
++- 🐞 修正:AI 退回回单优先专用退款流水号 (2a6f3a852)
++- 🐞 修正:补齐回单冲突状态列词条 (f606a82b2)
+ - 📚 ドキュメント:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
+ - 🔧 その他:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
+ - 🐞 修正:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)
+diff --git a/README.ko.md b/README.ko.md
+index de88abb98..61a7b586e 100644
+--- a/README.ko.md
++++ b/README.ko.md
+@@ -2227,6 +2227,12 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
+ 
+ <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+ **2026-11-29**
++- 🚀 기능/개선:任务级执行评测脚手架与 12 条只读用例 (1597a40bc)
++- 🚀 기능/개선:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a)
++- 🔧 기타:全仓 CI 收尾与双远端同源 (9fab863ee)
++- 🐞 수정:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd8)
++- 🐞 수정:AI 退回回单优先专用退款流水号 (2a6f3a852)
++- 🐞 수정:补齐回单冲突状态列词条 (f606a82b2)
+ - 📚 문서:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
+ - 🔧 기타:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
+ - 🐞 수정:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)
+diff --git a/README.md b/README.md
+index 7c66fc48c..1d28a5482 100644
+--- a/README.md
++++ b/README.md
+@@ -85,6 +85,12 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
+ ## Recent updates (auto-maintained)
+ <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+ **2026-11-29**
++- 🚀 新功能/改进:任务级执行评测脚手架与 12 条只读用例 (1597a40bc)
++- 🚀 新功能/改进:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a)
++- 🔧 工程/其他:全仓 CI 收尾与双远端同源 (9fab863ee)
++- 🐞 修复:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd8)
++- 🐞 修复:AI 退回回单优先专用退款流水号 (2a6f3a852)
++- 🐞 修复:补齐回单冲突状态列词条 (f606a82b2)
+ - 📚 文档:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
+ - 🔧 工程/其他:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
+ - 🐞 修复:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)
+diff --git a/benchmarks/tool-use/README.md b/benchmarks/tool-use/README.md
+index b57941324..285cf5d8d 100644
+--- a/benchmarks/tool-use/README.md
++++ b/benchmarks/tool-use/README.md
+@@ -12,15 +12,15 @@
+ 
+ `audit_tool_surface.py` 现读 `mcp_server.list_tools()` 得出：
+ 
+-| 指标                                                    |                                          读数 |
+-| ------------------------------------------------------- | --------------------------------------------: |
+-| 内置工具                                                |                                           156 |
+-| 全量 schema tokens（cl100k_base）                       |                                        50,063 |
+-| deferral 后 tokens                                      |                            41,248（省 17.6%） |
+-| strict 兼容（全 required + additionalProperties=false） |                              12 / 156（7.7%） |
+-| 参数说明覆盖率                                          |                                           90% |
+-| 带 outputSchema / 工具示例                              |                                         0 / 0 |
+-| 默认模型面同义对                                        | web_search（search_web 仅保留旧 API handler） |
++| 指标                                                    |                    读数 |
++| ------------------------------------------------------- | ----------------------: |
++| 内置工具                                                |                     156 |
++| 全量 schema tokens（cl100k_base）                       |                  50,063 |
++| deferral 后 tokens                                      |      41,248（省 17.6%） |
++| strict 兼容（全 required + additionalProperties=false） |        12 / 156（7.7%） |
++| 参数说明覆盖率                                          |                     90% |
++| 带 outputSchema / 工具示例                              |                   0 / 0 |
++| 默认模型面同义对                                      | web_search（search_web 仅保留旧 API handler） |
+ 
+ 完整报告在 `reports/tool-surface-baseline.md`，机器可读版是 `reports/tool-surface-baseline.json`。
+ 
+diff --git a/benchmarks/tool-use/run_task_suite.py b/benchmarks/tool-use/run_task_suite.py
+index 61a8482c5..de95059d1 100644
+--- a/benchmarks/tool-use/run_task_suite.py
++++ b/benchmarks/tool-use/run_task_suite.py
+@@ -1,7 +1,3 @@
+-# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+-# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-
+ """任务级工具执行评测：真实 /api/agents/execute，不只看检索命中。
+ 
+ 判据是 trajectory_task_success：一次任务里每个 expected_tool 至少成功执行一次，
+@@ -207,4 +203,3 @@ def main() -> None:
+ 
+ if __name__ == "__main__":
+     main()
+-# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

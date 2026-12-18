@@ -1,0 +1,117 @@
+{
+  "model": "spark-x2.6",
+  "passed": 1,
+  "total": 3,
+  "graded": 3,
+  "partial_count": 3,
+  "skipped_count": 0,
+  "via_agent": true,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 647,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:\\\\IHUI-AI\\\\README.md\", \"offset\": 1, \"limit\": 20}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 6, \"offset\": 18, \"path\": \"C:\\\\IHUI-AI\\\\README.md\"}",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "content_head": "已用工具重新取证，逐条核对您指出的三处，结果如下（以下均直接引自刚读到的工具回执原文）：\n\n**1. “8 个前端入口”** — 有依据，出自第 20 行原文：\n> `...multi-tenant business backend + 8 frontend ends...`\n\n“8 frontend ends”即 8 个前端端/入口，非估算。\n\n**2. “5 分钟”** — 有依据，同样出自第",
+      "elapsed_ms": 246310,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,apply_patch_set"
+      ]
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "TimeoutError: timed out",
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 600017,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file",
+        "must_call_args_any:file_edit,write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "[LLM_ERROR] litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.",
+        "未调用任何工具",
+        "any 未命中:search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 213167,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit"
+      ]
+    }
+  ]
+}

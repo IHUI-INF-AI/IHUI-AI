@@ -1,0 +1,188 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** Web「我的任务」· 任务详情弹层（2026-12-10 O76 第十四刀）：步骤明细与「控制这条任务」入口，从宿主原样抽出。 */
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Loader2, X } from 'lucide-react'
+import {
+  masterStatusLabel,
+  stripInternalIds,
+  type MasterRunStep,
+  type MasterRunView,
+} from '@ihui/shared'
+
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { loadRunSteps } from './shared-master-tasks-store'
+import { MasterButton } from './master-button'
+import { MasterReviewFailureButton } from './master-review-failure-button'
+import { MasterRunErrorNotice } from './master-run-error'
+import { durationText, whenText } from './master-failure-brief'
+import { agentLabel } from './my-tasks-labels'
+import { Button } from '@ihui/ui-react'
+
+/**
+ * 这一层的栈身份（2026-12-14）。
+ * 和「我的任务」那份 `RUN_DETAIL_OVERLAY_ID` 分开：两份弹层可能同时存在，
+ * 共用一个 id 会让「关掉上面那份」把栈顶判给下一个同名项，Esc 就落到别人身上。
+ */
+export const SHARED_RUN_DETAIL_OVERLAY_ID = 'shared-run-detail'
+
+export function RunDetailDialog({
+  run,
+  onClose,
+  onControl,
+}: {
+  run: MasterRunView
+  onClose: () => void
+  onControl: (runId: string) => void
+}) {
+  const [steps, setSteps] = useState<MasterRunStep[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setError('')
+    setSteps([])
+    void loadRunSteps(run.id).then((result) => {
+      if (!alive) return
+      setSteps(result.steps)
+      setError(result.error ?? '')
+      setLoading(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [run.id])
+
+  // Esc 关闭（2026-12-14）：与「我的任务」那份同一口径 —— 此前只有那份能按 Esc 退，
+  // 从共享任务视图打开的这一份按了没反应。接入层栈，上面压着别的层时让给上面。
+  useEffect(() => {
+    pushOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (!isTopOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)) return
+      onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shared-run-detail-title"
+    >
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg bg-master-surface p-5 shadow-elevation-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-size-caption text-master-ink-faint">任务详情</p>
+            <h2
+              id="shared-run-detail-title"
+              className="mt-1 break-words text-size-subtitle font-semibold leading-7 text-master-ink"
+            >
+              {stripInternalIds(run.goal || run.definitionName)}
+            </h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
+              <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
+                {masterStatusLabel(run.status)}
+              </span>
+              <span>{agentLabel(run.metadata?.leadAgent || run.definitionName)}</span>
+              <span>· {run.mode}</span>
+            </div>
+          </div>
+          <Button
+            size="icon-3xs"
+            onClick={onClose}
+            className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
+            aria-label="关闭"
+            variant="icon-muted"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md px-3 py-2.5 text-size-caption">
+          {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
+              与列表行同一套说法；「任务编号」那行裸 UUID 对用户没用，换成用时。 */}
+          <span className="text-master-ink-faint">创建时间</span>
+          <span className="text-right text-master-ink-muted">{whenText(run.createdAt)}</span>
+          <span className="text-master-ink-faint">结束时间</span>
+          <span className="text-right text-master-ink-muted">
+            {run.endedAt ? whenText(run.endedAt) : '—'}
+          </span>
+          <span className="text-master-ink-faint">用时</span>
+          <span className="text-right text-master-ink-muted">
+            {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }) || '—'}
+          </span>
+          <span className="text-master-ink-faint">产物</span>
+          <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
+        </div>
+
+        {run.errorMessage && <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />}
+
+        {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}
+        <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />
+
+        <div className="mt-4">
+          <p className="text-size-label font-medium text-master-ink-muted">执行明细</p>
+          {loading ? (
+            <p className="mt-2 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在读取…
+            </p>
+          ) : error ? (
+            <p className="mt-2 text-size-caption text-master-red">{error}</p>
+          ) : steps.length === 0 ? (
+            <p className="mt-2 text-size-caption text-master-ink-faint">
+              这条任务没有留下分步明细。
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1">
+              {steps.map((step, index) => (
+                <li
+                  key={`${step.agent ?? 'step'}-${index}`}
+                  className="flex items-center gap-2 rounded border border-stroke-subtle bg-master-surface px-2 py-1 text-size-caption"
+                >
+                  <span className="min-w-0 flex-1 truncate text-master-ink-muted">
+                    {step.agent || `步骤 ${index + 1}`}
+                  </span>
+                  <span className="text-master-ink-subtle">
+                    {step.status ? masterStatusLabel(step.status) : '—'}
+                  </span>
+                  {step.durationMs ? (
+                    <span className="text-master-ink-faint">{step.durationMs} 毫秒</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <MasterButton size="caption" type="button" onClick={onClose} className="h-7 px-3 py-0">
+            先不处理
+          </MasterButton>
+          <Button
+            variant="bare"
+            size="xs"
+            type="button"
+            onClick={() => onControl(run.id)}
+            className=" inline-flex items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+          >
+            控制这条任务
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

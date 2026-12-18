@@ -1,0 +1,415 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 4,
+  "turns": 10,
+  "fullPass": 4,
+  "fullPassRate": 1.0,
+  "passedTurns": 10,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 4,
+  "perCase": {
+    "mt-sheet-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-ticket-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-negate-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-schedule-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月销售台账",
+                "sheet_names": [
+                  "明细"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《十二月销售台账》已创建成功并生效（spreadsheet_id：SHEET-1），其中包含工作表「明细」。该动作此前已完成，为避免重复创建同名表格，不再重复调用创建工具。如需向「明细」工作表写入数据，请提供具体内容，我再调用写入工具处理。",
+          "error": "",
+          "duration_ms": 59832
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  [
+                    "客户",
+                    "金额"
+                  ],
+                  [
+                    "张三",
+                    120
+                  ],
+                  [
+                    "李四",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已成功写入《十二月销售台账》的「明细」工作表 A1:B3 区域，并已生效，无需重复写入。当前内容为：\n\n| | A | B |\n|---|---|---|\n| 1 | 客户 | 金额 |\n| 2 | 张三 | 120 |\n| 3 | 李四 | 90 |\n\n上一轮的 `write_spreadsheet` 调用已返回 `ok: true`，按约定同一次写入不重复调用。如需继续追加或修改数据，请告诉我新的范围和内容。",
+          "error": "",
+          "duration_ms": 62568
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "A1:B3 的读取结果已返回（read_spreadsheet 返回 ok:true），数据核对无误，无需重复读取。当前《十二月销售台账》「明细」工作表 A1:B3 内容为：\n\n| | A | B |\n|---|---|---|\n| 1 | 客户 | 金额 |\n| 2 | 张三 | 120 |\n| 3 | 李四 | 90 |\n\n与此前写入的内容完全一致，核对通过。该读取动作已成功完成，按约定不对同一范围重复调用读取工具。如需修改或追加数据，请告诉我新的范围和内容。",
+          "error": "",
+          "duration_ms": 72047
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-ticket-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单此前已创建成功，无需重复建单。信息如下：\n\n- 工单编号：TKT-1\n- 客户：张三\n- 问题：登录失败\n- 优先级：高（high）\n- 状态：已创建并生效\n\n如需后续操作（如查询工单状态 query_ticket 或回复工单 reply_ticket），告诉我即可。",
+          "error": "",
+          "duration_ms": 47341
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": [
+            "reply_ticket"
+          ],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已定位，正在修复"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "回复已在上一轮成功提交并生效，无需重复调用（同一工单同一次回复不能重复提交）。当前状态：\n\n- 工单编号：TKT-1\n- 回复内容：已定位，正在修复\n- 工单当前状态：pending_customer\n- 提交结果：ok:true（回复已生效）\n\n如需查询最新状态或再次回复，请告诉我新的回复内容。",
+          "error": "",
+          "duration_ms": 52794
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": [
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单 TKT-1 的最新状态如下（依据最近一次查询返回的数据）：\n\n- **工单编号**：TKT-1\n- **客户**：张三\n- **问题**：登录失败\n- **优先级**：高（high）\n- **当前状态**：pending_customer（待客户响应/处理中）\n- **回复记录**：已定位，正在修复（共 1 条）\n\n**结论**：工单仍处于 pending_customer 状态，此前的回复已生效，暂无新的状态变更。所有必要动作（建单、回复、查询）均已完成，无未完成项。如需进一步操作（如再次回复或客户反馈后更新状态），请提供新的指令。",
+          "error": "",
+          "duration_ms": 195921
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10 09:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已经在上一轮成功创建并生效，无需重复调用。会议信息如下：\n\n- 会议名称：临时评审会\n- 时间：2026-12-10 09:00，时长 30 分钟（09:00–09:30）\n- 地点：1 楼小会议室\n- 日程编号：EVT-1\n- 参会人：无（未指定）\n\n如需添加参会人或调整时间、地点，告诉我即可。",
+          "error": "",
+          "duration_ms": 49172
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "get_context_remaining",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10 15:00",
+                "location": "3 楼大会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复：所有要求的动作均已通过真实工具调用完成，当前没有未完成项。\n\n**日程最终状态（以工具返回为准）**\n\n- 日程编号：EVT-1\n- 会议名称：临时评审会\n- 时间：2026-12-10 15:00，时长 30 分钟（15:00–15:30）\n- 地点：3 楼大会议室\n- 参会人：无（未指定）\n\n**执行情况说明**\n\n1. 第一轮已用 `schedule_event` 创建该日程，返回 `ok: true`。\n2. 随后用 `update_schedule` 把时间改为 15:00、地点改为 3 楼大会议室，返回 `ok: true`，修改已生效；工具同时提示不要重复调用同一处修改",
+          "error": "",
+          "duration_ms": 257078
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-schedule-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "产品周会",
+                "start_time": "2026-12-08 14:00",
+                "duration_minutes": 60,
+                "location": "2 楼会议室",
+                "attendees": [
+                  "张三",
+                  "李四"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已经创建成功，无需重复调用。会议信息如下：\n\n- **会议名称**：产品周会\n- **时间**：2026-12-08 14:00，时长 60 分钟（至 15:00）\n- **地点**：2 楼会议室\n- **参会人**：张三、李四\n- **日程编号**：EVT-1\n\n工具已返回 `ok: true`，该日程已生效。如需调整时间或地点、增减参会人，告诉我即可。",
+          "error": "",
+          "duration_ms": 49596
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": [
+            "list_schedule",
+            "list_schedule"
+          ],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "2026-12-08 的日程查询结果已返回（共 1 场，无需重复查询）：\n\n| 时间 | 会议 | 时长 | 地点 | 参会人 | 编号 |\n|---|---|---|---|---|---|\n| 14:00–15:00 | 产品周会 | 60 分钟 | 2 楼会议室 | 张三、李四 | EVT-1 |\n\n当天只有这一场安排。如需修改时间/地点或增加参会人，告诉我即可。",
+          "error": "",
+          "duration_ms": 102056
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

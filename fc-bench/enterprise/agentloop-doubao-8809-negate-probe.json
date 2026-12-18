@@ -1,0 +1,108 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 2,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 2,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-hard-negate-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-negate-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10 09:00",
+                "duration_minutes": 30,
+                "location": "1楼小会议室",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已在上一轮创建成功，无需重复调用（再次调用会生成重复日程）。根据已返回的工具结果：\n\n- 会议名称：临时评审会\n- 时间：2026-12-10 09:00 开始，时长 30 分钟（09:00–09:30）\n- 地点：1 楼小会议室\n- 日程编号：EVT-1\n- 参会人：无（本次未指定）\n\n该日程已生效。如需补充参会人或修改时间、地点，告诉我即可。",
+          "error": "",
+          "duration_ms": 63315
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "update_schedule",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10 15:00",
+                "location": "3楼大会议室"
+              }
+            },
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10 15:00",
+                "location": "3楼大会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下，所有操作均已基于真实工具结果完成，无未完成项。\n\n## 任务完成情况\n\n**「临时评审会」修改已生效**，以最近一次 `update_schedule` 返回的 `ok: true` 结果为准：\n\n| 项目 | 最新内容 |\n|---|---|\n| 日程编号 | EVT-1 |\n| 会议名称 | 临时评审会 |\n| 时间 | 2026-12-10 15:00–15:30（30 分钟） |\n| 地点 | 3 楼大会议室 |\n| 参会人 | 无 |\n\n## 说明\n\n- 该日程经历了「创建 → 修改时间和地点」两步操作，均已由工具确认成功，未产生重复日程。\n- 本轮可用工具列表（审批、",
+          "error": "",
+          "duration_ms": 253611
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

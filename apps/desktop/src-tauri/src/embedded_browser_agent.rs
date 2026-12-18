@@ -1,0 +1,2163 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! 内置浏览器(AI 自主操控执行面)—— 2026-11-30 立。
+//!
+//! ## 为什么单独一个模块
+//!
+//! `embedded_browser.rs` 是**用户面**:工具条、地址栏、标签、点选、画中画。它跑在
+//! 第三方站点里,没有 IPC(见该模块头注释),页面与宿主只有哨兵导航一条回路。
+//! AI 要"点、填、读、截图",需要一条**能从 Rust 取回结构化结果**的通道 ——
+//! WebView2 的 `ICoreWebView2::ExecuteScript` 正好给这个能力:脚本在活动页顶层帧执行,
+//! 结果以 JSON 回传给完成回调,不依赖页面 CSP、不需要给第三方 origin 开 IPC。
+//!
+//! ## 与 Browser Hub 的关系(两条产品线,不得混用)
+//!
+//! - **Browser Hub**(服务端 Playwright + CDP 画面流):给工作区面板用,登录态是服务端
+//!   Chromium 自己的;AI 工具 `browser_*` 的 `session_id` 走那条。
+//! - **本模块**:给桌面端原生内置浏览器用,登录态就是用户自己在这个窗口里登的
+//!   (企鹅号/知乎等)。AI 工具 `desktop_browser` 走 `category='desktop_browser'`
+//!   → api → 桌面 webview → 本模块命令。
+//!
+//! ## 安全边界
+//!
+//! - 只操作**活动标签**;`is_browsable_url` 由 `embedded_browser` 单源把关。
+//! - 脚本是 Rust 现拼的固定模板,用户参数一律 `serde_json::to_string` 转义后内嵌,
+//!   不存在把任意 JS 透传进来的入口(本模块**不提供** raw eval 动作)。
+//! - 页面本身无法伪造结果:返回值来自 WebView2 完成回调,不是页面可写的变量。
+//! - 动作面默认开启;需要关闭时在桌面端进程环境设 `IHUI_DESKTOP_BROWSER_CONTROL=0`
+//!   (与 computer_control 同型,避免网页脚本借 XSS 静默点站内按钮/读页面)。
+//!
+//! ## 失焦即挂起,动作前必须唤醒
+//!
+//! 内置浏览器窗口失焦时 `lib.rs` 会对内容 webview 调 `TrySuspend`(省内存)。
+//! 只走 `ExecuteScript` 的读写动作由 [`eval_json`] 自己 Resume;但
+//! `back/forward/reload/home/new_tab/switch_tab` 走的是 `handle_sentinel`,
+//! 它内部用 `wv.eval` / `wv.navigate` —— 不先唤醒同样表现为"发了没反应"。
+//! 故这些分支统一在动作前后调 [`resume_active`],不依赖窗口当前是否在前台。
+
+use std::time::Duration;
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager};
+
+use crate::embedded_browser::{
+    active_webview, embedded_browser_state, handle_sentinel, is_browsable_url, set_memory_low,
+    set_suspend, SentinelAction, BROWSER_WINDOW_LABEL,
+};
+use crate::embedded_browser_dock as dock;
+
+/// 动作白名单。新增动作必须同步:
+/// ① `apps/web/src/hooks/use-agent-control.ts` 的 `DESKTOP_BROWSER_ACTIONS`
+/// ② `apps/ai-service/app/services/mcp_server.py` 的 `desktop_browser` 工具 schema。
+pub const AGENT_ACTIONS: &[&str] = &[
+    "state",
+    "navigate",
+    "click",
+    "type",
+    "extract_dom",
+    "scroll",
+    "wait_for_element",
+    "screenshot",
+    "new_tab",
+    "switch_tab",
+    "close_tab",
+    "back",
+    "forward",
+    "reload",
+    "home",
+    // 交收权(2026-12-03):control=只读控制态;handoff=AI 主动交权;resume=AI 收回。
+    // 三者与页面动作同走一条工具面,模型不必为"看一眼谁在控"多学一个工具。
+    "control",
+    "handoff",
+    "resume",
+    // 页内确认(2026-12-05):敏感动作在执行前请用户在页面顶部点「同意执行」,
+    // 同意后签发一次性批准凭据;执行时带 preApproved=true 才放行。
+    "confirm",
+];
+
+fn action_enabled() -> bool {
+    // 默认开启:调用面只有 App 自己的前端(第三方页面没有 IPC,见 embedded_browser
+    // 头注释),且服务端还要过"已验证主体 + 定址投递"两道;真正需要关的时候用
+    // `IHUI_DESKTOP_BROWSER_CONTROL=0` 显式关掉(与 computer_control 的默认关不同档,
+    // 后者是整机键鼠,风险面大得多)。兼容 0/false/off/no 四种写法。
+    let raw = std::env::var("IHUI_DESKTOP_BROWSER_CONTROL").unwrap_or_default();
+    !matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "0" | "false" | "off" | "no"
+    )
+}
+
+fn require_enabled() -> Result<(), String> {
+    if action_enabled() {
+        Ok(())
+    } else {
+        Err(
+            "内置浏览器 AI 控制已被关闭:当前进程设置了 IHUI_DESKTOP_BROWSER_CONTROL=0,去掉该变量并重启桌面端即可恢复"
+                .into(),
+        )
+    }
+}
+
+// ==================== 控制权状态机(2026-12-03 立) ====================
+//
+// 为什么需要它:AI 在用户**已登录**的内置浏览器里点/填,用户必须能随时接手,
+// 且接手后 AI 不能再偷偷点;反过来,AI 卡在登录/验证码/风控时,也要能把控制权
+// 交出去、等用户做完再拿回来。这条"交收权"是上一版缺的另一半。
+//
+// 四相(对外词表,工具条胶囊与 `control` 动作共用):
+//   idle          没有动作在跑
+//   operating     AI 正在操作
+//   waiting_user  AI 已交权,等用户完成一步(登录/验证码/风控)
+//   user_taken    用户已接管,AI 动作一律被拦(USER_TAKEOVER)
+//
+// 同步方向:Rust 是唯一真相源 → [`push_badge`] 把快照推给工具条 JS
+// (`window.__ihuiAgentBadge`);用户点胶囊/提示条走哨兵 `agent-control`
+// 回到 [`apply_user_control`]。两个方向都只改这一份状态。
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ControlOwner {
+    Agent,
+    User,
+}
+
+impl ControlOwner {
+    fn as_str(self) -> &'static str {
+        match self {
+            ControlOwner::Agent => "agent",
+            ControlOwner::User => "user",
+        }
+    }
+}
+
+pub(crate) struct ControlState {
+    owner: ControlOwner,
+    phase: &'static str,
+    /// 交权时给用户看的一句话(登录墙/验证码等);只在 waiting_user 有意义
+    message: Option<String>,
+    last_action: Option<String>,
+    since_ms: u128,
+    seq: u64,
+}
+
+impl Default for ControlState {
+    fn default() -> Self {
+        Self {
+            owner: ControlOwner::Agent,
+            phase: "idle",
+            message: None,
+            last_action: None,
+            since_ms: now_ms(),
+            seq: 0,
+        }
+    }
+}
+
+fn now_ms() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0)
+}
+
+static CONTROL: std::sync::OnceLock<std::sync::Mutex<ControlState>> = std::sync::OnceLock::new();
+
+fn control_lock() -> std::sync::MutexGuard<'static, ControlState> {
+    let m = CONTROL.get_or_init(|| std::sync::Mutex::new(ControlState::default()));
+    // 锁中毒:状态只是几个标量,取回内层继续用,不让一次 panic 把整条通路钉死
+    match m.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+/// `operating` 档多久没有新动作就按 `idle` 上报。与工具条前端 `badgeTimer`
+/// 的 120s 兜底同档(2026-12-04):两处判定必须一致,否则前端显示 idle、
+/// `state` 却还报 operating,AI 会误以为上一个动作没结束。
+const OPERATING_STALE_MS: u128 = 120_000;
+
+/// 控制态快照(工具面 `control` 动作与工具条共用同一词表)。
+pub(crate) fn control_snapshot() -> Value {
+    let s = control_lock();
+    // operating 超时按 idle 上报(2026-12-04):AI 断线/崩溃/被顶停后没人调 mark_*,
+    // 状态会永远停在 operating。判定权在 Rust(唯一真相源),前端兜底只是显示层。
+    // waiting_user / user_taken 是"等人",那是真实状态,不自动收。
+    let phase = if s.phase == "operating" && now_ms().saturating_sub(s.since_ms) > OPERATING_STALE_MS
+    {
+        "idle"
+    } else {
+        s.phase
+    };
+    json!({
+        "owner": s.owner.as_str(),
+        "phase": phase,
+        "message": s.message,
+        "lastAction": s.last_action,
+        "since": s.since_ms as u64,
+        "seq": s.seq,
+    })
+}
+
+fn is_user_owned() -> bool {
+    control_lock().owner == ControlOwner::User
+}
+
+fn awaiting_user() -> bool {
+    control_lock().phase == "waiting_user"
+}
+
+/// AI 发起一次动作:记 operating 并把"AI 正在操作"推到工具条。
+fn mark_operating(action: &str) {
+    let mut s = control_lock();
+    s.owner = ControlOwner::Agent;
+    s.phase = "operating";
+    s.message = None;
+    s.last_action = Some(action.to_string());
+    s.since_ms = now_ms();
+    s.seq += 1;
+}
+
+/// AI 主动交权:进 waiting_user,message 是给用户看的那句话。
+fn mark_waiting(message: Option<String>) {
+    let mut s = control_lock();
+    s.owner = ControlOwner::Agent;
+    s.phase = "waiting_user";
+    s.message = message;
+    s.since_ms = now_ms();
+    s.seq += 1;
+}
+
+/// 动作失败/中途返回时把"AI 操作中"收回。
+///
+/// 为什么必须有:动作走 `?` 提前返回后,胶囊还亮着「AI 操作中」而 AI 其实早停了 ——
+/// 假状态比没状态更糟(用户会以为 AI 还在跑,一直等)。只改 operating 一档:
+/// waiting_user / user_taken 是"等人",不是"AI 在动",失败不该把它们抹掉。
+/// 返回是否真的改了(调用方据此决定要不要推快照)。
+fn reset_operating_to_idle() -> bool {
+    let mut s = control_lock();
+    if s.phase != "operating" {
+        return false;
+    }
+    s.phase = "idle";
+    s.message = None;
+    s.last_action = Some("failed".to_string());
+    s.since_ms = now_ms();
+    s.seq += 1;
+    true
+}
+
+/// 用户侧改控制权(工具条胶囊/提示条点击经哨兵进来)。
+/// `to_user=true` = 用户接管;`false` = 用户交还。
+/// `done=true` = 用户点了「我已完成」⇒ 回 **idle**(待命),不是 operating ——
+/// 用户刚干完活、AI 还没动下一步,显示"AI 操作中"就是假状态。
+pub(crate) fn apply_user_control(to_user: bool, done: bool) {
+    {
+        let mut s = control_lock();
+        s.owner = if to_user { ControlOwner::User } else { ControlOwner::Agent };
+        s.phase = if to_user {
+            "user_taken"
+        } else if done {
+            "idle"
+        } else {
+            "operating"
+        };
+        s.message = None;
+        // 先取字面量再 to_string:直接写 `if .. {} else {}.to_string()` 会被
+        // 解析成「只在 else 分支调用方法」,两侧类型不一致(编译期就红)。
+        let label = if to_user {
+            "user-takeover"
+        } else if done {
+            "user-done"
+        } else {
+            "user-release"
+        };
+        s.last_action = Some(label.to_string());
+        s.since_ms = now_ms();
+        s.seq += 1;
+    }
+}
+
+// ==================== 页内确认(2026-12-05) ====================
+//
+// 交收权解决"谁在操作";本段解决"这一步要不要用户点头"。
+// 只靠模型在对话里自报"用户同意了"不算证据 —— 模型可能忘问,也可能被上下文
+// 带偏。确认条把同意变成页面顶部的一次真实点击:
+//
+//   AI confirm(targetAction/targetParams) → 页面弹「同意执行 / 我自己来」
+//     → 同意:签发一条只绑定"动作+目标"、120 秒内有效、只能用一次的批准凭据
+//     → AI 带 preApproved=true 执行原动作 → 端侧校验并消费凭据
+//
+// 凭据不出端侧:页面拿不到,模型也不需要拿到;端侧只认指纹匹配。
+// 用户点「我自己来」= 直接进 waiting_user(与 handoff 同一语义),AI 必须停手。
+
+#[derive(Default)]
+struct ConfirmState {
+    /// 正在等用户点击的请求。
+    pending_action: String,
+    pending_target: String,
+    pending_message: String,
+    pending_expires_ms: u128,
+    /// 用户的选择:None=等待,Some(true)=同意,Some(false)=拒绝。
+    decision: Option<bool>,
+    /// 拒绝/超时的原因码,随下一次读取取走。
+    code: Option<String>,
+    /// 已签发、尚未消费的批准凭据(绑定动作与目标)。
+    grant_action: String,
+    grant_target: String,
+    grant_expires_ms: u128,
+    /// 用户点了「同意并记住 5 分钟」:只对这一对**完全相同的动作+目标指纹**免问,
+    /// 不是给整站发通行证 —— 换选择器、换地址、换动作都照样重新弹条。
+    remembered_action: String,
+    remembered_target: String,
+    remembered_expires_ms: u128,
+    seq: u64,
+}
+
+static CONFIRM: std::sync::OnceLock<std::sync::Mutex<ConfirmState>> = std::sync::OnceLock::new();
+
+fn confirm_lock() -> std::sync::MutexGuard<'static, ConfirmState> {
+    let m = CONFIRM.get_or_init(|| std::sync::Mutex::new(ConfirmState::default()));
+    match m.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+/// 等用户点击的上限(默认值)。可由 confirm 的 waitSecs 覆盖,钳位见 [`clamp_wait_secs`]。
+const CONFIRM_WAIT_SECS: u64 = 60;
+/// waitSecs 的下限:再短用户根本来不及看到条子。
+const CONFIRM_WAIT_MIN_SECS: u64 = 5;
+/// waitSecs 的上限:再长就是变相挂死一次工具调用。
+const CONFIRM_WAIT_MAX_SECS: u64 = 180;
+/// 同意后凭据的有效期:给模型留出"看到 approved 再发执行"的往返时间。
+const CONFIRM_GRANT_MS: u128 = 120_000;
+/// 「同意并记住」的窗口:同动作+同目标在这段时间内不再弹条。
+const CONFIRM_REMEMBER_MS: u128 = 300_000;
+
+/// 把模型给的 waitSecs 钳进 [5,180];没给就用默认 60。
+fn clamp_wait_secs(raw: Option<u64>) -> u64 {
+    raw.map(|v| v.clamp(CONFIRM_WAIT_MIN_SECS, CONFIRM_WAIT_MAX_SECS))
+        .unwrap_or(CONFIRM_WAIT_SECS)
+}
+
+/// 审计落点目录名:必须等于 tauri.conf.json 的 identifier(单测钉住)。
+/// 原来硬编码 `ihui-desktop`,与 `com.ihui.desktop` 不符 —— 用户按"应用数据
+/// 目录"去找审计会找不到(2026-12-05 修)。
+const AUDIT_DIR_NAME: &str = "com.ihui.desktop";
+
+pub(crate) fn audit_new_path() -> Option<std::path::PathBuf> {
+    let appdata = std::env::var("APPDATA").ok()?;
+    Some(
+        std::path::Path::new(&appdata)
+            .join(AUDIT_DIR_NAME)
+            .join("agent-confirm-audit.jsonl"),
+    )
+}
+
+/// 旧版落在 `%APPDATA%\ihui-desktop\`,首次写审计时搬一次;失败静默。
+fn migrate_legacy_audit() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let Ok(appdata) = std::env::var("APPDATA") else {
+            return;
+        };
+        let Some(new_path) = audit_new_path() else {
+            return;
+        };
+        let legacy = std::path::Path::new(&appdata)
+            .join("ihui-desktop")
+            .join("agent-confirm-audit.jsonl");
+        if !legacy.exists() || new_path.exists() {
+            return;
+        }
+        if let Some(parent) = new_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::rename(&legacy, &new_path);
+    });
+}
+
+/// 确认链路的本地审计:只记动作名与目标指纹哈希,不落选择器/文本原文。
+/// 写失败一律静默 —— 审计不许影响动作本身。
+fn audit_confirm(event: &str, action: &str, target: &str) {
+    use std::io::Write as _;
+    migrate_legacy_audit();
+    let Some(path) = audit_new_path() else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+    }
+    let action = action.replace(['"', '\\', '\n'], "");
+    let line = format!(
+        "{{\"ts\":{},\"event\":\"{event}\",\"action\":\"{action}\",\"targetHash\":\"{:016x}\"}}\n",
+        now_ms(),
+        stable_hash(target)
+    );
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = f.write_all(line.as_bytes());
+    }
+}
+
+fn stable_hash(s: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    s.hash(&mut h);
+    h.finish()
+}
+
+/// 确认目标指纹:只取会改变页面/传输数据的字段,text 只留哈希。
+/// 密码/验证码原文不能因为"确认"再进一份内存、日志或回执。
+fn confirm_target(action: &str, params: &Value) -> String {
+    let mut parts = vec![action.to_string()];
+    for key in [
+        "selector", "url", "direction", "amount", "tabId", "index", "clear",
+    ] {
+        if let Some(v) = params.get(key) {
+            parts.push(format!("{key}={v}"));
+        }
+    }
+    if let Some(text) = params.get("text").and_then(Value::as_str) {
+        parts.push(format!("text#{:016x}", stable_hash(text)));
+    }
+    parts.join("|")
+}
+
+/// 哪些动作值得让用户点一次确认:只读动作不烦用户,交收权/确认自身也不在此列。
+fn is_confirmable_action(action: &str) -> bool {
+    !matches!(
+        action,
+        "state"
+            | "extract_dom"
+            | "screenshot"
+            | "wait_for_element"
+            | "control"
+            | "handoff"
+            | "resume"
+            | "confirm"
+    )
+}
+
+/// 推给页面确认条的公开快照(不吐凭据/指纹)。
+pub(crate) fn confirm_public() -> Value {
+    let s = confirm_lock();
+    let now = now_ms();
+    let pending = !s.pending_action.is_empty()
+        && s.decision.is_none()
+        && now < s.pending_expires_ms;
+    // 剩余毫秒给页面画倒计时:条子到点作废,用户得知道还剩多久。
+    let expires_in_ms = if pending {
+        s.pending_expires_ms.saturating_sub(now) as u64
+    } else {
+        0
+    };
+    json!({
+        "pending": pending,
+        "action": if s.pending_action.is_empty() {
+            Value::Null
+        } else {
+            Value::String(s.pending_action.clone())
+        },
+        "message": if s.pending_message.is_empty() {
+            Value::Null
+        } else {
+            Value::String(s.pending_message.clone())
+        },
+        "approved": s.decision,
+        "code": s.code,
+        "expiresInMs": expires_in_ms,
+        "seq": s.seq,
+    })
+}
+
+/// 起一次等待。已有未决请求时拒绝(返回 false):单例状态只能挂一张条,
+/// 覆盖会让前一个等待者永远等不到结果、只能干等到自己超时。
+fn begin_confirm(action: &str, target: &str, message: &str, wait_secs: u64) -> bool {
+    let mut s = confirm_lock();
+    if !s.pending_action.is_empty() && s.decision.is_none() && now_ms() < s.pending_expires_ms {
+        return false;
+    }
+    s.pending_action = action.to_string();
+    s.pending_target = target.to_string();
+    s.pending_message = message.to_string();
+    s.pending_expires_ms = now_ms() + (wait_secs as u128) * 1000;
+    s.decision = None;
+    s.code = None;
+    // 新请求一起步就作废旧凭据,避免"上一次同意"被这一轮误用。
+    s.grant_action.clear();
+    s.grant_target.clear();
+    s.grant_expires_ms = 0;
+    s.seq += 1;
+    drop(s);
+    audit_confirm("requested", action, target);
+    true
+}
+
+/// 浏览器窗口/停靠栏被关掉时让等着的确认立即作废:条子已经随窗口消失,
+/// 再让模型白等到 waitSecs 到点没有意义。走与超时同一条出口(CONFIRM_TIMEOUT),
+/// 不引入新错误码;审计由 `confirm_decision` 的超时分支统一补。
+pub(crate) fn expire_pending_confirm() -> bool {
+    let mut s = confirm_lock();
+    if s.pending_action.is_empty() || s.decision.is_some() {
+        return false;
+    }
+    s.pending_expires_ms = now_ms();
+    s.seq += 1;
+    true
+}
+
+/// 用户点击确认条(哨兵进来)。`remember=true` = 「同意并记住 5 分钟」。
+/// 返回是否真的改了等待中的请求。
+pub(crate) fn apply_user_confirm(ok: bool, remember: bool) -> bool {
+    let (action, target, remembered) = {
+        let mut s = confirm_lock();
+        if s.pending_action.is_empty() || s.decision.is_some() {
+            return false;
+        }
+        if now_ms() >= s.pending_expires_ms {
+            return false;
+        }
+        let action = s.pending_action.clone();
+        let target = s.pending_target.clone();
+        s.decision = Some(ok);
+        if ok {
+            // 凭据绑定本次请求的动作与目标;执行时指纹必须逐字一致。
+            s.grant_action = s.pending_action.clone();
+            s.grant_target = s.pending_target.clone();
+            s.grant_expires_ms = now_ms() + CONFIRM_GRANT_MS;
+            s.code = None;
+            if remember {
+                s.remembered_action = action.clone();
+                s.remembered_target = target.clone();
+                s.remembered_expires_ms = now_ms() + CONFIRM_REMEMBER_MS;
+            }
+        } else {
+            s.code = Some("CONFIRM_REJECTED".to_string());
+            // 用户说"我自己来" = 他要接手,直接进等待态,AI 不能再偷偷执行。
+            // 拒绝同时收回「记住」—— 用户此刻明确不想让 AI 做这一类事。
+            s.remembered_action.clear();
+            s.remembered_target.clear();
+            s.remembered_expires_ms = 0;
+            mark_waiting(Some("你选择了自己完成这一步,做完点「我已完成」。".to_string()));
+        }
+        s.seq += 1;
+        let remembered = remember && ok;
+        (action, target, remembered)
+    };
+    audit_confirm(if ok { "approved" } else { "rejected" }, &action, &target);
+    if remembered {
+        audit_confirm("remembered_5m", &action, &target);
+    }
+    true
+}
+
+/// 取走一次确认结果(同意/拒绝/超时)。没有等待中的请求返回 None。
+fn confirm_decision() -> Option<Result<bool, String>> {
+    let mut s = confirm_lock();
+    if s.pending_action.is_empty() {
+        return None;
+    }
+    if let Some(ok) = s.decision {
+        s.pending_action.clear();
+        s.pending_target.clear();
+        s.pending_message.clear();
+        s.decision = None;
+        let code = s.code.take().unwrap_or_default();
+        s.seq += 1;
+        return Some(if ok {
+            Ok(true)
+        } else {
+            Err(if code.is_empty() {
+                "CONFIRM_REJECTED".to_string()
+            } else {
+                code
+            })
+        });
+    }
+    if now_ms() >= s.pending_expires_ms {
+        let action = std::mem::take(&mut s.pending_action);
+        let target = std::mem::take(&mut s.pending_target);
+        s.pending_message.clear();
+        s.decision = None;
+        s.code = Some("CONFIRM_TIMEOUT".to_string());
+        s.seq += 1;
+        drop(s);
+        audit_confirm("expired", &action, &target);
+        return Some(Err("CONFIRM_TIMEOUT".to_string()));
+    }
+    None
+}
+
+/// 执行前消费批准凭据。失败返回 (错误码, 给模型/用户看的话)。
+fn consume_grant(action: &str, target: &str) -> Result<(), (String, String)> {
+    let mut s = confirm_lock();
+    // 懒清理过期的「记住」条目。
+    if !s.remembered_action.is_empty() && now_ms() >= s.remembered_expires_ms {
+        s.remembered_action.clear();
+        s.remembered_target.clear();
+        s.remembered_expires_ms = 0;
+    }
+    // 「同意并记住 5 分钟」优先:同一对动作+目标指纹在窗口内直接放行,
+    // 不消耗一次性凭据(凭据仍留在账上给别的目标用不到 —— 因为指纹不同就是 MISMATCH)。
+    if !s.remembered_action.is_empty()
+        && s.remembered_action == action
+        && s.remembered_target == target
+    {
+        drop(s);
+        audit_confirm("remembered_hit", action, target);
+        return Ok(());
+    }
+    if s.grant_action.is_empty() {
+        return Err((
+            "CONFIRM_REQUIRED".to_string(),
+            "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',\
+             传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。"
+                .to_string(),
+        ));
+    }
+    if now_ms() > s.grant_expires_ms {
+        s.grant_action.clear();
+        s.grant_target.clear();
+        s.seq += 1;
+        return Err((
+            "CONFIRM_EXPIRED".to_string(),
+            "用户上一次同意已过期(120 秒)。请重新 action='confirm' 让用户确认。".to_string(),
+        ));
+    }
+    if s.grant_action != action || s.grant_target != target {
+        return Err((
+            "CONFIRM_MISMATCH".to_string(),
+            "用户同意的是另一个动作/目标,与本次执行不一致。请按原目标执行,或重新确认。".to_string(),
+        ));
+    }
+    // 一次性:消费即作废,同一份同意不能执行第二次。
+    s.grant_action.clear();
+    s.grant_target.clear();
+    s.grant_expires_ms = 0;
+    s.seq += 1;
+    drop(s);
+    audit_confirm("consumed", action, target);
+    Ok(())
+}
+
+/// 把内置浏览器带到用户眼前(交收权专用):AI 说"轮到你操作"时,
+/// 窗口若在后台/最小化,提示条等于没提示 —— 交权必须可见。
+///
+/// 两种承载都要覆盖:独立窗 = `embedded-browser`;停靠模式没有独立窗,
+/// 浏览器是主窗右侧的子 webview,提前主窗即可。
+fn bring_to_front(app: &AppHandle) {
+    if let Some(win) = app.get_window(crate::embedded_browser::BROWSER_WINDOW_LABEL) {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+        return;
+    }
+    if let Some(main) = app.get_window("main") {
+        let _ = main.show();
+        let _ = main.unminimize();
+        let _ = main.set_focus();
+    }
+}
+
+/// 当前有没有"能承载提示条"的活动页(2026-12-05)。
+///
+/// `bring_to_front` 只把窗口提起来,窗口没开/标签全关时页面上根本没有
+/// `__ihuiAgentBadge` / `__ihuiAgentHint` 可挂 —— AI 拿到 `handoff ok=true`,
+/// 用户屏幕上却什么都没有。交权前先问这一句,没有页就先开兜底页。
+fn has_visible_page(app: &AppHandle) -> bool {
+    if dock::has_tabs(app) {
+        return true;
+    }
+    if app.get_window(crate::embedded_browser::BROWSER_WINDOW_LABEL).is_none() {
+        return false;
+    }
+    // 独立窗存在但可能是空会话(标签全关),再问一次会话账本。
+    !crate::embedded_browser::embedded_browser_state(app.clone())
+        .tabs
+        .is_empty()
+}
+
+/// 交权/确认前保证有一个能挂提示条的页面;没有就先开兜底页。
+async fn ensure_confirm_page(app: &AppHandle) -> Result<(), String> {
+    if has_visible_page(app) {
+        return Ok(());
+    }
+    dock::open_default(app.clone(), crate::embedded_browser::HOME_URL.to_string())
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("需要打开内置浏览器,但兜底页打开失败: {e}"))
+}
+
+/// 把控制态快照推给工具条胶囊。失败一律忽略 —— UI 更新不许影响动作本身。
+/// 确认条与胶囊同一批推(2026-12-05):导航到新页面后两者都要重新画上,
+/// 否则"AI 等你确认"的条只在旧文档里存在。
+pub(crate) fn push_badge(app: &AppHandle) {
+    let snapshot = control_snapshot();
+    let confirm = confirm_public();
+    let script = format!(
+        "(function(){{try{{if(window.__ihuiAgentBadge)window.__ihuiAgentBadge({});if(window.__ihuiAgentConfirm)window.__ihuiAgentConfirm({});}}catch(e){{}}}})();",
+        snapshot, confirm
+    );
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = eval_json(&app, &script, Duration::from_millis(2000)).await;
+    });
+}
+
+/// 唤醒当前活动标签:失焦时 webview 会被 TrySuspend,`handle_sentinel` 的
+/// eval/navigate 不会自己 Resume —— 动作前不唤醒 = 命令投进去没反应。
+fn resume_active(app: &AppHandle) {
+    let wv = if dock::has_tabs(app) {
+        dock::active_webview(app)
+    } else {
+        active_webview(app)
+    };
+    if let Some(wv) = wv {
+        set_suspend(&wv, false);
+        set_memory_low(&wv, false);
+    }
+}
+
+fn p_str(params: &Value, key: &str) -> Option<String> {
+    params
+        .get(key)
+        .and_then(Value::as_str)
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn p_u64(params: &Value, key: &str) -> Option<u64> {
+    params.get(key).and_then(|v| {
+        v.as_u64()
+            .or_else(|| v.as_i64().and_then(|n| u64::try_from(n).ok()))
+            .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
+    })
+}
+
+fn p_bool(params: &Value, key: &str, default: bool) -> bool {
+    params.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+/// 把 JS 求值结果解析成 JSON。WebView2 对 `ExecuteScript` 的返回是"结果值的 JSON 文本";
+/// 若脚本返回的是字符串(例如二次 stringify),再解一层,避免调用方拿到 `"\"{...}\""`.
+fn parse_script_result(raw: &str) -> Result<Value, String> {
+    let value: Value = serde_json::from_str(raw)
+        .map_err(|e| format!("脚本返回值不是合法 JSON: {e}(原始前 200 字:{})", truncate(raw, 200)))?;
+    if let Value::String(inner) = &value {
+        if let Ok(parsed) = serde_json::from_str::<Value>(inner) {
+            return Ok(parsed);
+        }
+    }
+    Ok(value)
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    if s.len() <= max {
+        return s.to_string();
+    }
+    let mut out: String = s.chars().take(max).collect();
+    out.push('…');
+    out
+}
+
+/// 在活动标签顶层帧执行一段同步 JS,返回其 JSON 结果(超时即失败,绝不无限等)。
+async fn eval_json(app: &AppHandle, script: &str, timeout: Duration) -> Result<Value, String> {
+    let wv = if dock::has_tabs(app) {
+        dock::active_webview(app)
+    } else {
+        active_webview(app)
+    }
+    .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    // 失焦时 lib.rs 会把浏览器 webview 挂起(TrySuspend)。AI 动作在后台发起,
+    // 不先 Resume 会表现为"脚本投进去没反应",必须显式唤醒。
+    crate::embedded_browser::set_suspend(&wv, false);
+    crate::embedded_browser::set_memory_low(&wv, false);
+    eval_json_on(&wv, script, timeout).await
+}
+
+/// 对**指定 webview** 执行同步 JS 并取回 JSON。
+///
+/// 从 [`eval_json`] 抽出来是为了真机自检能直接对主窗(线上 https://aizhs.top)
+/// 调 `__TAURI_INTERNALS__.invoke`:那条路径才经过 Tauri ACL,
+/// 能证明 `allow-embedded-browser-agent` 真的放行了(而不是只证明 Rust 函数能跑)。
+pub(crate) async fn eval_json_on(
+    wv: &tauri::webview::Webview,
+    script: &str,
+    timeout: Duration,
+) -> Result<Value, String> {
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let tx_fail = tx.clone();
+
+    #[cfg(windows)]
+    {
+        use webview2_com::ExecuteScriptCompletedHandler;
+        use windows_core::HSTRING;
+
+        let script_owned = script.to_string();
+        let delivered = wv.with_webview(move |pw| {
+            let controller = pw.controller();
+            let core = match unsafe { controller.CoreWebView2() } {
+                Ok(c) => c,
+                Err(e) => {
+                    let _ = tx_fail.send(Err(format!("取 CoreWebView2 失败: {e}")));
+                    return;
+                }
+            };
+            let handler = ExecuteScriptCompletedHandler::create(Box::new(move |hr, raw: String| {
+                let out = match hr {
+                    Ok(()) => Ok(raw),
+                    Err(e) => Err(format!("脚本执行失败: {e}")),
+                };
+                let _ = tx.send(out);
+                Ok(())
+            }));
+            unsafe {
+                let _ = core.ExecuteScript(&HSTRING::from(script_owned.as_str()), &handler);
+            }
+        });
+        if let Err(e) = delivered {
+            return Err(format!("投递脚本到 WebView 失败: {e}"));
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = (tx_fail, script);
+        return Err("内置浏览器 AI 控制仅支持 Windows(WebView2)".to_string());
+    }
+
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(timeout))
+        .await
+        .map_err(|e| format!("等待脚本结果失败: {e}"))?;
+    match waited {
+        Ok(Ok(raw)) => parse_script_result(&raw),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err(format!("脚本执行超时({}ms)", timeout.as_millis())),
+    }
+}
+
+/// JS 通用包装:`try/catch` 收敛为结构化错误,任何异常都不上抛成 HRESULT 丢信息。
+fn wrap_script(body: &str) -> String {
+    format!(
+        "(function(){{try{{{body}}}catch(e){{return {{ok:false,error:(e&&e.message)||String(e),code:'SCRIPT_ERROR'}};}}}})();"
+    )
+}
+
+/// 敏感字段取值脱敏(2026-12-04)。三个回执曾经把值原样带回:点密码框的 `text`、
+/// 往密码框写值的 `value`、`extract_dom` 的 `value` 属性 —— 而回执会进模型上下文、
+/// 进日志、随 `state` 上云。「AI 帮我填密码」于是等于「密码被抄进聊天记录」。
+///
+/// 回 `••••` 而不是空串:调用方需要知道"这里有值"才能继续流程(比如判断表单填没填),
+/// 但不需要知道值本身。`type=password` 之外还认 `autocomplete` 的支付/验证码档和
+/// `name` 里的强敏感词 —— 后者只匹配整词,避免把 `name="token-count"` 这类误伤。
+const REDACT_VALUE_FN: &str = r#"
+    function ihuiRedactValue(el, raw) {
+      try {
+        var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+        var ac = String((el.getAttribute && el.getAttribute('autocomplete')) || '').toLowerCase();
+        var nm = String((el.getAttribute && el.getAttribute('name')) || '').toLowerCase();
+        if (ty === 'password') return '\u2022\u2022\u2022\u2022';
+        if (/cc-number|cc-csc|cc-exp|one-time-code|current-password|new-password/.test(ac)) return '\u2022\u2022\u2022\u2022';
+        if (/(^|[-_])(password|passwd|pwd|cvv|cvc)([-_]|$)/.test(nm)) return '\u2022\u2022\u2022\u2022';
+      } catch (_) {}
+      return raw;
+    }
+"#;
+
+fn selector_literal(selector: &str) -> String {
+    serde_json::to_string(selector).unwrap_or_else(|_| "\"\"".to_string())
+}
+
+fn text_literal(text: &str) -> String {
+    serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_string())
+}
+
+fn click_script(selector: &str) -> String {
+    let sel = selector_literal(selector);
+    let guard = REDACT_VALUE_FN;
+    wrap_script(&format!(
+        r#"
+    {guard}
+    var sel = {sel};
+    var el = document.querySelector(sel);
+    if (!el) return {{ok:false,error:'ELEMENT_NOT_FOUND',code:'ELEMENT_NOT_FOUND',selector:sel}};
+    if (el.disabled === true) return {{ok:false,error:'ELEMENT_DISABLED',code:'ELEMENT_DISABLED',selector:sel}};
+    try {{ el.scrollIntoView({{block:'center',inline:'center'}}); }} catch(_) {{ try {{ el.scrollIntoView(); }} catch(__) {{}} }}
+    var r = el.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    ['pointerdown','mousedown','pointerup','mouseup'].forEach(function(t) {{
+      var ev;
+      if (t.indexOf('pointer') === 0 && typeof PointerEvent !== 'undefined') {{
+        ev = new PointerEvent(t, {{bubbles:true,cancelable:true,clientX:cx,clientY:cy,pointerId:1,pointerType:'mouse',isPrimary:true}});
+      }} else {{
+        ev = new MouseEvent(t, {{bubbles:true,cancelable:true,clientX:cx,clientY:cy,button:0}});
+      }}
+      try {{ el.dispatchEvent(ev); }} catch(__) {{}}
+    }});
+    try {{ if (typeof el.focus === 'function') el.focus(); }} catch(__) {{}}
+    try {{ if (typeof el.click === 'function') el.click(); }} catch(__) {{}}
+    // 敏感动作标记(2026-12-03):密码框/文件选择/提交支付类按钮 —— 只上报给工具面
+    // 提醒模型"这一步值得先跟用户确认",不在端侧硬拦(硬拦会打断正常的已授权流程)。
+    var sensitive = false;
+    try {{
+      var tg = String(el.tagName || '').toUpperCase();
+      var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+      var label = String(el.innerText || el.value || el.getAttribute('aria-label') || '').slice(0, 120);
+      var formText = el.form ? String(el.form.innerText || '').slice(0, 400) : '';
+      sensitive = (tg === 'INPUT' && (ty === 'password' || ty === 'file'))
+        || /提交|保存|发布|支付|付款|下单|购买|发送|上传|确认|授权|删除/.test(label)
+        || /支付|付款|下单/.test(formText);
+    }} catch (__) {{}}
+    // 回执里的 text 也要过脱敏:点一个密码框,原实现会把 value 当 text 回传。
+    var rawText = String(el.innerText || el.value || '').slice(0, 200);
+    return {{ok:true,selector:sel,tag:String(el.tagName||''),text:String(ihuiRedactValue(el, rawText)),rect:{{x:r.left,y:r.top,w:r.width,h:r.height}},url:location.href,sensitive:sensitive}};
+"#
+    ))
+}
+
+fn type_script(selector: &str, text: &str, clear: bool) -> String {
+    let sel = selector_literal(selector);
+    let txt = text_literal(text);
+    let guard = REDACT_VALUE_FN;
+    wrap_script(&format!(
+        r#"
+    {guard}
+    var sel = {sel};
+    var text = {txt};
+    var clear = {clear};
+    var el = document.querySelector(sel);
+    if (!el) return {{ok:false,error:'ELEMENT_NOT_FOUND',code:'ELEMENT_NOT_FOUND',selector:sel}};
+    try {{ el.focus(); }} catch(_) {{}}
+    if (el.isContentEditable) {{
+      if (clear) el.textContent = '';
+      var okExec = false;
+      try {{ okExec = document.execCommand('insertText', false, text); }} catch(_) {{}}
+      if (!okExec) el.textContent = (clear ? '' : el.textContent) + text;
+    }} else {{
+      var tag = String(el.tagName || '').toUpperCase();
+      var proto = tag === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (!desc || !desc.set) return {{ok:false,error:'NOT_AN_INPUT',code:'NOT_AN_INPUT',selector:sel,tag:tag}};
+      // React 受控组件(2026-12-04):直接用原型 setter 写值,DOM 的 value 变了,
+      // 但 React 挂在元素上的 `_valueTracker` 还记着旧值 —— onChange 判定"没变"
+      // 就不触发,表现为「填了,提交时是空的」。先把 tracker 记录清成空串,
+      // 它只改内部记账、不动 DOM,是 React 社区的标准做法。
+      try {{ if (el._valueTracker && el._valueTracker.setValue) el._valueTracker.setValue(''); }} catch(_) {{}}
+      desc.set.call(el, clear ? text : (el.value || '') + text);
+      el.dispatchEvent(new Event('input', {{bubbles:true}}));
+      el.dispatchEvent(new Event('change', {{bubbles:true}}));
+    }}
+    // 敏感目标标记:往密码框/文件框写值属"传输",工具面据此提醒模型先确认。
+    var sensitive = false;
+    try {{
+      var st = String(el.tagName || '').toUpperCase();
+      var sty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+      sensitive = (st === 'INPUT' && (sty === 'password' || sty === 'file'));
+    }} catch (_) {{}}
+    // 回执里的 value 必须脱敏:原实现把刚写进去的密码明文原样带回来,等于每次
+    // 「AI 帮用户填密码」都把密码抄进模型上下文(2026-12-04)。
+    var rawValue = String(el.value != null ? el.value : (el.textContent || '')).slice(0, 500);
+    return {{ok:true,selector:sel,value:String(ihuiRedactValue(el, rawValue)),sensitive:sensitive}};
+"#
+    ))
+}
+
+fn extract_dom_script(selector: Option<&str>, attributes: &[String], max_nodes: usize) -> String {
+    let sel = selector_literal(selector.unwrap_or("body"));
+    let attrs = serde_json::to_string(attributes).unwrap_or_else(|_| "[]".to_string());
+    let guard = REDACT_VALUE_FN;
+    wrap_script(&format!(
+        r#"
+    {guard}
+    var sel = {sel};
+    var attrs = {attrs};
+    var max = {max_nodes};
+    var root = document.querySelector(sel);
+    if (!root) return {{ok:false,error:'ELEMENT_NOT_FOUND',code:'ELEMENT_NOT_FOUND',selector:sel}};
+    var out = [];
+    function pushEl(el) {{
+      if (!el || out.length >= max) return;
+      var r = el.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) return;
+      var item = {{tag:String(el.tagName||'').toLowerCase(),rect:{{x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)}}}};
+      if (el.id) item.id = String(el.id);
+      if (el.className && typeof el.className === 'string') item.cls = el.className.slice(0,120);
+      attrs.forEach(function(a) {{
+        if (a === 'text') {{ item.text = String(el.innerText || '').trim().slice(0,160); }}
+        else if (a === 'value') {{ if ('value' in el && el.value != null) item.value = String(ihuiRedactValue(el, String(el.value))).slice(0,160); }}
+        else {{ var v = el.getAttribute && el.getAttribute(a); if (v) item[a] = String(v).slice(0,200); }}
+      }});
+      out.push(item);
+    }}
+    // 根节点自己也要回:调用方常把 selector 直接指到目标元素(如 #out),
+    // 只回子节点会得到空数组 —— 2026-11-30 真机自检抓到的就是这个。
+    pushEl(root);
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, null, false);
+    var node = walker.nextNode();
+    while (node && out.length < max) {{
+      pushEl(node);
+      node = walker.nextNode();
+    }}
+    return {{ok:true,url:location.href,title:document.title,count:out.length,nodes:out}};
+"#
+    ))
+}
+
+fn exists_script(selector: &str) -> String {
+    let sel = selector_literal(selector);
+    wrap_script(&format!(
+        r#"
+    var el = document.querySelector({sel});
+    if (!el) return {{ok:true,found:false}};
+    var r = el.getBoundingClientRect();
+    return {{ok:true,found:true,visible:r.width>0&&r.height>0}};
+"#
+    ))
+}
+
+fn scroll_script(direction: &str, amount: i64, selector: Option<&str>) -> String {
+    let sel = match selector {
+        Some(s) => selector_literal(s),
+        None => "null".to_string(),
+    };
+    let dir = text_literal(direction);
+    wrap_script(&format!(
+        r#"
+    var dir = {dir};
+    var amount = {amount};
+    var target = {sel} ? document.querySelector({sel}) : null;
+    if ({sel} && !target) return {{ok:false,error:'ELEMENT_NOT_FOUND',code:'ELEMENT_NOT_FOUND'}};
+    var host = target || window;
+    if (dir === 'down') {{ if (target) target.scrollTop += amount; else window.scrollBy(0, amount); }}
+    else if (dir === 'up') {{ if (target) target.scrollTop -= amount; else window.scrollBy(0, -amount); }}
+    else if (dir === 'right') {{ if (target) target.scrollLeft += amount; else window.scrollBy(amount, 0); }}
+    else {{ if (target) target.scrollLeft -= amount; else window.scrollBy(-amount, 0); }}
+    return {{ok:true,scrollY:(target?target.scrollTop:window.scrollY),scrollX:(target?target.scrollLeft:window.scrollX)}};
+"#
+    ))
+}
+
+fn page_info_script() -> String {
+    wrap_script(
+        r#"
+    var loginWall = false;
+    try {
+      // 登录墙三判:主机名是登录域 / 路径带登录词 / 页面有密码框。
+      // 只作"建议交权"的信号(loginWall=true),不在端侧硬拦 ——
+      // 有些站点登录后仍保留隐藏密码框,误判的代价必须是多问一句,不是阻断。
+      if (/(^|\.)(login|signin|passport|sso|auth)\./.test(location.hostname)
+          || /(login|signin|sign_in|passport|\/auth\/|sso)/i.test(location.pathname)) loginWall = true;
+      if (!loginWall && document.querySelector('input[type=password]')) loginWall = true;
+    } catch (e) {}
+    return {ok:true,url:location.href,title:document.title,readyState:document.readyState,scrollY:window.scrollY,viewport:{w:window.innerWidth,h:window.innerHeight},loginWall:loginWall};
+"#,
+    )
+}
+
+/// 截图入口:优先 WebView2 内部抓帧(停靠/独立/多标签通吃),失败才回落屏幕抓取。
+#[cfg(windows)]
+async fn capture_page(app: &AppHandle, docked: bool) -> Result<Value, String> {
+    match capture_webview(app).await {
+        Ok(v) => Ok(v),
+        Err(inner) => {
+            // 内部抓帧在极旧 WebView2 Runtime / COM 异常时可能失败。这时退回屏幕抓取
+            // 至少还能给出画面;代价是那一张会抢焦点 —— 是退化路径,不是常态。
+            let fallback = if docked {
+                capture_dock(app)
+            } else {
+                capture_window_screen(app)
+            };
+            fallback.map_err(|screen| format!("内部抓帧失败({inner});屏幕抓取也失败({screen})"))
+        }
+    }
+}
+
+/// 用 WebView2 自己的 `CapturePreview` 抓页面帧。
+///
+/// 为什么不再默认屏幕抓取(2026-12-03 改):屏幕抓取要求窗口可见且在最前,于是每截
+/// 一张图都得 `show()` + `set_focus()`,AI 连续截三张就把用户正在别处打的字打断三次。
+/// 内部抓帧只问渲染器要一帧 —— 窗口在后台、被遮挡、最小化都能拿到正确画面,零打扰。
+#[cfg(windows)]
+async fn capture_webview(app: &AppHandle) -> Result<Value, String> {
+    use base64::Engine;
+    use std::sync::mpsc;
+    use webview2_com::CapturePreviewCompletedHandler;
+    use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
+    use windows::Win32::System::Com::IStream;
+
+    let webview = crate::embedded_browser::active_webview(app)
+        .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    let (tx, rx) = mpsc::channel::<Result<Vec<u8>, String>>();
+    let tx_fail = tx.clone();
+    let delivered = webview.with_webview(move |pw| {
+        let controller = pw.controller();
+        let core = match unsafe { controller.CoreWebView2() } {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = tx_fail.send(Err(format!("取 CoreWebView2 失败: {e}")));
+                return;
+            }
+        };
+        let stream: IStream = match unsafe { CreateStreamOnHGlobal(Default::default(), true) } {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = tx_fail.send(Err(format!("建内存流失败: {e}")));
+                return;
+            }
+        };
+        let stream_read = stream.clone();
+        let handler = CapturePreviewCompletedHandler::create(Box::new(move |hr| {
+            let out = match hr {
+                Ok(()) => unsafe { read_stream_bytes(&stream_read) },
+                Err(e) => Err(format!("WebView2 抓帧失败: {e}")),
+            };
+            let _ = tx.send(out);
+            Ok(())
+        }));
+        unsafe {
+            let _ = core.CapturePreview(
+                webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+                &stream,
+                &handler,
+            );
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("投递抓帧请求失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(8)))
+        .await
+        .map_err(|e| format!("等待抓帧结果失败: {e}"))?;
+    let bytes = match waited {
+        Ok(Ok(b)) => b,
+        Ok(Err(e)) => return Err(e),
+        Err(_) => return Err("抓帧超时(8000ms)".to_string()),
+    };
+    if bytes.is_empty() {
+        return Err("抓帧结果为空".to_string());
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "format": "png",
+        "source": "webview2",
+    }))
+}
+
+/// 从 `IStream` 读出全部字节(CapturePreview 写进内存流的就是 PNG 编码后的图)。
+#[cfg(windows)]
+unsafe fn read_stream_bytes(stream: &windows::Win32::System::Com::IStream) -> Result<Vec<u8>, String> {
+    use windows::Win32::System::Com::{STATFLAG_NONAME, STREAM_SEEK_SET};
+    let mut stat = Default::default();
+    stream
+        .Stat(&mut stat, STATFLAG_NONAME)
+        .map_err(|e| format!("读流大小失败: {e}"))?;
+    let size = stat.cbSize as usize;
+    if size == 0 {
+        return Err("抓帧结果为空".to_string());
+    }
+    stream
+        .Seek(0, STREAM_SEEK_SET, None)
+        .map_err(|e| format!("回流首失败: {e}"))?;
+    let mut buf = vec![0u8; size];
+    let mut read: u32 = 0;
+    stream
+        .Read(buf.as_mut_ptr() as *mut _, size as u32, Some(&mut read))
+        .ok()
+        .map_err(|e| format!("读流失败: {e}"))?;
+    buf.truncate(read as usize);
+    Ok(buf)
+}
+
+/// 屏幕抓取(退化路径):抓浏览器窗口当前画面(物理像素 → PNG → base64)。
+/// 代价是窗口被遮挡时会拍到遮挡物 —— 故拍前先 show + 聚焦。
+#[cfg(windows)]
+fn capture_window_screen(app: &AppHandle) -> Result<Value, String> {
+    use base64::Engine;
+    use screenshots::Screen;
+    use std::io::Cursor;
+
+    let window = app
+        .get_window(BROWSER_WINDOW_LABEL)
+        .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    let _ = window.show();
+    let _ = window.set_focus();
+    std::thread::sleep(Duration::from_millis(120));
+
+    let pos = window.outer_position().map_err(|e| format!("取窗口位置失败: {e}"))?;
+    let size = window.outer_size().map_err(|e| format!("取窗口尺寸失败: {e}"))?;
+    if size.width == 0 || size.height == 0 {
+        return Err("浏览器窗口尺寸为 0,无法截图".to_string());
+    }
+    let cx = pos.x + (size.width as i32) / 2;
+    let cy = pos.y + (size.height as i32) / 2;
+    let screen = Screen::from_point(cx, cy).map_err(|e| format!("定位显示器失败: {e}"))?;
+    let img = screen
+        .capture_area(pos.x, pos.y, size.width, size.height)
+        .map_err(|e| format!("截取浏览器窗口失败: {e}"))?;
+
+    let dyn_img = image::DynamicImage::ImageRgba8(img);
+    let mut buf = Cursor::new(Vec::new());
+    dyn_img
+        .write_to(&mut buf, image::ImageFormat::Png)
+        .map_err(|e| format!("PNG 编码失败: {e}"))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "width": size.width,
+        "height": size.height,
+    }))
+}
+
+#[cfg(not(windows))]
+fn capture_window_screen(_app: &AppHandle) -> Result<Value, String> {
+    Err("内置浏览器截图仅支持 Windows".to_string())
+}
+
+#[cfg(not(windows))]
+async fn capture_page(_app: &AppHandle, _docked: bool) -> Result<Value, String> {
+    Err("内置浏览器截图仅支持 Windows".to_string())
+}
+
+#[cfg(windows)]
+fn capture_dock(app: &AppHandle) -> Result<Value, String> {
+    use base64::Engine;
+    use screenshots::Screen;
+    use std::io::Cursor;
+
+    let (pos, size) = dock::active_region(app)?;
+    if size.width == 0 || size.height == 0 {
+        return Err("停靠浏览器尺寸为 0,无法截图".to_string());
+    }
+    if let Some(main) = app.get_window("main") {
+        let _ = main.show();
+        let _ = main.set_focus();
+        std::thread::sleep(Duration::from_millis(140));
+    }
+    let screen = Screen::from_point(pos.x + (size.width as i32) / 2, pos.y + (size.height as i32) / 2)
+        .map_err(|e| format!("定位显示器失败: {e}"))?;
+    let img = screen
+        .capture_area(pos.x, pos.y, size.width, size.height)
+        .map_err(|e| format!("截取停靠浏览器失败: {e}"))?;
+    let dyn_img = image::DynamicImage::ImageRgba8(img);
+    let mut buf = Cursor::new(Vec::new());
+    dyn_img
+        .write_to(&mut buf, image::ImageFormat::Png)
+        .map_err(|e| format!("PNG 编码失败: {e}"))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "width": size.width,
+        "height": size.height,
+        "docked": true,
+    }))
+}
+
+#[cfg(not(windows))]
+fn capture_dock(_app: &AppHandle) -> Result<Value, String> {
+    Err("内置浏览器截图仅支持 Windows".to_string())
+}
+
+async fn wait_for_element(
+    app: &AppHandle,
+    selector: &str,
+    timeout_ms: u64,
+) -> Result<Value, String> {
+    let deadline = std::time::Instant::now() + Duration::from_millis(timeout_ms);
+    let script = exists_script(selector);
+    loop {
+        let probe = eval_json(app, &script, Duration::from_millis(2000)).await?;
+        let found = probe.get("found").and_then(Value::as_bool).unwrap_or(false);
+        let visible = probe.get("visible").and_then(Value::as_bool).unwrap_or(false);
+        if found && visible {
+            return Ok(json!({"ok": true, "found": true, "visible": true, "selector": selector}));
+        }
+        if std::time::Instant::now() >= deadline {
+            return Ok(json!({
+                "ok": false,
+                "found": found,
+                "visible": visible,
+                "error": format!("等待元素超时({timeout_ms}ms)"),
+                "code": "WAIT_TIMEOUT",
+                "selector": selector,
+            }));
+        }
+        tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(300)))
+            .await
+            .map_err(|e| format!("等待重试失败: {e}"))?;
+    }
+}
+
+/// AI 操控内置浏览器的统一入口(桌面端 webview 通过 IPC 调用)。
+///
+/// `action` 必须在 [`AGENT_ACTIONS`] 内;`params` 的字段按动作取,未知字段忽略。
+#[tauri::command]
+pub async fn embedded_browser_agent(
+    app: AppHandle,
+    action: String,
+    params: Option<Value>,
+) -> Result<Value, String> {
+    let reset_app = app.clone();
+    let result = embedded_browser_agent_inner(app, action, params).await;
+    // 失败即收「AI 操作中」(2026-12-03):动作走 `?` 提前返回时,胶囊还亮着蓝紫
+    // 「AI 操作中」而 AI 其实早停了 —— 假状态比没状态更糟。只复位 operating 一档,
+    // waiting_user / user_taken 是"等人",失败不该把它们抹掉。
+    if result.is_err() && reset_operating_to_idle() {
+        push_badge(&reset_app);
+    }
+    result
+}
+
+/// 真正的动作分发。错误一律上抛给包装层,由它把「AI 操作中」收回。
+async fn embedded_browser_agent_inner(
+    app: AppHandle,
+    action: String,
+    params: Option<Value>,
+) -> Result<Value, String> {
+    require_enabled()?;
+    let params = params.unwrap_or_else(|| json!({}));
+    let action = action.trim().to_string();
+    if !AGENT_ACTIONS.contains(&action.as_str()) {
+        return Err(format!("不支持的内置浏览器动作: {action}"));
+    }
+
+    // 交收权(2026-12-03):先判"谁在控",再碰页面。
+    // control 是只读探测,任何状态下都允许;handoff/resume 是显式的控制权变更;
+    // 其余页面动作在用户接管/等待用户时必须停手 —— 否则用户一点鼠标,
+    // AI 下一个动作就把它顶掉,等于"接管"是假的。
+    if action == "control" {
+        return Ok(json!({"ok": true, "action": "control", "control": control_snapshot()}));
+    }
+    if action == "handoff" {
+        // 用户已接管时不许 AI 单方面"替他交权":那会把 user_taken 覆盖成 waiting_user,
+        // 用户的接管状态凭空消失(2026-12-03)。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管当前浏览器,不能由 AI 交权。等用户点「交还 AI」即可。",
+                "control": control_snapshot(),
+            }));
+        }
+        let message = p_str(&params, "message")
+            .or_else(|| p_str(&params, "reason"))
+            .unwrap_or_else(|| "AI 需要你完成当前页面上的这一步,完成后点「我已完成」。".to_string());
+        // 交权必须有一个能挂提示条的活动页(2026-12-05):窗口没开/标签全关时
+        // 先开兜底页,否则 push_badge 打空,AI 收到 ok 而用户屏幕上没有任何提示。
+        let opened_page = !has_visible_page(&app);
+        ensure_confirm_page(&app).await?;
+        mark_waiting(Some(message));
+        // 交权必须让用户看得见:窗口在后台时提示条等于没提示(2026-12-03)。
+        bring_to_front(&app);
+        push_badge(&app);
+        return Ok(json!({
+            "ok": true,
+            "action": "handoff",
+            "control": control_snapshot(),
+            "awaitingUser": true,
+            "openedPage": opened_page,
+            "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
+        }));
+    }
+    if action == "resume" {
+        // 用户主动接管期间,AI 不得用 resume 抢回控制权(2026-12-03):否则「接管」是假的,
+        // 用户点一下、AI 下一条 resume 就把它顶掉。只有 AI 自己交出去的(waiting_user)
+        // 才允许 AI 收回;user_taken 必须由用户点「交还 AI」。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管,resume 不能单方面抢回控制权。等用户点「交还 AI」。",
+                "control": control_snapshot(),
+            }));
+        }
+        mark_operating("resume");
+        push_badge(&app);
+        return Ok(json!({"ok": true, "action": "resume", "control": control_snapshot()}));
+    }
+    if action == "confirm" {
+        // 页内确认(2026-12-05):AI 在执行敏感动作前,请用户在页面顶部点一次
+        // 「同意执行」。只接受具体的页面动作,不接受只读/交收权动作 —— 那些
+        // 要么无需点头,要么本身就是"请用户接手"。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管,不能再发页内确认。等用户点「交还 AI」。",
+                "control": control_snapshot(),
+            }));
+        }
+        if awaiting_user() {
+            return Ok(json!({
+                "ok": false,
+                "code": "AWAITING_USER",
+                "error": "AI 已在等用户完成当前步骤,不能再叠加一个确认。等用户点「我已完成」或 resume。",
+                "control": control_snapshot(),
+            }));
+        }
+        let target_action = p_str(&params, "targetAction")
+            .ok_or_else(|| "confirm 缺少 targetAction(要确认的动作名)".to_string())?;
+        if !is_confirmable_action(&target_action) {
+            return Err(format!(
+                "动作 {target_action} 不需要页内确认(只读、交收权或 confirm 自身)"
+            ));
+        }
+        let target_params = params
+            .get("targetParams")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        if !target_params.is_object() {
+            return Err("confirm 的 targetParams 必须是对象".to_string());
+        }
+        let target = confirm_target(&target_action, &target_params);
+        let message = p_str(&params, "message").unwrap_or_else(|| {
+            format!("AI 想执行「{target_action}」这一步,请确认目标无误后允许。")
+        });
+        // 等待上限可由模型指定(钳位 5..180 秒):自检要用短上限才跑得动超时分支,
+        // 真实场景也允许给"慢一点"的站点多留时间。
+        let wait_secs = clamp_wait_secs(params.get("waitSecs").and_then(Value::as_u64));
+        ensure_confirm_page(&app).await?;
+        if !begin_confirm(&target_action, &target, &message, wait_secs) {
+            // 已有一张条在等:覆盖会让前一个等待者永远等不到结果、只能干等超时。
+            return Ok(json!({
+                "ok": false,
+                "action": "confirm",
+                "approved": false,
+                "code": "CONFIRM_BUSY",
+                "error": "已有一张确认条在等用户点击。先让用户处理它(「同意执行」/「我自己来」)或等它超时,再发起新的确认。",
+                "control": control_snapshot(),
+            }));
+        }
+        // 确认期间按「等你操作」挡 AI 的其它页面动作;message 留空,
+        // 让页面只显示确认条,不叠一条重复的提示条。
+        mark_waiting(None);
+        bring_to_front(&app);
+        push_badge(&app);
+
+        loop {
+            if let Some(result) = confirm_decision() {
+                match result {
+                    Ok(true) => {
+                        mark_operating("confirm");
+                        push_badge(&app);
+                        return Ok(json!({
+                            "ok": true,
+                            "action": "confirm",
+                            "approved": true,
+                            "control": control_snapshot(),
+                            "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+                        }));
+                    }
+                    Ok(false) => {
+                        // 兜底:当前 confirm_decision 只在同意时返回 Ok(true),
+                        // 未来若改成三态,这里按拒绝处理,不能让 match 漏项。
+                        push_badge(&app);
+                        return Ok(json!({
+                            "ok": false,
+                            "action": "confirm",
+                            "approved": false,
+                            "code": "CONFIRM_REJECTED",
+                            "error": "用户没有同意这一步,AI 必须停手。",
+                            "control": control_snapshot(),
+                        }));
+                    }
+                    Err(code) => {
+                        if code == "CONFIRM_TIMEOUT" {
+                            // 超时不是"用户拒绝",把控制态收回待命,AI 可重试或 handoff。
+                            apply_user_control(false, true);
+                        }
+                        push_badge(&app);
+                        let msg = if code == "CONFIRM_TIMEOUT" {
+                            format!(
+                                "等用户确认超时({wait_secs} 秒),没有执行。可以重新 confirm 或 handoff。"
+                            )
+                        } else {
+                            "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。"
+                                .to_string()
+                        };
+                        return Ok(json!({
+                            "ok": false,
+                            "action": "confirm",
+                            "approved": false,
+                            "code": code,
+                            "error": msg,
+                            "control": control_snapshot(),
+                        }));
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+    // 只读动作放行(2026-12-03):`state`/`control` 不改页面、不抢控制权,是 AI 判断
+    // "现在到哪一步了"的唯一手段 —— 用户接管期间连这个都拦,AI 就彻底瞎了,
+    // 也无法在用户交还后判断该不该继续。文档早已承诺"除 state/control 外一律拦",
+    // 原来代码把这两枚一起拦掉了,与文档不符。
+    let read_only = matches!(action.as_str(), "state" | "control");
+    if !read_only && is_user_owned() {
+        return Ok(json!({
+            "ok": false,
+            "code": "USER_TAKEOVER",
+            "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+            "control": control_snapshot(),
+        }));
+    }
+    if !read_only && awaiting_user() {
+        return Ok(json!({
+            "ok": false,
+            "code": "AWAITING_USER",
+            "error": "AI 已交权,正在等用户完成当前步骤。用户点「我已完成」或调用 action='resume' 后再继续。",
+            "control": control_snapshot(),
+        }));
+    }
+    // preApproved 不再等于"模型自批"(2026-12-05):必须先在页内点过「同意执行」。
+    // 凭据绑定动作+目标、120 秒有效、一次性;没有凭据就引导模型先走 confirm。
+    // 只读动作没有确认入口,也不消费凭据。
+    let pre_approved = params
+        .get("preApproved")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if pre_approved && !read_only {
+        let target = confirm_target(&action, &params);
+        if let Err((code, msg)) = consume_grant(&action, &target) {
+            return Ok(json!({
+                "ok": false,
+                "code": code,
+                "error": msg,
+                "control": control_snapshot(),
+                "confirm": confirm_public(),
+            }));
+        }
+    }
+    if !read_only {
+        mark_operating(&action);
+        push_badge(&app);
+    }
+
+    // 停靠层优先:有 dock 标签时,所有页面级动作都落 main 窗右侧工作区的子 webview。
+    let dock_tabs = dock::has_tabs(&app);
+    let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
+    if !dock_tabs && !window_open && action != "state" && action != "navigate" && action != "new_tab" {
+        return Err("内置浏览器窗口未打开".to_string());
+    }
+    if dock_tabs || window_open {
+        resume_active(&app);
+    }
+
+    match action.as_str() {
+        "state" => {
+            let state = if dock_tabs {
+                dock::state_json(&app)
+            } else {
+                serde_json::to_value(embedded_browser_state(app.clone())).unwrap_or(Value::Null)
+            };
+            let open = state.get("open").and_then(Value::as_bool).unwrap_or(false);
+            // 2026-12-04 真机自检抓到的真缺陷:旧判据只看 `open`(独立浏览器窗口是否打开),
+            // 而**停靠形态**下 `dock_tabs=true`、`open=false` —— 于是默认形态里 `state`
+            // 永远返回 `page:null`,AI 看不到标题/URL/正文,后续 click 只能盲猜。
+            // 判据改成"有没有可执行的活动页":停靠标签与独立窗口都算。
+            let has_page = dock_tabs || open;
+            let page = if has_page {
+                match eval_json(&app, &page_info_script(), Duration::from_millis(5000)).await {
+                    Ok(v) => v,
+                    Err(e) => json!({"ok": false, "error": e}),
+                }
+            } else {
+                Value::Null
+            };
+            Ok(json!({"ok": true, "window": state, "page": page, "control": control_snapshot()}))
+        }
+        "navigate" => {
+            let url = p_str(&params, "url").ok_or_else(|| "navigate 缺少 url".to_string())?;
+            if !is_browsable_url(&url) {
+                return Err("内置浏览器只支持 http/https 地址".to_string());
+            }
+            let state = dock::open_default(app.clone(), url.clone()).await?;
+            resume_active(&app);
+            Ok(json!({"ok": true, "action": "navigate", "url": url, "window": state}))
+        }
+        "click" => {
+            let selector =
+                p_str(&params, "selector").ok_or_else(|| "click 缺少 selector".to_string())?;
+            let result = eval_json(&app, &click_script(&selector), Duration::from_millis(8000)).await?;
+            Ok(result)
+        }
+        "type" => {
+            let selector =
+                p_str(&params, "selector").ok_or_else(|| "type 缺少 selector".to_string())?;
+            let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
+            let clear = p_bool(&params, "clear", true);
+            let result = eval_json(
+                &app,
+                &type_script(&selector, &text, clear),
+                Duration::from_millis(8000),
+            )
+            .await?;
+            Ok(result)
+        }
+        "extract_dom" => {
+            let selector = p_str(&params, "selector");
+            let attrs: Vec<String> = params
+                .get("attributes")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(|s| s.to_string())
+                        .collect()
+                })
+                .unwrap_or_else(|| vec!["text".to_string(), "href".to_string()]);
+            let max_nodes = p_u64(&params, "maxNodes").unwrap_or(60).clamp(1, 200) as usize;
+            let result = eval_json(
+                &app,
+                &extract_dom_script(selector.as_deref(), &attrs, max_nodes),
+                Duration::from_millis(10000),
+            )
+            .await?;
+            Ok(result)
+        }
+        "scroll" => {
+            let direction = p_str(&params, "direction").unwrap_or_else(|| "down".to_string());
+            if !["up", "down", "left", "right"].contains(&direction.as_str()) {
+                return Err(format!("scroll 不支持的方向: {direction}"));
+            }
+            let amount = params
+                .get("amount")
+                .and_then(Value::as_i64)
+                .unwrap_or(300)
+                .clamp(1, 5000);
+            let selector = p_str(&params, "selector");
+            let result = eval_json(
+                &app,
+                &scroll_script(&direction, amount, selector.as_deref()),
+                Duration::from_millis(8000),
+            )
+            .await?;
+            Ok(result)
+        }
+        "wait_for_element" => {
+            let selector = p_str(&params, "selector")
+                .ok_or_else(|| "wait_for_element 缺少 selector".to_string())?;
+            // 端侧只认"等元素时长":优先 waitMs,兼容旧调用方传 timeout。
+            // 服务端整单超时不会下发到这里(见 mcp_server `_tool_desktop_browser`)。
+            let timeout = p_u64(&params, "waitMs")
+                .or_else(|| p_u64(&params, "timeout"))
+                .unwrap_or(10000)
+                .clamp(500, 25000);
+            wait_for_element(&app, &selector, timeout).await
+        }
+        "screenshot" => capture_page(&app, dock_tabs).await,
+        "new_tab" => {
+            let url = p_str(&params, "url");
+            if let Some(ref u) = url {
+                if !is_browsable_url(u) {
+                    return Err("内置浏览器只支持 http/https 地址".to_string());
+                }
+            }
+            let state = dock::new_tab(&app, url)?;
+            resume_active(&app);
+            // 新标签是另一份 webview,胶囊是自己 JS 里的初始 idle —— 不推一次,
+            // 切过去看就是"没有 AI"的空白态(2026-12-03)。
+            push_badge(&app);
+            Ok(json!({"ok": true, "action": "new_tab", "window": state}))
+        }
+        "switch_tab" => {
+            let id = p_u64(&params, "tabId")
+                .or_else(|| p_u64(&params, "index").and_then(|i| dock::tab_id_at(&app, i as usize)))
+                .ok_or_else(|| "switch_tab 需要 tabId 或 index".to_string())?;
+            if dock_tabs {
+                dock::switch_tab(&app, id)?;
+                resume_active(&app);
+                // 每个 webview 的胶囊是各自 JS 里的状态:切过去必须推一次快照,
+                // 否则新标签显示的是初始 idle,与真实控制态脱节(2026-12-03)。
+                push_badge(&app);
+                return Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": dock::state_json(&app)}));
+            }
+            if !app
+                .state::<crate::embedded_browser::BrowserManager>()
+                .has_tab(id)
+            {
+                return Err(format!("标签 {id} 不存在"));
+            }
+            handle_sentinel(app.clone(), SentinelAction::Switch(id)).await;
+            resume_active(&app);
+            push_badge(&app);
+            Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": embedded_browser_state(app.clone())}))
+        }
+        "close_tab" => {
+            let id = p_u64(&params, "tabId")
+                .or_else(|| p_u64(&params, "index").and_then(|i| dock::tab_id_at(&app, i as usize)))
+                .ok_or_else(|| "close_tab 需要 tabId 或 index".to_string())?;
+            if dock_tabs {
+                dock::close_tab(&app, id)?;
+                resume_active(&app);
+                return Ok(json!({"ok": true, "action": "close_tab", "tabId": id, "window": dock::state_json(&app)}));
+            }
+            handle_sentinel(app.clone(), SentinelAction::CloseTab(id)).await;
+            resume_active(&app);
+            Ok(json!({"ok": true, "action": "close_tab", "tabId": id, "window": embedded_browser_state(app.clone())}))
+        }
+        "back" => {
+            if dock_tabs {
+                dock::back_active(&app)?;
+                return Ok(json!({"ok": true, "action": "back", "window": dock::state_json(&app)}));
+            }
+            handle_sentinel(app.clone(), SentinelAction::Back).await;
+            Ok(json!({"ok": true, "action": "back", "window": embedded_browser_state(app.clone())}))
+        }
+        "forward" => {
+            if dock_tabs {
+                dock::forward_active(&app)?;
+                return Ok(json!({"ok": true, "action": "forward", "window": dock::state_json(&app)}));
+            }
+            handle_sentinel(app.clone(), SentinelAction::Forward).await;
+            Ok(json!({"ok": true, "action": "forward", "window": embedded_browser_state(app.clone())}))
+        }
+        "reload" => {
+            if dock_tabs {
+                dock::reload_active(&app)?;
+                return Ok(json!({"ok": true, "action": "reload", "window": dock::state_json(&app)}));
+            }
+            handle_sentinel(app.clone(), SentinelAction::Reload).await;
+            Ok(json!({"ok": true, "action": "reload", "window": embedded_browser_state(app.clone())}))
+        }
+        "home" => {
+            if dock_tabs {
+                dock::home_active(&app)?;
+                return Ok(json!({"ok": true, "action": "home", "window": dock::state_json(&app)}));
+            }
+            handle_sentinel(app.clone(), SentinelAction::Home).await;
+            Ok(json!({"ok": true, "action": "home", "window": embedded_browser_state(app.clone())}))
+        }
+        _ => Err(format!("未实现的内置浏览器动作: {action}")),
+    }
+}
+
+// ==================== 单测(纯判据) ====================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 控制态是进程级单例,而 Rust 测试默认多线程并行 —— 两个用例同时改它
+    /// 会互相污染(实测 `control_state_machine...` 被另一个用例留成 operating)。
+    /// 碰控制态的用例一律先拿这把锁。
+    fn control_test_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+        LOCK.get_or_init(|| std::sync::Mutex::new(()))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    #[test]
+    fn actions_are_whitelisted() {
+        for a in AGENT_ACTIONS {
+            assert!(!a.is_empty());
+        }
+        assert!(AGENT_ACTIONS.contains(&"click"));
+        assert!(AGENT_ACTIONS.contains(&"screenshot"));
+    }
+
+    /// 审计目录名必须与打包标识符一致:用户/运维按"应用数据目录"去找才找得到。
+    /// 硬编码 `ihui-desktop` 曾与 `com.ihui.desktop` 漂移过(2026-12-05 修)。
+    #[test]
+    fn audit_dir_matches_bundle_identifier() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json 可解析");
+        assert_eq!(
+            conf["identifier"].as_str().unwrap_or_default(),
+            AUDIT_DIR_NAME
+        );
+    }
+
+    #[test]
+    fn selector_is_json_escaped() {
+        let script = click_script("a[href=\"x\"], .btn\\n");
+        assert!(script.contains("document.querySelector"));
+        // 引号必须被转义为 JSON 字符串,不能直接拼进 JS 字面量
+        assert!(script.contains("\\\"x\\\""));
+    }
+
+    #[test]
+    fn type_script_embeds_text_safely() {
+        let script = type_script("#q", "他说\"你好\"\n第二行", true);
+        assert!(script.contains("他说\\\"你好\\\""));
+        assert!(!script.contains("他说\"你好\""));
+    }
+
+    #[test]
+    fn script_result_handles_double_encoded_json() {
+        let v = parse_script_result("\"{\\\"ok\\\":true}\"").unwrap();
+        assert_eq!(v.get("ok").and_then(Value::as_bool), Some(true));
+    }
+
+    #[test]
+    fn script_result_rejects_garbage() {
+        assert!(parse_script_result("not json").is_err());
+    }
+
+    #[test]
+    fn handoff_actions_are_whitelisted() {
+        for a in ["control", "handoff", "resume", "confirm"] {
+            assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
+        }
+    }
+
+    #[test]
+    fn confirmable_actions_exclude_readonly_and_control() {
+        // 只读与交收权自身不该弹确认条:否则 AI 每看一眼页面都烦用户一次。
+        for a in [
+            "state",
+            "extract_dom",
+            "screenshot",
+            "wait_for_element",
+            "control",
+            "handoff",
+            "resume",
+            "confirm",
+        ] {
+            assert!(!is_confirmable_action(a), "{a} 不该要确认");
+        }
+        for a in ["click", "type", "navigate"] {
+            assert!(is_confirmable_action(a), "{a} 应当要确认");
+        }
+    }
+
+    #[test]
+    fn confirm_target_binds_action_and_hashes_secret_text() {
+        let a = confirm_target("click", &json!({ "selector": "#pay", "text": "密码123" }));
+        assert!(a.starts_with("click|selector="), "指纹缺动作/选择器: {a}");
+        // 原文不能进指纹(指纹会随快照/回执进模型上下文)
+        assert!(!a.contains("密码123"), "指纹泄漏了原文");
+        // 同动作同目标稳定;换动作、换选择器、换文本都必须变
+        assert_eq!(
+            a,
+            confirm_target("click", &json!({ "selector": "#pay", "text": "密码123" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("click", &json!({ "selector": "#pay", "text": "密码124" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("click", &json!({ "selector": "#other", "text": "密码123" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("type", &json!({ "selector": "#pay", "text": "密码123" }))
+        );
+    }
+
+    #[test]
+    fn confirm_grant_is_single_use_and_bound_to_target() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "将点击支付按钮", CONFIRM_WAIT_SECS);
+
+        // 等待中的公开快照:页面只看到动作与文案,拿不到凭据
+        let pubv = confirm_public();
+        assert_eq!(pubv.get("pending").and_then(Value::as_bool), Some(true));
+        assert_eq!(pubv.get("action").and_then(Value::as_str), Some("click"));
+        assert!(pubv.get("grant").is_none(), "快照泄漏了凭据字段");
+
+        // 用户点「同意执行」
+        assert!(apply_user_confirm(true, false));
+        assert_eq!(confirm_decision(), Some(Ok(true)));
+
+        // 凭据绑定动作+目标,可用一次
+        assert!(consume_grant("click", &target).is_ok());
+        // 同一份同意执行第二次必须拒绝
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_REQUIRED"
+        );
+    }
+
+    #[test]
+    fn expire_pending_confirm_makes_waiting_timeout() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#expire" }));
+        assert!(begin_confirm("click", &target, "关窗取消", CONFIRM_WAIT_SECS));
+        assert!(expire_pending_confirm(), "有未决请求时应置到期");
+        // 立即到期:下一次取结果必须是超时,不是"还在等"
+        match confirm_decision() {
+            Some(Err(code)) => assert_eq!(code, "CONFIRM_TIMEOUT"),
+            other => panic!("关窗后应立刻回超时,实得 {other:?}"),
+        }
+        // 没有未决请求时再调返回 false(幂等)
+        assert!(!expire_pending_confirm());
+    }
+
+    #[test]
+    fn begin_confirm_rejects_second_request_while_pending() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        assert!(
+            begin_confirm("click", "#a", "第一张条", CONFIRM_WAIT_SECS),
+            "空状态下第一张条必须能起来"
+        );
+        assert!(
+            !begin_confirm("type", "#b", "第二张条", CONFIRM_WAIT_SECS),
+            "已有未决请求时第二张必须被拒(否则前一个等待者永远等不到结果)"
+        );
+        // 收尾:让它立刻过期并取走,别把状态漏给后续用例。
+        confirm_lock().pending_expires_ms = now_ms() - 1;
+        assert!(confirm_decision().is_some());
+    }
+
+    #[test]
+    fn remembered_approval_covers_same_target_only() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        assert!(begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS));
+        assert!(apply_user_confirm(true, true)); // 同意并记住 5 分钟
+        let _ = confirm_decision();
+        // 同一目标:窗口内两次都放行(第二次已经没有一次性凭据,靠的是记住)
+        assert!(consume_grant("click", &target).is_ok());
+        assert!(consume_grant("click", &target).is_ok());
+        // 换目标不外溢:记住只认这一对指纹,别的一律回到凭据校验
+        // (此时一次性凭据还在账上,所以是 MISMATCH 而不是 REQUIRED —— 一样是拒)。
+        let other = confirm_target("click", &json!({ "selector": "#refund" }));
+        assert_eq!(
+            consume_grant("click", &other).unwrap_err().0,
+            "CONFIRM_MISMATCH"
+        );
+        // 用户拒绝会立刻收回「记住」
+        assert!(begin_confirm("click", &target, "再问一次", CONFIRM_WAIT_SECS));
+        assert!(apply_user_confirm(false, false));
+        let _ = confirm_decision();
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_REQUIRED",
+            "拒绝后『记住』必须被收回"
+        );
+    }
+
+    #[test]
+    fn confirm_grant_rejects_mismatch_and_expiry() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
+        assert!(apply_user_confirm(true, false));
+        let _ = confirm_decision();
+
+        // 用户同意的是 #pay,改成 #refund 不认
+        let other = confirm_target("click", &json!({ "selector": "#refund" }));
+        assert_eq!(
+            consume_grant("click", &other).unwrap_err().0,
+            "CONFIRM_MISMATCH"
+        );
+        // 目标不符不消费凭据,按原目标仍可执行一次
+        assert!(consume_grant("click", &target).is_ok());
+
+        // 超过 120 秒的同意作废
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
+        assert!(apply_user_confirm(true, false));
+        let _ = confirm_decision();
+        confirm_lock().grant_expires_ms = now_ms() - 1;
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_EXPIRED"
+        );
+    }
+
+    #[test]
+    fn confirm_reject_hands_control_to_user_and_blocks_ai() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
+        assert!(apply_user_confirm(false, false));
+        assert_eq!(
+            confirm_decision(),
+            Some(Err("CONFIRM_REJECTED".to_string()))
+        );
+        // 用户点「我自己来」= 接手;AI 不能靠一次拒绝后的空凭据执行
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+        assert!(consume_grant("click", &target).is_err());
+    }
+
+    #[test]
+    fn confirm_wait_times_out_without_hanging() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("type", &json!({ "selector": "#q", "text": "hi" }));
+        begin_confirm("type", &target, "填入", CONFIRM_WAIT_SECS);
+        // 60 秒到期:不阻塞到工具超时,直接给模型可读的超时码
+        confirm_lock().pending_expires_ms = now_ms() - 1;
+        assert_eq!(
+            confirm_decision(),
+            Some(Err("CONFIRM_TIMEOUT".to_string()))
+        );
+        // 超时后迟到的点击不算数,也不能签发凭据
+        assert!(!apply_user_confirm(true, false));
+        assert!(consume_grant("type", &target).is_err());
+    }
+
+    #[test]
+    fn control_state_machine_covers_handoff_and_takeover() {
+        let _guard = control_test_lock();
+        // 状态是进程级单例:全部断言收在一个用例,避免并行用例互相污染。
+        mark_waiting(Some("请完成登录".into()));
+        let s = control_snapshot();
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("waiting_user"));
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(s.get("message").and_then(Value::as_str), Some("请完成登录"));
+
+        // 用户点「我已完成」= 交还 AI 且回待命(idle):用户刚干完活、AI 还没动,
+        // 显示 operating 就是假状态(2026-12-03 修:原来 done 被丢弃)。
+        apply_user_control(false, true);
+        let s = control_snapshot();
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("idle"));
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(
+            s.get("lastAction").and_then(Value::as_str),
+            Some("user-done")
+        );
+
+        // 用户点「接管」= AI 必须停手
+        apply_user_control(true, false);
+        let s = control_snapshot();
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("user"));
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("user_taken"));
+
+        // 用户点「交还 AI」= 恢复操作(非"完成"语义)
+        apply_user_control(false, false);
+        let s = control_snapshot();
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("operating"));
+        assert_eq!(
+            s.get("lastAction").and_then(Value::as_str),
+            Some("user-release")
+        );
+    }
+
+    #[test]
+    fn page_info_script_reports_login_wall() {
+        let s = page_info_script();
+        assert!(s.contains("loginWall"));
+        assert!(s.contains("input[type=password]"));
+    }
+
+    #[test]
+    fn click_and_type_scripts_report_sensitive_targets() {
+        let click = click_script("#pay");
+        assert!(click.contains("sensitive:sensitive"));
+        assert!(click.contains("支付"));
+        let typed = type_script("input[type=password]", "x", true);
+        assert!(typed.contains("sensitive:sensitive"));
+    }
+
+    #[test]
+    fn type_script_clears_react_value_tracker() {
+        // React 受控组件:原型 setter 写值后 DOM 变了但 tracker 仍记旧值,
+        // onChange 不触发 → 「填了,提交时是空的」。必须先把 tracker 记账清空。
+        let script = type_script("#q", "x", true);
+        assert!(script.contains("_valueTracker"), "缺 React tracker 处理");
+        assert!(script.contains("setValue('')"), "tracker 记账未清");
+    }
+
+    #[test]
+    fn sensitive_values_are_redacted_in_scripts() {
+        // 2026-12-04:三条回执曾把值原样带回(点密码框的 text、写密码框的 value、
+        // extract_dom 的 value),等于「AI 帮填密码」就把密码抄进模型上下文。
+        // 三处必须共用同一份脱敏函数,且函数本身要认密码/支付卡/一次性验证码。
+        for script in [
+            click_script("#pw"),
+            type_script("#pw", "secret", true),
+            extract_dom_script(Some("#pw"), &["text".to_string(), "value".to_string()], 10),
+        ] {
+            assert!(script.contains("function ihuiRedactValue"), "脚本缺脱敏函数");
+            assert!(script.contains("ihuiRedactValue(el"), "回执未过脱敏");
+        }
+        let guard = REDACT_VALUE_FN;
+        assert!(guard.contains("'password'"), "漏 password 档");
+        assert!(guard.contains("cc-number"), "漏支付卡档");
+        assert!(guard.contains("one-time-code"), "漏验证码档");
+    }
+
+    #[test]
+    fn operating_snapshot_goes_idle_after_stale_window() {
+        let _guard = control_test_lock();
+        mark_operating("click");
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("operating")
+        );
+        // AI 断线/崩溃/被顶停后没人再调 mark_*:状态不能永远 operating,
+        // 否则 `state` 与工具条前端(120s 兜底)各说各话。
+        control_lock().since_ms = now_ms().saturating_sub(OPERATING_STALE_MS + 5_000);
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("idle")
+        );
+
+        // waiting_user 是「等人」,超时不许自己收
+        mark_waiting(Some("等你登录".into()));
+        control_lock().since_ms = now_ms().saturating_sub(OPERATING_STALE_MS + 5_000);
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+
+        // 复位到干净态,不给并行用例留 operating/user_taken
+        apply_user_control(false, true);
+    }
+
+    #[test]
+    fn failed_action_resets_operating_but_keeps_handoff_states() {
+        let _guard = control_test_lock();
+        // 动作失败后 `?` 提前返回时胶囊还亮「AI 操作中」= 假状态(2026-12-03 修)。
+        mark_operating("click");
+        assert_eq!(control_snapshot().get("phase").and_then(Value::as_str), Some("operating"));
+        assert!(reset_operating_to_idle(), "operating 必须能复位");
+        assert_eq!(control_snapshot().get("phase").and_then(Value::as_str), Some("idle"));
+        assert_eq!(
+            control_snapshot().get("lastAction").and_then(Value::as_str),
+            Some("failed")
+        );
+
+        // waiting_user 是「等人」,不是「AI 在动」,失败不许抹掉
+        mark_waiting(Some("请完成登录".into()));
+        assert!(!reset_operating_to_idle());
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+
+        // user_taken 是用户的接管状态,更不能抹
+        apply_user_control(true, false);
+        assert!(!reset_operating_to_idle());
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("user_taken")
+        );
+        // 用户接管期间 is_user_owned 为真 ⇒ 命令入口的 resume/handoff 分支会拒绝
+        // (AI 不能单方面抢回控制权,也不能替用户交权),这里钉住判定依据。
+        assert!(is_user_owned());
+
+        // 收尾:交还 AI,别把状态留给后续用例
+        apply_user_control(false, false);
+        assert!(!is_user_owned());
+    }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

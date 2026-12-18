@@ -1,0 +1,4929 @@
+{
+  "model": "glm-5.4",
+  "base": "http://127.0.0.1:8802/v1",
+  "total": 200,
+  "valid": 186,
+  "pass": 183,
+  "passRate": 0.9838709677419355,
+  "infraFailures": 14,
+  "infraRate": 0.07,
+  "avgLatencyMs": 1766,
+  "generatedAt": "2026-12-03T08:28:52.715Z",
+  "byDomain": {
+    "日程": {
+      "total": 23,
+      "pass": 22,
+      "passRate": 0.9565217391304348
+    },
+    "文档": {
+      "total": 23,
+      "pass": 22,
+      "passRate": 0.9565217391304348
+    },
+    "表格": {
+      "total": 24,
+      "pass": 24,
+      "passRate": 1
+    },
+    "审批": {
+      "total": 23,
+      "pass": 23,
+      "passRate": 1
+    },
+    "报销": {
+      "total": 24,
+      "pass": 24,
+      "passRate": 1
+    },
+    "合同": {
+      "total": 23,
+      "pass": 23,
+      "passRate": 1
+    },
+    "客服": {
+      "total": 24,
+      "pass": 23,
+      "passRate": 0.9583333333333334
+    },
+    "数据": {
+      "total": 22,
+      "pass": 22,
+      "passRate": 1
+    }
+  },
+  "results": [
+    {
+      "id": "schedule-event-01",
+      "domain": "日程",
+      "prompt": "帮我安排产品评审会，2026-12-08 09:30 开始，开 60 分钟，地点会议室 A，参会人张伟、李娜。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "产品评审会",
+          "start_time": "2026-12-08T09:30:00",
+          "duration_minutes": 60,
+          "location": "会议室 A",
+          "attendees": ["张伟", "李娜"]
+        }
+      },
+      "status": 503,
+      "duration": 7384,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127d0fdf0af05c591a860\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "schedule-event-02",
+      "domain": "日程",
+      "prompt": "帮我安排季度复盘会，2026-12-09 10:00 开始，开 60 分钟，地点会议室 B，参会人王强、赵敏。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "季度复盘会",
+          "start_time": "2026-12-09T10:00:00",
+          "duration_minutes": 60,
+          "location": "会议室 B",
+          "attendees": ["王强", "赵敏"]
+        }
+      },
+      "status": 200,
+      "duration": 2133,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "attendees": ["王强", "赵敏"],
+        "duration_minutes": 60,
+        "event_title": "季度复盘会",
+        "location": "会议室 B",
+        "start_time": "2026-12-09T10:00:00"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-03",
+      "domain": "日程",
+      "prompt": "帮我安排客户方案评审，2026-12-10 14:00 开始，开 60 分钟，地点线上腾讯会议，参会人陈晨、刘洋。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "客户方案评审",
+          "start_time": "2026-12-10T14:00:00",
+          "duration_minutes": 60,
+          "location": "线上腾讯会议",
+          "attendees": ["陈晨", "刘洋"]
+        }
+      },
+      "status": 200,
+      "duration": 2179,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "客户方案评审",
+        "start_time": "2026-12-10T14:00:00",
+        "duration_minutes": 60,
+        "location": "线上腾讯会议",
+        "attendees": ["陈晨", "刘洋"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-04",
+      "domain": "日程",
+      "prompt": "帮我安排供应链周会，2026-12-11 15:30 开始，开 60 分钟，地点3 楼培训室，参会人周涛、孙悦。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "供应链周会",
+          "start_time": "2026-12-11T15:30:00",
+          "duration_minutes": 60,
+          "location": "3 楼培训室",
+          "attendees": ["周涛", "孙悦"]
+        }
+      },
+      "status": 200,
+      "duration": 2231,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "供应链周会",
+        "start_time": "2026-12-11T15:30:00",
+        "duration_minutes": 60,
+        "location": "3 楼培训室",
+        "attendees": ["周涛", "孙悦"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-05",
+      "domain": "日程",
+      "prompt": "帮我安排预算沟通会，2026-12-14 16:00 开始，开 60 分钟，地点会议室 C，参会人吴磊、郑爽。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "预算沟通会",
+          "start_time": "2026-12-14T16:00:00",
+          "duration_minutes": 60,
+          "location": "会议室 C",
+          "attendees": ["吴磊", "郑爽"]
+        }
+      },
+      "status": 200,
+      "duration": 1981,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "预算沟通会",
+        "start_time": "2026-12-14T16:00:00",
+        "duration_minutes": 60,
+        "location": "会议室 C",
+        "attendees": ["吴磊", "郑爽"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-06",
+      "domain": "日程",
+      "prompt": "帮我安排招聘面试复盘，2026-12-15 11:00 开始，开 60 分钟，地点线上飞书会议，参会人冯雪、何军。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "招聘面试复盘",
+          "start_time": "2026-12-15T11:00:00",
+          "duration_minutes": 60,
+          "location": "线上飞书会议",
+          "attendees": ["冯雪", "何军"]
+        }
+      },
+      "status": 200,
+      "duration": 1851,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "招聘面试复盘",
+        "start_time": "2026-12-15T11:00:00",
+        "duration_minutes": 60,
+        "location": "线上飞书会议",
+        "attendees": ["冯雪", "何军"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-07",
+      "domain": "日程",
+      "prompt": "帮我安排安全演练，2026-12-16 13:30 开始，开 60 分钟，地点1 楼洽谈室，参会人许静、邓超。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "安全演练",
+          "start_time": "2026-12-16T13:30:00",
+          "duration_minutes": 60,
+          "location": "1 楼洽谈室",
+          "attendees": ["许静", "邓超"]
+        }
+      },
+      "status": 200,
+      "duration": 2115,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "安全演练",
+        "start_time": "2026-12-16T13:30:00",
+        "duration_minutes": 60,
+        "location": "1 楼洽谈室",
+        "attendees": ["许静", "邓超"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-event-08",
+      "domain": "日程",
+      "prompt": "帮我安排版本发布会，2026-12-17 17:00 开始，开 60 分钟，地点会议室 D，参会人曹阳、彭蕾。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "版本发布会",
+          "start_time": "2026-12-17T17:00:00",
+          "duration_minutes": 60,
+          "location": "会议室 D",
+          "attendees": ["曹阳", "彭蕾"]
+        }
+      },
+      "status": 200,
+      "duration": 1917,
+      "pass": true,
+      "infra": false,
+      "actualTool": "schedule_event",
+      "actualArgs": {
+        "event_title": "版本发布会",
+        "start_time": "2026-12-17T17:00:00",
+        "duration_minutes": 60,
+        "location": "会议室 D",
+        "attendees": ["曹阳", "彭蕾"]
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-01",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-08 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-08"
+        }
+      },
+      "status": 200,
+      "duration": 1514,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-08"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-02",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-09 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-09"
+        }
+      },
+      "status": 200,
+      "duration": 1489,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-09"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-03",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-10 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-10"
+        }
+      },
+      "status": 200,
+      "duration": 2355,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-10"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-04",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-11 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-11"
+        }
+      },
+      "status": 200,
+      "duration": 2254,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-11"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-05",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-14 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-14"
+        }
+      },
+      "status": 200,
+      "duration": 2191,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-14"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-06",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-15 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-15"
+        }
+      },
+      "status": 503,
+      "duration": 7380,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127d8a1187621c429f913\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "schedule-list-07",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-16 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-16"
+        }
+      },
+      "status": 200,
+      "duration": 1300,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-16"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-list-08",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-17 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-17"
+        }
+      },
+      "status": 200,
+      "duration": 1239,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "2026-12-17"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-01",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2001 改到 2026-12-08 09:30，地点换成会议室 A。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2001",
+          "start_time": "2026-12-08T09:30:00",
+          "location": "会议室 A"
+        }
+      },
+      "status": 200,
+      "duration": 1530,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2001",
+        "start_time": "2026-12-08T09:30:00",
+        "location": "会议室 A"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-02",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2002 改到 2026-12-09 10:00，地点换成会议室 B。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2002",
+          "start_time": "2026-12-09T10:00:00",
+          "location": "会议室 B"
+        }
+      },
+      "status": 200,
+      "duration": 2489,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2002",
+        "start_time": "2026-12-09T10:00:00",
+        "location": "会议室 B"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-03",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2003 改到 2026-12-10 14:00，地点换成线上腾讯会议。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2003",
+          "start_time": "2026-12-10T14:00:00",
+          "location": "线上腾讯会议"
+        }
+      },
+      "status": 200,
+      "duration": 2002,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2003",
+        "start_time": "2026-12-10T14:00:00",
+        "location": "线上腾讯会议"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-04",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2004 改到 2026-12-11 15:30，地点换成3 楼培训室。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2004",
+          "start_time": "2026-12-11T15:30:00",
+          "location": "3 楼培训室"
+        }
+      },
+      "status": 200,
+      "duration": 1709,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2004",
+        "start_time": "2026-12-11T15:30:00",
+        "location": "3楼培训室"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-05",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2005 改到 2026-12-14 16:00，地点换成会议室 C。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2005",
+          "start_time": "2026-12-14T16:00:00",
+          "location": "会议室 C"
+        }
+      },
+      "status": 200,
+      "duration": 1621,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2005",
+        "start_time": "2026-12-14T16:00:00",
+        "location": "会议室 C"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-06",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2006 改到 2026-12-15 11:00，地点换成线上飞书会议。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2006",
+          "start_time": "2026-12-15T11:00:00",
+          "location": "线上飞书会议"
+        }
+      },
+      "status": 200,
+      "duration": 1789,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2006",
+        "location": "线上飞书会议",
+        "start_time": "2026-12-15T11:00:00"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-07",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2007 改到 2026-12-16 13:30，地点换成1 楼洽谈室。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2007",
+          "start_time": "2026-12-16T13:30:00",
+          "location": "1 楼洽谈室"
+        }
+      },
+      "status": 200,
+      "duration": 1479,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2007",
+        "start_time": "2026-12-16T13:30:00",
+        "location": "1 楼洽谈室"
+      },
+      "error": null
+    },
+    {
+      "id": "schedule-update-08",
+      "domain": "日程",
+      "prompt": "把日程 EVT-2008 改到 2026-12-17 17:00，地点换成会议室 D。",
+      "expected": {
+        "tool": "update_schedule",
+        "args": {
+          "event_id": "EVT-2008",
+          "start_time": "2026-12-17T17:00:00",
+          "location": "会议室 D"
+        }
+      },
+      "status": 200,
+      "duration": 1665,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_schedule",
+      "actualArgs": {
+        "event_id": "EVT-2008",
+        "start_time": "2026-12-17T17:00:00",
+        "location": "会议室 D"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-01",
+      "domain": "文档",
+      "prompt": "在“项目文档/产品评审会”文件夹新建文档《产品评审会纪要》，正文写：2026-12-08 的产品评审会结论：按计划推进，负责人张伟、李娜。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "产品评审会纪要",
+          "content": "2026-12-08 的产品评审会结论：按计划推进，负责人张伟、李娜。",
+          "folder": "项目文档/产品评审会"
+        }
+      },
+      "status": 200,
+      "duration": 1752,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "产品评审会纪要",
+        "content": "2026-12-08 的产品评审会结论：按计划推进，负责人张伟、李娜。",
+        "folder": "项目文档/产品评审会"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-02",
+      "domain": "文档",
+      "prompt": "在“项目文档/季度复盘会”文件夹新建文档《季度复盘会纪要》，正文写：2026-12-09 的季度复盘会结论：按计划推进，负责人王强、赵敏。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "季度复盘会纪要",
+          "content": "2026-12-09 的季度复盘会结论：按计划推进，负责人王强、赵敏。",
+          "folder": "项目文档/季度复盘会"
+        }
+      },
+      "status": 200,
+      "duration": 1726,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "季度复盘会纪要",
+        "content": "2026-12-09 的季度复盘会结论：按计划推进，负责人王强、赵敏。",
+        "folder": "项目文档/季度复盘会"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-03",
+      "domain": "文档",
+      "prompt": "在“项目文档/客户方案评审”文件夹新建文档《客户方案评审纪要》，正文写：2026-12-10 的客户方案评审结论：按计划推进，负责人陈晨、刘洋。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "客户方案评审纪要",
+          "content": "2026-12-10 的客户方案评审结论：按计划推进，负责人陈晨、刘洋。",
+          "folder": "项目文档/客户方案评审"
+        }
+      },
+      "status": 200,
+      "duration": 2215,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "folder": "项目文档/客户方案评审",
+        "title": "客户方案评审纪要",
+        "content": "2026-12-10 的客户方案评审结论：按计划推进，负责人陈晨、刘洋。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-04",
+      "domain": "文档",
+      "prompt": "在“项目文档/供应链周会”文件夹新建文档《供应链周会纪要》，正文写：2026-12-11 的供应链周会结论：按计划推进，负责人周涛、孙悦。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "供应链周会纪要",
+          "content": "2026-12-11 的供应链周会结论：按计划推进，负责人周涛、孙悦。",
+          "folder": "项目文档/供应链周会"
+        }
+      },
+      "status": 503,
+      "duration": 9753,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127df6505e17f7d95a254\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "doc-create-05",
+      "domain": "文档",
+      "prompt": "在“项目文档/预算沟通会”文件夹新建文档《预算沟通会纪要》，正文写：2026-12-14 的预算沟通会结论：按计划推进，负责人吴磊、郑爽。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "预算沟通会纪要",
+          "content": "2026-12-14 的预算沟通会结论：按计划推进，负责人吴磊、郑爽。",
+          "folder": "项目文档/预算沟通会"
+        }
+      },
+      "status": 200,
+      "duration": 1937,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "预算沟通会纪要",
+        "content": "2026-12-14 的预算沟通会结论：按计划推进，负责人吴磊、郑爽。",
+        "folder": "项目文档/预算沟通会"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-06",
+      "domain": "文档",
+      "prompt": "在“项目文档/招聘面试复盘”文件夹新建文档《招聘面试复盘纪要》，正文写：2026-12-15 的招聘面试复盘结论：按计划推进，负责人冯雪、何军。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "招聘面试复盘纪要",
+          "content": "2026-12-15 的招聘面试复盘结论：按计划推进，负责人冯雪、何军。",
+          "folder": "项目文档/招聘面试复盘"
+        }
+      },
+      "status": 200,
+      "duration": 1853,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "招聘面试复盘纪要",
+        "folder": "项目文档/招聘面试复盘",
+        "content": "2026-12-15 的招聘面试复盘结论：按计划推进，负责人冯雪、何军。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-07",
+      "domain": "文档",
+      "prompt": "在“项目文档/安全演练”文件夹新建文档《安全演练纪要》，正文写：2026-12-16 的安全演练结论：按计划推进，负责人许静、邓超。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "安全演练纪要",
+          "content": "2026-12-16 的安全演练结论：按计划推进，负责人许静、邓超。",
+          "folder": "项目文档/安全演练"
+        }
+      },
+      "status": 200,
+      "duration": 2088,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "安全演练纪要",
+        "content": "2026-12-16 的安全演练结论：按计划推进，负责人许静、邓超。",
+        "folder": "项目文档/安全演练"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-create-08",
+      "domain": "文档",
+      "prompt": "在“项目文档/版本发布会”文件夹新建文档《版本发布会纪要》，正文写：2026-12-17 的版本发布会结论：按计划推进，负责人曹阳、彭蕾。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "版本发布会纪要",
+          "content": "2026-12-17 的版本发布会结论：按计划推进，负责人曹阳、彭蕾。",
+          "folder": "项目文档/版本发布会"
+        }
+      },
+      "status": 200,
+      "duration": 2159,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_document",
+      "actualArgs": {
+        "title": "版本发布会纪要",
+        "content": "2026-12-17 的版本发布会结论：按计划推进，负责人曹阳、彭蕾。",
+        "folder": "项目文档/版本发布会"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-01",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3101，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3101"
+        }
+      },
+      "status": 200,
+      "duration": 1553,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3101"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-02",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3102，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3102"
+        }
+      },
+      "status": 200,
+      "duration": 1040,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3102"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-03",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3103，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3103"
+        }
+      },
+      "status": 200,
+      "duration": 1389,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3103"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-04",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3104，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3104"
+        }
+      },
+      "status": 200,
+      "duration": 1761,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3104"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-05",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3105，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3105"
+        }
+      },
+      "status": 200,
+      "duration": 1473,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3105"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-06",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3106，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3106"
+        }
+      },
+      "status": 200,
+      "duration": 1027,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3106"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-07",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3107，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3107"
+        }
+      },
+      "status": 200,
+      "duration": 1751,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3107"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-read-08",
+      "domain": "文档",
+      "prompt": "打开文档 DOC-3108，把正文念给我听。",
+      "expected": {
+        "tool": "read_document",
+        "args": {
+          "document_id": "DOC-3108"
+        }
+      },
+      "status": 200,
+      "duration": 1578,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_document",
+      "actualArgs": {
+        "document_id": "DOC-3108"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-01",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4101 的正文整体替换成：产品评审会改期到 2026-12-08，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4101",
+          "content": "产品评审会改期到 2026-12-08，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 1491,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4101",
+        "content": "产品评审会改期到 2026-12-08，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-02",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4102 的正文整体替换成：季度复盘会改期到 2026-12-09，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4102",
+          "content": "季度复盘会改期到 2026-12-09，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 2006,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4102",
+        "content": "季度复盘会改期到 2026-12-09，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-03",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4103 的正文整体替换成：客户方案评审改期到 2026-12-10，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4103",
+          "content": "客户方案评审改期到 2026-12-10，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 1812,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4103",
+        "content": "客户方案评审改期到 2026-12-10，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-04",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4104 的正文整体替换成：供应链周会改期到 2026-12-11，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4104",
+          "content": "供应链周会改期到 2026-12-11，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 2130,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4104",
+        "content": "供应链周会改期到 2026-12-11，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-05",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4105 的正文整体替换成：预算沟通会改期到 2026-12-14，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4105",
+          "content": "预算沟通会改期到 2026-12-14，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 1274,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4105",
+        "content": "预算沟通会改期到 2026-12-14，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-06",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4106 的正文整体替换成：招聘面试复盘改期到 2026-12-15，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4106",
+          "content": "招聘面试复盘改期到 2026-12-15，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 1806,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4106",
+        "content": "招聘面试复盘改期到 2026-12-15，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-update-07",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4107 的正文整体替换成：安全演练改期到 2026-12-16，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4107",
+          "content": "安全演练改期到 2026-12-16，请知悉。"
+        }
+      },
+      "status": 503,
+      "duration": 8826,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127e98f74049fdfebef7a\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "doc-update-08",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4108 的正文整体替换成：版本发布会改期到 2026-12-17，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4108",
+          "content": "版本发布会改期到 2026-12-17，请知悉。"
+        }
+      },
+      "status": 200,
+      "duration": 1910,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_document",
+      "actualArgs": {
+        "document_id": "DOC-4108",
+        "content": "版本发布会改期到 2026-12-17，请知悉。"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-01",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5201 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-08、1280”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5201",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-08", 1280]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 2031,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5201",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-08", 1280]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-02",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5202 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-09、3560”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5202",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-09", 3560]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 1637,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5202",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-09", 3560]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-03",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5203 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-10、8600”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5203",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-10", 8600]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 1756,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5203",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-10", "8600"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-04",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5204 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-11、24000”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5204",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-11", 24000]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 1927,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5204",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-11", "24000"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-05",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5205 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-14、560”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5205",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-14", 560]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 1596,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5205",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-14", "560"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-06",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5206 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-15、12800”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5206",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-15", 12800]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 1328,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5206",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-15", "12800"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-07",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5207 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-16、4300”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5207",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-16", 4300]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 3383,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5207",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-16", "4300"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-write-08",
+      "domain": "表格",
+      "prompt": "往表格 SHT-5208 的 A1:B2 写入两行：第一行“日期、金额”，第二行“2026-12-17、98000”。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-5208",
+          "range": "A1:B2",
+          "values": [
+            ["日期", "金额"],
+            ["2026-12-17", 98000]
+          ]
+        }
+      },
+      "status": 200,
+      "duration": 3049,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-5208",
+        "range": "A1:B2",
+        "values": [
+          ["日期", "金额"],
+          ["2026-12-17", "98000"]
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-01",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6201 的 A1:D10 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6201",
+          "range": "A1:D10"
+        }
+      },
+      "status": 200,
+      "duration": 1533,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-6201",
+        "range": "A1:D10"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-02",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6202 的 B2:F20 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6202",
+          "range": "B2:F20"
+        }
+      },
+      "status": 200,
+      "duration": 1530,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "range": "B2:F20",
+        "spreadsheet_id": "SHT-6202"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-03",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6203 的 A1:B2 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6203",
+          "range": "A1:B2"
+        }
+      },
+      "status": 200,
+      "duration": 1425,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-6203",
+        "range": "A1:B2"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-04",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6204 的 C1:C30 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6204",
+          "range": "C1:C30"
+        }
+      },
+      "status": 200,
+      "duration": 1895,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-6204",
+        "range": "C1:C30"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-05",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6205 的 A1:Z100 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6205",
+          "range": "A1:Z100"
+        }
+      },
+      "status": 200,
+      "duration": 2068,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "range": "A1:Z100",
+        "spreadsheet_id": "SHT-6205"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-06",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6206 的 B3:E8 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6206",
+          "range": "B3:E8"
+        }
+      },
+      "status": 503,
+      "duration": 9283,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127f261b822b8bee415c7\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "sheet-read-07",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6207 的 A1:A5 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6207",
+          "range": "A1:A5"
+        }
+      },
+      "status": 200,
+      "duration": 1183,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-6207",
+        "range": "A1:A5"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-read-08",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6208 的 D1:H20 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6208",
+          "range": "D1:H20"
+        }
+      },
+      "status": 200,
+      "duration": 1570,
+      "pass": true,
+      "infra": false,
+      "actualTool": "read_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-6208",
+        "range": "D1:H20"
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-01",
+      "domain": "表格",
+      "prompt": "新建一个叫《产品评审会数据》的表格，工作表分别是汇总、明细。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "产品评审会数据",
+          "sheet_names": ["汇总", "明细"]
+        }
+      },
+      "status": 200,
+      "duration": 1561,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "产品评审会数据",
+        "sheet_names": ["汇总", "明细"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-02",
+      "domain": "表格",
+      "prompt": "新建一个叫《季度复盘会数据》的表格，工作表分别是12月、11月。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "季度复盘会数据",
+          "sheet_names": ["12月", "11月"]
+        }
+      },
+      "status": 200,
+      "duration": 1807,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "季度复盘会数据",
+        "sheet_names": ["12月", "11月"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-03",
+      "domain": "表格",
+      "prompt": "新建一个叫《客户方案评审数据》的表格，工作表分别是收入、成本、利润。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "客户方案评审数据",
+          "sheet_names": ["收入", "成本", "利润"]
+        }
+      },
+      "status": 200,
+      "duration": 1544,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "客户方案评审数据",
+        "sheet_names": ["收入", "成本", "利润"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-04",
+      "domain": "表格",
+      "prompt": "新建一个叫《供应链周会数据》的表格，工作表分别是待办、已完成。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "供应链周会数据",
+          "sheet_names": ["待办", "已完成"]
+        }
+      },
+      "status": 200,
+      "duration": 1944,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "供应链周会数据",
+        "sheet_names": ["待办", "已完成"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-05",
+      "domain": "表格",
+      "prompt": "新建一个叫《预算沟通会数据》的表格，工作表分别是客户、订单。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "预算沟通会数据",
+          "sheet_names": ["客户", "订单"]
+        }
+      },
+      "status": 200,
+      "duration": 2186,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "预算沟通会数据",
+        "sheet_names": ["客户", "订单"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-06",
+      "domain": "表格",
+      "prompt": "新建一个叫《招聘面试复盘数据》的表格，工作表分别是预算、实际。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "招聘面试复盘数据",
+          "sheet_names": ["预算", "实际"]
+        }
+      },
+      "status": 200,
+      "duration": 1470,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "招聘面试复盘数据",
+        "sheet_names": ["预算", "实际"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-07",
+      "domain": "表格",
+      "prompt": "新建一个叫《安全演练数据》的表格，工作表分别是日、周、月。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "安全演练数据",
+          "sheet_names": ["日", "周", "月"]
+        }
+      },
+      "status": 200,
+      "duration": 1550,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "安全演练数据",
+        "sheet_names": ["日", "周", "月"]
+      },
+      "error": null
+    },
+    {
+      "id": "sheet-create-08",
+      "domain": "表格",
+      "prompt": "新建一个叫《版本发布会数据》的表格，工作表分别是A 组、B 组。",
+      "expected": {
+        "tool": "create_spreadsheet",
+        "args": {
+          "title": "版本发布会数据",
+          "sheet_names": ["A 组", "B 组"]
+        }
+      },
+      "status": 200,
+      "duration": 1771,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_spreadsheet",
+      "actualArgs": {
+        "title": "版本发布会数据",
+        "sheet_names": ["A 组", "B 组"]
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-01",
+      "domain": "审批",
+      "prompt": "发起一笔采购审批，标题“产品评审会申请”，金额 1280 元，原因是1月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "采购",
+          "title": "产品评审会申请",
+          "amount": 1280,
+          "reason": "1月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 2159,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "采购审批",
+        "title": "产品评审会申请",
+        "amount": 1280,
+        "reason": "1月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-02",
+      "domain": "审批",
+      "prompt": "发起一笔用印审批，标题“季度复盘会申请”，金额 3560 元，原因是2月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "用印",
+          "title": "季度复盘会申请",
+          "amount": 3560,
+          "reason": "2月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1482,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "用印审批",
+        "title": "季度复盘会申请",
+        "amount": 3560,
+        "reason": "2月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-03",
+      "domain": "审批",
+      "prompt": "发起一笔差旅审批，标题“客户方案评审申请”，金额 8600 元，原因是3月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "差旅",
+          "title": "客户方案评审申请",
+          "amount": 8600,
+          "reason": "3月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1399,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "差旅审批",
+        "title": "客户方案评审申请",
+        "amount": 8600,
+        "reason": "3月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-04",
+      "domain": "审批",
+      "prompt": "发起一笔付款审批，标题“供应链周会申请”，金额 24000 元，原因是4月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "付款",
+          "title": "供应链周会申请",
+          "amount": 24000,
+          "reason": "4月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1735,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "付款",
+        "title": "供应链周会申请",
+        "amount": 24000,
+        "reason": "4月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-05",
+      "domain": "审批",
+      "prompt": "发起一笔合同审批，标题“预算沟通会申请”，金额 560 元，原因是5月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "合同",
+          "title": "预算沟通会申请",
+          "amount": 560,
+          "reason": "5月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1849,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "合同审批",
+        "title": "预算沟通会申请",
+        "amount": 560,
+        "reason": "5月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-06",
+      "domain": "审批",
+      "prompt": "发起一笔招聘审批，标题“招聘面试复盘申请”，金额 12800 元，原因是6月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "招聘",
+          "title": "招聘面试复盘申请",
+          "amount": 12800,
+          "reason": "6月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1577,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "招聘审批",
+        "title": "招聘面试复盘申请",
+        "amount": 12800,
+        "reason": "6月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-submit-07",
+      "domain": "审批",
+      "prompt": "发起一笔外包审批，标题“安全演练申请”，金额 4300 元，原因是7月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "外包",
+          "title": "安全演练申请",
+          "amount": 4300,
+          "reason": "7月业务需要"
+        }
+      },
+      "status": 503,
+      "duration": 7473,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127fb3e46e9b82bbfdf51\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "approval-submit-08",
+      "domain": "审批",
+      "prompt": "发起一笔预算审批，标题“版本发布会申请”，金额 98000 元，原因是8月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "预算",
+          "title": "版本发布会申请",
+          "amount": 98000,
+          "reason": "8月业务需要"
+        }
+      },
+      "status": 200,
+      "duration": 1872,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "approval_type": "预算审批",
+        "title": "版本发布会申请",
+        "amount": 98000,
+        "reason": "8月业务需要"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-01",
+      "domain": "审批",
+      "prompt": "审批单 APR-7301 通过，意见写“同意，按预算执行”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7301",
+          "decision": "approve",
+          "comment": "同意，按预算执行"
+        }
+      },
+      "status": 200,
+      "duration": 1291,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7301",
+        "decision": "approve",
+        "comment": "同意，按预算执行"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-02",
+      "domain": "审批",
+      "prompt": "审批单 APR-7302 驳回，意见写“金额超预算，退回重报”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7302",
+          "decision": "reject",
+          "comment": "金额超预算，退回重报"
+        }
+      },
+      "status": 200,
+      "duration": 1303,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7302",
+        "decision": "reject",
+        "comment": "金额超预算，退回重报"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-03",
+      "domain": "审批",
+      "prompt": "审批单 APR-7303 通过，意见写“同意采购”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7303",
+          "decision": "approve",
+          "comment": "同意采购"
+        }
+      },
+      "status": 200,
+      "duration": 1236,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7303",
+        "decision": "approve",
+        "comment": "同意采购"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-04",
+      "domain": "审批",
+      "prompt": "审批单 APR-7304 通过，意见写“材料齐全，通过”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7304",
+          "decision": "approve",
+          "comment": "材料齐全，通过"
+        }
+      },
+      "status": 200,
+      "duration": 1960,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7304",
+        "decision": "approve",
+        "comment": "材料齐全，通过"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-05",
+      "domain": "审批",
+      "prompt": "审批单 APR-7305 驳回，意见写“供应商资质不足”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7305",
+          "decision": "reject",
+          "comment": "供应商资质不足"
+        }
+      },
+      "status": 200,
+      "duration": 1560,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7305",
+        "decision": "reject",
+        "comment": "供应商资质不足"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-06",
+      "domain": "审批",
+      "prompt": "审批单 APR-7306 通过，意见写“同意用印”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7306",
+          "decision": "approve",
+          "comment": "同意用印"
+        }
+      },
+      "status": 200,
+      "duration": 1701,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7306",
+        "decision": "approve",
+        "comment": "同意用印"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-07",
+      "domain": "审批",
+      "prompt": "审批单 APR-7307 驳回，意见写“合同条款需法务复核”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7307",
+          "decision": "reject",
+          "comment": "合同条款需法务复核"
+        }
+      },
+      "status": 200,
+      "duration": 1632,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7307",
+        "decision": "reject",
+        "comment": "合同条款需法务复核"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-decide-08",
+      "domain": "审批",
+      "prompt": "审批单 APR-7308 通过，意见写“同意付款”。",
+      "expected": {
+        "tool": "approve_request",
+        "args": {
+          "request_id": "APR-7308",
+          "decision": "approve",
+          "comment": "同意付款"
+        }
+      },
+      "status": 200,
+      "duration": 1534,
+      "pass": true,
+      "infra": false,
+      "actualTool": "approve_request",
+      "actualArgs": {
+        "request_id": "APR-7308",
+        "decision": "approve",
+        "comment": "同意付款"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-01",
+      "domain": "审批",
+      "prompt": "列一下产品部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "产品部"
+        }
+      },
+      "status": 200,
+      "duration": 2091,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "产品部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-02",
+      "domain": "审批",
+      "prompt": "列一下研发部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "研发部"
+        }
+      },
+      "status": 200,
+      "duration": 1323,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "研发部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-03",
+      "domain": "审批",
+      "prompt": "列一下财务部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "财务部"
+        }
+      },
+      "status": 200,
+      "duration": 1170,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "财务部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-04",
+      "domain": "审批",
+      "prompt": "列一下市场部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "市场部"
+        }
+      },
+      "status": 200,
+      "duration": 2016,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "市场部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-05",
+      "domain": "审批",
+      "prompt": "列一下销售部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "销售部"
+        }
+      },
+      "status": 200,
+      "duration": 3238,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "销售部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-06",
+      "domain": "审批",
+      "prompt": "列一下人力资源部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "人力资源部"
+        }
+      },
+      "status": 200,
+      "duration": 2192,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "人力资源部"
+      },
+      "error": null
+    },
+    {
+      "id": "approval-pending-07",
+      "domain": "审批",
+      "prompt": "列一下法务部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "法务部"
+        }
+      },
+      "status": 503,
+      "duration": 9142,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112802b14eb51a92a539db\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "approval-pending-08",
+      "domain": "审批",
+      "prompt": "列一下供应链部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "供应链部"
+        }
+      },
+      "status": 200,
+      "duration": 1942,
+      "pass": true,
+      "infra": false,
+      "actualTool": "list_pending_approvals",
+      "actualArgs": {
+        "department": "供应链部"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-01",
+      "domain": "报销",
+      "prompt": "给员工 EMP-01 建一张差旅报销单，金额 1280 元，发生日期 2026-12-08，说明“产品评审会相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-01",
+          "amount": 1280,
+          "category": "差旅",
+          "expense_date": "2026-12-08",
+          "description": "产品评审会相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 1376,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-01",
+        "amount": 1280,
+        "category": "差旅",
+        "expense_date": "2026-12-08",
+        "description": "产品评审会相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-02",
+      "domain": "报销",
+      "prompt": "给员工 EMP-02 建一张餐饮报销单，金额 3560 元，发生日期 2026-12-09，说明“季度复盘会相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-02",
+          "amount": 3560,
+          "category": "餐饮",
+          "expense_date": "2026-12-09",
+          "description": "季度复盘会相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 2890,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-02",
+        "amount": 3560,
+        "category": "餐饮",
+        "expense_date": "2026-12-09",
+        "description": "季度复盘会相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-03",
+      "domain": "报销",
+      "prompt": "给员工 EMP-03 建一张办公用品报销单，金额 8600 元，发生日期 2026-12-10，说明“客户方案评审相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-03",
+          "amount": 8600,
+          "category": "办公用品",
+          "expense_date": "2026-12-10",
+          "description": "客户方案评审相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 1440,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-03",
+        "amount": 8600,
+        "category": "办公用品",
+        "expense_date": "2026-12-10",
+        "description": "客户方案评审相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-04",
+      "domain": "报销",
+      "prompt": "给员工 EMP-04 建一张交通报销单，金额 24000 元，发生日期 2026-12-11，说明“供应链周会相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-04",
+          "amount": 24000,
+          "category": "交通",
+          "expense_date": "2026-12-11",
+          "description": "供应链周会相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 1971,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-04",
+        "amount": 24000,
+        "category": "交通",
+        "expense_date": "2026-12-11",
+        "description": "供应链周会相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-05",
+      "domain": "报销",
+      "prompt": "给员工 EMP-05 建一张住宿报销单，金额 560 元，发生日期 2026-12-14，说明“预算沟通会相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-05",
+          "amount": 560,
+          "category": "住宿",
+          "expense_date": "2026-12-14",
+          "description": "预算沟通会相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 2729,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-05",
+        "amount": 560,
+        "category": "住宿",
+        "expense_date": "2026-12-14",
+        "description": "预算沟通会相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-06",
+      "domain": "报销",
+      "prompt": "给员工 EMP-06 建一张培训报销单，金额 12800 元，发生日期 2026-12-15，说明“招聘面试复盘相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-06",
+          "amount": 12800,
+          "category": "培训",
+          "expense_date": "2026-12-15",
+          "description": "招聘面试复盘相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 1991,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-06",
+        "amount": 12800,
+        "category": "培训",
+        "expense_date": "2026-12-15",
+        "description": "招聘面试复盘相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-07",
+      "domain": "报销",
+      "prompt": "给员工 EMP-07 建一张通讯报销单，金额 4300 元，发生日期 2026-12-16，说明“安全演练相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-07",
+          "amount": 4300,
+          "category": "通讯",
+          "expense_date": "2026-12-16",
+          "description": "安全演练相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 2165,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-07",
+        "amount": 4300,
+        "category": "通讯费",
+        "expense_date": "2026-12-16",
+        "description": "安全演练相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-create-08",
+      "domain": "报销",
+      "prompt": "给员工 EMP-08 建一张招待报销单，金额 98000 元，发生日期 2026-12-17，说明“版本发布会相关支出”。",
+      "expected": {
+        "tool": "create_expense",
+        "args": {
+          "employee_id": "EMP-08",
+          "amount": 98000,
+          "category": "招待",
+          "expense_date": "2026-12-17",
+          "description": "版本发布会相关支出"
+        }
+      },
+      "status": 200,
+      "duration": 3338,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_expense",
+      "actualArgs": {
+        "employee_id": "EMP-08",
+        "amount": 98000,
+        "category": "招待费",
+        "expense_date": "2026-12-17",
+        "description": "版本发布会相关支出"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-01",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8201 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8201"
+        }
+      },
+      "status": 200,
+      "duration": 1336,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8201"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-02",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8202 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8202"
+        }
+      },
+      "status": 200,
+      "duration": 1634,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8202"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-03",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8203 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8203"
+        }
+      },
+      "status": 200,
+      "duration": 1128,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8203"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-04",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8204 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8204"
+        }
+      },
+      "status": 503,
+      "duration": 9315,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11280cea18abf9c4109ec4\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "expense-submit-05",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8205 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8205"
+        }
+      },
+      "status": 200,
+      "duration": 1316,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8205"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-06",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8206 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8206"
+        }
+      },
+      "status": 200,
+      "duration": 1316,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8206"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-07",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8207 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8207"
+        }
+      },
+      "status": 200,
+      "duration": 1683,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8207"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-submit-08",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8208 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8208"
+        }
+      },
+      "status": 200,
+      "duration": 1590,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-8208"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-01",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-11 在 2026-07 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-11",
+          "month": "2026-07"
+        }
+      },
+      "status": 200,
+      "duration": 1987,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-11",
+        "month": "2026-07"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-02",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-12 在 2026-08 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-12",
+          "month": "2026-08"
+        }
+      },
+      "status": 200,
+      "duration": 1647,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-12",
+        "month": "2026-08"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-03",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-13 在 2026-09 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-13",
+          "month": "2026-09"
+        }
+      },
+      "status": 200,
+      "duration": 1283,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-13",
+        "month": "2026-09"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-04",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-14 在 2026-10 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-14",
+          "month": "2026-10"
+        }
+      },
+      "status": 200,
+      "duration": 1212,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-14",
+        "month": "2026-10"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-05",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-15 在 2026-11 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-15",
+          "month": "2026-11"
+        }
+      },
+      "status": 200,
+      "duration": 1287,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-15",
+        "month": "2026-11"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-06",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-16 在 2026-12 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-16",
+          "month": "2026-12"
+        }
+      },
+      "status": 200,
+      "duration": 1163,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-16",
+        "month": "2026-12"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-07",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-17 在 2026-06 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-17",
+          "month": "2026-06"
+        }
+      },
+      "status": 200,
+      "duration": 1439,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-17",
+        "month": "2026-06"
+      },
+      "error": null
+    },
+    {
+      "id": "expense-query-08",
+      "domain": "报销",
+      "prompt": "查一下员工 EMP-18 在 2026-05 的报销到哪一步了。",
+      "expected": {
+        "tool": "query_reimbursement",
+        "args": {
+          "employee_id": "EMP-18",
+          "month": "2026-05"
+        }
+      },
+      "status": 200,
+      "duration": 1511,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_reimbursement",
+      "actualArgs": {
+        "employee_id": "EMP-18",
+        "month": "2026-05"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-01",
+      "domain": "合同",
+      "prompt": "和长春星海科技签一份《产品评审会服务合同》，金额 1280 元，从 2026-12-08 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "产品评审会服务合同",
+          "counterparty": "长春星海科技",
+          "amount": 1280,
+          "start_date": "2026-12-08",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1630,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "amount": 1280,
+        "contract_title": "产品评审会服务合同",
+        "counterparty": "长春星海科技",
+        "start_date": "2026-12-08",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-02",
+      "domain": "合同",
+      "prompt": "和吉林恒达商贸签一份《季度复盘会服务合同》，金额 3560 元，从 2026-12-09 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "季度复盘会服务合同",
+          "counterparty": "吉林恒达商贸",
+          "amount": 3560,
+          "start_date": "2026-12-09",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1362,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "contract_title": "季度复盘会服务合同",
+        "counterparty": "吉林恒达商贸",
+        "amount": 3560,
+        "start_date": "2026-12-09",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-03",
+      "domain": "合同",
+      "prompt": "和沈阳云帆网络签一份《客户方案评审服务合同》，金额 8600 元，从 2026-12-10 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "客户方案评审服务合同",
+          "counterparty": "沈阳云帆网络",
+          "amount": 8600,
+          "start_date": "2026-12-10",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1455,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "contract_title": "客户方案评审服务合同",
+        "counterparty": "沈阳云帆网络",
+        "amount": 8600,
+        "start_date": "2026-12-10",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-04",
+      "domain": "合同",
+      "prompt": "和哈尔滨北辰制造签一份《供应链周会服务合同》，金额 24000 元，从 2026-12-11 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "供应链周会服务合同",
+          "counterparty": "哈尔滨北辰制造",
+          "amount": 24000,
+          "start_date": "2026-12-11",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 2256,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "contract_title": "供应链周会服务合同",
+        "counterparty": "哈尔滨北辰制造",
+        "amount": 24000,
+        "start_date": "2026-12-11",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-05",
+      "domain": "合同",
+      "prompt": "和长春星海科技签一份《预算沟通会服务合同》，金额 560 元，从 2026-12-14 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "预算沟通会服务合同",
+          "counterparty": "长春星海科技",
+          "amount": 560,
+          "start_date": "2026-12-14",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 2288,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "contract_title": "预算沟通会服务合同",
+        "counterparty": "长春星海科技",
+        "amount": 560,
+        "start_date": "2026-12-14",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-06",
+      "domain": "合同",
+      "prompt": "和吉林恒达商贸签一份《招聘面试复盘服务合同》，金额 12800 元，从 2026-12-15 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "招聘面试复盘服务合同",
+          "counterparty": "吉林恒达商贸",
+          "amount": 12800,
+          "start_date": "2026-12-15",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1832,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "contract_title": "招聘面试复盘服务合同",
+        "counterparty": "吉林恒达商贸",
+        "amount": 12800,
+        "start_date": "2026-12-15",
+        "end_date": "2027-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-create-07",
+      "domain": "合同",
+      "prompt": "和沈阳云帆网络签一份《安全演练服务合同》，金额 4300 元，从 2026-12-16 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "安全演练服务合同",
+          "counterparty": "沈阳云帆网络",
+          "amount": 4300,
+          "start_date": "2026-12-16",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 503,
+      "duration": 7364,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1128155ddb8cd178a4655b\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "contract-create-08",
+      "domain": "合同",
+      "prompt": "和哈尔滨北辰制造签一份《版本发布会服务合同》，金额 98000 元，从 2026-12-17 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "版本发布会服务合同",
+          "counterparty": "哈尔滨北辰制造",
+          "amount": 98000,
+          "start_date": "2026-12-17",
+          "end_date": "2027-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1921,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_contract",
+      "actualArgs": {
+        "amount": 98000,
+        "contract_title": "版本发布会服务合同",
+        "counterparty": "哈尔滨北辰制造",
+        "end_date": "2027-12-31",
+        "start_date": "2026-12-17"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-01",
+      "domain": "合同",
+      "prompt": "把合同 CT-9301 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9301"
+        }
+      },
+      "status": 200,
+      "duration": 1170,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9301"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-02",
+      "domain": "合同",
+      "prompt": "把合同 CT-9302 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9302"
+        }
+      },
+      "status": 200,
+      "duration": 1408,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9302"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-03",
+      "domain": "合同",
+      "prompt": "把合同 CT-9303 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9303"
+        }
+      },
+      "status": 200,
+      "duration": 1786,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9303"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-04",
+      "domain": "合同",
+      "prompt": "把合同 CT-9304 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9304"
+        }
+      },
+      "status": 200,
+      "duration": 1631,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9304"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-05",
+      "domain": "合同",
+      "prompt": "把合同 CT-9305 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9305"
+        }
+      },
+      "status": 200,
+      "duration": 1395,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9305"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-06",
+      "domain": "合同",
+      "prompt": "把合同 CT-9306 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9306"
+        }
+      },
+      "status": 200,
+      "duration": 1626,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9306"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-07",
+      "domain": "合同",
+      "prompt": "把合同 CT-9307 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9307"
+        }
+      },
+      "status": 200,
+      "duration": 1532,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9307"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-query-08",
+      "domain": "合同",
+      "prompt": "把合同 CT-9308 的详情调出来。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9308"
+        }
+      },
+      "status": 200,
+      "duration": 1806,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9308"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-01",
+      "domain": "合同",
+      "prompt": "把合同 CT-9401 的 amount 改成 150000。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9401",
+          "field": "amount",
+          "new_value": "150000"
+        }
+      },
+      "status": 200,
+      "duration": 1212,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9401",
+        "field": "amount",
+        "new_value": "150000"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-02",
+      "domain": "合同",
+      "prompt": "把合同 CT-9402 的 end_date 改成 2028-06-30。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9402",
+          "field": "end_date",
+          "new_value": "2028-06-30"
+        }
+      },
+      "status": 200,
+      "duration": 1550,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9402",
+        "field": "end_date",
+        "new_value": "2028-06-30"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-03",
+      "domain": "合同",
+      "prompt": "把合同 CT-9403 的 counterparty 改成 吉林新元科技。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9403",
+          "field": "counterparty",
+          "new_value": "吉林新元科技"
+        }
+      },
+      "status": 200,
+      "duration": 1350,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9403",
+        "field": "counterparty",
+        "new_value": "吉林新元科技"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-04",
+      "domain": "合同",
+      "prompt": "把合同 CT-9404 的 amount 改成 88000。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9404",
+          "field": "amount",
+          "new_value": "88000"
+        }
+      },
+      "status": 200,
+      "duration": 2202,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9404",
+        "field": "amount",
+        "new_value": "88000"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-05",
+      "domain": "合同",
+      "prompt": "把合同 CT-9405 的 end_date 改成 2028-12-31。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9405",
+          "field": "end_date",
+          "new_value": "2028-12-31"
+        }
+      },
+      "status": 200,
+      "duration": 1541,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9405",
+        "field": "end_date",
+        "new_value": "2028-12-31"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-06",
+      "domain": "合同",
+      "prompt": "把合同 CT-9406 的 counterparty 改成 长春智联。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9406",
+          "field": "counterparty",
+          "new_value": "长春智联"
+        }
+      },
+      "status": 503,
+      "duration": 7504,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11281ceda9dd4e9436dd02\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "contract-update-07",
+      "domain": "合同",
+      "prompt": "把合同 CT-9407 的 amount 改成 320000。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9407",
+          "field": "amount",
+          "new_value": "320000"
+        }
+      },
+      "status": 200,
+      "duration": 1834,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9407",
+        "field": "amount",
+        "new_value": "320000"
+      },
+      "error": null
+    },
+    {
+      "id": "contract-update-08",
+      "domain": "合同",
+      "prompt": "把合同 CT-9408 的 end_date 改成 2027-09-30。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9408",
+          "field": "end_date",
+          "new_value": "2027-09-30"
+        }
+      },
+      "status": 200,
+      "duration": 1211,
+      "pass": true,
+      "infra": false,
+      "actualTool": "update_contract",
+      "actualArgs": {
+        "contract_id": "CT-9408",
+        "field": "end_date",
+        "new_value": "2027-09-30"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-01",
+      "domain": "客服",
+      "prompt": "客户“长春星海科技”反馈：登录后一直转圈，优先级high，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "长春星海科技",
+          "issue": "登录后一直转圈",
+          "priority": "high"
+        }
+      },
+      "status": 200,
+      "duration": 1646,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "长春星海科技",
+        "issue": "客户反馈：登录后页面一直转圈，无法进入系统",
+        "priority": "high"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-02",
+      "domain": "客服",
+      "prompt": "客户“吉林恒达商贸”反馈：发票抬头开错，优先级normal，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "吉林恒达商贸",
+          "issue": "发票抬头开错",
+          "priority": "normal"
+        }
+      },
+      "status": 200,
+      "duration": 1836,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "吉林恒达商贸",
+        "issue": "发票抬头开错，客户要求更正发票信息",
+        "priority": "normal"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-03",
+      "domain": "客服",
+      "prompt": "客户“沈阳云帆网络”反馈：订单显示已签收但没收到，优先级urgent，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "沈阳云帆网络",
+          "issue": "订单显示已签收但没收到",
+          "priority": "urgent"
+        }
+      },
+      "status": 200,
+      "duration": 1975,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "沈阳云帆网络",
+        "issue": "客户反馈：订单显示已签收但实际未收到货，需核查物流配送情况。",
+        "priority": "urgent"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-04",
+      "domain": "客服",
+      "prompt": "客户“哈尔滨北辰制造”反馈：账号被锁定，优先级high，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "哈尔滨北辰制造",
+          "issue": "账号被锁定",
+          "priority": "high"
+        }
+      },
+      "status": 200,
+      "duration": 2691,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "哈尔滨北辰制造",
+        "issue": "客户反馈：账号被锁定",
+        "priority": "high"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-05",
+      "domain": "客服",
+      "prompt": "客户“长春星海科技”反馈：导出报表乱码，优先级normal，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "长春星海科技",
+          "issue": "导出报表乱码",
+          "priority": "normal"
+        }
+      },
+      "status": 200,
+      "duration": 1718,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "长春星海科技",
+        "issue": "客户反馈：导出报表乱码",
+        "priority": "normal"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-06",
+      "domain": "客服",
+      "prompt": "客户“吉林恒达商贸”反馈：支付成功但订单未生成，优先级urgent，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "吉林恒达商贸",
+          "issue": "支付成功但订单未生成",
+          "priority": "urgent"
+        }
+      },
+      "status": 200,
+      "duration": 1194,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "吉林恒达商贸",
+        "issue": "支付成功但订单未生成",
+        "priority": "urgent"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-07",
+      "domain": "客服",
+      "prompt": "客户“沈阳云帆网络”反馈：无法上传附件，优先级low，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "沈阳云帆网络",
+          "issue": "无法上传附件",
+          "priority": "low"
+        }
+      },
+      "status": 200,
+      "duration": 2232,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "沈阳云帆网络",
+        "issue": "客户反馈：无法上传附件",
+        "priority": "low"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-create-08",
+      "domain": "客服",
+      "prompt": "客户“哈尔滨北辰制造”反馈：会员权益未到账，优先级normal，建个工单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "哈尔滨北辰制造",
+          "issue": "会员权益未到账",
+          "priority": "normal"
+        }
+      },
+      "status": 200,
+      "duration": 1488,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "哈尔滨北辰制造",
+        "issue": "客户反馈：会员权益未到账",
+        "priority": "normal"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-01",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1501 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1501"
+        }
+      },
+      "status": 200,
+      "duration": 1322,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1501"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-02",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1502 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1502"
+        }
+      },
+      "status": 200,
+      "duration": 1864,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1502"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-03",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1503 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1503"
+        }
+      },
+      "status": 200,
+      "duration": 1328,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1503"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-04",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1504 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1504"
+        }
+      },
+      "status": 503,
+      "duration": 9344,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112824d13835ca3203313a\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "ticket-query-05",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1505 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1505"
+        }
+      },
+      "status": 200,
+      "duration": 1113,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1505"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-06",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1506 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1506"
+        }
+      },
+      "status": 200,
+      "duration": 3515,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1506"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-07",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1507 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1507"
+        }
+      },
+      "status": 200,
+      "duration": 3521,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1507"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-query-08",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1508 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1508"
+        }
+      },
+      "status": 200,
+      "duration": 3211,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1508"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-01",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1601，告诉客户：已定位为缓存问题，正在回滚，预计 30 分钟恢复。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1601",
+          "message": "已定位为缓存问题，正在回滚，预计 30 分钟恢复。"
+        }
+      },
+      "status": 200,
+      "duration": 2117,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "message": "您好，您反馈的问题已定位为缓存问题，我们正在回滚处理，预计 30 分钟内恢复。给您带来不便，敬请谅解。恢复后我们会第一时间通知您。",
+        "ticket_id": "TK-1601"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-02",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1602，告诉客户：发票已重开，新的下载链接已发到您邮箱。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1602",
+          "message": "发票已重开，新的下载链接已发到您邮箱。"
+        }
+      },
+      "status": 200,
+      "duration": 2083,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1602",
+        "message": "您好，您的发票已重开，新的下载链接已发送到您邮箱，请注意查收。如未收到或仍有疑问，欢迎随时联系我们。"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-03",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1603，告诉客户：已联系承运商核实，今天 18 点前给您答复。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1603",
+          "message": "已联系承运商核实，今天 18 点前给您答复。"
+        }
+      },
+      "status": 200,
+      "duration": 1608,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "message": "您好，已联系承运商核实，今天 18 点前给您答复。感谢您的耐心等待。",
+        "ticket_id": "TK-1603"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-04",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1604，告诉客户：账号已解锁，请重新登录并修改密码。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1604",
+          "message": "账号已解锁，请重新登录并修改密码。"
+        }
+      },
+      "status": 200,
+      "duration": 1794,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1604",
+        "message": "尊敬的客户，您好！您的账号已解锁，请重新登录并及时修改密码。如仍有问题，欢迎随时联系我们。"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-05",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1605，告诉客户：乱码问题已修复，请清缓存后重新导出。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1605",
+          "message": "乱码问题已修复，请清缓存后重新导出。"
+        }
+      },
+      "status": 200,
+      "duration": 1675,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1605",
+        "message": "您好，乱码问题已修复，请清缓存后重新导出。给您带来不便，敬请谅解！"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-06",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1606，告诉客户：支付通道已补单，订单会在 10 分钟内生成。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1606",
+          "message": "支付通道已补单，订单会在 10 分钟内生成。"
+        }
+      },
+      "status": 200,
+      "duration": 1825,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1606",
+        "message": "您好，支付通道已补单，您的订单会在 10 分钟内生成，请稍后查看。如有疑问请随时联系。"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-07",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1607，告诉客户：附件大小限制为 20MB，请压缩后重试。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1607",
+          "message": "附件大小限制为 20MB，请压缩后重试。"
+        }
+      },
+      "status": 200,
+      "duration": 2519,
+      "pass": true,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1607",
+        "message": "您好，附件大小限制为 20MB，请压缩后重试。"
+      },
+      "error": null
+    },
+    {
+      "id": "ticket-reply-08",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1608，告诉客户：权益已补发，请退出重进小程序查看。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1608",
+          "message": "权益已补发，请退出重进小程序查看。"
+        }
+      },
+      "status": 200,
+      "duration": 2085,
+      "pass": false,
+      "infra": false,
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1608",
+        "message": "尊敬的客户，您好！您的权益已为您补发，麻烦您退出小程序后重新进入查看即可。如有其他问题，欢迎随时联系我们，感谢您的理解与支持！"
+      },
+      "error": "参数 message 未覆盖期望事实 \"权益已补发，请退出重进小程序查看。\"，实际 \"尊敬的客户，您好！您的权益已为您补发，麻烦您退出小程序后重新进入查看即可。如有其他问题，欢迎随时联系我们，感谢您的理解与支持！\""
+    },
+    {
+      "id": "data-orders-01",
+      "domain": "数据",
+      "prompt": "查客户 CUST-201 从 2026-12-08 起状态为 paid 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-201",
+          "status": "paid",
+          "start_date": "2026-12-08"
+        }
+      },
+      "status": 200,
+      "duration": 1599,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-201",
+        "status": "paid",
+        "start_date": "2026-12-08"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-02",
+      "domain": "数据",
+      "prompt": "查客户 CUST-202 从 2026-12-09 起状态为 shipped 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-202",
+          "status": "shipped",
+          "start_date": "2026-12-09"
+        }
+      },
+      "status": 503,
+      "duration": 7273,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11282dedc4eb718972d2b3\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "data-orders-03",
+      "domain": "数据",
+      "prompt": "查客户 CUST-203 从 2026-12-10 起状态为 completed 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-203",
+          "status": "completed",
+          "start_date": "2026-12-10"
+        }
+      },
+      "status": 200,
+      "duration": 1280,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-203",
+        "status": "completed",
+        "start_date": "2026-12-10"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-04",
+      "domain": "数据",
+      "prompt": "查客户 CUST-204 从 2026-12-11 起状态为 refunded 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-204",
+          "status": "refunded",
+          "start_date": "2026-12-11"
+        }
+      },
+      "status": 200,
+      "duration": 1706,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-204",
+        "status": "refunded",
+        "start_date": "2026-12-11"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-05",
+      "domain": "数据",
+      "prompt": "查客户 CUST-205 从 2026-12-14 起状态为 paid 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-205",
+          "status": "paid",
+          "start_date": "2026-12-14"
+        }
+      },
+      "status": 200,
+      "duration": 1472,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-205",
+        "status": "paid",
+        "start_date": "2026-12-14"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-06",
+      "domain": "数据",
+      "prompt": "查客户 CUST-206 从 2026-12-15 起状态为 shipped 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-206",
+          "status": "shipped",
+          "start_date": "2026-12-15"
+        }
+      },
+      "status": 200,
+      "duration": 1484,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-206",
+        "status": "shipped",
+        "start_date": "2026-12-15"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-07",
+      "domain": "数据",
+      "prompt": "查客户 CUST-207 从 2026-12-16 起状态为 completed 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-207",
+          "status": "completed",
+          "start_date": "2026-12-16"
+        }
+      },
+      "status": 200,
+      "duration": 1590,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-207",
+        "start_date": "2026-12-16",
+        "status": "completed"
+      },
+      "error": null
+    },
+    {
+      "id": "data-orders-08",
+      "domain": "数据",
+      "prompt": "查客户 CUST-208 从 2026-12-17 起状态为 cancelled 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-208",
+          "status": "cancelled",
+          "start_date": "2026-12-17"
+        }
+      },
+      "status": 200,
+      "duration": 1399,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_orders",
+      "actualArgs": {
+        "customer_id": "CUST-208",
+        "start_date": "2026-12-17",
+        "status": "cancelled"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-01",
+      "domain": "数据",
+      "prompt": "找一下吉林地区名称里带“科技”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "吉林",
+          "keyword": "科技"
+        }
+      },
+      "status": 200,
+      "duration": 1114,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "keyword": "科技",
+        "region": "吉林"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-02",
+      "domain": "数据",
+      "prompt": "找一下辽宁地区名称里带“商贸”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "辽宁",
+          "keyword": "商贸"
+        }
+      },
+      "status": 200,
+      "duration": 1239,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "辽宁",
+        "keyword": "商贸"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-03",
+      "domain": "数据",
+      "prompt": "找一下黑龙江地区名称里带“网络”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "黑龙江",
+          "keyword": "网络"
+        }
+      },
+      "status": 200,
+      "duration": 1166,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "黑龙江",
+        "keyword": "网络"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-04",
+      "domain": "数据",
+      "prompt": "找一下北京地区名称里带“制造”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "北京",
+          "keyword": "制造"
+        }
+      },
+      "status": 200,
+      "duration": 1162,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "北京",
+        "keyword": "制造"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-05",
+      "domain": "数据",
+      "prompt": "找一下上海地区名称里带“教育”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "上海",
+          "keyword": "教育"
+        }
+      },
+      "status": 200,
+      "duration": 1153,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "上海",
+        "keyword": "教育"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-06",
+      "domain": "数据",
+      "prompt": "找一下广东地区名称里带“医疗”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "广东",
+          "keyword": "医疗"
+        }
+      },
+      "status": 200,
+      "duration": 2432,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "广东",
+        "keyword": "医疗"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-07",
+      "domain": "数据",
+      "prompt": "找一下浙江地区名称里带“物流”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "浙江",
+          "keyword": "物流"
+        }
+      },
+      "status": 200,
+      "duration": 1219,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "浙江",
+        "keyword": "物流"
+      },
+      "error": null
+    },
+    {
+      "id": "data-customers-08",
+      "domain": "数据",
+      "prompt": "找一下江苏地区名称里带“能源”的客户。",
+      "expected": {
+        "tool": "query_customers",
+        "args": {
+          "region": "江苏",
+          "keyword": "能源"
+        }
+      },
+      "status": 200,
+      "duration": 1672,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_customers",
+      "actualArgs": {
+        "region": "江苏",
+        "keyword": "能源"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-01",
+      "domain": "数据",
+      "prompt": "查一下长春仓里 IHUI-PRO-01 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-PRO-01",
+          "warehouse": "长春仓"
+        }
+      },
+      "status": 503,
+      "duration": 8300,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112834c48e0fad9bae8612\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "data-inventory-02",
+      "domain": "数据",
+      "prompt": "查一下沈阳仓里 IHUI-LITE-02 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-LITE-02",
+          "warehouse": "沈阳仓"
+        }
+      },
+      "status": 200,
+      "duration": 2920,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-LITE-02",
+        "warehouse": "沈阳"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-03",
+      "domain": "数据",
+      "prompt": "查一下哈尔滨仓里 IHUI-ENT-03 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-ENT-03",
+          "warehouse": "哈尔滨仓"
+        }
+      },
+      "status": 200,
+      "duration": 1160,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-ENT-03",
+        "warehouse": "哈尔滨仓"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-04",
+      "domain": "数据",
+      "prompt": "查一下北京仓里 IHUI-MINI-04 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-MINI-04",
+          "warehouse": "北京仓"
+        }
+      },
+      "status": 200,
+      "duration": 1122,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-MINI-04",
+        "warehouse": "北京仓"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-05",
+      "domain": "数据",
+      "prompt": "查一下上海仓里 IHUI-PRO-01 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-PRO-01",
+          "warehouse": "上海仓"
+        }
+      },
+      "status": 200,
+      "duration": 1718,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-PRO-01",
+        "warehouse": "上海"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-06",
+      "domain": "数据",
+      "prompt": "查一下广州仓里 IHUI-LITE-02 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-LITE-02",
+          "warehouse": "广州仓"
+        }
+      },
+      "status": 200,
+      "duration": 1149,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-LITE-02",
+        "warehouse": "广州仓"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-07",
+      "domain": "数据",
+      "prompt": "查一下成都仓里 IHUI-ENT-03 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-ENT-03",
+          "warehouse": "成都仓"
+        }
+      },
+      "status": 200,
+      "duration": 1549,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-ENT-03",
+        "warehouse": "成都仓"
+      },
+      "error": null
+    },
+    {
+      "id": "data-inventory-08",
+      "domain": "数据",
+      "prompt": "查一下武汉仓里 IHUI-MINI-04 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-MINI-04",
+          "warehouse": "武汉仓"
+        }
+      },
+      "status": 200,
+      "duration": 1503,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_inventory",
+      "actualArgs": {
+        "sku": "IHUI-MINI-04",
+        "warehouse": "武汉仓"
+      },
+      "error": null
+    },
+    {
+      "id": "cross-01",
+      "domain": "日程",
+      "prompt": "下周一上午十点安排一场 90 分钟的产品评审会，地点会议室 A，参会人张伟和李娜，别和已有日程冲突。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "产品评审会",
+          "start_time": "2026-12-07T10:00:00",
+          "duration_minutes": 90,
+          "location": "会议室 A",
+          "attendees": ["张伟", "李娜"]
+        }
+      },
+      "status": 200,
+      "duration": 4028,
+      "pass": false,
+      "infra": false,
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "下周一"
+      },
+      "error": "工具选错：期望 schedule_event"
+    },
+    {
+      "id": "cross-02",
+      "domain": "文档",
+      "prompt": "把这次产品评审会的结论写进《12月产品评审纪要》，放在“项目文档/产品”文件夹。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "12月产品评审纪要",
+          "content": "本次产品评审会结论：按计划推进。",
+          "folder": "项目文档/产品"
+        }
+      },
+      "status": 200,
+      "duration": 3123,
+      "pass": false,
+      "infra": false,
+      "actualTool": null,
+      "error": "没有返回 tool_calls"
+    },
+    {
+      "id": "cross-03",
+      "domain": "表格",
+      "prompt": "在表格 SHT-9901 的 A1:C1 写入表头：客户、订单数、金额。",
+      "expected": {
+        "tool": "write_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-9901",
+          "range": "A1:C1",
+          "values": [["客户", "订单数", "金额"]]
+        }
+      },
+      "status": 200,
+      "duration": 1342,
+      "pass": true,
+      "infra": false,
+      "actualTool": "write_spreadsheet",
+      "actualArgs": {
+        "spreadsheet_id": "SHT-9901",
+        "range": "A1:C1",
+        "values": [["客户", "订单数", "金额"]]
+      },
+      "error": null
+    },
+    {
+      "id": "cross-04",
+      "domain": "审批",
+      "prompt": "帮我发起一笔 48000 元的付款审批，标题“12月供应商付款”，原因写“按合同节点付款”。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "付款",
+          "title": "12月供应商付款",
+          "amount": 48000,
+          "reason": "按合同节点付款"
+        }
+      },
+      "status": 200,
+      "duration": 1779,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_approval",
+      "actualArgs": {
+        "amount": 48000,
+        "approval_type": "付款审批",
+        "reason": "按合同节点付款",
+        "title": "12月供应商付款"
+      },
+      "error": null
+    },
+    {
+      "id": "cross-05",
+      "domain": "报销",
+      "prompt": "员工 EMP-09 的 12 月差旅报销单 EXP-9901 帮我提交一下。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-9901"
+        }
+      },
+      "status": 200,
+      "duration": 1561,
+      "pass": true,
+      "infra": false,
+      "actualTool": "submit_expense",
+      "actualArgs": {
+        "expense_id": "EXP-9901"
+      },
+      "error": null
+    },
+    {
+      "id": "cross-06",
+      "domain": "合同",
+      "prompt": "查一下合同 CT-9901 的对方公司是谁。",
+      "expected": {
+        "tool": "query_contract",
+        "args": {
+          "contract_id": "CT-9901"
+        }
+      },
+      "status": 200,
+      "duration": 1642,
+      "pass": true,
+      "infra": false,
+      "actualTool": "query_contract",
+      "actualArgs": {
+        "contract_id": "CT-9901"
+      },
+      "error": null
+    },
+    {
+      "id": "cross-07",
+      "domain": "客服",
+      "prompt": "客户“长春星海科技”说付款成功但订单没生成，优先级 urgent，建单。",
+      "expected": {
+        "tool": "create_ticket",
+        "args": {
+          "customer_name": "长春星海科技",
+          "issue": "付款成功但订单没生成",
+          "priority": "urgent"
+        }
+      },
+      "status": 200,
+      "duration": 1609,
+      "pass": true,
+      "infra": false,
+      "actualTool": "create_ticket",
+      "actualArgs": {
+        "customer_name": "长春星海科技",
+        "issue": "客户反馈付款成功但订单未生成，请尽快核查支付流水并补建订单",
+        "priority": "urgent"
+      },
+      "error": null
+    },
+    {
+      "id": "cross-08",
+      "domain": "数据",
+      "prompt": "查长春仓 IHUI-PRO-01 的库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-PRO-01",
+          "warehouse": "长春仓"
+        }
+      },
+      "status": 503,
+      "duration": 8286,
+      "pass": false,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11283df03c5d411ad61c72\",\"__packet_seq__\":7}"
+    }
+  ],
+  "failures": [
+    {
+      "id": "schedule-event-01",
+      "domain": "日程",
+      "prompt": "帮我安排产品评审会，2026-12-08 09:30 开始，开 60 分钟，地点会议室 A，参会人张伟、李娜。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "产品评审会",
+          "start_time": "2026-12-08T09:30:00",
+          "duration_minutes": 60,
+          "location": "会议室 A",
+          "attendees": ["张伟", "李娜"]
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127d0fdf0af05c591a860\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "schedule-list-06",
+      "domain": "日程",
+      "prompt": "看看我 2026-12-15 那天有哪些安排。",
+      "expected": {
+        "tool": "list_schedule",
+        "args": {
+          "date": "2026-12-15"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127d8a1187621c429f913\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "doc-create-04",
+      "domain": "文档",
+      "prompt": "在“项目文档/供应链周会”文件夹新建文档《供应链周会纪要》，正文写：2026-12-11 的供应链周会结论：按计划推进，负责人周涛、孙悦。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "供应链周会纪要",
+          "content": "2026-12-11 的供应链周会结论：按计划推进，负责人周涛、孙悦。",
+          "folder": "项目文档/供应链周会"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127df6505e17f7d95a254\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "doc-update-07",
+      "domain": "文档",
+      "prompt": "把文档 DOC-4107 的正文整体替换成：安全演练改期到 2026-12-16，请知悉。",
+      "expected": {
+        "tool": "update_document",
+        "args": {
+          "document_id": "DOC-4107",
+          "content": "安全演练改期到 2026-12-16，请知悉。"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127e98f74049fdfebef7a\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "sheet-read-06",
+      "domain": "表格",
+      "prompt": "读一下表格 SHT-6206 的 B3:E8 区域。",
+      "expected": {
+        "tool": "read_spreadsheet",
+        "args": {
+          "spreadsheet_id": "SHT-6206",
+          "range": "B3:E8"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127f261b822b8bee415c7\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "approval-submit-07",
+      "domain": "审批",
+      "prompt": "发起一笔外包审批，标题“安全演练申请”，金额 4300 元，原因是7月业务需要。",
+      "expected": {
+        "tool": "submit_approval",
+        "args": {
+          "approval_type": "外包",
+          "title": "安全演练申请",
+          "amount": 4300,
+          "reason": "7月业务需要"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1127fb3e46e9b82bbfdf51\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "approval-pending-07",
+      "domain": "审批",
+      "prompt": "列一下法务部现在待审批的单子。",
+      "expected": {
+        "tool": "list_pending_approvals",
+        "args": {
+          "department": "法务部"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112802b14eb51a92a539db\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "expense-submit-04",
+      "domain": "报销",
+      "prompt": "把报销单 EXP-8204 提交审批。",
+      "expected": {
+        "tool": "submit_expense",
+        "args": {
+          "expense_id": "EXP-8204"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11280cea18abf9c4109ec4\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "contract-create-07",
+      "domain": "合同",
+      "prompt": "和沈阳云帆网络签一份《安全演练服务合同》，金额 4300 元，从 2026-12-16 到 2027-12-31。",
+      "expected": {
+        "tool": "create_contract",
+        "args": {
+          "contract_title": "安全演练服务合同",
+          "counterparty": "沈阳云帆网络",
+          "amount": 4300,
+          "start_date": "2026-12-16",
+          "end_date": "2027-12-31"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b1128155ddb8cd178a4655b\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "contract-update-06",
+      "domain": "合同",
+      "prompt": "把合同 CT-9406 的 counterparty 改成 长春智联。",
+      "expected": {
+        "tool": "update_contract",
+        "args": {
+          "contract_id": "CT-9406",
+          "field": "counterparty",
+          "new_value": "长春智联"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11281ceda9dd4e9436dd02\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "ticket-query-04",
+      "domain": "客服",
+      "prompt": "看下工单 TK-1504 现在什么状态。",
+      "expected": {
+        "tool": "query_ticket",
+        "args": {
+          "ticket_id": "TK-1504"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112824d13835ca3203313a\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "ticket-reply-08",
+      "domain": "客服",
+      "prompt": "回复工单 TK-1608，告诉客户：权益已补发，请退出重进小程序查看。",
+      "expected": {
+        "tool": "reply_ticket",
+        "args": {
+          "ticket_id": "TK-1608",
+          "message": "权益已补发，请退出重进小程序查看。"
+        }
+      },
+      "actualTool": "reply_ticket",
+      "actualArgs": {
+        "ticket_id": "TK-1608",
+        "message": "尊敬的客户，您好！您的权益已为您补发，麻烦您退出小程序后重新进入查看即可。如有其他问题，欢迎随时联系我们，感谢您的理解与支持！"
+      },
+      "status": 200,
+      "infra": false,
+      "error": "参数 message 未覆盖期望事实 \"权益已补发，请退出重进小程序查看。\"，实际 \"尊敬的客户，您好！您的权益已为您补发，麻烦您退出小程序后重新进入查看即可。如有其他问题，欢迎随时联系我们，感谢您的理解与支持！\""
+    },
+    {
+      "id": "data-orders-02",
+      "domain": "数据",
+      "prompt": "查客户 CUST-202 从 2026-12-09 起状态为 shipped 的订单。",
+      "expected": {
+        "tool": "query_orders",
+        "args": {
+          "customer_id": "CUST-202",
+          "status": "shipped",
+          "start_date": "2026-12-09"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11282dedc4eb718972d2b3\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "data-inventory-01",
+      "domain": "数据",
+      "prompt": "查一下长春仓里 IHUI-PRO-01 还有多少库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-PRO-01",
+          "warehouse": "长春仓"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b112834c48e0fad9bae8612\",\"__packet_seq__\":7}"
+    },
+    {
+      "id": "cross-01",
+      "domain": "日程",
+      "prompt": "下周一上午十点安排一场 90 分钟的产品评审会，地点会议室 A，参会人张伟和李娜，别和已有日程冲突。",
+      "expected": {
+        "tool": "schedule_event",
+        "args": {
+          "event_title": "产品评审会",
+          "start_time": "2026-12-07T10:00:00",
+          "duration_minutes": 90,
+          "location": "会议室 A",
+          "attendees": ["张伟", "李娜"]
+        }
+      },
+      "actualTool": "list_schedule",
+      "actualArgs": {
+        "date": "下周一"
+      },
+      "status": 200,
+      "infra": false,
+      "error": "工具选错：期望 schedule_event"
+    },
+    {
+      "id": "cross-02",
+      "domain": "文档",
+      "prompt": "把这次产品评审会的结论写进《12月产品评审纪要》，放在“项目文档/产品”文件夹。",
+      "expected": {
+        "tool": "create_document",
+        "args": {
+          "title": "12月产品评审纪要",
+          "content": "本次产品评审会结论：按计划推进。",
+          "folder": "项目文档/产品"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 200,
+      "infra": false,
+      "error": "没有返回 tool_calls"
+    },
+    {
+      "id": "cross-08",
+      "domain": "数据",
+      "prompt": "查长春仓 IHUI-PRO-01 的库存。",
+      "expected": {
+        "tool": "query_inventory",
+        "args": {
+          "sku": "IHUI-PRO-01",
+          "warehouse": "长春仓"
+        }
+      },
+      "actualTool": null,
+      "actualArgs": null,
+      "status": 503,
+      "infra": true,
+      "error": "Trae 上游错误帧(code=1005): {\"code\":1005,\"message\":\"\",\"data\":{\"plan\":5},\"reply_to_message_id\":\"6b11283df03c5d411ad61c72\",\"__packet_seq__\":7}"
+    }
+  ]
+}

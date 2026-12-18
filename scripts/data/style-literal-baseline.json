@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "owner": "cross-end-style",
+  "expires": "2027-06-30",
+  "generatedAt": "2026-11-06",
+  "face": "HEAD",
+  "why": "S1 行高跟随字号 / S2 几何裸值棘轮的存量固化:只降不升,新增或上调必须在 approvedRaises 附「不能由父容器推导」理由+出处+到期日",
+  "evidence": [
+    "packages/design-tokens/src/typography.ts:(rnType 档表真源)",
+    "packages/design-tokens/src/typography.ts:39-50(size/lineHeight 配对取值)",
+    "scripts/check-token-literal-debt.mjs:41-133(S1/S2 判据实现)"
+  ],
+  "tierTable": {
+    "path": "packages/design-tokens/src/typography.ts",
+    "steps": 11
+  },
+  "exemptions": {
+    "borderWidth1": 668,
+    "letterSpacing": 15,
+    "note": "borderWidth:1(发丝线)与 letterSpacing 为设计稿点名的静态例外,只报数、不进棘轮账本"
+  },
+  "approvedRaises": []
+}

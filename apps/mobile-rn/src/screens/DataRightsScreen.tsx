@@ -1,0 +1,596 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading as Spinner,
+  openExternal,
+} from '@ihui/ui-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
+import {
+  exportGdprData,
+  getGdprPortabilityData,
+  eraseGdprAccount,
+  fetchApi,
+  type GdprExportData as ExportData,
+  type GdprPortabilityData as PortabilityData,
+} from '@ihui/api-client'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
+import { tokens } from '../theme/active-tokens'
+import { NavBar } from '../components/NavBar'
+import { NavChrome } from '../components/NavChrome'
+import { useI18n } from '../i18n'
+import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import { API_BASE_URL } from '../lib/config'
+import { logoutAuth } from '../stores/auth-store'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+/**
+ * 对齐 web `/settings/data-rights`（apps/web/app/(main)/settings/data-rights/page.tsx）。
+ *
+ * 端点按 apps/api/src/routes/gdpr.ts 现读（prefix `/api/gdpr`）：
+ *  - POST /api/gdpr/export       → { user, searchHistory[], auditLogs[], … }
+ *  - POST /api/gdpr/portability  → { schema, exportedAt, subject, data }（注意是 POST，不是 GET）
+ *  - POST /api/gdpr/erase        → { erased: true, userId }（服务端软删 + PII 匿名化）
+ * 后端不保存"申请单"记录，故本屏的「最近操作回执」只反映本机最近一次调用结果与时间，
+ * 不谎称为服务端申请状态。
+ */
+type ReceiptKind = 'export' | 'portability' | 'erase'
+interface Receipt {
+  kind: ReceiptKind
+  ok: boolean
+  at: string
+}
+/** GET /settings/export 的上次任务；POST 成功后用返回的 url/expiresAt 补全 */
+interface ExportPackage {
+  taskId: string | null
+  status: string | null
+  url: string | null
+  exportedAt: string | null
+  expiresAt: string | null
+}
+interface ExportPackageResult {
+  url: string
+  filename: string
+  expiresAt: string
+  taskId: string
+}
+const ERASE_WORD = 'DELETE'
+function countOf(value: unknown[] | undefined): number {
+  return Array.isArray(value) ? value.length : 0
+}
+export default function DataRightsScreen() {
+  const { t, locale } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const { user } = useAuth()
+  const navigation = useNavigation<NavigationProp>()
+  const [pkg, setPkg] = useState<ExportPackage | null>(null)
+  const [pkgLoading, setPkgLoading] = useState(false)
+  const [pkgCreating, setPkgCreating] = useState(false)
+  const [pkgError, setPkgError] = useState<string | null>(null)
+  const [pkgNotice, setPkgNotice] = useState<string | null>(null)
+  const [exportData, setExportData] = useState<ExportData | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const [portability, setPortability] = useState<PortabilityData | null>(null)
+  const [portLoading, setPortLoading] = useState(false)
+  const [portError, setPortError] = useState<string | null>(null)
+  const [eraseOpen, setEraseOpen] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
+  const [erasing, setErasing] = useState(false)
+  const [eraseError, setEraseError] = useState<string | null>(null)
+  const [erased, setErased] = useState(false)
+  const [receipts, setReceipts] = useState<Receipt[]>([])
+  const styles = makeStyles()
+  const canErase = confirmText.trim() === ERASE_WORD && !erasing
+
+  // 数据导出包(对齐 web /settings/data-export):GET 取上次任务,POST 生成可下载 JSON
+  useEffect(() => {
+    if (!user) {
+      setPkg(null)
+      return
+    }
+    let cancelled = false
+    setPkgLoading(true)
+    setPkgError(null)
+    void fetchApi<ExportPackage>('/settings/export')
+      .then((res) => {
+        if (cancelled) return
+        if (res.success && res.data) setPkg({ ...res.data, expiresAt: res.data.expiresAt ?? null })
+        else setPkgError(res.error || t('dataRights.exportPackageFailed'))
+      })
+      .catch(() => {
+        if (!cancelled) setPkgError(t('dataRights.exportPackageFailed'))
+      })
+      .finally(() => {
+        if (!cancelled) setPkgLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [t, user])
+
+  const onCreatePackage = async () => {
+    if (pkgCreating) return
+    setPkgCreating(true)
+    setPkgError(null)
+    setPkgNotice(null)
+    try {
+      const res = await fetchApi<ExportPackageResult>('/settings/export', { method: 'POST' })
+      if (!res.success || !res.data) {
+        setPkgError(res.error || t('dataRights.exportPackageFailed'))
+        return
+      }
+      setPkg({
+        taskId: res.data.taskId,
+        status: 'completed',
+        url: res.data.url,
+        exportedAt: new Date().toISOString(),
+        expiresAt: res.data.expiresAt,
+      })
+      setPkgNotice(t('dataRights.exportPackageSuccess'))
+    } catch {
+      setPkgError(t('dataRights.exportPackageFailed'))
+    } finally {
+      setPkgCreating(false)
+    }
+  }
+
+  const onDownloadPackage = (url: string) => {
+    // POST 返回的是 /api/settings/export/... 相对地址;RN 外部浏览器必须用绝对地址。
+    const absolute = url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+    void openExternal(absolute, () => setPkgError(t('dataRights.exportPackageFailed')))
+  }
+  const pushReceipt = (kind: ReceiptKind, ok: boolean) => {
+    setReceipts((prev) => [{ kind, ok, at: new Date().toISOString() }, ...prev].slice(0, 5))
+  }
+  const receiptLabel = (kind: ReceiptKind): string => {
+    if (kind === 'export') return t('eduAi.dataRights.exportCard')
+    if (kind === 'portability') return t('eduAi.dataRights.portabilityCard')
+    return t('eduAi.dataRights.eraseCard')
+  }
+  const onExport = async () => {
+    setExporting(true)
+    setExportError(null)
+    try {
+      const res = await exportGdprData()
+      if (!res.success) {
+        setExportError(res.error || t('dataRights.exportFailed'))
+        pushReceipt('export', false)
+        return
+      }
+      setExportData(res.data)
+      pushReceipt('export', true)
+    } catch {
+      setExportError(t('dataRights.exportFailed'))
+      pushReceipt('export', false)
+    } finally {
+      setExporting(false)
+    }
+  }
+  const onPortability = async () => {
+    setPortLoading(true)
+    setPortError(null)
+    try {
+      const res = await getGdprPortabilityData()
+      if (!res.success) {
+        setPortError(res.error || t('dataRights.portabilityFailed'))
+        pushReceipt('portability', false)
+        return
+      }
+      setPortability(res.data)
+      pushReceipt('portability', true)
+    } catch {
+      setPortError(t('dataRights.portabilityFailed'))
+      pushReceipt('portability', false)
+    } finally {
+      setPortLoading(false)
+    }
+  }
+  const onErase = async () => {
+    if (!canErase) return
+    setErasing(true)
+    setEraseError(null)
+    try {
+      const res = await eraseGdprAccount()
+      if (!res.success) {
+        setEraseError(res.error || t('dataRights.eraseFailed'))
+        pushReceipt('erase', false)
+        return
+      }
+      if (!res.data.erased) {
+        setEraseError(t('dataRights.eraseFailed'))
+        pushReceipt('erase', false)
+        return
+      }
+      setEraseOpen(false)
+      setConfirmText('')
+      setErased(true)
+      pushReceipt('erase', true)
+      // 服务端已匿名化账号并吊销 refresh token：本地会话必须同步清掉（对齐 web 的 logout()）。
+      void logoutAuth().catch(() => {})
+    } catch {
+      setEraseError(t('dataRights.eraseFailed'))
+      pushReceipt('erase', false)
+    } finally {
+      setErasing(false)
+    }
+  }
+  return (
+    <View style={styles.container}>
+      <NavChrome>
+        <NavBar title={t('dataRights.title')} onBack={() => navigation.goBack()} />
+      </NavChrome>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('dataRights.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
+        {erased ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t('dataRights.eraseSuccess')}</Text>
+            <Text style={styles.muted}>{t('dataRights.eraseDone')}</Text>
+          </View>
+        ) : (
+          <>
+            {/* 数据导出包:对齐 web /settings/data-export 的 GET 上次任务 + POST 生成 + 下载 */}
+            <View style={styles.card}>
+              <View style={styles.cardTitleRow}>
+                <FileJson size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Text style={styles.cardTitle}>{t('dataRights.exportPackageTitle')}</Text>
+              </View>
+              <Text style={styles.muted}>{t('dataRights.exportPackageDesc')}</Text>
+              <Button
+                variant="default"
+                style={[styles.button, (pkgCreating || !user) && styles.disabled]}
+                onPress={() => void onCreatePackage()}
+                disabled={pkgCreating || !user}
+              >
+                {pkgCreating ? (
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                ) : (
+                  <Text style={styles.buttonText}>{t('dataRights.exportPackageCreate')}</Text>
+                )}
+              </Button>
+              {pkgLoading ? (
+                <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text>
+              ) : null}
+              {pkgError ? <ErrorToast message={pkgError} /> : null}
+              {pkgNotice ? (
+                <Text style={[styles.meta, { color: tokens.success.deep }]}>{pkgNotice}</Text>
+              ) : null}
+              {pkg?.url ? (
+                <View style={styles.resultBox}>
+                  <Text style={styles.subTitle}>{t('dataRights.exportPackageLast')}</Text>
+                  <Text style={styles.meta}>
+                    {formatLocalDateTime(pkg.exportedAt, locale)}
+                    {pkg.expiresAt
+                      ? ` · ${t('dataRights.exportPackageExpires')}: ${formatLocalDateTime(pkg.expiresAt, locale)}`
+                      : ''}
+                  </Text>
+                  <View style={styles.buttonRow}>
+                    <Button
+                      variant="outline"
+                      size="touch"
+                      style={styles.flex1}
+                      onPress={() => onDownloadPackage(pkg.url!)}
+                    >
+                      <Text style={styles.outlineText}>
+                        {t('dataRights.exportPackageDownload')}
+                      </Text>
+                    </Button>
+                    <Button
+                      variant="default"
+                      style={[styles.button, styles.flex1]}
+                      onPress={() => void onCreatePackage()}
+                      disabled={pkgCreating}
+                    >
+                      {pkgCreating ? (
+                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                      ) : (
+                        <Text style={styles.buttonText}>
+                          {t('dataRights.exportPackageRecreate')}
+                        </Text>
+                      )}
+                    </Button>
+                  </View>
+                </View>
+              ) : !pkgLoading ? (
+                <Text style={styles.muted}>{t('dataRights.exportPackageEmpty')}</Text>
+              ) : null}
+            </View>
+            <View style={styles.card}>
+              <View style={styles.cardTitleRow}>
+                <Download size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Text style={styles.cardTitle}>{t('dataRights.exportCard')}</Text>
+              </View>
+              <Text style={styles.muted}>{t('dataRights.exportDesc')}</Text>
+              <Button
+                variant="default"
+                style={[styles.button, exporting && styles.disabled]}
+                onPress={() => {
+                  void onExport()
+                }}
+                disabled={exporting}
+              >
+                {exporting ? (
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                ) : (
+                  <Text style={styles.buttonText}>{t('dataRights.exportButton')}</Text>
+                )}
+              </Button>
+              {exportError ? <ErrorToast message={exportError} /> : null}
+              {exportData ? (
+                <View style={styles.resultBox}>
+                  <Text style={styles.subTitle}>{t('dataRights.exportResult')}</Text>
+                  <Text style={styles.meta}>{t('dataRights.userInfo')}</Text>
+                  <Text style={styles.value}>
+                    {exportData.user.nickname || exportData.user.username || '—'}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {exportData.user.email || exportData.user.phone || '—'} ·{' '}
+                    {t('dataRights.searchHistory')}: {exportData.searchHistory.length} ·{' '}
+                    {t('dataRights.auditLogs')}: {exportData.auditLogs.length}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.card}>
+              <View style={styles.cardTitleRow}>
+                <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Text style={styles.cardTitle}>{t('dataRights.portabilityCard')}</Text>
+              </View>
+              <Text style={styles.muted}>{t('dataRights.portabilityDesc')}</Text>
+              <Button
+                variant="default"
+                style={[styles.button, portLoading && styles.disabled]}
+                onPress={() => {
+                  void onPortability()
+                }}
+                disabled={portLoading}
+              >
+                {portLoading ? (
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                ) : (
+                  <Text style={styles.buttonText}>{t('dataRights.portabilityButton')}</Text>
+                )}
+              </Button>
+              {portError ? <ErrorToast message={portError} /> : null}
+              {portability ? (
+                <View style={styles.resultBox}>
+                  <Text style={styles.subTitle}>{t('dataRights.portabilityResult')}</Text>
+                  <Text style={styles.meta}>
+                    {t('dataRights.schema')}: {portability.schema} · {t('dataRights.exportedAt')}:{' '}
+                    {formatLocalDateTime(portability.exportedAt, locale)} ·{' '}
+                    {t('dataRights.subject')}: {portability.subject.identifier || '—'}
+                  </Text>
+                  <Text style={styles.subTitle}>{t('dataRights.summaryTitle')}</Text>
+                  <Text style={styles.meta}>
+                    {t('dataRights.searchHistory')}: {countOf(portability.data.searchHistory)} ·{' '}
+                    {t('dataRights.auditLogs')}: {countOf(portability.data.auditTrail)}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {t('dataRights.notes')}: {countOf(portability.data.notes)} ·{' '}
+                    {t('dataRights.memories')}: {countOf(portability.data.memories)} ·{' '}
+                    {t('dataRights.conversations')}: {countOf(portability.data.chat?.conversations)}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {t('dataRights.addresses')}: {countOf(portability.data.addresses)} ·{' '}
+                    {t('dataRights.orders')}: {countOf(portability.data.orders)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.card}>
+              <View style={styles.cardTitleRow}>
+                <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
+                <Text style={styles.dangerTitle}>{t('dataRights.eraseCard')}</Text>
+              </View>
+              <Text style={styles.muted}>{t('dataRights.eraseDesc')}</Text>
+              {!eraseOpen ? (
+                <Button
+                  variant="destructive-outline"
+                  size="touch"
+                  style={styles.dangerOutline}
+                  onPress={() => {
+                    setEraseError(null)
+                    setConfirmText('')
+                    setEraseOpen(true)
+                  }}
+                >
+                  {t('dataRights.eraseButton')}
+                </Button>
+              ) : (
+                <View style={styles.dangerBox}>
+                  <Text style={styles.dangerTitle}>{t('dataRights.eraseConfirmTitle')}</Text>
+                  <Text style={styles.muted}>{t('dataRights.eraseConfirmHint')}</Text>
+                  <Text style={styles.label}>{t('dataRights.eraseConfirmWord')}</Text>
+                  <TextField
+                    colorScheme={resolvedTheme}
+                    value={confirmText}
+                    onChangeText={setConfirmText}
+                    placeholder={ERASE_WORD}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    style={styles.input}
+                    editable={!erasing}
+                    maxLength={16}
+                  />
+                  {eraseError ? <ErrorToast message={eraseError} /> : null}
+                  <View style={styles.buttonRow}>
+                    <Button
+                      variant="outline"
+                      size="touch"
+                      style={styles.flex1}
+                      onPress={() => {
+                        setEraseOpen(false)
+                        setConfirmText('')
+                        setEraseError(null)
+                      }}
+                      disabled={erasing}
+                    >
+                      <Text style={styles.outlineText}>{t('common.cancel')}</Text>
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="touch"
+                      style={[styles.flex1, !canErase && styles.disabled]}
+                      onPress={() => void onErase()}
+                      disabled={!canErase}
+                    >
+                      {erasing ? (
+                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                      ) : (
+                        <Text style={styles.buttonText}>{t('common.confirm')}</Text>
+                      )}
+                    </Button>
+                  </View>
+                </View>
+              )}
+            </View>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{t('dataRights.recentTitle')}</Text>
+              {receipts.length === 0 ? (
+                <Text style={styles.muted}>{t('dataRights.noRecent')}</Text>
+              ) : (
+                receipts.map((r, i) => (
+                  <View key={`${r.at}-${i}`} style={styles.receiptRow}>
+                    <Text style={styles.receiptName}>{receiptLabel(r.kind)}</Text>
+                    <Text
+                      style={[
+                        styles.receiptStatus,
+                        { color: r.ok ? tokens.success.deep : tokens.danger.DEFAULT },
+                      ]}
+                    >
+                      {r.ok ? t('dataRights.statusSuccess') : t('dataRights.statusFailed')}
+                    </Text>
+                    <Text style={styles.meta}>{formatLocalDateTime(r.at, locale)}</Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  )
+}
+function makeStyles() {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tokens.surface.bg },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    card: {
+      ...cardSurface(tokens),
+      padding: rnSpacing.lg,
+      gap: rnSpacing.sm,
+    },
+    cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    dangerTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
+    subTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+      marginTop: rnSpacing.xs,
+    },
+    label: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    meta: { fontSize: rnType.label.size, color: tokens.text.medium },
+    value: { fontSize: rnType.body.size, color: tokens.text.primary },
+    button: {
+      marginTop: rnSpacing.xs,
+    },
+    buttonText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tokens, 'primary'),
+    },
+    disabled: { opacity: 0.5 },
+
+    outlineText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+
+    dangerOutline: { marginTop: rnSpacing.xs },
+    dangerBox: {
+      gap: rnSpacing.sm,
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.stroke.danger,
+      backgroundColor: 'transparent',
+    },
+    buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
+    flex1: { flex: 1 },
+    input: {
+      height: rnControlHeight.medium,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.stroke.strong,
+      color: tokens.text.primary,
+      fontSize: rnType.strong.size,
+      backgroundColor: tokens.surface.inputBg,
+    },
+    resultBox: {
+      gap: rnSpacing.xs,
+      padding: rnSpacing['sm-loose'],
+      borderRadius: rnRadius.md,
+      backgroundColor: 'transparent',
+    },
+    receiptRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+    },
+    receiptName: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
+    receiptStatus: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
