@@ -34104,5 +34104,19 @@
     "stopped": "この回答を停止しました。",
     "sendFailed": "送信に失敗しました",
     "callFailed": "呼び出し失敗：{error}"
+  },
+  "agentChatModel": {
+    "historyFailed": "この会話を読み込めませんでした",
+    "historyFailedDesc": "現在の会話のままにしています。後で再試行してください。",
+    "noText": "（{name}からテキストが返りませんでした）",
+    "interrupted": "接続が途中で切れました。再試行してください",
+    "stopped": "この回答を停止しました。",
+    "sendFailed": "チャットに失敗しました",
+    "replyFailed": "応答できませんでした：{error}"
+  },
+  "agentCreateModel": {
+    "teamsLoadFailed": "チーム一覧を取得できませんでした。まず個人範囲のエージェントを作成できます",
+    "nameRequired": "まず名前を付けてください（例：「週報整理担当」）",
+    "teamRequired": "チーム範囲を選んだ場合はチームを指定してください。チームがなければ個人範囲で作成してください"
   }
 }

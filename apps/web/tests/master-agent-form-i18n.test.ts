@@ -46,6 +46,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/agent-create-model.ts',
+  'src/components/master/agent-chat-model.ts',
   'src/components/master/use-master-chat-send.ts',
   'src/components/master/web-master-composer.tsx',
   'src/components/master/MasterSessionTasks.tsx',

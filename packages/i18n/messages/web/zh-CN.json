@@ -34110,5 +34110,19 @@
     "stopped": "已停止本次回答。",
     "sendFailed": "发送失败",
     "callFailed": "调用失败：{error}"
+  },
+  "agentChatModel": {
+    "historyFailed": "这段对话没读出来",
+    "historyFailedDesc": "先留在当前这段，稍后再试一次。",
+    "noText": "（{name}没有返回文本）",
+    "interrupted": "连接意外中断，请重试",
+    "stopped": "已停止本次回答。",
+    "sendFailed": "单聊失败",
+    "replyFailed": "没能回上来：{error}"
+  },
+  "agentCreateModel": {
+    "teamsLoadFailed": "团队列表没读到：可以先建个人范围的智能体",
+    "nameRequired": "先给它起个中文名，比如「周报整理员」",
+    "teamRequired": "选了团队范围就得挑一个团队；没团队就先建个人范围"
   }
 }

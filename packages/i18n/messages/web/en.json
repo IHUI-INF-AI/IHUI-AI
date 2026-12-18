@@ -34100,5 +34100,19 @@
     "stopped": "This answer has been stopped.",
     "sendFailed": "Send failed",
     "callFailed": "Request failed: {error}"
+  },
+  "agentChatModel": {
+    "historyFailed": "Could not load this conversation",
+    "historyFailedDesc": "Staying on the current conversation. Try again later.",
+    "noText": "({name} returned no text)",
+    "interrupted": "The connection dropped unexpectedly. Try again.",
+    "stopped": "This answer has been stopped.",
+    "sendFailed": "Chat failed",
+    "replyFailed": "Could not reply: {error}"
+  },
+  "agentCreateModel": {
+    "teamsLoadFailed": "Could not load teams — you can still create a personal agent",
+    "nameRequired": "Give it a name first, e.g. \"Weekly Report Assistant\"",
+    "teamRequired": "Pick a team for team scope, or use personal scope first"
   }
 }
