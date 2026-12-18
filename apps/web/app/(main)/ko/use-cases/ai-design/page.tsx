@@ -93,7 +93,7 @@ const jsonLd = {
           '@type': 'HowToStep',
           position: 6,
           name: '협업 도구 연결',
-          text: 'Figma/Sketch/即时设计/兰호/Notion을 통합, AI가 기존 워크플로우에 임베드됩니다.',
+          text: 'Figma/Sketch/지시디자인/란후/Notion을 통합, AI가 기존 워크플로우에 임베드됩니다.',
         },
       ],
     },
@@ -152,24 +152,24 @@ const capabilities = [
 const cases = [
   {
     title: '브랜드 디자인팀:콘셉트 산출 5배',
-    desc: '某 신소비재 브랜드 디자인팀 8명이 AI 디자인 Agent 도입, 주 콘셉트 산출 5개에서 25개로 5배 향상, 디자인 승인 주기 7일에서 2일로 단축.',
+    desc: '어느 신소비재 브랜드 디자인팀 8명이 AI 디자인 Agent 도입, 주 콘셉트 산출 5개에서 25개로 5배 향상, 디자인 승인 주기 7일에서 2일로 단축.',
   },
   {
     title: 'SaaS 프론트엔드:스케치를 코드로 70% 시간 절약',
-    desc: '某 SaaS 회사 프론트엔드 팀이 AI 디자인 Agent의 스케치를 코드로 기능 활용, 디자이너-개발자 왕복 70% 감소, 신규 페이지 출시 주기 12일에서 4일로 단축.',
+    desc: '어느 SaaS 회사 프론트엔드 팀이 AI 디자인 Agent의 스케치를 코드로 기능 활용, 디자이너-개발자 왕복 70% 감소, 신규 페이지 출시 주기 12일에서 4일로 단축.',
   },
   {
     title: '디자인 에이전시:리뷰 효율 80% 향상',
-    desc: '某 디자인 에이전시가 AI 디자인 Agent의 스마트 리뷰 활용, 프로젝트당 리뷰 라운드 평균 3.5회에서 1.2회로 감소, 고객 만족도 92%.',
+    desc: '어느 디자인 에이전시가 AI 디자인 Agent의 스마트 리뷰 활용, 프로젝트당 리뷰 라운드 평균 3.5회에서 1.2회로 감소, 고객 만족도 92%.',
   },
 ]
 
 const toolchain = [
-  { name: 'Next.js 16 + React 19', purpose: 'Web 엔드 디자인 콘솔과 컴포넌트 庫' },
+  { name: 'Next.js 16 + React 19', purpose: 'Web 엔드 디자인 콘솔과 컴포넌트 라이브러리' },
   { name: 'Fastify 5 + Drizzle ORM', purpose: 'API 엔드 디자인 자산과 버전 관리' },
   { name: 'FastAPI + LangGraph + LiteLLM', purpose: '콘셉트 생성 + 스케치를 코드로 + 리뷰 엔진' },
-  { name: 'MCP 도구 프로토콜', purpose: 'Figma/Sketch/即时设计/兰호/Notion 어댑터' },
-  { name: 'Tauri 2 데스크톱', purpose: '오프라인 디자인 에디터와 로컬 자산 庫' },
+  { name: 'MCP 도구 프로토콜', purpose: 'Figma/Sketch/지시디자인/란후/Notion 어댑터' },
+  { name: 'Tauri 2 데스크톱', purpose: '오프라인 디자인 에디터와 로컬 자산 라이브러리' },
   { name: 'WXT 브라우저 확장', purpose: '웹페이지 디자인 원클릭 수집과 리뷰' },
   { name: 'Taro 4 미니프로그램', purpose: '모바일 디자인 미리보기와 팀 승인' },
   { name: 'CLI 명령행', purpose: '디자인 자산 일괄 임포트 + 코드 생성' },
@@ -199,7 +199,7 @@ export default function AiDesignPage() {
       casesTitle="고객 도입 사례"
       cases={cases}
       toolchainTitle="기술 스택과 툴체인"
-      toolchainDescription="IHUI AI 풀스택 AI OS 기반, 8엔드포인트 소스 통합, Figma/Sketch/即时设计/兰호/Notion과 깊이 통합."
+      toolchainDescription="IHUI AI 풀스택 AI OS 기반, 8엔드포인트 소스 통합, Figma/Sketch/지시디자인/란후/Notion과 깊이 통합."
       toolchain={toolchain}
       ctaTitle="AI 디자인 협업 어시스턴트 구축을 시작하세요"
       ctaDescription="가입 시 1000 크레딧 증정, 디자인 시나리오 템플릿에서 원클릭 fork, 30분 만에 콘셉트 생성을 체험."
