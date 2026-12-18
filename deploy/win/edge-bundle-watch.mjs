@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 公开页 JS 单包「漂移哨兵」：上游 Next 蓝绿重建后 chunk 指纹会整体换新，
 // 此时边缘 manifest 里的 app/core 包已对不上，页面会退回「原始 81 个脚本」的未优化形态。
 // 本脚本每 10 分钟比对一次「上游首页 HTML 的 chunk 集」与「manifest 里首屏应覆盖的 chunk 集」，
@@ -18,6 +21,9 @@ const BUNDLE_DIR = join(HERE, 'public-edge', 'js-bundles')
 const MANIFEST = join(BUNDLE_DIR, 'manifest.json')
 const LOCK = join(BUNDLE_DIR, '.bundle-watch.lock')
 const BUILDER = join(HERE, '_r24_build_js.mjs')
+const CSS_DIR = join(HERE, 'public-edge', 'css-bundles')
+const CSS_MANIFEST = join(CSS_DIR, 'manifest.json')
+const CSS_BUILDER = join(HERE, '_r24_build_css.mjs')
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
 const HOST = 'fast.aizhs.top'
@@ -73,6 +79,17 @@ function chunkScripts(html) {
   return [...new Set(out)].sort()
 }
 
+function stylesheetLinks(html) {
+  const out = []
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = m[0]
+    if (!/\brel=["']?stylesheet/i.test(tag)) continue
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
+    if (href && /^\/_next\/static\/(?:css|chunks)\/[^"']+\.css$/.test(href) && !out.includes(href)) out.push(href)
+  }
+  return out
+}
+
 function pidAlive(pid) {
   try { process.kill(pid, 0); return true } catch { return false }
 }
@@ -120,13 +137,36 @@ async function main() {
     } catch (err) { log('skip: upstream unreachable ' + err.message); return }
 
     const actual = chunkScripts(html)
-    const same = actual.length === expected.length && actual.every((u, i) => u === expected[i])
-    if (same) { log(`ok: ${actual.length} chunks aligned (builtAt=${manifest.builtAt})`); return }
+    const chunksSame = actual.length === expected.length && actual.every((u, i) => u === expected[i])
 
-    const missing = expected.filter((u) => !actual.includes(u)).length
-    log(`DRIFT: upstream ${actual.length} chunks vs manifest ${expected.length} (mismatch ${missing}) -> rebuild`)
-    const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
-    if (built.code !== 0) { log(`rebuild FAILED code=${built.code} :: ${built.out}`); return }
+    let cssDrift = false
+    let cssNote = ''
+    try {
+      const cssManifest = JSON.parse(readFileSync(CSS_MANIFEST, 'utf8'))
+      const cssMeta = cssManifest.routes && cssManifest.routes[ROUTE]
+      if (cssMeta && Array.isArray(cssMeta.links) && cssMeta.links.length) {
+        const htmlCss = stylesheetLinks(html)
+        const sameCss = htmlCss.length === cssMeta.links.length && htmlCss.every((u, i) => u === cssMeta.links[i])
+        if (!sameCss) {
+          cssDrift = true
+          cssNote = `CSS DRIFT: upstream ${htmlCss.length} links vs manifest ${cssMeta.links.length}`
+        }
+      }
+    } catch {}
+
+    if (chunksSame && !cssDrift) { log(`ok: ${actual.length} chunks + css aligned (builtAt=${manifest.builtAt})`); return }
+
+    if (!chunksSame) {
+      const missing = expected.filter((u) => !actual.includes(u)).length
+      log(`DRIFT: upstream ${actual.length} chunks vs manifest ${expected.length} (mismatch ${missing}) -> rebuild js`)
+      const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
+      if (built.code !== 0) { log(`js rebuild FAILED code=${built.code} :: ${built.out}`); return }
+    }
+    if (cssDrift) {
+      log(cssNote + ' -> rebuild css')
+      const builtCss = await run(NODE, [CSS_BUILDER], 10 * 60 * 1000)
+      if (builtCss.code !== 0) { log(`css rebuild FAILED code=${builtCss.code} :: ${builtCss.out}`); return }
+    }
     log('rebuild ok -> restart IHUI-PUBLIC-EDGE')
     const restart = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Restart-Service IHUI-PUBLIC-EDGE'], 120000)
     log(`restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
@@ -140,3 +180,4 @@ async function main() {
 }
 
 main().catch((err) => { log('fatal: ' + (err && err.stack ? err.stack : err)); process.exitCode = 0 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

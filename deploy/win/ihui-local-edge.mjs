@@ -2678,6 +2678,227 @@ function prewarmStatic() {
   return staticPrewarmPromise
 }
 
+// R27：公开 JSON API 边缘微缓存 + Brotli 预压缩。
+// 背景：/api/news/articles?pageSize=100 是首页必拉接口，单次 128,366 字节且上游没开压缩、每次都要回源。
+// 规则（保守）：只接管 GET /api/* 里「匿名可读」的只读接口；只有上游自己声明 cache-control: public 且带
+// s-maxage/max-age 才入缓存（其它接口原样透传，不改语义）。过期后按 stale-while-revalidate 先回旧值再后台刷新；
+// 响应按 Accept-Encoding 返回 Brotli（q11）/Gzip 预压缩体，体积降到原来的约 1/6。
+const API_CACHE_MAX_RAW_BYTES = 1536 * 1024
+const API_CACHE_MAX_ENTRIES = 160
+const API_CACHE_MAX_BYTES = 64 * 1024 * 1024
+const API_CACHE_MAX_TTL_MS = 3600000
+const API_CACHE_SEP = '\u0001'
+const apiCache = new Map()
+const apiInflight = new Map()
+let apiCacheBytes = 0
+
+function publicApiCacheKey(req) {
+  if (req.method !== 'GET' || req.headers.range) return null
+  const url = String(req.url || '')
+  if (!url.startsWith('/api/') || url.length > 1024) return null
+  // 登录态 / 管理端 / 计费 / AI / 实时推送接口一律不碰
+  if (/^\/api\/(?:auth|admin|user|account|billing|pay|orders|chat|ai|ws)(?:\/|$)/i.test(url)) return null
+  const origin = String(req.headers.origin || '')
+  const lang = String(req.headers['accept-language'] || '')
+  return `${url}${API_CACHE_SEP}${origin}${API_CACHE_SEP}${lang}`
+}
+
+function apiCacheTtlOf(cacheControl) {
+  const cc = String(cacheControl || '')
+  if (!/\bpublic\b/i.test(cc) || /\b(?:private|no-store)\b/i.test(cc)) return null
+  const m = /\bs-maxage=(\d+)/i.exec(cc) || /\bmax-age=(\d+)/i.exec(cc)
+  if (!m) return null
+  const ttl = Math.min(Number(m[1]) * 1000, API_CACHE_MAX_TTL_MS)
+  if (!(ttl >= 1000)) return null
+  const sw = /\bstale-while-revalidate=(\d+)/i.exec(cc)
+  const stale = sw ? Math.min(Number(sw[1]) * 1000, API_CACHE_MAX_TTL_MS) : 0
+  return { ttl, stale }
+}
+
+function requestApiEntry(key, req) {
+  return new Promise((resolve, reject) => {
+    const [url, origin, lang] = key.split(API_CACHE_SEP)
+    let headers
+    if (req) {
+      headers = upstreamHeaders(req)
+      delete headers['if-none-match']
+      delete headers['if-modified-since']
+      delete headers.range
+    } else {
+      headers = {
+        host: HOST,
+        accept: 'application/json',
+        'accept-language': lang || 'zh-CN,zh;q=0.9',
+        'user-agent': 'ihui-edge-api/1',
+        'x-forwarded-host': HOST,
+        'x-forwarded-proto': 'https',
+        'x-real-ip': '127.0.0.1',
+        'x-forwarded-for': '127.0.0.1',
+      }
+      if (origin) headers.origin = origin
+      if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
+    }
+    headers['accept-encoding'] = 'identity'
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port: upstreamPortFor(url), method: 'GET', path: url, headers, timeout: 30000 },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= API_CACHE_MAX_RAW_BYTES) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', reject)
+        up.on('end', () => {
+          const resHeaders = responseHeaders(up)
+          const raw = overflow ? null : Buffer.concat(chunks)
+          const ttlInfo = apiCacheTtlOf(up.headers['cache-control'])
+          const cacheable = Boolean(
+            raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
+            !up.headers['content-encoding'] &&
+            /^application\/json/i.test(String(up.headers['content-type'] || '')) &&
+            ttlInfo && !/\b(?:cookie|authorization)\b/i.test(String(up.headers.vary || '')),
+          )
+          if (!cacheable) {
+            resolve({ cacheable: false, status: up.statusCode || 502, headers: resHeaders, raw })
+            return
+          }
+          for (const hop of HOP_BY_HOP) delete resHeaders[hop]
+          delete resHeaders['date']
+          delete resHeaders['etag']
+          delete resHeaders['content-length']
+          const now = Date.now()
+          resolve({
+            cacheable: true,
+            entry: {
+              status: 200,
+              headers: resHeaders,
+              raw,
+              variants: new Map(),
+              variantInflight: new Map(),
+              expiresAt: now + ttlInfo.ttl,
+              staleUntil: now + ttlInfo.ttl + ttlInfo.stale,
+            },
+          })
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('api upstream timeout')))
+    upstream.on('error', reject)
+    upstream.end()
+  })
+}
+
+function storeApiEntry(key, entry) {
+  const old = apiCache.get(key)
+  if (old) {
+    apiCacheBytes -= old.raw.length
+    apiCache.delete(key)
+  }
+  apiCache.set(key, entry)
+  apiCacheBytes += entry.raw.length
+  while (apiCache.size > API_CACHE_MAX_ENTRIES || apiCacheBytes > API_CACHE_MAX_BYTES) {
+    const oldestKey = apiCache.keys().next().value
+    const oldest = apiCache.get(oldestKey)
+    apiCache.delete(oldestKey)
+    if (oldest) apiCacheBytes -= oldest.raw.length
+  }
+}
+
+function refreshApi(key, req) {
+  const existing = apiInflight.get(key)
+  if (existing) return existing
+  const promise = requestApiEntry(key, req)
+    .then((result) => {
+      if (result.cacheable) storeApiEntry(key, result.entry)
+      return result
+    })
+    .finally(() => {
+      if (apiInflight.get(key) === promise) apiInflight.delete(key)
+    })
+  apiInflight.set(key, promise)
+  return promise
+}
+
+function apiVariant(entry, enc) {
+  const ready = entry.variants.get(enc)
+  if (ready) return Promise.resolve(ready)
+  const pending = entry.variantInflight.get(enc)
+  if (pending) return pending
+  const promise = (async () => {
+    let headers = { ...entry.headers }
+    let body = entry.raw
+    if (enc !== 'identity') {
+      const quality = enc === 'br' ? (entry.raw.length <= 512 * 1024 ? 11 : 9) : 6
+      body = await compressBuffer(entry.raw, enc, quality)
+      headers = compressionHeaders(headers, enc)
+    }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    delete headers['content-length']
+    delete headers['etag']
+    delete headers['date']
+    headers['content-length'] = String(body.length)
+    const variant = { headers, body }
+    entry.variants.set(enc, variant)
+    entry.variantInflight.delete(enc)
+    return variant
+  })().catch((err) => {
+    entry.variantInflight.delete(enc)
+    throw err
+  })
+  entry.variantInflight.set(enc, promise)
+  return promise
+}
+
+function sendApiEntry(req, res, entry, cacheState, started) {
+  const enc = pickEncoding(req.headers['accept-encoding']) || 'identity'
+  apiVariant(entry, enc)
+    .then((variant) => {
+      res.writeHead(entry.status, applyAltSvc({ ...variant.headers, 'x-ihui-edge-cache': cacheState }))
+      res.end(variant.body)
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms api-${cacheState}${variant.headers['x-ihui-edge-encoding'] ? ` ${variant.headers['x-ihui-edge-encoding']}` : ''}`)
+      }
+    })
+    .catch((err) => sendBadGateway(res, err))
+}
+
+function servePublicApi(req, res, key, started) {
+  const now = Date.now()
+  const hit = apiCache.get(key)
+  if (hit && hit.expiresAt > now) {
+    apiCache.delete(key)
+    apiCache.set(key, hit)
+    sendApiEntry(req, res, hit, 'HIT', started)
+    return
+  }
+  if (hit && hit.staleUntil > now) {
+    apiCache.delete(key)
+    apiCache.set(key, hit)
+    sendApiEntry(req, res, hit, 'STALE', started)
+    refreshApi(key).catch(() => {})
+    return
+  }
+  refreshApi(key, req).then((result) => {
+    if (result.cacheable) {
+      sendApiEntry(req, res, result.entry, 'MISS', started)
+      return
+    }
+    if (!result.raw) {
+      proxyToUpstream(req, res, started)
+      return
+    }
+    const headers = { ...result.headers }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    headers['content-length'] = String(result.raw.length)
+    applyAltSvc(headers)
+    res.writeHead(result.status, headers)
+    res.end(result.raw)
+  }).catch((err) => sendBadGateway(res, err))
+}
+
 function warmAll() {
   prewarmLogin().then(() => prewarmHome()).then(() => Promise.all([prewarmPublicPages(), prewarmI18n()])).then(() => prewarmStatic()).catch(() => {})
 }
@@ -2749,6 +2970,11 @@ function handle(req, res) {
   const i18nKey = i18nCacheUrl(req)
   if (i18nKey) {
     serveI18n(req, res, i18nKey, started)
+    return
+  }
+  const apiKey = publicApiCacheKey(req)
+  if (apiKey) {
+    servePublicApi(req, res, apiKey, started)
     return
   }
   const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null

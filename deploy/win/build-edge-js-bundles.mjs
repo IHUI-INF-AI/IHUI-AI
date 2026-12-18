@@ -47,6 +47,7 @@ function request(_client, path, headers) {
         resolve({ status: res.statusCode, headers: res.headers, body: buf });
       });
     });
+    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)));
     req.on('error', reject);
     req.end();
   });
