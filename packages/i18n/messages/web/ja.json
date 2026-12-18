@@ -33896,5 +33896,20 @@
     "activeLabel": "{count} 件のタスクが実行中（待機・一時停止を含む）",
     "pendingLabel": "{count} 件の申請が確認待ちです。メインウィンドウの「確認待ち」で処理してください",
     "failedLabel": "24 時間以内に {count} 件のタスクが失敗しました。メインウィンドウの「マイタスク」で原因を確認してください"
+  },
+  "masterIdentity": {
+    "defaultName": "スーパーバイザー",
+    "emptyName": "名前は空にできません",
+    "renameFailed": "名前の変更に失敗しました",
+    "resetFailed": "既定名への復元に失敗しました",
+    "renameAria": "名前を変更",
+    "resetAria": "既定名に戻す",
+    "tagline": "すべてのタスクをフォロー",
+    "renameDialogAria": "マスターエージェントの名前を変更",
+    "renameHint": "今後ずっと使う名前にします",
+    "nameInputAria": "マスターエージェント名",
+    "saving": "保存中",
+    "save": "保存",
+    "cancel": "キャンセル"
   }
 }

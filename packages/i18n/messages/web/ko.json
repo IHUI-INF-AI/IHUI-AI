@@ -33895,5 +33895,20 @@
     "activeLabel": "작업 {count}개 실행 중(대기 및 일시정지 포함)",
     "pendingLabel": "요청 {count}건이 확인을 기다립니다. 메인 창 「확인 대기」에서 처리하세요",
     "failedLabel": "24시간 내 작업 {count}개 실패. 메인 창 「내 작업」에서 원인을 확인하세요"
+  },
+  "masterIdentity": {
+    "defaultName": "슈퍼바이저",
+    "emptyName": "이름은 비울 수 없습니다",
+    "renameFailed": "이름 변경 실패",
+    "resetFailed": "기본 이름 복원 실패",
+    "renameAria": "이름 변경",
+    "resetAria": "기본 이름 복원",
+    "tagline": "모든 작업을 끝까지 팔로우",
+    "renameDialogAria": "마스터 에이전트 이름 바꾸기",
+    "renameHint": "앞으로 계속 쓸 이름",
+    "nameInputAria": "마스터 에이전트 이름",
+    "saving": "저장 중",
+    "save": "저장",
+    "cancel": "취소"
   }
 }

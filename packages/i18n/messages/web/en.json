@@ -33892,5 +33892,20 @@
     "activeLabel": "{count} tasks running (including queued and paused)",
     "pendingLabel": "{count} requests await your confirmation; handle them under To confirm in the main window",
     "failedLabel": "{count} tasks failed in the last 24 hours; see reasons under My tasks in the main window"
+  },
+  "masterIdentity": {
+    "defaultName": "Supervisor",
+    "emptyName": "Name cannot be empty",
+    "renameFailed": "Rename failed",
+    "resetFailed": "Reset to default failed",
+    "renameAria": "Rename",
+    "resetAria": "Restore default name",
+    "tagline": "Follows through on all your tasks",
+    "renameDialogAria": "Rename the master agent",
+    "renameHint": "A name used from now on",
+    "nameInputAria": "Master agent name",
+    "saving": "Saving",
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }

@@ -33902,5 +33902,20 @@
     "activeLabel": "{count} 个任务在跑（含排队与暂停）",
     "pendingLabel": "{count} 条申请等你确认，去主窗口「待你确认」处理",
     "failedLabel": "24 小时内 {count} 个任务没跑成，去主窗口「我的任务」看原因"
+  },
+  "masterIdentity": {
+    "defaultName": "总管",
+    "emptyName": "名字不能为空",
+    "renameFailed": "改名失败",
+    "resetFailed": "恢复默认失败",
+    "renameAria": "重命名",
+    "resetAria": "恢复默认名",
+    "tagline": "跟进你的所有任务",
+    "renameDialogAria": "给总智能体改名",
+    "renameHint": "改一个以后都用的名字",
+    "nameInputAria": "总智能体名字",
+    "saving": "保存中",
+    "save": "保存",
+    "cancel": "取消"
   }
 }

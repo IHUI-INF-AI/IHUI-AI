@@ -33902,5 +33902,20 @@
     "activeLabel": "{count} 個任務在跑（含排隊與暫停）",
     "pendingLabel": "{count} 條申請等你確認，去主視窗「待你確認」處理",
     "failedLabel": "24 小時內 {count} 個任務沒跑成，去主視窗「我的任務」看原因"
+  },
+  "masterIdentity": {
+    "defaultName": "總管",
+    "emptyName": "名字不能為空",
+    "renameFailed": "改名失敗",
+    "resetFailed": "恢復預設失敗",
+    "renameAria": "重新命名",
+    "resetAria": "恢復預設名",
+    "tagline": "跟進你的所有任務",
+    "renameDialogAria": "給總智慧體改名",
+    "renameHint": "改一個以後都用的名字",
+    "nameInputAria": "總智慧體名字",
+    "saving": "儲存中",
+    "save": "儲存",
+    "cancel": "取消"
   }
 }
