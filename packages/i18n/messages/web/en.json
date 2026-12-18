@@ -34089,5 +34089,16 @@
     "interruptSend": "Interrupt and send",
     "collapsePanel": "Collapse panel",
     "expandPanel": "Expand panel"
+  },
+  "masterChatSend": {
+    "waiting": "{base} (waited {span})…",
+    "attachmentFailures": "Some attachments could not be read as text:\n{failures}",
+    "toolDone": "Tools finished; summarizing results…",
+    "summarizing": "Summarizing results…",
+    "noText": "({name} returned no text)",
+    "streamInterrupted": "The streaming connection dropped unexpectedly. Try again.",
+    "stopped": "This answer has been stopped.",
+    "sendFailed": "Send failed",
+    "callFailed": "Request failed: {error}"
   }
 }

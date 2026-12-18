@@ -34093,5 +34093,16 @@
     "interruptSend": "中断して送信",
     "collapsePanel": "パネルを閉じる",
     "expandPanel": "パネルを開く"
+  },
+  "masterChatSend": {
+    "waiting": "{base}（{span} 待機中）…",
+    "attachmentFailures": "一部の添付を本文として読み取れませんでした:\n{failures}",
+    "toolDone": "ツールが完了しました。結果を整理中…",
+    "summarizing": "結果を整理中…",
+    "noText": "（{name}からテキストが返りませんでした）",
+    "streamInterrupted": "ストリーミング接続が途中で切れました。再試行してください",
+    "stopped": "この回答を停止しました。",
+    "sendFailed": "送信に失敗しました",
+    "callFailed": "呼び出し失敗：{error}"
   }
 }

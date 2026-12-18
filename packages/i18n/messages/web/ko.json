@@ -34092,5 +34092,16 @@
     "interruptSend": "중단하고 보내기",
     "collapsePanel": "패널 접기",
     "expandPanel": "패널 펼치기"
+  },
+  "masterChatSend": {
+    "waiting": "{base}（{span} 대기 중）…",
+    "attachmentFailures": "일부 첨부를 본문으로 읽지 못했습니다:\n{failures}",
+    "toolDone": "도구 실행 완료, 결과 정리 중…",
+    "summarizing": "결과 정리 중…",
+    "noText": "({name}이(가) 텍스트를 반환하지 않았습니다)",
+    "streamInterrupted": "스트리밍 연결이 예기치 않게 끊겼습니다. 다시 시도하세요",
+    "stopped": "이번 답변을 중지했습니다.",
+    "sendFailed": "전송 실패",
+    "callFailed": "호출 실패: {error}"
   }
 }

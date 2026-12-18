@@ -34099,5 +34099,16 @@
     "interruptSend": "打断并发送",
     "collapsePanel": "收起面板",
     "expandPanel": "展开面板"
+  },
+  "masterChatSend": {
+    "waiting": "{base}（已等 {span}）…",
+    "attachmentFailures": "有些附件没能读成正文:\n{failures}",
+    "toolDone": "工具跑完了，正在整理结果…",
+    "summarizing": "正在整理结果…",
+    "noText": "（{name}没有返回文本）",
+    "streamInterrupted": "流式连接意外中断，请重试",
+    "stopped": "已停止本次回答。",
+    "sendFailed": "发送失败",
+    "callFailed": "调用失败：{error}"
   }
 }
