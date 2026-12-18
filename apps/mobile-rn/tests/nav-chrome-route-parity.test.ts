@@ -161,7 +161,7 @@ describe('顶栏/底栏共用纯色停靠面 + 页面底结构锁(AGENTS §4「�
       /backgroundColor:\s*tk\.surface\.card/,
     )
     expect(surfaceSrc, '停靠面没取 1px 中性描边,面与页底会糊在一起').toMatch(
-      /borderColor:\s*tk\.stroke\.default/,
+      /borderColor:\s*tk\.line\.container/,
     )
     expect(surfaceSrc, '停靠面没取圆角令牌').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
     expect(surfaceSrc, '停靠面又出现背景模糊/半透明派生,玻璃回潮').not.toMatch(
