@@ -195,7 +195,7 @@ const BUTTON_VARIANT_STYLE: Partial<Record<string, ViewStyle>> = {
   overlay: {
     backgroundColor: rnCssLight.black40,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.strokeInverse,
+    borderColor: rnCssLight.lineInverse,
   },
   'overlay-soft': { backgroundColor: rnCssLight.white18 },
 }

@@ -472,14 +472,14 @@ describe('email-templates — 支付成功收据', () => {
       amountYuan: '365.00',
       payType: 'wechat',
       paidAt: '2026-09-21 12:00:00',
-      subscriptionUrl: 'https://aizhs.top/user/subscription',
+      subscriptionUrl: 'https://aizhs.top/vip',
     })
     expect(r.subject).toContain('IH20260921001')
     expect(r.html).toContain('IH20260921001')
     expect(r.html).toContain('VIP 年卡')
     expect(r.html).toContain('¥365.00')
     expect(r.html).toContain('[ 已支付 / PAID ]')
-    expect(r.html).toContain('href="https://aizhs.top/user/subscription"')
+    expect(r.html).toContain('href="https://aizhs.top/vip"')
     expect(r.html).toContain('#B4FF00')
     expect(r.text).toContain('¥365.00')
   })
@@ -492,7 +492,7 @@ describe('email-templates — 支付成功收据', () => {
       amountYuan: '1.00',
       payType: '',
       paidAt: 't',
-      subscriptionUrl: 'https://aizhs.top/user/subscription',
+      subscriptionUrl: 'https://aizhs.top/vip',
     })
     expect(r.html).toContain('×3')
     expect(r.html).not.toContain('<script>')
