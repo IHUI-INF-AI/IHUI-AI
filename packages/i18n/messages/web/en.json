@@ -8443,6 +8443,9 @@
         "unstageHunk": "Unstage",
         "staged": "Staged",
         "unstaged": "Unstaged"
+,
+        "accept": "Accept",
+        "reject": "Reject"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -19460,6 +19463,24 @@
       "supportTitle": "Customer support",
       "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
       "supportAction": "Go to help center"
+,
+      "channels": {
+        "qq": "QQ Support",
+        "qqDesc": "Online chat weekdays 9:00–22:00",
+        "wechat": "Official WeChat",
+        "wechatDesc": "Add our official WeChat for product and business support",
+        "email": "Business email",
+        "emailDesc": "Enterprise procurement, private deployment, and custom solutions.",
+        "phone": "Phone",
+        "phoneDesc": "Call us weekdays 9:00–18:00"
+      },
+      "hours": {
+        "title": "Service hours",
+        "weekday": "Monday–Friday",
+        "weekend": "Saturday–Sunday",
+        "holiday": "Public holidays",
+        "closed": "Closed"
+      }
     },
     "contextLength": "Context",
     "detail": {

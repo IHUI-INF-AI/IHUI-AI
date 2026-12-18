@@ -15,7 +15,7 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
 import { STROKE_WIDTH, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
@@ -99,6 +99,7 @@ export function MasterTierPicker({
   const triggerStyle: ViewStyle[] = [
     styles.trigger,
     {
+      borderRadius: SPEC.trigger.radius,
       backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
       borderColor: triggerFocused ? tk.stroke.focus : tk.stroke.subtle,
       opacity: blocked ? 0.5 : 1,
@@ -125,10 +126,11 @@ export function MasterTierPicker({
 
   return (
     <>
-      <Tappable
+      <Button
         ref={triggerRef}
+        variant="secondary"
+        size="sm"
         testID="master-tier-picker-trigger"
-        role="button"
         disabled={blocked}
         accessibilityLabel={`模型档位：${modelTierLabel(tier)}，点击切换`}
         accessibilityState={{ selected: tier !== 'auto', disabled: blocked }}
@@ -148,7 +150,7 @@ export function MasterTierPicker({
         <View style={open ? styles.chevronOpen : undefined}>
           <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
         </View>
-      </Tappable>
+      </Button>
 
       <AppModal visible={open} variant="none" onRequestClose={close} statusBarTranslucent>
         <View style={styles.modalRoot}>
@@ -235,9 +237,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPEC.trigger.gap,
     paddingHorizontal: SPEC.trigger.padX,
-    borderRadius: SPEC.trigger.radius,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
