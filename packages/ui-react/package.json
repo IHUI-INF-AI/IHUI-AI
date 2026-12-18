@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@ihui/design-tokens": "workspace:*",
+    "@ihui/rn-app": "workspace:*",
     "@ihui/shared": "workspace:*",
     "@radix-ui/react-slot": "^1.3.3",
     "@radix-ui/react-dialog": "^1.1.23",

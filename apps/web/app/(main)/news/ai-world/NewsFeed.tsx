@@ -537,7 +537,7 @@ export function NewsFeed() {
       </div>
 
       {error ? (
-        <Card className="border-stroke-danger-soft">
+        <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" />
             <div className="text-body font-medium">{t('loadFailed')}</div>

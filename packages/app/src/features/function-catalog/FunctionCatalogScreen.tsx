@@ -11,18 +11,9 @@
  */
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ChevronRight, Search } from 'lucide-react-native'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { cardSurface, Input, Tappable } from '@ihui/ui-native'
+import { ChevronRight } from 'lucide-react-native'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import {
   FUNCTION_CATALOG,
   FUNCTION_CATALOG_GROUPS,
@@ -35,6 +26,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { SearchInput } from '../../components/SearchInput'
 
 export interface FunctionCatalogScreenProps {
   t: TFunction
@@ -46,25 +38,6 @@ export interface FunctionCatalogScreenProps {
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    searchBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      marginBottom: rnSpacing.md,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.medium,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-      padding: 0,
-    },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
@@ -140,19 +113,14 @@ export function FunctionCatalogScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="function-catalog-hero"
       />
-      <View style={styles.searchBox}>
-        <Search size={ICON_SIZES.md} color={tk.text.tertiary} />
-        <Input
-          plain
-          value={keyword}
-          onChangeText={setKeyword}
-          placeholder={t('functionCatalog.searchPlaceholder')}
-          placeholderTextColor={tk.text.tertiary}
-          style={styles.searchInput}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
+      <SearchInput
+        value={keyword}
+        onChangeText={setKeyword}
+        placeholder={t('functionCatalog.searchPlaceholder')}
+        accessibilityLabel={t('functionCatalog.searchPlaceholder')}
+        colorScheme={colorScheme}
+        containerStyle={{ marginBottom: rnSpacing.md }}
+      />
 
       <ScrollView
         style={styles.scroller}

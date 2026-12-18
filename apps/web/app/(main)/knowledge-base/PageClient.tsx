@@ -168,7 +168,7 @@ export default function KnowledgeBasePageClient() {
       {categoriesError && (
         <div
           role="alert"
-          className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-label text-destructive"
+          className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
         >
           <span>{tCommon('loadFailed')}</span>
           <button

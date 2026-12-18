@@ -8484,7 +8484,9 @@
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
-        "unstaged": "未ステージ"
+        "unstaged": "未ステージ",
+        "accept": "承認",
+        "reject": "拒否"
       },
       "dragHandle": "ドラッグして位置を調整",
       "elapsedTitle": "経過 {time}",
@@ -13605,7 +13607,8 @@
     "searchPlaceholder": "コマンドを検索...",
     "recentGroup": "最近使用",
     "agentsGroup": "エージェント",
-    "agentsActionHint": "チャットを開く"
+    "agentsActionHint": "チャットを開く",
+    "searchAll": "検索ページで「{query}」を検索"
   },
   "comments": {
     "adminReply": "管理者返信",
@@ -14353,7 +14356,10 @@
       "saved": "設定を保存しました",
       "savedTag": "保存済み",
       "subtitle": "開発者イベントの通知設定を管理",
-      "title": "通知設定"
+      "title": "通知設定",
+      "loadErrorTitle": "通知設定の読み込みに失敗しました",
+      "saveErrorTitle": "通知設定の保存に失敗しました",
+      "retrySave": "保存を再試行"
     },
     "openNow": "今すぐ開く",
     "processing": "処理中...",
@@ -19124,7 +19130,8 @@
     "retry": "再読み込み",
     "selectResource": "リソースを選択して内容を表示",
     "noServers": "外部ツールが接続されていません。先に「接続済みツール」で追加してください。",
-    "noTools": "この外部ツールはまだ呼び出せる機能を提供していません。"
+    "noTools": "この外部ツールはまだ呼び出せる機能を提供していません。",
+    "delete": "削除"
   },
   "mcpStore": {
     "title": "ツール拡張",

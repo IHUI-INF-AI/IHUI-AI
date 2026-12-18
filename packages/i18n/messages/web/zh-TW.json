@@ -8454,7 +8454,9 @@
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
-        "unstaged": "未暫存"
+        "unstaged": "未暫存",
+        "accept": "接受",
+        "reject": "拒絕"
       },
       "dragHandle": "拖動以調整面板位置",
       "elapsedTitle": "已耗時 {time}",
@@ -13575,7 +13577,8 @@
     "searchPlaceholder": "搜索命令...",
     "recentGroup": "最近使用",
     "agentsGroup": "智慧體",
-    "agentsActionHint": "開啟對話"
+    "agentsActionHint": "開啟對話",
+    "searchAll": "去搜尋頁搜「{query}」"
   },
   "comments": {
     "adminReply": "管理員回復",
@@ -14323,7 +14326,10 @@
       "saved": "設置已保存",
       "savedTag": "已保存",
       "subtitle": "管理開發者事件通知偏好",
-      "title": "通知設置"
+      "title": "通知設置",
+      "loadErrorTitle": "通知偏好載入失敗",
+      "saveErrorTitle": "通知偏好儲存失敗",
+      "retrySave": "重試儲存"
     },
     "openNow": "立即開啟",
     "processing": "處理中...",

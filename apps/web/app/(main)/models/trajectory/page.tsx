@@ -13,7 +13,6 @@ import {
   Clock,
   ChevronDown,
   ChevronRight,
-  Search,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react'
@@ -29,6 +28,7 @@ import {
   TooltipTrigger,
   TooltipProvider,
   Badge,
+  SearchInput,
   TapTarget,
 } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -378,16 +378,12 @@ export default function TrajectoryPage() {
         </div>
 
         {/* 搜索框 */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={search}
-            onChange={handleSearch}
-            placeholder={t('trajectory.searchPlaceholder')}
-            className="h-9 w-full rounded-md border border-stroke-subtle bg-background pl-9 pr-3 text-body transition-colors placeholder:text-muted-foreground/50 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={handleSearch}
+          placeholder={t('trajectory.searchPlaceholder')}
+          wrapperClassName="w-full"
+        />
 
         {/* 登录态门:未就绪/未登录不发注定 401 的请求 */}
         {!allow ? (

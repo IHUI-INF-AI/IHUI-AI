@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-search-input-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-18T11:17:41.364Z",
+  "fileCount": 5748,
+  "rules": [
+    {
+      "id": "S1",
+      "label": "搜索框第二实现文件",
+      "fix": "全项目唯一实现 = packages/app/src/components/SearchInput.tsx(Web/扩展经 SearchInputWeb.tsx 适配壳);禁止再建 search-input / SearchInput 实现文件"
+    },
+    {
+      "id": "S2",
+      "label": "Web/扩展手写搜索框(裸 <input>)",
+      "fix": "改用 @ihui/ui-react 的 <SearchInput>(唯一共享实现与唯一样式:40 高 / control 圆角 / stroke.default 描边 / 内置放大镜+清空钮)"
+    },
+    {
+      "id": "S3",
+      "label": "Web/扩展搜索框非统一出口",
+      "fix": "只允许 import { SearchInput } from '@ihui/ui-react'(转出唯一共享实现),禁止另开第二出口或适配文件"
+    },
+    {
+      "id": "S4",
+      "label": "Web/扩展用表单 Input 另拼搜索框",
+      "fix": "搜索框改用 @ihui/ui-react 的 <SearchInput>,不得再用 <Input> + 搜索图标/搜索占位文案另拼一套"
+    },
+    {
+      "id": "S5",
+      "label": "RN/共享屏用 Input/TextField 另拼搜索框",
+      "fix": "搜索框改用 @ihui/rn-app 的 <SearchInput>(唯一共享实现与唯一样式),不得再用 Input/TextField/TextInput 另拼"
+    },
+    {
+      "id": "S6",
+      "label": "RN/共享屏搜索框非统一出口",
+      "fix": "只允许从 '@ihui/rn-app' 或共享组件目录导入 SearchInput,禁止另开第二出口"
+    }
+  ],
+  "totals": {
+    "S1": 0,
+    "S2": 0,
+    "S3": 0,
+    "S4": 0,
+    "S5": 0,
+    "S6": 0
+  },
+  "files": {
+    "S1": {},
+    "S2": {},
+    "S3": {},
+    "S4": {},
+    "S5": {},
+    "S6": {}
+  }
+}

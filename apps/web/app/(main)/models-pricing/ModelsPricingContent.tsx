@@ -6,14 +6,14 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Boxes, ChevronDown, Loader2, RefreshCw, Search } from 'lucide-react'
+import { Boxes, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
 import {
   Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
+  SearchInput,
   Table,
   TableBody,
   TableCell,
@@ -336,15 +336,12 @@ export function ModelsPricingContent(): React.JSX.Element {
       </header>
 
       <div className="mx-auto mt-6 flex max-w-xl flex-col items-center gap-2 min-[640px]:flex-row">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full"
+        />
         {/* 展示币种切换：未登录用户也能切（原先只在侧边栏用户行里，游客够不到）。
             换算只影响展示，实际扣费以人民币结算。 */}
         <CurrencySwitcher className="h-9" />

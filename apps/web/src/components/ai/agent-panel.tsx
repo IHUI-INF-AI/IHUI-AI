@@ -19,7 +19,6 @@ import {
   Loader2,
   Plug,
   RotateCcw,
-  Search,
   Send,
   Sparkles,
   Workflow,
@@ -30,7 +29,7 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget, Textarea } from '@ihui/ui-react'
 
 interface AgentRow {
   agentId: string
@@ -340,16 +339,13 @@ export function AgentPanel() {
 
       {showPicker || !selected ? (
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 rounded-md bg-background px-2 py-1">
-            <Search className="h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder={t('searchPlaceholder')}
-              className="min-w-0 flex-1 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
-              data-testid="Agent-agent-search"
-            />
-          </div>
+          <SearchInput
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder={t('searchPlaceholder')}
+            data-testid="Agent-agent-search"
+            wrapperClassName="w-full"
+          />
           <div className="max-h-32 overflow-y-auto rounded-md">
             {loadingAgents ? (
               <div className="flex items-center gap-2 px-3 py-3 text-label text-muted-foreground">

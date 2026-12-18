@@ -18,7 +18,7 @@ import {
   CardHeader,
   CardTitle,
   Button,
-  Input,
+  SearchInput,
   Label,
   Badge,
 } from '@ihui/ui-react'
@@ -118,7 +118,7 @@ export function SupplierTab() {
         <CardContent className="flex flex-wrap items-end gap-3 py-4">
           <div className="grid w-64 gap-1.5">
             <Label>{t('supplier.searchLabel')}</Label>
-            <Input
+            <SearchInput
               value={keyword}
               placeholder={t('supplier.searchPlaceholder')}
               onChange={(e) => setKeyword(e.target.value)}
@@ -128,6 +128,7 @@ export function SupplierTab() {
                   setApplied(keyword.trim())
                 }
               }}
+              wrapperClassName="w-full"
             />
           </div>
           <Button

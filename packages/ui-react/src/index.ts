@@ -29,9 +29,11 @@ export { NativeSelect } from './components/native-select'
 // 自带唯一一枚可切换眼睛 + 键盘可达 + 切换 type 后保持光标;文案由调用方注入 i18n。
 export { PasswordInput } from './components/password-input'
 export type { PasswordInputProps } from './components/password-input'
-// SearchInput 全项目统一搜索框(2026-09-15 立,圆角输入井唯一视觉来源,web + extension 共用)
-export { SearchInput, searchInputWellClassName } from './components/search-input'
-export type { SearchInputProps } from './components/search-input'
+// SearchInput 全项目唯一搜索框(2026-12-18 收口):唯一实现与唯一样式在
+// packages/app/src/components/SearchInput.tsx,Web/扩展经 react-native-web 适配壳渲染;
+// 这里只做转出,不再保留第二套 DOM 实现。
+export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'
+export type { SearchInputProps } from '@ihui/rn-app/components/SearchInputWeb'
 export { ContextInjectionList } from './components/context-injection-list'
 export type {
   ContextInjectionItem,

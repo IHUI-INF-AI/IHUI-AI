@@ -8,8 +8,8 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { StickyNote, Plus, Search } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { StickyNote, Plus } from 'lucide-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 
 import { NotesList } from './NotesList'
 import { NoteDialog } from './NoteDialog'
@@ -132,15 +132,12 @@ export default function MyNotesPage() {
         </Button>
       </header>
 
-      <div className="relative w-full max-w-xs">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('search')}
-          className="h-9 pl-8"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('search')}
+        wrapperClassName="w-full max-w-xs"
+      />
 
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />

@@ -224,7 +224,7 @@ export function KanbanBoard() {
             <button
               type="button"
               onClick={() => void refetchTeams()}
-              className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-label text-destructive transition-colors hover:bg-destructive/10"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-destructive transition-colors hover:bg-destructive/10"
             >
               <span>{t('kanban.teamsLoadFailed')}</span>
               <span className="underline underline-offset-2">{tc('retry')}</span>
@@ -421,7 +421,7 @@ export function KanbanBoard() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : isError ? (
-        <div className="flex items-start gap-3 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3">
+        <div className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium text-destructive">{tc('errorTitle')}</p>

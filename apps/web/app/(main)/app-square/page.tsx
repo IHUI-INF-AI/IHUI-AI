@@ -15,7 +15,6 @@ import {
   Flame,
   Heart,
   Loader2,
-  Search,
   Sparkles,
   Star,
   TrendingUp,
@@ -29,7 +28,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Button, SelectableChip } from '@ihui/ui-react'
+import { Button, SearchInput, SelectableChip } from '@ihui/ui-react'
 import { toast } from 'sonner'
 
 const SORTS = [
@@ -223,13 +222,13 @@ export default function AppSquarePage() {
         <p className="font-[weight:inherit] mt-2 max-w-2xl text-body leading-6 text-white/70">
           所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
         </p>
-        <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 shadow-elevation-lg">
-          <Search className="ml-2 h-5 w-5 text-slate-400" />
-          <input
+        <div className="mt-6 flex max-w-2xl items-center gap-2">
+          <SearchInput
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索应用名、简介、标签"
-            className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 py-1.5 text-body text-slate-800 outline-none"
+            onSubmit={() => void load()}
+            wrapperClassName="min-w-0 flex-1"
           />
           <Button
             onClick={() => void load()}

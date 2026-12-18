@@ -24,7 +24,16 @@ import {
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Link2, Loader2, Search, Unlink } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  SearchInput,
+  TapTarget,
+} from '@ihui/ui-react'
 import {
   bindIssue,
   getConversation,
@@ -310,7 +319,7 @@ export function IssueBindDialog({
             ))}
           </div>
           <div className="flex gap-1.5">
-            <Input
+            <SearchInput
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -318,6 +327,7 @@ export function IssueBindDialog({
               }}
               placeholder={t('searchIssues')}
               data-testid="issue-search-input"
+              wrapperClassName="min-w-0 flex-1"
             />
             <Button
               size="sm"

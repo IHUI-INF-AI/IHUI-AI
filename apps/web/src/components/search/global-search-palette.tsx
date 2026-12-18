@@ -27,7 +27,7 @@ import { useTranslations } from 'next-intl'
 import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Highlighted } from './highlighted'
-import { TapTarget } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
@@ -37,9 +37,6 @@ const OVERLAY_CLASS =
 
 const PANEL_CLASS =
   'flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-stroke-default bg-background shadow-elevation-xl'
-
-const INPUT_CLASS =
-  'w-full border-0 bg-transparent px-4 py-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground'
 
 const ROW_CLASS =
   'flex cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors'
@@ -193,14 +190,14 @@ export function GlobalSearchPalette() {
         aria-label={t('globalSearchTitle')}
         onKeyDown={onPanelKey}
       >
-        <div className="flex items-center gap-2 px-4">
-          <input
+        <div className="flex items-center gap-2 px-4 py-2">
+          <SearchInput
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('globalSearchPlaceholder')}
             aria-label={t('globalSearchPlaceholder')}
-            className={INPUT_CLASS}
+            wrapperClassName="min-w-0 flex-1"
           />
           <kbd className="shrink-0 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC

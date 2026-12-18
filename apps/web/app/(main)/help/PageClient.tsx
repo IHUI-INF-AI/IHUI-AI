@@ -8,10 +8,10 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, HelpCircle, Search, BookOpen, Mail } from 'lucide-react'
+import { Loader2, HelpCircle, BookOpen, Mail } from 'lucide-react'
 
 import { listHelpArticles, listHelpCategories } from '@ihui/api-client'
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Card, CardContent, Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { excerptFromContent } from '@/lib/content'
 import { TruncatedText, PageShell, Empty } from '@/components/common'
@@ -82,16 +82,13 @@ export default function HelpPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          className="pl-9"
-          aria-label={t('searchPlaceholder')}
-        />
-      </div>
+      <SearchInput
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={t('searchPlaceholder')}
+        aria-label={t('searchPlaceholder')}
+        wrapperClassName="max-w-md"
+      />
 
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-[200px_1fr]">
         <nav className="space-y-1">

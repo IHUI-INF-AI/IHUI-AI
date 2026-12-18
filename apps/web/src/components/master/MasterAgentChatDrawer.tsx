@@ -5,7 +5,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { History, Loader2, MessageSquarePlus, Search, Sparkles, X } from 'lucide-react'
+import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
@@ -15,12 +15,11 @@ import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-mana
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { TapTarget } from '@ihui/ui-react'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
@@ -304,32 +303,20 @@ export function MasterAgentChatDrawer({
               </p>
             ) : sessions.length === 0 ? null : (
               <>
-                <div className="mb-1.5 flex items-center gap-1.5 rounded-md bg-master-surface px-2 py-1.5">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                  <input
-                    value={sessionFilter}
-                    onChange={(event) => setSessionFilter(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && sessionFilter) {
-                        event.stopPropagation()
-                        setSessionFilter('')
-                      }
-                    }}
-                    placeholder="搜索对话标题或内容"
-                    aria-label="搜索历史对话"
-                    className={`w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
-                  />
-                  {sessionFilter ? (
-                    <TapTarget
-                      type="button"
-                      onClick={() => setSessionFilter('')}
-                      aria-label="清空搜索"
-                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition hover:text-master-ink"
-                    >
-                      <X className="h-3 w-3" aria-hidden />
-                    </TapTarget>
-                  ) : null}
-                </div>
+                <SearchInput
+                  value={sessionFilter}
+                  onChange={(event) => setSessionFilter(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && sessionFilter) {
+                      event.stopPropagation()
+                      setSessionFilter('')
+                    }
+                  }}
+                  placeholder="搜索对话标题或内容"
+                  aria-label="搜索历史对话"
+                  clearAriaLabel="清空搜索"
+                  wrapperClassName="mb-1.5 w-full"
+                />
                 <MasterSessionList
                   sessions={visibleSessions}
                   sessionId={sessionId}

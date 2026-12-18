@@ -4,15 +4,14 @@
 
 'use client'
 
-import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
-  Input,
   Select,
   SelectTrigger,
   SelectContent,
   SelectItem,
   SelectValue,
+  SearchInput,
 } from '@ihui/ui-react'
 import { selectClass } from './helpers'
 import type { LevelItem } from './types'
@@ -39,16 +38,13 @@ export function MembersFilter({
   const t = useTranslations('members')
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full max-w-xs">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('search')}
-          className="h-9 pl-8"
-          aria-label={t('search')}
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('search')}
+        aria-label={t('search')}
+        wrapperClassName="w-full max-w-xs"
+      />
       <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v)}>
         <SelectTrigger className={selectClass} aria-label={t('status')}>
           <SelectValue />

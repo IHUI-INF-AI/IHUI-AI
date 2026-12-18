@@ -7,16 +7,16 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap, PlayCircle, Search, Loader2 } from 'lucide-react'
+import { GraduationCap, PlayCircle, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
 import {
-  Input,
   Select,
   SelectTrigger,
   SelectContent,
   SelectItem,
   SelectValue,
+  SearchInput,
 } from '@ihui/ui-react'
 import { CourseCard } from '@/components/business'
 import { FeaturePageShell } from '@/components/layout'
@@ -101,16 +101,13 @@ export default function LearnPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-            aria-label={t('search')}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
         <Select
           value={categoryId}
           onValueChange={(v) => {

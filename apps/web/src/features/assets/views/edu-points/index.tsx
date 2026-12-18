@@ -176,7 +176,7 @@ export default function EduPointsPage() {
         {allow ? (
           <>
             {redeemMsg && (
-              <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-600">
+              <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600">
                 {redeemMsg}
               </div>
             )}

@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Cloud, Plus, Edit, Trash2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import { Button, Input, Card, CardContent, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, SearchInput, Card, CardContent, NativeSelect } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -198,14 +198,14 @@ export default function AdminOssConfigPage() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-body text-muted-foreground">共 {total} 个配置</p>
-        <Input
+        <SearchInput
           value={search}
           onChange={(e) => {
             setSearch(e.target.value)
             setPage(1)
           }}
           placeholder="搜索名称或值"
-          className="h-8 w-full max-w-xs"
+          wrapperClassName="w-full max-w-xs"
         />
       </div>
       <DataTable<OssConfig>

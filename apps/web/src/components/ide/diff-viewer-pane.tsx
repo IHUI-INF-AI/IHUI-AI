@@ -40,7 +40,6 @@ import {
   Plus,
   Minus,
   Loader2,
-  Search,
   Eye,
   ExternalLink,
   Copy,
@@ -48,7 +47,7 @@ import {
   RotateCcw,
   GitMerge,
 } from 'lucide-react'
-import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 /**
  * 缓存的 diff 内容条目。G-814423:除了内容本身,必须带上**每侧是否真的读到**的标志 ——
@@ -473,18 +472,15 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
       />
       {/* D98②④⑤:审阅工具条 —— 文件跳转 / 生成文件隐藏 / 已审计数 / PR 入口 / 导出迁移命令 */}
       <div className="flex flex-wrap items-center gap-1.5 px-2 py-1 text-label">
-        <div className="flex min-w-0 items-center gap-1 rounded-md bg-background px-1.5 py-0.5">
-          <Search className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleJumpKeyDown}
-            placeholder={t('diffReview.jumpToFile')}
-            aria-label={t('diffReview.jumpToFile')}
-            className="w-28 bg-transparent outline-none placeholder:text-muted-foreground/60"
-            data-testid="diff-jump-input"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={handleJumpKeyDown}
+          placeholder={t('diffReview.jumpToFile')}
+          aria-label={t('diffReview.jumpToFile')}
+          data-testid="diff-jump-input"
+          wrapperClassName="w-40"
+        />
         <label className="flex shrink-0 cursor-pointer items-center gap-1 text-muted-foreground">
           <input
             type="checkbox"

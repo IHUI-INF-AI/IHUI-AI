@@ -22,6 +22,11 @@
       "import": "./src/components/SearchInput.tsx",
       "default": "./src/components/SearchInput.tsx"
     },
+    "./components/SearchInputWeb": {
+      "types": "./src/components/SearchInputWeb.tsx",
+      "import": "./src/components/SearchInputWeb.tsx",
+      "default": "./src/components/SearchInputWeb.tsx"
+    },
     "./components/MasterTierPicker": {
       "types": "./src/components/MasterTierPicker.tsx",
       "import": "./src/components/MasterTierPicker.tsx",

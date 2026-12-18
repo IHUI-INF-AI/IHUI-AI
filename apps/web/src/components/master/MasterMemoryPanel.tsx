@@ -16,10 +16,9 @@
  * 三个二次确认弹层在 `master-memory-dialogs.tsx`，壳与类型在 `master-memory-confirm-dialog.tsx` / `master-memory-model.ts`。
  */
 
-import { Brain, Loader2, RefreshCw, Search, X } from 'lucide-react'
+import { Brain, Loader2, RefreshCw } from 'lucide-react'
 
-import { TapTarget } from '@ihui/ui-react'
-import { MASTER_FOCUS_RING } from './master-form-fields'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterMemoryDialogs } from './master-memory-dialogs'
 import { MasterMemoryItemRow } from './master-memory-item-row'
@@ -62,33 +61,19 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       </header>
 
       {m.loaded > 12 ? (
-        <div className="mb-2 flex items-center gap-1.5 rounded-md bg-master-soft/60 px-2 py-1">
-          <Search className="h-3 w-3 shrink-0 text-master-ink-subtle" aria-hidden />
-          <input
-            type="search"
-            value={m.query}
-            onChange={(event) => m.setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && m.query) {
-                event.stopPropagation()
-                m.setQuery('')
-              }
-            }}
-            placeholder={`在 ${m.loaded} 条记忆里找…`}
-            aria-label="搜索记忆"
-            className={`min-w-0 flex-1 rounded-xs bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-subtle ${MASTER_FOCUS_RING}`}
-          />
-          {m.query ? (
-            <TapTarget
-              type="button"
-              onClick={() => m.setQuery('')}
-              className="shrink-0 rounded p-0.5 text-master-ink-subtle"
-              aria-label="清空搜索"
-            >
-              <X className="h-3 w-3" aria-hidden />
-            </TapTarget>
-          ) : null}
-        </div>
+        <SearchInput
+          value={m.query}
+          onChange={(event) => m.setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && m.query) {
+              event.stopPropagation()
+              m.setQuery('')
+            }
+          }}
+          placeholder={`在 ${m.loaded} 条记忆里找…`}
+          aria-label="搜索记忆"
+          wrapperClassName="mb-2"
+        />
       ) : null}
 
       {m.total > m.loaded ? (

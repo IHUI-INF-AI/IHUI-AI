@@ -69,7 +69,7 @@ export function CertVerifyScreen({
           onChangeText={setCertNo}
           placeholder={t('certVerify.placeholder')}
           placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
+          returnKeyType="done"
           onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
         />
         <Button

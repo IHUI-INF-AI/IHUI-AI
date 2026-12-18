@@ -187,7 +187,7 @@ export function InputInline({
       onChangeText={onChangeText}
       placeholder={placeholder}
       placeholderTextColor={tk.text.tertiary}
-      returnKeyType="search"
+      returnKeyType="done"
       onSubmitEditing={onSubmitEditing}
       style={[inputStyleOf(tk), styles.flex1]}
     />

@@ -6,10 +6,10 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, Search } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, Input, SelectableChip } from '@ihui/ui-react'
+import { Card, CardContent, SearchInput, SelectableChip } from '@ihui/ui-react'
 import { ErrorState } from '@/components/common/ErrorState'
 
 import { FeatureCard } from './FeatureCard'
@@ -56,7 +56,10 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
   itemHeight = 180,
 }: FeatureCenterListPageProps<T>) {
   const t = useTranslations(namespace)
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: [queryKey], queryFn: fetchItems })
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: [queryKey],
+    queryFn: fetchItems,
+  })
   const [keyword, setKeyword] = React.useState('')
   const [category, setCategory] = React.useState('全部')
 
@@ -80,15 +83,12 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
       <FeatureCenterNav />
 
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={t('searchPlaceholder')}
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          placeholder={t('searchPlaceholder')}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          wrapperClassName="flex-1"
+        />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <SelectableChip

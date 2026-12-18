@@ -11,7 +11,7 @@
 import { Loader2 } from 'lucide-react'
 
 import { REPORT_FILTERS } from '@ihui/shared/master'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
 
@@ -25,24 +25,13 @@ export function MasterReportToolbar({
   return (
     <>
       <div className="mx-1 mb-1.5 flex items-center gap-1">
-        <Input
+        <SearchInput
           value={v.search}
           onChange={(event) => v.setSearch(event.target.value)}
           placeholder="搜索汇报，多个关键词用空格分隔"
           aria-label="搜索值班汇报"
-          className="h-7 flex-1 text-size-caption"
+          wrapperClassName="min-w-0 flex-1"
         />
-        {v.trimmedSearch ? (
-          <Button
-            variant="bare"
-            type="button"
-            size="2xs"
-            onClick={() => v.setSearch('')}
-            className="shrink-0 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-          >
-            清空
-          </Button>
-        ) : null}
       </div>
 
       <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-1">
@@ -101,12 +90,8 @@ export function MasterReportToolbar({
                 onClick={() => void b.executeBatch()}
                 className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
-                {b.batchExecuting ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-                ) : null}
-                {b.batchExecuting
-                  ? '正在批量交给总管…'
-                  : `批量交给总管 ${v.batchTargets.length}`}
+                {b.batchExecuting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                {b.batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${v.batchTargets.length}`}
               </Button>
             ) : null}
             {v.batchFollowupTargets.length > 0 ? (

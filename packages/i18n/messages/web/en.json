@@ -8454,7 +8454,9 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged"
+        "unstaged": "Unstaged",
+        "accept": "Accept",
+        "reject": "Reject"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -13585,7 +13587,8 @@
     "searchPlaceholder": "Search commands...",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
-    "agentsActionHint": "Open chat"
+    "agentsActionHint": "Open chat",
+    "searchAll": "Search “{query}” on the search page"
   },
   "comments": {
     "adminReply": "Admin Reply",
@@ -14333,7 +14336,10 @@
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings"
+      "title": "Notification Settings",
+      "loadErrorTitle": "Failed to load notification preferences",
+      "saveErrorTitle": "Failed to save notification preferences",
+      "retrySave": "Retry save"
     },
     "openNow": "Open Now",
     "processing": "Processing...",

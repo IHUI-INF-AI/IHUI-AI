@@ -30,12 +30,11 @@ import {
   Pencil,
   Play,
   RefreshCw,
-  Search,
   Send,
   Square,
   X,
 } from 'lucide-react'
-import { Badge, Button, Input, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Badge, Button, Input, TapTarget, SelectableChip, SearchInput } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -443,17 +442,13 @@ export function UnifiedTaskDashboard() {
       </div>
 
       {/* 搜索 */}
-      <div className="relative">
-        <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          maxLength={200}
-          className="h-8 pl-7 text-label"
-          data-testid="unified-task-search"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('searchPlaceholder')}
+        maxLength={200}
+        data-testid="unified-task-search"
+      />
 
       {/* 源过滤 chips */}
       <div className="flex flex-wrap items-center gap-1">
@@ -651,10 +646,7 @@ export function UnifiedTaskDashboard() {
 
       {/* 消息区:选中 kanban 任务 → 时间线 + @ 引用发消息 */}
       {selectedTaskId && (
-        <div
-          className="rounded-md bg-muted/20 px-2.5 py-2"
-          data-testid="unified-task-messages"
-        >
+        <div className="rounded-md bg-muted/20 px-2.5 py-2" data-testid="unified-task-messages">
           <div className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <MessageSquare className="h-3.5 w-3.5" />
             {t('messagesTitle')}
