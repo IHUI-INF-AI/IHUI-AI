@@ -42,12 +42,6 @@ export const PERCENT_HEIGHT_EXEMPTIONS = Object.freeze([
     why: '图片预览:父容器 flex:1 确定高度,内部无滚动列表',
   },
   {
-    rel: 'apps/mobile-rn/src/screens/ProfileScreen.tsx',
-    key: 'previewImage',
-    percent: 80,
-    why: '头像/图片预览:预览项取 screenHeight 确定高度,内部无滚动列表',
-  },
-  {
     rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx',
     key: 'previewImage',
     percent: 80,

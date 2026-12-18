@@ -11,8 +11,6 @@ import {
   ArrowRight,
   Boxes,
   Check,
-  ChevronDown,
-  ExternalLink,
   Gift,
   Layers,
   Pin,
@@ -26,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import { Card, TapTarget, Button } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { Input } from '@ihui/ui-react'
@@ -111,8 +110,7 @@ function normalizePluginPrefs(raw: unknown): PluginUIPrefs {
     typeof value.category === 'string' && value.category in CATEGORY_LABEL_KEYS
       ? (value.category as PluginCategory)
       : 'all'
-  const sort: Sort =
-    value.sort === 'name' || value.sort === 'installed' ? value.sort : 'default'
+  const sort: Sort = value.sort === 'name' || value.sort === 'installed' ? value.sort : 'default'
   return { source, status, category, sort }
 }
 
@@ -279,10 +277,7 @@ export function PluginMarketplace() {
     }
     return (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
       .filter((key) => (byCategory.get(key) ?? 0) > 0)
-      .sort(
-        (a, b) =>
-          (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b),
-      )
+      .sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b))
       .map((key) => ({
         key,
         label: t(CATEGORY_LABEL_KEYS[key]),
@@ -484,12 +479,14 @@ export function PluginMarketplace() {
 
         {plugins.isAuthenticated && (
           <div role="group" aria-label={t('filterStatus')} className="flex items-center gap-1.5">
-            {(
-              [
-                { key: 'installed' as StatusFilter, label: t('catInstalled'), count: counts.installed },
-                { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
-              ]
-            ).map((tab) => (
+            {[
+              {
+                key: 'installed' as StatusFilter,
+                label: t('catInstalled'),
+                count: counts.installed,
+              },
+              { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
+            ].map((tab) => (
               <Button
                 variant="bare"
                 key={tab.key}
@@ -815,7 +812,13 @@ function ProjectPluginCard({
             ))}
           </div>
         </Link>
-        <Link href={plugin.href} className={cn('flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]', focusClass)}>
+        <Link
+          href={plugin.href}
+          className={cn(
+            'flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            focusClass,
+          )}
+        >
           <span>{openLabel}</span>
           <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </Link>

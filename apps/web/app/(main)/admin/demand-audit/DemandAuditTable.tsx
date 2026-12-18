@@ -6,7 +6,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check, Edit, Eye, Trash2 } from 'lucide-react'
+import { Check, Edit, Trash2 } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column, Badge } from '@/components/data'
 import { useConfirm } from '@/hooks/use-confirm'
