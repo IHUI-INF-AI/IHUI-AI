@@ -66,7 +66,11 @@ export default function CourseDetailPage() {
       apiOrThrow<{ lesson: LessonDetail; chapters: Chapter[] }>(`/api/learn/lessons/${id}`),
   })
 
-  const { data: progressData } = useQuery({
+  const {
+    data: progressData,
+    error: progressError,
+    refetch: refetchProgress,
+  } = useQuery({
     queryKey: ['learn', 'lesson', id, 'progress'],
     queryFn: () =>
       apiOrThrow<{ progress: number; sectionProgress: SectionProgress[] }>(
@@ -195,7 +199,7 @@ export default function CourseDetailPage() {
               <span className="body-muted">({totalSections})</span>
             </div>
             {chapters.length === 0 ? (
-              <p className="body-muted">{t('empty')}</p>
+              <Empty icon={PlayCircle} title={t('empty')} variant="bare" />
             ) : (
               <div className="space-y-2">
                 {chapters.map((chapter) => (
@@ -264,6 +268,15 @@ export default function CourseDetailPage() {
                   <span className="text-foreground">{lesson.students}</span>
                 </div>
               </div>
+
+              {lesson.signedUp && progressError && (
+                <ErrorState
+                  dense
+                  message={(progressError as Error).message || tc('loadFailed')}
+                  onRetry={() => void refetchProgress()}
+                  retryLabel={tc('retry')}
+                />
+              )}
 
               {lesson.signedUp && (
                 <ProgressBar value={progress} showLabel label={t('progress')} size="md" />

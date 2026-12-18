@@ -34,7 +34,6 @@ describe('toMediaImageUrl', () => {
       'lh3.googleusercontent.com',
       'avatars.githubusercontent.com',
       'platform-lookaside.fbsx.com',
-      'api.qrserver.com',
       'test-for-dp.oss-cn-guangzhou.aliyuncs.com',
     ]) {
       const src = `https://${host}/img/x.png`

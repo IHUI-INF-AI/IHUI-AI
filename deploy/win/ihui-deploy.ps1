@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -2911,11 +2911,15 @@ function Build-Web {
     # · next typegen 先把 .next-staging/types 生成好(0.8s),供并行 tsc 立刻使用;
     # · 净面目录由脚本每轮改名新建,跳过 Next 的二次清场,避免清掉 typegen 产物。
     $prevTurboRoot = $env:IHUI_TURBOPACK_ROOT
+    $prevTurboFsCache = $env:IHUI_TURBO_FS_CACHE
     $prevSkipTsCheck = $env:IHUI_SKIP_TS_CHECK
     $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
+    # 2026-12-18 提速:部署轮默认开启 Turbopack 持久缓存(净面热缓存构建实测 40s vs 153s);
+    # 外部显式设 0 可关闭,构建失败时下方自动回退 0 再重试。
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
@@ -2960,6 +2964,7 @@ function Build-Web {
         if ($gateWaited) { Update-DeployLockHeartbeat }
     }
     try {
+        $__staleCleanupStarted = $false
         for ($try = 1; $try -le $MaxTries; $try++) {
             Log "构建尝试 $try/$MaxTries -> .next-$DistDir (源码面=$(if ($SrcWebDir) { '净面:' + $CleanBuildWt } else { '共享工作树' }))"
             Update-DeployLockHeartbeat      # 每次 try 开头续心跳(单次 try 墙钟 30 分钟 < 45 分钟上限)
@@ -2972,6 +2977,15 @@ function Build-Web {
                 try { Rename-Item -LiteralPath $__stage -NewName $__staleName -ErrorAction Stop } catch {
                     Log "[BUILD] WARN 旧 dist 改名失败(继续让 next 新建): $($_.Exception.Message)"
                 }
+            }
+            # 2026-12-18:启用 1.7GB 持久缓存后,每轮让位的 __nextstale-* 每份约 2.5GB;
+            # 起一个隐藏后台进程清理历史遗留(不阻塞构建,失败不影响本轮),避免磁盘无声堆满。
+            if (-not $__staleCleanupStarted) {
+                $__staleCleanupStarted = $true
+                try {
+                    $staleCleanCmd = "Get-ChildItem -LiteralPath '$bwd' -Directory -Filter '__nextstale-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -First 50 | ForEach-Object { try { Remove-Item -LiteralPath `$_.FullName -Recurse -Force -ErrorAction SilentlyContinue } catch {} }"
+                    Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList '-NoProfile','-NonInteractive','-Command',$staleCleanCmd -WindowStyle Hidden | Out-Null
+                } catch { Log "[BUILD] WARN 旧构建目录后台清理启动失败(不阻塞):$($_.Exception.Message)" }
             }
             # ── 缓存复用(2026-11-22 提速):try1 把**当前在服务那一色**的 Next 构建缓存灌进本次
             #    dist,让本轮从"全量冷构建"变成"增量"。为什么只在 try1:上面那段冷构建的策略
@@ -2987,8 +3001,11 @@ function Build-Web {
                     if ($seedCache -and (Test-Path -LiteralPath $seedCache)) {
                         $dstCache = "$bwd\.next-$DistDir\cache"
                         New-Item -ItemType Directory -Path "$bwd\.next-$DistDir" -Force | Out-Null
-                        Copy-Item -LiteralPath $seedCache -Destination $dstCache -Recurse -Force
-                        Log "[CACHE-SEED] try1 复用活跃色构建缓存 → .next-$DistDir(来源 $(Split-Path -Leaf $seedBuildDir))"
+                        # 2026-12-18 提速:开启 Turbopack 持久构建缓存后 cache 约 1.7GB,Copy-Item 单线程
+                        # 太慢;改 robocopy /MT:16 同卷复制(实测亚秒~数秒),退出码 0-7 均为成功档。
+                        $null = & robocopy.exe $seedCache $dstCache /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+                        if ($LASTEXITCODE -ge 8) { throw "robocopy 复制缓存失败(rc=$LASTEXITCODE):$seedCache -> $dstCache" }
+                        Log "[CACHE-SEED] try1 复用活跃色构建缓存 → .next-$DistDir(来源 $(Split-Path -Leaf $seedBuildDir),robocopy 多线程)"
                     } else {
                         Log '[CACHE-SEED] 取不到活跃色缓存 ⇒ 本轮冷构建(不冒绿:未判定只落日志)'
                     }
@@ -3204,6 +3221,10 @@ function Build-Web {
                 }
                 Ok "next build 完成 -> .next-$DistDir"; return
             }
+            if ($env:IHUI_TURBO_FS_CACHE -eq '1' -and $try -lt $MaxTries) {
+                $env:IHUI_TURBO_FS_CACHE = '0'
+                Log "[BUILD-CACHE] 持久缓存构建失败(exit=$exitCode)⇒ 下一轮回退关闭 Turbopack 持久缓存重试(不阻断部署)"
+            }
             Log "第 $try 次失败(exit=$exitCode),清缓存重试"
         }
         throw "next build 连续 $MaxTries 次失败,保持当前在线版本$(if ($lastErrFp) { "(末次报错: $lastErrFp)" } else { "(末轮报错行不可读,exit=$exitCode)" })"
@@ -3219,6 +3240,7 @@ function Build-Web {
         if ($null -eq $prevSkipCleanDist) { Remove-Item Env:\IHUI_SKIP_CLEAN_DIST -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_CLEAN_DIST = $prevSkipCleanDist }
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
         if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
+        if ($null -eq $prevTurboFsCache) { Remove-Item Env:\IHUI_TURBO_FS_CACHE -ErrorAction SilentlyContinue } else { $env:IHUI_TURBO_FS_CACHE = $prevTurboFsCache }
     }
 }
 
@@ -4989,7 +5011,9 @@ if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
         # 复制语义不变:目标必须不存在(Install-DirByStaging 已保证),/MIR 不会误删源。
         $bk = Install-DirByStaging -Source $curNext -Destination $rb -CopyTree {
             param($src, $dst)
-            $null = & robocopy.exe $src $dst /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+            # 2026-12-18:回滚点只需要可运行的 server/static,不需要 Turbopack 1.7GB 构建缓存;
+            # 排除 cache 目录,减少回滚点复制耗时。
+            $null = & robocopy.exe $src $dst /MIR /XD "$src\cache" /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
             if ($LASTEXITCODE -ge 8) { throw "robocopy 失败(rc=$LASTEXITCODE):$src -> $dst" }
         }
     } catch {
@@ -5240,6 +5264,28 @@ if ($webBg) {
     }
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '300') }
+    # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。
+    # 预热的只是 standby 色(不接流量、不跑定时任务),写 runtime 记录与 code-sha;之后真正 api 蓝绿
+    # 看到目标色已健康且 sha 一致会跳过启动,把 API 目标色冷启动(实测 ~17s)完全藏进 web 切换窗口。
+    # 预热失败/超时不影响部署:后面正式 api 蓝绿仍按原流程自行启动并判健康。
+    $script:ApiPrewarmProc = $null; $script:ApiPrewarmOut = ''; $script:ApiPrewarmErr = ''; $script:ApiPrewarmCodeSha = ''
+    try {
+        $apiPreScript = Join-Path $PSScriptRoot 'ihui-api-bluegreen.mjs'
+        $apiPreNode = Resolve-NodeExe
+        $apiPreSvcOk = ($null -ne (Get-Service -Name 'IHUI-API-BLUE' -ErrorAction SilentlyContinue)) -and ($null -ne (Get-Service -Name 'IHUI-API-GREEN' -ErrorAction SilentlyContinue))
+        if ($apiPreNode -and (Test-Path -LiteralPath $apiPreScript) -and $apiPreSvcOk) {
+            $apiPreState = Join-Path $Root 'deploy\run\api-bluegreen.json'
+            $apiPreSha = ((& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim().ToLowerInvariant())
+            if ($apiPreSha -match '^[0-9a-f]{40,64}$') { $script:ApiPrewarmCodeSha = $apiPreSha }
+            $script:ApiPrewarmOut = Join-Path $DevEnvRoot "logs\api-prewarm-$PID.out"
+            $script:ApiPrewarmErr = Join-Path $DevEnvRoot "logs\api-prewarm-$PID.err"
+            Remove-Item -LiteralPath $script:ApiPrewarmOut, $script:ApiPrewarmErr -Force -ErrorAction SilentlyContinue
+            $preArgs = @($apiPreScript, '--prewarm-only', '--target', 'auto', '--health-timeout', '240', '--state-file', $apiPreState, '--log-file', (Join-Path $DevEnvRoot 'logs\api-bluegreen.log'))
+            if ($script:ApiPrewarmCodeSha) { $preArgs += @('--code-sha', $script:ApiPrewarmCodeSha) }
+            $script:ApiPrewarmProc = Start-Process -FilePath $apiPreNode -ArgumentList $preArgs -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $script:ApiPrewarmOut -RedirectStandardError $script:ApiPrewarmErr
+            Log "[API-PREWARM] 已后台预热 API 非活跃色(与 web 切流并行,pid=$($script:ApiPrewarmProc.Id),sha=$($script:ApiPrewarmCodeSha.Substring(0,[Math]::Min(10,$script:ApiPrewarmCodeSha.Length))))"
+        }
+    } catch { Log "[API-PREWARM] WARN 启动失败(不阻断,api 切换时按原流程起):$($_.Exception.Message)" }
     $bgOut = & $bgNode $bgMjs --target $webTarget `
         --svc-blue 'IHUI-WEB-BLUE' --svc-green 'IHUI-WEB-GREEN' `
         --port-blue 8851 --port-green 8852 `
@@ -5792,6 +5838,30 @@ if (-not (Test-HealthGate)) {
     $bgReady = (Test-Path -LiteralPath $bgScript) -and ($null -ne $bgNode) -and
         ($null -ne (Get-Service -Name 'IHUI-API-BLUE' -ErrorAction SilentlyContinue)) -and
         ($null -ne (Get-Service -Name 'IHUI-API-GREEN' -ErrorAction SilentlyContinue))
+    $apiPrewarmShaArgs = @()
+    if ($script:ApiPrewarmCodeSha) { $apiPrewarmShaArgs = @('--code-sha', $script:ApiPrewarmCodeSha) }
+    if ($script:ApiPrewarmProc) {
+        try {
+            $preDone = $false
+            try { $preDone = $script:ApiPrewarmProc.WaitForExit(180000) } catch { $preDone = $false }
+            if (-not $preDone) {
+                try { if (-not $script:ApiPrewarmProc.HasExited) { $script:ApiPrewarmProc.Kill($true) } } catch {}
+                Log '[API-PREWARM] WARN 后台预热 180s 未结束,已终止(不阻断,正式 api 切换会自行启动)'
+            } else {
+                $preRc = $script:ApiPrewarmProc.ExitCode
+                $preLines = @()
+                foreach ($pf in @($script:ApiPrewarmOut, $script:ApiPrewarmErr)) {
+                    if ($pf -and (Test-Path -LiteralPath $pf)) { $preLines += @(Get-Content -LiteralPath $pf -ErrorAction SilentlyContinue) }
+                }
+                foreach ($pl in $preLines) { Log "  [api-prewarm] $pl" }
+                if ($preRc -eq 0) { Log '[API-PREWARM] 后台预热完成(目标色已健康并登记 sha,正式切换可跳过冷启动)' }
+                else { Log "[API-PREWARM] WARN 后台预热退出码 $preRc(不阻断,正式 api 切换会按自身流程重判/启动)" }
+            }
+        } catch { Log "[API-PREWARM] WARN 回收后台预热异常(不阻断):$($_.Exception.Message)" }
+        finally {
+            try { Remove-Item -LiteralPath $script:ApiPrewarmOut, $script:ApiPrewarmErr -Force -ErrorAction SilentlyContinue } catch {}
+        }
+    }
     if ($bgReady) {
         Log '蓝绿切换 api:起另一色 → 健康门禁 → 原子切流 → 排空 20s → 停旧色'
         # 健康上界 240s(2026-12-05 实测):冷启动要跑 registry-sync / vendor-configs 等
@@ -5808,7 +5878,7 @@ if (-not (Test-HealthGate)) {
             try {
                 $bgStateFile = Join-Path $Root 'deploy\run\api-bluegreen.json'
                 $bgLogFile = Join-Path $DevEnvRoot 'logs\api-bluegreen.log'
-                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 --state-file $bgStateFile --log-file $bgLogFile 2>&1
+                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 --state-file $bgStateFile --log-file $bgLogFile @apiPrewarmShaArgs 2>&1
                 $bgRc = $LASTEXITCODE
                 $bgText = (@($bgOut) -join "`n")
                 foreach ($line in @($bgOut)) { Log "  [bg] $line" }

@@ -25,7 +25,8 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Card, CardContent, QrImage } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Avatar } from '@/components/data/Avatar'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -56,6 +57,11 @@ export default function CardSharePage() {
   const t = useTranslations('businessCardSharePage')
   const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
+  const [shareUrl, setShareUrl] = React.useState('')
+
+  React.useEffect(() => {
+    setShareUrl(window.location.href)
+  }, [])
 
   const {
     data: card,
@@ -71,9 +77,6 @@ export default function CardSharePage() {
     mutationFn: () => apiOrThrow(`/api/business-card/${id}/favorite`, { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['business-card'] }),
   })
-
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`
 
   async function copyLink() {
     try {
@@ -206,7 +209,18 @@ export default function CardSharePage() {
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 min-[640px]:flex-row min-[640px]:justify-between">
           <div className="flex flex-col items-center gap-2">
-            <QrImage src={qrUrl} alt={t('qrAlt')} size="sm" />
+            <span className="inline-flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-2">
+              {shareUrl ? (
+                <QRCodeSVG
+                  value={shareUrl}
+                  size={112}
+                  level="M"
+                  role="img"
+                  aria-label={t('qrAlt')}
+                  className="block h-full w-full"
+                />
+              ) : null}
+            </span>
             <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
               <QrCode className="h-3 w-3" />
               {t('scanTip')}
