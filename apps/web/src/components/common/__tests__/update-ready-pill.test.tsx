@@ -10,8 +10,8 @@
 //   ③ 点“一会再说”后卡片收起，左侧侧边栏底部用户行内出现重启胶囊（与 RN 统一），点击可重启；
 //   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
-import { act, afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const hoisted = vi.hoisted(() => ({
   restart: vi.fn(),

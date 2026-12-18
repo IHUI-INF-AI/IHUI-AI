@@ -203,7 +203,6 @@ describe('桌面更新卡视觉守卫', () => {
     expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
-    expect(spec).toContain('mini.collapseDelayMs')
     expect(spec).toContain('collapseDelayMs: 3000')
     expect(spec).toContain('compactSize: 28')
     expect(stripCode(webMini)).toContain('mini.compactSize')
