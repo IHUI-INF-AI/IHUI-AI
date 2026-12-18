@@ -12,7 +12,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   Copy,
-  Eye,
   Loader2,
   MessageCircle,
   PauseCircle,
@@ -22,7 +21,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { ExternalLink } from '@/components/icons/lucide-safe'
+import { ExternalLink, Eye } from '@/components/icons/lucide-safe'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'

@@ -18,7 +18,8 @@
  * 只展示顶层任务（有 parentRunId 的子 run 归父任务，避免一条任务拆成十几行）。
  */
 
-import { Activity, ChevronDown, FileText, Pause, Play } from 'lucide-react'
+import { Activity, FileText, Pause, Play } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 
 import { toast } from '@/components/common/Toaster'

@@ -15,7 +15,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { Check, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { TapTarget } from '@ihui/ui-react'
 
 import { describeMasterError } from './master-error-text'

@@ -19,7 +19,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Gauge } from 'lucide-react'
+import { Gauge } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'

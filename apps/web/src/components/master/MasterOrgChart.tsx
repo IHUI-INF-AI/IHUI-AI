@@ -15,7 +15,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Bot, Eye, Network } from 'lucide-react'
+import { Bot, Network } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import type { UnifiedAgentItem } from './master-types'
 import { agentAvatarStatus } from '@ihui/shared'

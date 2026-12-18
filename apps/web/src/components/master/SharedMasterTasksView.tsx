@@ -16,7 +16,8 @@
 
 import { useEffect, useRef } from 'react'
 
-import { Activity, ChevronDown, Network } from 'lucide-react'
+import { Activity, Network } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'

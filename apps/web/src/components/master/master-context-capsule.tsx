@@ -13,7 +13,8 @@
  * 不自动发送、不改用户输入：只影响请求体里的 `page_context` 一段。
  */
 
-import { Eye, EyeOff, RotateCcw, X } from 'lucide-react'
+import { RotateCcw, X } from 'lucide-react'
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterChatPageContext } from './master-chat-panel-types'

@@ -4,7 +4,8 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
