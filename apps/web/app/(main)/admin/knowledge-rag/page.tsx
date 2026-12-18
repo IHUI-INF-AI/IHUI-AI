@@ -31,7 +31,7 @@ import {
   Label,
   Textarea,
 } from '@ihui/ui-react'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   batchDeleteKnowledgeDocs,
   checkKnowledgeHealth,
@@ -389,15 +389,10 @@ export default function KnowledgeRagPage() {
         )}
         {searchMut.isError && (
           <div className="p-3">
-            <AiAlert
-              variant="danger"
-              title="检索失败"
-              description={(searchMut.error as Error).message}
-              ctx={{
-                channel: 'search',
-                errorCode: 'knowledgeRag.search_failed',
-                errorText: (searchMut.error as Error).message,
-              }}
+            <ErrorState
+              message="检索失败"
+              hint={(searchMut.error as Error).message}
+              dense
             />
           </div>
         )}
