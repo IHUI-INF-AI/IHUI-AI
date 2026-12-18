@@ -13,6 +13,7 @@
  * 平台特有:依赖 window.location 与 Tauri 运行时检测,不适合下沉到 packages/shared。
  *
  * 解析优先级:
+ *   0. 页面位于 fast.aizhs.top:8443(IPv6 直连入口)→ 同源 wss://fast.aizhs.top:8443。
  *   1. NEXT_PUBLIC_WS_BASE_URL —— 显式 WS 基址(推荐)。WS 与 REST 常需分域:
  *      实测主域 aizhs.top 对 /agentZhsApi/*、/v1/ai/capabilities/* 的 WS 升级失败(000),
  *      而 api.aizhs.top 全路径返回 101,故生产环境 WS 应指向 api.aizhs.top。
@@ -20,6 +21,7 @@
  *   3. 其余(浏览器 dev / 生产)—— 空字符串 = 同源,与改造前行为完全一致(零回归)。
  */
 import { isTauriRuntime } from './api-base-url'
+import { isFastDirectWindow } from './direct-route'
 
 /** http(s) 基址 → ws(s) 源(去尾部斜杠) */
 function toWsOrigin(base: string): string {
@@ -33,6 +35,9 @@ function toWsOrigin(base: string): string {
  */
 export function detectWsOrigin(): string {
   if (typeof window === 'undefined') return ''
+  // 2026-12-18:页面已在 IPv6 直连入口时,WS 一律同源走直连,不再用显式 env 指回
+  // api.aizhs.top(Cloudflare 隧道)。返回 '' 即让 buildWsUrl 用 window.location.host。
+  if (isFastDirectWindow()) return ''
   const explicit = process.env.NEXT_PUBLIC_WS_BASE_URL
   if (explicit) return toWsOrigin(explicit)
   // 仅桌面端改写:浏览器 dev/生产保持同源,行为零变更

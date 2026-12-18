@@ -25,6 +25,13 @@ import {
   type StreamTransport,
   type StreamTransportResponse,
 } from '@ihui/api-client'
+import { BASE_URL } from './api-config'
+import {
+  markDirectAvailable,
+  markDirectUnavailable,
+  rewriteUrlToDirect,
+  shouldUseDirect,
+} from './direct-route'
 
 /** Taro.request 支持的 HTTP 方法 */
 type TaroMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -42,8 +49,30 @@ interface TaroRequestResult {
   header?: Record<string, string>
 }
 
-/** 创建 Taro 流式 transport 实例(小程序端 setStreamTransport 注入用) */
+/** 创建 Taro 流式 transport 实例(小程序端 setStreamTransport 注入用;直连优先 + 失败回退) */
 export function createTaroStreamTransport(): StreamTransport {
+  const raw = createRawTaroStreamTransport()
+  return (url, init) => {
+    // 2026-12-18 全端自动直连:已确认直连可达时先打 fast 入口;响应开始前失败
+    // (直连挂掉/网络切走)则回退原代理地址。一旦流已开始读,绝不重放(由外层 runner 决定续传)。
+    const directUrl = shouldUseDirect(BASE_URL, Date.now(), true) ? rewriteUrlToDirect(url) : ''
+    if (!directUrl || directUrl === url) return raw(url, init)
+    return raw(directUrl, init).then(
+      (res) => {
+        markDirectAvailable()
+        return res
+      },
+      (err) => {
+        if (init.signal?.aborted) throw err
+        markDirectUnavailable()
+        return raw(url, init)
+      },
+    )
+  }
+}
+
+/** 原始流式 transport(不做路由改写) */
+function createRawTaroStreamTransport(): StreamTransport {
   // Taro H5:Taro.request 不支持 enableChunked,与旧自写层同款降级 native fetch
   // (经 api-client 的 fetch 工厂,传输介质实现不端内重写)。
   if (Taro.getEnv() === Taro.ENV_TYPE.WEB) {

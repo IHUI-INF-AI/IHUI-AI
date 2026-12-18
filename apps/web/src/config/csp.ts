@@ -100,7 +100,9 @@ export function buildCsp({ nonce, dev }: BuildCspOptions): string {
         // “没有可预览内容”(生产首次部署已实测)。dev 档同样补,否则本地验证与生产分叉。
         // 2026-12-05 增补:直播 HLS 走独立灰云子域 live.aizhs.top(hls.js 拉清单/分片走
         // fetch ⇒ connect-src),只放这一个精确主机,不放开 https: 通配。
-        "connect-src 'self' blob: https://api.aizhs.top wss://api.aizhs.top http://ipc.localhost https://ipc.localhost http://127.0.0.1:8803 https://live.aizhs.top",
+        // 2026-12-18 增补:全端自动直连 —— www 页面探测/切到 IPv6 直连入口 fast.aizhs.top:8443,
+        // 页面同源加载后的 REST/SSE/WS 也走该入口,故精确放行它的 https + wss(非端口通配)。
+        "connect-src 'self' blob: https://api.aizhs.top wss://api.aizhs.top https://fast.aizhs.top:8443 wss://fast.aizhs.top:8443 http://ipc.localhost https://ipc.localhost http://127.0.0.1:8803 https://live.aizhs.top",
     // 2026-10-30 末已根治收紧:视频/音频全部走同源代理(<video src="/api/media/stream?url=…">,
     // 经 web rewrites 同源访问,浏览器自动带 httpOnly auth cookie),故不需要 https: 通配;
     // 后端复用下载代理的 SSRF 闸门并透传 Range(播放器可拖拽 seek)。blob: 保留 —— 下载按钮

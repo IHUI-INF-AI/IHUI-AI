@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth'
 import { toast } from 'sonner'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
+import { isFastDirectLocation, PROXY_WEB_ORIGIN } from '@/lib/direct-route'
 import { resolvePostLoginLanding } from '@/lib/post-login-landing'
 import { openEmbeddedBrowser, openExternalUrl } from '@/lib/tauri-bridge'
 import { rememberSsoEmbeddedWindow } from '@/lib/sso-desktop-bridge'
@@ -55,14 +56,16 @@ export function LoginDialog() {
   const showDesktopSso = isDesktop
 
   const handleDesktopSso = React.useCallback(async () => {
-    // Dev: desktop webview loads from http://localhost:8801 → 外部浏览器可访问同一 dev server
-    // Prod: desktop webview loads from tauri://localhost → 用 WEB_BASE (https://www.aizhs.top)
+    // 2026-12-18:桌面端若已被自动直连切到 fast.aizhs.top:8443,系统浏览器 SSO 仍从权威域发起
+    // (OAuth 回调白名单/系统浏览器登录态都按 www 配置),登录完成走 ihui://sso 深链派发回桌面端。
     const webBase =
-      typeof window !== 'undefined' &&
-      (window.location.origin.startsWith('http://') ||
-        window.location.origin.startsWith('https://'))
-        ? window.location.origin
-        : WEB_BASE
+      typeof window !== 'undefined' && isFastDirectLocation(window.location)
+        ? PROXY_WEB_ORIGIN
+        : typeof window !== 'undefined' &&
+            (window.location.origin.startsWith('http://') ||
+              window.location.origin.startsWith('https://'))
+          ? window.location.origin
+          : WEB_BASE
     const ssoUrl = buildSsoLoginUrl(webBase, 'ihui://sso', SSO_CLIENT_IDS.DESKTOP)
     // 2026-10-13 二轮(用户反馈"弹的不是用户自己电脑的默认浏览器的真实使用窗口"):主路径改回
     // 系统默认浏览器 —— 日常 profile、已有登录态/扩展/书签全在,登录完成后 OS 经 ihui://sso

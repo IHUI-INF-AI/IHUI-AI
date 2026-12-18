@@ -46,6 +46,7 @@ import { HostToastLayer } from './host/HostToastLayer'
 import { installNavigationGuard, installTaroSilentFailureGuard } from './host/patch-navigation'
 import { AppUpdateRoot } from './components/AppUpdateBanner'
 import { BASE_URL, assertApiBaseConfigured } from './utils/api-config'
+import { warmUpDirectReachability } from './utils/direct-route'
 import { taroDeviceFingerprintCollector } from './lib/device-fingerprint'
 import { initTheme } from './lib/theme'
 import CustomerServiceFloat from './components/CustomerServiceFloat'
@@ -80,6 +81,9 @@ void (async () => {
     setBaseUrl(BASE_URL.replace(/\/api$/, ''))
     setTransport(createTaroTransport())
     setStreamTransport(createTaroStreamTransport())
+    // 2026-12-18 全端自动直连:启动即后台探测 IPv6 直连入口(2s 超时),
+    // 成功则 REST/SSE/WS/换票自动切到 fast.aizhs.top:8443,失败/无 IPv6 走原 www 代理。
+    void warmUpDirectReachability()
     setDeviceFingerprintProvider(taroDeviceFingerprintCollector)
     // 2026-11-17 立:客户端签名。小程序 UA 含 MicroMessenger 已被服务端豁免,但豁免靠的是
     // "UA 里有某个词"——签名把它换成"有共享密钥";密钥由构建时注入(TARO_APP_*),

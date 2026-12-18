@@ -7,6 +7,12 @@
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { BASE_URL } from '@/utils/api-config'
+import {
+  markDirectAvailable,
+  markDirectUnavailable,
+  rewriteWsUrlToDirect,
+  shouldUseDirect,
+} from '@/utils/direct-route'
 import { View, Text, Image, Video, ScrollView } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
@@ -326,39 +332,67 @@ export default function AgentDialogue() {
     // 与全局 API 配置一致:非 H5 端取 BASE_URL(部署时统一改 api-config 即可)
     const apiOriginHttp = process.env.TARO_ENV === 'h5' ? '/api' : BASE_URL
     const apiOriginWs = apiOriginHttp.replace(/^http/, 'ws').replace(/\/api$/, '')
-    const wsUrl = `${apiOriginWs}/api/chat-room/ws`
-    Taro.connectSocket({ url: wsUrl })
-      .then((task) => {
-        wsTaskRef.current = task
-        task.onOpen(() => {
-          wsConnectedRef.current = true
-          task.send({
-            data: JSON.stringify({
-              event: 'join_room',
-              user_uuid: userUuidRef.current,
-              room_id: roomIdRef.current,
-              room_name: chatTitle,
-              receiver_uuid: receiverUuidRef.current,
-            }),
+    const rawWsUrl = `${apiOriginWs}/api/chat-room/ws`
+    // 2026-12-18 全端自动直连:已确认直连可达时先连 fast 入口,握手前失败自动回退原 www 地址。
+    const directWsUrl = shouldUseDirect(BASE_URL, Date.now(), true)
+      ? rewriteWsUrlToDirect(rawWsUrl)
+      : ''
+    let fellBack = false
+    const openTask = (targetUrl: string, isDirect: boolean): void => {
+      let opened = false
+      const fallback = (): boolean => {
+        if (!isDirect || opened || fellBack) return false
+        fellBack = true
+        markDirectUnavailable()
+        wsTaskRef.current = null
+        openTask(rawWsUrl, false)
+        return true
+      }
+      Taro.connectSocket({ url: targetUrl })
+        .then((task) => {
+          wsTaskRef.current = task
+          task.onOpen(() => {
+            opened = true
+            if (isDirect) markDirectAvailable()
+            wsConnectedRef.current = true
+            task.send({
+              data: JSON.stringify({
+                event: 'join_room',
+                user_uuid: userUuidRef.current,
+                room_id: roomIdRef.current,
+                room_name: chatTitle,
+                receiver_uuid: receiverUuidRef.current,
+              }),
+            })
+          })
+          task.onMessage((res) => {
+            try {
+              const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+              handleWsMessage(data as RawMsg)
+            } catch (e) {
+              logger.error('agentDialogue', 'ws 解析', e)
+            }
+          })
+          task.onError(() => {
+            wsConnectedRef.current = false
+            if (!opened && fallback()) return
+          })
+          task.onClose(() => {
+            wsConnectedRef.current = false
+            if (!opened && fallback()) return
+            if (wsTaskRef.current === task) wsTaskRef.current = null
           })
         })
-        task.onMessage((res) => {
-          try {
-            const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
-            handleWsMessage(data as RawMsg)
-          } catch (e) {
-            logger.error('agentDialogue', 'ws 解析', e)
+        .catch((e) => {
+          if (!isDirect || fellBack) {
+            logger.error('agentDialogue', 'ws 连接', e)
+            return
           }
+          fallback()
+          logger.error('agentDialogue', 'ws 直连失败，已回退代理', e)
         })
-        task.onError(() => {
-          wsConnectedRef.current = false
-        })
-        task.onClose(() => {
-          wsConnectedRef.current = false
-          wsTaskRef.current = null
-        })
-      })
-      .catch((e) => logger.error('agentDialogue', 'ws 连接', e))
+    }
+    openTask(directWsUrl || rawWsUrl, Boolean(directWsUrl))
   }, [chatTitle, handleWsMessage])
 
   const sendMessage = useCallback(async () => {

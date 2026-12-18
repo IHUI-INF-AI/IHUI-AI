@@ -42,6 +42,7 @@ import {
   resolveEffectiveEngineLeg,
   type EngineModeWindowContext,
 } from '@ihui/shared/stores/engine-mode-store'
+import { isFastDirectWindow } from './direct-route'
 
 /** 本机 API(本地三端联调)。用 127.0.0.1 避免系统代理/PAC 影响 */
 const LOCAL_API_BASE = 'http://127.0.0.1:8802'
@@ -249,6 +250,9 @@ export function resolveStreamApiBaseUrl(): string {
  * → REST 基址(桌面端本地壳/浏览器 dev)→ 当前 origin(同源)。
  */
 export function resolveWsApiBaseUrl(): string {
+  // 2026-12-18 全端自动直连:页面位于 fast.aizhs.top:8443 时,WS 也必须同源走直连,
+  // 不能被构建期烘焙的 NEXT_PUBLIC_WS_BASE_URL(api.aizhs.top,经 Cloudflare)拉回代理链路。
+  if (isFastDirectWindow()) return window.location.origin
   const wsEnv = process.env.NEXT_PUBLIC_WS_BASE_URL
   if (wsEnv) return wsEnv.replace(/\/+$/, '')
   // 2026-12-03 真机实测:手机经 LAN(http://<内网IP>:8801)访问时,next start(生产模式)
