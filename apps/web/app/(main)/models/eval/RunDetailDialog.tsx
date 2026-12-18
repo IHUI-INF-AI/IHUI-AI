@@ -18,6 +18,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { durationFmt, scoreCls, type EvalRun, type EvalRunResult } from './eval-shared'
 
@@ -32,24 +33,43 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
   const { allow } = useAuthGate()
   const [detail, setDetail] = React.useState<EvalRun | null>(null)
   const [loading, setLoading] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!run || !allow) {
       setDetail(null)
+      setLoadError(null)
+      setLoading(false)
       return
     }
+    let cancelled = false
+    const fallback = t('eval.runs.messages.loadFailed')
     setLoading(true)
+    setLoadError(null)
     fetchApi<EvalRun>(`/api/v1/ai/eval/runs/${run.id}`)
       .then((res) => {
+        if (cancelled) return
         if (res.success && res.data) {
           setDetail(res.data)
+          setLoadError(null)
         } else {
           setDetail(null)
+          setLoadError(res.error ?? fallback)
         }
       })
-      .catch(() => setDetail(null))
-      .finally(() => setLoading(false))
-  }, [run, allow])
+      .catch((e: unknown) => {
+        if (cancelled) return
+        setDetail(null)
+        setLoadError(e instanceof Error ? e.message : fallback)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [run, allow, reloadKey, t])
 
   return (
     <Dialog
@@ -70,6 +90,14 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
             <Loader2 className="h-4 w-4 animate-spin" />
             {t('eval.runs.loading')}
           </div>
+        ) : loadError ? (
+          <ErrorState
+            message={t('eval.runs.messages.loadFailed')}
+            hint={loadError}
+            onRetry={() => setReloadKey((k) => k + 1)}
+            retryLabel="重试"
+            dense
+          />
         ) : detail ? (
           <div className="space-y-4">
             {/* summary */}
@@ -180,11 +208,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
               </div>
             </div>
           </div>
-        ) : (
-          <div className="py-8 text-center text-body text-muted-foreground">
-            {t('eval.runs.messages.loadFailed')}
-          </div>
-        )}
+        ) : null}
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {t('eval.runs.detail.close')}

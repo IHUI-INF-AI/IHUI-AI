@@ -129,6 +129,8 @@ export default function RelayKeysPage() {
   )
   const [rechargeAmount, setRechargeAmount] = React.useState('')
   const [walletBalance, setWalletBalance] = React.useState<number | null>(null)
+  const [walletBalanceError, setWalletBalanceError] = React.useState(false)
+  const [walletReloadKey, setWalletReloadKey] = React.useState(0)
   const [secretVisible, setSecretVisible] = React.useState(false)
   const [visible, setVisible] = React.useState<Record<string, boolean>>({})
   // 2026-12-05 新增:创建/重置成功弹窗内的「测试连接」自检状态
@@ -167,7 +169,11 @@ export default function RelayKeysPage() {
   })
   const list = data?.list ?? []
   // 2026-12-06 新增:近 7 天「测试连接」自检成功率看板(后端 JSONL 埋点聚合)
-  const { data: probeStats } = useQuery({
+  const {
+    data: probeStats,
+    error: probeStatsError,
+    refetch: refetchProbeStats,
+  } = useQuery({
     queryKey: ['developer', 'relay', 'probe-stats'],
     queryFn: () =>
       apiOrThrow<{
@@ -177,13 +183,13 @@ export default function RelayKeysPage() {
         fail: number
         rate: number | null
         failReasons: Array<{ name: string; count: number }>
-      }>('/api/developer/relay/probe-stats?days=7').catch(() => null),
+      }>('/api/developer/relay/probe-stats?days=7'),
     enabled: allow,
     staleTime: 60_000,
   })
 
   // 2026-09-13 修复:原 POST /api/developer/keys + scopes 字段名均错误,
-  // 改为网关端点 /api/developer/relay/keys + permissions 字段
+  // 改为中转站端点 /api/developer/relay/keys + permissions 字段
   const createMut = useMutation({
     mutationFn: () =>
       apiOrThrow<{ apiKey: { id: string; name: string; key: string }; secret: string }>(
@@ -228,7 +234,7 @@ export default function RelayKeysPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   })
-  // 2026-09-13 修复:原 /api/developer/keys/:id/reset 不是网关端点;
+  // 2026-09-13 修复:原 /api/developer/keys/:id/reset 不是中转站端点;
   // 改为 relay 侧新增的 reset 端点,新 secret 仅此一次返回,复用创建成功弹窗展示
   const resetMut = useMutation({
     mutationFn: (id: string) =>
@@ -272,10 +278,20 @@ export default function RelayKeysPage() {
   // 钱包余额(打开充值弹窗时拉一次)
   React.useEffect(() => {
     if (!rechargeTarget) return
+    let cancelled = false
+    setWalletBalance(null)
+    setWalletBalanceError(false)
     apiOrThrow<{ balance: number }>('/api/wallet/balance')
-      .then((d) => setWalletBalance(d.balance))
-      .catch(() => setWalletBalance(null))
-  }, [rechargeTarget])
+      .then((d) => {
+        if (!cancelled) setWalletBalance(d.balance)
+      })
+      .catch(() => {
+        if (!cancelled) setWalletBalanceError(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [rechargeTarget, walletReloadKey])
 
   const rechargeMut = useMutation({
     mutationFn: (input: { id: string; cents: number }) =>
@@ -344,6 +360,15 @@ export default function RelayKeysPage() {
       </div>
 
       {/* 2026-12-06 新增:近 7 天接入成功率看板——用真实自检数据回答「客户到底能不能连上」 */}
+      {probeStatsError ? (
+        <ErrorState
+          message="接入成功率看板加载失败"
+          hint={probeStatsError.message}
+          onRetry={() => void refetchProbeStats()}
+          retryLabel="重试"
+          dense
+        />
+      ) : null}
       {probeStats && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-muted/30 px-4 py-3">
           <div>
@@ -937,9 +962,19 @@ export default function RelayKeysPage() {
             <div className="space-y-3 py-2">
               <div className="text-body text-muted-foreground">
                 {t('walletBalance')}:
-                <span className="ml-1 font-medium text-foreground">
-                  {walletBalance === null ? '...' : money.format(walletBalance / 100)}
-                </span>
+                {walletBalanceError ? (
+                  <button
+                    type="button"
+                    className="ml-1 font-medium text-rose-600 underline underline-offset-2 dark:text-rose-400"
+                    onClick={() => setWalletReloadKey((k) => k + 1)}
+                  >
+                    余额读取失败，点击重试
+                  </button>
+                ) : (
+                  <span className="ml-1 font-medium text-foreground">
+                    {walletBalance === null ? '...' : money.format(walletBalance / 100)}
+                  </span>
+                )}
               </div>
               <div className="space-y-1">
                 <Label htmlFor="recharge-amount">{t('rechargeAmountLabel')}</Label>
