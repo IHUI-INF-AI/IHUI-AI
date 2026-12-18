@@ -18,7 +18,8 @@ import { Wallet, Loader2, Calculator, TriangleAlert, MailCheck } from 'lucide-re
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -85,6 +86,7 @@ const BREAKDOWN_STEPS: Array<
 
 export default function MyPayrollPage() {
   const t = useTranslations('myPayroll')
+  const tc = useTranslations('common')
   const th = useTranslations('hrAttendance')
   const [month, setMonth] = React.useState('')
   const [expandedMonth, setExpandedMonth] = React.useState<string | null>(null)
@@ -92,7 +94,7 @@ export default function MyPayrollPage() {
   // 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['hr', 'my-payroll', month],
     queryFn: () => {
       const qs = month ? `?periodMonth=${month}` : ''
@@ -215,12 +217,13 @@ export default function MyPayrollPage() {
           {th('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Wallet className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Wallet} title={t('empty')} />
       ) : (
         <div className="space-y-3">
           {rows.map((r) => {
