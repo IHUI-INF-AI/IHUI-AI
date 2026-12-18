@@ -23300,13 +23300,13 @@
       "prev": "이전",
       "publishAuthor": "작성자",
       "publishButton": "스킬 게시",
-      "publishContent": "스킬 본문",
-      "publishContentPlaceholder": "스킬 본문을 작성하세요 (Markdown/JSON)...",
+      "publishContent": "사용 방법 및 단계",
+      "publishContentPlaceholder": "이 스킬로 할 수 있는 일과 사용 방법, 주의 사항을 적어 주세요…",
       "publishDescription": "설명",
       "publishFailed": "게시 실패",
       "publishLicense": "라이선스",
       "publishPrice": "가격(위안)",
-      "publishPriceHint": "0 = 무료. 유료 판매 수익은 플랫폼 비율에 따라 작성자와 공유됩니다.",
+      "publishPriceHint": "0을 입력하면 무료입니다. 유료 스킬이 판매되면 작성자는 플랫폼 비율에 따라 수익을 받습니다.",
       "publishName": "스킬 이름",
       "publishSubmit": "게시",
       "publishSuccess": "게시 완료",
@@ -23322,7 +23322,7 @@
       "subscribeFailed": "작업에 실패했습니다",
       "subscribeSuccess": "구독했습니다",
       "subscribers": "{count} 구독자",
-      "subtitle": "스킬 확장을 탐색, 설치 및 평가하세요",
+      "subtitle": "스킬을 찾아 설치하고 평가하며 에이전트의 능력을 확장하세요",
       "tagAll": "전체",
       "tagCode": "프로그래밍",
       "tagContent": "콘텐츠",
@@ -23344,7 +23344,8 @@
       "title": "스킬 마켓",
       "total": "총 {total}개",
       "unsubscribe": "구독 취소",
-      "unsubscribeSuccess": "구독을 취소했습니다"
+      "unsubscribeSuccess": "구독을 취소했습니다",
+      "myPurchases": "내 구매 내역"
     }
   },
   "slashPalette": {

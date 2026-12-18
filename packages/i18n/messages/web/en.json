@@ -23496,13 +23496,13 @@
       "prev": "Prev",
       "publishAuthor": "Author",
       "publishButton": "Publish Skill",
-      "publishContent": "Skill Content",
-      "publishContentPlaceholder": "Write the skill body (Markdown/JSON)...",
+      "publishContent": "Usage instructions",
+      "publishContentPlaceholder": "Describe what this skill helps with, how to use it, and any notes…",
       "publishDescription": "Description",
       "publishFailed": "Publish failed",
       "publishLicense": "License",
       "publishPrice": "Price (CNY)",
-      "publishPriceHint": "0 = free; paid sales are shared with the author at the platform rate.",
+      "publishPriceHint": "Enter 0 for free. For paid skills, authors earn a share of each sale based on the platform rate.",
       "publishName": "Skill Name",
       "publishSubmit": "Publish",
       "publishSuccess": "Published successfully",
@@ -23518,7 +23518,7 @@
       "subscribeFailed": "Operation failed",
       "subscribeSuccess": "Subscribed successfully",
       "subscribers": "{count} subscribers",
-      "subtitle": "Browse, install and rate skill extensions",
+      "subtitle": "Browse, install, and rate skills to extend what your agent can do",
       "tagAll": "All",
       "tagCode": "Code",
       "tagContent": "Content",
@@ -23540,7 +23540,8 @@
       "title": "Skill Market",
       "total": "{total} skills",
       "unsubscribe": "Unsubscribe",
-      "unsubscribeSuccess": "Unsubscribed successfully"
+      "unsubscribeSuccess": "Unsubscribed successfully",
+      "myPurchases": "My purchases"
     }
   },
   "slashPalette": {
