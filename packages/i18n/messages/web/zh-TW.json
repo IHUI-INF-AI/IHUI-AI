@@ -8883,18 +8883,6 @@
         }
       },
       "errorCatalog": {
-        "UNREADABLE": {
-          "title": "目錄讀不到",
-          "action": "檢查該目錄的讀取權限或磁碟狀態後再試"
-        },
-        "PATH_NOT_FOUND": {
-          "title": "路徑不存在",
-          "action": "換個路徑再試:先用 path=\".\" 看工作區根目錄,再逐層進入"
-        },
-        "SCRIPT_CONTENT_BLOCKED": {
-          "title": "腳本內容已被安全策略攔截",
-          "action": "換一種寫法或改用受支援的工具再試"
-        },
         "102": {
           "title": "請求時間驗證失敗",
           "action": "校準系統時間後重試"
@@ -8906,6 +8894,18 @@
         "47902": {
           "title": "本輪對話次數已達上限",
           "action": "稍後再試或升級方案"
+        },
+        "UNREADABLE": {
+          "title": "目錄讀不到",
+          "action": "檢查該目錄的讀取權限或磁碟狀態後再試"
+        },
+        "PATH_NOT_FOUND": {
+          "title": "路徑不存在",
+          "action": "換個路徑再試:先用 path=\".\" 看工作區根目錄,再逐層進入"
+        },
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "腳本內容已被安全策略攔截",
+          "action": "換一種寫法或改用受支援的工具再試"
         },
         "TOOL_OUTPUT_INVALID": {
           "title": "工具回傳內容不符合約定格式",
@@ -35023,9 +35023,6 @@
     "librarySubtitle": "{count} 項能力按部門歸口，搜尋能力名、頁面名或關鍵詞都能直達；跨部門共用入口合併展示並標出歸屬，展開即可看到同一能力的其他頁面。",
     "searchPlaceholder": "搜尋能力或頁面，例如：批改 / 退款 / 發票",
     "searchAria": "搜尋公司能力",
-    "viewAria": "能力庫視圖",
-    "byCapability": "按能力",
-    "allPagesTab": "全部頁面",
     "deptFilterAria": "按部門篩選能力",
     "allDepts": "全部部門",
     "emptyDeptTitleLibrary": "「{dept}」沒有符合的能力",

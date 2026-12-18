@@ -25,14 +25,12 @@ import {
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
-import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
 import { readCapabilityQueryFromHash } from '@/lib/company-search'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
-import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SearchInput, SelectableChip, TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput, SelectableChip, Button } from '@ihui/ui-react'
 
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -88,14 +86,12 @@ export function CapabilityLibrary() {
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
   const [deptId, setDeptId] = useState<string>('all')
-  const [view, setView] = useState<'capabilities' | 'pages'>('capabilities')
 
   useEffect(() => {
     const initialQuery = readCapabilityQueryFromHash(window.location.hash)
     if (initialQuery) setQuery(initialQuery)
 
     const params = new URLSearchParams(window.location.search)
-    if (params.get('tab') === 'pages') setView('pages')
     const initialDept = params.get('dept')
     if (initialDept && COMPANY_DEPARTMENTS.some((dept) => dept.id === initialDept)) {
       setDeptId(initialDept)
@@ -169,41 +165,6 @@ export function CapabilityLibrary() {
         </div>
       </section>
 
-      <div
-        role="tablist"
-        aria-label={t('viewAria')}
-        className="flex w-fit gap-1 rounded-lg bg-card p-1"
-      >
-        <TapTarget
-          type="button"
-          role="tab"
-          aria-selected={view === 'capabilities'}
-          onClick={() => setView('capabilities')}
-          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
-            view === 'capabilities'
-              ? 'bg-cta text-cta-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t('byCapability')}
-          <span className="ml-1 tabular-nums opacity-80">{uniqueAccessible.length}</span>
-        </TapTarget>
-        <TapTarget
-          type="button"
-          role="tab"
-          aria-selected={view === 'pages'}
-          onClick={() => setView('pages')}
-          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
-            view === 'pages'
-              ? 'bg-cta text-cta-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t('allPagesTab')}
-          <span className="ml-1 tabular-nums opacity-80">{COMPANY_USER_PAGE_TOTAL}</span>
-        </TapTarget>
-      </div>
-
       <section aria-label={t('deptFilterAria')} className="flex gap-2 overflow-x-auto pb-1">
         <SelectableChip
           variant="cta"
@@ -212,15 +173,10 @@ export function CapabilityLibrary() {
           className="shrink-0 rounded-md px-3 py-1.5 text-label"
         >
           <span>{t('allDepts')}</span>
-          <span className="tabular-nums opacity-80">
-            {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : uniqueAccessible.length}
-          </span>
+          <span className="tabular-nums opacity-80">{uniqueAccessible.length}</span>
         </SelectableChip>
         {COMPANY_DEPARTMENTS.map((dept) => {
-          const count =
-            view === 'pages'
-              ? companyDeptRouteCount(dept.id)
-              : uniqueAccessible.filter((entry) => entry.dept.id === dept.id).length
+          const count = uniqueAccessible.filter((entry) => entry.dept.id === dept.id).length
           const active = deptId === dept.id
           return (
             <SelectableChip
@@ -237,9 +193,7 @@ export function CapabilityLibrary() {
         })}
       </section>
 
-      {view === 'pages' ? (
-        <CompanyPageCatalog deptId={deptId} query={query} />
-      ) : groups.length > 0 ? (
+      {groups.length > 0 ? (
         groups.map((group) => (
           <section key={group.dept.id} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
