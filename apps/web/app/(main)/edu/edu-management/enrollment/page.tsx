@@ -37,7 +37,7 @@ import {
   Card,
   CardContent,
   Button,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -54,7 +54,30 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── Types ─── */
 
-import { type Lead, type TrialReservation, type EnrollmentRecord, type EduClass, type Term, type RosterItem, BUSINESS_LINES, BUSINESS_LINE_MAP, LEAD_SOURCES, LEAD_SOURCE_MAP, LEAD_STATUSES, LEAD_STATUS_MAP, LEAD_STATUS_COLOR_MAP, STATUS_ORDER, TRIAL_STATUS_MAP, TRIAL_STATUS_COLOR_MAP, ENROLLMENT_STATUSES, ENROLLMENT_STATUS_MAP, ENROLLMENT_STATUS_COLOR_MAP, type LeadFormData, type TrialFormData, type EnrollmentFormData } from './enrollment-shared'
+import {
+  type Lead,
+  type TrialReservation,
+  type EnrollmentRecord,
+  type EduClass,
+  type Term,
+  type RosterItem,
+  BUSINESS_LINES,
+  BUSINESS_LINE_MAP,
+  LEAD_SOURCES,
+  LEAD_SOURCE_MAP,
+  LEAD_STATUSES,
+  LEAD_STATUS_MAP,
+  LEAD_STATUS_COLOR_MAP,
+  STATUS_ORDER,
+  TRIAL_STATUS_MAP,
+  TRIAL_STATUS_COLOR_MAP,
+  ENROLLMENT_STATUSES,
+  ENROLLMENT_STATUS_MAP,
+  ENROLLMENT_STATUS_COLOR_MAP,
+  type LeadFormData,
+  type TrialFormData,
+  type EnrollmentFormData,
+} from './enrollment-shared'
 
 import { LeadDialog } from './components/lead-dialog'
 import { TrialDialog } from './components/trial-dialog'
@@ -803,14 +826,14 @@ export default function EnrollmentPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Input
+              <SearchInput
                 placeholder="搜索姓名/电话"
                 value={rosterKeyword}
                 onChange={(e) => {
                   setRosterKeyword(e.target.value)
                   setRosterPage(1)
                 }}
-                className="w-40"
+                wrapperClassName="w-40"
               />
               <Button
                 size="sm"

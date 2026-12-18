@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   Loader2,
   RefreshCw,
-  Search,
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
@@ -26,7 +25,7 @@ import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
 
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -253,15 +252,12 @@ export function AppDataManager({
       )}
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索记录内容"
-            className="font-[weight:inherit] w-full rounded-md border border-stroke-default py-2 pl-9 pr-3 text-body outline-none focus:border-stroke-focus"
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="搜索记录内容"
+          wrapperClassName="min-w-[220px] flex-1"
+        />
         <NativeSelect
           value={status}
           onChange={(event) => setStatus(event.target.value)}

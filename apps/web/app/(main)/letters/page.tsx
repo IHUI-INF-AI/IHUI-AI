@@ -7,11 +7,11 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Mail, MessageSquare, Search } from 'lucide-react'
+import { Loader2, Mail, MessageSquare } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, Input, TapTarget } from '@ihui/ui-react'
+import { Card, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
@@ -66,7 +66,6 @@ export default function LettersPage() {
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Mail className="h-7 w-7 text-primary" />
@@ -80,16 +79,12 @@ export default function LettersPage() {
           {/* 左侧会话列表 */}
           <div className="flex w-[280px] shrink-0 flex-col">
             <div className="bg-muted/40 p-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  className="h-9 pl-8"
-                  aria-label={t('searchPlaceholder')}
-                />
-              </div>
+              <SearchInput
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+              />
             </div>
 
             <div className="flex-1 overflow-y-auto">

@@ -19,7 +19,6 @@ import {
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
-import { Input } from '@/components/form'
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_TOTAL_CAPABILITIES,
@@ -32,7 +31,7 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SelectableChip, TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput, SelectableChip, TapTarget, Button } from '@ihui/ui-react'
 
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -159,8 +158,7 @@ export function CapabilityLibrary() {
             </p>
           </div>
           <div className="w-full max-w-md">
-            <Input
-              icon={Search}
+            <SearchInput
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜能力或页面，例如：批改 / 退款 / 发票"

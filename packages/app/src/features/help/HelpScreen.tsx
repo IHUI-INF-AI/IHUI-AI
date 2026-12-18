@@ -14,11 +14,12 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { SearchInput } from '../../components/SearchInput'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -80,7 +81,6 @@ export function HelpScreen({
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const [searchFocused, setSearchFocused] = useState(false)
 
   // 过滤住在共享屏:两端(以及以后从手写页转过来的端)拿到同一套判定,不在壳里各写一份。
   const visibleItems = useMemo(() => filterHelpItems(items, searchValue), [items, searchValue])
@@ -177,18 +177,12 @@ export function HelpScreen({
 
       {onSearchChange ? (
         <View style={styles.searchWrap}>
-          <Input
-            plain
-            style={[styles.searchInput, searchFocused && styles.searchInputFocused]}
+          <SearchInput
             value={searchValue ?? ''}
             onChangeText={onSearchChange}
             placeholder={searchPlaceholder ?? t('help.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
+            accessibilityLabel={searchPlaceholder ?? t('help.searchPlaceholder')}
+            colorScheme={colorScheme}
             testID="help-search"
           />
         </View>
@@ -339,19 +333,6 @@ function createStyles(tk: AppThemeTokens) {
     searchWrap: {
       paddingTop: rnSpacing.sm,
     },
-    searchInput: {
-      minHeight: rnControlHeight.regular,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
-    // 聚焦态只换颜色(§4 唯一例外位),不改宽度 —— 固定高度下加粗会顶起文字
-    searchInputFocused: { borderColor: tk.stroke.selected },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

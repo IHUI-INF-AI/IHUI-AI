@@ -14,7 +14,6 @@ import { useEffect, useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
@@ -27,7 +26,7 @@ import {
   UNIFIED_SOURCE_TITLE,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, SearchInput } from '@ihui/ui-react'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
@@ -245,8 +244,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           )}
           {ctx.layout === 'list' && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <input
-                type="search"
+              <SearchInput
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
                 onKeyDown={(event) => {
@@ -257,7 +255,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }}
                 placeholder="搜名字、描述或来源"
                 aria-label="搜索全部智能体"
-                className={`h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                wrapperClassName="w-full max-w-[260px]"
               />
               {keywordLc && (
                 <span className="text-size-caption text-master-ink-faint">

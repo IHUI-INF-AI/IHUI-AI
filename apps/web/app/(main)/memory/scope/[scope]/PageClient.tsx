@@ -7,8 +7,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, Search, Loader2, Brain, ArrowLeft } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Plus, Loader2, Brain, ArrowLeft } from 'lucide-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-api'
@@ -117,16 +117,12 @@ export default function MemoryScopePage() {
 
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
         <MemoryTypeFilter active={type} onChange={setType} />
-        <div className="relative w-full min-[640px]:max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索分类或内容..."
-            className="w-full rounded-md border border-stroke-default bg-background py-1.5 pl-8 pr-3 text-body outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="搜索分类或内容..."
+          wrapperClassName="w-full min-[640px]:max-w-xs"
+        />
       </div>
 
       {error && (

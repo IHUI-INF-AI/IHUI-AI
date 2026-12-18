@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BadgeCheck, Building2, CalendarDays, Clock, Loader2, Search, Users } from 'lucide-react'
+import { BadgeCheck, Building2, CalendarDays, Clock, Loader2, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -18,7 +18,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -168,15 +168,12 @@ export default function EduAiCertificationPage() {
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
         <Select value={level} onValueChange={setLevel}>
           <SelectTrigger className={cn(selectClass, 'w-36')}>
             <SelectValue />

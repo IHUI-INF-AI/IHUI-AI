@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { SearchInputRn } from './search-input-rn'
+import { SearchInput } from '@ihui/ui-react'
 import { useSearchHistory } from '@/hooks/use-search-history'
 import { useSearchPopular } from '@/hooks/use-search-popular'
 // 2026-09-15 治理:定位/portal/外点关闭统一收敛到 PortalPanel(此前 absolute 就地渲染,
@@ -50,6 +50,7 @@ export function SearchBar({
   const [value, setValue] = React.useState('')
   const [focused, setFocused] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
+  const lastSubmitAtRef = React.useRef(0)
 
   // 2026-07-28 注:历史记录支持两种模式 ——
   //   1) 外层传 `history` prop(TagsView 场景):以 prop 为准,外层负责持久化
@@ -65,11 +66,15 @@ export function SearchBar({
   // PortalPanel 面板与输入框同宽(原 w-full)需同步锚点宽度。
   const [anchorWidth, setAnchorWidth] = React.useState(0)
 
-  // 2026-12-06:搜索框本体改用 RN 共享 SearchInput(react-native-web 承载),web 不再维护
-  // 第二套输入井。Enter 提交、IME 组合期保护、明暗 token 由 ./search-input-rn 适配壳处理。
+  // 2026-12-18:全项目统一搜索框。本组件直接消费唯一共享 SearchInput(@ihui/ui-react 转出的
+  // 共享实现 Web 适配壳),Enter 提交、IME 组合期保护、明暗 token 均由统一组件处理。
   const submitSearch = () => {
     const trimmed = value.trim()
     if (!trimmed) return
+    // RNW 的 onSubmitEditing 与原生 form submit 可能各来一次,去重避免重复写入历史/触发两次搜索
+    const now = Date.now()
+    if (now - lastSubmitAtRef.current < 120) return
+    lastSubmitAtRef.current = now
     if (isStandalone) hookHistory.addHistory(trimmed)
     onSearch?.(trimmed)
     setFocused(false)
@@ -134,15 +139,24 @@ export function SearchBar({
 
   return (
     <div ref={containerRef} className={cn('relative w-full', className)}>
-      {/* 搜索框本体 = RN 共享 SearchInput(经 react-native-web),web 不再维护第二套输入井 */}
-      <SearchInputRn
-        value={value}
-        onChange={setValue}
-        onSubmit={submitSearch}
-        onFocus={() => setFocused(true)}
-        placeholder={resolvedPlaceholder}
-        focusOnMount={focusOnMount}
-      />
+      {/* 搜索框本体 = 全项目唯一共享 SearchInput(经 react-native-web),web 不再维护第二套输入井 */}
+      <form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault()
+          submitSearch()
+        }}
+      >
+        <SearchInput
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onSubmit={submitSearch}
+          onFocus={() => setFocused(true)}
+          placeholder={resolvedPlaceholder}
+          focusOnMount={focusOnMount}
+          wrapperClassName="p-1.5"
+        />
+      </form>
       <PortalPanel
         open={showDropdown}
         anchorRef={containerRef}

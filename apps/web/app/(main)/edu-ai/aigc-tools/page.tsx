@@ -7,14 +7,14 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Wrench, Search, Loader2, ChevronRight, Sparkles, Users, ExternalLink } from 'lucide-react'
+import { Wrench, Loader2, ChevronRight, Sparkles, Users, ExternalLink } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
   Button,
   Card,
   CardContent,
-  Input,
+  SearchInput,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -197,16 +197,13 @@ export default function EduAiAigcToolsPage() {
       </header>
 
       <div className="space-y-2">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-            aria-label={t('search')}
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-label text-muted-foreground">{t('category')}</span>
           {CATEGORIES.map((cat) => (

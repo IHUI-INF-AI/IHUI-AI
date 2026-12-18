@@ -22,7 +22,14 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import {
+  BrandHero,
+  CategoryMenu,
+  PageShell,
+  SearchInput,
+  getTokens,
+  ErrorToast,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -615,15 +622,14 @@ export function DeveloperConsoleScreen() {
         {active === 'logs' ? (
           <>
             <View style={styles.row}>
-              <Input
-                plain
+              <SearchInput
+                colorScheme={resolvedTheme}
                 value={keyword}
                 onChangeText={setKeyword}
                 placeholder="按路径 / Key 名搜索"
-                placeholderTextColor={tk.text.tertiary}
-                returnKeyType="search"
-                onSubmitEditing={() => void load()}
-                style={[inputStyle, styles.flex1]}
+                accessibilityLabel="按路径 / Key 名搜索"
+                onSubmit={() => void load()}
+                containerStyle={{ flex: 1 }}
               />
               <Button variant="default" size="sm" onPress={() => void load()}>
                 搜索

@@ -518,6 +518,28 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   }
 }
 
+// 0e4b. 全项目搜索框单源(2026-12-18 立,李总定案「整个项目只允许有一个搜索框组件及样式」)
+// 立因:两套搜索框实现(ui-react DOM 版 + packages/app RN 版)样式各异,另有页面手写
+// <input type="search">。收口后唯一实现 = packages/app/src/components/SearchInput.tsx,
+// Web/扩展经 SearchInputWeb.tsx 适配壳渲染,@ihui/ui-react 只做转出。
+// 判据单源 scripts/check-search-input-single-source.mjs(差值棘轮,基线 search-input-single-source-baseline.json)。
+if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-search-input-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 搜索框单源守门失败:本次改动新增了第二套搜索框实现/手写搜索框/非统一出口。' +
+        "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react'(转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
+        '确需豁免行内写 search-box-exempt: <原因>。逐条出口见门脚本 RULES.fix。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
 // 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
 // Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,

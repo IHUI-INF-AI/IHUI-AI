@@ -16,13 +16,13 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { History, Plus, Search, X } from 'lucide-react'
+import { History, Plus } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
 import { MasterReportInbox } from './MasterReportInbox'
 import { describeMasterError } from './master-error-text'
-import { Button } from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -270,26 +270,14 @@ export function MasterSessionBar({
                 </p>
               ) : (
                 <div>
-                  <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 rounded-md bg-master-soft px-2 py-1.5">
-                    <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                    <input
-                      value={sessionFilter}
-                      onChange={(event) => setSessionFilter(event.target.value)}
-                      placeholder="搜索对话标题或内容"
-                      aria-label="搜索历史对话"
-                      className="font-[weight:inherit] w-full bg-transparent text-label text-master-ink outline-none placeholder:text-master-ink-faint"
-                    />
-                    {sessionFilter ? (
-                      <button
-                        type="button"
-                        onClick={() => setSessionFilter('')}
-                        aria-label="清空搜索"
-                        className="shrink-0 rounded p-0.5 text-master-ink-faint transition-colors hover:text-master-ink"
-                      >
-                        <X className="h-3 w-3" aria-hidden />
-                      </button>
-                    ) : null}
-                  </div>
+                  <SearchInput
+                    value={sessionFilter}
+                    onChange={(event) => setSessionFilter(event.target.value)}
+                    placeholder="搜索对话标题或内容"
+                    aria-label="搜索历史对话"
+                    clearAriaLabel="清空搜索"
+                    wrapperClassName="sticky top-0 z-10 mb-1"
+                  />
                   <MasterSessionList
                     sessions={visibleSessions}
                     sessionId={sessionId}

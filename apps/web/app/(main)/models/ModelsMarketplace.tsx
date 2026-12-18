@@ -40,6 +40,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SearchInput,
   TapTarget,
 } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
@@ -385,16 +386,12 @@ export function ModelsMarketplace({
     <div className="space-y-4">
       {/* 工具栏:搜索 + 排序 + 视图切换 */}
       <div className="flex flex-col gap-3 min-[1024px]:flex-row min-[1024px]:items-center min-[1024px]:justify-between">
-        <div className="relative w-full min-[1024px]:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('market.searchPlaceholder')}
-            className="h-10 w-full rounded-md border border-stroke-default bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-default/30"
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('market.searchPlaceholder')}
+          wrapperClassName="w-full min-[1024px]:max-w-sm"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>

@@ -1309,6 +1309,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 web-form-controls-baseline.json 棘轮只拦新增;2026-12-15 建门,textarea/select 清零当日补登记"
     },
+    "scripts/check-search-input-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 search-input-single-source-baseline.json 棘轮只拦新增;2026-12-18 建门,搜索框全项目唯一实现+唯一出口"
+    },
     "scripts/check-web-empty-state-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅人工逃生舱;门内 selectFace 自选面,逐文件对基线 web-empty-state-baseline.json 棘轮只拦新增;2026-12-15 建门,补登记面声明以消除 guardian 派发层未判定(exit 2)"

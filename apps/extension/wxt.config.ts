@@ -2,13 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import path from 'node:path'
+import { createRequire } from 'node:module'
 import { defineConfig } from 'wxt'
 import tailwindcss from '@tailwindcss/vite'
+
+// 2026-12-18 搜索框全项目统一:@ihui/ui-react 的 SearchInput 转出共享实现(react-native-web 承载),
+// 与 apps/web/next.config.ts 同源别名 —— 扩展侧同样把 react-native 换成 react-native-web、
+// lucide-react-native 换成 lucide-react 的 DOM 实现(绝对路径从扩展自己的依赖解析,避免别名
+// 换名后从共享包目录找不到包)。
+const extRequire = createRequire(import.meta.url)
+const rnWebEntry = extRequire.resolve('react-native-web/dist/index.js')
+const lucideReactDir = path.dirname(extRequire.resolve('lucide-react/package.json'))
+const lucideReactEntry = path.join(lucideReactDir, 'dist/esm/lucide-react.mjs')
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   vite: () => ({
     plugins: [tailwindcss()],
+    resolve: {
+      alias: [
+        { find: /^react-native$/, replacement: rnWebEntry },
+        { find: /^lucide-react-native$/, replacement: lucideReactEntry },
+      ],
+    },
   }),
   // 2026-07-26 P0 修复:Node 17+ + Windows 把 localhost 解析为 ::1,Chrome 扩展页面
   // 用 127.0.0.1 解析 localhost 时连接被拒绝 → 显式绑 IPv4 127.0.0.1。

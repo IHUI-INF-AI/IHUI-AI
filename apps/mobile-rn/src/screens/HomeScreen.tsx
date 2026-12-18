@@ -95,7 +95,7 @@ import {
   type StudyProgress,
 } from '@ihui/api-client'
 import {
-  useWrapFocus,
+  SearchInput,
   HomeScreen as SharedHomeScreen,
   ScrollJumpButton,
   ErrorState,
@@ -170,7 +170,6 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
   CloseButton,
   Button,
-  Input,
   KeyboardAware,
   Loading,
   log,
@@ -689,9 +688,6 @@ export function HomeScreen() {
   const { user, token } = useAuth()
   const { resolvedTheme } = useTheme()
   const { connected, unreadCount, setVisible } = useNotificationStore()
-  // 模型搜索框的聚焦描边走容器级 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)。
-  // 它是 AGENTS §4「描边不得取墨档」唯一例外位(输入控件聚焦态)的取值出口 —— 本站点不再自挑色值。
-  const modelSearchFF = useWrapFocus(tokens)
   // 离线横条由 App.tsx 全局挂载(见该处 OfflineBanner);此处曾另挂一份,
   // 断网时同屏叠两条,且它是普通流节点,会把整屏内容再往下推。
   const [recommends, setRecommends] = useState<HomeRecommendItem[]>([])
@@ -1923,34 +1919,14 @@ export function HomeScreen() {
               </View>
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
               {showModelSearch ? (
-                <View style={[shellStyles.modelSearchBox, modelSearchFF.focusBorder]}>
-                  <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
-                  <Input
-                    plain
-                    style={shellStyles.modelSearchInput}
-                    value={modelSearch}
-                    onChangeText={setModelSearch}
-                    onFocus={modelSearchFF.onFocus}
-                    onBlur={modelSearchFF.onBlur}
-                    placeholder={t('home.modelSearchPlaceholder')}
-                    placeholderTextColor={tokens.text.secondary}
-                    returnKeyType="search"
-                    clearButtonMode="while-editing"
-                    accessibilityLabel={t('home.a11yModelSearchInput')}
-                  />
-                  {modelSearch ? (
-                    <Button
-                      variant="icon-muted"
-                      size="icon-sm"
-                      onPress={() => setModelSearch('')}
-                      hitSlop={8}
-
-                      accessibilityLabel={t('home.a11yClearQuery')}
-                    >
-                      <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-                    </Button>
-                  ) : null}
-                </View>
+                <SearchInput
+                  colorScheme={resolvedTheme}
+                  value={modelSearch}
+                  onChangeText={setModelSearch}
+                  placeholder={t('home.modelSearchPlaceholder')}
+                  accessibilityLabel={t('home.a11yModelSearchInput')}
+                  containerStyle={shellStyles.modelSearchBox}
+                />
               ) : null}
               {/* 分类 tab:8 分类横向滚动,active 品牌实心底;与列表间发丝线分层 */}
               <ScrollView
@@ -2479,24 +2455,8 @@ const shellStyles = {
     justifyContent: 'center',
   } as const,
   modelSearchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
     marginHorizontal: rnSpacing.lg,
     marginBottom: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.md,
-    height: rpx(64),
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.inputBg,
-  } as const,
-  modelSearchInput: {
-    flex: 1,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
-    // RN web 端 TextInput 默认内边距偏大,压平与图标同行
-    paddingVertical: rnSpacing.none,
   } as const,
   // ── 分享领智汇值弹窗(2026-10-15 重构为共享组件 ShareRewardDialog,样式随组件) ──
   modalMask: {

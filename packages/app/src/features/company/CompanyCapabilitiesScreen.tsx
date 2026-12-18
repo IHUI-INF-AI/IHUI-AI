@@ -14,13 +14,14 @@ import {
   type CompanyCapability,
   type CompanyPlanDepartment,
 } from '@ihui/shared/data/company'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { SearchInput } from '../../components/SearchInput'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
@@ -131,12 +132,12 @@ export function CompanyCapabilitiesScreen({
           testID="company-capabilities-hero"
         />
 
-        <Input
+        <SearchInput
           placeholder={t('company.searchPlaceholder')}
+          accessibilityLabel={t('company.searchPlaceholder')}
           value={keyword}
           onChangeText={setKeyword}
-          autoCorrect={false}
-          returnKeyType="search"
+          colorScheme={colorScheme ?? 'light'}
         />
 
         {totalHits === 0 ? (

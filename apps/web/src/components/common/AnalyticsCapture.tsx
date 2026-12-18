@@ -206,14 +206,14 @@ export function AnalyticsCapture() {
         // 取搜索类表单的 input 值作为关键词
         const keyword = form
           .querySelector<HTMLInputElement>(
-            'input[type="search"], input[name="q"], input[name="keyword"], input[name="search"]',
+            'input[data-search-input], input[type="search"], input[name="q"], input[name="keyword"], input[name="search"]',
           )
           ?.value?.trim()
         emit('form_submit', label, { category: 'form', keyword: keyword ?? undefined })
       } else if (form.closest('form[role="search"], form[class*="search"]')) {
         const keyword = form
           .querySelector<HTMLInputElement>(
-            'input[type="search"], input[name="q"], input[name="keyword"]',
+            'input[data-search-input], input[type="search"], input[name="q"], input[name="keyword"]',
           )
           ?.value?.trim()
         if (keyword)

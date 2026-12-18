@@ -28,7 +28,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -411,10 +411,7 @@ export function GenericCrudPage({
           {compiled.filters.map((filter) => {
             if (filter.kind === 'tabs') {
               return (
-                <div
-                  key={filter.key}
-                  className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1"
-                >
+                <div key={filter.key} className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
                   <TapTarget
                     type="button"
                     onClick={() => setFilterState((prev) => ({ ...prev, [filter.key]: '' }))}
@@ -477,9 +474,9 @@ export function GenericCrudPage({
             }
 
             return (
-              <Input
+              <SearchInput
                 key={filter.key}
-                className="h-9 w-56"
+                wrapperClassName="w-56"
                 value={filterState[filter.key] ?? ''}
                 placeholder={filter.placeholder ?? filter.label ?? '搜索'}
                 onChange={(event) =>

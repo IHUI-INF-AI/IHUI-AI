@@ -16,7 +16,7 @@ import { masterRoleLabel } from './master-utils'
 import type { RegistryConsoleData } from './registry-console-data'
 import { statusText } from './registry-console-shared'
 import { MasterButton } from '@/components/master/master-button'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
 
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -48,8 +48,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
       )}
 
       <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
-        <input
-          type="search"
+        <SearchInput
           placeholder="搜名称、描述或能力，比如「写周报」"
           aria-label="搜索智能体"
           value={ctx.query}
@@ -57,7 +56,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           onKeyDown={(event) => {
             if (event.key === 'Escape') ctx.setQuery('')
           }}
-          className={`min-w-56 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+          wrapperClassName="min-w-56 flex-1"
         />
         <NativeSelect
           value={ctx.status}

@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, RefreshCw, Search } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import {
@@ -151,7 +151,6 @@ export default function TeamMemoryPage() {
 
   return (
     <PageShell className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      
       <div>
         <h1 className="section-title">{t('title')}</h1>
         <p className="text-muted-foreground mt-0.5 text-body">{t('description')}</p>
@@ -165,8 +164,8 @@ export default function TeamMemoryPage() {
           placeholder={t('scopePlaceholder')}
           aria-label={t('scopeLabel')}
         />
-        <Input
-          className="w-56"
+        <SearchInput
+          wrapperClassName="w-56"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           placeholder={t('searchPlaceholder')}

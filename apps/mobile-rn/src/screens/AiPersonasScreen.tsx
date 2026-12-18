@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -24,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
+import { Button, Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -147,21 +147,12 @@ export function AiPersonasScreen() {
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           每种人设就是一套固定的输入/输出契约，选对人设，AI 才知道该按什么格式交付。
         </Text>
-        <Input
-          plain
+        <SearchInput
+          colorScheme={resolvedTheme}
           value={search}
           onChangeText={setSearch}
           placeholder="搜索名称或说明"
-          placeholderTextColor={tk.text.tertiary}
-          style={[
-            styles.search,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.inputBg,
-              borderColor: tk.stroke.default,
-              color: tk.text.primary,
-            },
-          ]}
+          accessibilityLabel="搜索名称或说明"
         />
 
         <ErrorToast message={error} />
@@ -284,12 +275,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  search: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    padding: rnSpacing.sm,
-  },
   section: { gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

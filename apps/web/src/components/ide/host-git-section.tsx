@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useHostGitWorkspace } from '@/hooks/use-host-git-workspace'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 
 /** 一行结论的语义档:只影响配色,文字与 data-state 才是可分辨信息 */
 const STATE_CLASS = {
@@ -177,14 +177,14 @@ export function HostGitSection() {
           void searchFulltext(query.trim())
         }}
       >
-        <input
-          type="search"
+        <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           disabled={!root || busy !== null}
           placeholder={t('hostGit.fulltextSearchPlaceholder')}
-          className="h-6 min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-40"
+          onSubmit={() => void searchFulltext(query.trim())}
           data-testid="host-git-fulltext-input"
+          wrapperClassName="min-w-0 flex-1"
         />
         <Button
           size="2xs"

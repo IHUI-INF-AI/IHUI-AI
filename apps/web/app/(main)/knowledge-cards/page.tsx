@@ -26,7 +26,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'
@@ -380,9 +380,7 @@ export default function KnowledgeCardsPage() {
         <p className="page-subtitle">{t('description')}</p>
       </div>
 
-      {error && (
-        <ErrorState message="知识卡片操作失败" hint={error} dense />
-      )}
+      {error && <ErrorState message="知识卡片操作失败" hint={error} dense />}
 
       {/* 仓库区:仓库名 + 加载 + 新建 */}
       <Card>
@@ -555,14 +553,14 @@ export default function KnowledgeCardsPage() {
           <CardTitle className="flex flex-wrap items-center justify-between gap-3 text-base">
             <span>{searchResults !== null ? t('searchResults') : t('listTitle')}</span>
             <div className="flex items-center gap-2">
-              <Input
+              <SearchInput
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void handleSearch()
                 }}
                 placeholder={t('searchPlaceholder')}
-                className="max-w-56"
+                wrapperClassName="max-w-56"
                 aria-label={t('searchLabel')}
               />
               <Button

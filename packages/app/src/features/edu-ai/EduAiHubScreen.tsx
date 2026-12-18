@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Landmark,
   ScrollText,
-  Search,
   Sparkles,
   Users,
   Wrench,
@@ -25,7 +24,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
-import { useWrapFocus } from '../../hooks/use-wrap-focus'
+import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
@@ -33,7 +32,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Button, Input, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
@@ -437,43 +436,26 @@ function Pager({
   )
 }
 
-/**
- * 搜索框(图标 + 输入，描边铺在**容器**上)。
- *
- * 为什么单独立一个组件而不是留在 `searchBox` 闭包里：聚焦态必须是**每个盒子自己**的 ——
- * 父组件里调一次 `useWrapFocus` 会把同一份 `focusBorder` 铺到四个 tab 的盒子上，
- * 任一格聚焦时其余三格一起高亮。这也是那条「裸 TextInput 必须带 onFocus/focused」普查锁
- * 点名本文件的原因（此前的裸 `<TextInput>` 完全没有聚焦反馈）。
- */
+/** 搜索框：统一委托共享 SearchInput（唯一组件与唯一样式）。 */
 function EduAiSearchBox({
-  tk,
+  colorScheme,
   placeholder,
   value,
   onChangeText,
 }: {
-  tk: AppThemeTokens
+  colorScheme: 'light' | 'dark'
   placeholder: string
   value: string
   onChangeText: (v: string) => void
 }) {
-  const styles = useMemo(() => createEduAiStyles(tk), [tk])
-  const ff = useWrapFocus(tk)
   return (
-    <View style={[styles.searchBox, ff.focusBorder]}>
-      <Search size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-      <Input
-        plain
-        style={styles.searchInput}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
-        accessibilityLabel={placeholder}
-        returnKeyType="search"
-        onFocus={ff.onFocus}
-        onBlur={ff.onBlur}
-      />
-    </View>
+    <SearchInput
+      colorScheme={colorScheme}
+      placeholder={placeholder}
+      value={value}
+      onChangeText={onChangeText}
+      accessibilityLabel={placeholder}
+    />
   )
 }
 
@@ -515,7 +497,7 @@ export function EduAiHubScreen({
 
   const searchBox = (tab: EduAiTab, placeholder: string, value: string) => (
     <EduAiSearchBox
-      tk={tk}
+      colorScheme={colorScheme}
       placeholder={placeholder}
       value={value}
       onChangeText={(v) => onKeywordChange(tab, v)}
@@ -548,11 +530,7 @@ export function EduAiHubScreen({
       {s.loading && s.rows.length === 0 ? (
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       ) : s.error && s.rows.length === 0 ? (
-        <ErrorState
-          message={s.error}
-          onRetry={() => onRefresh(tab)}
-          colorScheme={colorScheme}
-        />
+        <ErrorState message={s.error} onRetry={() => onRefresh(tab)} colorScheme={colorScheme} />
       ) : s.rows.length === 0 ? (
         <EmptyState colorScheme={colorScheme} icon={EmptyIcon} title={emptyText} />
       ) : (

@@ -13,14 +13,15 @@
  */
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, CloseButton, Input, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, Tappable } from '@ihui/ui-native'
 import { ErrorState } from '../../components/ScreenStates'
-import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
+import { Brain, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
 import { filterMemoryGroups } from './use-master-memory'
+import { SearchInput } from '../../components/SearchInput'
 
 const PER_GROUP_LIMIT = 6
 
@@ -101,30 +102,14 @@ export function MasterMemorySheet({
         </View>
 
         {allTotal > 0 ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: rnSpacing['xs-loose'],
-              marginBottom: rnSpacing.sm,
-            }}
-          >
-            <Search size={ICON_SIZES.sm} color={tk.text.secondary} />
-            <View style={{ flex: 1 }}>
-              <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
-            </View>
-            {keyword ? (
-              <Button
-                variant="icon-muted"
-                size="icon-3xs"
-                onPress={() => setKeyword('')}
-
-                accessibilityLabel="清空搜索"
-              >
-                <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-              </Button>
-            ) : null}
-          </View>
+          <SearchInput
+            colorScheme={colorScheme}
+            value={keyword}
+            onChangeText={setKeyword}
+            placeholder="搜记忆内容"
+            accessibilityLabel="搜索记忆"
+            containerStyle={{ marginBottom: rnSpacing.sm }}
+          />
         ) : null}
 
         {error ? (

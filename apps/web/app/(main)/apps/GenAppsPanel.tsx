@@ -15,7 +15,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -142,11 +142,11 @@ export function GenAppsPanel() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <SearchInput
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t('searchApps')}
-          className="h-9 w-56 rounded-md border border-stroke-default bg-background px-3 text-caption outline-none focus:ring-2 focus:ring-stroke-focus"
+          wrapperClassName="w-56"
         />
         <NativeSelect
           value={status}

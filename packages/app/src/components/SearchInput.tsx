@@ -3,23 +3,21 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * SearchInput 搜索输入框(mobile-rn 端)
+ * SearchInput 搜索输入框 —— 全项目(Web / 浏览器扩展 / RN / 共享屏)唯一搜索框组件与唯一样式。
  *
- * 对齐历史项目 search-bar / SearchInput/index.vue(原 uniapp 搜索容器,内置语音识别):
- * - 左侧:搜索图标(Unicode 🔍 16pt,color text.tertiary)
+ * 单一真相源:任何页面都不得再自建 search input 或第二套搜索框样式;
+ * Web/扩展经 react-native-web 承载(适配壳 SearchInputWeb.tsx),RN/共享屏直接消费本文件。
+ * 视觉:40 高 / control 圆角 / 1px stroke.default 描边 / surface.inputBg 底,
+ * 内置放大镜 + 清空钮 + 语音切换(可选),聚焦描边走 useWrapFocus。
+ * 图标按钮走 @ihui/ui-native 的 Tappable + 内联 token 几何(不依赖 NativeWind className),
+ * 这样 Web/扩展在没有 NativeWind 的 DOM 环境也能拿到同一套尺寸与配色。
+ *
+ * 结构:
+ * - 左侧:搜索图标(color text.tertiary)
  * - 中间:TextInput flex 1,fontSize 14,color text.primary,placeholderTextColor text.tertiary
- * - 右侧:清除按钮(有值时显示,16×16 圆形,bgColor text.tertiary,Unicode × fontSize 12,hitSlop 8)
- *          + 语音切换按钮(🎤/⌨️ 20pt,键盘模式显 🎤 进入语音,语音模式显 ⌨️ 回键盘)
- * - 语音模式:中间 TextInput 替换为「按住说话」长按区(Pressable onLongPress,500ms),
- *   录音中背景 success.lightest + 边框 success.DEFAULT,提示切换为「松开结束」
- * - 容器:圆角输入井(h 40 / paddingHorizontal 12 / 角色档 control→md(6) / bgColor surface.muted
- *   / borderWidth 1 + borderColor stroke.default / gap 8),对齐全项目搜索框统一规范
- *   (web 基准:packages/ui-react/src/components/search-input.tsx 的 rounded-md;
- *   小程序基准:apps/miniapp-taro/src/components/SearchBar.tsx 的 rounded-md。
- *   2026-09-29 本端此前写的是 lg(8),即"两端各自收口"留下的第三档,已随角色表收为 control)
- * - 聚焦态:borderColor brand.DEFAULT 高亮
+ * - 右侧:清除按钮(有值时显示)+ 语音切换按钮(可选)
  *
- * Props(保留现有契约,语音能力全部可选,不破坏调用方):
+ * Props:
  * - value:受控值
  * - onChangeText:输入变化回调
  * - placeholder:占位文字
@@ -29,14 +27,10 @@
  * - autoFocus?:是否自动聚焦
  * - onVoiceStart?:长按开始语音回调(待接后端/原生录音/STT)
  * - onVoiceEnd?:松开结束语音回调(待接后端/原生录音/STT)
- * - voiceText?:语音识别结果(由父组件在后端/原生识别完成后注入,自动回填 onChangeText)
+ * - voiceText?:语音识别结果(由父组件在识别完成后注入,自动回填 onChangeText)
  * - onVoiceToggle?:语音/键盘模式切换回调(isVoice:boolean)
  * - voiceEnabled?:是否启用语音入口(默认 true)
- *
- * 说明:真实录音与 STT 依赖原生模块 + 后端接口,本组件只做 UI + 回调预留,
- * 未引入任何新原生依赖(对齐原 uniapp WechatSI 插件 / APP 录音→上传→文字的职责边界)。
- *
- * 浅色优雅风,无霓虹/无渐变,系统字体(无 ttf),复用 @ihui/design-tokens 的 rnLightTokens。
+ * - maxLength?:最大输入长度
  */
 import {
   useCallback,
@@ -49,7 +43,6 @@ import {
 } from 'react'
 import {
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -69,9 +62,9 @@ import {
   rnSpacing,
   rnControlHeight,
 } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native/tappable'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
-import { Button } from '@ihui/ui-native'
 
 /** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
 export type SearchInputRef = ComponentRef<typeof TextInput>
@@ -107,6 +100,14 @@ export interface SearchInputProps {
   inputRef?: Ref<SearchInputRef>
   /** 测试标识(挂在输入本体上,与旧 TextField 的 testID 语义一致) */
   testID?: string
+  /** 最大输入长度(Web 适配壳透传旧 maxLength) */
+  maxLength?: number
+  /** 清空按钮的无障碍名称(默认「清除」;Web 适配壳透传旧 clearAriaLabel) */
+  clearAriaLabel?: string
+  /** 清空按钮的测试标识(挂在清空按钮本体上) */
+  clearTestID?: string
+  /** 禁用态(不可输入、整井降不透明度;Web 适配壳透传旧 disabled) */
+  disabled?: boolean
   /**
    * 放大镜点击回调。默认放大镜是纯图标;传了它就变成"立即重查"入口
    * (社区页等既有屏的交互,不能因为收编搜索框而丢掉)。
@@ -178,6 +179,10 @@ export function SearchInput({
   containerStyle,
   inputRef,
   testID,
+  maxLength,
+  clearAriaLabel = '清除',
+  clearTestID,
+  disabled = false,
   onSearchIconPress,
   trailingSlot,
 }: SearchInputProps) {
@@ -245,28 +250,28 @@ export function SearchInput({
         Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
         { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
         containerStyle,
+        disabled ? styles.disabled : null,
         // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
         // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
         ff.focusBorder,
       ]}
     >
       {onSearchIconPress ? (
-        <Button
-          variant="icon-muted"
-          size="icon-3xs"
+        <Tappable
+          style={styles.iconButton}
           onPress={onSearchIconPress}
           hitSlop={SEARCH_ICON_HIT_SLOP}
-
+          accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
         >
           <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
-        </Button>
+        </Tappable>
       ) : (
         <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
       )}
 
       {isVoiceMode ? (
-        <Pressable
+        <Tappable
           style={[
             styles.voiceArea,
             isRecording
@@ -292,7 +297,7 @@ export function SearchInput({
           >
             {isRecording ? VOICE_RECORDING_TEXT : VOICE_IDLE_TEXT}
           </Text>
-        </Pressable>
+        </Tappable>
       ) : (
         /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
         <TextInput
@@ -306,12 +311,14 @@ export function SearchInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
+          maxLength={maxLength}
           accessibilityLabel={accessibilityLabel ?? placeholder}
           placeholderTextColor={tokens.text.secondary}
           onFocus={ff.onFocus}
           onBlur={ff.onBlur}
-          onSubmitEditing={handleSubmit}
+          onSubmitEditing={onSubmit ? handleSubmit : undefined}
           returnKeyType="search"
+          editable={!disabled}
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="none"
@@ -320,28 +327,27 @@ export function SearchInput({
       )}
 
       {showClear ? (
-        <Button
-          variant="tertiary"
-          size="icon-3xs"
-
+        <Tappable
+          style={styles.iconButton}
+          testID={clearTestID}
           onPress={handleClear}
           hitSlop={CLEAR_BUTTON_HIT_SLOP}
-          accessibilityLabel="清除"
+          accessibilityRole="button"
+          accessibilityLabel={clearAriaLabel}
         >
           <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-        </Button>
+        </Tappable>
       ) : null}
 
       {voiceEnabled ? (
-        <Button
-          variant="icon-muted"
-          size="icon-sm"
+        <Tappable
           style={[
             styles.voiceToggleButton,
             Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
           ]}
           onPress={handleToggleVoiceMode}
           hitSlop={VOICE_TOGGLE_HIT_SLOP}
+          accessibilityRole="button"
           accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
         >
           {isVoiceMode ? (
@@ -349,7 +355,7 @@ export function SearchInput({
           ) : (
             <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
           )}
-        </Button>
+        </Tappable>
       ) : null}
 
       {trailingSlot}
@@ -376,6 +382,15 @@ const styles = StyleSheet.create({
     fontSize: INPUT_FONT_SIZE,
     paddingVertical: 0,
     margin: 0,
+  },
+  iconButton: {
+    width: rnControlHeight.mini,
+    height: rnControlHeight.mini,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.5,
   },
   voiceToggleButton: {
     width: rnControlHeight.compact,

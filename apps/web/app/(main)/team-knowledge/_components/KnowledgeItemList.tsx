@@ -13,8 +13,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Archive, History, Pencil, Plus, Rocket, Search } from 'lucide-react'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
-import { Input } from '@/components/form'
+import { Button, Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
 import {
   listKnowledgeSpaceItems,
   setKnowledgeItemStatus,
@@ -109,8 +108,8 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Input
-            className="w-56"
+          <SearchInput
+            wrapperClassName="w-56"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder={t('searchPlaceholder')}

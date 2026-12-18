@@ -7,10 +7,10 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { Loader2, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Input, Button, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, SearchInput, Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -109,15 +109,12 @@ export default function LogsPage() {
             </Button>
           ))}
         </div>
-        <div className="relative ml-auto">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="h-8 w-48 pl-8 text-label"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="ml-auto w-48"
+        />
       </div>
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
