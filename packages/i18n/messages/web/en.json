@@ -21383,7 +21383,23 @@
     "developerCapabilities": "Capabilities",
     "developerConversations": "Developer Conversations",
     "remoteTerminal": "Remote Terminal",
-    "commissionPlan": "Commission Plan"
+    "commissionPlan": "Commission Plan",
+    "currency": {
+      "label": "Display currency · {status}",
+      "usd": "US dollar (USD)",
+      "cny": "Chinese yuan (CNY)",
+      "usdt": "Tether (USDT)"
+    },
+    "update": {
+      "available": "New version v{version} available",
+      "availableDesc": "Downloading in the background; you will be prompted to restart when done",
+      "rollback": "The server recommends rolling back to v{version}",
+      "rollbackDesc": "Handled in the background; you will be prompted to restart when done",
+      "latest": "You are on the latest version",
+      "current": "Current: v{version}",
+      "failed": "Update check failed",
+      "failedDesc": "Check your network connection and try again"
+    }
   },
   "news": {
     "allCategories": "All Categories",
@@ -34802,5 +34818,56 @@
     "adoptRemote": "Use cloud version",
     "saveFailed": "Save failed",
     "retry": "Retry"
+  },
+  "applyDiff": {
+    "contentChanged": "The file has changed. Regenerate the diff and try again",
+    "serverNotApplied": "The server did not apply the changes",
+    "noWorkspaceTitle": "No workspace selected",
+    "noWorkspaceDesc": "Select a local workspace in the AI panel before applying changes to files",
+    "applied": "Changes applied",
+    "applyFailed": "Apply failed",
+    "rejected": "Changes ignored",
+    "appliedSelection": "Selected changes applied",
+    "allApplied": "Applied changes to {count} files",
+    "allFailed": "Failed to apply all changes",
+    "partial": "Partially applied: {ok} succeeded, {fail} failed"
+  },
+  "saasTenants": {
+    "created": "Tenant {slug} creation started; waiting for the health check to finish",
+    "createFailed": "Creation failed: {message}",
+    "paused": "Tenant {slug} paused",
+    "pauseFailed": "Pause failed: {message}",
+    "resumed": "Tenant {slug} resumed",
+    "resumeFailed": "Resume failed: {message}",
+    "backupCreated": "Backup created for tenant {slug}",
+    "backupFailed": "Backup failed: {message}",
+    "restored": "Tenant {slug} restored from backup",
+    "restoreFailed": "Restore failed: {message}",
+    "deleted": "Tenant {slug} destroyed",
+    "deleteFailed": "Destroy failed: {message}",
+    "backupDeleted": "Backup {timestamp} deleted",
+    "backupDeleteFailed": "Failed to delete backup: {message}"
+  },
+  "fxStatus": {
+    "loading": "Loading reference rates",
+    "refreshing": "Reference rates · updating in background",
+    "closedWeekend": "Reference rates · weekend market closed",
+    "reference": "Reference rates",
+    "stale": "Reference rates · {reason}",
+    "separator": ", ",
+    "reason": {
+      "sourceFallback": "Upstream unavailable",
+      "sourceDivergence": "Source divergence",
+      "rateAged": "Rates expired",
+      "refreshFailed": "Refresh failed"
+    }
+  },
+  "currencySwitcher": {
+    "aria": "Display currency",
+    "title": "Display currency (billed in CNY)",
+    "followBrowser": "Following browser language",
+    "usd": "US Dollar",
+    "cny": "Chinese Yuan",
+    "usdt": "USDT"
   }
 }

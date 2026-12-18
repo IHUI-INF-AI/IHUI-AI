@@ -199,6 +199,11 @@ const LOCALIZED_FILES = [
   'src/components/master/MasterScheduleDialog.tsx',
   'src/components/master/master-session-list.tsx',
   'src/components/master/master-session-bar.tsx',
+  'src/hooks/use-apply-diff.ts',
+  'src/hooks/use-saas-tenant-mutations.ts',
+  'src/components/sidebar/SidebarUserRow.tsx',
+  'src/components/common/CurrencySwitcher.tsx',
+  'src/lib/display-currency.ts',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

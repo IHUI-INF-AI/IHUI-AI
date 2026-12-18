@@ -93,10 +93,13 @@ function formatNoticeTime(iso: string): string {
  *  侧栏二级菜单、通知中心、详情弹窗三处共用,新增类型时只改一处。 */
 
 /** 展示货币选项(业务中文;与 CurrencySwitcher 同源顺序,菜单里用子菜单 + 勾选表示当前项) */
-const CURRENCY_OPTIONS: Array<{ code: CurrencyCode; label: string }> = [
-  { code: 'USD', label: '美元（USD）' },
-  { code: 'CNY', label: '人民币（CNY）' },
-  { code: 'USDT', label: '泰达币（USDT）' },
+const CURRENCY_OPTIONS: Array<{
+  code: CurrencyCode
+  labelKey: 'currency.usd' | 'currency.cny' | 'currency.usdt'
+}> = [
+  { code: 'USD', labelKey: 'currency.usd' },
+  { code: 'CNY', labelKey: 'currency.cny' },
+  { code: 'USDT', labelKey: 'currency.usdt' },
 ]
 
 /** 外观子菜单的百分比档位 — 与设置页连续滑块共用同一字段,菜单只做快捷档(不新增状态)。
@@ -131,6 +134,7 @@ export function SidebarUserRow({
   onCloseMobile: () => void
 }) {
   const t = useTranslations('nav')
+  const tfx = useTranslations('fxStatus')
   const tc = useTranslations('common')
   const tm = useTranslations('messageDetail')
   const ts = useTranslations('settings')
@@ -145,7 +149,9 @@ export function SidebarUserRow({
   const effectiveDisplayCurrency = getActiveCurrency()
   // 订阅参考汇率快照,菜单标题显示“周末休市/源降级”,不把参考价说成实时价
   const { data: fxRates } = useExchangeRates()
-  const fxStatusLine = formatFxStatusLine(fxRates)
+  const fxStatusLine = formatFxStatusLine(fxRates, (key, values) =>
+    tfx(key, values),
+  )
   const isCurrencyActive = (code: CurrencyCode) =>
     selectedDisplayCurrency === 'auto'
       ? effectiveDisplayCurrency === code
@@ -262,27 +268,27 @@ export function SidebarUserRow({
     try {
       const s = await updateV2Check()
       if (s.kind === 'update' && s.available) {
-        toast.success(`发现新版本 v${s.available}`, {
-          description: '正在后台下载,完成后会提示重启生效',
+        toast.success(t('update.available', { version: s.available }), {
+          description: t('update.availableDesc'),
           duration: 5000,
         })
         window.dispatchEvent(new CustomEvent('desktop-check-update'))
         return
       }
       if (s.kind === 'rollback' && s.available) {
-        toast.info(`服务端建议回退到 v${s.available}`, {
-          description: '已交给后台处理,完成后会提示重启',
+        toast.info(t('update.rollback', { version: s.available }), {
+          description: t('update.rollbackDesc'),
           duration: 5000,
         })
         window.dispatchEvent(new CustomEvent('desktop-check-update'))
         return
       }
-      toast.success('已是最新版本', {
-        description: s.current ? `当前 v${s.current}` : undefined,
+      toast.success(t('update.latest'), {
+        description: s.current ? t('update.current', { version: s.current }) : undefined,
         duration: 3000,
       })
     } catch {
-      toast.error('检查更新失败', { description: '请检查网络后重试', duration: 4000 })
+      toast.error(t('update.failed'), { description: t('update.failedDesc'), duration: 4000 })
     }
   }
 
@@ -521,11 +527,11 @@ export function SidebarUserRow({
   const currencyItem: DropdownItem = {
     key: 'displayCurrency',
     // 业务中文:币种代码放括号里,避免只显示 USD/CNY 让非技术用户看不懂
-    label: `展示货币 · ${fxStatusLine}`,
+    label: t('currency.label', { status: fxStatusLine }),
     icon: Coins,
-    children: CURRENCY_OPTIONS.map(({ code, label }) => ({
+    children: CURRENCY_OPTIONS.map(({ code, labelKey }) => ({
       key: `currency-${code}`,
-      label,
+      label: t(labelKey),
       trailing: isCurrencyActive(code) ? <Check className="h-4 w-4" /> : null,
       onSelect: () => setSelectedCurrency(code),
     })),

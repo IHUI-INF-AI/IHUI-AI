@@ -21403,7 +21403,23 @@
     "developerConversations": "开发者会话",
     "remoteTerminal": "远程终端",
     "commissionPlan": "佣金计划",
-    "notificationsLoadFailed": "未读数加载失败"
+    "notificationsLoadFailed": "未读数加载失败",
+    "currency": {
+      "label": "展示货币 · {status}",
+      "usd": "美元（USD）",
+      "cny": "人民币（CNY）",
+      "usdt": "泰达币（USDT）"
+    },
+    "update": {
+      "available": "发现新版本 v{version}",
+      "availableDesc": "正在后台下载,完成后会提示重启生效",
+      "rollback": "服务端建议回退到 v{version}",
+      "rollbackDesc": "已交给后台处理,完成后会提示重启",
+      "latest": "已是最新版本",
+      "current": "当前 v{version}",
+      "failed": "检查更新失败",
+      "failedDesc": "请检查网络后重试"
+    }
   },
   "news": {
     "allCategories": "全部分类",
@@ -34812,5 +34828,56 @@
     "adoptRemote": "采用云端版本",
     "saveFailed": "保存失败",
     "retry": "重试"
+  },
+  "applyDiff": {
+    "contentChanged": "文件内容已变化,请重新生成 diff 后再应用",
+    "serverNotApplied": "服务端未应用改动",
+    "noWorkspaceTitle": "未绑定工作区",
+    "noWorkspaceDesc": "请先在 AI 面板选择本地工作区,Apply 才能写入文件",
+    "applied": "改动已应用",
+    "applyFailed": "应用失败",
+    "rejected": "已忽略本次改动",
+    "appliedSelection": "已应用所选改动块",
+    "allApplied": "已应用全部 {count} 个文件改动",
+    "allFailed": "全部改动应用失败",
+    "partial": "部分成功:{ok} 个成功,{fail} 个失败"
+  },
+  "saasTenants": {
+    "created": "租户 {slug} 创建已发起,等待健康检查完成",
+    "createFailed": "创建失败: {message}",
+    "paused": "租户 {slug} 已暂停",
+    "pauseFailed": "暂停失败: {message}",
+    "resumed": "租户 {slug} 已恢复",
+    "resumeFailed": "恢复失败: {message}",
+    "backupCreated": "租户 {slug} 备份已创建",
+    "backupFailed": "备份失败: {message}",
+    "restored": "租户 {slug} 已从备份恢复",
+    "restoreFailed": "恢复失败: {message}",
+    "deleted": "租户 {slug} 已销毁",
+    "deleteFailed": "销毁失败: {message}",
+    "backupDeleted": "备份 {timestamp} 已删除",
+    "backupDeleteFailed": "删除备份失败: {message}"
+  },
+  "fxStatus": {
+    "loading": "参考汇率加载中",
+    "refreshing": "参考汇率 · 后台更新中",
+    "closedWeekend": "参考汇率 · 周末休市",
+    "reference": "参考汇率",
+    "stale": "参考汇率 · {reason}",
+    "separator": "、",
+    "reason": {
+      "sourceFallback": "上游不可用",
+      "sourceDivergence": "源间偏离",
+      "rateAged": "汇率过期",
+      "refreshFailed": "刷新失败"
+    }
+  },
+  "currencySwitcher": {
+    "aria": "展示货币",
+    "title": "展示货币（实际扣费以人民币结算）",
+    "followBrowser": "当前跟随浏览器语言",
+    "usd": "美元",
+    "cny": "人民币",
+    "usdt": "USDT"
   }
 }

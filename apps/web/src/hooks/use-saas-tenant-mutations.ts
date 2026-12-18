@@ -6,6 +6,7 @@
  * P1-2.2: SaaS 租户管理 — React Query 变更钩子
  */
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
@@ -34,6 +35,7 @@ function invalidateAll(qc: ReturnType<typeof useQueryClient>) {
 
 export function useCreateTenant(): UseMutationResult<TenantCreateResult, Error, TenantForm> {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantCreateResult, Error, TenantForm>({
     mutationFn: async (body) => {
       const r = await adminCreateTenant(body)
@@ -41,15 +43,16 @@ export function useCreateTenant(): UseMutationResult<TenantCreateResult, Error, 
       return r.data as TenantCreateResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 创建已发起,等待健康检查完成`)
+      toast.success(t('created', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`创建失败: ${e.message}`),
+    onError: (e) => toast.error(t('createFailed', { message: e.message })),
   })
 }
 
 export function usePauseTenant(): UseMutationResult<TenantActionResult, Error, string> {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantActionResult, Error, string>({
     mutationFn: async (slug) => {
       const r = await adminPauseTenant(slug)
@@ -57,15 +60,16 @@ export function usePauseTenant(): UseMutationResult<TenantActionResult, Error, s
       return r.data as TenantActionResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 已暂停`)
+      toast.success(t('paused', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`暂停失败: ${e.message}`),
+    onError: (e) => toast.error(t('pauseFailed', { message: e.message })),
   })
 }
 
 export function useResumeTenant(): UseMutationResult<TenantActionResult, Error, string> {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantActionResult, Error, string>({
     mutationFn: async (slug) => {
       const r = await adminResumeTenant(slug)
@@ -73,15 +77,16 @@ export function useResumeTenant(): UseMutationResult<TenantActionResult, Error, 
       return r.data as TenantActionResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 已恢复`)
+      toast.success(t('resumed', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`恢复失败: ${e.message}`),
+    onError: (e) => toast.error(t('resumeFailed', { message: e.message })),
   })
 }
 
 export function useBackupTenant(): UseMutationResult<TenantActionResult, Error, string> {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantActionResult, Error, string>({
     mutationFn: async (slug) => {
       const r = await adminBackupTenant(slug)
@@ -89,10 +94,10 @@ export function useBackupTenant(): UseMutationResult<TenantActionResult, Error, 
       return r.data as TenantActionResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 备份已创建`)
+      toast.success(t('backupCreated', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`备份失败: ${e.message}`),
+    onError: (e) => toast.error(t('backupFailed', { message: e.message })),
   })
 }
 
@@ -102,6 +107,7 @@ export function useRestoreTenant(): UseMutationResult<
   { slug: string; body?: TenantRestoreBody }
 > {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantActionResult, Error, { slug: string; body?: TenantRestoreBody }>({
     mutationFn: async ({ slug, body }) => {
       const r = await adminRestoreTenant(slug, body)
@@ -109,15 +115,16 @@ export function useRestoreTenant(): UseMutationResult<
       return r.data as TenantActionResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 已从备份恢复`)
+      toast.success(t('restored', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`恢复失败: ${e.message}`),
+    onError: (e) => toast.error(t('restoreFailed', { message: e.message })),
   })
 }
 
 export function useDeleteTenant(): UseMutationResult<TenantActionResult, Error, string> {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<TenantActionResult, Error, string>({
     mutationFn: async (slug) => {
       const r = await adminDeleteTenant(slug)
@@ -125,10 +132,10 @@ export function useDeleteTenant(): UseMutationResult<TenantActionResult, Error, 
       return r.data as TenantActionResult
     },
     onSuccess: (data) => {
-      toast.success(`租户 ${data.slug} 已销毁`)
+      toast.success(t('deleted', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(`销毁失败: ${e.message}`),
+    onError: (e) => toast.error(t('deleteFailed', { message: e.message })),
   })
 }
 
@@ -139,6 +146,7 @@ export function useDeleteBackup(): UseMutationResult<
   { slug: string; timestamp: string }
 > {
   const qc = useQueryClient()
+  const t = useTranslations('saasTenants')
   return useMutation<BackupDeleteResult, Error, { slug: string; timestamp: string }>({
     mutationFn: async ({ slug, timestamp }) => {
       const r = await adminDeleteBackup(slug, timestamp)
@@ -146,13 +154,13 @@ export function useDeleteBackup(): UseMutationResult<
       return r.data as BackupDeleteResult
     },
     onSuccess: (data) => {
-      toast.success(`备份 ${data.timestamp} 已删除`)
+      toast.success(t('backupDeleted', { timestamp: data.timestamp }))
       // 仅失效备份列表缓存,避免刷新整个租户数据
       qc.invalidateQueries({
         queryKey: ['admin', 'saas', 'tenants', 'backups', data.slug],
       })
     },
-    onError: (e) => toast.error(`删除备份失败: ${e.message}`),
+    onError: (e) => toast.error(t('backupDeleteFailed', { message: e.message })),
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -21207,7 +21207,23 @@
     "developerCapabilities": "ケイパビリティ一覧",
     "developerConversations": "開発者会話",
     "remoteTerminal": "リモートターミナル",
-    "commissionPlan": "報酬プラン"
+    "commissionPlan": "報酬プラン",
+    "currency": {
+      "label": "表示通貨 · {status}",
+      "usd": "米ドル（USD）",
+      "cny": "人民幣（CNY）",
+      "usdt": "テザー（USDT）"
+    },
+    "update": {
+      "available": "新しいバージョン v{version} が見つかりました",
+      "availableDesc": "バックグラウンドでダウンロード中です。完了後に再起動を案内します",
+      "rollback": "サーバーより v{version} へのロールバックが推奨されています",
+      "rollbackDesc": "バックグラウンドで処理中です。完了後に再起動を案内します",
+      "latest": "最新バージョンです",
+      "current": "現在 v{version}",
+      "failed": "更新の確認に失敗しました",
+      "failedDesc": "ネットワークを確認して再試行してください"
+    }
   },
   "news": {
     "allCategories": "All categories",
@@ -34806,5 +34822,56 @@
     "adoptRemote": "クラウド版を採用",
     "saveFailed": "保存に失敗しました",
     "retry": "再試行"
+  },
+  "applyDiff": {
+    "contentChanged": "ファイルの内容が変更されました。diff を再生成してから適用してください",
+    "serverNotApplied": "サーバーが変更を適用しませんでした",
+    "noWorkspaceTitle": "ワークスペースが未設定です",
+    "noWorkspaceDesc": "AI パネルでローカルワークスペースを選択すると、変更をファイルに書き込めます",
+    "applied": "変更を適用しました",
+    "applyFailed": "適用に失敗しました",
+    "rejected": "今回の変更を無視しました",
+    "appliedSelection": "選択した変更を適用しました",
+    "allApplied": "{count} 個のファイル変更をすべて適用しました",
+    "allFailed": "すべての変更の適用に失敗しました",
+    "partial": "一部成功：{ok} 件成功、{fail} 件失敗"
+  },
+  "saasTenants": {
+    "created": "テナント {slug} の作成を開始しました。ヘルスチェックの完了を待っています",
+    "createFailed": "作成に失敗しました：{message}",
+    "paused": "テナント {slug} を一時停止しました",
+    "pauseFailed": "一時停止に失敗しました：{message}",
+    "resumed": "テナント {slug} を再開しました",
+    "resumeFailed": "再開に失敗しました：{message}",
+    "backupCreated": "テナント {slug} のバックアップを作成しました",
+    "backupFailed": "バックアップに失敗しました：{message}",
+    "restored": "テナント {slug} をバックアップから復元しました",
+    "restoreFailed": "復元に失敗しました：{message}",
+    "deleted": "テナント {slug} を削除しました",
+    "deleteFailed": "削除に失敗しました：{message}",
+    "backupDeleted": "バックアップ {timestamp} を削除しました",
+    "backupDeleteFailed": "バックアップの削除に失敗しました：{message}"
+  },
+  "fxStatus": {
+    "loading": "参考為替レートを読み込み中",
+    "refreshing": "参考為替レート · バックグラウンドで更新中",
+    "closedWeekend": "参考為替レート · 週末休場",
+    "reference": "参考為替レート",
+    "stale": "参考為替レート · {reason}",
+    "separator": "、",
+    "reason": {
+      "sourceFallback": "上流利用不可",
+      "sourceDivergence": "情報源間の乖離",
+      "rateAged": "レート期限切れ",
+      "refreshFailed": "更新失敗"
+    }
+  },
+  "currencySwitcher": {
+    "aria": "表示通貨",
+    "title": "表示通貨（実際の課金は人民元で決済）",
+    "followBrowser": "現在ブラウザ言語に追従中",
+    "usd": "米ドル",
+    "cny": "人民元",
+    "usdt": "USDT"
   }
 }

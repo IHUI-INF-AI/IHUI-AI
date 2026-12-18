@@ -21393,7 +21393,23 @@
     "developerCapabilities": "能力目錄",
     "developerConversations": "開發者會話",
     "remoteTerminal": "遠端終端",
-    "commissionPlan": "佣金計畫"
+    "commissionPlan": "佣金計畫",
+    "currency": {
+      "label": "顯示貨幣 · {status}",
+      "usd": "美元（USD）",
+      "cny": "人民幣（CNY）",
+      "usdt": "泰達幣（USDT）"
+    },
+    "update": {
+      "available": "發現新版本 v{version}",
+      "availableDesc": "正在背景下載，完成後會提示重新啟動生效",
+      "rollback": "伺服器建議回退到 v{version}",
+      "rollbackDesc": "已交給背景處理，完成後會提示重新啟動",
+      "latest": "已是最新版本",
+      "current": "目前 v{version}",
+      "failed": "檢查更新失敗",
+      "failedDesc": "請檢查網路後重試"
+    }
   },
   "news": {
     "allCategories": "全部分類",
@@ -34812,5 +34828,56 @@
     "adoptRemote": "採用雲端版本",
     "saveFailed": "儲存失敗",
     "retry": "重試"
+  },
+  "applyDiff": {
+    "contentChanged": "檔案內容已變更，請重新產生 diff 後再套用",
+    "serverNotApplied": "伺服器未套用變更",
+    "noWorkspaceTitle": "尚未綁定工作區",
+    "noWorkspaceDesc": "請先在 AI 面板選擇本機工作區，Apply 才能寫入檔案",
+    "applied": "變更已套用",
+    "applyFailed": "套用失敗",
+    "rejected": "已忽略本次變更",
+    "appliedSelection": "已套用所選變更區塊",
+    "allApplied": "已套用全部 {count} 個檔案變更",
+    "allFailed": "全部變更套用失敗",
+    "partial": "部分成功：{ok} 個成功，{fail} 個失敗"
+  },
+  "saasTenants": {
+    "created": "租戶 {slug} 建立已發起，等待健康檢查完成",
+    "createFailed": "建立失敗：{message}",
+    "paused": "租戶 {slug} 已暫停",
+    "pauseFailed": "暫停失敗：{message}",
+    "resumed": "租戶 {slug} 已恢復",
+    "resumeFailed": "恢復失敗：{message}",
+    "backupCreated": "租戶 {slug} 備份已建立",
+    "backupFailed": "備份失敗：{message}",
+    "restored": "租戶 {slug} 已從備份恢復",
+    "restoreFailed": "恢復失敗：{message}",
+    "deleted": "租戶 {slug} 已銷毀",
+    "deleteFailed": "銷毀失敗：{message}",
+    "backupDeleted": "備份 {timestamp} 已刪除",
+    "backupDeleteFailed": "刪除備份失敗：{message}"
+  },
+  "fxStatus": {
+    "loading": "參考匯率載入中",
+    "refreshing": "參考匯率 · 背景更新中",
+    "closedWeekend": "參考匯率 · 週末休市",
+    "reference": "參考匯率",
+    "stale": "參考匯率 · {reason}",
+    "separator": "、",
+    "reason": {
+      "sourceFallback": "上游不可用",
+      "sourceDivergence": "來源間偏離",
+      "rateAged": "匯率過期",
+      "refreshFailed": "重新整理失敗"
+    }
+  },
+  "currencySwitcher": {
+    "aria": "展示貨幣",
+    "title": "展示貨幣（實際扣費以人民幣結算）",
+    "followBrowser": "目前跟隨瀏覽器語言",
+    "usd": "美元",
+    "cny": "人民幣",
+    "usdt": "USDT"
   }
 }

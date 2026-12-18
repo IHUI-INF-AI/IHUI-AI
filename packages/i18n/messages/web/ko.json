@@ -21206,7 +21206,23 @@
     "developerCapabilities": "기능 목록",
     "developerConversations": "개발자 대화",
     "remoteTerminal": "원격 터미널",
-    "commissionPlan": "커미션 플랜"
+    "commissionPlan": "커미션 플랜",
+    "currency": {
+      "label": "표시 통화 · {status}",
+      "usd": "미국 달러(USD)",
+      "cny": "중국 위안(CNY)",
+      "usdt": "테더(USDT)"
+    },
+    "update": {
+      "available": "새 버전 v{version}이(가) 있습니다",
+      "availableDesc": "백그라운드에서 다운로드 중이며, 완료되면 재시작을 안내합니다",
+      "rollback": "서버에서 v{version}(으)로 되돌리기를 권장합니다",
+      "rollbackDesc": "백그라운드에서 처리 중이며, 완료되면 재시작을 안내합니다",
+      "latest": "최신 버전입니다",
+      "current": "현재 v{version}",
+      "failed": "업데이트 확인 실패",
+      "failedDesc": "네트워크를 확인한 후 다시 시도하세요"
+    }
   },
   "news": {
     "allCategories": "All categories",
@@ -34805,5 +34821,56 @@
     "adoptRemote": "클라우드 버전 사용",
     "saveFailed": "저장 실패",
     "retry": "다시 시도"
+  },
+  "applyDiff": {
+    "contentChanged": "파일 내용이 변경되었습니다. diff를 다시 생성한 후 적용하세요",
+    "serverNotApplied": "서버가 변경 사항을 적용하지 않았습니다",
+    "noWorkspaceTitle": "작업 공간이 연결되지 않았습니다",
+    "noWorkspaceDesc": "먼저 AI 패널에서 로컬 작업 공간을 선택해야 변경 사항을 파일에 쓸 수 있습니다",
+    "applied": "변경 사항을 적용했습니다",
+    "applyFailed": "적용 실패",
+    "rejected": "이번 변경 사항을 무시했습니다",
+    "appliedSelection": "선택한 변경 사항을 적용했습니다",
+    "allApplied": "파일 변경 {count}개를 모두 적용했습니다",
+    "allFailed": "모든 변경 사항 적용 실패",
+    "partial": "부분 성공: {ok}개 성공, {fail}개 실패"
+  },
+  "saasTenants": {
+    "created": "테넌트 {slug} 생성이 시작되었습니다. 상태 확인이 끝날 때까지 기다리는 중입니다",
+    "createFailed": "생성 실패: {message}",
+    "paused": "테넌트 {slug}를 일시 중지했습니다",
+    "pauseFailed": "일시 중지 실패: {message}",
+    "resumed": "테넌트 {slug}를 재개했습니다",
+    "resumeFailed": "재개 실패: {message}",
+    "backupCreated": "테넌트 {slug} 백업을 만들었습니다",
+    "backupFailed": "백업 실패: {message}",
+    "restored": "테넌트 {slug}를 백업에서 복원했습니다",
+    "restoreFailed": "복원 실패: {message}",
+    "deleted": "테넌트 {slug}를 삭제했습니다",
+    "deleteFailed": "삭제 실패: {message}",
+    "backupDeleted": "백업 {timestamp}을(를) 삭제했습니다",
+    "backupDeleteFailed": "백업 삭제 실패: {message}"
+  },
+  "fxStatus": {
+    "loading": "참고 환율 불러오는 중",
+    "refreshing": "참고 환율 · 백그라운드 업데이트 중",
+    "closedWeekend": "참고 환율 · 주말 휴장",
+    "reference": "참고 환율",
+    "stale": "참고 환율 · {reason}",
+    "separator": ", ",
+    "reason": {
+      "sourceFallback": "업스트림 사용 불가",
+      "sourceDivergence": "소스 간 차이",
+      "rateAged": "환율 만료",
+      "refreshFailed": "새로고침 실패"
+    }
+  },
+  "currencySwitcher": {
+    "aria": "표시 통화",
+    "title": "표시 통화(실제 청구는 위안화로 결제)",
+    "followBrowser": "현재 브라우저 언어 기준",
+    "usd": "미국 달러",
+    "cny": "중국 위안",
+    "usdt": "USDT"
   }
 }

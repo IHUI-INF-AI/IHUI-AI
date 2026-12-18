@@ -352,21 +352,43 @@ export function formatRateLine(): string {
   return `1 USD = ¥${fmt(usd)} · 1 USDT = ¥${fmt(usdt)}${day ? ` · ${day}` : ''}`
 }
 
+export type FxStatusMessageKey =
+  | 'loading'
+  | 'refreshing'
+  | 'closedWeekend'
+  | 'reference'
+  | 'stale'
+  | 'separator'
+  | 'reason.sourceFallback'
+  | 'reason.sourceDivergence'
+  | 'reason.rateAged'
+  | 'reason.refreshFailed'
+
+const FX_STATUS_REASON_KEYS: Record<string, FxStatusMessageKey> = {
+  source_fallback: 'reason.sourceFallback',
+  source_divergence: 'reason.sourceDivergence',
+  rate_aged: 'reason.rateAged',
+  refresh_failed: 'reason.refreshFailed',
+}
+
 /** 参考汇率状态说明：休市 / 降级 / 后台刷新，避免把参考价写成“实时价” */
-export function formatFxStatusLine(snapshot: LiveFxRatesWithMeta | null | undefined): string {
-  if (!snapshot) return '参考汇率加载中'
-  if (snapshot.refreshing) return '参考汇率 · 后台更新中'
-  if (snapshot.marketStatus === 'closed_weekend') return '参考汇率 · 周末休市'
+export function formatFxStatusLine(
+  snapshot: LiveFxRatesWithMeta | null | undefined,
+  translate: (key: FxStatusMessageKey, values?: { reason: string }) => string,
+): string {
+  if (!snapshot) return translate('loading')
+  if (snapshot.refreshing) return translate('refreshing')
+  if (snapshot.marketStatus === 'closed_weekend') return translate('closedWeekend')
   if (snapshot.stale) {
-    const labels: Record<string, string> = {
-      source_fallback: '上游不可用',
-      source_divergence: '源间偏离',
-      rate_aged: '汇率过期',
-      refresh_failed: '刷新失败',
-    }
-    const reason = snapshot.staleReasons?.map((r) => labels[r] ?? r).join('、')
-    return `参考汇率${reason ? ` · ${reason}` : ''}`
+    const reason = snapshot.staleReasons
+      ?.map((r) => {
+        const key = FX_STATUS_REASON_KEYS[r]
+        return key ? translate(key) : r
+      })
+      .filter(Boolean)
+      .join(translate('separator'))
+    return reason ? translate('stale', { reason }) : translate('reference')
   }
-  return '参考汇率'
+  return translate('reference')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
