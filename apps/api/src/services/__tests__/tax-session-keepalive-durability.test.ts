@@ -25,6 +25,12 @@ describe('税局会话永久保活耐久契约', () => {
     expect(job).toContain('lte(taxSessionVault.nextProbeAt, now)')
     expect(job).toContain('.returning({ accountKey: taxSessionVault.accountKey })')
     expect(job).toContain('if (!(await claimDueTaxSession(row.accountKey))) continue')
+    expect(job).toContain('pullStuckScheduleNow')
+    expect(job).toContain('MAX_PLAN_LOOKAHEAD_MS')
+    expect(job).toContain('gt(taxSessionVault.nextProbeAt')
+    expect(job).toContain('await pullStuckScheduleNow(now)')
+    const worker = read('apps/api/src/workers/tax-session-keepalive-worker.ts')
+    expect(worker).toContain('ssoReason: lastSsoReason')
   })
 
   it('正常续期间隔强制 3~5 分钟，失效先复验再降频，突发异常 1 分钟重试', () => {

@@ -26,7 +26,7 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { and, eq, isNull, lte, or } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lte, or } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -39,6 +39,28 @@ let running = false
 // 抢占租约：谁把 next_probe_at 从“已到期”推进到未来，谁获得本轮探活权。
 // 租约只占 2 分钟，探活进程若中途崩溃，下一轮（每 1 分钟）会自动接上。
 const CLAIM_LEASE_MS = 2 * 60_000
+// 正常计划下一次探活最远只允许 3~5 分钟（旧写入/桌面回写可能带 15 分钟）。
+// 超过这个上限一律视为坏计划，直接拉回当前时间立即探活，防止保活被长间隔静默挂起。
+const MAX_PLAN_LOOKAHEAD_MS = 8 * 60_000
+
+async function pullStuckScheduleNow(now: Date): Promise<void> {
+  const healed = await db
+    .update(taxSessionVault)
+    .set({ nextProbeAt: now, updatedAt: now })
+    .where(
+      and(
+        isNotNull(taxSessionVault.nextProbeAt),
+        gt(taxSessionVault.nextProbeAt, new Date(now.getTime() + MAX_PLAN_LOOKAHEAD_MS)),
+      ),
+    )
+    .returning({ accountKey: taxSessionVault.accountKey })
+  if (healed.length > 0) {
+    logger.warn('[tax-session] 发现下一次保活计划异常偏远，已自动拉回立即探活', {
+      accountKeys: healed.map((row) => row.accountKey),
+      lookaheadMinutes: MAX_PLAN_LOOKAHEAD_MS / 60_000,
+    })
+  }
+}
 
 async function claimDueTaxSession(accountKey: string): Promise<boolean> {
   const now = new Date()
@@ -71,6 +93,7 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
   running = true
   try {
     const now = new Date()
+    await pullStuckScheduleNow(now)
     const due = await db
       .select({ accountKey: taxSessionVault.accountKey })
       .from(taxSessionVault)
