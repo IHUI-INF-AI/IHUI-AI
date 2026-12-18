@@ -15,8 +15,8 @@ import { Button, Input, Label } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Rule {
   id: string
@@ -37,12 +37,9 @@ interface ListData {
 }
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const r = await fetchApi<T>(url)
-    return r.success ? r.data : fallback
-  } catch {
-    return fallback
-  }
+  const r = await fetchApi<T>(url)
+  if (!r.success) throw new Error(r.error || '加载失败')
+  return r.data ?? fallback
 }
 
 const fmtRate = (rate: number) => `${(rate / 100).toFixed(2)}%`
@@ -173,11 +170,11 @@ export default function AdminDistributionRulesPage() {
       </div>
 
       {listQ.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.distribution.rules.error' }}
-          variant="danger"
-          title="加载失败"
-          description="无法获取佣金规则列表"
+        <ErrorState
+          message="佣金规则加载失败"
+          hint={listQ.error instanceof Error ? listQ.error.message : undefined}
+          onRetry={() => void listQ.refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -187,7 +184,7 @@ export default function AdminDistributionRulesPage() {
           data={items}
           rowKey={(it, index) => String(it.id ?? index)}
           loading={listQ.isLoading}
-          emptyState={<>暂无规则,点击"新增规则"创建</>}
+          emptyState={<Empty title="暂无规则，点击新增规则创建" variant="dense" />}
           rowClassName="hover:bg-muted/30"
         />
       </div>
