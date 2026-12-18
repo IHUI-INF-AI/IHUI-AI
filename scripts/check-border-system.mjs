@@ -29,7 +29,8 @@
  *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.*、
  *       共享规格里 AST 证实静态派生自 STROKE_WIDTH 三档的 <SPEC>.<path>.borderWidth 或 0
  *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
- *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 7 个角色;
+ *   R5  四张角色表齐全且只含 7 角色:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts
+ *       都必须含 7 个角色;副本里多出未登记角色(含把退役档塞回)同样判红;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
  *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边改用浅底色 bg-xxx/N + 图标/文字色,不要画描边;要边界取原值。
  *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
@@ -634,6 +635,49 @@ function checkToken(rawToken, file, no, line) {
       if (!present) add('R5', rel, 0, `缺角色 ${role}`)
     }
   }
+  // R5 补 · 角色溢出:任何一张角色表多出 7 角色之外的新档 ⇒ 红。
+  // 源头 tokens.css 由 R1「未知描边角色」先拦;这里堵的是只改副本(tailwind/rn/registry)的漏网,
+  // 以及把退役档(如 field)重新塞回副本的写法。
+  const strokeBlocksOf = (src) => {
+    const out = []
+    const re = /stroke\s*:\s*\{/g
+    let m
+    while ((m = re.exec(src))) {
+      let i = m.index + m[0].length
+      let depth = 1
+      const start = i
+      while (i < src.length && depth > 0) {
+        if (src[i] === '{') depth += 1
+        else if (src[i] === '}') depth -= 1
+        i += 1
+      }
+      out.push(src.slice(start, i - 1))
+    }
+    return out
+  }
+  const strokeKeysOf = (block) =>
+    [...block.matchAll(/(?:^|[\s,{])['"]?([a-z][a-z-]*)['"]?\s*:/g)].map((x) => x[1])
+  for (const rel of [
+    'packages/design-tokens/src/tailwind-preset.ts',
+    'packages/design-tokens/src/rn-tokens.ts',
+  ]) {
+    const src = readBlob(rel) ?? ''
+    if (strokeBlocksOf(src).length === 0)
+      add('R5', rel, 0, '缺少 stroke 角色表(无法判定是否溢出)')
+    for (const blockDef of strokeBlocksOf(src)) {
+      for (const key of new Set(strokeKeysOf(blockDef))) {
+        if (!ROLE_SET.has(key)) add('R5', rel, 0, `多出未登记描边角色 ${key}`)
+      }
+    }
+  }
+  {
+    const rel = 'packages/design-tokens/src/token-registry.ts'
+    const src = readBlob(rel) ?? ''
+    for (const m of src.matchAll(/name:\s*'--color-stroke-([a-z-]+)'/g)) {
+      if (!ROLE_SET.has(m[1])) add('R5', rel, 0, `多出未登记描边角色 ${m[1]}`)
+    }
+  }
+
   const strokeSrc = readBlob('packages/design-tokens/src/stroke.ts')
   if (strokeSrc === null) {
     console.error('[check-border-system] 无法读取 stroke.ts,按未判定 exit 2')
