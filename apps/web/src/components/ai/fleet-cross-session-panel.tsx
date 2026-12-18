@@ -103,10 +103,12 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
   const [stats, setStats] = React.useState<SubagentGlobalStats | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [statsError, setStatsError] = React.useState(false)
 
   const refresh = React.useCallback(async () => {
     setLoading(true)
     setError(null)
+    setStatsError(false)
     try {
       const [allRes, statsRes] = await Promise.all([
         getAllSubagentDispatches({ limit: 200 }),
@@ -114,6 +116,7 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
       ])
       setDispatches(allRes.dispatches)
       setStats(statsRes)
+      setStatsError(statsRes === null)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -152,7 +155,12 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
           {activeCount > 0 && <CountBadge count={activeCount} tone="active" />}
         </div>
         <div className="flex items-center gap-2">
-          {stats?.totalTokens !== undefined && (
+          {statsError && (
+            <span className="text-label text-destructive" title="点击刷新重试">
+              用量统计加载失败
+            </span>
+          )}
+          {!statsError && stats?.totalTokens !== undefined && (
             <span className="text-label text-muted-foreground tabular-nums">
               {t('tokens')}: {stats.totalTokens}
             </span>
