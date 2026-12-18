@@ -12004,7 +12004,8 @@
         "retry": "重试",
         "saveAudioOnly": "仅保存音频",
         "insertToInput": "插入对话",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "delete": "删除"
       },
       "searchPlaceholder": "搜索笔记内容",
       "groupAll": "全部"
@@ -12174,7 +12175,13 @@
       "archiveLoadFailed": "压缩归档加载失败",
       "archiveDetailLoadFailed": "归档原文加载失败",
       "compacted": "上下文已自动压缩",
-      "omittedHistory": "(压缩 {count} 条历史为摘要)"
+      "omittedHistory": "(压缩 {count} 条历史为摘要)",
+      "boundaryToggle": "查看压缩前关键片段",
+      "boundaryNotProvided": "未提供",
+      "boundaryAnchorHead": "摘要后首条保留",
+      "boundaryAnchorAnchor": "摘要落点",
+      "boundaryAnchorTail": "摘要前末条被折叠",
+      "boundaryRemovedRange": "第 {start}–{end} 条被折叠"
     },
     "contextCompacted": "上下文已自动压缩",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 条历史)",
@@ -12545,7 +12552,8 @@
       "ctxNewsTitle": "想几个标题",
       "ctxNewsTitleContent": "为这篇内容拟 5 个标题：",
       "ctxNewsPost": "改写成文章",
-      "ctxNewsPostContent": "把这段内容改写成一篇公众号文章："
+      "ctxNewsPostContent": "把这段内容改写成一篇公众号文章：",
+      "unknownError": "未知错误"
     },
     "permissionAlreadyActive": "当前已是 {mode} 模式",
     "permissionLabelAsk": "请求批准",
@@ -13165,7 +13173,29 @@
     "budgetTier": "({tier} 档)",
     "budgetCriticalTitle": "今日 AI 用量即将耗尽",
     "budgetWarningTitle": "今日 AI 用量较高",
-    "issueBindingLoadFailed": "关联 Issue 状态加载失败"
+    "issueBindingLoadFailed": "关联 Issue 状态加载失败",
+    "budgetStop": {
+      "fallback": "预算已停止本轮生成",
+      "dailyTokenLimit": "今日 token 额度已用尽，本轮生成已停止。",
+      "dailyCostLimit": "今日费用额度已用尽，本轮生成已停止。",
+      "hourlyTokenLimit": "本小时 token 额度已用尽，本轮生成已停止。",
+      "pillarTokenLimit": "当前能力支柱的 token 额度已用尽，本轮生成已停止。",
+      "requestTokenLimit": "单次请求 token 额度已用尽，本轮生成已停止。",
+      "providerBudgetExhausted": "上游模型账户额度已耗尽，本轮生成已停止。"
+    },
+    "budgetStopNotice": {
+      "used": "已用",
+      "limit": "限额",
+      "noUsage": "用量与限额未提供",
+      "percent": "（{percent}%）",
+      "remaining": "剩余 {remaining}",
+      "hint": "可调整预算或稍后重试。"
+    },
+    "resumeRecoveredTitle": "额度已恢复，是否继续刚才中断的任务？",
+    "resumeConfirm": "继续",
+    "resumeDismiss": "稍后再说",
+    "resumeFreeHint": "免费额度仍可用",
+    "fallbackClose": "关闭"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",

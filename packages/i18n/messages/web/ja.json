@@ -11939,7 +11939,8 @@
         "retry": "再試行",
         "saveAudioOnly": "音声のみ保存",
         "insertToInput": "入力欄に挿入",
-        "dismiss": "閉じる"
+        "dismiss": "閉じる",
+        "delete": "削除"
       },
       "searchPlaceholder": "メモ内容を検索",
       "groupAll": "すべて"
@@ -12106,7 +12107,13 @@
       "dividerDescription": "コンテキストを {before} トークンから {after} トークンに圧縮しました。以前の会話は要約に折りたたまれています",
       "dividerSaved": "{ratio}% 削減",
       "compacted": "コンテキストは自動圧縮されました",
-      "omittedHistory": "（履歴 {count} 件を要約に圧縮）"
+      "omittedHistory": "（履歴 {count} 件を要約に圧縮）",
+      "boundaryToggle": "圧縮前のキーセグメントを表示",
+      "boundaryNotProvided": "未提供",
+      "boundaryAnchorHead": "要約後の最初の保持メッセージ",
+      "boundaryAnchorAnchor": "要約の配置位置",
+      "boundaryAnchorTail": "要約前の最後の折りたたみメッセージ",
+      "boundaryRemovedRange": "{start}–{end} 番目のメッセージが折りたたまれました"
     },
     "contextCompacted": "コンテキストを自動圧縮しました",
     "contextCompactedDesc": "{before} → {after}({removed} 件の履歴を削除)",
@@ -12475,7 +12482,8 @@
       "ctxNewsTitle": "タイトルをいくつか提案",
       "ctxNewsTitleContent": "この内容に5つのタイトルを提案します：",
       "ctxNewsPost": "記事に書き換え",
-      "ctxNewsPostContent": "この内容をWeChat公式アカウントの記事に書き換えます："
+      "ctxNewsPostContent": "この内容をWeChat公式アカウントの記事に書き換えます：",
+      "unknownError": "不明なエラー"
     },
     "permissionAlreadyActive": "現在は {mode} モードです",
     "permissionLabelAsk": "承認を求める",
@@ -13185,7 +13193,29 @@
     "budgetResetTomorrow": "明日 0 時にリセット",
     "budgetTier": "({tier} 枠)",
     "budgetCriticalTitle": "本日の AI 利用枠がまもなく上限です",
-    "budgetWarningTitle": "本日の AI 利用量が多めです"
+    "budgetWarningTitle": "本日の AI 利用量が多めです",
+    "budgetStop": {
+      "fallback": "予算により今回の生成は停止されました",
+      "dailyTokenLimit": "本日の token クォータを使い切りました。今回の生成は停止されました。",
+      "dailyCostLimit": "本日の費用上限に達しました。今回の生成は停止されました。",
+      "hourlyTokenLimit": "今回の1時間あたりの token 枠を使い切りました。今回の生成は停止されました。",
+      "pillarTokenLimit": "現在の機能ピラーの token 枠を使い切りました。今回の生成は停止されました。",
+      "requestTokenLimit": "1リクエストあたりの token 枠を使い切りました。今回の生成は停止されました。",
+      "providerBudgetExhausted": "上流モデルのアカウント枠を使い切りました。今回の生成は停止されました。"
+    },
+    "budgetStopNotice": {
+      "used": "使用済み",
+      "limit": "上限",
+      "noUsage": "使用量と上限は提供されていません",
+      "percent": "（{percent}%）",
+      "remaining": "残り {remaining}",
+      "hint": "予算を調整するか、後でもう一度お試しください。"
+    },
+    "resumeRecoveredTitle": "クォータが回復しました。中断したタスクを続行しますか？",
+    "resumeConfirm": "続行",
+    "resumeDismiss": "後で",
+    "resumeFreeHint": "無料クォータは引き続き利用できます",
+    "fallbackClose": "閉じる"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",

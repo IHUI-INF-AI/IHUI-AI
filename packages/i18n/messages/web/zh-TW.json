@@ -11995,7 +11995,8 @@
         "retry": "重試",
         "saveAudioOnly": "僅儲存音訊",
         "insertToInput": "插入對話",
-        "dismiss": "關閉"
+        "dismiss": "關閉",
+        "delete": "刪除"
       },
       "searchPlaceholder": "搜尋筆記內容",
       "groupAll": "全部"
@@ -12165,7 +12166,13 @@
       "dividerDescription": "上下文已從 {before} tokens 壓縮至 {after} tokens,更早的對話被折疊為摘要",
       "dividerSaved": "節省 {ratio}%",
       "compacted": "上下文已自動壓縮",
-      "omittedHistory": "(壓縮 {count} 條歷史為摘要)"
+      "omittedHistory": "(壓縮 {count} 條歷史為摘要)",
+      "boundaryToggle": "查看壓縮前關鍵片段",
+      "boundaryNotProvided": "未提供",
+      "boundaryAnchorHead": "摘要後首條保留",
+      "boundaryAnchorAnchor": "摘要落點",
+      "boundaryAnchorTail": "摘要前末條被摺疊",
+      "boundaryRemovedRange": "第 {start}–{end} 條被摺疊"
     },
     "contextCompacted": "上下文已自動壓縮",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 條歷史)",
@@ -12536,7 +12543,8 @@
       "ctxNewsTitle": "想幾個標題",
       "ctxNewsTitleContent": "為這篇內容擬 5 個標題：",
       "ctxNewsPost": "改寫成文章",
-      "ctxNewsPostContent": "把這段內容改寫成一篇公眾號文章："
+      "ctxNewsPostContent": "把這段內容改寫成一篇公眾號文章：",
+      "unknownError": "未知錯誤"
     },
     "permissionAlreadyActive": "目前已是 {mode} 模式",
     "permissionLabelAsk": "請求批准",
@@ -13155,7 +13163,29 @@
     "budgetResetTomorrow": "明日 0 點重置",
     "budgetTier": "({tier} 檔)",
     "budgetCriticalTitle": "今日 AI 用量即將耗盡",
-    "budgetWarningTitle": "今日 AI 用量較高"
+    "budgetWarningTitle": "今日 AI 用量較高",
+    "budgetStop": {
+      "fallback": "預算已停止本輪生成",
+      "dailyTokenLimit": "今日 token 額度已用盡，本輪生成已停止。",
+      "dailyCostLimit": "今日費用額度已用盡，本輪生成已停止。",
+      "hourlyTokenLimit": "本小時 token 額度已用盡，本輪生成已停止。",
+      "pillarTokenLimit": "目前能力支柱的 token 額度已用盡，本輪生成已停止。",
+      "requestTokenLimit": "單次請求 token 額度已用盡，本輪生成已停止。",
+      "providerBudgetExhausted": "上游模型帳戶額度已耗盡，本輪生成已停止。"
+    },
+    "budgetStopNotice": {
+      "used": "已用",
+      "limit": "限額",
+      "noUsage": "用量與限額未提供",
+      "percent": "（{percent}%）",
+      "remaining": "剩餘 {remaining}",
+      "hint": "可調整預算或稍後重試。"
+    },
+    "resumeRecoveredTitle": "額度已恢復，是否繼續剛才中斷的任務？",
+    "resumeConfirm": "繼續",
+    "resumeDismiss": "稍後再說",
+    "resumeFreeHint": "免費額度仍可用",
+    "fallbackClose": "關閉"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",

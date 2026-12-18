@@ -6,10 +6,11 @@
 
 import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
-import { BUDGET_STOP_FALLBACK_TEXT, budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
+import { BUDGET_STOP_FALLBACK_KEY, budgetStopReasonKey } from '@ihui/shared/chat/budget-stop-note'
 import {
   getBudgetConversationId,
   getBudgetEvent,
@@ -50,8 +51,10 @@ interface BudgetStopFacts {
 
 /** 内联提示条本体：只展示服务端算好的百分比字段，不再二次计算。 */
 function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
-  const reasonText = budgetStopReasonText(facts.reasonCode)
-  const isKnownReason = reasonText !== BUDGET_STOP_FALLBACK_TEXT
+  const t = useTranslations('chat')
+  const reasonKey = budgetStopReasonKey(facts.reasonCode)
+  const reasonText = t(reasonKey)
+  const isKnownReason = reasonKey !== BUDGET_STOP_FALLBACK_KEY
   const hasUsage = typeof facts.usedTokens === 'number' || typeof facts.limitTokens === 'number'
   // 服务端已给出 usagePercent/percent 时原样展示；两者都缺席就不编造百分比。
   const percent =
@@ -77,24 +80,26 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
           >
             {hasUsage ? (
               <>
-                已用{' '}
+                {t('budgetStopNotice.used')}{' '}
                 {typeof facts.usedTokens === 'number' ? formatTokenCount(facts.usedTokens) : '—'}
                 {' / '}
-                限额{' '}
+                {t('budgetStopNotice.limit')}{' '}
                 {typeof facts.limitTokens === 'number'
                   ? formatContextWindow(facts.limitTokens)
                   : '—'}
               </>
             ) : (
-              '用量与限额未提供'
+              t('budgetStopNotice.noUsage')
             )}
-            {percent !== null ? `（${percent}%）` : ''}
+            {percent !== null ? t('budgetStopNotice.percent', { percent }) : ''}
             {typeof facts.remainingTokens === 'number'
-              ? ` · 剩余 ${formatContextWindow(facts.remainingTokens)}`
+              ? ` · ${t('budgetStopNotice.remaining', {
+                  remaining: formatContextWindow(facts.remainingTokens),
+                })}`
               : ''}
           </p>
           <p className="mt-0.5 text-size-caption text-amber-800/80 dark:text-amber-300/80">
-            可调整预算或稍后重试。
+            {t('budgetStopNotice.hint')}
           </p>
         </div>
       </div>

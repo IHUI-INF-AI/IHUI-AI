@@ -137,7 +137,7 @@ import { hydrateHistoryMessage } from './history-message'
 // V3 #69:budget 命名帧的唯一落点(输入框上方 ContextBudgetBar 读它;toast 照旧)
 import { clearBudgetEvent, noteBudgetTrustedZeroPhase, setBudgetEvent } from './budget-state'
 // 批次 3(2026-11-06):stopped 档 toast 文案与内联提示条共用 shared 的唯一原因码映射
-import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
+import { budgetStopReasonKey } from '@ihui/shared/chat/budget-stop-note'
 // 批次 3(2026-11-06):compaction 帧的可选 boundary → 会话级回看状态(刷新后另有查询回放)
 import { noteCompactionBoundary } from './compaction-boundary'
 // 79 号票:请求级权限双轴的唯一取值实现(显式双轴优先,否则按单轴映射派生)
@@ -1745,7 +1745,7 @@ export function createSendMessage(
           }
           if (evt.level === 'stopped') {
             // 批次 3:预算护栏主动停流 —— 终态提示，原"用量较高"文案不再适用。
-            toast.warning(budgetStopReasonText(evt.reasonCode), { description: parts.join(',') })
+            toast.warning(t(budgetStopReasonKey(evt.reasonCode)), { description: parts.join(',') })
             return
           }
           parts.push(t('budgetResetTomorrow'))
