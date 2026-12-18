@@ -440,7 +440,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
         <div
           ref={containerRef}
           data-testid="infinite-canvas"
-          className="relative h-[calc(100vh-210px)] min-h-[520px] overflow-hidden rounded-lg border border-stroke-default bg-card"
+          className="relative h-[calc(100vh-210px)] min-h-[520px] overflow-hidden rounded-lg bg-card"
         >
           <ReactFlow
             nodes={rfNodes}

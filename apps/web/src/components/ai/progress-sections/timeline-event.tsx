@@ -588,7 +588,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.diff && (
                 <div
-                  className="overflow-hidden rounded-md border border-stroke-subtle"
+                  className="overflow-hidden rounded-md"
                   data-testid="timeline-evidence-diff"
                 >
                   <div className="truncate bg-muted/30 px-1.5 py-0.5 text-size-badge text-muted-foreground/60">

@@ -151,7 +151,7 @@ const UniversalFilePreview = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="my-2 h-16 animate-pulse rounded-md border border-stroke-default bg-muted/30"
+        className="my-2 h-16 animate-pulse rounded-md bg-muted/30"
         aria-hidden
       />
     ),
@@ -312,7 +312,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
   const t = useTranslations('chat')
   const openCanvas = useCanvasStore((s) => s.openCanvas)
   return (
-    <div className="relative my-2 overflow-hidden rounded-lg border border-stroke-default dark:border-stroke-strong">
+    <div className="relative my-2 overflow-hidden rounded-lg">
       <div className="flex items-center justify-between gap-2 bg-zinc-100 px-2 py-1 dark:bg-zinc-900">
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}

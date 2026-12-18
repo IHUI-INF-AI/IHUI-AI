@@ -447,7 +447,7 @@ export function InlineDiffViewer({
   }, [oldContent, newContent, content, contextLines])
 
   return (
-    <div className="overflow-hidden rounded-md border border-stroke-default bg-background">
+    <div className="overflow-hidden rounded-md bg-background">
       {filename && (
         <div className="bg-muted/40 px-3 py-1.5">
           <span className="text-label font-medium text-muted-foreground">{filename}</span>

@@ -144,7 +144,7 @@ export function MasterPersonaSettings({
   }
 
   return (
-    <div className="mx-4 mb-2 rounded-md border border-stroke-subtle bg-master-canvas">
+    <div className="mx-4 mb-2 rounded-md bg-master-canvas">
       <TapTarget
         type="button"
         onClick={() => setOpen((current) => !current)}

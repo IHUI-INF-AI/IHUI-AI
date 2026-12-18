@@ -301,7 +301,7 @@ export function MasterPulseRail({
         className={cn(
           // 与左侧智能体库同一张实底脸（2026-12-14 收口）：不透明、无模糊、一点投影。
           // @container：按钮文字按「这一栏的宽度」显隐，而不是看整个浏览器窗口（右栏可拖拽 260–420）。
-          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-master-surface shadow-elevation-sm @container',
+          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm @container',
           className,
         )}
         aria-label="总管动态"

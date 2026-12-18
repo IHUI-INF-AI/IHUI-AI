@@ -443,7 +443,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               {tasks.length === 0 ? (
                 <p className="text-label text-muted-foreground">{t('taskPanelEmpty')}</p>
               ) : (
-                <ul className="rounded-md border border-stroke-default space-y-2">
+                <ul className="rounded-md space-y-2">
                   {tasks.map((task) => (
                     <li
                       key={task.task_code}

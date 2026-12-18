@@ -176,7 +176,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
   if (!doc) {
     return (
       <div
-        className="animate-pulse rounded-lg border border-stroke-default bg-muted/30"
+        className="animate-pulse rounded-lg bg-muted/30"
         style={{ height }}
         aria-label={title ?? uri}
       />

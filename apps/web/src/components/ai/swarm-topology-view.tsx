@@ -318,7 +318,7 @@ export function SwarmTopologyView({
   return (
     <div
       className={cn(
-        'relative w-full h-72 overflow-hidden rounded-md border border-stroke-default bg-card',
+        'relative w-full h-72 overflow-hidden rounded-md bg-card',
         className,
       )}
     >

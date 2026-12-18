@@ -147,7 +147,7 @@ export function DelimitedFilePreview({
 
   return (
     <div
-      className={cn('my-0 overflow-hidden rounded-md border border-stroke-default', className)}
+      className={cn('my-0 overflow-hidden rounded-md', className)}
       data-testid="delimited-file-preview"
       data-preview-kind={format}
       data-delimited-total={bodyView.total}

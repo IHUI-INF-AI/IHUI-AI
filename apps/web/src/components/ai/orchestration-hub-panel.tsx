@@ -1044,7 +1044,7 @@ export function OrchestrationHubPanel() {
   const [activeTab, setActiveTab] = React.useState<TabKey>('events')
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-stroke-default bg-background">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-background">
       {/* 标题栏 */}
       <header className="flex h-11 shrink-0 items-center gap-2 bg-muted/30 px-3">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cta text-cta-foreground">

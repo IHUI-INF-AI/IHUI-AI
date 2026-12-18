@@ -144,7 +144,7 @@ export function ErrorCodeTable(): React.JSX.Element {
           wrapperClassName="w-full"
         />
 
-        <div className="overflow-hidden rounded-md border border-stroke-default">
+        <div className="overflow-hidden rounded-md">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">

@@ -152,7 +152,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             {error}
           </MasterInlineNotice>
         ) : dag ? (
-          <div className="h-[320px] overflow-hidden rounded-lg border border-stroke-subtle">
+          <div className="h-[320px] overflow-hidden rounded-lg">
             <DagGraph dag={dag} />
           </div>
         ) : (

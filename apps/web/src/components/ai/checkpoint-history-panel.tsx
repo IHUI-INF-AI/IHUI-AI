@@ -59,7 +59,7 @@ export function CheckpointHistoryPanel({
         <div className="flex items-center gap-2 px-4 py-2" data-testid="checkpoint-scope-selector">
           <span className="text-label text-muted-foreground">{t('scopeLabel')}</span>
           <div
-            className="flex overflow-hidden rounded-md border border-stroke-default"
+            className="flex overflow-hidden rounded-md"
             role="group"
           >
             {(

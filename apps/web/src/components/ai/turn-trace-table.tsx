@@ -43,7 +43,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
 
   return (
     <div
-      className={cn('overflow-hidden rounded-xl border border-stroke-subtle', className)}
+      className={cn('overflow-hidden rounded-xl', className)}
       data-testid="turn-trace-table"
     >
       <div className="flex flex-wrap items-center justify-between gap-1 bg-muted/30 px-3 py-2">

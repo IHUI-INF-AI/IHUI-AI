@@ -759,7 +759,7 @@ export function ToolApprovalDialog() {
           {/* 结构化信息在位时,裸 JSON 只作可展开的原始参数(不再占据主视线);
               缺席时保留旧行为(老生产者/描述失败的兜底)。 */}
           {hasStructuredDetail ? (
-            <details className="rounded-md border border-stroke-default">
+            <details className="rounded-md">
               <summary className="cursor-pointer px-2.5 py-1.5 text-label text-muted-foreground">
                 {t('rawArgs')}
               </summary>

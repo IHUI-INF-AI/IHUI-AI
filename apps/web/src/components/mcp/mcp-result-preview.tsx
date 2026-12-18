@@ -69,7 +69,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
     const rows = result
     const headers = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
     return (
-      <div className="overflow-auto rounded-lg border border-stroke-default">
+      <div className="overflow-auto rounded-lg">
         <Table>
           <TableHeader>
             <TableRow>

@@ -78,7 +78,7 @@ const UniversalFilePreview = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-48 items-center justify-center rounded-md border border-stroke-default bg-muted/30">
+      <div className="flex h-48 items-center justify-center rounded-md bg-muted/30">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     ),
@@ -874,7 +874,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
   return (
     <div data-testid="tool-call-presented-files" className="space-y-1.5">
       <StreamLabel>{t('presentedTitle', { count: files.length })}</StreamLabel>
-      <div className="overflow-hidden rounded-md border border-stroke-subtle space-y-2">
+      <div className="overflow-hidden rounded-md space-y-2">
         {files.map((file) => (
           <TapTarget
             key={file.path}

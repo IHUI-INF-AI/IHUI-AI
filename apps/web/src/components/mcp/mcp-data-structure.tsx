@@ -117,7 +117,7 @@ export function McpDataStructure({ data, name }: McpDataStructureProps) {
   const type = getTypeLabel(data)
 
   return (
-    <div className="rounded-lg border border-stroke-default bg-muted/30">
+    <div className="rounded-lg bg-muted/30">
       <div className="flex items-center justify-between px-3 py-2">
         <div className="flex items-center gap-2">
           {name && <span className="text-body font-medium">{name}</span>}

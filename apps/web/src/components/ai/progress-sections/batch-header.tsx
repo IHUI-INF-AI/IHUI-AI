@@ -108,7 +108,7 @@ export const BatchHeader = React.memo(function BatchHeader({
         className={cn('absolute left-0 top-0 h-full w-0.5 rounded-l-md', toneCls.bar)}
         aria-hidden
       />
-      <div className={cn('rounded-md border border-stroke-default', toneCls.bg, toneCls.border)}>
+      <div className={cn('rounded-md', toneCls.bg, toneCls.border)}>
         <TapTarget
           type="button"
           onClick={toggle}

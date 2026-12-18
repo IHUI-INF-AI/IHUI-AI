@@ -90,11 +90,11 @@ export const TiptapRichText = React.memo(
 
     if (!editor)
       return (
-        <div className={cn('overflow-hidden rounded-lg border border-stroke-default', className)} />
+        <div className={cn('overflow-hidden rounded-lg', className)} />
       )
 
     return (
-      <div className={cn('overflow-hidden rounded-lg border border-stroke-default', className)}>
+      <div className={cn('overflow-hidden rounded-lg', className)}>
         <TiptapToolbar editor={editor} />
         <EditorContent
           editor={editor}

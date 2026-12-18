@@ -200,7 +200,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           className={cn(
             // 实底面板：不透明、无背景模糊，与页底纯色画布分两层。
             // 描边与右栏（动态栏）同一档 stroke-subtle：同级容器用同档线。
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-master-surface shadow-elevation-sm',
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
           aria-label="智能体库"

@@ -78,7 +78,7 @@ function CanvasChatNodeBody() {
           <span>无限画布 · 实时同步</span>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-stroke-default">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-md">
         <ChatFlowCanvas messages={messages} isStreaming={isStreaming} compact className="h-full" />
       </div>
       <div className="flex items-center gap-1.5" data-flow-no-pan>

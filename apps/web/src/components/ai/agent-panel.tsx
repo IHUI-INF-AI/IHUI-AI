@@ -350,7 +350,7 @@ export function AgentPanel() {
               data-testid="Agent-agent-search"
             />
           </div>
-          <div className="max-h-32 overflow-y-auto rounded-md border border-stroke-default">
+          <div className="max-h-32 overflow-y-auto rounded-md">
             {loadingAgents ? (
               <div className="flex items-center gap-2 px-3 py-3 text-label text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -448,7 +448,7 @@ export function AgentPanel() {
             </div>
           )}
 
-          <div className="overflow-hidden rounded-md border border-stroke-default">
+          <div className="overflow-hidden rounded-md">
             <div
               ref={listRef}
               className="h-40 space-y-2 overflow-y-auto bg-background px-2 py-2"

@@ -30,7 +30,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
       <div
         role="group"
         aria-label="spec 生成范围"
-        className="flex items-center border border-stroke-default rounded-md overflow-hidden"
+        className="flex items-center rounded-md overflow-hidden"
       >
         {SCOPE_OPTIONS.map((opt, idx) => {
           const isActive = opt.type === p.scopeType
