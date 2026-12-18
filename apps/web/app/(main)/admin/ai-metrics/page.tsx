@@ -18,6 +18,7 @@ import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface SseMetrics {
   timeouts: number
@@ -246,12 +247,11 @@ export default function AiMetricsPage() {
       </div>
 
       {showError ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-            <AlertCircle className="h-8 w-8 text-red-600" />
-            <p className="text-body text-muted-foreground">{t('loadFailed')}</p>
-          </CardContent>
-        </Card>
+        <ErrorState
+          message={t('loadFailed')}
+          onRetry={() => void refresh()}
+          retryLabel="重试"
+        />
       ) : (
         <>
           <Card>
