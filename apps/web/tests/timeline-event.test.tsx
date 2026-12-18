@@ -28,14 +28,32 @@ import type { TimelineEvent } from '../src/stores/timeline-store'
 // Phase 22(2026-07-29):TimelineEventRow 用 useTranslations('ai.pane') 翻译 subagent 描述
 // 测试环境不挂 NextIntlClientProvider,需 mock 翻译函数 → 返回 key 自身
 // 翻译时 key 含占位符如 'thinking' 会保留原样(测试断言靠 data-i18n-key,不靠显示文本)
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, params?: Record<string, string | number>) => {
-    if (!params) return key
-    return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), key)
-  },
-  useLocale: () => 'zh-CN',
-  NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
-}))
+vi.mock('next-intl', async () => {
+  const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as {
+    default?: Record<string, unknown>
+  }
+  const aiProgress = (mod.default ?? (mod as unknown as Record<string, unknown>)).aiProgress
+  const lookup = (key: string): string => {
+    let cur: unknown = aiProgress
+    for (const seg of key.split('.')) {
+      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[seg]
+      } else {
+        return key
+      }
+    }
+    return typeof cur === 'string' ? cur : key
+  }
+  return {
+    useTranslations: (ns?: string) => (key: string, params?: Record<string, string | number>) => {
+      const base = ns === 'aiProgress' ? lookup(key) : key
+      if (!params) return base
+      return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), base)
+    },
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
+  }
+})
 
 // ─── lucide-react mock(IconSpan 接收 className + 任意 props) ───
 // 2026-11-19:按真模块展开再覆盖本测试断言到的图标 —— 手抄清单在组件新增图标

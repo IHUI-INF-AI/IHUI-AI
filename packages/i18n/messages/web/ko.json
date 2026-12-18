@@ -12047,7 +12047,9 @@
       "ceilingHint": "새 대화를 시작하거나 컨텍스트를 줄이세요(불필요한 MCP 도구 / 스킬 비활성화 등).",
       "dividerTitle": "이전 기록이 요약으로 압축됨",
       "dividerDescription": "컨텍스트가 {before}토큰에서 {after}토큰으로 압축되어 이전 대화가 요약으로 접혔습니다",
-      "dividerSaved": "{ratio}% 절약"
+      "dividerSaved": "{ratio}% 절약",
+      "compacted": "컨텍스트가 자동으로 압축되었습니다",
+      "omittedHistory": "(히스토리 {count}건을 요약으로 압축)"
     },
     "contextCompacted": "컨텍스트가 자동 압축되었습니다",
     "contextCompactedDesc": "{before} → {after}({removed}개 기록 제거)",
@@ -32997,7 +32999,11 @@
     "inputPlaceholder": "{name}에게 메시지 보내기, 또는 오늘 하고 싶은 일을 말하세요",
     "emptyTitle": "안녕하세요, {name}입니다!",
     "emptyHint": "하고 싶은 일을 그대로 말하세요. 단계 나누기, 역할 배정, 실행 원장 확인까지 모두 처리합니다.",
-    "masterName": "슈퍼바이저"
+    "masterName": "슈퍼바이저",
+    "relatedAgents": "관련 에이전트",
+    "fallbackAgentName": "이 에이전트",
+    "talkWithAgent": "{name}와 1:1 채팅",
+    "openFullConfig": "전체 설정 열기"
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",
@@ -34455,5 +34461,22 @@
     "audioSegments": "오디오 {count}구간",
     "totalDuration": "전체 {ms}밀리초",
     "testWithAudio": "오디오 파일로 테스트"
+  },
+  "aiProgress": {
+    "batchProgressAria": "배치 진행률 {progress}%",
+    "batchIndex": "배치 {index}",
+    "batchRunning": "{count}개 실행 중",
+    "batchFailed": "{count}개 실패",
+    "menuAria": "메시지 작업 메뉴",
+    "menuEmpty": "사용 가능한 작업 없음",
+    "justNow": "방금 전",
+    "secondsAgo": "{count}초 전",
+    "minutesAgo": "{count}분 전",
+    "hoursAgo": "{count}시간 전",
+    "daysAgo": "{count}일 전",
+    "rollbackDone": "롤백됨",
+    "rollbackAction": "롤백",
+    "rollbackFailed": "롤백 실패",
+    "conflictRejected": "덮어쓰기 거부됨"
   }
 }

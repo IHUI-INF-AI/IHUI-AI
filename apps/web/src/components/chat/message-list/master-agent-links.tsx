@@ -17,6 +17,7 @@
  * 纯名字）不硬猜。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
 
 /** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
@@ -107,20 +108,21 @@ function onMasterPage(): boolean {
 }
 
 function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToolCall[] | null }) {
+  const t = useTranslations('masterChat')
   const links = React.useMemo(() => extractMasterAgentLinks(toolCalls), [toolCalls])
   if (links.length === 0) return null
   return (
     <div data-testid="master-agent-links" className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-size-caption text-master-ink-faint">相关智能体</span>
+      <span className="text-size-caption text-master-ink-faint">{t('relatedAgents')}</span>
       {links.map((link) => {
-        const label = link.displayName || '这只智能体'
+        const label = link.displayName || t('fallbackAgentName')
         return (
           <a
             key={link.id}
             href={`/master?talk=${encodeURIComponent(link.id)}`}
             data-testid="master-agent-link"
             data-agent-id={link.id}
-            title={`和${label}单聊`}
+            title={t('talkWithAgent', { name: label })}
             onClick={(event) => {
               if (!onMasterPage()) return
               // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。

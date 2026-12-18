@@ -12106,7 +12106,9 @@
       "ceilingHint": "建議開始新對話,或減少上下文(如停用不必要的 MCP 工具 / 技能)。",
       "dividerTitle": "上方歷史已壓縮為摘要",
       "dividerDescription": "上下文已從 {before} tokens 壓縮至 {after} tokens,更早的對話被折疊為摘要",
-      "dividerSaved": "節省 {ratio}%"
+      "dividerSaved": "節省 {ratio}%",
+      "compacted": "上下文已自動壓縮",
+      "omittedHistory": "(壓縮 {count} 條歷史為摘要)"
     },
     "contextCompacted": "上下文已自動壓縮",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 條歷史)",
@@ -33004,7 +33006,11 @@
     "inputPlaceholder": "給{name}發訊息，或者說說你今天想完成什麼",
     "emptyTitle": "嗨，我是{name}！",
     "emptyHint": "想做什麼事，直接跟我說！拆步驟、派角色、查執行帳本，這些我都接得住。",
-    "masterName": "總管"
+    "masterName": "總管",
+    "relatedAgents": "相關智慧體",
+    "fallbackAgentName": "這隻智慧體",
+    "talkWithAgent": "和{name}單聊",
+    "openFullConfig": "開啟完整設定"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",
@@ -34462,5 +34468,22 @@
     "audioSegments": "音訊 {count} 段",
     "totalDuration": "全程 {ms} 毫秒",
     "testWithAudio": "用音訊檔案測試"
+  },
+  "aiProgress": {
+    "batchProgressAria": "批次進度 {progress}%",
+    "batchIndex": "批次 {index}",
+    "batchRunning": "{count} 個執行中",
+    "batchFailed": "{count} 失敗",
+    "menuAria": "訊息操作選單",
+    "menuEmpty": "無可用操作",
+    "justNow": "剛剛",
+    "secondsAgo": "{count}s 前",
+    "minutesAgo": "{count}m 前",
+    "hoursAgo": "{count}h 前",
+    "daysAgo": "{count}d 前",
+    "rollbackDone": "已回滾",
+    "rollbackAction": "回滾",
+    "rollbackFailed": "回滾失敗",
+    "conflictRejected": "已拒絕覆寫"
   }
 }

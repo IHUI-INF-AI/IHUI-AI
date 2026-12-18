@@ -12107,7 +12107,9 @@
       "ceilingHint": "Start a new conversation, or trim the context (e.g. disable unneeded MCP tools / skills).",
       "dividerTitle": "Earlier history compressed to summary",
       "dividerDescription": "Context compressed from {before} to {after} tokens; earlier messages were folded into a summary",
-      "dividerSaved": "{ratio}% saved"
+      "dividerSaved": "{ratio}% saved",
+      "compacted": "Context automatically compacted",
+      "omittedHistory": "({count} history messages compressed into a summary)"
     },
     "contextCompacted": "Context auto-compacted",
     "contextCompactedDesc": "{before} → {after} ({removed} history entries removed)",
@@ -32994,7 +32996,11 @@
     "inputPlaceholder": "Message {name}, or say what you want to get done today",
     "emptyTitle": "Hi, I’m {name}!",
     "emptyHint": "Tell me what you need. Breaking down steps, assigning roles, checking the run ledger — I can handle all of it.",
-    "masterName": "Supervisor"
+    "masterName": "Supervisor",
+    "relatedAgents": "Related agents",
+    "fallbackAgentName": "This agent",
+    "talkWithAgent": "Chat with {name}",
+    "openFullConfig": "Open full configuration"
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
@@ -34452,5 +34458,22 @@
     "audioSegments": "Audio: {count} segments",
     "totalDuration": "Total: {ms} ms",
     "testWithAudio": "Test with an audio file"
+  },
+  "aiProgress": {
+    "batchProgressAria": "Batch progress {progress}%",
+    "batchIndex": "Batch {index}",
+    "batchRunning": "{count} running",
+    "batchFailed": "{count} failed",
+    "menuAria": "Message actions menu",
+    "menuEmpty": "No actions available",
+    "justNow": "Just now",
+    "secondsAgo": "{count}s ago",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago",
+    "rollbackDone": "Rolled back",
+    "rollbackAction": "Roll back",
+    "rollbackFailed": "Rollback failed",
+    "conflictRejected": "Overwrite rejected"
   }
 }

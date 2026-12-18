@@ -12047,7 +12047,9 @@
       "ceilingHint": "新しい会話を開始するか、コンテキストを削減してください(不要な MCP ツール / スキルの無効化など)。",
       "dividerTitle": "これより前の履歴は要約に圧縮されました",
       "dividerDescription": "コンテキストを {before} トークンから {after} トークンに圧縮しました。以前の会話は要約に折りたたまれています",
-      "dividerSaved": "{ratio}% 削減"
+      "dividerSaved": "{ratio}% 削減",
+      "compacted": "コンテキストは自動圧縮されました",
+      "omittedHistory": "（履歴 {count} 件を要約に圧縮）"
     },
     "contextCompacted": "コンテキストを自動圧縮しました",
     "contextCompactedDesc": "{before} → {after}({removed} 件の履歴を削除)",
@@ -32998,7 +33000,11 @@
     "inputPlaceholder": "{name} にメッセージ、または今日やりたいことを入力",
     "emptyTitle": "こんにちは、{name} です！",
     "emptyHint": "やりたいことをそのまま伝えてください。手順の分解、役割の割り当て、実行台帳の確認まで対応します。",
-    "masterName": "スーパーバイザー"
+    "masterName": "スーパーバイザー",
+    "relatedAgents": "関連エージェント",
+    "fallbackAgentName": "このエージェント",
+    "talkWithAgent": "{name} と個別チャット",
+    "openFullConfig": "完全な設定を開く"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",
@@ -34456,5 +34462,22 @@
     "audioSegments": "音声 {count} 区間",
     "totalDuration": "合計 {ms} ミリ秒",
     "testWithAudio": "音声ファイルでテスト"
+  },
+  "aiProgress": {
+    "batchProgressAria": "バッチ進捗 {progress}%",
+    "batchIndex": "バッチ {index}",
+    "batchRunning": "{count} 個実行中",
+    "batchFailed": "{count} 件失敗",
+    "menuAria": "メッセージ操作メニュー",
+    "menuEmpty": "利用可能な操作はありません",
+    "justNow": "たった今",
+    "secondsAgo": "{count}秒前",
+    "minutesAgo": "{count}分前",
+    "hoursAgo": "{count}時間前",
+    "daysAgo": "{count}日前",
+    "rollbackDone": "ロールバック済み",
+    "rollbackAction": "ロールバック",
+    "rollbackFailed": "ロールバックに失敗しました",
+    "conflictRejected": "上書きを拒否しました"
   }
 }

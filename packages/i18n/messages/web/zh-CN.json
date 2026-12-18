@@ -12115,7 +12115,9 @@
       "dividerDescription": "上下文已从 {before} tokens 压缩至 {after} tokens,更早的对话被折叠为摘要",
       "dividerSaved": "节省 {ratio}%",
       "archiveLoadFailed": "压缩归档加载失败",
-      "archiveDetailLoadFailed": "归档原文加载失败"
+      "archiveDetailLoadFailed": "归档原文加载失败",
+      "compacted": "上下文已自动压缩",
+      "omittedHistory": "(压缩 {count} 条历史为摘要)"
     },
     "contextCompacted": "上下文已自动压缩",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 条历史)",
@@ -33004,7 +33006,11 @@
     "inputPlaceholder": "给{name}发消息，或者说说你今天想完成什么",
     "emptyTitle": "嗨，我是{name}！",
     "emptyHint": "想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。",
-    "masterName": "总管"
+    "masterName": "总管",
+    "relatedAgents": "相关智能体",
+    "fallbackAgentName": "这只智能体",
+    "talkWithAgent": "和{name}单聊",
+    "openFullConfig": "打开完整配置"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常驻",
@@ -34462,5 +34468,22 @@
     "audioSegments": "音频 {count} 段",
     "totalDuration": "全程 {ms} 毫秒",
     "testWithAudio": "用音频文件测试"
+  },
+  "aiProgress": {
+    "batchProgressAria": "批次进度 {progress}%",
+    "batchIndex": "批次 {index}",
+    "batchRunning": "{count} 个运行中",
+    "batchFailed": "{count} 失败",
+    "menuAria": "消息操作菜单",
+    "menuEmpty": "无可用操作",
+    "justNow": "刚刚",
+    "secondsAgo": "{count}s 前",
+    "minutesAgo": "{count}m 前",
+    "hoursAgo": "{count}h 前",
+    "daysAgo": "{count}d 前",
+    "rollbackDone": "已回滚",
+    "rollbackAction": "回滚",
+    "rollbackFailed": "回滚失败",
+    "conflictRejected": "已拒绝覆盖"
   }
 }
