@@ -259,6 +259,17 @@ const LOCALIZED_FILES = [
   'app/(main)/publish/account-pool/page.tsx',
   'app/(main)/publish/ai-draft/page.tsx',
   'app/(main)/tools/exchange-rates/page.tsx',
+  'app/(main)/edu/edu-management/finance/page.tsx',
+  'app/(main)/edu/edu-management/finance/constants.ts',
+  'app/(main)/edu/edu-management/finance/finance-shared.ts',
+  'app/(main)/edu/edu-management/finance/components/tuition-dialog.tsx',
+  'app/(main)/edu/edu-management/finance/components/payment-dialog.tsx',
+  'app/(main)/edu/edu-management/finance/components/refund-dialog.tsx',
+  'app/(main)/edu/edu-management/finance/components/approve-refund-dialog.tsx',
+  'app/(main)/edu/edu-management/finance/components/payments-tab.tsx',
+  'app/(main)/edu/edu-management/finance/components/refunds-tab.tsx',
+  'app/(main)/edu/edu-management/finance/components/schedule-panel.tsx',
+  'app/(main)/edu/edu-management/finance/components/reminders-tab.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

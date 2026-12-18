@@ -78,6 +78,14 @@ function loadRecent(): RecentPlan[] {
 
 export default function AgentPlanProgressPage() {
   const t = useTranslations('planProgress')
+  const statusLabel = (status: string) => {
+    const key = STATUS_KEY[status]
+    return key ? t(key) : status
+  }
+  const taskStatusLabel = (status: string) => {
+    const key = TASK_STATUS_KEY[status]
+    return key ? t(key) : status
+  }
   const [planId, setPlanId] = React.useState('')
   const [recent, setRecent] = React.useState<RecentPlan[]>([])
   const [loading, setLoading] = React.useState(false)
@@ -221,7 +229,7 @@ export default function AgentPlanProgressPage() {
                         : 'bg-muted-foreground'
                 }`}
               />
-              {STATUS_KEY[detail.status] ? t(STATUS_KEY[detail.status]) : detail.status}
+              {statusLabel(detail.status)}
             </span>
           </div>
           <dl className="space-y-2 text-body">
@@ -311,7 +319,7 @@ export default function AgentPlanProgressPage() {
                           : 'bg-muted text-muted-foreground'
                     }`}
                   >
-                    {TASK_STATUS_KEY[task.status] ? t(TASK_STATUS_KEY[task.status]) : task.status}
+                    {taskStatusLabel(task.status)}
                   </span>
                 </li>
               ))}
@@ -448,7 +456,7 @@ export default function AgentPlanProgressPage() {
                       <span
                         className={`h-2 w-2 rounded-full ${p.status === 'done' ? 'bg-emerald-500' : p.status === 'executing' ? 'animate-pulse bg-primary' : 'bg-muted-foreground'}`}
                       />
-                      {STATUS_KEY[p.status] ? t(STATUS_KEY[p.status]) : p.status}
+                      {statusLabel(p.status)}
                     </span>
                   </div>
                   <p className="line-clamp-1 text-body font-medium">{p.goal || t('noGoal')}</p>

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Trash2 } from 'lucide-react'
 
 import {
@@ -58,6 +59,7 @@ export function TuitionDialog({
   onSave: (data: TuitionFormData) => Promise<void>
   onDelete?: () => Promise<void>
 }) {
+  const t = useTranslations('eduFinance')
   const [form, setForm] = React.useState<TuitionFormData>({
     classId: '',
     termId: '',
@@ -121,15 +123,15 @@ export function TuitionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{initial ? '编辑学费标准' : '添加学费标准'}</DialogTitle>
+          <DialogTitle>{initial ? t('tuitionEditTitle') : t('tuitionAddTitle')}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>班级</Label>
+              <Label>{t('classLabel')}</Label>
               <Select value={form.classId} onValueChange={(v) => update('classId', v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="选择班级" />
+                  <SelectValue placeholder={t('selectClass')} />
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((c) => (
@@ -141,15 +143,15 @@ export function TuitionDialog({
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label>学期</Label>
+              <Label>{t('termLabel')}</Label>
               <Select value={form.termId} onValueChange={(v) => update('termId', v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="选择学期" />
+                  <SelectValue placeholder={t('selectTerm')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}
+                  {terms.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -157,16 +159,16 @@ export function TuitionDialog({
             </div>
           </div>
           <div className="grid gap-1.5">
-            <Label>费用名称</Label>
+            <Label>{t('feeName')}</Label>
             <Input
               value={form.feeName}
               onChange={(e) => update('feeName', e.target.value)}
-              placeholder="如：学费、材料费"
+              placeholder={t('feeNamePlaceholder')}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>金额</Label>
+              <Label>{t('amount')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -177,7 +179,7 @@ export function TuitionDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>计费周期</Label>
+              <Label>{t('billingCycle')}</Label>
               <Select value={form.billingCycle} onValueChange={(v) => update('billingCycle', v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -185,7 +187,7 @@ export function TuitionDialog({
                 <SelectContent>
                   {BILLING_CYCLES.map((c) => (
                     <SelectItem key={c.value} value={c.value}>
-                      {c.label}
+                      {t(c.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -193,7 +195,7 @@ export function TuitionDialog({
             </div>
           </div>
           <div className="grid gap-1.5">
-            <Label>生效日期</Label>
+            <Label>{t('effectiveDate')}</Label>
             <Input
               type="date"
               value={form.effectiveDate}
@@ -209,7 +211,7 @@ export function TuitionDialog({
               ) : (
                 <Trash2 className="mr-1 h-4 w-4" />
               )}
-              删除
+              {t('delete')}
             </Button>
           )}
           <Button
@@ -219,7 +221,7 @@ export function TuitionDialog({
             }
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {initial ? '保存' : '添加'}
+            {initial ? t('save') : t('add')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -19,9 +19,6 @@ import { useTheme } from '@/hooks/use-theme'
 import { WithdrawScreen as SharedWithdrawScreen } from '@ihui/rn-app/features/withdraw/WithdrawScreen'
 import type { BankCardItem, TFunction, WithdrawBankCardOption } from '@ihui/types'
 
-interface AvailableData {
-  available: number
-}
 
 /**
  * 钱包提现页(第 3 批薄壳化):版面/方式选择/账户输入/记录入口全部由共享屏

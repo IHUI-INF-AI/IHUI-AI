@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import {
@@ -36,6 +37,7 @@ export function RefundDialog({
   onOpenChange: (v: boolean) => void
   onSave: (data: RefundFormData) => Promise<void>
 }) {
+  const t = useTranslations('eduFinance')
   const [form, setForm] = React.useState<RefundFormData>({
     studentName: '',
     className: '',
@@ -80,30 +82,30 @@ export function RefundDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>申请退费</DialogTitle>
+          <DialogTitle>{t('refundApplyTitle')}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>学员姓名</Label>
+              <Label>{t('studentName')}</Label>
               <Input
                 value={form.studentName}
                 onChange={(e) => update('studentName', e.target.value)}
-                placeholder="学员姓名"
+                placeholder={t('studentName')}
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>班级</Label>
+              <Label>{t('classLabel')}</Label>
               <Input
                 value={form.className}
                 onChange={(e) => update('className', e.target.value)}
-                placeholder="班级名称"
+                placeholder={t('classNamePlaceholder')}
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>退费金额</Label>
+              <Label>{t('refundAmount')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -114,7 +116,7 @@ export function RefundDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>退费日期</Label>
+              <Label>{t('refundDate')}</Label>
               <Input
                 type="date"
                 value={form.refundDate}
@@ -123,7 +125,7 @@ export function RefundDialog({
             </div>
           </div>
           <div className="grid gap-1.5">
-            <Label>退费方式</Label>
+            <Label>{t('refundMethod')}</Label>
             <Select value={form.refundMethod} onValueChange={(v) => update('refundMethod', v)}>
               <SelectTrigger>
                 <SelectValue />
@@ -131,26 +133,26 @@ export function RefundDialog({
               <SelectContent>
                 {PAYMENT_METHODS.map((m) => (
                   <SelectItem key={m.value} value={m.value}>
-                    {m.label}
+                    {t(m.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label>退费原因</Label>
+            <Label>{t('refundReason')}</Label>
             <Input
               value={form.reason}
               onChange={(e) => update('reason', e.target.value)}
-              placeholder="请输入退费原因"
+              placeholder={t('refundReasonPlaceholder')}
             />
           </div>
           <div className="grid gap-1.5">
-            <Label>备注</Label>
+            <Label>{t('notes')}</Label>
             <Input
               value={form.remark}
               onChange={(e) => update('remark', e.target.value)}
-              placeholder="可选"
+              placeholder={t('optional')}
             />
           </div>
         </div>
@@ -160,7 +162,7 @@ export function RefundDialog({
             disabled={saving || !form.studentName.trim() || !form.reason.trim() || !form.refundDate}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            提交申请
+            {t('submitRefund')}
           </Button>
         </DialogFooter>
       </DialogContent>
