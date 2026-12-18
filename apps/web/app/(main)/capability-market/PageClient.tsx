@@ -35,7 +35,7 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
 import { Button, SearchInput, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
 import { CapabilitiesOverview } from './CapabilitiesOverview'
 
 /** 能力类型 → 图标 */
@@ -211,9 +211,7 @@ export default function CapabilityMarketPageClient() {
             </div>
           )}
           {!isLoading && !error && items.length === 0 && (
-            <div className="rounded-lg border border-dashed border-stroke-default py-10 text-center text-body text-muted-foreground">
-              {t('empty')}
-            </div>
+            <Empty variant="bare" title={t('empty')} className="py-10" />
           )}
           {!isLoading && !error && items.length > 0 && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

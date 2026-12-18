@@ -284,7 +284,7 @@ export default function BillingPage() {
                 <div
                   key={rule.id}
                   data-testid={`pricing-rule-${rule.id}`}
-                  className="space-y-2 rounded-lg border border-stroke-default p-3"
+                  className="space-y-2 rounded-lg bg-muted/30 p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-body font-medium">{rule.displayName}</span>

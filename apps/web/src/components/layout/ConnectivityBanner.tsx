@@ -56,6 +56,7 @@ export function ConnectivityBanner() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-20 z-[9999] flex justify-center px-4">
+      {/* stroke-exempt: 全局连接状态浮层横幅，压在主内容上方按 L3 压图浮层保留 1px 描边 */}
       <div
         role="status"
         aria-live="polite"

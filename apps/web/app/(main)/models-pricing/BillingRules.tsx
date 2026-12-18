@@ -25,13 +25,13 @@ export function BillingRules(): React.JSX.Element {
         <p className="text-label text-muted-foreground">{t('rulesSubtitle')}</p>
 
         {/* 公式卡片 */}
-        <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+        <div className="rounded-md bg-muted/30 p-3">
           <p className="text-label font-medium text-muted-foreground">{t('formula')}</p>
           <p className="mt-1.5 font-mono section-title-sm">{t('formulaBody')}</p>
         </div>
 
         {/* 公式参数说明 */}
-        <div className="overflow-hidden rounded-md border border-stroke-default">
+        <div className="overflow-hidden rounded-md">
           <div className="overflow-x-auto">
             <table className="w-full text-label">
               <thead className="bg-muted/40">

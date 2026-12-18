@@ -857,7 +857,7 @@ export function MasterReportInbox({
               {handleAllSummary ? (
                 <div
                   role="status"
-                  className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
+                  className="mx-1 mb-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
                 >
                   {handleAllSummary}
                 </div>
@@ -866,7 +866,7 @@ export function MasterReportInbox({
               {suggestingByReport.size > 0 ? (
                 <div
                   role="status"
-                  className="mx-1 mb-1.5 flex items-start gap-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
+                  className="mx-1 mb-1.5 flex items-start gap-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
                 >
                   <Loader2
                     className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-master-ink-muted"
@@ -879,7 +879,7 @@ export function MasterReportInbox({
               ) : null}
 
               {batchReceipt ? (
-                <div className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption">
+                <div className="mx-1 mb-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption">
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
                       {`批量回执 · ${batchReceipt.summary}`}
@@ -918,7 +918,7 @@ export function MasterReportInbox({
               ) : null}
 
               {followupReceipt ? (
-                <div className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption">
+                <div className="mx-1 mb-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption">
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
                       {`支招回执 · ${followupReceipt.summary}`}

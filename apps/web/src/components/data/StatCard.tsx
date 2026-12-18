@@ -32,7 +32,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md',
+        'rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md',
         className,
       )}
     >
