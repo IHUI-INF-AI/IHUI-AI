@@ -19681,6 +19681,121 @@
       ],
       "reason": "扩展端词包残留 wallet.balance/wallet.totalRecharge 两个零静态引用死键(扩展侧无钱包渲染位;web/mobile-rn 各自词包内的同键仍被 WalletScreen 消费,不受影响),五语言同批摘除。",
       "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "company.viewAria",
+        "company.byCapability",
+        "company.allPagesTab"
+      ],
+      "reason": "公司能力库移除与「全部功能」重复的「全部页面」视图后,viewAria/byCapability/allPagesTab 三个词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "company.viewAria",
+        "company.byCapability",
+        "company.allPagesTab"
+      ],
+      "reason": "公司能力库移除与「全部功能」重复的「全部页面」视图后,viewAria/byCapability/allPagesTab 三个词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "company.viewAria",
+        "company.byCapability",
+        "company.allPagesTab"
+      ],
+      "reason": "公司能力库移除与「全部功能」重复的「全部页面」视图后,viewAria/byCapability/allPagesTab 三个词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "company.viewAria",
+        "company.byCapability",
+        "company.allPagesTab"
+      ],
+      "reason": "公司能力库移除与「全部功能」重复的「全部页面」视图后,viewAria/byCapability/allPagesTab 三个词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "company.viewAria",
+        "company.byCapability",
+        "company.allPagesTab"
+      ],
+      "reason": "公司能力库移除与「全部功能」重复的「全部页面」视图后,viewAria/byCapability/allPagesTab 三个词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "nav.capabilityNavAria",
+        "nav.appsNavAria",
+        "nav.skillsNavAria",
+        "plugins.relatedMarkets",
+        "plugins.marketAiSkills",
+        "plugins.marketCapabilityMarket"
+      ],
+      "reason": "市场类入口统一收进单条市场导航族后,原能力/应用/技能三条族的无障碍标签与插件市场页内重复的「更多市场」卡片词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "nav.capabilityNavAria",
+        "nav.appsNavAria",
+        "nav.skillsNavAria",
+        "plugins.relatedMarkets",
+        "plugins.marketAiSkills",
+        "plugins.marketCapabilityMarket"
+      ],
+      "reason": "市场类入口统一收进单条市场导航族后,原能力/应用/技能三条族的无障碍标签与插件市场页内重复的「更多市场」卡片词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "nav.capabilityNavAria",
+        "nav.appsNavAria",
+        "nav.skillsNavAria",
+        "plugins.relatedMarkets",
+        "plugins.marketAiSkills",
+        "plugins.marketCapabilityMarket"
+      ],
+      "reason": "市场类入口统一收进单条市场导航族后,原能力/应用/技能三条族的无障碍标签与插件市场页内重复的「更多市场」卡片词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "nav.capabilityNavAria",
+        "nav.appsNavAria",
+        "nav.skillsNavAria",
+        "plugins.relatedMarkets",
+        "plugins.marketAiSkills",
+        "plugins.marketCapabilityMarket"
+      ],
+      "reason": "市场类入口统一收进单条市场导航族后,原能力/应用/技能三条族的无障碍标签与插件市场页内重复的「更多市场」卡片词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "nav.capabilityNavAria",
+        "nav.appsNavAria",
+        "nav.skillsNavAria",
+        "plugins.relatedMarkets",
+        "plugins.marketAiSkills",
+        "plugins.marketCapabilityMarket"
+      ],
+      "reason": "市场类入口统一收进单条市场导航族后,原能力/应用/技能三条族的无障碍标签与插件市场页内重复的「更多市场」卡片词条全仓零引用,五语言同批摘除。",
+      "until": "2027-06-18"
     }
   ]
 }

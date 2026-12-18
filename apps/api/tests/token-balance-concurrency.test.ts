@@ -69,6 +69,15 @@ vi.mock('../src/db/index.js', () => ({
 }))
 
 vi.mock('@ihui/database', () => ({
+  zhihuiValueAccounts: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
+  zhihuiValueTransactions: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
+  apiQuotaGrants: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
   userMargins: {
     userId: 'user_id',
     tokenQuantity: 'token_quantity',

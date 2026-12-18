@@ -280,7 +280,6 @@
     "apps/web/src/components/chat/workbench/workbench-pane-header.tsx::Minimize2",
     "apps/web/src/components/common/GlobalErrorBanner.tsx::AlertCircle",
     "apps/web/src/components/company/capability-card.tsx::ChevronDown",
-    "apps/web/src/components/company/company-page-catalog.tsx::ChevronDown",
     "apps/web/src/components/connectors/coverage/api-row.tsx::ExternalLink",
     "apps/web/src/components/connectors/coverage/domain-tree.tsx::ChevronDown",
     "apps/web/src/components/data/DataTable.tsx::ChevronDown",

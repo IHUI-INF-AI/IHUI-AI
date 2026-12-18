@@ -84,16 +84,16 @@ describe('F-408:佣金入钱包必须写 token_flows 流水(账实一致)', () =
   it('接线锁:createCommissionFlow 同事务补 opType=4 流水', () => {
     const src = readFileSync(commQueries, 'utf8')
     // UPSERT userMargins(佣金转钱包)与 tokenFlows(opType=4 流水)同事务紧邻
-    expect(src).toMatch(/onConflictDoUpdate\(\{\s*target:\s*userMargins\.userId/)
+    expect(src).toMatch(/onConflictDoUpdate\(\{\s*target:\s*zhihuiValueAccounts\.userId/)
     expect(src).toMatch(
-      /await tx\.insert\(tokenFlows\)\.values\(\{\s*userId:\s*input\.beneficiaryId,\s*opType:\s*4/,
+      /await tx\.insert\(zhihuiValueTransactions\)\.values\(\{\s*userId:\s*input\.beneficiaryId,[\s\S]*?type:\s*'earn',\s*source:\s*'commission'/,
     )
   })
 
   it('行为锁:流水含 quantity(入账数量)与 balanceAfter(入账后余额)', () => {
     const src = readFileSync(commQueries, 'utf8')
     // opType=4 流水块内必含 quantity(入账数量)与 balanceAfter(入账后余额),DOTALL 跨多行
-    expect(src).toMatch(/opType:\s*4,[\s\S]*?quantity:\s*input\.token,[\s\S]*?balanceAfter:/)
+    expect(src).toMatch(/amountCents:\s*input\.token,[\s\S]*?balanceAfterCents:/)
   })
 
   it('行为锁:仅当 token>0 才写流水(现金佣金不入钱包)', () => {
@@ -111,24 +111,24 @@ describe('F-408:佣金入钱包必须写 token_flows 流水(账实一致)', () =
 describe('F-410:开发者提现申请即扣减可用余额(对齐 applyWithdrawal F-406 口径)', () => {
   it('行为锁:申请时 tokenQuantity -= amount(不再只加 frozen 不减余额)', () => {
     const src = readFileSync(developer, 'utf8')
-    expect(src).toMatch(/tokenQuantity:\s*sql`\$\{userMargins\.tokenQuantity\}\s*-\s*\$\{amount\}`/)
+    expect(src).toMatch(/balanceCents:\s*sql`\$\{zhihuiValueAccounts\.balanceCents\}\s*-\s*\$\{amount\}`/)
   })
 
   it('行为锁:申请时 frozenQuantity += amount(冻结记账保留)', () => {
     const src = readFileSync(developer, 'utf8')
     expect(src).toMatch(
-      /frozenQuantity:\s*sql`\$\{userMargins\.frozenQuantity\}\s*\+\s*\$\{amount\}`/,
+      /frozenCents:\s*sql`\$\{zhihuiValueAccounts\.frozenCents\}\s*\+\s*\$\{amount\}`/,
     )
   })
 
   it('行为锁:DB 级 WHERE 防超发(token_quantity >= amount)', () => {
     const src = readFileSync(developer, 'utf8')
-    expect(src).toMatch(/sql`\$\{userMargins\.tokenQuantity\}\s*>=\s*\$\{amount\}`/)
+    expect(src).toMatch(/sql`\$\{zhihuiValueAccounts\.balanceCents\}\s*>=\s*\$\{amount\}`/)
   })
 
   it('行为锁:balanceAfter 取扣减后真实余额(returning)', () => {
     const src = readFileSync(developer, 'utf8')
-    expect(src).toMatch(/\.returning\(\{\s*tokenQuantity:\s*userMargins\.tokenQuantity\s*\}\)/)
+    expect(src).toMatch(/\.returning\(\{\s*balanceCents:\s*zhihuiValueAccounts\.balanceCents\s*\}\)/)
   })
 
   it('行为锁:/income 展示层不再双重扣(available = tokenQuantity,不减 frozen)', () => {
@@ -138,6 +138,6 @@ describe('F-410:开发者提现申请即扣减可用余额(对齐 applyWithdrawa
       /\(margin\?\.tokenQuantity \?\? 0\)\s*-\s*\(margin\?\.frozenQuantity \?\? 0\)/,
     )
     // 新形态:直接用 tokenQuantity 作为可用
-    expect(src).toMatch(/const available = margin\?\.tokenQuantity \?\? 0/)
+    expect(src).toMatch(/const available = margin\?\.balanceCents \?\? 0/)
   })
 })

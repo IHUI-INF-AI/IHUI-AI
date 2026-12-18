@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -29,14 +30,16 @@ import type {
 } from '@ihui/types'
 import { PageShell } from '@/components/common'
 
-const FILTERS: Array<{ key: RegistrySourceType | 'all'; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'mcp', label: 'MCP' },
-  { key: 'skill', label: 'Skill' },
-  { key: 'plugin', label: 'Plugin' },
+const FILTERS: Array<{ key: RegistrySourceType | 'all'; labelKey: string }> = [
+  { key: 'all', labelKey: 'all' },
+  { key: 'mcp', labelKey: 'mcp' },
+  { key: 'skill', labelKey: 'skill' },
+  { key: 'plugin', labelKey: 'plugin' },
 ]
+const FILTER_LABELS: Record<string, string> = { mcp: 'MCP', skill: 'Skill', plugin: 'Plugin' }
 
 export default function RegistryPage() {
+  const t = useTranslations('registryPage')
   const { user } = useAuth()
   const isAdmin = (user?.roleId ?? 0) >= 1
 
@@ -78,15 +81,15 @@ export default function RegistryPage() {
 
   return (
     <PageShell className="space-y-4">
-      <h1 className="section-title">资源更新中心</h1>
+      <h1 className="section-title">{t('title')}</h1>
 
       {upgradableCount > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-4 py-3">
           <p className="text-body">
-            有 <span className="font-semibold text-primary">{upgradableCount}</span> 个新版本可用
+            <span>{t('upgradableBefore', { count: upgradableCount })}</span>
           </p>
           <Button size="sm" disabled={upgradeAll.upgrading} onClick={handleUpgradeAll}>
-            {upgradeAll.upgrading ? '升级中…' : '一键全部升级'}
+            {upgradeAll.upgrading ? t('upgrading') : t('upgradeAll')}
           </Button>
         </div>
       )}
@@ -105,7 +108,7 @@ export default function RegistryPage() {
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {f.label}
+              {f.key === 'all' ? t('all') : FILTER_LABELS[f.key]}
             </TapTarget>
           ))}
         </div>
@@ -114,10 +117,10 @@ export default function RegistryPage() {
       {error ? (
         <div className="rounded-lg bg-card p-3 text-body text-rose-600">{error}</div>
       ) : loading ? (
-        <div className="py-8 text-center text-body text-muted-foreground">加载中…</div>
+        <div className="py-8 text-center text-body text-muted-foreground">{t('loading')}</div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-card p-3 text-center text-body text-muted-foreground">
-          <span>暂无资源</span>
+          <span>{t('empty')}</span>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'registry.empty' }} />
         </div>
       ) : (
@@ -137,10 +140,10 @@ export default function RegistryPage() {
       {isAdmin && (
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-            <h2 className="font-semibold">管理操作</h2>
+            <h2 className="font-semibold">{t('adminActions')}</h2>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={sync.syncing} onClick={handleSync}>
-                {sync.syncing ? '同步中…' : '手动触发同步'}
+                {sync.syncing ? t('syncing') : t('triggerSync')}
               </Button>
               <Button
                 size="sm"
@@ -148,7 +151,7 @@ export default function RegistryPage() {
                 disabled={drift.loading}
                 onClick={() => drift.detect()}
               >
-                {drift.loading ? '检测中…' : '配置漂移检测'}
+                {drift.loading ? t('detecting') : t('configDrift')}
               </Button>
               <Button
                 size="sm"
@@ -156,33 +159,42 @@ export default function RegistryPage() {
                 disabled={workerStats.loading}
                 onClick={() => workerStats.refresh()}
               >
-                {workerStats.loading ? '加载中…' : '刷新 Worker 指标'}
+                {workerStats.loading ? t('refreshing') : t('refreshWorker')}
               </Button>
             </div>
             {sync.result && (
               <p className="text-label text-muted-foreground">
-                同步完成:新增 {sync.result.stats.synced} · 失败 {sync.result.stats.failed} · 跳过{' '}
-                {sync.result.stats.skipped}
+                {t('syncDone', {
+                  synced: sync.result.stats.synced,
+                  failed: sync.result.stats.failed,
+                  skipped: sync.result.stats.skipped,
+                })}
               </p>
             )}
             {drift.report && (
               <div className="rounded-md bg-muted p-3 text-label">
                 {drift.report.hasDrift
-                  ? `检测到 ${drift.report.reports.filter((r) => r.drifted).length} 个文件存在配置漂移`
-                  : '未检测到配置漂移'}
+                  ? t('driftDetected', {
+                      count: drift.report.reports.filter((r) => r.drifted).length,
+                    })
+                  : t('noDrift')}
               </div>
             )}
             {workerStats.stats && (
               <div className="rounded-md bg-muted p-3 text-label space-y-1">
-                <p className="font-medium">Worker 运行状态</p>
+                <p className="font-medium">{t('workerStatus')}</p>
                 <p>
-                  已处理: {workerStats.stats.processed} 次 | 失败: {workerStats.stats.failed} 次
+                  {t('workerProcessed', {
+                    processed: workerStats.stats.processed,
+                    failed: workerStats.stats.failed,
+                  })}
                 </p>
                 <p>
-                  最近处理:{' '}
-                  {workerStats.stats.lastProcessedAt
-                    ? new Date(workerStats.stats.lastProcessedAt).toLocaleString()
-                    : '从未'}
+                  {t('workerLast', {
+                    time: workerStats.stats.lastProcessedAt
+                      ? new Date(workerStats.stats.lastProcessedAt).toLocaleString()
+                      : t('never'),
+                  })}
                 </p>
               </div>
             )}

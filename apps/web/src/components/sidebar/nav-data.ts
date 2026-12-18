@@ -702,13 +702,14 @@ export const AI_HUB_ITEMS: NavItem[] = [
 export const PERSONAL_HUB_ITEMS: NavItem[] = [
   {
     href: '/favorites',
-    labelKey: 'myLearning',
+    labelKey: 'myFavorites',
     icon: BookOpen,
     quick: true,
     children: [
       { href: '/favorites', labelKey: 'favorites', icon: Star },
       { href: '/following', labelKey: 'following', icon: Users },
-      { href: '/subscriptions', labelKey: 'subscriptions', icon: Rss },
+      // 「我的订阅」不是「我的关注」：订阅页承载会员订阅管理，避免与 /following 混淆。
+      { href: '/subscriptions', labelKey: 'subscriptionManage', icon: Rss },
       // 2026-08-30 曾把「会员收藏」收进本父项,但该 href 同期仍在 MEMBER_ITEMS(交易组)登记,
       // 两份逐字相同 ⇒ React key=href 双条目(2026-10-19 P1 复查时实测仍并存)。
       // 现保留 TRADE_HUB_ITEMS 里那一份(会员功能与交易同域),此处不重复登记。
@@ -843,7 +844,9 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
       { href: '/news', labelKey: 'news', icon: Newspaper },
     ],
   },
-  // 热门分组已随「生态市场」聚合页下线而移除:全部功能在主导航第一位,其余 3 个市场入口收敛到插件市场顶部。
+  // 热门分组不再由 NAV_GROUPS 承载(2026-12-18 李总定稿):侧栏按「热门 → 自定义 → 菜单栏」渲染,
+// 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
+// 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
   // 侧边栏只留一枚「人事部」(/domains/hr),点击后右侧工作区页展示员工自助三页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。

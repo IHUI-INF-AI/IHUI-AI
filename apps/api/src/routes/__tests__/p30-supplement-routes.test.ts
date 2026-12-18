@@ -27,6 +27,15 @@ vi.mock('../../db/point-queries.js', () => ({
 }))
 
 vi.mock('@ihui/database', () => ({
+  zhihuiValueAccounts: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
+  zhihuiValueTransactions: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
+  apiQuotaGrants: new Proxy({} as Record<string, unknown>, {
+    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
+  }),
   developerApiKeys: {
     alias: 'alias',
     allowedIps: 'allowed_ips',

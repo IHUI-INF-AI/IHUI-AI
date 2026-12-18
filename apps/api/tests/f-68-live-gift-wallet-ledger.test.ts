@@ -57,8 +57,8 @@ const TX = {
       where: () => ({
         returning: async () => {
           mocks.writes.push({ op: 'update', table: String(table), values })
-          if (table !== 'userMargins') return [values]
-          const vals = (values.tokenQuantity as { vals?: unknown[] } | undefined)?.vals ?? []
+          if (table !== 'zhihuiValueAccounts') return [values]
+          const vals = (values.balanceCents as { vals?: unknown[] } | undefined)?.vals ?? []
           const amount = Number(vals.find((v) => typeof v === 'number') ?? 0)
           if (mocks.wallet < amount) return []
           mocks.wallet -= amount
@@ -86,11 +86,11 @@ vi.mock('../src/db/index.js', () => ({
 }))
 
 vi.mock('@ihui/database', () => ({
+  zhihuiValueAccounts: 'zhihuiValueAccounts',
+  zhihuiValueTransactions: 'zhihuiValueTransactions',
   liveGift: 'liveGift',
   liveGiftCatalog: 'liveGiftCatalog',
   users: { id: 'users.id', nickname: 'users.nickname' },
-  userMargins: 'userMargins',
-  tokenFlows: 'tokenFlows',
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -169,10 +169,11 @@ describe('F-68 源码形状:孤儿表 user_token_balance 禁止写入', () => {
     expect(CODE).not.toMatch(/\.(?:update|insert)\(\s*['"`]user_token_balance/i)
   })
 
-  it('扣款走 userMargins、入账流水走 tokenFlows(opType=1)', () => {
-    expect(CODE).toMatch(/\.update\(userMargins\)/)
-    expect(CODE).toMatch(/\.insert\(tokenFlows\)/)
-    expect(CODE).toMatch(/opType:\s*1/)
+  it('扣款走 zhihuiValueAccounts、入账流水走 zhihuiValueTransactions', () => {
+    expect(CODE).toMatch(/\.update\(zhihuiValueAccounts\)/)
+    expect(CODE).toMatch(/\.insert\(zhihuiValueTransactions\)/)
+    expect(CODE).toMatch(/type:\s*'spend'/)
+    expect(CODE).toMatch(/source:\s*'live_gift'/)
   })
 })
 
@@ -185,14 +186,15 @@ describe('F-68 运行时:扣款落钱包主账本', () => {
     expect(mocks.wallet).toBe(90)
     const updates = mocks.writes.filter((w) => w.op === 'update')
     expect(updates).toHaveLength(1)
-    expect(updates[0]?.table).toBe('userMargins')
-    const flows = mocks.writes.filter((w) => w.op === 'insert' && w.table === 'tokenFlows')
+    expect(updates[0]?.table).toBe('zhihuiValueAccounts')
+    const flows = mocks.writes.filter((w) => w.op === 'insert' && w.table === 'zhihuiValueTransactions')
     expect(flows).toHaveLength(1)
     expect(flows[0]?.values).toMatchObject({
       userId: 'u1',
-      opType: 1,
-      quantity: 10,
-      balanceAfter: 90,
+      type: 'spend',
+      source: 'live_gift',
+      amountCents: -10,
+      balanceAfterCents: 90,
     })
     expect(mocks.writes.some((w) => w.table === 'user_token_balance')).toBe(false)
   })
@@ -216,9 +218,9 @@ describe('F-68 运行时:扣款落钱包主账本', () => {
     expect(reply.statusCode).toBe(200)
     expect(mocks.wallet).toBe(70)
     expect(mocks.writes.filter((w) => w.op === 'update')).toHaveLength(1)
-    const flows = mocks.writes.filter((w) => w.table === 'tokenFlows')
+    const flows = mocks.writes.filter((w) => w.table === 'zhihuiValueTransactions')
     expect(flows).toHaveLength(1)
-    expect(flows[0]?.values).toMatchObject({ quantity: 30, balanceAfter: 70 })
+    expect(flows[0]?.values).toMatchObject({ amountCents: -30, balanceAfterCents: 70 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

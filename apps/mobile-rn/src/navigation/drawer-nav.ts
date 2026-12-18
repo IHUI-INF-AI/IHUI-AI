@@ -1479,7 +1479,7 @@ export const DRAWER_NAV_SECTIONS: readonly DrawerNavSection[] = [
   { kind: 'domain', domain: 'personal' },
 ]
 
-/** 快捷区第二枚(对齐 web 侧边栏快捷区「自动化任务」/self-media/automation) */
+/** 快捷区第二枚(对齐 web 侧边栏快捷区「自动化」/automations) */
 export const DRAWER_AUTOMATION_ITEM: DrawerNavItem = {
   labelKey: 'drawer.automation',
   Icon: Clock,

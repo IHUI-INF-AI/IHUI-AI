@@ -19,7 +19,7 @@ const USER_ID = '00000000-0000-4000-8000-000000000bal'
 
 const state = vi.hoisted(() => ({
   order: null as Record<string, unknown> | null,
-  margin: { balance: 0 },
+  account: { balanceCents: 0 },
   flows: [] as Array<Record<string, unknown>>,
   readQueue: [] as unknown[][],
 }))
@@ -68,11 +68,11 @@ vi.mock('../src/db/index.js', async () => {
               Object.assign(state.order, patch)
               return [{ id: state.order.id }]
             }
-            if (table === schema.userMargins) {
+            if (table === schema.zhihuiValueAccounts) {
               const amount = Number(state.order.amount ?? 0)
-              if (state.margin.balance < amount) return []
-              state.margin.balance -= amount
-              return [{ balance: state.margin.balance }]
+              if (state.account.balanceCents < amount) return []
+              state.account.balanceCents -= amount
+              return [{ balance: state.account.balanceCents }]
             }
             return []
           },
@@ -93,14 +93,14 @@ vi.mock('../src/db/index.js', async () => {
         // 会留下一个已被置 paid 的假订单，把回归测成假绿。
         const snapshot = {
           order: state.order ? { ...state.order } : null,
-          margin: { ...state.margin },
+          account: { ...state.account },
           flows: [...state.flows],
         }
         try {
           return await fn(tx)
         } catch (e) {
           state.order = snapshot.order
-          state.margin = snapshot.margin
+          state.account = snapshot.account
           state.flows = snapshot.flows
           throw e
         }
@@ -146,7 +146,7 @@ describe('POST /api/pay/balance', () => {
 
   beforeEach(async () => {
     state.order = { ...ORDER }
-    state.margin = { balance: 1000 }
+    state.account = { balanceCents: 1000 }
     state.flows = []
     state.readQueue = []
     activation.activate.mockReset()
@@ -175,13 +175,14 @@ describe('POST /api/pay/balance', () => {
     expect(state.order?.status).toBe('paid')
     expect(state.order?.paymentMethod).toBe('balance')
     expect(state.order?.paidAt).toBeInstanceOf(Date)
-    expect(state.margin.balance).toBe(700)
+    expect(state.account.balanceCents).toBe(700)
     expect(state.flows).toHaveLength(1)
     expect(state.flows[0]).toMatchObject({
       userId: USER_ID,
-      opType: 1,
-      quantity: 300,
-      balanceAfter: 700,
+      type: 'spend',
+      source: 'wallet_consume',
+      amountCents: -300,
+      balanceAfterCents: 700,
       relatedOrderNo: ORDER.orderNo,
     })
     expect(activation.activate).toHaveBeenCalledTimes(1)
@@ -205,14 +206,14 @@ describe('POST /api/pay/balance', () => {
       balance: 700,
       idempotent: true,
     })
-    expect(state.margin.balance).toBe(1000)
+    expect(state.account.balanceCents).toBe(1000)
     expect(state.flows).toHaveLength(0)
     expect(activation.activate).not.toHaveBeenCalled()
     await server.close()
   })
 
   it('余额不足：402，订单仍 pending，余额与流水都不变', async () => {
-    state.margin = { balance: 100 }
+    state.account = { balanceCents: 100 }
     queueOrder()
     const res = await server.inject({
       method: 'POST',
@@ -222,7 +223,7 @@ describe('POST /api/pay/balance', () => {
 
     expect(res.statusCode).toBe(402)
     expect(state.order?.status).toBe('pending')
-    expect(state.margin.balance).toBe(100)
+    expect(state.account.balanceCents).toBe(100)
     expect(state.flows).toHaveLength(0)
     expect(activation.activate).not.toHaveBeenCalled()
     await server.close()
@@ -239,7 +240,7 @@ describe('POST /api/pay/balance', () => {
 
     expect(res.statusCode).toBe(403)
     expect(state.order?.status).toBe('pending')
-    expect(state.margin.balance).toBe(1000)
+    expect(state.account.balanceCents).toBe(1000)
     expect(state.flows).toHaveLength(0)
     await server.close()
   })
@@ -263,7 +264,7 @@ describe('POST /api/pay/balance', () => {
       warning: '权益发放延迟,请联系客服',
     })
     expect(state.order?.status).toBe('paid')
-    expect(state.margin.balance).toBe(700)
+    expect(state.account.balanceCents).toBe(700)
     expect(state.flows).toHaveLength(1)
     await server.close()
   })

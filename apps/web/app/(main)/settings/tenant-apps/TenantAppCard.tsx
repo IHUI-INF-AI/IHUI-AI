@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Loader2, Save, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -30,6 +31,7 @@ export default function TenantAppCard({
   onSave,
   onRemove,
 }: Props) {
+  const t = useTranslations('tenantApps')
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -50,7 +52,11 @@ export default function TenantAppCard({
         <PasswordInput
           value={secret}
           onChange={(e) => onSecretChange(e.target.value)}
-          placeholder={app.configured ? `已配置（${app.appSecretMasked}），留空沿用` : 'App Secret'}
+          placeholder={
+            app.configured
+              ? t('configuredPlaceholder', { mask: app.appSecretMasked })
+              : 'App Secret'
+          }
           aria-label={`${meta.label} App Secret`}
         />
         {meta.extra.map((field) => (
@@ -65,19 +71,19 @@ export default function TenantAppCard({
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button size="sm" onClick={onSave} disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span>保存</span>
+            <span>{t('save')}</span>
           </Button>
           <Button size="sm" variant="outline" onClick={() => onPatch({ enabled: !app.enabled })}>
-            <span>{app.enabled ? '停用' : '启用'}</span>
+            <span>{app.enabled ? t('disable') : t('enable')}</span>
           </Button>
           {app.source === 'tenant' && (
             <Button size="sm" variant="outline" onClick={onRemove} disabled={busy}>
               <Trash2 className="h-4 w-4" />
-              <span>删除</span>
+              <span>{t('delete')}</span>
             </Button>
           )}
           <span className="text-label text-muted-foreground">
-            {app.configured ? (app.enabled ? '已启用' : '已停用') : '未配置'}
+            {app.configured ? (app.enabled ? t('enabledStatus') : t('disabledStatus')) : t('unconfigured')}
           </span>
         </div>
       </CardContent>

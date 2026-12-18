@@ -44,26 +44,26 @@ const { mockAuthenticate, state, counters, flags, tables } = vi.hoisted(() => {
     },
     flags: { failPointTxInsert: false, failSignInUnique: false },
     tables: {
-      userPoints: makeTable('userPoints', [
+      zhihuiValueAccounts: makeTable('zhihuiValueAccounts', [
         'id',
         'userId',
-        'points',
-        'dailyPoints',
-        'dailyPointsDate',
-        'reservedPoints',
-        'totalEarned',
-        'totalSpent',
+        'balanceCents',
+        'dailyCents',
+        'dailyDate',
+        'reservedCents',
+        'totalEarnedCents',
+        'totalSpentCents',
         'level',
         'experience',
         'updatedAt',
       ]),
-      pointTransactions: makeTable('pointTransactions', [
+      zhihuiValueTransactions: makeTable('zhihuiValueTransactions', [
         'id',
         'userId',
         'type',
         'source',
-        'amount',
-        'balanceAfter',
+        'amountCents',
+        'balanceAfterCents',
         'description',
         'referenceId',
         'createdAt',
@@ -117,11 +117,11 @@ vi.mock('../src/db/index.js', () => {
 
   function rowsFor(table: unknown, store: Store): Row[] {
     switch (tableName(table)) {
-      case 'userPoints':
+      case 'zhihuiValueAccounts':
         return store.points
       case 'signInRecords':
         return store.signIns
-      case 'pointTransactions':
+      case 'zhihuiValueTransactions':
         return store.txs
       case 'levels':
         return state.levels
@@ -132,7 +132,7 @@ vi.mock('../src/db/index.js', () => {
 
   /** 从 drizzle 的 sql 模板片段里取增量(如 points + 10 的 10)。 */
   function amountOf(setVals: Row): number {
-    for (const key of ['points', 'totalEarned', 'experience']) {
+    for (const key of ['balanceCents', 'totalEarnedCents', 'experience']) {
       const chunks = (setVals[key] as { queryChunks?: unknown[] } | undefined)?.queryChunks
       if (!Array.isArray(chunks)) continue
       for (const chunk of chunks) {
@@ -175,14 +175,14 @@ vi.mock('../src/db/index.js', () => {
               store.signIns.push(row)
               return [row]
             }
-            if (name === 'pointTransactions') {
+            if (name === 'zhihuiValueTransactions') {
               if (flags.failPointTxInsert) throw new Error('point_transactions insert failed')
               counters.txInsert += 1
               const row: Row = { id: nextId('tx'), ...vals, createdAt: new Date() }
               store.txs.push(row)
               return [row]
             }
-            if (name === 'userPoints') {
+            if (name === 'zhihuiValueAccounts') {
               const row: Row = {
                 id: nextId('points'),
                 points: 0,
@@ -204,7 +204,7 @@ vi.mock('../src/db/index.js', () => {
         set: (vals: Row) => ({
           where: () => ({
             returning: async () => {
-              if (tableName(table) !== 'userPoints') return []
+              if (tableName(table) !== 'zhihuiValueAccounts') return []
               counters.pointsUpdate += 1
               const base = store.points[0]
               const amount = amountOf(vals)
@@ -296,7 +296,7 @@ describe('F-37 签到与积分流水原子性', () => {
     mockAuthenticate.mockImplementation(async (request: { userId?: string }) => {
       request.userId = USER_ID
     })
-    await server.register(gamificationRoutes, { prefix: '/api' })
+    await server.register(gamificationRoutes, { prefix: '/api/zhihui-value' })
     await server.ready()
   })
 
@@ -317,7 +317,7 @@ describe('F-37 签到与积分流水原子性', () => {
     seedPoints()
     flags.failPointTxInsert = true
 
-    const res = await server.inject({ method: 'POST', url: '/api/sign-in' })
+    const res = await server.inject({ method: 'POST', url: '/api/zhihui-value/checkin' })
 
     expect(res.statusCode).toBe(500)
     // 事务内确实先写了签到,随后流水失败 → 已提交状态里没有任何残留
@@ -332,7 +332,7 @@ describe('F-37 签到与积分流水原子性', () => {
   it('成功路径 → 签到与流水各写一次,201 返回 points', async () => {
     seedPoints()
 
-    const res = await server.inject({ method: 'POST', url: '/api/sign-in' })
+    const res = await server.inject({ method: 'POST', url: '/api/zhihui-value/checkin' })
     const body = res.json() as SignInResponse
 
     expect(res.statusCode).toBe(201)
@@ -346,10 +346,10 @@ describe('F-37 签到与积分流水原子性', () => {
     // 首签:连续 1 天,奖励 10 分;积分入账与签到在同一事务内提交
     expect(body.data.record.consecutiveDays).toBe(1)
     expect(body.data.record.rewardPoints).toBe(10)
-    expect(body.data.points.points).toBe(10)
+    expect(body.data.points.balanceCents).toBe(10)
     expect(state.txs[0]!.type).toBe('earn')
     expect(state.txs[0]!.source).toBe('signin')
-    expect(state.txs[0]!.amount).toBe(10)
+    expect(state.txs[0]!.amountCents).toBe(10)
     expect(state.txs[0]!.referenceId).toBe(state.signIns[0]!.id)
   })
 
@@ -366,7 +366,7 @@ describe('F-37 签到与积分流水原子性', () => {
       },
     ]
 
-    const res = await server.inject({ method: 'POST', url: '/api/sign-in' })
+    const res = await server.inject({ method: 'POST', url: '/api/zhihui-value/checkin' })
 
     expect(res.statusCode).toBe(409)
     expect((res.json() as { message: string }).message).toBe('今日已签到')
@@ -381,7 +381,7 @@ describe('F-37 签到与积分流水原子性', () => {
     seedPoints()
     flags.failSignInUnique = true
 
-    const res = await server.inject({ method: 'POST', url: '/api/sign-in' })
+    const res = await server.inject({ method: 'POST', url: '/api/zhihui-value/checkin' })
 
     expect(res.statusCode).toBe(409)
     expect(counters.transactions).toBe(1)

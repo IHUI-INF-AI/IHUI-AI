@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, Loader2, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
@@ -43,10 +43,11 @@ interface KeysData {
   list: RelayKey[]
 }
 
-function formatBalance(cents: number): string {
-  if (cents === -1) return '无限额度'
-  if (cents === 0) return '0.00 元'
-  return (cents / 100).toFixed(2) + ' 元'
+type RelayTranslate = (key: string, values?: Record<string, string | number>) => string
+
+function formatBalance(cents: number, t: RelayTranslate): string {
+  if (cents === -1) return t('infinite')
+  return t('amountYuan', { amount: (cents / 100).toFixed(2) })
 }
 
 function StatCard({
@@ -75,6 +76,7 @@ function StatCard({
 }
 
 export default function RelayOverviewPage() {
+  const t = useTranslations('devRelay')
   const locale = useLocale()
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const num = new Intl.NumberFormat(locale)
@@ -109,9 +111,9 @@ export default function RelayOverviewPage() {
       <PageShell className="space-y-4">
         <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
-          网关概览
+          {t('overview')}
         </h1>
-        <AuthGatePrompt message="请先登录后查看网关概览" />
+        <AuthGatePrompt message={t('authPrompt')} />
       </PageShell>
     )
   }
@@ -130,26 +132,26 @@ export default function RelayOverviewPage() {
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
-          网关概览
+          {t('overview')}
         </h1>
-        <p className="page-subtitle">模型 API 网关 · 我的 Key 与近 30 天用量</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       {keysError && (
         <ErrorState
-          message="网关数据加载失败"
+          message={t('keysLoadFailed')}
           hint={(keysError as Error).message}
           onRetry={() => void refetchKeys()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       )}
 
       {usageError && (
         <ErrorState
-          message="用量统计加载失败"
+          message={t('usageLoadFailed')}
           hint={(usageError as Error).message}
           onRetry={() => void refetchUsage()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       )}
@@ -162,19 +164,19 @@ export default function RelayOverviewPage() {
         />
         <StatCard
           icon={<Coins className="h-3.5 w-3.5" />}
-          label="可用余额"
-          value={keysLoading ? '—' : formatBalance(totalBalanceCents)}
-          hint={hasInfinite ? '含无限额度 Key' : undefined}
+          label={t('availableBalance')}
+          value={keysLoading ? '—' : formatBalance(totalBalanceCents, t)}
+          hint={hasInfinite ? t('includesInfinite') : undefined}
         />
         <StatCard
           icon={<Activity className="h-3.5 w-3.5" />}
-          label="近 30 天调用"
+          label={t('calls30d')}
           value={usageLoading || !summary ? '—' : num.format(summary.totalCalls)}
         />
         <StatCard
           icon={<TrendingUp className="h-3.5 w-3.5" />}
-          label="近 30 天消耗"
-          value={usageLoading || !summary ? '—' : formatBalance(summary.totalCostCents)}
+          label={t('cost30d')}
+          value={usageLoading || !summary ? '—' : formatBalance(summary.totalCostCents, t)}
         />
       </div>
 
@@ -185,16 +187,15 @@ export default function RelayOverviewPage() {
               <Bot className="h-3.5 w-3.5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-label font-medium">或使用自己的 API Key(BYOK)</p>
+              <p className="text-label font-medium">{t('byokTitle')}</p>
               <p className="mt-0.5 text-size-caption text-muted-foreground">
-                自带大厂 API Key(OpenAI/DeepSeek/智谱等),平台只收 5-20% 服务费。Cloudflare/GitHub
-                Models/HuggingFace 等免费 provider 不收费。
+                {t('byokDesc')}
               </p>
             </div>
           </div>
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link href="/settings/llm">
-              配置 BYOK
+              {t('configureByok')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
@@ -202,17 +203,17 @@ export default function RelayOverviewPage() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <h2 className="section-title-sm">我的 Key</h2>
+        <h2 className="section-title-sm">{t('myKeys')}</h2>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/developer/relay/keys">
-              管理 Key
+              {t('manageKeys')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href="/developer/relay/usage">
-              用量明细
+              {t('usageDetails')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
@@ -223,10 +224,10 @@ export default function RelayOverviewPage() {
         {keysLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : list.length === 0 ? (
-          <Empty title="暂无数据" variant="dense" />
+          <Empty title={t('noData')} variant="dense" />
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => (
@@ -242,12 +243,14 @@ export default function RelayOverviewPage() {
                           : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
                       )}
                     >
-                      {k.status === 'active' ? '启用' : '已吊销'}
+                      {k.status === 'active' ? t('statusActive') : t('statusRevoked')}
                     </span>
                   </div>
                   <p className="mt-0.5 text-label text-muted-foreground">
-                    余额 {formatBalance(k.costBalanceCents)} · 已用 {num.format(k.tokenUsedTotal)}{' '}
-                    token
+                    {t('keyLine', {
+                      balance: formatBalance(k.costBalanceCents, t),
+                      used: num.format(k.tokenUsedTotal),
+                    })}
                     {k.lastUsedAt && ` · ${dateFmt.format(new Date(k.lastUsedAt))}`}
                   </p>
                 </div>

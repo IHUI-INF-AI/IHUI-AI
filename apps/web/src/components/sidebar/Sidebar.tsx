@@ -347,6 +347,28 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
   )
   const [moreOpen, setMoreOpen] = React.useState(false)
   const moreGroupContentId = React.useId()
+  // 热门分组(2026-12-18 李总定稿):置顶快捷入口收进可折叠「热门」区块,顺序为
+  // 热门 → 自定义 → 菜单栏;「更多」里的域入口保持默认收起。
+  const [hotOpen, setHotOpen] = React.useState(true)
+  const hotContentId = React.useId()
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem('sidebar-hot-open') === '0') setHotOpen(false)
+    } catch {
+      // localStorage 不可用(隐私模式等):保持默认展开
+    }
+  }, [])
+  const toggleHot = React.useCallback(() => {
+    setHotOpen((open) => {
+      const next = !open
+      try {
+        window.localStorage.setItem('sidebar-hot-open', next ? '1' : '0')
+      } catch {
+        // 同上:写不进去不影响本次展开
+      }
+      return next
+    })
+  }, [])
   React.useEffect(() => {
     try {
       if (window.localStorage.getItem('sidebar-more-open') === '1') setMoreOpen(true)
@@ -409,13 +431,37 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
           collapsedState ? 'pl-[9px] pr-2' : 'px-2',
         )}
       >
-        {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}
-        <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
+        {/* 热门分组: AI总管 / 新建任务 / 插件市场 / 自动化任务 / 产物中心 (2026-12-18 恢复) */}
+        <section data-testid="sidebar-hot-section">
+          {!collapsedState && (
+            <TapTarget
+              type="button"
+              onClick={toggleHot}
+              aria-expanded={hotOpen}
+              aria-controls={hotContentId}
+              data-testid="sidebar-hot-toggle"
+              className="group/grp flex h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            >
+              <span className="min-w-0 whitespace-nowrap text-left text-destructive">
+                {t('hotGroupLabel')}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'ml-auto h-4 w-4 shrink-0 text-destructive transition-transform',
+                  !hotOpen && '-rotate-90',
+                )}
+                aria-hidden="true"
+              />
+            </TapTarget>
+          )}
+          {(collapsedState || hotOpen) && (
+            <div id={hotContentId} className={cn(!collapsedState && 'flex flex-col gap-0.5 pl-2')}>
+              <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
+            </div>
+          )}
+        </section>
 
-        {/* 侧边栏任务列表卡片(展开态显示) */}
-        <SidebarChatHistoryMemo collapsed={collapsedState} />
-
-        {/* 2026-12-18 李总定稿侧栏顺序:自定义 → 下方菜单栏(主导航首格「全部功能」与各域入口) */}
+        {/* 2026-12-18 李总定稿侧栏顺序:热门 → 自定义 → 下方菜单栏(主导航首格「全部功能」与各域入口) */}
         {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
         <CustomNavSectionMemo
           collapsed={collapsedState}
@@ -484,6 +530,9 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
               />
             ))}
         </div>
+
+        {/* 侧边栏任务列表卡片(展开态显示):放在菜单栏之后,避免把「热门→自定义→菜单栏」顺序打断 */}
+        <SidebarChatHistoryMemo collapsed={collapsedState} />
 
       </nav>
     )

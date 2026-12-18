@@ -9,6 +9,7 @@
  * 数据来自 GET /api/fin-accounting/filing/prep-board;提醒(站内信)由后端定时扫描发出。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { NativeSelect, Button } from '@ihui/ui-react'
 import { RefreshCw, ClipboardList } from 'lucide-react'
@@ -39,11 +40,11 @@ interface PrepBoardData {
   items: PrepItem[]
 }
 
-const URGENCY_TEXT: Record<PrepItem['urgency'], string> = {
-  overdue: '已逾期',
-  urgent: '紧急',
-  soon: '该备料了',
-  normal: '待准备',
+const URGENCY_KEYS: Record<PrepItem['urgency'], string> = {
+  overdue: 'overdue',
+  urgent: 'urgent',
+  soon: 'soon',
+  normal: 'normal',
 }
 
 const URGENCY_CLASS: Record<PrepItem['urgency'], string> = {
@@ -55,6 +56,7 @@ const URGENCY_CLASS: Record<PrepItem['urgency'], string> = {
 
 /** 申报准备看板:按截止日列出未完成申报任务 + 提前备料清单 */
 export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
+  const t = useTranslations('filingPrep')
   const [clientId, setClientId] = React.useState('')
 
   const qs = new URLSearchParams({ horizonDays: '30' })
@@ -70,17 +72,17 @@ export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
 
   return (
     <Card
-      title="申报准备看板（什么时候报 · 提前准备什么材料）"
+      title={t('title')}
       actions={
         <div className="flex items-center gap-2">
           {data ? (
             <span className="text-size-caption text-muted-foreground tabular-nums">
-              今天 {data.today} · 未来 30 天内 {items.length} 项
+              {t('summary', { today: data.today, count: items.length })}
             </span>
           ) : null}
           <Button size="sm" variant="outline" onClick={() => q.refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       }
@@ -88,7 +90,7 @@ export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <NativeSelect className={field} value={clientId} onChange={(e) => setClientId(e.target.value)}>
-            <option value="">全部客户</option>
+            <option value="">{t('allClients')}</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -96,14 +98,14 @@ export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
             ))}
           </NativeSelect>
           <span className="text-size-caption text-muted-foreground">
-            提醒规则：进入准备期（月报提前 5 天 / 季报 10 天 / 年报 20 天，企业所得税年度汇算 30 天）发一次备料提醒并列出清单；截止前 3 天及逾期每天提醒。
+            {t('rule')}
           </span>
         </div>
 
         {q.isLoading ? (
-          <Empty text="加载中…" />
+          <Empty text={t('loading')} />
         ) : items.length === 0 ? (
-          <Empty text="未来 30 天内没有待完成的申报任务（没有税种核定的客户不会生成申报日历）" />
+          <Empty text={t('empty')} />
         ) : (
           <div className="space-y-3">
             {items.map((it) => (
@@ -112,22 +114,28 @@ export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
                   <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="font-medium">{it.clientName}</span>
                   <span className="font-medium">{it.taxName}</span>
-                  <span className="text-muted-foreground tabular-nums">所属期 {it.period}</span>
-                  <span className="tabular-nums">截止 {it.dueDate}</span>
+                  <span className="text-muted-foreground tabular-nums">{t('period', { period: it.period })}</span>
+                  <span className="tabular-nums">{t('due', { date: it.dueDate })}</span>
                   <span className={`font-semibold tabular-nums ${URGENCY_CLASS[it.urgency]}`}>
                     {it.daysLeft < 0
-                      ? `已逾期 ${Math.abs(it.daysLeft)} 天`
+                      ? t('overdueDays', { days: Math.abs(it.daysLeft) })
                       : it.daysLeft === 0
-                        ? '今天截止'
-                        : `剩 ${it.daysLeft} 天`}
+                        ? t('dueToday')
+                        : t('daysLeft', { days: it.daysLeft })}
                     {' · '}
-                    {URGENCY_TEXT[it.urgency]}
+                    {t(URGENCY_KEYS[it.urgency])}
                   </span>
                 </div>
                 <div className="mt-1 text-size-caption text-muted-foreground">
                   {it.inPrepareWindow
-                    ? `建议 ${it.prepareStartDate} 开始准备——现在已进入准备期（提前 ${it.prepareLeadDays} 天）`
-                    : `建议 ${it.prepareStartDate} 开始准备（提前 ${it.prepareLeadDays} 天）`}
+                    ? t('prepareNow', {
+                        date: it.prepareStartDate,
+                        lead: it.prepareLeadDays,
+                      })
+                    : t('prepareLater', {
+                        date: it.prepareStartDate,
+                        lead: it.prepareLeadDays,
+                      })}
                 </div>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-size-caption">
                   {it.materials.map((m) => (
