@@ -127,10 +127,7 @@ const { subscribe, emit } = createListenerSet()
 /** 正在飞的那一趟检查(并发去重:挂载后自动检查与设置页手动检查会撞车) */
 let inFlightCheck: Promise<ApkUpdateState> | null = null
 /** 正在飞的下载任务(取消时按类型分派:分片腿靠令牌,单流腿靠 pauseAsync) */
-type ActiveDownload =
-  | { kind: 'parts'; cancellation: DownloadCancellation }
-  | { kind: 'ranged'; cancellation: DownloadCancellation }
-  | { kind: 'legacy'; task: FileSystem.DownloadResumable }
+// ActiveDownload 类型定义见下方下载区(统一带 legacy.cancelled 标记)
 
 let activeDownload: ActiveDownload | null = null
 
@@ -431,30 +428,25 @@ async function runCheck(): Promise<ApkUpdateState> {
 export const APK_PARTS_CONCURRENCY = 16
 
 /**
- * 自建直出源自动让路阈值(2026-12-18 补,把"死守最快腿"做彻底):
- * 同局域网/IPv6 好链路 16 路能跑 60–100MB/s,直接吃满千兆;
- * 但外网走家宽上行时可能只有 3–8MB/s,不能让它拖着用户,自动切 Gitee 16 路兜底。
- * 探针 5s 内无响应(如 IPv4-only 设备打不到 IPv6 边缘)同样快速回退,不干等 30s。
+ * 自建边缘直出源超时(2026-12-18 真机复测后改回原生单流直写盘)。
+ *
+ * 为什么推翻 16 路 / 8 路 JS Range:
+ *   - fast.aizhs.top:8443 内存直出,手机 curl 单连接实测 26–34MB/s;
+ *   - JS Range 走 XHR arraybuffer → JS 堆 → File.writeBytes,真机上长期只有 ~10MB/s 且周期性
+ *     掉到 1MB/s(GC/桥接抖动);多开连接也拉不上去;
+ *   - 原生 DownloadResumable 由 OkHttp 直接写盘、每 100ms 回一次进度,不经过 JS 字节链路,
+ *     实测能稳定吃满单连接带宽。
+ * 也不再按 1.5s/3.5s 累计平均速率自动让路 Gitee:Gitee 16 路本身只有 ~10MB/s 且波动更大,
+ * 首片慢热就切过去等于把用户踢进慢腿。只有真正失败或超过 FAST_LEG_STALL_TIMEOUT_MS 仍无数据
+ * 才回退 Gitee 分片。
  */
-export const FAST_LEG_PROBE_TIMEOUT_MS = 5000
-export const FAST_LEG_SWITCH_FLOOR_BPS = 8 * 1024 * 1024
-export const FAST_LEG_GRACE_MS = 1500
-/** 最迟这个时间点复核一次:首片还没回来或平均吞吐低于阈值 ⇒ 立即让路。 */
-export const FAST_LEG_WATCHDOG_MS = 3500
-/**
- * 自建内存直出边缘的最佳实测档(2026-12-18 真机整包 70.9MB 对比):
- * 8 路 × 2MB = 33.77MB/s,16 路 × 1MB = 28.60MB/s,单流 = 29.07MB/s。
- * 连接更少、每片更大 ⇒ TLS 握手/分片调度开销更低,波动也更小。
- */
-const FAST_LEG_CONCURRENCY = 8
-const FAST_LEG_CHUNK_BYTES = 2 * 1024 * 1024
+export const FAST_LEG_STALL_TIMEOUT_MS = 8000
 
-/** 纯判据,单测直接钉住:自建直出源累计平均吞吐低于 8MB/s 就切 Gitee。 */
-export function shouldSwitchOffFastLeg(elapsedMs: number, downloadedBytes: number): boolean {
-  if (elapsedMs < FAST_LEG_GRACE_MS) return false
-  const bytesPerSecond = (downloadedBytes * 1000) / Math.max(1, elapsedMs)
-  return bytesPerSecond < FAST_LEG_SWITCH_FLOOR_BPS
-}
+/** 当前活跃下载;legacy 也带 cancelled 标记,取消后不再误落到兜底腿。 */
+type ActiveDownload =
+  | { kind: 'parts'; cancellation: DownloadCancellation }
+  | { kind: 'ranged'; cancellation: DownloadCancellation }
+  | { kind: 'legacy'; task: FileSystem.DownloadResumable; cancelled: boolean }
 
 /** 缓存目录常量在 web 上为 null;拿不到目录就等于没有"应用内下载"这条腿。 */
 function apkFileUri(version: string): string | null {
@@ -465,12 +457,35 @@ function apkFileUri(version: string): string | null {
 }
 
 /**
- * 单流下载(降级腿)。只有分片腿判定"服务端不支持 Range"时才走到这里。
- * 保留它而不是删掉:同样 85MB,单流至少能下完,只是慢;直接报错等于把用户堵死。
+ * 原生单流下载(OkHttp 直写盘,每 100ms 回报进度)。
+ * 用于自建内存直出快速腿(以及分片都不可用时的最终兜底)。
+ * 先删旧文件:避免上次残包被 expo 断点续传逻辑拼成坏包,也不把旧字节算进速度。
+ * 超过 stallTimeoutMs 没有任何新字节(例如 IPv4-only 设备打不到 IPv6 边缘)就暂停并抛错,
+ * 让上层立刻换 Gitee 分片,不把用户按在 60 秒读超时上。
  */
-async function downloadApkLegacy(url: string, target: string): Promise<string> {
+async function downloadApkLegacy(
+  url: string,
+  target: string,
+  opts: { stallTimeoutMs?: number } = {},
+): Promise<string> {
+  try {
+    const fs = FileSystem as unknown as {
+      deleteAsync?: (uri: string, options?: { idempotent?: boolean }) => Promise<void>
+    }
+    await fs.deleteAsync?.(target, { idempotent: true })
+  } catch {
+    // 删旧失败不阻断:downloadAsync 失败会由上层报错/回退
+  }
   const meter = createSpeedMeter()
+  const startedAt = Date.now()
   let previous = 0
+  let lastProgressAt = startedAt
+  let stalled = false
+  const active: Extract<ActiveDownload, { kind: 'legacy' }> = {
+    kind: 'legacy',
+    cancelled: false,
+    task: null as unknown as FileSystem.DownloadResumable,
+  }
   const resumable = FileSystem.createDownloadResumable(
     url,
     target,
@@ -479,25 +494,48 @@ async function downloadApkLegacy(url: string, target: string): Promise<string> {
     { headers: { 'User-Agent': APP_USER_AGENT } },
     (p) => {
       const total = p.totalBytesExpectedToWrite
-      const delta = p.totalBytesWritten - previous
-      previous = p.totalBytesWritten
-      meter.push(delta)
+      const written = Math.max(0, p.totalBytesWritten)
+      const delta = Math.max(0, written - previous)
+      if (written > previous) {
+        previous = written
+        lastProgressAt = Date.now()
+        meter.push(delta)
+      }
       patch({
-        progress: total > 0 ? Math.min(100, Math.round((p.totalBytesWritten / total) * 100)) : 0,
-        downloadedBytes: p.totalBytesWritten,
+        progress: total > 0 ? Math.min(100, Math.round((written / total) * 100)) : 0,
+        downloadedBytes: written,
         totalBytes: total > 0 ? total : 0,
         bytesPerSecond: meter.bytesPerSecond(),
         connections: 1,
       })
     },
   )
-  activeDownload = { kind: 'legacy', task: resumable }
+  active.task = resumable
+  activeDownload = active
+  const stallMs = Math.max(1000, opts.stallTimeoutMs ?? FAST_LEG_STALL_TIMEOUT_MS)
+  const watchdog = setInterval(() => {
+    if (stalled) return
+    if (Date.now() - lastProgressAt < stallMs) return
+    stalled = true
+    try {
+      void resumable.pauseAsync?.().catch?.(() => {})
+    } catch {
+      // pause 失败时下面 downloadAsync 仍会被上层超时/错误收口
+    }
+  }, 500)
   try {
     const result = await resumable.downloadAsync()
+    if (active.cancelled) throw new DownloadCancelledError()
+    if (stalled) throw new Error(`下载超过 ${Math.round(stallMs / 1000)} 秒没有新数据`)
     if (!result?.uri) throw new Error('下载完成但没有拿到文件路径')
     return result.uri
+  } catch (e) {
+    if (active.cancelled) throw new DownloadCancelledError()
+    if (stalled) throw new Error(`下载超过 ${Math.round(stallMs / 1000)} 秒没有新数据`)
+    throw e
   } finally {
-    if (activeDownload?.kind === 'legacy') activeDownload = null
+    clearInterval(watchdog)
+    if (activeDownload === active) activeDownload = null
   }
 }
 
@@ -505,50 +543,20 @@ async function downloadApkLegacy(url: string, target: string): Promise<string> {
 async function downloadApkSingle(
   url: string,
   version: string,
-  opts: { allowLegacyFallback?: boolean; fastLegSpeedGuard?: boolean } = {},
+  opts: { allowLegacyFallback?: boolean } = {},
 ): Promise<string> {
   const target = apkFileUri(version)
   if (!target) throw new Error('设备没有可写的缓存目录')
 
   const cancellation = new DownloadCancellation()
   activeDownload = { kind: 'ranged', cancellation }
-  const startedAt = Date.now()
-  let latestBytes = 0
-  let slowAbort = false
-  let watchdog: ReturnType<typeof setTimeout> | null = null
-  const abortForSlowLeg = (): void => {
-    if (slowAbort) return
-    slowAbort = true
-    cancellation.cancel()
-  }
-  if (opts.fastLegSpeedGuard) {
-    watchdog = setTimeout(() => {
-      if (shouldSwitchOffFastLeg(Date.now() - startedAt, latestBytes)) {
-        abortForSlowLeg()
-      }
-    }, FAST_LEG_WATCHDOG_MS)
-  }
   try {
     const result = await downloadRanged({
       url,
       uri: target,
       headers: { 'User-Agent': APP_USER_AGENT },
       cancellation,
-      ...(opts.fastLegSpeedGuard
-        ? {
-            probeTimeoutMs: FAST_LEG_PROBE_TIMEOUT_MS,
-            concurrency: FAST_LEG_CONCURRENCY,
-            chunkBytes: FAST_LEG_CHUNK_BYTES,
-          }
-        : {}),
       onProgress: (p) => {
-        latestBytes = p.downloadedBytes
-        if (
-          opts.fastLegSpeedGuard &&
-          shouldSwitchOffFastLeg(Date.now() - startedAt, p.downloadedBytes)
-        ) {
-          abortForSlowLeg()
-        }
         patch({
           progress:
             p.totalBytes > 0
@@ -563,9 +571,6 @@ async function downloadApkSingle(
     })
     return result.uri
   } catch (e) {
-    // 自建源吞吐太低触发的内部撤单:走普通失败分支,让上层回退 Gitee 分片;
-    // 用户主动取消没有置 slowAbort,仍然原样抛给调用方。
-    if (slowAbort) throw new Error('自建直出源吞吐低于自动切换阈值,改走 Gitee 分片')
     if (e instanceof DownloadCancelledError) throw e
     // 自建直出源明确支持 Range:失败(404/网络不通/分片长度不符)直接抛给上层换 Gitee 分片,
     // 不在这里落到会把 404 HTML 当 APK 保存的原生单流。
@@ -576,7 +581,6 @@ async function downloadApkSingle(
     // (否则取消会打在已经换掉的腿上)。
     return downloadApkLegacy(url, target)
   } finally {
-    if (watchdog) clearTimeout(watchdog)
     if (activeDownload?.kind === 'ranged' && activeDownload.cancellation === cancellation) {
       activeDownload = null
     }
@@ -621,11 +625,12 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
 }
 
 /**
- * 下载 APK:自建国内直出源(16 路 Range) → Gitee 多分片(16 路) → 服务端主腿 → Gitee 单文件。
+ * 下载 APK:自建国内直出源(原生单流直写盘) → Gitee 多分片(16 路) → 服务端主腿 → Gitee 单文件。
  *
- * 2026-12-18 零成本方案:生产服务器自带 cdn-server 直接托管版本化 APK(fast.aizhs.top:8443,
- * 支持 Range + 7 天缓存),本机 16 路实测整包 0.67s(约 100MB/s),跑满千兆且不花一分钱。
- * Gitee 16 路实测 16MB/s 且零错误,作为自建源不可达(如设备无 IPv6)/文件缺失时的兜底。
+ * 2026-12-18 零成本方案:生产服务器自带 cdn-server 直接托管版本化 APK,边缘内存直出
+ * (fast.aizhs.top:8443,支持 Range + 内存缓存)。真机 curl 单连接 26–34MB/s;原生
+ * DownloadResumable 让 OkHttp 直接写盘,避免 JS XHR/ArrayBuffer 链路把速度压在 10MB/s 且抖动。
+ * Gitee 16 路作为自建源不可达(如设备无 IPv6)/文件缺失时的兜底。
  * 任何一条腿失败都不堵死更新:退回下一条,最后的兜底是 Gitee 单文件直链。
  * 返回 `url` 是本次可用的单文件直链,给"下载成功但安装失败"那条浏览器降级用。
  */
@@ -634,16 +639,17 @@ async function downloadApk(
   version: string,
 ): Promise<{ uri: string; url: string }> {
   if (isSelfHostedApkUrl(primaryUrl)) {
-    patch({ downloadLeg: 'site' })
+    patch({ downloadLeg: 'site', connections: 1 })
     try {
-      const uri = await downloadApkSingle(primaryUrl, version, {
-        allowLegacyFallback: false,
-        fastLegSpeedGuard: true,
+      const target = apkFileUri(version)
+      if (!target) throw new Error('设备没有可写的缓存目录')
+      const uri = await downloadApkLegacy(primaryUrl, target, {
+        stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS,
       })
       return { uri, url: primaryUrl }
     } catch (e) {
       if (e instanceof DownloadCancelledError) throw e
-      // 自建边缘不可达/文件未同步 ⇒ 换 Gitee 分片腿兜底
+      // 自建边缘不可达/超时/未同步 ⇒ 换 Gitee 分片腿兜底
     }
   }
 
@@ -745,8 +751,8 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     downloadedBytes: 0,
     totalBytes: 0,
     bytesPerSecond: 0,
-    connections: APK_PARTS_CONCURRENCY,
-    // 自建直出源优先;回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
+    connections: isSelfHostedApkUrl(downloadUrl) ? 1 : APK_PARTS_CONCURRENCY,
+    // 自建直出源优先(原生单流直写盘);回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
     downloadLeg: isSelfHostedApkUrl(downloadUrl) ? 'site' : 'cn',
     lastError: null,
   })
@@ -754,6 +760,8 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
   try {
     downloaded = await downloadApk(downloadUrl, latestVersion)
   } catch (e) {
+    // 用户点取消:cancelApkDownload 已把状态复位成 available,这里不能再盖成 error。
+    if (e instanceof DownloadCancelledError) return store.state
     patch({
       state: 'error',
       installMode: null,
@@ -797,6 +805,7 @@ export async function cancelApkDownload(): Promise<void> {
     // 令牌一置,分片腿立刻停派新片并 abort 在飞请求(见 ranged-download / multipart-download 的 onCancel)
     active.cancellation.cancel()
   } else if (active?.kind === 'legacy') {
+    active.cancelled = true
     try {
       await active.task.pauseAsync()
     } catch {
