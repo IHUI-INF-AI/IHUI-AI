@@ -11,6 +11,7 @@
  * 抽出来只为一件事：让会话工具条保持"一条横栏"的体量，而不是把列表渲染也塞进去。
  */
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
@@ -32,6 +33,7 @@ function SessionRenameEditor({
   onCancel: () => void
   onSave: (sid: string, title: string) => void
 }) {
+  const t = useTranslations('masterSession')
   const inputRef = useRef<HTMLInputElement>(null)
   // 进入改名态时自动聚焦并全选旧名（不用 autoFocus 属性，避免整页渲染时抢焦点）。
   useEffect(() => {
@@ -53,14 +55,14 @@ function SessionRenameEditor({
           }
         }}
         maxLength={60}
-        aria-label="会话新名称"
+        aria-label={t('renameAria')}
         className={`font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING}`}
       />
       <TapTarget
         type="button"
         disabled={busy}
         onClick={() => onSave(sessionId, value)}
-        aria-label="保存名称"
+        aria-label={t('saveNameAria')}
         className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
       >
         <Check className="h-3.5 w-3.5" aria-hidden />
@@ -68,7 +70,7 @@ function SessionRenameEditor({
       <TapTarget
         type="button"
         onClick={onCancel}
-        aria-label="取消改名"
+        aria-label={t('cancelRenameAria')}
         className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
@@ -108,10 +110,11 @@ export function MasterSessionList({
   onDelete,
   onSwitch,
 }: MasterSessionListProps) {
+  const t = useTranslations('masterSession')
   if (sessions.length === 0) {
     return (
       <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-        没有匹配的对话。
+        {t('noMatch')}
       </p>
     )
   }
@@ -149,7 +152,7 @@ export function MasterSessionList({
               <TapTarget
                 type="button"
                 onClick={() => onStartRename(item)}
-                aria-label={`重命名「${item.title}」`}
+                aria-label={t('renameItemAria', { title: item.title })}
                 className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
@@ -163,13 +166,13 @@ export function MasterSessionList({
                 }
                 aria-label={
                   pendingDeleteId === item.session_id
-                    ? `再点一次确认删除「${item.title}」`
-                    : `删除「${item.title}」`
+                    ? t('confirmDeleteAria', { title: item.title })
+                    : t('deleteItemAria', { title: item.title })
                 }
                 className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
               >
                 {pendingDeleteId === item.session_id ? (
-                  <span className="text-size-badge font-medium">确认</span>
+                  <span className="text-size-badge font-medium">{t('confirm')}</span>
                 ) : (
                   <Trash2 className="h-3 w-3" aria-hidden />
                 )}
