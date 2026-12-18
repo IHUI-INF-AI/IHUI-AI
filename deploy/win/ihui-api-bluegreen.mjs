@@ -143,13 +143,20 @@ function log(level, msg) {
   }
 }
 
+function cleanNssmOut(s) {
+  // nssm status 在 Windows 上输出 UTF-16LE(带 NUL 字节);按 utf8 读会得到 S\0E\0R\0V...,
+  // 直接与 'SERVICE_RUNNING' 比较恒为 false ⇒ 已运行的目标色被当成 STOPPED,start 空转,
+  // 旧进程继续占端口,新代码从未上岗。这里统一去 NUL 再 trim。
+  return String(s || '').replace(/\0/g, '').trim()
+}
+
 function nssmStatus(name) {
   try {
     const out = execFileSync(NSSM, ['status', name], { encoding: 'utf8', windowsHide: true })
-    return String(out || '').trim()
+    return cleanNssmOut(out)
   } catch (e) {
     // nssm status 对不存在的服务也返回非 0;把原始输出交回调用方判断,不臆造状态
-    const out = String((e && (e.stdout || e.message)) || '').trim()
+    const out = cleanNssmOut(e && (e.stdout || e.message))
     return out || 'SERVICE_UNKNOWN'
   }
 }
