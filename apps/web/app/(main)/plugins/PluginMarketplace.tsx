@@ -155,6 +155,11 @@ export function PluginMarketplace() {
    *  - 其他:走通用模板 */
   const handleInvokePlugin = React.useCallback(
     (plugin: MarketPlugin) => {
+      const store = useChatStore.getState()
+      // 直接调用前先把插件加入已选工具，发送链路才会携带对应工具，避免只发一句空指令。
+      if (!store.selectedTools.includes(plugin.id)) {
+        store.addSelectedTool(plugin.id)
+      }
       openAiPanel()
       // 按 category 选择精准 prompt 模板(找不到则 fallback 到通用模板)
       const promptKeyMap: Partial<Record<PluginCategory, string>> = {
@@ -177,13 +182,7 @@ export function PluginMarketplace() {
     [openAiPanel, sendMessage, t, toast],
   )
 
-  /** 添加到对话(2026-07-22 新增,用户需求:加号按钮添加到 AI 输入框)
-   *  与 handleInvokePlugin 区别:
-   *   - invoke:点击卡片立即发送 prompt 调用插件
-   *   - addToChat:点击"+"按钮把插件作为"已选工具"加入 chat store,
-   *     在 AI 输入框上方显示 chip,用户可继续编辑输入后主动发送
-   *  真集成插件:对应 MCP 工具会合并到 agentTools,LLM 真能调用
-   *  仅 prompt 意图插件:只作 UI 标记,sendMessage 时 prompt 文本仍会注入 */
+  /** 添加到对话:仅真实接入的插件展示此按钮,避免未接入插件被误认为 AI 能直接调用。 */
   const handleAddToChat = React.useCallback(
     (plugin: MarketPlugin) => {
       const store = useChatStore.getState()
@@ -195,14 +194,7 @@ export function PluginMarketplace() {
       }
       store.addSelectedTool(plugin.id)
       openAiPanel()
-      const integration = getPluginIntegration(plugin.id)
-      if (integration === true) {
-        toast.success(t('addedToChatReal', { name: plugin.name }))
-      } else if (integration === 'model') {
-        toast.success(t('addedToChatModel', { name: plugin.name }))
-      } else {
-        toast.info(t('addedToChatPrompt', { name: plugin.name }))
-      }
+      toast.success(t('addedToChatReal', { name: plugin.name }))
     },
     [openAiPanel, t, toast],
   )
@@ -515,11 +507,6 @@ export function PluginMarketplace() {
         </label>
       </div>
 
-      {/* 统计行 */}
-      <div className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
-        <span>{t('resultCount', { count: filtered.length })}</span>
-      </div>
-
       {/* 空状态 */}
       {filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -587,7 +574,6 @@ export function PluginMarketplace() {
                 visitLabel={t('visit')}
                 openLabel={t('open')}
                 invokeLabel={t('invoke')}
-                officialLabel={t('official')}
                 freeLabel={t('free')}
                 isAuthenticated={plugins.isAuthenticated}
                 isInstalled={plugins.isInstalled(p.id)}
@@ -669,31 +655,31 @@ function PluginCardActions({
   if (!isAuthenticated) return null
   return (
     <div className="flex items-center gap-1">
-      <Tooltip content={isPinned ? unpinLabel : pinLabel}>
-        <TapTarget
-          type="button"
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            onTogglePinned()
-          }}
-          disabled={!isInstalled}
-          aria-label={isPinned ? unpinLabel : pinLabel}
-          className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-            isPinned
-              ? 'text-amber-500 hover:bg-amber-500/10'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            !isInstalled && 'cursor-not-allowed opacity-40',
-          )}
-        >
-          {isPinned ? (
-            <Pin className="h-3.5 w-3.5 fill-current" />
-          ) : (
-            <Pin className="h-3.5 w-3.5" />
-          )}
-        </TapTarget>
-      </Tooltip>
+      {isInstalled && (
+        <Tooltip content={isPinned ? unpinLabel : pinLabel}>
+          <TapTarget
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onTogglePinned()
+            }}
+            aria-label={isPinned ? unpinLabel : pinLabel}
+            className={cn(
+              'flex h-7 w-7 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+              isPinned
+                ? 'text-amber-500 hover:bg-amber-500/10'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+            )}
+          >
+            {isPinned ? (
+              <Pin className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Pin className="h-3.5 w-3.5" />
+            )}
+          </TapTarget>
+        </Tooltip>
+      )}
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
         <TapTarget
           type="button"
@@ -704,7 +690,7 @@ function PluginCardActions({
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex h-7 w-7 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -756,18 +742,19 @@ function ProjectPluginCard({
   unpinLabel: string
 }) {
   const Icon = plugin.icon
+  const focusClass =
+    'rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
   return (
-    <Link
-      href={plugin.href}
-      className="group block focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus focus-visible:rounded-lg"
-    >
+    <div className="group h-full">
       <Card className="flex h-full flex-col gap-3 p-3 transition-all hover:bg-accent/40">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
             <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
+            <Link href={plugin.href} className={cn('block', focusClass)}>
+              <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
+            </Link>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">
                 <Shield className="mr-0.5 h-3 w-3" />
@@ -788,25 +775,27 @@ function ProjectPluginCard({
             unpinLabel={unpinLabel}
           />
         </div>
-        <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
-          {plugin.description}
-        </p>
-        <div className="mt-auto flex flex-wrap gap-1">
-          {plugin.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-        <div className="flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <Link href={plugin.href} className={cn('flex flex-1 flex-col gap-3', focusClass)}>
+          <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
+            {plugin.description}
+          </p>
+          <div className="mt-auto flex flex-wrap gap-1">
+            {plugin.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </Link>
+        <Link href={plugin.href} className={cn('flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]', focusClass)}>
           <span>{openLabel}</span>
           <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-        </div>
+        </Link>
       </Card>
-    </Link>
+    </div>
   )
 }
 
@@ -815,7 +804,6 @@ function MarketPluginCard({
   visitLabel,
   openLabel,
   invokeLabel,
-  officialLabel,
   freeLabel,
   isAuthenticated,
   isInstalled,
@@ -841,7 +829,6 @@ function MarketPluginCard({
   visitLabel: string
   openLabel: string
   invokeLabel: string
-  officialLabel: string
   freeLabel: string
   isAuthenticated: boolean
   isInstalled: boolean
@@ -869,6 +856,8 @@ function MarketPluginCard({
   const FallbackIcon = plugin.fallbackIcon
   // dialog 模式:通过底部的真实「调用」按钮触发,避免整卡点击误触发送
   const isDialogMode = invokeMode === 'dialog' && !isInternal
+  // 只有后端真实接入的插件才提供「添加到对话 / 调用」,其余统一引导前往官网
+  const isCallable = integrationLevel === true
 
   // 集成度徽章只保留有行动意义的两档;未集成的不展示灰色徽章,避免噪音
   const integrationBadge = (() => {
@@ -901,12 +890,6 @@ function MarketPluginCard({
           <div className="min-w-0 flex-1">
             <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
-              {plugin.official && (
-                <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">
-                  <Shield className="mr-0.5 h-3 w-3" />
-                  {officialLabel}
-                </span>
-              )}
               {plugin.free && (
                 <span className="inline-flex items-center text-amber-600 dark:text-amber-400">
                   <Gift className="mr-0.5 h-3 w-3" />
@@ -951,56 +934,80 @@ function MarketPluginCard({
             </span>
           ))}
         </div>
-        {/* 底部行动条:添加对话 + 真实操作按钮(调用 / 进入 / 访问) */}
+        {/* 底部行动条:真实接入才可添加/调用;未接入只保留前往官网的一条出口 */}
         <div className="flex items-center gap-2">
-          <Button
-            variant="bare"
-            type="button"
-            aria-pressed={isAddedToChat}
-            onClick={onAddToChat}
-            className={cn(
-              'h-8 flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-              isAddedToChat
-                ? 'border-stroke-selected-soft bg-cta/10 text-primary'
-                : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
-            )}
-          >
-            {isAddedToChat ? (
-              <Check className="h-3.5 w-3.5" />
-            ) : (
-              <Plus className="h-3.5 w-3.5" />
-            )}
-            <span>{isAddedToChat ? addedToChatLabel : addToChatLabel}</span>
-          </Button>
-          {isInternal ? (
+          {isCallable ? (
+            <>
+              <Button
+                variant="bare"
+                type="button"
+                aria-pressed={isAddedToChat}
+                onClick={onAddToChat}
+                className={cn(
+                  'h-8 flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+                  isAddedToChat
+                    ? 'border-stroke-selected-soft bg-cta/10 text-primary'
+                    : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
+                )}
+              >
+                {isAddedToChat ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                <span>{isAddedToChat ? addedToChatLabel : addToChatLabel}</span>
+              </Button>
+              {isInternal ? (
+                <Link
+                  href={plugin.url}
+                  onClick={onRecordClick}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                >
+                  <span>{openLabel}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              ) : isDialogMode ? (
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => {
+                    onRecordClick()
+                    onInvoke()
+                  }}
+                  className="h-8 shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>{invokeLabel}</span>
+                </Button>
+              ) : (
+                <a
+                  href={plugin.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onRecordClick}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                >
+                  <span>{visitLabel}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </>
+          ) : isInternal ? (
             <Link
               href={plugin.url}
               onClick={onRecordClick}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-stroke-subtle bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{openLabel}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
-          ) : isDialogMode ? (
-            <Button
-              variant="bare"
-              type="button"
-              onClick={() => {
-                onRecordClick()
-                onInvoke()
-              }}
-              className="h-8 shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              <span>{invokeLabel}</span>
-            </Button>
           ) : (
             <a
               href={plugin.url}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onRecordClick}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-stroke-subtle bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{visitLabel}</span>
               <ExternalLink className="h-3 w-3" />
