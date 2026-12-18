@@ -33721,7 +33721,12 @@
     "dispatch": "업무 맡기기",
     "timelineEmpty": "이 배차에는 아직 메시지 이벤트가 없습니다. 서브 에이전트 간 대화가 시작되면 여기에 시간순으로 표시됩니다.",
     "textTriggerAria": "{name}에게 업무 맡기기",
-    "eventDispatchBadge": "배차"
+    "eventDispatchBadge": "배차",
+    "confirmLead": "방금 본 「{mode}」 계획대로 실행해 주세요. 더 이상 변경 없음:",
+    "confirmGoal": "목표: {goal}",
+    "confirmPeople": "참여자: {people}",
+    "confirmSteps": "분담: {steps}",
+    "confirmStepLine": "{index}. {name}: {goal}"
   },
   "masterExpand": {
     "buildFailed": "생성하지 못함",
@@ -34106,7 +34111,10 @@
     "streamInterrupted": "스트리밍 연결이 예기치 않게 끊겼습니다. 다시 시도하세요",
     "stopped": "이번 답변을 중지했습니다.",
     "sendFailed": "전송 실패",
-    "callFailed": "호출 실패: {error}"
+    "callFailed": "호출 실패: {error}",
+    "attachmentImageUnreadable": "이미지 내용을 지금 읽을 수 없습니다. 글로 설명하거나 작업 공간에 두고 경로를 알려 주세요",
+    "attachmentParseFailed": "분석 실패",
+    "attachmentReadFailed": "읽기 실패"
   },
   "agentChatModel": {
     "historyFailed": "이 대화를 불러오지 못했습니다",

@@ -139,7 +139,7 @@ export function useMasterChatSend({
         // 不拼进 message —— message 上限 8000 字，一份 PDF 动辄数万字，拼进去只会被截掉。
         let attachmentContext = ''
         if (files.length > 0) {
-          const block = await readAttachmentContext(files)
+          const block = await readAttachmentContext(files, t)
           attachmentContext = block.context
           if (block.failures.length > 0) {
             appendSystem(

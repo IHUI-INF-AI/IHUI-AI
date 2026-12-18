@@ -75,23 +75,32 @@ export function extractDispatchPlan(result: unknown): DispatchPlan | null {
 }
 
 /** 确认语：只带人能看懂的信息，不带 definitionId 这类内部标识。 */
-export function buildPlanConfirmText(plan: DispatchPlan): string {
+export function buildPlanConfirmText(
+  plan: DispatchPlan,
+  translate: (key: string, values?: Record<string, string | number>) => string,
+): string {
   const people = plan.participants.map((item) => item.displayName || item.name).join('、')
   const steps = (plan.steps ?? [])
-    .map((step) => `${step.index}. ${step.displayName || step.name}：${step.goal}`)
+    .map((step) =>
+      translate('confirmStepLine', {
+        index: step.index,
+        name: step.displayName || step.name,
+        goal: step.goal,
+      }),
+    )
     .join('；')
   return [
-    `按刚才的「${plan.modeLabel}」方案执行，不用再改：`,
-    `目标：${plan.goal}`,
-    `参与者：${people}`,
-    ...(steps ? [`分工：${steps}`] : []),
+    translate('confirmLead', { mode: plan.modeLabel }),
+    translate('confirmGoal', { goal: plan.goal }),
+    translate('confirmPeople', { people }),
+    ...(steps ? [translate('confirmSteps', { steps })] : []),
   ].join('\n')
 }
 
 export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
   const t = useTranslations('masterDispatch')
   const [copied, setCopied] = React.useState(false)
-  const confirmText = React.useMemo(() => buildPlanConfirmText(plan), [plan])
+  const confirmText = React.useMemo(() => buildPlanConfirmText(plan, t), [plan, t])
 
   const confirm = React.useCallback(() => {
     if (typeof window === 'undefined') return

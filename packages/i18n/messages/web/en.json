@@ -33718,7 +33718,12 @@
     "dispatch": "Assign",
     "timelineEmpty": "This dispatch has no message events yet. Once subagents start talking, their steps appear here in time order.",
     "textTriggerAria": "Assign a task to {name}",
-    "eventDispatchBadge": "Dispatch"
+    "eventDispatchBadge": "Dispatch",
+    "confirmLead": "Run the “{mode}” plan just shown, no more changes:",
+    "confirmGoal": "Goal: {goal}",
+    "confirmPeople": "Participants: {people}",
+    "confirmSteps": "Assignments: {steps}",
+    "confirmStepLine": "{index}. {name}: {goal}"
   },
   "masterExpand": {
     "buildFailed": "Not created",
@@ -34103,7 +34108,10 @@
     "streamInterrupted": "The streaming connection dropped unexpectedly. Try again.",
     "stopped": "This answer has been stopped.",
     "sendFailed": "Send failed",
-    "callFailed": "Request failed: {error}"
+    "callFailed": "Request failed: {error}",
+    "attachmentImageUnreadable": "Images cannot be read right now. Describe it in text or place the image in the workspace and share its path",
+    "attachmentParseFailed": "Could not parse",
+    "attachmentReadFailed": "Could not read"
   },
   "agentChatModel": {
     "historyFailed": "Could not load this conversation",
