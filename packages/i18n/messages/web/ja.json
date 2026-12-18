@@ -22518,6 +22518,23 @@
       "logoutFailed": "ログアウトに失敗しました",
       "logoutConfirmTitle": "Douyinからログアウトしますか？",
       "logoutConfirmDesc": "現在のIHUIアカウントの抖音ログインを削除します。作品、お気に入り、分析スナップショットは再スキャンするまで更新されません。他のアカウントには影響しません。"
+    },
+    "scheduler": {
+      "overdueTitle": "{count} 件の予約が 5 分以上実行されていません",
+      "overdueDesc": "スケジューラがタスクを取得できていない可能性があります。一覧を開いて状態を確認してください。",
+      "viewScheduled": "予約タスクを表示",
+      "stoppedTitle": "自動投稿スケジューラが起動していません",
+      "stoppedDesc": "現在の予約は自動実行されません。AI サービスを確認してください。",
+      "staleTitle": "自動投稿スケジューラのハートビートが異常です",
+      "staleSummary": "最終確認 {time}{dbNote}。予約タスクは自動実行されない可能性があります。",
+      "dbUnavailable": "（直近のラウンドでデータベースが利用できませんでした）",
+      "warming": "自動投稿スケジューラを起動中です。初回確認は最大 {seconds} 秒かかります。",
+      "normal": "自動投稿スケジューラは正常です",
+      "lastPoll": "前回の確認 {time}",
+      "running": "投稿中 {count} 件",
+      "next": "次の予約 {time}{due}",
+      "dueNow": "（予定時刻）",
+      "none": "まだありません"
     }
   },
   "publishMonitor": {
@@ -25535,7 +25552,38 @@
     "priorityLow": "低",
     "priorityMedium": "中",
     "priorityHigh": "高",
-    "priorityCritical": "緊急"
+    "priorityCritical": "緊急",
+    "form": {
+      "requiredTitle": "計画のタイトルを入力してください",
+      "requiredGoal": "計画の目標を入力してください",
+      "titleLabel": "計画タイトル *",
+      "titlePlaceholder": "例：ログインフローを改善する",
+      "goalLabel": "計画の目標 *",
+      "goalPlaceholder": "この計画で達成する定量的な目標（例：ログイン API の応答時間 < 200ms）",
+      "scopeLabel": "変更範囲",
+      "scopePlaceholder": "この計画に含まれるファイル、モジュール、API の範囲",
+      "constraintsLabel": "制約条件",
+      "constraintsPlaceholder": "壊してはいけない互換性、性能、セキュリティ上の制約（例：users テーブルの構造は変更しない）",
+      "tagsLabel": "タグ（カンマ区切り）",
+      "tagsPlaceholder": "例：パフォーマンス, ログイン, P1",
+      "stepsLabel": "ステップ一覧",
+      "addStep": "ステップを追加",
+      "stepTitlePlaceholder": "ステップのタイトル（例：Zod バリデーションを追加）",
+      "moveUp": "上へ移動",
+      "moveDown": "下へ移動",
+      "removeStep": "ステップを削除",
+      "stepDescPlaceholder": "ステップの説明（任意）",
+      "status": "ステータス",
+      "priority": "優先度",
+      "emptySteps": "ステップはまだありません。「ステップを追加」をクリックして計画を始めましょう",
+      "cancel": "キャンセル",
+      "save": "保存"
+    },
+    "newPage": {
+      "backAria": "計画一覧に戻る",
+      "title": "新しい計画",
+      "submit": "計画を作成"
+    }
   },
   "subagent": {
     "toolCallsTitle": "{n} 回のツール呼び出し",
@@ -27387,6 +27435,27 @@
     "tab": {
       "interactive": "対話メモリ",
       "longterm": "長期メモリ"
+    },
+    "form": {
+      "requiredText": "記憶の内容は必須です",
+      "uncategorized": "未分類",
+      "saveFailed": "保存に失敗しました",
+      "scope": "スコープ",
+      "type": "タイプ",
+      "category": "カテゴリ",
+      "categoryPlaceholder": "例：UI の好み / API の取り決め",
+      "textLabel": "記憶の内容",
+      "textPlaceholder": "この記憶を詳しく記述してください...",
+      "sessionLabel": "セッション ID（任意）",
+      "sessionPlaceholder": "scope=session のとき入力",
+      "projectLabel": "プロジェクト識別子（任意）",
+      "projectPlaceholder": "scope=project のとき入力",
+      "save": "保存"
+    },
+    "newPage": {
+      "backAria": "記憶一覧に戻る",
+      "title": "新しい記憶",
+      "submit": "記憶を作成"
     }
   },
   "agentPlan": {

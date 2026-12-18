@@ -5,6 +5,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Loader2 } from 'lucide-react'
 import { MEMORY_SCOPE_OPTIONS, MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
@@ -26,7 +27,9 @@ const textareaCls =
 
 const labelCls = 'text-xs font-medium text-muted-foreground'
 
-export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: MemoryFormProps) {
+export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) {
+  const t = useTranslations('memory')
+  const submitText = submitLabel ?? t('form.save')
   const fid = useId()
   const [scope, setScope] = useState<MemoryScope>(initial?.scope ?? 'session')
   const [type, setType] = useState<MemoryEntryType>(initial?.type ?? 'fact')
@@ -40,7 +43,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!text.trim()) {
-      setError('记忆内容不能为空')
+      setError(t('form.requiredText'))
       return
     }
     setSubmitting(true)
@@ -49,14 +52,14 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
       await onSubmit({
         scope,
         type,
-        category: category.trim() || '未分类',
+        category: category.trim() || t('form.uncategorized'),
         text: text.trim(),
         source: 'web',
         sessionId: sessionId.trim() || undefined,
         projectKey: projectKey.trim() || undefined,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(err instanceof Error ? err.message : t('form.saveFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -67,7 +70,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-scope`} className={labelCls}>
-            作用域
+            {t('form.scope')}
           </label>
           <NativeSelect
             id={`${fid}-scope`}
@@ -84,7 +87,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-type`} className={labelCls}>
-            类型
+            {t('form.type')}
           </label>
           <NativeSelect
             id={`${fid}-type`}
@@ -103,25 +106,25 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
 
       <div className="space-y-1.5">
         <label htmlFor={`${fid}-category`} className={labelCls}>
-          分类
+          {t('form.category')}
         </label>
         <Input
           id={`${fid}-category`}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="如:UI 偏好 / API 约定"
+          placeholder={t('form.categoryPlaceholder')}
         />
       </div>
 
       <div className="space-y-1.5">
         <label htmlFor={`${fid}-text`} className={cn(labelCls, 'flex items-center gap-1')}>
-          记忆内容 <span className="text-destructive">*</span>
+          {t('form.textLabel')} <span className="text-destructive">*</span>
         </label>
         <Textarea
           id={`${fid}-text`}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="详细描述这条记忆..."
+          placeholder={t('form.textPlaceholder')}
           rows={5}
           className={textareaCls}
         />
@@ -130,24 +133,24 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-session`} className={labelCls}>
-            会话 ID(可选)
+            {t('form.sessionLabel')}
           </label>
           <Input
             id={`${fid}-session`}
             value={sessionId}
             onChange={(e) => setSessionId(e.target.value)}
-            placeholder="scope=session 时填写"
+            placeholder={t('form.sessionPlaceholder')}
           />
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-project`} className={labelCls}>
-            项目标识(可选)
+            {t('form.projectLabel')}
           </label>
           <Input
             id={`${fid}-project`}
             value={projectKey}
             onChange={(e) => setProjectKey(e.target.value)}
-            placeholder="scope=project 时填写"
+            placeholder={t('form.projectPlaceholder')}
           />
         </div>
       </div>
@@ -157,7 +160,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
       <div className="flex justify-end">
         <Button type="submit" disabled={submitting}>
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {submitLabel}
+          {submitText}
         </Button>
       </div>
     </form>

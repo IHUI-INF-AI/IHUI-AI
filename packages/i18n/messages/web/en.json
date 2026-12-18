@@ -22694,6 +22694,23 @@
       "logoutFailed": "Logout failed, please retry",
       "logoutConfirmTitle": "Log out of Douyin?",
       "logoutConfirmDesc": "This clears the Douyin login for your IHUI account. Works, favorites and analytics snapshots stop updating until you scan again. Other accounts are not affected."
+    },
+    "scheduler": {
+      "overdueTitle": "{count} scheduled tasks are more than 5 minutes overdue",
+      "overdueDesc": "The scheduler may not be picking up tasks. Open the list to check their status.",
+      "viewScheduled": "View scheduled tasks",
+      "stoppedTitle": "Auto-publish scheduler is not running",
+      "stoppedDesc": "Scheduled tasks will not run automatically. Check the AI service.",
+      "staleTitle": "Auto-publish scheduler heartbeat is abnormal",
+      "staleSummary": "Last check: {time}{dbNote}. Scheduled tasks may not run automatically.",
+      "dbUnavailable": "; the database was unavailable in the latest round",
+      "warming": "Auto-publish scheduler is starting. The first check takes up to {seconds} seconds.",
+      "normal": "Auto-publish scheduler is running normally",
+      "lastPoll": "Last check: {time}",
+      "running": "Publishing: {count}",
+      "next": "Next: {time}{due}",
+      "dueNow": " (due now)",
+      "none": "None yet"
     }
   },
   "publishMonitor": {
@@ -25711,7 +25728,38 @@
     "priorityLow": "Low",
     "priorityMedium": "Medium",
     "priorityHigh": "High",
-    "priorityCritical": "Critical"
+    "priorityCritical": "Critical",
+    "form": {
+      "requiredTitle": "Please enter a plan title",
+      "requiredGoal": "Please enter a plan goal",
+      "titleLabel": "Plan title *",
+      "titlePlaceholder": "e.g. Improve the sign-in flow",
+      "goalLabel": "Plan goal *",
+      "goalPlaceholder": "The measurable outcome of this plan, e.g. Login API response time < 200ms",
+      "scopeLabel": "Scope",
+      "scopePlaceholder": "Files, modules, or APIs covered by this plan",
+      "constraintsLabel": "Constraints",
+      "constraintsPlaceholder": "Compatibility, performance, or security constraints that must not break, e.g. Do not change the users table schema",
+      "tagsLabel": "Tags (comma-separated)",
+      "tagsPlaceholder": "e.g. performance, login, P1",
+      "stepsLabel": "Steps",
+      "addStep": "Add step",
+      "stepTitlePlaceholder": "Step title, e.g. Add Zod validation",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeStep": "Remove step",
+      "stepDescPlaceholder": "Step description (optional)",
+      "status": "Status",
+      "priority": "Priority",
+      "emptySteps": "No steps yet. Click “Add step” to start planning",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "newPage": {
+      "backAria": "Back to plans",
+      "title": "New plan",
+      "submit": "Create plan"
+    }
   },
   "subagent": {
     "toolCallsTitle": "{n} tool calls",
@@ -27563,6 +27611,27 @@
     "tab": {
       "interactive": "Interactive",
       "longterm": "Long-term"
+    },
+    "form": {
+      "requiredText": "Memory content is required",
+      "uncategorized": "Uncategorized",
+      "saveFailed": "Failed to save",
+      "scope": "Scope",
+      "type": "Type",
+      "category": "Category",
+      "categoryPlaceholder": "e.g. UI preference / API convention",
+      "textLabel": "Memory content",
+      "textPlaceholder": "Describe this memory in detail...",
+      "sessionLabel": "Session ID (optional)",
+      "sessionPlaceholder": "Fill in when scope=session",
+      "projectLabel": "Project key (optional)",
+      "projectPlaceholder": "Fill in when scope=project",
+      "save": "Save"
+    },
+    "newPage": {
+      "backAria": "Back to memories",
+      "title": "New memory",
+      "submit": "Create memory"
     }
   },
   "agentPlan": {

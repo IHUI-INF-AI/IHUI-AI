@@ -22714,6 +22714,23 @@
       "logoutFailed": "退出失败，请重试",
       "logoutConfirmTitle": "退出抖音登录？",
       "logoutConfirmDesc": "会清除当前 IHUI 账号的抖音登录态，作品库、收藏和分析快照将停止更新；需要重新扫码才能恢复。其他账号不受影响。"
+    },
+    "scheduler": {
+      "overdueTitle": "有 {count} 条排期已超过 5 分钟未执行",
+      "overdueDesc": "调度器可能没取到任务，建议先打开列表确认状态。",
+      "viewScheduled": "查看排期任务",
+      "stoppedTitle": "自动发布调度未启动",
+      "stoppedDesc": "当前排期不会自动执行，请检查 AI 服务。",
+      "staleTitle": "自动发布调度心跳异常",
+      "staleSummary": "最后巡检 {time}{dbNote}。排期任务可能不会自动执行。",
+      "dbUnavailable": "，最近一轮数据库不可用",
+      "warming": "自动发布调度启动中，首轮巡检最多 {seconds} 秒。",
+      "normal": "自动发布调度正常",
+      "lastPoll": "上次巡检 {time}",
+      "running": "发布中 {count} 条",
+      "next": "下一条 {time}{due}",
+      "dueNow": "（已到点）",
+      "none": "尚无"
     }
   },
   "publishMonitor": {
@@ -25731,7 +25748,38 @@
     "priorityLow": "低",
     "priorityMedium": "中",
     "priorityHigh": "高",
-    "priorityCritical": "紧急"
+    "priorityCritical": "紧急",
+    "form": {
+      "requiredTitle": "请填写计划标题",
+      "requiredGoal": "请填写计划目标",
+      "titleLabel": "计划标题 *",
+      "titlePlaceholder": "例如:优化登录流程",
+      "goalLabel": "计划目标 *",
+      "goalPlaceholder": "本次计划要达成的可量化目标,例如:登录接口响应时间 < 200ms",
+      "scopeLabel": "修改范围",
+      "scopePlaceholder": "本次计划涉及的文件/模块/接口范围",
+      "constraintsLabel": "约束边界",
+      "constraintsPlaceholder": "不可破坏的兼容性/性能/安全约束,例如:不得改用户表结构",
+      "tagsLabel": "标签(逗号分隔)",
+      "tagsPlaceholder": "例如:性能, 登录, P1",
+      "stepsLabel": "步骤清单",
+      "addStep": "添加步骤",
+      "stepTitlePlaceholder": "步骤标题,例如:添加 Zod 校验",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "removeStep": "删除步骤",
+      "stepDescPlaceholder": "步骤描述(可选)",
+      "status": "状态",
+      "priority": "优先级",
+      "emptySteps": "暂无步骤,点击\"添加步骤\"开始规划",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "newPage": {
+      "backAria": "返回计划列表",
+      "title": "新建 Plan",
+      "submit": "创建 Plan"
+    }
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具调用",
@@ -27583,6 +27631,27 @@
     "tab": {
       "interactive": "交互记忆",
       "longterm": "长期记忆"
+    },
+    "form": {
+      "requiredText": "记忆内容不能为空",
+      "uncategorized": "未分类",
+      "saveFailed": "保存失败",
+      "scope": "作用域",
+      "type": "类型",
+      "category": "分类",
+      "categoryPlaceholder": "如:UI 偏好 / API 约定",
+      "textLabel": "记忆内容",
+      "textPlaceholder": "详细描述这条记忆...",
+      "sessionLabel": "会话 ID(可选)",
+      "sessionPlaceholder": "scope=session 时填写",
+      "projectLabel": "项目标识(可选)",
+      "projectPlaceholder": "scope=project 时填写",
+      "save": "保存"
+    },
+    "newPage": {
+      "backAria": "返回记忆列表",
+      "title": "新建记忆",
+      "submit": "创建记忆"
     }
   },
   "agentPlan": {

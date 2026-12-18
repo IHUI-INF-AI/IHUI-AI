@@ -22704,6 +22704,23 @@
       "logoutFailed": "登出失敗，請重試",
       "logoutConfirmTitle": "登出抖音？",
       "logoutConfirmDesc": "會清除目前 IHUI 帳號的抖音登入狀態，作品庫、收藏與分析快照將停止更新；需要重新掃碼才能恢復。其他帳號不受影響。"
+    },
+    "scheduler": {
+      "overdueTitle": "有 {count} 條排程已超過 5 分鐘未執行",
+      "overdueDesc": "排程器可能沒有取得任務，建議先開啟清單確認狀態。",
+      "viewScheduled": "查看排程任務",
+      "stoppedTitle": "自動發布排程未啟動",
+      "stoppedDesc": "目前排程不會自動執行，請檢查 AI 服務。",
+      "staleTitle": "自動發布排程心跳異常",
+      "staleSummary": "最後巡檢 {time}{dbNote}。排程任務可能不會自動執行。",
+      "dbUnavailable": "，最近一輪資料庫不可用",
+      "warming": "自動發布排程啟動中，首輪巡檢最多 {seconds} 秒。",
+      "normal": "自動發布排程正常",
+      "lastPoll": "上次巡檢 {time}",
+      "running": "發布中 {count} 條",
+      "next": "下一條 {time}{due}",
+      "dueNow": "（已到點）",
+      "none": "尚無"
     }
   },
   "publishMonitor": {
@@ -25721,7 +25738,38 @@
     "priorityLow": "低",
     "priorityMedium": "中",
     "priorityHigh": "高",
-    "priorityCritical": "緊急"
+    "priorityCritical": "緊急",
+    "form": {
+      "requiredTitle": "請填寫計畫標題",
+      "requiredGoal": "請填寫計畫目標",
+      "titleLabel": "計畫標題 *",
+      "titlePlaceholder": "例如：最佳化登入流程",
+      "goalLabel": "計畫目標 *",
+      "goalPlaceholder": "本次計畫要達成的可量化目標，例如：登入介面回應時間 < 200ms",
+      "scopeLabel": "修改範圍",
+      "scopePlaceholder": "本次計畫涉及的檔案/模組/介面範圍",
+      "constraintsLabel": "約束邊界",
+      "constraintsPlaceholder": "不可破壞的相容性/效能/安全約束，例如：不得改動使用者資料表結構",
+      "tagsLabel": "標籤（逗號分隔）",
+      "tagsPlaceholder": "例如：效能, 登入, P1",
+      "stepsLabel": "步驟清單",
+      "addStep": "新增步驟",
+      "stepTitlePlaceholder": "步驟標題，例如：新增 Zod 驗證",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "removeStep": "刪除步驟",
+      "stepDescPlaceholder": "步驟描述（選填）",
+      "status": "狀態",
+      "priority": "優先順序",
+      "emptySteps": "尚無步驟，點擊「新增步驟」開始規劃",
+      "cancel": "取消",
+      "save": "儲存"
+    },
+    "newPage": {
+      "backAria": "返回計畫清單",
+      "title": "新建 Plan",
+      "submit": "建立 Plan"
+    }
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具呼叫",
@@ -27573,6 +27621,27 @@
     "tab": {
       "interactive": "互動記憶",
       "longterm": "長期記憶"
+    },
+    "form": {
+      "requiredText": "記憶內容不能為空",
+      "uncategorized": "未分類",
+      "saveFailed": "儲存失敗",
+      "scope": "作用域",
+      "type": "類型",
+      "category": "分類",
+      "categoryPlaceholder": "例如：UI 偏好 / API 約定",
+      "textLabel": "記憶內容",
+      "textPlaceholder": "詳細描述這條記憶...",
+      "sessionLabel": "工作階段 ID（選填）",
+      "sessionPlaceholder": "scope=session 時填寫",
+      "projectLabel": "專案識別（選填）",
+      "projectPlaceholder": "scope=project 時填寫",
+      "save": "儲存"
+    },
+    "newPage": {
+      "backAria": "返回記憶清單",
+      "title": "新建記憶",
+      "submit": "建立記憶"
     }
   },
   "agentPlan": {
