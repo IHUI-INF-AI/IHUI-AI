@@ -183,6 +183,10 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
     const parsed = probeSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
     reply.header('Cache-Control', 'no-store')
+    // 号池导出本身就是给已鉴权调用方补种会话用的（Cookie 与 localStorage 登录令牌），
+    // 必须跳过全局响应脱敏：否则字段名 cookies / xwcj_tpass_token 会被打成 "***"，
+    // 桌面端拿到的是废快照，本地登录态丢失后永远无法自动恢复。
+    req.skipResponseSanitization = true
     // 设备凭证只能操作管理员号池，忽略请求体里的 accountKey，避免借设备票探测/读取其它账号。
     const key = isTaxDesktopDeviceRequest(req)
       ? DEFAULT_ACCOUNT_KEY

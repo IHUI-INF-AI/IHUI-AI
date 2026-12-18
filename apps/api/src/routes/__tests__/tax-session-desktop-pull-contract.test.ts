@@ -49,6 +49,8 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(routes).toContain('preHandler: requireTaxPoolCaller')
     expect(routes).toContain('isTaxDesktopDeviceRequest')
     expect(routes).toContain('DEFAULT_ACCOUNT_KEY')
+    // 号池导出必须跳过全局响应脱敏，否则 cookies / xwcj_tpass_token 会被打码成 "***"
+    expect(routes).toContain('req.skipResponseSanitization = true')
     // 设备凭证不是 JWT，CSRF 钩子必须用同一验真出口豁免号池写请求
     const csrf = readFileSync(resolve(ROOT, 'apps/api/src/plugins/csrf.ts'), 'utf8')
     expect(csrf).toContain('isTaxDesktopDeviceBearer')
