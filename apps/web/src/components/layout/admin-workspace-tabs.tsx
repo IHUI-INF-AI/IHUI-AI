@@ -269,7 +269,6 @@ export const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
 /** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
 export const LEARN_CONTENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/learn', label: '学习内容' },
-  { href: '/admin/edu/learn/live', label: '直播' },
   { href: '/admin/edu/learn/recorded', label: '录播' },
   { href: '/admin/edu/learn/materials', label: '资料' },
   { href: '/admin/edu/learn/homework', label: '作业' },

@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T07:05:04.695Z",
+  "generatedAt": "2026-12-18T09:09:55.228Z",
   "inputSha256": {
-    "contract": "2a6aa73391d12975b788bc76815f115bbf886c27d6c87b1b83c5b69f04f3b8f3",
+    "contract": "40bbdb224788adf01397e5d32bf4e1ee85f910a14fc1e56c51ea66087942753d",
     "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 782,
-  "coveredRows": 782,
-  "resolvedRows": 781,
+  "contractRowsWithRn": 781,
+  "coveredRows": 781,
+  "resolvedRows": 780,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 318,
-  "aliasRows": 463,
+  "aliasRows": 462,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -128,7 +128,6 @@
         "admin/edu/learn",
         "admin/edu/learn/community",
         "admin/edu/learn/homework",
-        "admin/edu/learn/live",
         "admin/edu/learn/maps",
         "admin/edu/learn/materials",
         "admin/edu/learn/plan",
