@@ -51,8 +51,6 @@ import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryMenu,
-  ErrorToast,
-  FieldError,
   ErrorState,
   ProfileScreen as SharedProfileScreen,
   ScreenSkeleton,
@@ -193,28 +191,6 @@ const REALNAME_BADGE_STATUS: Record<string, RealnameBadgeStatus | undefined> = {
   approved: 'verified',
   rejected: 'rejected',
 }
-
-/**
- * 胶囊几何占高之外还必须让出的「淡出遮罩带」(px)。为什么 tabBarScrollReserve 不够(2026-10-30
- * 真机:滚到底时末几项仍被胶囊压住,实测差额不在呼吸量):
- *  · 胶囊几何占高 = TAB_BAR_HEIGHT 62 + TAB_BAR_GAP_TOP 6 + max(8, inset/2+4);
- *    tabBarScrollReserve 本身就等于「占高 + 16 呼吸」,与 TAB_BAR_FLOAT_RESERVE 同值 ⇒ 呼吸量没缺。
- *  · 真正的遮挡件是 TabBar 自带的 BottomFadeMask。2026-12-14 起分两种形态：
- *    - 悬浮态(HomeScreen):渐变段高 90(2026-11-04 机主两次点名「太高」,160 → 120 → 90)、
- *      底边贴胶囊顶沿、本体继续铺到屏幕底,顶部 22% 透明、55% 处 0.7 —— 胶囊顶沿上方
- *      0..70.2 依次压上 1.0..0 的页面底色;
- *    - 停靠态(本屏等主 Tab 屏,docked):16dp 实底 + 其上 `EDGE_FADE_HEIGHT_PX`
- *      (24,来自 `@ihui/shared/ui/bottom-fade-spec`,与 Web `ScrollEdgeFades` 同一份),
- *      过渡带共 40dp。
- *    末项底边若只高出胶囊顶沿 22(6 顶隙 + 16 呼吸),在悬浮态落在 ≈0.91 不透明带里
- *    —— 观感正是「被压住」;停靠态则仍落在 40dp 过渡带之上,不会被压。
- *  · 取值:按更狠的悬浮态算,末项底边须越过遮罩全透明起点 90×(1−22%) = 70.2,
- *    现有预留只给到 22 ⇒ 补 48(≥48.2,取 8 的倍数),停靠态的 40dp 过渡带一并覆盖。
- *    HomeScreen 的 dockHeight + 16 实测停在胶囊顶沿上方约 120 处,已越过这一档,
- *    且首页输入框另有 inputLayer 压在遮罩之上,不随本值联动。
- *  · 若 BottomFadeMask 的高度/透明带比例再变,本值须同步(它只有这一个消费点)。
- */
-const TAB_BAR_FADE_CLEARANCE_PX = rnSpacing['5xl']
 
 /** 会员权益 3 项(对齐 Uniapp memberBenefitsData 行 297-310;title/desc 存 i18n 键,消费处 t 解析) */
 const MEMBERSHIP_BENEFITS: readonly {
@@ -639,7 +615,7 @@ export function ProfileScreen() {
             styles.screenScrollContent,
             {
               paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
-              paddingBottom: tabBarScrollReserve(insets.bottom) + TAB_BAR_FADE_CLEARANCE_PX,
+              paddingBottom: tabBarScrollReserve(insets.bottom),
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -1070,8 +1046,7 @@ function EditProfileModal({
   const [avatarHint, setAvatarHint] = useState('')
   const [avatarUpdating, setAvatarUpdating] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saveFieldError, setSaveFieldError] = useState('')
-  const [saveToastError, setSaveToastError] = useState('')
+  const [saveError, setSaveError] = useState('')
 
   useUiTextField({
     label: t('profile.nickPlaceholder'),
@@ -1086,8 +1061,7 @@ function EditProfileModal({
       setNickname(user.nickname ?? user.username ?? '')
       setAvatarHint('')
       setAvatarUpdating(false)
-      setSaveFieldError('')
-      setSaveToastError('')
+      setSaveError('')
     }
   }, [visible, user.nickname, user.username])
 
@@ -1143,22 +1117,21 @@ function EditProfileModal({
   const handleSave = async () => {
     const trimmed = nickname.trim()
     if (!trimmed) {
-      setSaveFieldError(t('profile.nickEmpty'))
+      setSaveError(t('profile.nickEmpty'))
       return
     }
     setSaving(true)
-    setSaveFieldError('')
-    setSaveToastError('')
+    setSaveError('')
     try {
       const res = await updateProfile({ nickname: trimmed })
       if (!res.success) {
-        setSaveToastError(apiFailureToText(res, t('profile.saveRetryLater')))
+        setSaveError(apiFailureToText(res, t('profile.saveRetryLater')))
         return
       }
       onSaved()
     } catch (e: unknown) {
       const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setSaveToastError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
+      setSaveError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setSaving(false)
     }
@@ -1241,10 +1214,7 @@ function EditProfileModal({
           />
         </View>
 
-        {saveFieldError ? (
-          <FieldError message={saveFieldError} colorScheme={resolvedTheme} />
-        ) : null}
-        {saveToastError ? <ErrorToast message={saveToastError} /> : null}
+        {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
       </ScrollView>
       <View style={styles.editProfileBtnRow}>
         <Button
@@ -1942,7 +1912,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
       </View>
       <View style={styles.contentBody}>
         {!item.audioUrl ? (
-          <Text style={styles.audioInvalidText}>{t('profile.audioInvalidPlay')}</Text>
+          <Text style={styles.tabErrorText}>{t('profile.audioInvalidPlay')}</Text>
         ) : (
           <View style={styles.audioPlayer}>
             <Button
@@ -2747,7 +2717,7 @@ const styles = StyleSheet.create({
   tabLoaderWrap: {
     paddingTop: rnSpacing.xl,
   },
-  audioInvalidText: {
+  tabErrorText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
@@ -2836,6 +2806,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
+  editProfileError: {
+    fontSize: rnType.label.size,
+    color: tokens.danger.deepText,
+    marginBottom: rnSpacing.sm,
+  },
   // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
   levelIntroScroll: {
     // 唯一弹性块:bounded 弹窗(tall 档)内 ScrollView flex:1 内部滚动
@@ -2847,7 +2822,7 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rnSpacing.xs,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing['sm-loose'],
   },
   levelIntroItemHeader: {
     marginBottom: rnSpacing.sm,

@@ -103,7 +103,6 @@ import {
   type HomeProgressItem,
   type HomeRecommendItem,
 } from '@ihui/rn-app'
-import { ErrorState } from '@ihui/rn-app'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
@@ -2072,13 +2071,16 @@ export function HomeScreen() {
           {materialDetailLoading ? (
             <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
-            <ErrorState
-              message={materialDetailError}
-              onRetry={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-              retryLabel={t('home.retryText')}
-              colorScheme={resolvedTheme}
-              dense
-            />
+            <View style={shellStyles.detailDialogErrorWrap}>
+              <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
+              <Button
+                variant="default"
+                size="sm"
+                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+              >
+                <Text style={shellStyles.detailDialogRetryText}>{t('home.retryText')}</Text>
+              </Button>
+            </View>
           ) : materialDetailData ? (
             <ScrollView style={shellStyles.detailDialogScroll}>
               {MATERIAL_DETAIL_FIELDS.map((f) => {
@@ -2212,10 +2214,8 @@ export function HomeScreen() {
          *  大输入框(2026-09-22 用户定稿):麦克风+文本+发送同框,长按麦克风「按住说出你的问题」。
          *  提交跳 Chat(对齐 Uniapp handleSendMessageabc → 跳 ai_index2)。
          *  transparentBackground:底色/顶描边由停靠区实底统一提供(2026-10-16)。
-         *  inputLayer:停靠区内的固定 UI 必须压在 TabBar 自带 BottomFadeMask 之上 ——
-         *  遮罩高 160 而底边只落在胶囊顶沿,输入框(高 62 + 顶隙 6)整条都落在它的
-         *  0.7→0.98 不透明段里;遮罩溶解的对象是滚动内容,不是这张输入框。
-         *  小程序端同一格早已成立(首页输入栏 zIndex 1000 > 遮罩 zIndex 40),此处补齐同形。 */}
+         *  inputLayer:输入区与 TabBar 胶囊同为悬浮层(2026-12-18 起底栏不再挂淡出遮罩),
+         *  这里只负责把输入区定位在胶囊上方,视觉上保持独立不透明外壳。 */}
         <View style={shellStyles.inputLayer}>
           <InputArea
             value={inputValue}
@@ -2278,8 +2278,8 @@ const shellStyles = {
     // TabBar 胶囊底下透出来。显式给停靠区一层 zIndex,RN 原生同样正确。
     zIndex: 10,
   } as const,
-  // 输入区抬到 TabBar 的 BottomFadeMask 之上(TabBar root 未设 zIndex ⇒ 默认 0,同级后渲染者
-  // 压上,输入框会被那层 0.7→0.98 不透明的页面底色糊住)。zIndex 需配合定位才生效,故 relative。
+  // 输入区与 TabBar 同为停靠区内的悬浮层(2026-12-18 底栏转透明悬浮,已无淡出遮罩遮挡输入框);
+  // 两者靠 spacer 让位不重叠,zIndex 仅保证输入区在被内容压住时仍在前。
   inputLayer: {
     position: 'relative',
     zIndex: 1,
@@ -2376,6 +2376,20 @@ const shellStyles = {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
+  } as const,
+  detailDialogErrorWrap: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  } as const,
+  detailDialogErrorText: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.secondary,
+  } as const,
+  detailDialogRetryText: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.semibold,
   } as const,
   // ── ModelList Modal 弹窗(对齐 BottomPopup sheet 风格) ──
   modelModalBackdrop: {

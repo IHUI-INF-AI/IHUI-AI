@@ -6,9 +6,11 @@
  * TabBar 底部导航组件 (mobile-rn 端)
  * 对齐历史项目 customTabBar/index.vue 5 主 Tab 结构，现行顺序:
  *   - AI应用 / 社区 / 公司 / 资讯 / 我的
- * 停靠栏(2026-10-27 用户定稿;2026-12-14 起纯色化,液态玻璃整体下线):面板从图标行
- * 延伸到屏幕底边,手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
- * 现行材质为不透明实底 + 中性描边,端内不再有任何模糊/透明取样。
+ * 2026-12-18 李总「底部菜单栏区域的上下左右透明,页面内容滚到下面时也能看到;
+ * 顶部标题栏跟底部菜单栏做项目统一的悬浮起来的效果」:
+ * 停靠态不再占位、不再铺 16dp 实底空隙、不再挂底部淡出遮罩,胶囊四周全部透明;
+ * 无论 docked 与否都是绝对悬浮覆盖层(盒内只画胶囊),胶囊与顶栏共用统一悬浮投影。
+ * 主屏内容底部已用 tabBarScrollReserve 让位,滚动中内容从胶囊透明四周自然可见。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -24,13 +26,9 @@ import {
 } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
-import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
-
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import BottomFadeMask from './BottomFadeMask'
 import {
-  TAB_BAR_DOCKED_GAP_PX,
   isTabBarShortViewport,
   tabBarFloatGap,
   tabBarHeightFor,
@@ -67,9 +65,9 @@ export interface TabBarProps {
   /** 覆盖默认标签(i18n 注入);未提供则用 TABS 内置默认值 */
   labels?: Partial<Record<TabBarKey, string>>
   /**
-   * 占位式停靠(2026-11-30 用户实拍点名「标签栏容器与下方内容贴死/覆盖」):
-   * 为 true 时胶囊不再绝对浮在内容上,而是占一条底部布局高度,内容视口止于
-   * 胶囊上沿;主 Tab 屏用此模式。HomeScreen 的输入区停靠仍走默认悬浮模式。
+   * 历史停靠档位(保留兼容调用方):2026-12-18 起无论 docked 与否,底栏一律为
+   * 透明绝对悬浮覆盖层,内容可滚到胶囊下方并从四周透明留白可见;docked 只保留
+   * 有底部安全区时胶囊底距多 4dp 的差异(tabBarFloatGap),不再占布局高度、不铺实底。
    */
   docked?: boolean
 }
@@ -130,11 +128,8 @@ export default function TabBar({ activeTab, onChange, labels, docked = false }: 
   )
 
   // 悬浮间距:有导航 inset 就整段抬走 + 小间距(见 tabBarFloatGap),不足则最小间距兜底。
-  // 2026-12-09 修正:停靠态也必须吃到这枚底距 —— 原来 docked 直接给 0,胶囊贴死屏幕底,
-  // 标签被系统手势条切住(真机截图可见)。停靠态的 gap 由 root 高度统一预留。
+  // 2026-12-18 起 docked 与普通态同为透明悬浮覆盖层,只保留这枚底距差异。
   const floatGap = tabBarFloatGap(insets.bottom, docked)
-  // 胶囊顶沿距屏幕底的距离:淡出遮罩的底边就落在这一高度(遮罩在胶囊之上、接缝被胶囊盖住)。
-  const capsuleTopOffset = floatGap + barHeight
 
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
@@ -195,91 +190,23 @@ export default function TabBar({ activeTab, onChange, labels, docked = false }: 
   )
 
   return (
-    <View
-      style={[
-        tabBarStyleSheet.root,
-        docked && {
-          position: 'relative',
-          height: barHeight + floatGap + TAB_BAR_DOCKED_GAP_PX,
-          flexShrink: 0,
-        },
-      ]}
-    >
-      {/* 占位式停靠：内容视口止于 root 顶；这 16dp 实底空隙把“内容容器”和“胶囊”隔开，
-          不再出现卡片圆角/文字被胶囊顶沿切住。 */}
-      {docked ? (
+    <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
+      {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色,
+          上下左右留白处滚动内容直接可见、可触摸(pointerEvents box-none)。
+          这里刻意不再有占位实底/边缘淡出/圆角垫底:实底只属于胶囊本身。 */}
+      <View
+        pointerEvents="box-none"
+        testID="tabbar-wrapper"
+        style={[tabBarStyleSheet.wrapper, { bottom: floatGap }]}
+      >
+        {/* 悬浮胶囊:实底(theme/bar-surface.ts)+ 与顶栏统一的悬浮投影
+            (FLOATING_BAR_ELEVATION,见 TabBar.styles container);投影在容器层、
+            圆角裁剪在子层 clip,阴影不被自身圆角硬切。 */}
         <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: TAB_BAR_DOCKED_GAP_PX,
-            backgroundColor: tokens.surface.bg,
-          }}
-        />
-      ) : null}
-      {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下)。
-          停靠态同样要铺:占位空隙是实底,不铺这 24dp 就会在滚动内容与实底之间出现硬切线
-          (2026-12-15 修复;高度取自共享层,与 Web 侧栏 ScrollEdgeFades 同一份档位)。 */}
-      {docked ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: barHeight + floatGap + TAB_BAR_DOCKED_GAP_PX,
-            height: EDGE_FADE_HEIGHT_PX,
-          }}
+          pointerEvents="box-none"
+          testID="tabbar-capsule"
+          style={[tabBarStyleSheet.container, { height: barHeight }]}
         >
-          <BottomFadeMask edge="bottom" heightPx={EDGE_FADE_HEIGHT_PX} />
-        </View>
-      ) : (
-        <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
-      )}
-      {/* 2026-12-09 真玻璃重做：胶囊不再悬浮在一条白垫上。
-          玻璃面板向下吃掉 floatGap 一直到屏幕底边，图标行仍停在原来的高度，
-          手势区收进玻璃里 —— 李总看到的“白色垫层”随之消失。 */}
-      <View style={tabBarStyleSheet.wrapper}>
-        {/* 2026-12-12:floatGap 手势区铺页底色(不透明)+ 胶囊只包图标行。
-            两层原因:① 各屏滚动容器是 absoluteFill 全屏,此处透明会让正文从胶囊下方透出
-            (实测"未命名对话/时间"直接压在手势区);② 页底色与页面同源,读不出边界,
-            不会重演 2026-12-09 被否掉的"垫层"—— 那里的垫是一整块带圆角的玻璃面板。 */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: floatGap,
-            backgroundColor: tokens.surface.bg,
-          }}
-        />
-        {/* 2026-12-13 定谳：这块矩形实底**必须留**，它只负责几何、不参与任何成像。
-            原因：胶囊容器自带圆角，圆角之外不绘制底色 —— 主页白卡（surface.card）
-            滚到胶囊左/右下角时，那圈 2~8px 的缝隙会直接露出页底外的空洞。
-            现在是纯色模式（2026-12-14 李总叫停液态玻璃），垫底与胶囊同为 surface.bg /
-            surface.card 两层纯色，不存在任何取样与模糊。 */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: floatGap,
-            height: barHeight,
-            backgroundColor: tokens.surface.bg,
-          }}
-        />
-        {/* 2026-12-14 纯色化(李总「本项目彻底不用液态玻璃了,给我设置为纯色」):
-            原生材质 / expo-blur / 受光层 / scrim 全部摘除,取样链（BlurTargetView /
-            backdropSource / blurTarget）也已在同批删除。
-            底栏现在就是一块 surface.card 纯色胶囊 —— 圆角、位置、高度都不变,
-            只是不再有任何模糊、透光、亮边、暗边与投影。 */}
-        <View style={[tabBarStyleSheet.container, { height: barHeight, marginBottom: floatGap }]}>
           <View style={tabBarStyleSheet.clip}>{tabContent}</View>
         </View>
       </View>

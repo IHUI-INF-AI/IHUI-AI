@@ -279,6 +279,7 @@ export {
 // 小程序 / web 取 ELEVATION_CSS / ELEVATION_CSS_VAR(box-shadow 字符串)。
 export {
   ELEVATION_STEPS,
+  FLOATING_BAR_ELEVATION,
   ELEVATION_CSS,
   ELEVATION_CSS_VAR,
   type RnElevation,

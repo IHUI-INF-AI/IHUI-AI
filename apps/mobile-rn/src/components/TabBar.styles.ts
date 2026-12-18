@@ -4,15 +4,18 @@
 
 /**
  * TabBar 样式定义 (mobile-rn 端)
- * 停靠栏(2026-10-27 用户定稿「删掉底下单独的白底,菜单栏整体液态玻璃」):
- * 面板从图标行一直延伸到屏幕底边,把底部手势区收进面板 —— 图标行下面不再有
- * 独立的白色透明带;实底(card 面 + 中性描边),2026-12-15 起不再有半透明实底。
+ * 2026-12-18 李总「底部菜单栏区域的上下左右透明,页面内容滚到下面时也能看到;
+ * 顶部标题栏跟底部菜单栏做项目统一的悬浮起来的效果」:
+ * - 外层 root/wrapper 一律透明且 `pointerEvents="box-none"`,不再铺任何页面底色、不留实底垫片;
+ * - 只有胶囊本身是实底 `surface.card` + 中性描边,并与顶栏共用 `FLOATING_BAR_ELEVATION`
+ *   悬浮投影(数值出自 ELEVATION_STEPS 唯一源,投影与裁剪分层不互裁);
+ * - 滚动内容从胶囊上/下/左/右的透明留白里自然可见,末项让位仍由 tabBarScrollReserve 保证。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FLOATING_BAR_ELEVATION, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { BAR_CLIP, BAR_SURFACE } from '../theme/bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
@@ -40,13 +43,6 @@ export const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
  * 固定 62 高只剩 2dp 呼吸，视觉上会贴住上下内容。大字号把胶囊加高 12dp。
  */
 const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
-/**
- * 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。
- * 2026-12-14 起它同时是「停靠态边缘淡出」的实底段：这条 16dp 纯色 + 其上
- * `EDGE_FADE_HEIGHT_PX`（来自 `@ihui/shared/ui/bottom-fade-spec`，与 Web `ScrollEdgeFades`
- * 同一份档位）合起来才是内容消失的过渡带。
- */
-export const TAB_BAR_DOCKED_GAP_PX = rnSpacing.lg
 
 /**
  * 矮屏判定（2026-12-10）：窗口可视高 < 480dp。
@@ -139,17 +135,18 @@ export function tabBarDockSpacer(
 
 export const tabBarStyles = {
   /**
-   * 外层定位容器:绝对定位浮在内容之上,左右留边,底部贴齐后再由运行时注入
-   * marginBottom 悬浮(marginBottom = 有效 safe-area 一半 + 4,见 TabBar.tsx 四稿)。
+   * 全宽透明定位根:与 wrapper 一起只做绝对定位,不设底色、不设高度、不透传点击
+   * (`pointerEvents="box-none"` 写在 TabBar.tsx),透明区域的触摸直接落到滚动内容上。
    */
-  /** 全宽定位根:悬浮胶囊与底部淡出遮罩的共同定位上下文(贴屏幕底部,横跨整屏宽) */
   root: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
+    zIndex: 20,
   } satisfies ViewStyle,
 
+  /** 透明胶囊定位层:上下左右留白全部透明,bottom 由 TabBar.tsx 按 safe-area 注入。 */
   wrapper: {
     position: 'absolute',
     left: TAB_BAR_FLOAT_MARGIN_H,
@@ -157,10 +154,14 @@ export const tabBarStyles = {
     bottom: 0,
   } satisfies ViewStyle,
 
-  /** 纯色胶囊外框:圆角 + 卡面底色,与顶栏同一枚面(theme/bar-surface.ts)。 */
+  /**
+   * 悬浮胶囊外框:圆角 + 卡面底色(theme/bar-surface.ts)+ 与顶栏统一的悬浮投影。
+   * 投影只写在容器层;裁剪在子层 `clip`,两层分开避免阴影被自身圆角硬切。
+   */
   container: {
     height: TAB_BAR_HEIGHT,
     ...BAR_SURFACE,
+    ...FLOATING_BAR_ELEVATION,
   } satisfies ViewStyle,
 
   /** 内容裁剪层:圆角内裁图标行。 */

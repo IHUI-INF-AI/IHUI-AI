@@ -21,6 +21,8 @@
 - 守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-web-rn-style-tiers` / `check-rn-accent-surface` / `check-rn-readout-cell` / `check-rn-double-header` / `check-rn-host-shell-coverage` → 均 0。
 - 第 12 批（轮播标题被指示点压住）：`apps/mobile-rn/tests/carousel-image-source-resilience.test.tsx` 15 例通过（含新增 2 例：标题条底部留白 ≥ 指示点行实占高度、指示点行实占高度口径单一源）；守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-rn-surface-layers` 仍 0 违规（`carouselIndicatorRowHeightPx() + rnSpacing.xs` 派生表达式通过 R12）。
 - 第 13 批（AI 资讯页顶栏下露出半截金色边框 + 大空白带）：`packages/app/tests/article-list-news-segments.test.tsx` 6 例通过（含新增 1 例：`hideHeader` 宿主自绘顶栏时不渲染品牌主卡、搜索栏仍吃 `contentTopPadding` 让位）；守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-rn-surface-layers` 仍 0 违规。
+- 第 14 批（状态栏独立色带）：注入回归锁 `video-immersive-band.test.tsx` 14 例 + `app-root-background-focused-route.test.tsx` 4 例共 18 例通过；真机复验见 21–23 图。
+- 第 15 批（顶栏/底栏透明悬浮统一）：`page-shell-render.test.tsx`、`page-frame-before/layout.test`、`page-header-coverage.test.ts`、`bar-surface.test.ts`、`tab-bar-docked-fade.test.tsx`、`nav-chrome-fade.test.tsx` 共 7 文件 32 例通过；`packages/app` 的 `page-frame-spacing-roles.test.tsx` 9 例 + `page-frame-wrapper-spacing.test.tsx` 12 例共 21 例通过；设计令牌已重新构建 `dist`，`apps/mobile-rn` `tsc --noEmit` 中本次改动文件 0 报错（其余错误为并发会话既有）。
 - 真实设备：见下节「真机实拍验收」（2026-12-18 01:0x–01:2x 实拍 16 张，取自真机 `screencap`，非模拟器/非合成图）。
 
 ## 真机实拍验收
@@ -56,6 +58,10 @@
 | `21-status-bar-inset-ink-light.png` | AI 资讯·水墨浅档（第 14 批修复后真机实拍） | 顶部状态栏带与纸色页底同档（y=5..60 均采样 `(246,242,231)`，与页底一致），不再出现底纹灰米色带 |
 | `22-status-bar-inset-home-ink-light.png` | AI 应用首页·水墨浅档（第 14 批） | 状态栏带与页面纸底色一致，品牌主卡上沿留白连续 |
 | `23-status-bar-inset-dark.png` | AI 应用首页·深色（第 14 批） | 深色档状态栏带 `(36,36,36)` 与根底色同档，无独立色带 |
+| `24-floating-bars-home-light.png` | AI 应用首页·浅色（第 15 批真机实拍） | 顶栏卡片与底栏胶囊统一悬浮投影；胶囊四周透明，下方轮播标题与指示点可见，内容可滚到胶囊下方 |
+| `25-floating-bars-mine-light-scrolled.png` | 我的·浅色（第 15 批，列表滚动中） | 内容卡从悬浮顶栏背后经过、左右留白与圆角外沿可见；底栏胶囊上下左右透明，内容在胶囊下方与两侧可见 |
+| `26-floating-bars-news-dark-scrolled.png` | AI 资讯·深色（第 15 批，列表滚动中） | 深色档底栏胶囊悬浮、无实底垫片与底部淡出遮罩，信息流卡片滚到胶囊下方仍可见；顶栏保持悬浮卡片 |
+| `27-floating-bars-home-dark.png` | AI 应用首页·深色（第 15 批） | 深色档顶栏/底栏统一悬浮投影，底栏下方透明区露出轮播内容（无独立背景色块） |
 
 ## 发现的问题（真机实拍发现；同批追补修复并真机复验）
 
@@ -88,6 +94,18 @@
 - 回归锁：`apps/mobile-rn/tests/video-immersive-band.test.tsx` 的反向锁 allowlist 增加 `topInsetBackground`，并断言 `topInsetBackground={rootBackground}` 与 `<SafeAreaView ... backgroundColor: topInsetBackground` 的接线；同文件补齐 `ModalOverlayHostContext`/`CloseButton` 整包 mock 替身。`video-immersive-band.test.tsx` 14 例与 `app-root-background-focused-route.test.tsx` 4 例共 18 例全过。
 - 真机复验（2026-12-18 10:40 重打 1.34.2 APK `BUILD SUCCESSFUL`，10:42 覆盖安装并登录）：切「水墨山河」浅档后首页与资讯页状态栏带均采样 `(246,242,231)`，与纸色页底一致（`21`、`22` 图）；常规深色档首页状态栏带 `(36,36,36)` 与根底色一致（`23` 图）。
 
+**顶部标题栏与底部菜单栏透明悬浮不统一（第 15 批，李总：「底部菜单栏区域的上下左右能不能变成透明的，让页面内容可以滚动到下面时也能看到，顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」）。**
+
+- 直接原因：
+  - 底栏 `apps/mobile-rn/src/components/TabBar.tsx` 在 `docked` 态把根容器从绝对悬浮改回 `position:'relative'` 占位，并铺了 16dp 顶部实底空隙、`floatGap` 手势区页底色、胶囊高度段页底色三层不透明块，同时挂 `BottomFadeMask`；非 docked 态也挂底部淡出遮罩。这些实底就是「上下左右不透明」的来源，也是内容滚到胶囊下方被整片糊住的来源。
+  - 顶栏 `packages/app/src/components/PageFrame.tsx` 的 `headerLayer` 默认把整层铺页面底色（由 `PageShell` 传入 `getTokens(scheme).surface.bg`），`PageHeader.tsx`/`NavChrome.tsx` 还各自挂了页头底边/顶栏底边渐隐遮罩；顶栏只负责底色板与描边，没有与底栏统一的悬浮投影。
+- 修法（单一源）：
+  - `packages/design-tokens/src/elevation.ts` 新增 `FLOATING_BAR_ELEVATION = ELEVATION_STEPS.md`（数值仍取唯一投影阶梯，不另造参数），`index.ts` 导出；`PageHeader.tsx` 的 `HeaderSurface` 拆为「外层投影宿（圆角 + 卡面底 + 统一投影，不写 `overflow:hidden`）+ 内层裁剪面（描边/圆角/`overflow:hidden`）」，避免外散投影被自身圆角硬裁；`TabBar.styles.ts` 的胶囊容器同时接 `BAR_SURFACE + FLOATING_BAR_ELEVATION`，`TabBar.tsx` 的 `root/wrapper/capsule` 加稳定 `testID`。
+  - `TabBar.tsx` 去掉 `docked` 相对占位、三层实底块与 `BottomFadeMask`，无论 docked 与否统一为 `pointerEvents="box-none"` 的透明绝对悬浮覆盖层，只留胶囊本身；`PageFrame.tsx` 默认不再给 `headerLayer` 铺底色、移除 `headerFade`；`PageShell.tsx` 不再默认传 `headerLayerBackground`；`NavChrome.tsx` 移除 overlay 的 `nav-chrome-fade` 与 `BottomFadeMask`；`ProfileScreen.tsx` 移除已失去意义的 48dp 淡出遮罩补偿 `TAB_BAR_FADE_CLEARANCE_PX`。
+  - 同步更新回归锁：`bar-surface.test.ts` 改锁「卡面不自带投影/裁剪分层、顶底共用 `FLOATING_BAR_ELEVATION`、外围无淡出遮罩与实底垫片」（6 例）；`tab-bar-docked-fade.test.tsx` 改锁 docked/悬浮两态均透明绝对悬浮、无任何渐变、只有单枚胶囊（3 例）；`nav-chrome-fade.test.tsx` 改锁 overlay/普通流均无渐隐、源码不再引用遮罩（2 例）；`page-shell-render.test.tsx` 改锁默认页头图层透明、无 `page-header-fade`、显式传色仍兼容（4 例，含既有 3 例）。
+- 回归验证：上述 `apps/mobile-rn` 7 文件 32 例全过；`packages/app` 页框留白/包装两组 21 例全过；`packages/design-tokens` 已重构建 `dist` 后 `tsc --noEmit` 本次改动文件零报错。
+- 真机复验（2026-12-18 11:18 开打 1.34.2 APK，`BUILD SUCCESSFUL`，11:29 覆盖安装并经「用访问令牌登录」现签短期令牌进入）：真机在浅色（`24`、`25` 图）与深色（`26`、`27` 图）下均可见顶栏卡片带统一柔和投影、底栏胶囊带同档投影，胶囊四周（上/下/左/右）全透明，滚动中的卡片/轮播内容从胶囊下方与两侧直接可见，顶栏透明图层下滚动内容正常穿过；`25` 图中列表滚动后「会员权益」卡从顶栏卡背后经过，左右留白与圆角外沿可见；资讯深色滚动（`26` 图）不再有实底垫片与底部淡出遮罩；同时实测底栏 Tab 可正常点击切换（资讯、我的）。
+
 ## AI 增量
 
 ### 它让 AI 多做了什么
@@ -116,4 +134,5 @@
 - 第 12 批「轮播标题被指示点压住」已修复（`carousel-spec` 新增指示点行实占高度 + RN 标题条底部留白派生 + 2 例回归单测），并用 04:41 新 APK 在真机水墨暗档复拍确认（18、19 图）；无遗留项。
 - 第 13 批「AI 资讯页品牌主卡被悬浮顶栏压住」已修复（`ArticleListScreen` 在 `hideHeader` 下不渲染 BrandHero + 1 例回归单测），并用 09:26 新 APK 真机复拍确认（20 图）；无遗留项。
 - 第 14 批「状态栏独立色带」已修复（`AppInner` 顶部 SafeAreaView 铺 `topInsetBackground={rootBackground}` 同色 + 接线回归锁），并用 10:42 新 APK 在真机水墨浅档（首页、资讯页）与常规深色档复拍确认（21、22、23 图）；无遗留项。
+- 第 15 批「底部菜单栏上下左右透明、内容可滚到下面可见；顶栏与底栏统一悬浮效果」已修复（`FLOATING_BAR_ELEVATION` 单源 + `HeaderSurface` 投影/裁剪分层 + `TabBar` 透明绝对悬浮去实底与淡出遮罩 + `PageFrame`/`PageShell`/`NavChrome` 透明悬浮 + 4 组回归锁更新 + 21 例页框回归），并用 11:29 新 APK 在真机浅色（首页、我的滚动）与深色（首页、资讯滚动）复拍确认（24–27 图）；无遗留项。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

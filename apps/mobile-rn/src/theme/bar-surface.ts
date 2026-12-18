@@ -8,9 +8,11 @@
  * 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色,别给我留任何残留」:
  * 本文件原有材质(半透明底 + 背景模糊 + 冷调 scrim + 原生覆盖层)全部撤销,
  * 现在只剩三样东西:
- * - `BAR_SURFACE`:不透明 `surface.card` 底 + panel 圆角;
+ * - `BAR_SURFACE`:不透明 `surface.card` 底 + panel 圆角 + 中性描边;
  * - `BAR_CLIP`:圆角裁内容(几何,不是材质);
  * - `BAR_FLOAT_SHADOW`:真正悬浮的提示条用的投影(不是停靠栏)。
+ * 顶栏 / 底栏的**统一悬浮投影**走 `FLOATING_BAR_ELEVATION`(design-tokens 唯一源),
+ * 分别落在 HeaderSurface 外框与 TabBar 胶囊容器层,投影与收圆裁剪分层不互裁。
  *
  * 文件名与导出名沿用以避免 400+ 调用点连锁改动,但里面**没有任何玻璃实现**:
  * 没有模糊、没有透光、没有受光层、没有折射、没有 scrim。
@@ -24,8 +26,9 @@ import { tokens as tk } from './active-tokens'
  *
  * 2026-12-14 补描边:纯色化后 `surface.card`(#FFFFFF) 与页底 `surface.bg`(#F5F5F5)
  * 只有 4% 亮度差,停靠栏边界在真机上几乎看不见(实测像素 #FFFFFF / #F5F5F5)。
- * 用 `stroke.default`(中性 10% 黑)画 1px 边界 —— 不是玻璃、不是投影,
- * 纯色方案里靠一条描边把面与底分开,顶栏 `HeaderSurface` 同档同色。
+ * 用 `stroke.default`(中性 10% 黑)画 1px 边界 —— 纯色方案里靠一条描边把面与底分开,
+ * 顶栏 `HeaderSurface` 同档同色。描边只负责静息轮廓;悬浮层次由统一投影
+ * `FLOATING_BAR_ELEVATION` 给出(2026-12-18 李总定案,顶底一致)。
  */
 export const BAR_SURFACE: ViewStyle = {
   backgroundColor: tk.surface.card,
@@ -41,8 +44,8 @@ export const BAR_CLIP: ViewStyle = {
 }
 
 /**
- * 悬浮提示(网络提示条 / 居中 Toast)的投影。停靠栏不用它 ——
- * 纯色停靠栏靠与页底的色差分层,不需要阴影把它"抬起来"。
+ * 悬浮提示(网络提示条 / 居中 Toast)的投影。停靠栏/顶栏不用它 ——
+ * 顶底统一悬浮投影走 `FLOATING_BAR_ELEVATION`,提示条仍保留这枚更重的效果影。
  */
 export const BAR_FLOAT_SHADOW: ViewStyle = {
   ...ELEVATION_STEPS.lg,

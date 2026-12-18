@@ -15,7 +15,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ScrollView, View } from 'react-native'
-import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 
 vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', { 'data-icon': 'chevron-left' }),
@@ -126,98 +125,30 @@ describe('PageShell 统一入口', () => {
   })
 
   /**
-   * 2026-12-15 李总真机实证:页头图层是绝对定位的透明容器,页头卡下方/左右留白能漏出
-   * 正在滚动的正文(设置页分组标题从卡片下沿半截露出来)。修法是给整层铺页面底色。
-   * 这条用例钉住:默认铺上不透明底色;显式传 'transparent' 才允许关掉。
+   * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
+   * 页头悬浮层默认完全透明,不再铺页面底色板、不再挂底边渐隐遮罩,滚动正文从页头卡
+   * 左右留白与圆角外沿自然可见;显式传非 transparent 颜色时仍兼容铺底。
    */
-  it('页头图层默认铺不透明底色,传 transparent 才关', () => {
+  it('页头图层默认透明、不挂底边渐隐,显式传色才铺底', () => {
     render(
-      <PageShell title="遮罩">
-        <ScrollView testID="body-mask" />
-      </PageShell>,
-    )
-    const layer = screen.getByTestId('page-header-layer') as unknown as HTMLElement
-    // React DOM 会把 style 对象落成 inline style;颜色一律归一成 rgb(),所以只看是否非空。
-    expect(layer.style.backgroundColor).not.toBe('')
-
-    cleanup()
-    render(
-      <PageShell title="透明" headerLayerBackground="transparent">
+      <PageShell title="透明悬浮">
         <ScrollView testID="body-clear" />
       </PageShell>,
     )
-    const clear = screen.getByTestId('page-header-layer') as unknown as HTMLElement
-    expect(clear.style.backgroundColor).toBe('')
-  })
-
-  /**
-   * 2026-12-16 李总「顶部标题栏容器底边下方怎么没有跟底部菜单栏顶部一样的模糊遮罩」:
-   * 页头图层底边下方补上同档渐隐(与底栏停靠态顶部同一份 bottom-fade-spec)。
-   * 这条用例钉住:渐隐层存在、底边贴实测页头高度、高度走共享档、停点是「顶实底→底透明」;
-   * 页头底色关掉(transparent)或无页头时不渲染,不在正文上凭空压色带。
-   */
-  it('页头图层底边下方挂同档渐隐遮罩:贴页头底、顶实底向下透明', () => {
-    render(
-      <PageShell title="渐隐">
-        <ScrollView testID="body-fade" />
-      </PageShell>,
-    )
-    const fade = screen.getByTestId('page-header-fade') as unknown as HTMLElement
-    // 底边贴页头实测高度:首帧初始值 56(与 page-header-layer 同一让位高度)。
-    expect(fade.style.top).toBe('56px')
-    expect(fade.style.left).toBe('0px')
-    expect(fade.style.right).toBe('0px')
-
-    const gradient = fade.querySelector('linearGradient#ihuiHeaderFade-top')
-    expect(gradient, '页头渐隐渐变层缺失(又被摘掉了)').not.toBeNull()
-    const stops = Array.from(gradient!.querySelectorAll('stop'))
-    expect(stops).toHaveLength(2)
-    expect(stops[0]!.getAttribute('stop-opacity')).toBe('1')
-    expect(stops[1]!.getAttribute('stop-opacity')).toBe('0')
-    expect(stops[0]!.getAttribute('stop-color')).not.toBe('')
-
-    const mask = fade.firstElementChild as HTMLElement
-    expect(mask.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
-  })
-
-  it('页头底色 transparent 或无页头时不挂渐隐遮罩', () => {
-    render(
-      <PageShell title="透明" headerLayerBackground="transparent">
-        <ScrollView testID="body-clear-fade" />
-      </PageShell>,
-    )
+    const layer = screen.getByTestId('page-header-layer') as unknown as HTMLElement
+    expect(layer.style.backgroundColor).toBe('')
     expect(screen.queryByTestId('page-header-fade')).toBeNull()
+    // 顶栏壳的投影宿主存在(投影与裁剪分层,见 bar-surface.test.ts 同锁)
+    expect(screen.getByTestId('header-surface-shadow-host')).toBeTruthy()
 
     cleanup()
     render(
-      <PageShell header={null}>
-        <ScrollView testID="body-no-header" />
+      <PageShell title="显式铺底" headerLayerBackground="rgb(1, 2, 3)">
+        <ScrollView testID="body-tinted" />
       </PageShell>,
     )
-    expect(screen.queryByTestId('page-header-fade')).toBeNull()
-  })
-
-  it('正文外包了一层(非直接滚动体)时不挂渐隐遮罩', () => {
-    // 让位内边距写在外层包装上,滚动体上沿被容器裁在页头下方,正文到不了页头底边;
-    // 此时压一条渐隐只会在静止态白白盖住首卡顶部,属"凭空色带",必须不渲染。
-    render(
-      <PageShell title="包一层">
-        <View testID="wrapped-host">
-          <ScrollView testID="body-wrapped" />
-        </View>
-      </PageShell>,
-    )
-    expect(screen.queryByTestId('page-header-fade')).toBeNull()
-  })
-
-  it('有固定顶部区(搜索条/标签条)在前时也不挂渐隐遮罩', () => {
-    // before 非空时滚动体被塞进 fixedTop,同样被外层让位裁在页头下方。
-    render(
-      <PageShell title="固定顶区">
-        <View testID="filter-bar" />
-        <ScrollView testID="body-fixed-top" />
-      </PageShell>,
-    )
+    const tinted = screen.getByTestId('page-header-layer') as unknown as HTMLElement
+    expect(tinted.style.backgroundColor).toBe('rgb(1, 2, 3)')
     expect(screen.queryByTestId('page-header-fade')).toBeNull()
   })
 })

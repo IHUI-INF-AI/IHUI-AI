@@ -7,19 +7,21 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * 停靠玻璃条(顶栏 / 底栏)结构回归锁。
+ * 顶栏 / 底栏悬浮 chrome 结构回归锁。
  *
- * 历史:2026-11-27 这里锁的是"四向投影像素几何"(阴影半径锚定停靠留边)。
- * 2026-12-09 真机实拍推翻了那一版 —— 安卓 elevation 8 在 3x 屏上会沿圆角画出一整圈
- * 均匀灰线,和 1px hairline 一样把玻璃读成"描边纸卡"。定案改为:
- *   ① 停靠条**不再带任何投影**,边界只由受光层(顶部 rim / 底部暗边)提供;
- *   ② 投影只留给真正悬浮的提示条(BAR_FLOAT_SHADOW);
- *   ③ 圆角裁剪仍在独立 BAR_CLIP 子层,面层永不 overflow:hidden。
- * 本组用例锁的是这三条现行不变量 —— 谁把投影/elevation 加回停靠条、谁把裁剪切回面层,
- * 都在这里红,而不是等真机再报"像白卡片"。
+ * 历史:2026-12-09 真机实拍后曾定案「停靠条不带投影」;2026-12-18 李总改写口径:
+ * 「底部菜单栏区域的上下左右透明,页面内容滚到下面时也能看到;顶部标题栏跟底部菜单栏
+ * 要做项目统一的悬浮起来的效果」。现行不变量:
+ *   ① 静息卡面 BAR_SURFACE 仍只负责底色/圆角/描边,不写投影、不写 overflow:hidden;
+ *   ② 顶栏 HeaderSurface 外框与底栏 TabBar 胶囊容器共用 `FLOATING_BAR_ELEVATION`
+ *      (design-tokens 唯一源 = ELEVATION_STEPS.md),投影层与圆角裁剪层必须分开;
+ *   ③ 顶栏/底栏外围彻底透明:无页面底色板、无实底垫片、无底部/顶部淡出渐变;
+ *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */
 const ROOT = join(import.meta.dirname, '..')
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8')
+const readDesignTokens = (rel: string): string =>
+  readFileSync(join(ROOT, '..', '..', 'packages', 'design-tokens', 'src', rel), 'utf8')
 
 function exportedBlock(source: string, name: string): string {
   const start = source.indexOf(`export const ${name}`)
@@ -28,8 +30,8 @@ function exportedBlock(source: string, name: string): string {
   return end < 0 ? source.slice(start) : source.slice(start, end)
 }
 
-describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
-  it('玻璃面不裁内容,也不带任何投影键(投影只属于悬浮件)', () => {
+describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)', () => {
+  it('静息卡面不裁内容也不自带投影键,投影统一由外层宿承担', () => {
     const src = read('src/theme/bar-surface.ts')
     const surface = exportedBlock(src, 'BAR_SURFACE')
     const clip = exportedBlock(src, 'BAR_CLIP')
@@ -37,17 +39,57 @@ describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
     expect(surface, 'BAR_SURFACE 又写回 overflow:hidden,圆角裁内容会牵着面层一起裁').not.toMatch(
       /overflow:\s*'hidden'/,
     )
-    // 2026-12-09 定案:停靠条不带 elevation/shadow*,否则安卓会沿圆角画灰线。
-    expect(surface, '停靠条又被加回投影键(elevation/shadow*),安卓会在 3x 屏画出圆角灰线').not.toMatch(
+    expect(surface, 'BAR_SURFACE 又自带投影键,投影应统一走外层 FLOATING_BAR_ELEVATION').not.toMatch(
       /\b(elevation|shadowOpacity|shadowRadius|shadowOffset):/,
     )
     expect(surface, 'BAR_SURFACE 不该引用悬浮投影(BAR_FLOAT_SHADOW)').not.toMatch(
       /BAR_FLOAT_SHADOW/,
     )
     expect(clip, 'BAR_CLIP 丢失圆角裁剪').toMatch(/overflow:\s*'hidden'/)
-    // 2026-12-14:圆角档从裸 rnRadius.xl 统一到角色档 rnRadiusFor.panel(同为 12px,RADIUS_ROLES 单源)。
-  // 判据意图不变:裁剪层必须取圆角令牌,不许写裸数字;两种取用形态都认。
-  expect(clip, 'BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
+    expect(clip, 'BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
+  })
+
+  it('顶栏与底栏共用同一枚 FLOATING_BAR_ELEVATION,且数值出自 ELEVATION_STEPS 唯一源', () => {
+    const elevation = readDesignTokens('elevation.ts')
+    expect(elevation, 'FLOATING_BAR_ELEVATION 未锚定 ELEVATION_STEPS 档位').toMatch(
+      /FLOATING_BAR_ELEVATION[^=]*=\s*ELEVATION_STEPS\.md/,
+    )
+    const styles = read('src/components/TabBar.styles.ts')
+    expect(styles, 'TabBar 胶囊容器未接统一悬浮投影').toMatch(
+      /container:\s*\{[\s\S]*?\.\.\.FLOATING_BAR_ELEVATION/,
+    )
+    expect(styles, 'TabBar 容器投影层又叠了 overflow:hidden,阴影会被圆角硬切').not.toMatch(
+      /container:\s*\{[\s\S]*?overflow:\s*'hidden'[\s\S]*?\}/,
+    )
+    const header = read('../../packages/app/src/components/PageHeader.tsx')
+    expect(header, '共享顶栏外框未接统一悬浮投影').toMatch(
+      /HeaderSurface[\s\S]*?\.\.\.FLOATING_BAR_ELEVATION/,
+    )
+    // 投影宿主(外框)与 overflow:hidden 裁剪面必须分层:同一对象同时含两者会裁掉外散阴影
+    expect(header, '顶栏投影与圆角裁剪写在同一对象').not.toMatch(
+      /style=\{\[[^\]]*\.\.\.FLOATING_BAR_ELEVATION[^\]]*overflow:\s*'hidden'/,
+    )
+    expect(header, '共享顶栏壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
+  })
+
+  it('TabBar 与 NavChrome 外围透明:不再渲染淡出遮罩/页面底色垫片', () => {
+    const view = read('src/components/TabBar.tsx')
+    expect(view, 'TabBar 又挂回底部淡出遮罩').not.toMatch(/BottomFadeMask|EDGE_FADE_HEIGHT_PX/)
+    expect(view, 'TabBar 又铺回不透明页面底色',).not.toMatch(/tokens\.surface\.bg/)
+    expect(view, 'TabBar docked 又改回占位高度').not.toMatch(/position:\s*'relative'/)
+    expect(view).toMatch(/testID="tabbar-root"/)
+    expect(view).toMatch(/testID="tabbar-wrapper"/)
+    expect(view).toMatch(/testID="tabbar-capsule"/)
+    expect(view, 'TabBar 透明定位根未放行透明区触摸').toMatch(/pointerEvents="box-none"/)
+
+    const chrome = read('src/components/NavChrome.tsx')
+    expect(chrome, 'NavChrome 又挂回底部淡出遮罩').not.toMatch(/BottomFadeMask|EDGE_FADE_HEIGHT_PX/)
+    expect(chrome, 'NavChrome 又自铺页面底色').not.toMatch(/tokens\.surface\.bg/)
+
+    const frame = read('../../packages/app/src/components/PageFrame.tsx')
+    expect(frame, 'PageFrame 又挂回页头渐隐遮罩').not.toMatch(/EdgeFadeMask|page-header-fade/)
+    const shell = read('../../packages/app/src/components/PageShell.tsx')
+    expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
   })
 
   it('投影只保留给悬浮提示,且仍锚定设计档', () => {
@@ -66,20 +108,20 @@ describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
 
   it('NavChrome 与共享页头共用 HeaderSurface,并抬起层级', () => {
     const src = read('src/components/NavChrome.tsx')
-    expect(src, 'NavChrome 没接共享玻璃壳').toMatch(/<HeaderSurface/)
-    expect(src, 'NavChrome 又自绘玻璃面(应当只走共享壳)').not.toMatch(/\.\.\.BAR_SURFACE/)
-    expect(src, 'NavChrome 没把 children 收进共享玻璃壳').toMatch(
+    expect(src, 'NavChrome 没接共享顶栏壳').toMatch(/<HeaderSurface/)
+    expect(src, 'NavChrome 又自绘顶栏面(应当只走共享壳)').not.toMatch(/\.\.\.BAR_SURFACE/)
+    expect(src, 'NavChrome 没把 children 收进共享顶栏壳').toMatch(
       /<HeaderSurface[\s\S]*\{children\}[\s\S]*<\/HeaderSurface>/,
     )
-    expect(src, 'NavChrome 没抬 zIndex,下投影会被后续不透明正文盖住').toMatch(/zIndex:\s*2/)
-    expect(src, 'NavChrome 没写 position:relative,zIndex 在 Web 不生效').toMatch(
+    expect(src, 'NavChrome 没抬 zIndex,顶栏会被后续正文盖住').toMatch(/zIndex:\s*2/)
+    expect(src, 'NavChrome 没写 position:relative,ZIndex 在 Web 不生效').toMatch(
       /position:\s*'relative'/,
     )
-    // 投影面自身不能再出现裁剪,否则前两层白拆;圆角裁剪交给 HeaderSurface。
+    // 外层定位层不做裁剪,否则会把共享壳外散投影切掉;圆角裁剪交给 HeaderSurface 内层。
     const wrap = src.match(/wrap:\s*\{[\s\S]*?\n  \},/)?.[0] ?? ''
-    expect(wrap, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
+    expect(wrap, 'NavChrome 的悬浮定位层又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
     const header = read('../../packages/app/src/components/PageHeader.tsx')
-    expect(header, '共享玻璃壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
+    expect(header, '共享顶栏内层丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
   it('TabBar 同样拆层,底栏圆角仍收住图标行', () => {
@@ -87,6 +129,7 @@ describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
     const view = read('src/components/TabBar.tsx')
     expect(styles, 'TabBar.container 没接共享停靠面').toMatch(/\.\.\.BAR_SURFACE/)
     expect(styles, 'TabBar 没接独立裁剪层').toMatch(/\.\.\.BAR_CLIP/)
+    // 2026-12-18:停靠 chrome 统一透明悬浮,底栏投影落在胶囊容器层,裁剪仍归独立 clip 子层。
     expect(styles, 'TabBar.container 又把 overflow 写回外框').not.toMatch(
       /container:\s*\{[\s\S]*?overflow:\s*'hidden'[\s\S]*?\}/,
     )

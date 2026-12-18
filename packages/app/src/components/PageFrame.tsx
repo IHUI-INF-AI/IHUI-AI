@@ -21,41 +21,21 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { rnSpacingFor } from '@ihui/design-tokens'
-import { useAppColorScheme } from '../theme/color-scheme'
-import { getTokens } from '../theme/tokens'
-import { EdgeFadeMask } from './EdgeFadeMask'
 
 /**
- * PageFrame —— 共享屏页头悬浮布局(2026-12-06)。
+ * PageFrame —— 共享屏页头悬浮布局(2026-12-06;2026-12-18 统一透明悬浮)。
  *
  * 解决的问题:PageHeader 原来在普通流里,正文从页头下方开始,页头背后只有页面底色。
  * 这里把页头改成绝对悬浮层,再给唯一的滚动子节点补 paddingTop = 页头高度,正文
  * 才能滚到页头后方;页头高度由 onLayout 实测,不写死 44/56。
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了」:取样源 / BlurTargetView /
- * 模糊 ref 注入全部摘除。页头现在是不透明的纯色面 —— 悬浮布局保留,只负责
- * "页头钉在顶部 + 正文让位"。
+ * 模糊 ref 注入全部摘除,页头样式改为纯色卡面。
  *
- * 2026-12-15 修正上一段的过度承诺:上一版写的是「正文不再从它背后穿过,滚动内容
- * 不会再透出」,那只在**页头卡自身**的矩形内成立。图层本身是透明容器,卡片上方留白、
- * 左右 pagePadX 留白、圆角外沿都能漏出正文(真机实证:设置页分组标题从卡片下沿
- * 半截露出来、白卡与白卡连成一片)。现在由 `headerLayerBackground` 给整层铺页面
- * 底色,滚动内容才真正被遮住。
- *
- * 2026-12-16 补页头底边渐隐(李总「顶部标题栏容器底边下方怎么没有跟底部菜单栏顶部
- * 一样的模糊遮罩」):整层纯色底的底边此前是一刀切,正文滚到那里直接消失,没有
- * 底栏停靠态顶部那层过渡。现在在图层底边下方贴一条 `EdgeFadeMask`(共享档
- * EDGE_FADE_HEIGHT_PX,页面底色 → 同色透明),高度与停点与底栏同一份 bottom-fade-spec;
- * 底色为 transparent 的沉浸页/无页头页不渲染,避免在正文上凭空压一条色带。
- *
- * 2026-12-16 第二版收口「遮罩只给真正穿过页头的滚动体」:真机逐屏核对后确认页框有
- * 两种正文形态,只有第一种需要过渡 ——
- * 1) 主滚动体是直接子节点(`before` 为空):滚动体铺满页框、让位内边距写在滚动内容里,
- *    正文会从页头背后穿过 ⇒ 在页头底边贴渐隐,静止时这段落在让位留白(页面底色)上看
- *    不出,滚动后才把穿过来的正文压淡;
- * 2) 正文外还包了一层(非直接滚动体),或前面有搜索条/标签条的固定顶部区:让位内边距
- *    写在外层,滚动体的上沿被容器裁在页头下方 ⇒ 正文根本到不了页头底边,压上去只会在
- *    静止态白白盖住首卡顶部一条,故不渲染。
+ * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
+ * 页头图层保持完全透明,不再铺页面底色板、不再挂底边渐隐遮罩 —— 滚动正文从页头卡
+ * 左右留白、圆角外沿与下方留白处自然可见;层次只由 HeaderSurface 自身的描边 + 统一
+ * 悬浮投影(FLOATING_BAR_ELEVATION)给出,与底部 TabBar 同一套悬浮语言。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -85,15 +65,11 @@ export interface PageFrameProps {
    */
   gutter?: number
   /**
-   * 页头悬浮层的底色(2026-12-15,李总真机实证「滚动时列表从页头卡四周缝隙里穿出来」)。
+   * 页头悬浮层的附加底色(可选,2026-12-18 起默认透明)。
    *
-   * 立因:页头图层是 `position:'absolute'` + `pointerEvents:'box-none'` 的透明容器,页头卡本身
-   * 不透明,但卡片上方留白、左右 16dp 留白、圆角外沿都是透明的。正文一滚,白卡与白卡直接连成
-   * 一片,分组标题还会从页头卡下沿半截露出来 —— 看着就像「卡片贴上了标题栏」。
-   * 现在给整层盖一层页面底色,正文滚到页头区域就被彻底遮住,不再漏边。
-   *
-   * 默认由 PageShell 按当前色档传 `surface.bg`;直接使用 PageFrame 的屏不传时,本组件
-   * 会自己按系统色档取同一档底色兜底。传 'transparent' 可显式关掉(沉浸页)。
+   * 默认不再铺任何底色:顶栏自身以 HeaderSurface 卡面 + 统一悬浮投影浮在正文之上,
+   * 滚动内容从左右留白与圆角外沿可见。仅沉浸页/特殊场景显式传非 'transparent' 色值
+   * 时才铺色(兼容旧调用口径)。
    */
   headerLayerBackground?: string
   /**
@@ -167,12 +143,11 @@ export function PageFrame({
   embedded = false,
   testID,
 }: PageFrameProps) {
-  // 页头悬浮层的底色:不传就按系统色档取页面底色兜底(见 headerLayerBackground 注释)。
-  const systemScheme = useAppColorScheme()
+  // 页头悬浮层默认透明(2026-12-18 统一透明悬浮);仅显式传非 'transparent' 色值时铺色。
   const layerBg =
-    headerLayerBackground === 'transparent'
-      ? undefined
-      : (headerLayerBackground ?? getTokens(systemScheme === 'dark' ? 'dark' : 'light').surface.bg)
+    headerLayerBackground && headerLayerBackground !== 'transparent'
+      ? headerLayerBackground
+      : undefined
   // 页面水平留白:默认走唯一角色,页面不再各写一份(见 gutter 注释)。
   const gut = gutter ?? rnSpacingFor.pagePadX
   // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。
@@ -301,17 +276,6 @@ export function PageFrame({
           {headerNode}
         </View>
       ) : null}
-      {/* 页头底边渐隐:只在「主滚动体直接铺满页框」时挂(见文件头第二版说明),
-          此时正文会从页头背后穿过,遮罩才有可过渡的像素。 */}
-      {headerNode && layerBg && hasScrollable && before.length === 0 ? (
-        <View
-          pointerEvents="none"
-          testID="page-header-fade"
-          style={[styles.headerFade, { top: effectiveHeaderHeight }]}
-        >
-          <EdgeFadeMask edge="top" color={layerBg} />
-        </View>
-      ) : null}
     </View>
   )
 }
@@ -327,13 +291,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
-  },
-  /** 页头底边渐隐层:底边贴实测页头高度,压在正文之上、页头图层之下(10)。 */
-  headerFade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 9,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
