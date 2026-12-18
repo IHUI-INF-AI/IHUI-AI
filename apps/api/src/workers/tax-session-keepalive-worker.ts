@@ -31,6 +31,7 @@ import {
   writeTaxSessionBackup,
   type TaxSessionBackupData,
 } from '../services/tax-session-backup.js'
+import { probeTpassSso } from '../services/tax-session-recovery.js'
 import {
   probeTaxCredentials,
   readTaxSession,
@@ -70,6 +71,11 @@ let pendingDbSync: {
   gatewayConfirmedOk: boolean
   probedAt: Date
 } | null = null
+const SSO_PROBE_MIN_INTERVAL_MS = 5 * 60_000
+let lastSsoProbeAt = 0
+let lastSsoAlive: boolean | null = null
+let lastSsoTokenSig = ''
+let ssoCheckRunning = false
 const startedAt = new Date().toISOString()
 let lastTick = {
   at: startedAt,
@@ -90,6 +96,8 @@ function writeHeartbeat(): void {
     intervalMs,
     round: rounds,
     lastTick,
+    ssoAlive: lastSsoAlive,
+    ssoCheckedAt: lastSsoProbeAt ? new Date(lastSsoProbeAt).toISOString() : null,
   }
   try {
     mkdirSync(dirname(heartbeatFile), { recursive: true })
@@ -121,10 +129,15 @@ function loadBackupIfNeeded(): TaxSessionBackupData | null {
   return cachedBackup
 }
 
-/** 数据库每次可读时，都用号池最新 Cookie 刷新本地加密备份。 */
+/** 数据库每次可读时，都用号池最新 Cookie 刷新本地加密备份；但绝不用更旧的库状态覆盖更新鲜的备份。 */
 async function refreshBackupFromDb(): Promise<boolean> {
   const { row, creds } = await readTaxSession(accountKey)
   if (!creds || !creds.cookies || !creds.cookies.length) return false
+  const dbLastOkMs = row?.lastOkAt ? new Date(row.lastOkAt).getTime() : 0
+  const backupLastOkMs = cachedBackup?.lastOkAt ? Date.parse(cachedBackup.lastOkAt) : 0
+  if (cachedBackup && Number.isFinite(backupLastOkMs) && backupLastOkMs > dbLastOkMs + 1000) {
+    return true
+  }
   const data: TaxSessionBackupData = {
     version: TAX_SESSION_BACKUP_VERSION,
     accountKey,
@@ -241,6 +254,51 @@ async function runOfflineFallback(dbError: string): Promise<typeof lastTick> {
   }
 }
 
+/**
+ * 统一身份认证 SSO 保活：每 5 分钟用当前 SSO 主票调一次授权端点（不消费授权码）。
+ * 这样 SSO 会话与服务端业务会话两层都保持活跃；一旦业务票失效，自动重授权链路才
+ * 有可用 SSO 兜底。SSO 主票更新（重新登录后快照推送）时立即重新探测。
+ */
+async function maybeProbeSso(): Promise<void> {
+  if (ssoCheckRunning) return
+  const tokenCookie = (cachedBackup?.credentials.cookies ?? []).find(
+    (c) => c.name === 'token' && typeof c.value === 'string' && c.value,
+  )
+  if (!cachedBackup || !tokenCookie) {
+    return
+  }
+  const now = Date.now()
+  const sig = `${tokenCookie.domain || ''}|${tokenCookie.value.slice(-24)}`
+  if (
+    lastSsoProbeAt > 0 &&
+    now - lastSsoProbeAt < SSO_PROBE_MIN_INTERVAL_MS &&
+    sig === lastSsoTokenSig
+  ) {
+    return
+  }
+  lastSsoProbeAt = now
+  lastSsoTokenSig = sig
+  ssoCheckRunning = true
+  try {
+    const probe = await probeTpassSso(cachedBackup.credentials)
+    if (probe.alive !== lastSsoAlive) {
+      logger.info('[tax-keepalive-worker] 统一身份认证 SSO 状态变化', {
+        round: rounds,
+        alive: probe.alive,
+        reason: probe.reason,
+      })
+    }
+    lastSsoAlive = probe.alive
+  } catch (error) {
+    lastSsoAlive = false
+    logger.warn('[tax-keepalive-worker] 统一身份认证 SSO 探活异常', {
+      err: (error as Error).message,
+    })
+  } finally {
+    ssoCheckRunning = false
+  }
+}
+
 async function tick(): Promise<void> {
   if (stopped) return
   rounds += 1
@@ -256,6 +314,39 @@ async function tick(): Promise<void> {
       )
       pendingDbSync = null
       lastOfflineProbeAt = 0
+    } else if (cachedBackup?.lastOkAt) {
+      // 数据库若被回滚/旧快照覆盖，出现「本地加密备份比号池更新鲜」时自动反向恢复号池，
+      // 不用等下一次探针，也绝不让旧 Cookie 把已验证的新会话顶掉。
+      try {
+        const backupLastOkMs = Date.parse(cachedBackup.lastOkAt)
+        if (Number.isFinite(backupLastOkMs)) {
+          const { row: dbRow } = await readTaxSession(accountKey)
+          const dbLastOkMs = dbRow?.lastOkAt ? new Date(dbRow.lastOkAt).getTime() : 0
+          if (backupLastOkMs > dbLastOkMs + 1000) {
+            const restored = await syncTaxSessionBackupToDb(
+              accountKey,
+              cachedBackup.credentials,
+              {
+                ok: true,
+                state: 'healthy',
+                reason: '号池状态早于本地加密备份，已自动从备份恢复最新会话',
+              },
+              true,
+              new Date(backupLastOkMs),
+            )
+            if (restored.applied) {
+              logger.info('[tax-keepalive-worker] 号池落后于本地加密备份，已自动恢复最新会话', {
+                round: rounds,
+                backupLastOkAt: cachedBackup.lastOkAt,
+              })
+            }
+          }
+        }
+      } catch (error) {
+        logger.warn('[tax-keepalive-worker] 检查本地加密备份新鲜度失败', {
+          err: (error as Error).message,
+        })
+      }
     }
     const result = await runTaxSessionKeepaliveOnce()
     await refreshBackupFromDb()
@@ -284,6 +375,7 @@ async function tick(): Promise<void> {
       logger.warn('[tax-keepalive-worker] 本轮保活异常', { round: rounds, err: lastTick.error })
     }
   }
+  await maybeProbeSso()
   writeHeartbeat()
   if (!stopped) {
     timer = setTimeout(() => {

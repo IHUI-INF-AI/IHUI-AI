@@ -27,9 +27,9 @@ import {
 } from '@ihui/ui-react'
 
 import { FeaturePageShell } from '@/components/layout'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { LiveStreamPlayer, isEmbeddablePageUrl } from '@/components/media'
-import { ListPager } from '@/components/common'
+import { Empty, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface LiveCategory {
   id: string
@@ -92,13 +92,13 @@ export default function LivePage() {
   const [selected, setSelected] = React.useState<LiveChannel | null>(null)
   const [dialogOpen, setDialogOpen] = React.useState(false)
 
-  const { data: categoriesData, error: categoriesError } = useQuery({
+  const { data: categoriesData, error: categoriesError, refetch: refetchCategories } = useQuery({
     queryKey: ['eduAi', 'live', 'categories'],
     queryFn: () => apiOrThrow<LiveCategoryListData>(`/api/live/categories`),
   })
   const categories = categoriesData?.list ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['eduAi', 'live', 'channels', category, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -168,10 +168,12 @@ export default function LivePage() {
       </div>
 
       {categoriesError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.live.error' }}
-          variant="danger"
-          description={(categoriesError as Error).message}
+        <ErrorState
+          dense
+          message="直播分类加载失败"
+          hint={categoriesError instanceof Error ? categoriesError.message : undefined}
+          onRetry={() => void refetchCategories()}
+          retryLabel="重试"
         />
       )}
 
@@ -181,16 +183,14 @@ export default function LivePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.live.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="直播列表加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       ) : channels.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <PlayCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={PlayCircle} title={t('empty')} />
       ) : (
         // 2× 字号下媒体查询里的 rem 仍按初始 16px 解析，断点不会随根字号放大；
         // 用行内 auto-fit + rem 最小卡宽，卡片宽度才真正随字号增长（2× 时自动降为 1 列）。

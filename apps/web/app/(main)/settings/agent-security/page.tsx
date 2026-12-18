@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { ShieldCheck, ShieldAlert, Gavel, ScanSearch, History, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Switch, Button } from '@ihui/ui-react'
@@ -39,6 +40,7 @@ export default function AgentSecurityPage() {
   })
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
+  const [reloadKey, setReloadKey] = React.useState(0)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
@@ -63,7 +65,7 @@ export default function AgentSecurityPage() {
     return () => {
       cancelled = true
     }
-  }, [t, allow])
+  }, [t, allow, reloadKey])
 
   React.useEffect(() => {
     if (!toast) return
@@ -162,7 +164,11 @@ export default function AgentSecurityPage() {
             {tc('loading')}
           </div>
         ) : error ? (
-          <p className="py-8 text-center text-body text-destructive">{error}</p>
+          <ErrorState
+            message={t('agentSecurityLoadFailed')}
+            onRetry={() => setReloadKey((k) => k + 1)}
+            retryLabel="重试"
+          />
         ) : (
           <>
             {switchItems.map((item) => {

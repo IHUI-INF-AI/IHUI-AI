@@ -27,7 +27,8 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable } from '@/components/data/DataTable'
 
 interface AiCostSummary {
@@ -229,12 +230,12 @@ export default function AiCostPage() {
   )
   const endDateISO = React.useMemo(() => new Date().toISOString(), [])
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-cost', days],
     queryFn: () =>
       apiOrThrow<AiCostDashboard>(
         `/api/admin/ai/cost/dashboard?startDate=${startDateISO}&endDate=${endDateISO}`,
-      ).catch(() => EMPTY),
+      ),
     retry: false,
   })
 
@@ -352,14 +353,15 @@ export default function AiCostPage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      ) : isError || !data ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-            <Database className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('empty')}</p>
-            <p className="text-label text-muted-foreground/70">{t('emptyHint')}</p>
-          </CardContent>
-        </Card>
+      ) : isError ? (
+        <ErrorState
+          message="AI 成本数据加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      ) : !data ? (
+        <Empty icon={Database} title={t('empty')} description={t('emptyHint')} />
       ) : (
         <>
           {/* 汇总卡片 */}

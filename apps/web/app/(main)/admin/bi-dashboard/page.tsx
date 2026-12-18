@@ -289,7 +289,8 @@ export default function BiDashboardPage() {
 
       {error && (
         <ErrorState
-          message={(error as Error).message || 'BI 数据加载失败'}
+          message="BI 数据加载失败"
+          hint={(error as Error).message}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

@@ -14,6 +14,7 @@ import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export interface TemplateGalleryItem {
@@ -75,7 +76,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
   const { allow } = useAuthGate()
   const [activeCat, setActiveCat] = React.useState('all')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey,
     queryFn: fetchData,
     enabled: allow,
@@ -152,7 +153,12 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
           加载中...
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message="模板加载失败，请稍后重试"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : templates.length === 0 ? (
         <Empty
           icon={LayoutTemplate}

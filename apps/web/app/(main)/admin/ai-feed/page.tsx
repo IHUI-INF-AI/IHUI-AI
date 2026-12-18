@@ -9,8 +9,9 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/u
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout'
 import { fetchApi } from '@/lib/api'
-import { Loader2, RefreshCw, Activity, AlertTriangle } from 'lucide-react'
-import { AdminPageContainer } from '@/components/common'
+import { Loader2, RefreshCw, Activity } from 'lucide-react'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * AI 资讯采集健康看板（管理端）。
@@ -55,7 +56,7 @@ function fmtTime(iso: string | null): string {
 export default function AiFeedHealthPage() {
   const qc = useQueryClient()
 
-  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['admin', 'ai-feed', 'stats'],
     queryFn: async () => {
       const res = await fetchApi<{ list: SourceStatsItem[] }>('/api/ai-feed/stats')
@@ -133,35 +134,36 @@ export default function AiFeedHealthPage() {
         }
       />
 
-      {isError && (
-        <Card className="border-stroke-danger-soft">
-          <CardContent className="flex items-center gap-2 py-4 text-body text-destructive">
-            <AlertTriangle className="h-4 w-4" /> 加载统计数据失败，请确认 API 可用后重试。
-          </CardContent>
-        </Card>
-      )}
+      {isError && !data ? (
+        <ErrorState
+          message="采集统计数据加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      ) : (
+        <>
+          {/* 汇总卡片 */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <SummaryCard label="数据源总数" value={list.length} />
+            <SummaryCard label="启用源" value={enabledCount} />
+            <SummaryCard label="采集失败源" value={errorCount} danger={errorCount > 0} />
+            <SummaryCard label="资讯条目(累计)" value={totalItems} />
+          </div>
 
-      {/* 汇总卡片 */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SummaryCard label="数据源总数" value={list.length} />
-        <SummaryCard label="启用源" value={enabledCount} />
-        <SummaryCard label="采集失败源" value={errorCount} danger={errorCount > 0} />
-        <SummaryCard label="资讯条目(累计)" value={totalItems} />
-      </div>
-
-      {/* 源明细 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">数据源明细</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-0">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中…
-            </div>
-          ) : list.length === 0 ? (
-            <div className="py-10 text-center text-body text-muted-foreground">暂无数据源</div>
-          ) : (
+          {/* 源明细 */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">数据源明细</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-0">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中…
+                </div>
+              ) : list.length === 0 ? (
+                <Empty title="暂无数据源" variant="dense" />
+              ) : (
             <div>
               {list.map(({ source: s, itemCount, snapshotCount }) => (
                 <div key={s.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -194,7 +196,9 @@ export default function AiFeedHealthPage() {
             </div>
           )}
         </CardContent>
-      </Card>
+          </Card>
+        </>
+      )}
     </AdminPageContainer>
   )
 }

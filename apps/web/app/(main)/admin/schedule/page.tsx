@@ -14,8 +14,8 @@ import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/
 import { cn } from '@/lib/utils'
 import { CronEditor } from '@/components/cron/CronEditor'
 import { getNextRuns, describeCron } from '@/components/cron/cron-parser'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface ScheduleTask {
   id: string
@@ -34,17 +34,15 @@ export default function AdminSchedulePage() {
     data: list = [],
     isLoading,
     isError,
+    error,
+    refetch,
   } = useQuery({
     queryKey: ['admin', 'schedule'],
     queryFn: async () => {
-      try {
-        const d = await apiOrThrow<{ list?: ScheduleTask[] } | ScheduleTask[]>(
-          '/api/admin/schedule',
-        )
-        return Array.isArray(d) ? d : (d.list ?? [])
-      } catch {
-        return []
-      }
+      const d = await apiOrThrow<{ list?: ScheduleTask[] } | ScheduleTask[]>(
+        '/api/admin/schedule',
+      )
+      return Array.isArray(d) ? d : (d.list ?? [])
     },
   })
 
@@ -87,11 +85,11 @@ export default function AdminSchedulePage() {
       </div>
 
       {isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.schedule.error' }}
-          variant="danger"
-          title="加载失败"
-          description="无法获取定时任务列表,请稍后重试"
+        <ErrorState
+          message="定时任务加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -100,12 +98,12 @@ export default function AdminSchedulePage() {
           <div className="flex justify-center py-10 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
-        ) : list.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center text-body text-muted-foreground">
-              暂无定时任务,点击右上角「新建」创建
-            </CardContent>
-          </Card>
+        ) : isError ? null : list.length === 0 ? (
+          <Empty
+            icon={Clock}
+            title="暂无定时任务"
+            description="点击右上角「新建」创建任务"
+          />
         ) : (
           list.map((t) => (
             <Card

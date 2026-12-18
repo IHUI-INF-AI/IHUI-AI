@@ -35,6 +35,7 @@ import {
 import { Badge } from '@/components/data'
 import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
 import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 能力类型 → 图标 */
 const KIND_ICON: Record<CapabilityKind, LucideIcon> = {
@@ -145,7 +146,8 @@ export default function CapabilityMarketPageClient() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      {/* 过滤栏:关键词搜索 + 分类下拉 */}
+      <>
+          {/* 过滤栏:关键词搜索 + 分类下拉 */}
           <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
             <SearchInput
               size="lg"
@@ -177,19 +179,15 @@ export default function CapabilityMarketPageClient() {
             </div>
           )}
           {error && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              <span>{t('loadFailed')}</span>
-              <Button
-                variant="outline"
-                onClick={() => void refetch()}
-                className="px-3 py-1.5 text-label text-foreground"
-              >
-                {t('retry')}
-              </Button>
-            </div>
+            <ErrorState
+              message={t('loadFailed')}
+              hint={error instanceof Error ? error.message : undefined}
+              onRetry={() => void refetch()}
+              retryLabel={t('retry')}
+            />
           )}
           {!isLoading && !error && items.length === 0 && (
-            <Empty variant="bare" title={t('empty')} className="py-10" />
+            <Empty icon={Boxes} title={t('empty')} />
           )}
           {!isLoading && !error && items.length > 0 && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -204,6 +202,7 @@ export default function CapabilityMarketPageClient() {
               ))}
             </div>
           )}
+        </>
     </PageShell>
   )
 }

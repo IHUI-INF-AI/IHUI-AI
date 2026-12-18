@@ -12,7 +12,6 @@ import { getImageHistory } from '@ihui/api-client'
 import { HistoryScreen } from '@ihui/rn-app/pilot'
 import type { HistoryItem } from '@ihui/types'
 
-import { AiAlert } from '@/components/ai/ai-assist'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -87,13 +86,6 @@ export default function ImageGenHistoryPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-3 px-4 py-3">
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.image-gen.history.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
       <HistoryScreen
         t={t}
         items={items}

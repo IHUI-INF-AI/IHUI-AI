@@ -11,8 +11,8 @@ import { Button, Card, CardContent, CardHeader, Input } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -207,16 +207,11 @@ export default function PersonasPage() {
       </div>
 
       {error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.personas.error' }}
-          variant="danger"
-          title={t('error')}
-          description={error}
-          action={
-            <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>
-              {tc('refresh')}
-            </Button>
-          }
+        <ErrorState
+          message={t('error')}
+          hint={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          retryLabel={tc('refresh')}
         />
       ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-muted-foreground">
@@ -224,10 +219,7 @@ export default function PersonasPage() {
           {t('loading')}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center text-muted-foreground">
-          <UserCircle className="h-8 w-8" />
-          <p className="text-body">{query ? t('empty') : t('noPersonas')}</p>
-        </div>
+        <Empty icon={UserCircle} title={query ? t('empty') : t('noPersonas')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {filtered.map((p) => {
@@ -290,11 +282,13 @@ export default function PersonasPage() {
               {t('loading')}
             </div>
           ) : detailError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.personas.error' }}
-              variant="danger"
-              title={t('error')}
-              description={detailError}
+            <ErrorState
+              message={t('error')}
+              hint={detailError}
+              onRetry={() => {
+                if (selectedName) void loadDetail(selectedName)
+              }}
+              retryLabel={tc('refresh')}
             />
           ) : detail ? (
             <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">

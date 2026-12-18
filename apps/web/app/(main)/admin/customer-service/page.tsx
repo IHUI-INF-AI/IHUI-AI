@@ -16,7 +16,7 @@ import { Avatar } from '@/components/data/Avatar'
 import { StatCards } from './StatCards'
 import type { CsSession, CsStats, SessionsData } from './types'
 import { AdminPageContainer } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminCustomerServicePage() {
   const locale = useLocale()
@@ -43,6 +43,7 @@ export default function AdminCustomerServicePage() {
     if (sessRes.success && sessRes.data) {
       const data = sessRes.data
       setSessions(Array.isArray(data) ? data : (data.list ?? []))
+      setError(null)
     } else if (!sessRes.success && firstLoad.current) {
       setError(sessRes.error)
     }
@@ -113,11 +114,16 @@ export default function AdminCustomerServicePage() {
   if (error) {
     return (
       <div className="p-3">
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.customer-service.error' }}
-          variant="danger"
-          title="加载失败"
-          description={error}
+        <ErrorState
+          message="客服会话加载失败"
+          hint={error}
+          onRetry={() => {
+            setError(null)
+            setLoading(true)
+            firstLoad.current = true
+            void loadData()
+          }}
+          retryLabel="重试"
         />
       </div>
     )

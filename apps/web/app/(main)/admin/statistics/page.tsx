@@ -19,7 +19,6 @@ import {
 import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
-import { ErrorState } from '@/components/common/ErrorState'
 
 import { StatisticsFilter } from './StatisticsFilter'
 import { StatisticsTable } from './StatisticsTable'
@@ -27,6 +26,7 @@ import { api, buildOverviewCards } from './helpers'
 import type { OverviewStatistics, SnapshotListData, SnapshotType } from './types'
 import { formatNumber } from '@/lib/date-utils'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface UserGrowthPoint {
   date: string
@@ -155,7 +155,8 @@ export default function StatisticsPage() {
         </div>
         {error ? (
           <ErrorState
-            message={(error as Error).message || '统计加载失败'}
+            message="统计加载失败"
+            hint={(error as Error).message}
             onRetry={() => void refetch()}
             retryLabel="重试"
           />
