@@ -31,7 +31,6 @@ import {
   Label,
   Textarea,
 } from '@ihui/ui-react'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   batchDeleteKnowledgeDocs,
   checkKnowledgeHealth,

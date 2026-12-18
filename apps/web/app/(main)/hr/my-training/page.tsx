@@ -7,7 +7,6 @@
 /**
  * 员工培训自助端(2026-11-24 十波):本人跨计划报名记录 + 累计学时(后端快照聚合,前端只展示)。
  */
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
