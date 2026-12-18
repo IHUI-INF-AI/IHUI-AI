@@ -24,7 +24,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 
 const DAILY = '/api/hr-daily'
 const field =
-  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-line-container bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
 
 interface LeaveBalanceRow {
   id: string

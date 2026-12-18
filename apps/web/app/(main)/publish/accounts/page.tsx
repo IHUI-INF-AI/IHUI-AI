@@ -88,7 +88,7 @@ interface RiskView {
 }
 
 // 账号卡片操作按钮统一样式:淡底色 + 细描边、无投影,悬停时显现浅投影
-const CARD_ACTION_CLS = 'border border-stroke-default bg-muted/40 shadow-none hover:bg-muted/60'
+const CARD_ACTION_CLS = 'border border-line-container bg-muted/40 shadow-none hover:bg-muted/60'
 
 const STATUS_STYLE: Record<string, string> = {
   active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -343,7 +343,7 @@ export default function AccountsPage() {
                   key={s.platformId}
                   type="button"
                   onClick={() => openScanLogin(s.platformId)}
-                  className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label hover:bg-accent"
+                  className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label hover:bg-accent"
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span

@@ -68,8 +68,8 @@ export function UploadArea({
         }
       }}
       className={cn(
-        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground transition-colors hover:bg-accent/50',
-        dragging && 'border-stroke-selected bg-primary/5 text-primary',
+        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-line-container border-dashed py-10 text-center text-body text-muted-foreground transition-colors hover:bg-accent/50',
+        dragging && 'border-line-selected bg-primary/5 text-primary',
       )}
     >
       <Upload className="h-8 w-8" />

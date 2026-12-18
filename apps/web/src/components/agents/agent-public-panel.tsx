@@ -59,7 +59,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
             <MessageSquare className="h-3.5 w-3.5" />
             {t('prologue')}
           </p>
-          <p className="whitespace-pre-wrap rounded-md border border-stroke-default bg-background p-2 text-body leading-relaxed">
+          <p className="whitespace-pre-wrap rounded-md border border-line-container bg-background p-2 text-body leading-relaxed">
             {capabilities.prologue}
           </p>
         </div>
@@ -72,7 +72,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
             {suggested.map((q) => (
               <span
                 key={q}
-                className="rounded-md border border-stroke-default bg-background px-2 py-1 text-label"
+                className="rounded-md border border-line-container bg-background px-2 py-1 text-label"
               >
                 {q}
               </span>
@@ -146,7 +146,7 @@ function CapabilityList({
         {items.map((item, idx) => (
           <li
             key={`${item.name}-${idx}`}
-            className="rounded-md border border-stroke-default bg-background px-2 py-1 text-label"
+            className="rounded-md border border-line-container bg-background px-2 py-1 text-label"
           >
             <span className="font-medium">{item.name}</span>
             {item.description ? (

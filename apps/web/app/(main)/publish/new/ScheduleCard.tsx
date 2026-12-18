@@ -45,10 +45,10 @@ export function ScheduleCard({
             onClick={() => onScheduleModeChange('now')}
             className={cn(
               'h-auto',
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
+              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'now'
-                ? 'border-stroke-selected bg-primary/5 text-foreground'
-                : 'border-stroke-default text-muted-foreground hover:bg-accent',
+                ? 'border-line-selected bg-primary/5 text-foreground'
+                : 'border-line-container text-muted-foreground hover:bg-accent',
             )}
           >
             <Zap className="h-4 w-4" />
@@ -60,10 +60,10 @@ export function ScheduleCard({
             onClick={() => onScheduleModeChange('schedule')}
             className={cn(
               'h-auto',
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
+              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'schedule'
-                ? 'border-stroke-selected bg-primary/5 text-foreground'
-                : 'border-stroke-default text-muted-foreground hover:bg-accent',
+                ? 'border-line-selected bg-primary/5 text-foreground'
+                : 'border-line-container text-muted-foreground hover:bg-accent',
             )}
           >
             <Clock className="h-4 w-4" />

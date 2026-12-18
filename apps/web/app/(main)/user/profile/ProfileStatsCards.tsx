@@ -26,7 +26,7 @@ export function ProfileStatsCards({ stats, isError }: Props) {
         <Link
           key={item.label}
           href={item.href}
-          className="flex flex-col items-center justify-center rounded-lg border border-stroke-default bg-card px-3 py-3 transition-colors hover:bg-accent"
+          className="flex flex-col items-center justify-center rounded-lg border border-line-container bg-card px-3 py-3 transition-colors hover:bg-accent"
         >
           <span className="text-heading font-bold tabular-nums whitespace-nowrap">
             {isError ? <span className="text-body text-destructive">--</span> : (item.value ?? 0)}

@@ -132,7 +132,7 @@ export function ImageGenCreateScreen() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="min-h-[96px] rounded-md border border-stroke-default p-3 text-sm text-foreground"
+            className="min-h-[96px] rounded-md border border-line-container p-3 text-sm text-foreground"
           />
 
           {/* 尺寸 chips */}

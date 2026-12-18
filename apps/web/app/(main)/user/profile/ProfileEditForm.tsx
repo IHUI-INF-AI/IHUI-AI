@@ -95,8 +95,8 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
           rows={3}
           placeholder={t('bioPlaceholder')}
           className={cn(
-            'w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors',
-            'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+            'w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors',
+            'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
             'disabled:cursor-not-allowed disabled:opacity-50',
           )}
         />
@@ -109,8 +109,8 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
           id="gender"
           {...form.register('gender', { valueAsNumber: true })}
           className={cn(
-            'h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors',
-            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+            'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors',
+            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
           )}
         >
           {GENDER_OPTIONS.map((opt) => (

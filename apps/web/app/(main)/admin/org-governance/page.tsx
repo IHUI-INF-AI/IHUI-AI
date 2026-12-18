@@ -282,7 +282,7 @@ function PolicyEditor({
             value={modelIdsText}
             onChange={(e) => setModelIdsText(e.target.value)}
             rows={4}
-            className="w-full rounded-md border border-stroke-default bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full rounded-md border border-line-container bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <div className="flex items-center gap-2">
             <span className="text-label text-muted-foreground">{t('allowlistMode')}</span>
@@ -290,7 +290,7 @@ function PolicyEditor({
               data-testid={`policy-${policyKey}-mode`}
               value={mode}
               onChange={(e) => setMode(e.target.value === 'block' ? 'block' : 'allow')}
-              className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label"
+              className="rounded-md border border-line-container bg-transparent px-2 py-1 text-label"
             >
               <option value="allow">{t('modeAllow')}</option>
               <option value="block">{t('modeBlock')}</option>
@@ -307,7 +307,7 @@ function PolicyEditor({
             value={flagsText}
             onChange={(e) => setFlagsText(e.target.value)}
             rows={4}
-            className="w-full rounded-md border border-stroke-default bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full rounded-md border border-line-container bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           {flagsInvalid ? (
             <p data-testid={`policy-${policyKey}-invalid`} className="text-label text-destructive">

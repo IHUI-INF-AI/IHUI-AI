@@ -134,7 +134,7 @@ export default function GithubAppAdminPage() {
       </div>
 
       {isError && (
-        <div className="rounded-lg border border-stroke-danger bg-red-50 px-4 py-3 text-body text-red-600">
+        <div className="rounded-lg border border-line-danger bg-red-50 px-4 py-3 text-body text-red-600">
           {errorMessage}
         </div>
       )}

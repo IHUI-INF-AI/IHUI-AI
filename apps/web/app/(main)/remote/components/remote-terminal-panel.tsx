@@ -30,7 +30,7 @@ export function RemoteTerminalPanel({
   onClose,
 }: RemoteTerminalPanelProps) {
   return (
-    <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-stroke-inverse dark:border-stroke-default bg-black text-white shadow-elevation-lg">
+    <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-line-inverse dark:border-line-container bg-black text-white shadow-elevation-lg">
       <div className="flex items-center justify-between px-3 py-2">
         <span className="inline-flex items-center gap-1.5 text-body text-white/90">
           <SquareTerminal className="h-4 w-4" />
@@ -84,13 +84,13 @@ export function RemoteTerminalPanel({
           aria-label="远程命令"
           autoComplete="off"
           spellCheck={false}
-          className="h-8 flex-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-stroke-inverse dark:border-stroke-strong"
+          className="h-8 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-line-inverse dark:border-line-container-strong"
         />
         <Button
           variant="outline"
           type="submit"
           disabled={!input.trim()}
-          className="inline-flex items-center rounded-md border border-stroke-inverse dark:border-stroke-strong px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
+          className="inline-flex items-center rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
           size="sm"
         >
           执行

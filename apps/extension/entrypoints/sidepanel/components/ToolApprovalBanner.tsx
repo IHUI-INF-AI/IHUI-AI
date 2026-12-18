@@ -88,7 +88,7 @@ const BUTTON_BY_KIND: Record<ApprovalButtonKind, { className: string; labelKey: 
   reject: {
     labelKey: 'agent.reject',
     className:
-      'rounded-md border border-stroke-danger bg-transparent px-2.5 py-1 text-xs font-medium text-destructive',
+      'rounded-md border border-line-danger bg-transparent px-2.5 py-1 text-xs font-medium text-destructive',
   },
 }
 

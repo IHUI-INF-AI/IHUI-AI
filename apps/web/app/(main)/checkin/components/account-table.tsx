@@ -149,7 +149,7 @@ export function AccountTable({
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
+      className={`inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
           ? 'bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
@@ -225,7 +225,7 @@ export function AccountTable({
           aria-label={t('platformAll')}
           value={platformFilter}
           onChange={(e) => onPlatformFilterChange(e.target.value as PlatformFilter)}
-          className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
+          className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
         >
           <option value="all">{t('platformAll')}</option>
           <option value="trae">{t('platformTrae')}</option>
@@ -239,7 +239,7 @@ export function AccountTable({
             aria-label={t('filterGroupAll')}
             value={groupFilter}
             onChange={(e) => onGroupFilterChange(e.target.value)}
-            className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
+            className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
           >
             <option value="all">{t('filterGroupAll')}</option>
             {distinctGroups.map((g) => (

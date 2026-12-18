@@ -107,7 +107,7 @@ function untilLabel(iso: string): string {
 
 /** 等级徽标配色：紫光为底色主线，和全站动效保持一致。 */
 const LEVEL_STYLE: Record<FreeTokenCardLevel, string> = {
-  paper: 'border-stroke-default text-muted-foreground',
+  paper: 'border-line-container text-muted-foreground',
   lit: 'text-violet-300',
   blue: 'text-sky-300',
   gold: 'text-amber-300',
@@ -363,7 +363,7 @@ export function FreeTokenRadar() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -421,7 +421,7 @@ export function FreeTokenRadar() {
             onClick={() => setFilter(f.value)}
             className={cn(
               'h-auto',
-              'rounded-md border border-stroke-default px-2.5 py-1 text-label transition-colors',
+              'rounded-md border border-line-container px-2.5 py-1 text-label transition-colors',
               filter === f.value
                 ? 'bg-violet-500/10 text-violet-200'
                 : 'text-muted-foreground hover:text-foreground',
@@ -552,10 +552,10 @@ export function FreeTokenRadar() {
                 key={offer.id}
                 className={cn(
                   // 豁免类别: 已领取卡片效果光(状态高亮,非层级投影)
-                  'flex flex-col rounded-lg border border-stroke-default bg-background p-3 transition-shadow',
+                  'flex flex-col rounded-lg border border-line-container bg-background p-3 transition-shadow',
                   offer.claimed
                     ? 'shadow-[0_0_0_1px_rgba(139,92,246,0.18),0_0_22px_-8px_rgba(139,92,246,0.55)]'
-                    : 'border-stroke-default',
+                    : 'border-line-container',
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -592,7 +592,7 @@ export function FreeTokenRadar() {
                 <div className="mt-2 flex flex-wrap items-center gap-1">
                   <span
                     className={cn(
-                      'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
+                      'rounded border border-line-container px-1.5 py-0.5 text-size-badge',
                       LEVEL_STYLE[offer.cardLevel],
                     )}
                   >
@@ -609,12 +609,12 @@ export function FreeTokenRadar() {
                     )}
                   </span>
                   {offer.threshold && (
-                    <span className="rounded border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                    <span className="rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                       {t('radarThreshold')}：{offer.threshold}
                     </span>
                   )}
                   {offer.deadline && (
-                    <span className="inline-flex items-center gap-1 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                       <CalendarClock className="h-2.5 w-2.5" />
                       {t('radarDeadline')} {fmtDay(offer.deadline)}
                     </span>
@@ -727,7 +727,7 @@ export function FreeTokenRadar() {
                         'h-auto',
                         'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
                         offer.claimed
-                          ? 'border border-stroke-default text-muted-foreground hover:text-foreground'
+                          ? 'border border-line-container text-muted-foreground hover:text-foreground'
                           : 'bg-cta text-cta-foreground hover:bg-cta/90',
                       )}
                     >
@@ -778,7 +778,7 @@ export function FreeTokenRadar() {
                       {offer.title}
                     </h3>
                   </div>
-                  <span className="shrink-0 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {t('radarEndedTag')}
                   </span>
                 </div>

@@ -98,7 +98,7 @@ export function SpecHistoryPanel({
               <li
                 key={entry.version}
                 data-testid={`gen-ui-history-entry-${entry.version}`}
-                className="space-y-1 rounded-md border border-stroke-default px-2 py-1.5"
+                className="space-y-1 rounded-md border border-line-container px-2 py-1.5"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-mono text-size-caption text-muted-foreground">
@@ -118,7 +118,7 @@ export function SpecHistoryPanel({
                     data-testid={`gen-ui-history-rollback-${entry.version}`}
                     onClick={() => onRequestRollback(entry)}
                     disabled={busy}
-                    className="ml-auto rounded-md border border-stroke-default px-2 py-1 text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
+                    className="ml-auto rounded-md border border-line-container px-2 py-1 text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
                   >
                     回滚
                   </Button>

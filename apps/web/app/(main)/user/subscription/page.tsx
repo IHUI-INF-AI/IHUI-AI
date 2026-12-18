@@ -184,7 +184,7 @@ export default function SubscriptionPage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className="border-stroke-default">
+            <Card className="border-line-container">
               <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
                   <Crown className="h-6 w-6 text-muted-foreground" />

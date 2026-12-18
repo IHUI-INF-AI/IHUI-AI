@@ -749,6 +749,27 @@ function checkToken(rawToken, file, no, line) {
   }
 }
 
+// R1 补二 · 线型名单 ↔ 契约表对账(2026-12-18):本文件顶上的 LINE_ROLES 只是取用拷贝,
+// 单一真相在 packages/design-tokens/src/line-roles.ts。两份名单漂移 ⇒ R12 的放行/判红整张错位。
+{
+  const contract = readBlob('packages/design-tokens/src/line-roles.ts')
+  if (contract === null) {
+    console.error('[check-border-system] 无法读取 line-roles.ts,按未判定 exit 2')
+    process.exit(2)
+  }
+  const block = /export const LINE_ROLES\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(contract)
+  const keys = block ? [...block[1].matchAll(/^\s{2}'?([a-z-]+)'?:\s*\{/gm)].map((x) => x[1]) : []
+  const same = keys.length === LINE_ROLES.length && keys.every((k) => LINE_ROLE_SET.has(k))
+  if (!same) {
+    add(
+      'R1',
+      'packages/design-tokens/src/line-roles.ts',
+      0,
+      `契约表 LINE_ROLES 键[${keys.join(',') || '解析失败'}] 与守门名单[${LINE_ROLES.join(',')}] 不一致`,
+    )
+  }
+}
+
 // R5 · 四张角色表齐全 + 宽度单一源
 {
   const SOURCES = [

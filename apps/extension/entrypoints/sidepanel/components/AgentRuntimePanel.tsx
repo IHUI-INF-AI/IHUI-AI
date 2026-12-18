@@ -289,7 +289,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         <span className="flex-1" />
         <button
           type="button"
-          className="bg-transparent border border-stroke-default rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
+          className="bg-transparent border border-line-container rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
           onClick={handleClear}
           disabled={status === 'running'}
         >
@@ -386,7 +386,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         )}
 
         {error && (
-          <section className="px-2.5 py-2 border border-stroke-danger rounded-md text-xs bg-destructive/10 text-destructive">
+          <section className="px-2.5 py-2 border border-line-danger rounded-md text-xs bg-destructive/10 text-destructive">
             <div className="text-xs font-medium">{t('agent.error')}</div>
             <div className="mt-1 text-xs">{error}</div>
           </section>

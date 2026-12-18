@@ -236,7 +236,7 @@ export function FlowsPanel() {
           {form.id && (
             <Button
               variant="outline"
-              className="rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
+              className="rounded-md border border-line-container px-3 py-1.5 text-body hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}

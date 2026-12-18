@@ -108,10 +108,10 @@ export function PermissionSelector({ value, onChange, disabled }: Props) {
           <label
             key={item}
             className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-md border border-stroke-default px-2.5 py-1.5 text-label transition-colors',
+              'flex cursor-pointer items-center gap-2 rounded-md border border-line-container px-2.5 py-1.5 text-label transition-colors',
               checked
-                ? 'border-stroke-selected bg-primary/5 text-foreground'
-                : 'border-stroke-default bg-muted/30 text-muted-foreground hover:bg-muted',
+                ? 'border-line-selected bg-primary/5 text-foreground'
+                : 'border-line-container bg-muted/30 text-muted-foreground hover:bg-muted',
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >

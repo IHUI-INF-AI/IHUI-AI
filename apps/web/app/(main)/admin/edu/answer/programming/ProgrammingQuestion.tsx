@@ -63,7 +63,7 @@ export function ProgrammingQuestion({
               </div>
             </div>
             <div className="rounded-md bg-muted/40 p-3 text-body">{current.title}</div>
-            <pre className="max-h-40 overflow-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label">
+            <pre className="max-h-40 overflow-auto rounded-md border border-line-container bg-muted/30 p-3 text-label">
               {current.options ? JSON.stringify(current.options, null, 2) : t('noExamples')}
             </pre>
           </div>

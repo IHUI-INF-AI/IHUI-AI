@@ -32,11 +32,11 @@ const PALETTE_ITEMS: { type: StepType; icon: LucideIcon; desc: string }[] = [
 ]
 
 const ITEM_COLORS: Record<StepType, string> = {
-  echo: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
+  echo: 'border-line-container-strong dark:border-line-container-strong text-slate-600 dark:text-slate-300',
   skill: 'text-violet-600 dark:text-violet-300',
   llm: 'text-emerald-600 dark:text-emerald-300',
   condition: 'text-amber-600 dark:text-amber-300',
-  delay: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
+  delay: 'border-line-container-strong dark:border-line-container-strong text-slate-600 dark:text-slate-300',
   loop: 'text-blue-600 dark:text-blue-300',
   parallel:
     'text-violet-600 dark:text-violet-300',

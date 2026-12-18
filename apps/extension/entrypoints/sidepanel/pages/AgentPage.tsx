@@ -55,7 +55,7 @@ function AgentList() {
     )
   if (error)
     return (
-      <div className="bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-stroke-danger my-2 text-xs">
+      <div className="bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger my-2 text-xs">
         {error}
       </div>
     )
@@ -154,7 +154,7 @@ function AgentDetail({ id }: { id: string }) {
     )
   if (error)
     return (
-      <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger my-2 text-xs">
+      <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
         {error}
       </div>
     )
@@ -190,7 +190,7 @@ function AgentDetail({ id }: { id: string }) {
           size="sm"
           className={
             activeTab === 'info'
-              ? 'rounded-none border-0 border-b-2 border-stroke-selected text-accent font-semibold px-3 py-1.5 text-xs'
+              ? 'rounded-none border-0 border-b-2 border-line-selected text-accent font-semibold px-3 py-1.5 text-xs'
               : 'rounded-none border-0 border-b-2 border-transparent text-muted px-3 py-1.5 text-xs'
           }
           onClick={() => setActiveTab('info')}
@@ -203,7 +203,7 @@ function AgentDetail({ id }: { id: string }) {
           size="sm"
           className={
             activeTab === 'runtime'
-              ? 'rounded-none border-0 border-b-2 border-stroke-selected text-accent font-semibold px-3 py-1.5 text-xs'
+              ? 'rounded-none border-0 border-b-2 border-line-selected text-accent font-semibold px-3 py-1.5 text-xs'
               : 'rounded-none border-0 border-b-2 border-transparent text-muted px-3 py-1.5 text-xs'
           }
           onClick={() => setActiveTab('runtime')}

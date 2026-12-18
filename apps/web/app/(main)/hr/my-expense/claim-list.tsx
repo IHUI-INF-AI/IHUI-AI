@@ -54,7 +54,7 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
               <b>{r.title}</b>
               <span className="text-muted-foreground">{categoryWord(t, r.category)}</span>
               <span className="tabular-nums">¥{r.amount}</span>
-              <span className="rounded-md border border-stroke-subtle px-2 py-0.5">
+              <span className="rounded-md border border-line-divider px-2 py-0.5">
                 {statusWord(t, r.status)}
               </span>
               {r.status === 'submitted' ? (

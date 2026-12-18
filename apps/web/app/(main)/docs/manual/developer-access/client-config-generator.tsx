@@ -96,7 +96,7 @@ export function ClientConfigGenerator() {
         <NativeSelect
           value={client}
           onChange={(e) => setClient(e.target.value as ClientId)}
-          className="rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label"
+          className="rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
           aria-label="选择客户端"
         >
           {CLIENTS.map((c) => (
@@ -109,7 +109,7 @@ export function ClientConfigGenerator() {
           value={model}
           onChange={(e) => setModel(e.target.value)}
           placeholder="模型名"
-          className="w-56 rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label"
+          className="w-56 rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
           aria-label="模型名"
         />
       </div>
@@ -117,7 +117,7 @@ export function ClientConfigGenerator() {
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder="粘贴完整接入凭证（可留空，生成占位符）"
-        className="w-full rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label"
+        className="w-full rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
         aria-label="完整接入凭证"
       />
       <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">

@@ -102,16 +102,16 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   {row?.hasApiKey ? '已配 Key' : '未配 Key'}
                 </span>
                 {runtimeLabel && (
-                  <span className="rounded border border-stroke-default px-1.5 py-0.5">
+                  <span className="rounded border border-line-container px-1.5 py-0.5">
                     {runtimeLabel}
                   </span>
                 )}
                 <span
                   className={cn(
-                    'rounded-md border border-stroke-default px-1.5 py-0.5',
+                    'rounded-md border border-line-container px-1.5 py-0.5',
                     row?.enabled
                       ? 'text-emerald-700'
-                      : 'border-stroke-default text-muted-foreground',
+                      : 'border-line-container text-muted-foreground',
                   )}
                 >
                   {row?.enabled ? '启用' : '停用'}
@@ -245,7 +245,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                               </span>
                             )}
                             {item.enabled === false && (
-                              <span className="rounded border border-stroke-default px-1">
+                              <span className="rounded border border-line-container px-1">
                                 停用
                               </span>
                             )}
@@ -354,7 +354,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                     render: (call) => (
                       <span
                         className={cn(
-                          'inline-flex rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption',
+                          'inline-flex rounded-md border border-line-container px-1.5 py-0.5 text-size-caption',
                           call.status === 'success'
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-destructive',

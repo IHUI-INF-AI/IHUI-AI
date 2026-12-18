@@ -63,7 +63,7 @@ export function FaqContent(): React.JSX.Element {
           <a
             key={cat.id}
             href={`#category-${cat.id}`}
-            className="rounded border border-stroke-default bg-card px-3 py-1.5 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[768px]:text-body"
+            className="rounded border border-line-container bg-card px-3 py-1.5 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[768px]:text-body"
           >
             {t(cat.key)}
           </a>

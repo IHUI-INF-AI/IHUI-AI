@@ -282,6 +282,26 @@ export function rnLiteralFromSource(srcValue) {
   return { ok: false, reason: `源值归一后 RN 不可解析:${norm.slice(0, 60)}` }
 }
 
+/**
+ * CSS 变量别名解引用:`var(--color-stroke-subtle)` → 同一主题表里该变量的真值。
+ * 2026-12-18 立:线型层 `--color-line-*` 的值就是 `var(--color-stroke-*)` 别名(零视觉改名,
+ * 「线是什么用途」→「用哪档颜色」),不解析就会被当成 unsafe-form 拒绝派生。
+ * 只认 `var(--x)` 整值引用(带 fallback/表达式的一律不认,仍交给下游判 unsafe-form);
+ * 防环最多跟 8 跳,循环或断链原样返回。
+ */
+export function resolveVarAliases(value, table) {
+  let cur = value
+  for (let i = 0; i < 8; i++) {
+    if (typeof cur !== 'string') return cur
+    const m = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(cur.trim())
+    if (!m) return cur
+    const next = table[m[1]]
+    if (typeof next !== 'string') return cur
+    cur = next
+  }
+  return cur
+}
+
 // ───────────────────────────────────────────────────────────────── 计划 ─────────────────────────────────────────────────────────────────
 
 /**
@@ -351,7 +371,7 @@ export function planDerivation(o) {
         continue
       }
       const srcVar = present[0]
-      const srcVal = table[srcVar]
+      const srcVal = resolveVarAliases(table[srcVar], table)
       rec.srcVar = srcVar
       rec.srcVal = srcVal
       if (crossEnd.colorsAgree(leaf.value, srcVal)) {
@@ -968,7 +988,10 @@ export const rnDarkTokens: RnThemeTokens = {
       const wm = `${J_RN}\u200b\u200c hidden-payload\n`
       const next = applyPalette(wm, jPal().block)
       const lines = next.split('\n').filter(Boolean)
-      return /[\u200b-\u200f]/.test(lines[lines.length - 1]) && next.lastIndexOf('derived-palette:end') < next.lastIndexOf('\u200b')
+      return (
+        /[\u200b-\u200f]/.test(lines[lines.length - 1]) &&
+        next.lastIndexOf('derived-palette:end') < next.lastIndexOf('\u200b')
+      )
     })(),
   )
 
@@ -1001,8 +1024,10 @@ export const other = 1
   )
   ok(
     'K2 幂等:补齐之后再判 ⇒ stale=false(不会每轮都改一遍桶口)',
-    planBarrel({ indexText: planBarrel({ indexText: K_BARREL_MISS, palettePresent: true }).next, palettePresent: true })
-      .stale === false,
+    planBarrel({
+      indexText: planBarrel({ indexText: K_BARREL_MISS, palettePresent: true }).next,
+      palettePresent: true,
+    }).stale === false,
   )
   ok(
     'K3 块尚未生成 ⇒ 桶口不预先出口不存在的名字(否则 build 期悬空出口)',
@@ -1011,8 +1036,10 @@ export const other = 1
   throws('K4 块没有而桶口已出口 ⇒ 无法判定(悬空出口不静默放过)', /悬空出口/, () =>
     planBarrel({ indexText: K_BARREL_OK, palettePresent: false }),
   )
-  throws('K5 桶口的 rn-tokens 出口块命中数不是 1 ⇒ 无法判定(不猜哪一块是桶口)', /无法定位桶口/, () =>
-    planBarrel({ indexText: "export { a } from './x.js'\n", palettePresent: true }),
+  throws(
+    'K5 桶口的 rn-tokens 出口块命中数不是 1 ⇒ 无法判定(不猜哪一块是桶口)',
+    /无法定位桶口/,
+    () => planBarrel({ indexText: "export { a } from './x.js'\n", palettePresent: true }),
   )
 
   // ── I. 台账 ──
@@ -1048,7 +1075,8 @@ export const other = 1
 // 明暗回退用与门 93 一致的 cascade 规则(.dark 没覆盖的档落回亮值)。
 // ──────────────────────────────────────────────
 
-export const PALETTE_BEGIN = '/* rn-tokens:derived-palette:begin —— 由 scripts/sync-rn-tokens.mjs 从 tokens.css 全量派生(勿手改;源改一处这里自动跟上)'
+export const PALETTE_BEGIN =
+  '/* rn-tokens:derived-palette:begin —— 由 scripts/sync-rn-tokens.mjs 从 tokens.css 全量派生(勿手改;源改一处这里自动跟上)'
 export const PALETTE_END = 'rn-tokens:derived-palette:end */'
 
 /** `--color-black-50` → `black50`;推不出形态的一律返回 null(不猜)。 */
@@ -1086,7 +1114,10 @@ export function planPalette(o) {
       const prev = seenKey.get(key)
       const darkVal = o.dark[name] ?? lightVal
       if (prev.light === lightVal && prev.dark === darkVal) continue
-      skips.push({ name, why: `档名 ${key} 已被 ${prev.name} 占用且值不同 ⇒ 两条都不搬,交人工命名` })
+      skips.push({
+        name,
+        why: `档名 ${key} 已被 ${prev.name} 占用且值不同 ⇒ 两条都不搬,交人工命名`,
+      })
       continue
     }
     const darkVal = o.dark[name] ?? lightVal
@@ -1108,7 +1139,11 @@ export function planPalette(o) {
 function q(v) {
   // 派生块落在 .ts 里,而 .ts 在格式门的射程内(FORMAT_EXTENSIONS 含 ts)⇒ 写法必须与 prettier
   // 的 singleQuote 同形,否则每次同步都给下一枚提交造一条新格式违规(§12e 那种"门拦自己产出"的坑)。
-  const s = String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+  const s = String(v)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
   return `'${s}'`
 }
 
@@ -1132,14 +1167,14 @@ export function renderPaletteBlock(entries) {
     '} satisfies Record<string, string>',
     '',
     '/**',
-    ' * 按主题取源档。屏内取色的正确写法是 `rnCssColor(themeMode, \'black50\')`,不是 `\'rgba(0,0,0,0.5)\'` ——',
+    " * 按主题取源档。屏内取色的正确写法是 `rnCssColor(themeMode, 'black50')`,不是 `'rgba(0,0,0,0.5)'` ——",
     ' * 后者在 tokens.css 改值后**不会**跟着变,而前者会(且明暗自动翻面)。',
     ' */',
     'export function rnCssColor(theme: RnThemeMode, key: keyof typeof rnCssLight): string {',
-    '  const table = (theme === \'dark\' ? rnCssDark : rnCssLight) as Record<string, string>',
+    "  const table = (theme === 'dark' ? rnCssDark : rnCssLight) as Record<string, string>",
     '  const value = table[key]',
     '  if (value === undefined)',
-    "    throw new Error(`rnCssColor:源里没有 ${key} 档(派生块落后?跑 sync-rn-tokens)`)",
+    '    throw new Error(`rnCssColor:源里没有 ${key} 档(派生块落后?跑 sync-rn-tokens)`)',
     '  return value',
     '}',
     '',
@@ -1153,7 +1188,9 @@ export function extractPaletteBlock(rnText) {
   const endCount = rnText.split(`/* ${PALETTE_END}`).length - 1
   if (beginCount === 0 && endCount === 0) return null
   if (beginCount !== 1 || endCount !== 1)
-    throw new UndeterminedError(`派生块标记不齐(begin ${beginCount} / end ${endCount})⇒ 无法定位,拒绝盲写`)
+    throw new UndeterminedError(
+      `派生块标记不齐(begin ${beginCount} / end ${endCount})⇒ 无法定位,拒绝盲写`,
+    )
   const a = rnText.indexOf('/* rn-tokens:derived-palette:begin')
   const b = rnText.indexOf(`/* ${PALETTE_END}`)
   if (b < a) throw new UndeterminedError('派生块收尾在开头之前 ⇒ 标记错位')
@@ -1170,7 +1207,9 @@ export function applyPalette(rnText, block) {
   const lines = rnText.split('\n')
   const wmIdx = lines.length - 2
   const hasWatermark = wmIdx >= 0 && /[\u200b-\u200f\u2060]/.test(lines[wmIdx])
-  const head = hasWatermark ? lines.slice(0, wmIdx).join('\n').replace(/\s+$/, '') : rnText.replace(/\s+$/, '')
+  const head = hasWatermark
+    ? lines.slice(0, wmIdx).join('\n').replace(/\s+$/, '')
+    : rnText.replace(/\s+$/, '')
   return `${head}\n\n${block}\n${hasWatermark ? `\n${lines.slice(wmIdx).join('\n')}` : ''}`
 }
 
@@ -1180,7 +1219,8 @@ function scanLeaves(rnText) {
   for (const name of Object.keys(TABLE_MODE)) {
     const loc = locateTable(maskTs(rnText), name)
     if (!loc) continue
-    for (const l of collectLeafSpans(maskTs(rnText), rnText, loc.bodyStart, loc.bodyEnd)) out.push(l)
+    for (const l of collectLeafSpans(maskTs(rnText), rnText, loc.bodyStart, loc.bodyEnd))
+      out.push(l)
   }
   return out
 }
@@ -1198,7 +1238,9 @@ const barrelBlock = (text) => {
   const re = /export \{[^}]*\} from '\.\/rn-tokens\.js'/g
   const hits = text.match(re) ?? []
   if (hits.length !== 1)
-    throw new UndeterminedError(`index.ts 里指向 ./rn-tokens.js 的具名出口块命中 ${hits.length} 处 ⇒ 无法定位桶口`)
+    throw new UndeterminedError(
+      `index.ts 里指向 ./rn-tokens.js 的具名出口块命中 ${hits.length} 处 ⇒ 无法定位桶口`,
+    )
   return hits[0]
 }
 
@@ -1210,14 +1252,23 @@ export function planBarrel({ indexText, palettePresent }) {
   const block = barrelBlock(indexText)
   if (!palettePresent) {
     // 覆盖面块还没生成 ⇒ 桶口不该先出口不存在的名字(那会造出 build 期的悬空出口)
-    const leaking = PALETTE_EXPORT_NAMES.filter((n) => block.includes(`${n},`) || block.includes(`${n}\n`))
+    const leaking = PALETTE_EXPORT_NAMES.filter(
+      (n) => block.includes(`${n},`) || block.includes(`${n}\n`),
+    )
     if (leaking.length > 0)
-      throw new UndeterminedError(`表里没有覆盖面块,桶口却出口了 ${leaking.join(',')} ⇒ 悬空出口,拒绝判定`)
+      throw new UndeterminedError(
+        `表里没有覆盖面块,桶口却出口了 ${leaking.join(',')} ⇒ 悬空出口,拒绝判定`,
+      )
     return { missing: [], next: indexText, stale: false }
   }
-  const missing = PALETTE_EXPORT_NAMES.filter((n) => !new RegExp(`(^|[\\s,{])${n}[\\s,}]`, 'm').test(block))
+  const missing = PALETTE_EXPORT_NAMES.filter(
+    (n) => !new RegExp(`(^|[\\s,{])${n}[\\s,}]`, 'm').test(block),
+  )
   if (missing.length === 0) return { missing: [], next: indexText, stale: false }
-  const next = indexText.replace(block, block.replace(/(getRnTokens,)/, `$1\n${missing.map((n) => `  ${n},`).join('\n')}`))
+  const next = indexText.replace(
+    block,
+    block.replace(/(getRnTokens,)/, `$1\n${missing.map((n) => `  ${n},`).join('\n')}`),
+  )
   if (next === indexText)
     throw new UndeterminedError('桶口里找不到 getRnTokens 锚点 ⇒ 拒绝盲插,交人工加出口')
   return { missing, next, stale: true }
@@ -1246,7 +1297,10 @@ function loadInputs(staged) {
     }
   }
   const rels = [TOKENS_SOURCE_REL, RN_TOKENS_REL, BARREL_REL]
-  const got = catBatch(ROOT, rels.map((r) => `:${r}`))
+  const got = catBatch(
+    ROOT,
+    rels.map((r) => `:${r}`),
+  )
   const missing = rels.filter((r) => got.get(`:${r}`) === undefined)
   if (missing.length > 0)
     throw new UndeterminedError(`索引面取不到正文:${missing.join(', ')} ⇒ 不回落工作树,不记绿`)
@@ -1297,7 +1351,10 @@ function main() {
   const pal = planPalette({ rnText, light: tables.light, dark: tables.dark })
   // 桶口判的是"那份块在不在源里":--staged 档以被审面(索引 blob)上是否已有块为准;
   // 写档则按"本轮写完就有"算,免得第一次运行桶口落后要跑两次才对账。
-  const barrel = planBarrel({ indexText, palettePresent: isStaged ? pal.existing : pal.entries.length > 0 })
+  const barrel = planBarrel({
+    indexText,
+    palettePresent: isStaged ? pal.existing : pal.entries.length > 0,
+  })
 
   console.info(
     `[sync-rn-tokens] 可派生 ${plan.managedCount} 档 / 不可派生 ${plan.unmanaged.length} 档 / ` +
@@ -1313,7 +1370,10 @@ function main() {
   if (isList) console.info(renderLedger(plan))
   if (isList && pal.skips.length > 0)
     console.info(
-      `跳过台账(前 20):\n${pal.skips.slice(0, 20).map((s) => `  ${s.name} —— ${s.why}`).join('\n')}`,
+      `跳过台账(前 20):\n${pal.skips
+        .slice(0, 20)
+        .map((s) => `  ${s.name} —— ${s.why}`)
+        .join('\n')}`,
     )
 
   const needsWrite =
@@ -1322,7 +1382,8 @@ function main() {
     (pal.stale && pal.block !== '') ||
     barrel.stale
   if (needsWrite && !readOnly) {
-    let next = plan.changes.length > 0 || plan.markerInserts.length > 0 ? applyPlan(rnText, plan) : rnText
+    let next =
+      plan.changes.length > 0 || plan.markerInserts.length > 0 ? applyPlan(rnText, plan) : rnText
     if (pal.stale && pal.block !== '') next = applyPalette(next, pal.block)
     if (next !== rnText) writeAndWatermark(dstPath, next)
     if (barrel.stale) writeAndWatermark(barrelPath, barrel.next)

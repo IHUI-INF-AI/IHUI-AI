@@ -207,9 +207,9 @@ export function UploadDialog({
         {feedback && (
           <div
             className={cn(
-              'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
+              'flex items-center gap-2 rounded-md border border-line-container px-3 py-2 text-body',
               feedback.type === 'success'
-                ? 'border-stroke-selected bg-primary/10 text-primary'
+                ? 'border-line-selected bg-primary/10 text-primary'
                 : 'bg-destructive/10 text-destructive',
             )}
           >

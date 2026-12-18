@@ -31,7 +31,7 @@ export function Guarantee(): React.JSX.Element {
       </div>
       <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
         {ITEMS.map(({ icon: Icon, titleKey, descKey }) => (
-          <Card key={titleKey} className="border-stroke-default">
+          <Card key={titleKey} className="border-line-container">
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-3 p-3 text-center">
               <Icon className="h-7 w-7 text-primary" />
               <h3 className="section-title-sm text-foreground">{t(titleKey)}</h3>

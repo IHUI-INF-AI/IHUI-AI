@@ -9,7 +9,7 @@ export const RESOURCE = '/api/admin/system/operation-logs'
 export const th = 'px-4 py-2.5 text-left font-medium text-xs uppercase text-muted-foreground'
 
 export const inputCls =
-  'h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 /** Maps business type number to i18n key (prefix: admin.system) */
 export const BIZ_TYPE: Record<number, string> = {

@@ -110,7 +110,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
           <Textarea
             readOnly
             value={formatContent(log.content)}
-            className="h-40 w-full resize-none rounded-md border border-stroke-default bg-muted/30 p-3 font-mono text-label"
+            className="h-40 w-full resize-none rounded-md border border-line-container bg-muted/30 p-3 font-mono text-label"
           />
         </div>
         <div className="space-y-1">
@@ -119,7 +119,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
             readOnly
             value={log.error_message ?? ''}
             placeholder={t('emptyError')}
-            className="h-24 w-full resize-none rounded-md border border-stroke-default bg-muted/30 p-3 font-mono text-label"
+            className="h-24 w-full resize-none rounded-md border border-line-container bg-muted/30 p-3 font-mono text-label"
           />
         </div>
       </DialogContent>

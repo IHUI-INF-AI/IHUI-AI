@@ -95,6 +95,23 @@ export type RnStrokeTokens = {
 }
 
 /**
+ * 线型用途层(2026-12-18 立,与 Web `--color-line-*` 同一张用途表 line-roles.ts):
+ * 页面/业务层只回答「这条线是什么用途」(`tokens.line.<role>`),颜色仍是 stroke 角色(组件层颜料)。
+ * 映射固定:divider→subtle, container→default, containerStrong→strong, inverse→inverse,
+ * focus→focus, selected→selected, danger→danger;值必须与同表 stroke 逐档相等
+ * (锁在 packages/design-tokens/tests/line-roles.test.ts,禁止在页面另取一档)。
+ */
+export type RnLineTokens = {
+  divider: string
+  container: string
+  containerStrong: string
+  inverse: string
+  focus: string
+  selected: string
+  danger: string
+}
+
+/**
  * AI 输入卡聚焦紫辉光(--color-ai-input-glow 三档)。
  * 明暗同值;形状必须是命名空间,顶层标量会被 active-tokens 的 clonePalette 摊成字符对象。
  */
@@ -234,6 +251,16 @@ export const rnTokens = {
     selected: '#456f88',
     danger: '#dc2626',
   },
+  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  line: {
+    divider: 'rgba(0, 0, 0, 0.06)',
+    container: 'rgba(0,0,0,0.12)',
+    containerStrong: 'rgba(0,0,0,0.2)',
+    inverse: 'rgba(255, 255, 255, 0.2)',
+    focus: '#000000',
+    selected: '#456f88',
+    danger: '#dc2626',
+  },
   /* AI 输入卡聚焦紫辉光:唯一效果源 --color-ai-input-glow-*;明暗同值 */
   aiInputGlow: {
     DEFAULT: '#8b5cf6',
@@ -326,6 +353,8 @@ export type RnThemeTokens = {
   agentName: RnAgentNameTokens
   /* 描边角色档(2026-11-15 立)。聚焦档是全项目唯一允许取墨的描边角色。 */
   stroke: RnStrokeTokens
+  /* 线型用途层(页面层唯一可写的描边句柄;逐档等于同表 stroke,用途表 line-roles.ts) */
+  line: RnLineTokens
   /* AI 输入卡聚焦紫辉光(--color-ai-input-glow-*;明暗同值,派生自 tokens.css) */
   aiInputGlow: RnAiInputGlowTokens
   /* AI 微光族(--color-glow-gold-*;明暗两档,派生自 tokens.css;黑金微光只做光晕不做实底) */
@@ -430,6 +459,16 @@ export const rnLightTokens: RnThemeTokens = {
     subtle: 'rgba(0, 0, 0, 0.06)',
     default: 'rgba(0,0,0,0.12)',
     strong: 'rgba(0,0,0,0.2)',
+    inverse: 'rgba(255, 255, 255, 0.2)',
+    focus: '#000000',
+    selected: '#456f88',
+    danger: '#dc2626',
+  },
+  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  line: {
+    divider: 'rgba(0, 0, 0, 0.06)',
+    container: 'rgba(0,0,0,0.12)',
+    containerStrong: 'rgba(0,0,0,0.2)',
     inverse: 'rgba(255, 255, 255, 0.2)',
     focus: '#000000',
     selected: '#456f88',
@@ -548,6 +587,16 @@ export const rnDarkTokens: RnThemeTokens = {
     subtle: 'rgba(255, 255, 255, 0.08)',
     default: 'rgba(255,255,255,0.14)',
     strong: 'rgba(255,255,255,0.24)',
+    inverse: 'rgba(0, 0, 0, 0.3)',
+    focus: '#FFFFFF',
+    selected: '#a3c4d6',
+    danger: '#ef4444',
+  },
+  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  line: {
+    divider: 'rgba(255, 255, 255, 0.08)',
+    container: 'rgba(255,255,255,0.14)',
+    containerStrong: 'rgba(255,255,255,0.24)',
     inverse: 'rgba(0, 0, 0, 0.3)',
     focus: '#FFFFFF',
     selected: '#a3c4d6',

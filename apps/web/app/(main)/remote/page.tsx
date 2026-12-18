@@ -4,7 +4,7 @@
 
 // 远程控制台：浏览器端收流 + 键鼠回传。
 // button-exempt-file: 整份文件属「远程控制台沉浸黑底视觉域」——工具条/画布内按钮统一为
-//   font-[weight:inherit] 继承字重、border-stroke-inverse dark:border-stroke-strong 半透明白描边、hover:bg-white/10 半透明悬停、
+//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
 //   max-md: 响应式变体（hidden↔inline-flex 切换，Button 基座 inline-flex 会盖掉 hidden）、
 //   画布浮层绝对定位；且 61 处里 90% 是 `'…' + (cond ? 'a' : 'b')` 的运行时拼接，静态判据读不到完整外观。
 //   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。复核期限 @2027-06-30。
@@ -2299,7 +2299,7 @@ export default function RemotePage() {
                 key={d.deviceId}
                 type="button"
                 onClick={() => void connect(d.deviceId)}
-                className="font-[weight:inherit] flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                className="font-[weight:inherit] flex min-w-[220px] items-center gap-3 rounded-md border border-line-container-strong p-3 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                   <MonitorSmartphone className="h-5 w-5" />
@@ -2351,7 +2351,7 @@ export default function RemotePage() {
                   type="button"
                   onClick={() => void wakeDevice(k)}
                   disabled={wakingId === k.deviceId}
-                  className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Power className="h-4 w-4" />
                   {wakingId === k.deviceId ? '唤醒中…' : '开机'}
@@ -2402,13 +2402,13 @@ export default function RemotePage() {
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className="h-8 w-36 rounded-md border border-stroke-default bg-transparent px-2 font-mono tracking-widest"
+              className="h-8 w-36 rounded-md border border-line-container bg-transparent px-2 font-mono tracking-widest"
             />
             <button
               type="button"
               onClick={() => connectWithCode(pairCode)}
               disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
             >
               用连接码连
             </button>
@@ -2423,7 +2423,7 @@ export default function RemotePage() {
             <button
               type="button"
               onClick={() => void hostOnline()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
             >
               上线待命
             </button>
@@ -2440,7 +2440,7 @@ export default function RemotePage() {
                 variant="outline"
                 type="button"
                 onClick={hostOffline}
-                className="inline-flex items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+                className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
                 size="sm"
               >
                 下线
@@ -2604,7 +2604,7 @@ export default function RemotePage() {
             immersive
               ? isPhoneUi
                 ? 'hidden'
-                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-stroke-inverse dark:border-stroke-default [&_button]:text-white/85'
+                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-line-inverse dark:border-line-container [&_button]:text-white/85'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
           }
         >
@@ -2629,7 +2629,7 @@ export default function RemotePage() {
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
               缩小
             </button>
@@ -2639,7 +2639,7 @@ export default function RemotePage() {
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
               放大
             </button>
@@ -2649,7 +2649,7 @@ export default function RemotePage() {
                 setZoom(1)
                 setPan({ x: 0, y: 0 })
               }}
-              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
               复位
             </button>
@@ -2657,10 +2657,10 @@ export default function RemotePage() {
               type="button"
               onClick={() => setKeyboardOpen((v) => !v)}
               className={
-                'rounded-md border border-stroke-default px-2 py-1 transition-colors ' +
+                'rounded-md border border-line-container px-2 py-1 transition-colors ' +
                 (keyboardOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                  : 'border-line-container text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
               }
             >
               键盘
@@ -2672,10 +2672,10 @@ export default function RemotePage() {
       {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
         <div
           className={
-            'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
+            'flex flex-col gap-2 rounded-md border border-line-container p-2 ' +
             (immersive
               ? isPhoneUi
-                ? 'absolute inset-x-0 bottom-24 z-30 border-stroke-inverse dark:border-stroke-default bg-black/85 [&_button]:border-stroke-inverse dark:border-stroke-default [&_button]:text-white/85'
+                ? 'absolute inset-x-0 bottom-24 z-30 border-line-inverse dark:border-line-container bg-black/85 [&_button]:border-line-inverse dark:border-line-container [&_button]:text-white/85'
                 : ''
               : '')
           }
@@ -2686,9 +2686,9 @@ export default function RemotePage() {
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
             className={
-              'font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus ' +
+              'font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-transparent px-2 py-1 text-body outline-none focus:border-line-focus ' +
               (isPhoneUi
-                ? 'border-stroke-inverse dark:border-stroke-default text-white placeholder:text-white/40'
+                ? 'border-line-inverse dark:border-line-container text-white placeholder:text-white/40'
                 : '')
             }
           />
@@ -2719,7 +2719,7 @@ export default function RemotePage() {
                   sendInput({ type: 'key', code, down: true })
                   sendInput({ type: 'key', code, down: false })
                 }}
-                className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
               >
                 {label}
               </button>

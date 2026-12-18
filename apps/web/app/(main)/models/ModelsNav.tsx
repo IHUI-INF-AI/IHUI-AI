@@ -122,9 +122,9 @@ function ProviderPill({
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'inline-flex h-7 items-center gap-1 rounded-md border border-stroke-default px-2 text-label font-medium transition-colors',
+        'inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-2 text-label font-medium transition-colors',
         active
-          ? 'border-stroke-selected bg-cta text-cta-foreground shadow-elevation-sm'
+          ? 'border-line-selected bg-cta text-cta-foreground shadow-elevation-sm'
           : 'border-transparent bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
       )}
     >

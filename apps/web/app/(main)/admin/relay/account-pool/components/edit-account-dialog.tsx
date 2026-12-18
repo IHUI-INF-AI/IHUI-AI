@@ -181,7 +181,7 @@ export function EditAccountDialog({
                 className={
                   account?.hasProxy
                     ? 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
-                    : 'shrink-0 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption text-muted-foreground'
+                    : 'shrink-0 rounded-md border border-line-container px-2 py-0.5 text-size-caption text-muted-foreground'
                 }
               >
                 {account?.hasProxy ? '已配置' : '直连'}
@@ -190,7 +190,7 @@ export function EditAccountDialog({
 
             {account?.hasProxy && proxyMode === 'keep' ? (
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md border border-stroke-default bg-background px-2 py-1.5 font-mono text-label">
+                <code className="min-w-0 flex-1 truncate rounded-md border border-line-container bg-background px-2 py-1.5 font-mono text-label">
                   {account.proxyUrlMasked ?? '已配置（脱敏）'}
                 </code>
                 <Button

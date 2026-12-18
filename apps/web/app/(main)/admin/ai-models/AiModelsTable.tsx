@@ -117,7 +117,7 @@ function GradeCell({ metric, ready }: { metric: ConfigTelemetry | undefined; rea
     >
       <TapTarget
         type="button"
-        className="inline-flex cursor-default rounded-none border-0 border-transparent bg-transparent p-0 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        className="inline-flex cursor-default rounded-none border-0 border-transparent bg-transparent p-0 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
       >
         <GradeBadge grade={grade} />
       </TapTarget>
@@ -201,7 +201,7 @@ export function AiModelsTable({
                   {badges.map((badge) => (
                     <span
                       key={badge.text}
-                      className={`rounded border border-stroke-default px-1 py-0 text-size-badge ${badge.tone}`}
+                      className={`rounded border border-line-container px-1 py-0 text-size-badge ${badge.tone}`}
                     >
                       {badge.text}
                     </span>

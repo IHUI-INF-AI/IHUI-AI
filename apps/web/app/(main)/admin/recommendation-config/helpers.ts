@@ -30,7 +30,7 @@ export const EMPTY_FORM: RecommendForm = {
 export const th = 'px-4 py-2.5 font-medium'
 
 export const selectClass =
-  'h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function slotToForm(s: RecommendSlot): RecommendForm {
   return { position: s.position, name: s.name, contentType: s.contentType, sort: s.sort }

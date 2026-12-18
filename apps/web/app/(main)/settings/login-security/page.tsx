@@ -782,7 +782,7 @@ export default function LoginSecurityPage() {
                 {passkeys.map((pk) => (
                   <li
                     key={pk.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-default px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-container px-3 py-2"
                   >
                     <div className="min-w-0">
                       <p className="text-label font-medium">{pk.name || s('passkeyUnnamed')}</p>
@@ -936,7 +936,7 @@ export default function LoginSecurityPage() {
                     <TapTarget
                       type="button"
                       onClick={() => copyRecoveryCode(code)}
-                      className="cursor-pointer rounded-md border border-stroke-default bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
+                      className="cursor-pointer rounded-md border border-line-container bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
                     >
                       {code}
                     </TapTarget>

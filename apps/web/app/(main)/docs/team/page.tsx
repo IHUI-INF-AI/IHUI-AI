@@ -376,7 +376,7 @@ export default function TeamDocsPage() {
               <li>邮件支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-primary/5 p-3 ring-1 ring-stroke-selected">
+          <div className="rounded-lg border border-line-container bg-primary/5 p-3 ring-1 ring-line-selected">
             <p className="section-title-sm"> Business</p>
             <p className="mt-2 text-display font-bold">¥1299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 20 人</p>
@@ -417,7 +417,7 @@ export default function TeamDocsPage() {
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" aria-hidden />
             <span>Agent 开发 →</span>
@@ -428,7 +428,7 @@ export default function TeamDocsPage() {
           </Link>
           <Link
             href="/docs/api"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Wrench className="mr-1 inline h-4 w-4" aria-hidden />
             <span>API 参考 →</span>
@@ -439,7 +439,7 @@ export default function TeamDocsPage() {
           </Link>
           <Link
             href="/docs/self-host"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Server className="mr-1 inline h-4 w-4" aria-hidden />
             <span>自托管部署 →</span>

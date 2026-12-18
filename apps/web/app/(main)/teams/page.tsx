@@ -139,7 +139,7 @@ export default function TeamsPage() {
           <Link
             key={tool.href}
             href={tool.href}
-            className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
+            className="flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
           >
             <tool.icon className="h-4 w-4 shrink-0 text-primary" />
             <span>{tool.title}</span>

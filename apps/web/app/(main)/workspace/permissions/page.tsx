@@ -98,7 +98,7 @@ export default function WorkspacePermissionsPage() {
             return (
               <li
                 key={perm.id}
-                className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-muted/30"
+                className="flex items-center gap-3 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-muted/30"
               >
                 <ModeIcon className={cn('h-5 w-5 shrink-0', Mode.color)} />
                 <div className="flex-1 min-w-0 space-y-1">

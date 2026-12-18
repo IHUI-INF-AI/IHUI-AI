@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
-//   font-[weight:inherit] 继承字重、border-stroke-inverse dark:border-stroke-strong 半透明白描边、hover:bg-white/10 半透明悬停、
+//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
 //   max-md: 响应式变体(hidden↔inline-flex 切换,Button 基座 inline-flex 会盖掉 hidden)、
 //   画布浮层绝对定位;且多为 `'…' + (cond ? 'a' : 'b')` 的运行时拼接,静态判据读不到完整外观。
 //   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。
@@ -73,7 +73,7 @@ export function RemoteSessionPanel({
   const can = (key: string) => caps.length === 0 || caps.includes(key)
 
   return (
-    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-stroke-inverse dark:border-stroke-default bg-black p-3 text-white shadow-elevation-lg">
+    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-white shadow-elevation-lg">
       {menu === 'quality' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">
@@ -90,10 +90,10 @@ export function RemoteSessionPanel({
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start gap-0.5 rounded-md border border-stroke-default px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
+                    'flex flex-col items-start gap-0.5 rounded-md border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
                     (active
-                      ? 'border-stroke-inverse dark:border-stroke-default bg-white/20'
-                      : 'border-stroke-inverse dark:border-stroke-default')
+                      ? 'border-line-inverse dark:border-line-container bg-white/20'
+                      : 'border-line-inverse dark:border-line-container')
                   }
                 >
                   <span className="font-medium">{preset.label}</span>
@@ -133,13 +133,13 @@ export function RemoteSessionPanel({
                 value={downloadPath}
                 onChange={(e) => onDownloadPathChange(e.target.value)}
                 placeholder="C:/Users/Administrator/Desktop/a.zip"
-                className="h-9 min-w-0 flex-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-stroke-inverse dark:border-stroke-default focus:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
               />
               <Button
                 variant="outline"
                 type="button"
                 onClick={onDownloadFile}
-                className="inline-flex shrink-0 items-center rounded-md border border-stroke-inverse dark:border-stroke-strong px-2.5 text-body hover:bg-white/10"
+                className="inline-flex shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body hover:bg-white/10"
               >
                 取回
               </Button>
@@ -172,10 +172,10 @@ export function RemoteSessionPanel({
             disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
+              'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
               (privacyOn
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20'
-                : 'border-stroke-inverse dark:border-stroke-default')
+                ? 'border-line-inverse dark:border-line-container bg-white/20'
+                : 'border-line-inverse dark:border-line-container')
             }
           >
             <span className="inline-flex items-center gap-2">
@@ -199,10 +199,10 @@ export function RemoteSessionPanel({
                     onClick={() => onApplyMonitor(m.index)}
                     aria-pressed={monitor === m.index}
                     className={
-                      'inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-default px-2 text-label hover:bg-white/10 ' +
+                      'inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container px-2 text-label hover:bg-white/10 ' +
                       (monitor === m.index
-                        ? 'border-stroke-inverse dark:border-stroke-default bg-white/20'
-                        : 'border-stroke-inverse dark:border-stroke-default')
+                        ? 'border-line-inverse dark:border-line-container bg-white/20'
+                        : 'border-line-inverse dark:border-line-container')
                     }
                   >
                     <MonitorSmartphone className="h-3.5 w-3.5" />
@@ -220,7 +220,7 @@ export function RemoteSessionPanel({
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-stroke-inverse dark:border-stroke-default text-body hover:bg-white/10 disabled:opacity-40"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-line-inverse dark:border-line-container text-body hover:bg-white/10 disabled:opacity-40"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? '本机剪贴板发到电脑' : '这台被控端不支持剪贴板'}

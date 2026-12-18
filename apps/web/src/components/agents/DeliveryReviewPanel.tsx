@@ -92,7 +92,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
               }
             >
               <span
-                className="shrink-0 rounded-md border border-stroke-subtle px-1 py-px text-size-badge text-muted-foreground cursor-default"
+                className="shrink-0 rounded-md border border-line-divider px-1 py-px text-size-badge text-muted-foreground cursor-default"
                 data-testid={`delivery-review-steps-${i}`}
               >
                 S{f.stepIds.length}

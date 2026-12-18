@@ -315,7 +315,7 @@ export default function KeySchedulingPage() {
         </div>
       )}
       {patchBusy && (
-        <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2 text-label">
+        <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-2 text-label">
           <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
           正在写入...
         </div>

@@ -111,7 +111,7 @@ export default function PdfSplitPage() {
         </div>
       )}
       {mode === 'bookmarks' && (
-        <p className="rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground">
+        <p className="rounded-lg border border-line-container border-dashed p-3 text-body text-muted-foreground">
           {t('bookmarksHint')}
         </p>
       )}

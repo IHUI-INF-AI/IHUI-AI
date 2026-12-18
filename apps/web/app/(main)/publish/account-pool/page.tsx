@@ -72,7 +72,7 @@ const POOL_STATUS: Record<string, { label: string; className: string; icon: Luci
   },
   empty: {
     label: '空池',
-    className: 'text-muted-foreground bg-muted border-stroke-default',
+    className: 'text-muted-foreground bg-muted border-line-container',
     icon: ShieldX,
   },
   pending: {
@@ -82,7 +82,7 @@ const POOL_STATUS: Record<string, { label: string; className: string; icon: Luci
   },
   paused: {
     label: '已暂停',
-    className: 'text-muted-foreground bg-muted border-stroke-default',
+    className: 'text-muted-foreground bg-muted border-line-container',
     icon: ShieldX,
   },
   active: {
@@ -322,7 +322,7 @@ export default function AccountPoolPage() {
                           </span>
                           <span
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption',
+                              'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
                               meta.className,
                             )}
                           >

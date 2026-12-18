@@ -49,16 +49,16 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
     label: '仅登录·不可发',
     className: 'text-amber-700 bg-amber-50',
   },
-  reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-stroke-danger' },
-  untested: { label: '待验', className: 'text-muted-foreground bg-muted border-stroke-default' },
-  disabled: { label: '已停用', className: 'text-muted-foreground bg-muted border-stroke-default' },
+  reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-line-danger' },
+  untested: { label: '待验', className: 'text-muted-foreground bg-muted border-line-container' },
+  disabled: { label: '已停用', className: 'text-muted-foreground bg-muted border-line-container' },
   no_account: {
     label: '无账号',
-    className: 'text-muted-foreground bg-muted border-stroke-default',
+    className: 'text-muted-foreground bg-muted border-line-container',
   },
   no_adapter: {
     label: '无适配器',
-    className: 'text-muted-foreground bg-muted border-stroke-default',
+    className: 'text-muted-foreground bg-muted border-line-container',
   },
 }
 
@@ -75,7 +75,7 @@ function Chip({
 }) {
   return (
     <span
-      className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1 text-label ${tone}`}
+      className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 py-1 text-label ${tone}`}
     >
       <Icon className="h-3.5 w-3.5" />
       {label} <strong className="tabular-nums">{value}</strong>
@@ -136,7 +136,7 @@ export function AcceptancePanel() {
             label="需重登"
             value={summary.reauthRequired ?? 0}
             icon={ScanLine}
-            tone="text-rose-700 bg-rose-50 border-stroke-danger"
+            tone="text-rose-700 bg-rose-50 border-line-danger"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -168,7 +168,7 @@ export function AcceptancePanel() {
                 className="font-[weight:inherit] flex flex-wrap items-center gap-2 rounded-md px-2.5 py-1.5 text-label"
               >
                 <span
-                  className={`rounded border border-stroke-default px-1.5 py-0.5 ${meta.className}`}
+                  className={`rounded border border-line-container px-1.5 py-0.5 ${meta.className}`}
                 >
                   {meta.label}
                 </span>

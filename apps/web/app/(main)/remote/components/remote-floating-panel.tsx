@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
-//   font-[weight:inherit] 继承字重、border-stroke-inverse dark:border-stroke-strong 半透明白描边、hover:bg-white/10 半透明悬停、
+//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
 //   max-md: 响应式变体(hidden↔inline-flex 切换,Button 基座 inline-flex 会盖掉 hidden)、
 //   画布浮层绝对定位;且多为 `'…' + (cond ? 'a' : 'b')` 的运行时拼接,静态判据读不到完整外观。
 //   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。
@@ -167,7 +167,7 @@ export function RemoteFloatingPanel({
           if (fabDrag.current.moved > 8) return
           onPanelOpenChange(!panelOpen)
         }}
-        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-md border border-stroke-inverse dark:border-stroke-default bg-black text-white shadow-elevation-xl active:cursor-grabbing"
+        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-md border border-line-inverse dark:border-line-container bg-black text-white shadow-elevation-xl active:cursor-grabbing"
         style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
       >
         {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
@@ -176,7 +176,7 @@ export function RemoteFloatingPanel({
       {panelOpen && (
         <div
           className={
-            'absolute z-[79] flex max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-stroke-inverse dark:border-stroke-default bg-black p-2.5 text-label text-white shadow-elevation-xl'
+            'absolute z-[79] flex max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-line-inverse dark:border-line-container bg-black p-2.5 text-label text-white shadow-elevation-xl'
           }
           style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
         >
@@ -198,10 +198,10 @@ export function RemoteFloatingPanel({
                 type="button"
                 onClick={() => onTouchModeChange(value)}
                 className={
-                  'rounded-md border border-stroke-default px-2 py-1.5 transition-colors ' +
+                  'rounded-md border border-line-container px-2 py-1.5 transition-colors ' +
                   (touchMode === value
                     ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-stroke-inverse dark:border-stroke-default text-white/85 hover:bg-white/10')
+                    : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
                 }
               >
                 {label}
@@ -212,21 +212,21 @@ export function RemoteFloatingPanel({
             <button
               type="button"
               onClick={() => onZoomChange(Math.max(1, Number((zoom - 0.5).toFixed(2))))}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               缩小
             </button>
             <button
               type="button"
               onClick={onResetView}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 tabular-nums hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 tabular-nums hover:bg-white/10"
             >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
               onClick={() => onZoomChange(Math.min(3, Number((zoom + 0.5).toFixed(2))))}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               放大
             </button>
@@ -234,10 +234,10 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={onToggleKeyboard}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (keyboardOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               键盘
@@ -248,28 +248,28 @@ export function RemoteFloatingPanel({
               variant="outline"
               type="button"
               onClick={onToggleFullscreen}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               {fullscreen ? '退出全屏' : '全屏'}
             </Button>
             <button
               type="button"
               onClick={() => onSendCombo('KeyD')}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               桌面
             </button>
             <button
               type="button"
               onClick={() => onSendCombo('Tab')}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               窗口
             </button>
             <button
               type="button"
               onClick={onToggleRotate}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               {cssRotate ? '竖屏' : '横屏'}
             </button>
@@ -279,7 +279,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeDown')}
               aria-label="音量减"
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               音量-
             </button>
@@ -287,7 +287,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeMute')}
               aria-label="静音"
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               静音
             </button>
@@ -295,7 +295,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeUp')}
               aria-label="音量加"
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               音量+
             </button>
@@ -304,10 +304,10 @@ export function RemoteFloatingPanel({
               onClick={onTogglePrivacy}
               aria-pressed={privacyOn}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (privacyOn
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               隐私屏
@@ -321,10 +321,10 @@ export function RemoteFloatingPanel({
                 onClick={() => onApplyQuality(key)}
                 aria-pressed={quality === key}
                 className={
-                  'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                  'rounded-md border border-line-container px-1 py-1.5 ' +
                   (quality === key
                     ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                    : 'border-line-inverse dark:border-line-container hover:bg-white/10')
                 }
               >
                 {QUALITY_PRESETS[key].label}
@@ -337,10 +337,10 @@ export function RemoteFloatingPanel({
               onClick={onToggleClipboard}
               aria-pressed={clipboardOn}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (clipboardOn
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               剪贴板{clipboardOn ? '开' : '关'}
@@ -350,10 +350,10 @@ export function RemoteFloatingPanel({
               onClick={onToggleAudio}
               aria-pressed={audioOn}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (audioOn
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               声音{audioOn ? '开' : '关'}
@@ -363,10 +363,10 @@ export function RemoteFloatingPanel({
               onClick={onToggleTerm}
               aria-pressed={termOpen}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (termOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               终端
@@ -374,7 +374,7 @@ export function RemoteFloatingPanel({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
               传文件
             </button>
@@ -383,10 +383,10 @@ export function RemoteFloatingPanel({
               onClick={onToggleMini}
               aria-pressed={miniOn}
               className={
-                'rounded-md border border-stroke-default px-1 py-1.5 ' +
+                'rounded-md border border-line-container px-1 py-1.5 ' +
                 (miniOn
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                  : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
               小窗
@@ -397,13 +397,13 @@ export function RemoteFloatingPanel({
               value={downloadPath}
               onChange={(e) => onDownloadPathChange(e.target.value)}
               placeholder="电脑文件路径"
-              className="h-8 min-w-0 flex-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-stroke-inverse dark:border-stroke-default focus:outline-none"
+              className="h-8 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
             />
             <Button
               variant="outline"
               type="button"
               onClick={onDownloadFile}
-              className="rounded-md border border-stroke-inverse dark:border-stroke-default px-2 text-label hover:bg-white/10"
+              className="rounded-md border border-line-inverse dark:border-line-container px-2 text-label hover:bg-white/10"
             >
               取回
             </Button>
@@ -417,10 +417,10 @@ export function RemoteFloatingPanel({
                   onClick={() => onApplyMonitor(m.index)}
                   aria-pressed={monitor === m.index}
                   className={
-                    'rounded-md border border-stroke-default px-1.5 py-1 text-label ' +
+                    'rounded-md border border-line-container px-1.5 py-1 text-label ' +
                     (monitor === m.index
                       ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-stroke-inverse dark:border-stroke-default hover:bg-white/10')
+                      : 'border-line-inverse dark:border-line-container hover:bg-white/10')
                   }
                 >
                   屏 {m.index + 1}

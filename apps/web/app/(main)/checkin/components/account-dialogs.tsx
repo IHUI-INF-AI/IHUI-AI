@@ -85,7 +85,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
                 onChange={(e) => jwt.onTextChange(e.target.value)}
                 rows={4}
                 placeholder={t('jwtPlaceholder')}
-                className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="w-full resize-y rounded-md border border-line-container bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
             {jwt.error && (
@@ -158,7 +158,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
                 value={deviceMap.text}
                 onChange={(e) => deviceMap.onTextChange(e.target.value)}
                 rows={10}
-                className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 font-mono text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="w-full resize-y rounded-md border border-line-container bg-background p-2 font-mono text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
             {deviceMap.error && (

@@ -29,7 +29,7 @@ import { STATUS_OPTIONS, STATUS_KEY, selectClassLg } from './helpers'
 import type { AgentForm, Category } from './types'
 
 const textareaCls =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface AgentEditDialogProps {
   open: boolean

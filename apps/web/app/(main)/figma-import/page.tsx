@@ -116,7 +116,7 @@ export default function FigmaImportPage() {
             value={fileKey}
             onChange={(e) => setFileKey(e.target.value)}
             placeholder={t('fileKeyPlaceholder')}
-            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 rounded-md border border-line-container bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <input
             value={nodeId}
@@ -125,7 +125,7 @@ export default function FigmaImportPage() {
               if (e.key === 'Enter' && !running) void run()
             }}
             placeholder={t('nodeIdPlaceholder')}
-            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 rounded-md border border-line-container bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
         </div>
 

@@ -118,7 +118,7 @@ export function ResourceForm({
             onChange={(e) => setIntro(e.target.value)}
             placeholder={t('fields.intro.placeholder')}
             rows={3}
-            className="w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
         </div>
 
@@ -210,7 +210,7 @@ export function ResourceForm({
               </button>
             </div>
           ) : (
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-stroke-default px-3 py-6 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-line-container px-3 py-6 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
               <Upload className="h-5 w-5" />
               {uploadPending ? t('fields.file.uploading') : t('fields.file.select')}
               <input

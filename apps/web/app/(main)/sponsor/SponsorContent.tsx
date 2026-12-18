@@ -83,7 +83,7 @@ export function SponsorContent(): React.JSX.Element {
             return (
               <Card
                 key={id}
-                className={`flex flex-col p-3 ${accent ? 'border-stroke-selected shadow-elevation-md' : ''}`}
+                className={`flex flex-col p-3 ${accent ? 'border-line-selected shadow-elevation-md' : ''}`}
               >
                 <div className="text-display font-normal min-[768px]:text-3xl">
                   <Icon className="h-8 w-8" />

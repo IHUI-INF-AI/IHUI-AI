@@ -168,8 +168,8 @@ export function TaskStatusBar({
   return (
     <div className="px-2.5 pt-2" data-testid="task-status-bar" data-kind={view.kind}>
       <div
-        className={`rounded-lg border border-stroke-default bg-muted/40 transition-colors ${
-          view.active ? 'border-stroke-selected' : 'border-stroke-subtle'
+        className={`rounded-lg border border-line-container bg-muted/40 transition-colors ${
+          view.active ? 'border-line-selected' : 'border-line-divider'
         }`}
       >
         <TooltipProvider>

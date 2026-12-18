@@ -590,7 +590,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Button>
           {timbreOpen ? (
             <View
-              className="mt-1.5 rounded-md border border-stroke-default p-1"
+              className="mt-1.5 rounded-md border border-line-container p-1"
               style={{ borderColor: tokens.stroke.default, backgroundColor: tokens.surface.card }}
             >
               {voiceList.map((tb) => (

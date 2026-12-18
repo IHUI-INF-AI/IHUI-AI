@@ -253,7 +253,7 @@ export default function ManualFaqPage() {
         <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
           <a
             href="mailto:support@aizhs.top"
-            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <Mail className="mr-1.5 inline h-4 w-4" />
@@ -268,7 +268,7 @@ export default function ManualFaqPage() {
           </a>
           <a
             href="https://www.aizhs.top/community"
-            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <MessageCircle className="mr-1.5 inline h-4 w-4" />
@@ -283,7 +283,7 @@ export default function ManualFaqPage() {
           </a>
           <Link
             href="/"
-            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
@@ -298,7 +298,7 @@ export default function ManualFaqPage() {
           </Link>
           <a
             href="https://status.aizhs.top"
-            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <BarChart3 className="mr-1.5 inline h-4 w-4" />
@@ -320,7 +320,7 @@ export default function ManualFaqPage() {
       </section>
 
       {/* 完结 */}
-      <section className="mt-12 rounded-lg border border-stroke-default bg-cta/5 p-3 text-center ring-1 ring-stroke-selected">
+      <section className="mt-12 rounded-lg border border-line-container bg-cta/5 p-3 text-center ring-1 ring-line-selected">
         <p className="section-title">
           <PartyPopper className="mr-1.5 inline h-5 w-5 align-text-bottom" aria-hidden />
           手册完结
@@ -337,7 +337,7 @@ export default function ManualFaqPage() {
           </a>
           <a
             href="/docs"
-            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             浏览开发者文档
           </a>

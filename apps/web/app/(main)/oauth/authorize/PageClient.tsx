@@ -176,7 +176,7 @@ function AuthorizeContent() {
               {(info?.scopes ?? []).map((s) => (
                 <li
                   key={s.scope}
-                  className="flex items-start gap-2 rounded-md border border-stroke-default px-3 py-2"
+                  className="flex items-start gap-2 rounded-md border border-line-container px-3 py-2"
                 >
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div className="min-w-0">

@@ -44,7 +44,7 @@ const COLOR_MAP: Record<
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
   },
   slate: {
-    border: 'border-stroke-strong',
+    border: 'border-line-container-strong',
     bg: 'bg-slate-400/5',
     icon: 'text-muted-foreground',
     badge: 'bg-muted text-muted-foreground',
@@ -72,7 +72,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         'min-w-[200px] rounded-lg border-2 bg-card px-4 py-3 shadow-elevation-sm transition-shadow',
         c.border,
         c.bg,
-        selected && 'shadow-elevation-md ring-2 ring-stroke-selected',
+        selected && 'shadow-elevation-md ring-2 ring-line-selected',
       )}
     >
       {/* 输入连接点(非 trigger 节点) */}
@@ -80,7 +80,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         <Handle
           type="target"
           position={Position.Top}
-          className="!border-2 !border-stroke-default !bg-background"
+          className="!border-2 !border-line-container !bg-background"
         />
       )}
 
@@ -125,7 +125,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         <Handle
           type="source"
           position={Position.Bottom}
-          className="!border-2 !border-stroke-default !bg-background"
+          className="!border-2 !border-line-container !bg-background"
         />
       )}
       {/* 条件节点有两个输出 */}
@@ -142,7 +142,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
             type="source"
             position={Position.Bottom}
             id="else"
-            className="!border-2 !border-stroke-danger !bg-background"
+            className="!border-2 !border-line-danger !bg-background"
             style={{ left: '70%' }}
           />
         </>

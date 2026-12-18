@@ -323,13 +323,13 @@ kubectl get ingress -n ihui`}
           </a>
           <a
             href="/docs/team"
-            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             团队协作
           </a>
           <a
             href="/docs/quickstart"
-            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             返回快速开始
           </a>

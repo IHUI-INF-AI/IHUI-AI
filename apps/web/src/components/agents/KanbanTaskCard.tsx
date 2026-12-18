@@ -114,7 +114,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
     <TapTarget
       type="button"
       onClick={() => onSelect(task)}
-      className="w-full rounded-md border border-stroke-default bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent/50"
+      className="w-full rounded-md border border-line-container bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent/50"
     >
       <div className="flex items-start gap-2">
         <span

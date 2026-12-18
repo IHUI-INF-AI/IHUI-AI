@@ -90,7 +90,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export"
-            className="rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="rounded-md border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
             disabled={!audit}
             onClick={onExport}
           >
@@ -100,12 +100,12 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export-all"
-            className="rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+            className="rounded-md border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
             onClick={onExportAll}
           >
             导出全部
           </Button>
-          <label className="cursor-pointer rounded border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
+          <label className="cursor-pointer rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
             <input
               data-testid="gen-ui-audit-verify-import"
               type="file"
@@ -124,7 +124,7 @@ export function SpecAuditPanel({
             href="/gen-ui-audit-verify"
             target="_blank"
             rel="noreferrer"
-            className="rounded border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+            className="rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
           >
             公开验签页
           </a>
@@ -153,11 +153,11 @@ export function SpecAuditPanel({
         <div
           data-testid="gen-ui-audit-integrity"
           className={cn(
-            'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
+            'rounded-md border border-line-container px-2 py-1.5 text-size-caption',
             integrity.status === 'ok'
               ? 'bg-emerald-50 text-emerald-700'
               : BAD_INTEGRITY.includes(integrity.status)
-                ? 'border-stroke-danger bg-red-50 text-red-700'
+                ? 'border-line-danger bg-red-50 text-red-700'
                 : 'bg-amber-50 text-amber-700',
           )}
         >
@@ -199,7 +199,7 @@ export function SpecAuditPanel({
               <li
                 key={event.version}
                 data-testid={`gen-ui-audit-entry-${event.version}`}
-                className="rounded-md border border-stroke-default px-2 py-1.5 text-size-caption"
+                className="rounded-md border border-line-container px-2 py-1.5 text-size-caption"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-mono text-muted-foreground">#{event.version}</span>

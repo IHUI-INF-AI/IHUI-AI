@@ -315,8 +315,8 @@ export function StudyPlanDetail({
                     <div
                       key={dateStr}
                       className={cn(
-                        'min-h-[120px] rounded-md border border-stroke-default p-2',
-                        isToday(day) && 'bg-primary/5 border-stroke-selected',
+                        'min-h-[120px] rounded-md border border-line-container p-2',
+                        isToday(day) && 'bg-primary/5 border-line-selected',
                       )}
                     >
                       <div
@@ -393,7 +393,7 @@ export function StudyPlanDetail({
                   {/* Parent item */}
                   <div
                     className={cn(
-                      'flex items-start gap-3 rounded-md border border-stroke-default p-3 transition-colors hover:border-stroke-strong',
+                      'flex items-start gap-3 rounded-md border border-line-container p-3 transition-colors hover:border-line-container-strong',
                       item.completed && 'bg-muted/30',
                     )}
                   >

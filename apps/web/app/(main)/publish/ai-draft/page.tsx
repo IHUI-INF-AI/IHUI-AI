@@ -220,7 +220,7 @@ export default function AiDraftPage() {
                               ? `${platformName(platform)} 需官方开发者授权,扫码登录无法发布`
                               : `${platformName(platform)} 还未接入，去账号池扫码配置`
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-stroke-default border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
+                          className="inline-flex items-center gap-1 rounded-md border border-line-container border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
                         >
                           <span>{platformName(platform)}</span>
                           {tier && (

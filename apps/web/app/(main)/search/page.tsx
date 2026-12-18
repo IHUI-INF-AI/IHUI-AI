@@ -136,7 +136,7 @@ function SearchContent() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="border-stroke-default hover:bg-muted/40 flex items-start gap-2.5 rounded-lg border p-3 transition-colors"
+                  className="border-line-container hover:bg-muted/40 flex items-start gap-2.5 rounded-lg border p-3 transition-colors"
                 >
                   <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                   <span className="min-w-0">

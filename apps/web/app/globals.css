@@ -1445,7 +1445,7 @@ html[data-table-zebra='true'] [data-testid='markdown-stream'] tbody tr:nth-child
 /* 键盘焦点环强化(仅在开关开启时接管 :focus-visible 外观)。
  * 颜色只有一个源(--color-stroke-focus,亮黑/暗白):旧灰环已整体删除,
  * 全站不再存在第二套聚焦色。本规则特异度高于组件内
- * `focus-visible:outline-stroke-focus` 工具类,此处只扩大覆盖面,不改变外观。 */
+ * `focus-visible:outline-line-focus` 工具类,此处只扩大覆盖面,不改变外观。 */
 html[data-focus-ring='true'] :focus-visible {
   outline: 2px solid var(--color-stroke-focus);
   /* 2026-11-22 机主定档:取消 2px 外扩间隙,焦点环贴住控件边沿(与组件内
@@ -2244,11 +2244,11 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 /* ============================================================
  * AI 输入卡描边四态(2026-09-30)
  * ============================================================
- * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-stroke-default` / `border-stroke-strong` /
- * `border-stroke-selected`:本文件上方那条 `* { border-color: transparent }` 是
+ * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-line-container` / `border-line-container-strong` /
+ * `border-line-selected`:本文件上方那条 `* { border-color: transparent }` 是
  * **未分层**规则,而 Tailwind v4 的工具类在 `@layer utilities` 内 —— 按 CSS 级联规范,
  * 未分层声明恒胜过任何分层声明(与 specificity 无关)。实测编译产物里
- * `* => transparent` 在 unlayered 顶层,`.border-stroke-default` / `.focus-within:border-*`
+ * `* => transparent` 在 unlayered 顶层,`.border-line-container` / `.focus-within:border-*`
  * 全在 @layer utilities ⇒ 这四态描边写上去一条都不渲染,输入卡长期只有 `*` 的兜底色。
  * 同一条结论本文件 Checkbox 一处(2026-08-13)已落地过,处置姿势也照它:用语义类 + 未分层规则,
  * 不写 !important(项目禁令)。

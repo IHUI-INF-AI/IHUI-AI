@@ -100,7 +100,7 @@ export default function QueueBar({
       <div className="flex items-center gap-1.5">
         <span className="text-muted-foreground">{t(`${OPS_NS}.mode.label`)}</span>
         <select
-          className="rounded-md border border-stroke-default bg-card px-1 py-px text-xs text-foreground focus:outline-none focus:border-stroke-default"
+          className="rounded-md border border-line-container bg-card px-1 py-px text-xs text-foreground focus:outline-none focus:border-line-container"
           value={mode}
           onChange={(e) => {
             const resolved = extResolveFollowUpMode(e.target.value, runtimeSupportsInterjection)

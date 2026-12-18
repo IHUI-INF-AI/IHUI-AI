@@ -97,7 +97,7 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
             {list.map((p) => (
               <label
                 key={p.id}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-stroke-default p-3 hover:bg-muted/30"
+                className="flex cursor-pointer items-start gap-3 rounded-md border border-line-container p-3 hover:bg-muted/30"
               >
                 <Checkbox
                   className="mt-0.5"

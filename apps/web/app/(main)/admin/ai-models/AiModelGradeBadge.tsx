@@ -36,8 +36,8 @@ const TIER_STYLE: Record<RuntimeGradeTier, string> = {
     'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
   good: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
   fair: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
-  poor: 'border-stroke-danger bg-red-50 text-red-700 dark:border-stroke-danger dark:bg-red-950/50 dark:text-red-300',
-  insufficient: 'border-stroke-subtle bg-muted/40 text-muted-foreground',
+  poor: 'border-line-danger bg-red-50 text-red-700 dark:border-line-danger dark:bg-red-950/50 dark:text-red-300',
+  insufficient: 'border-line-divider bg-muted/40 text-muted-foreground',
 }
 
 export function GradeBadge({
@@ -57,7 +57,7 @@ export function GradeBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-stroke-default font-medium tabular-nums',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-container font-medium tabular-nums',
         size === 'sm' ? 'px-1.5 py-0.5 text-size-badge leading-4' : 'px-2 py-0.5 text-label',
         TIER_STYLE[grade.tier],
       )}

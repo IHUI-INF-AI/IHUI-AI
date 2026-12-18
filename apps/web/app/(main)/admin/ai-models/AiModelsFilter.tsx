@@ -24,7 +24,7 @@ interface Props {
 }
 
 const SELECT_CLASS =
-  'h-9 rounded-md border border-stroke-default bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus'
+  'h-9 rounded-md border border-line-container bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
 
 export function AiModelsFilter({
   search,

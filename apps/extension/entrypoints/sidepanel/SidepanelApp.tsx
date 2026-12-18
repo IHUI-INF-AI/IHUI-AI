@@ -392,7 +392,7 @@ function SidepanelInner() {
               className={({ isActive }: { isActive: boolean }) =>
                 `flex flex-col items-center gap-0.5 py-2.5 px-1 text-size-caption border-l-2 border-transparent no-underline ${
                   isActive
-                    ? 'text-primary border-l-stroke-selected bg-muted'
+                    ? 'text-primary border-l-line-selected bg-muted'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`
               }

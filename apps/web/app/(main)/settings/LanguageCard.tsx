@@ -38,7 +38,7 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
             aria-label={t('language')}
             value={locale}
             onChange={(event) => onSelect(event.target.value)}
-            className="h-10 w-full appearance-none rounded-md border border-stroke-default bg-background pl-3 pr-9 text-body transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            className="h-10 w-full appearance-none rounded-md border border-line-container bg-background pl-3 pr-9 text-body transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
           >
             {LOCALES.map((item) => (
               <option key={item.key} value={item.key}>

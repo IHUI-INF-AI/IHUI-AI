@@ -466,7 +466,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" aria-hidden />
             <span>Agent 开发 →</span>
@@ -477,7 +477,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
           </Link>
           <Link
             href="/docs/models"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Brain className="mr-1 inline h-4 w-4" aria-hidden />
             <span>多模型调度 →</span>
@@ -488,7 +488,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
           </Link>
           <Link
             href="/docs/api"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Wrench className="mr-1 inline h-4 w-4" aria-hidden />
             <span>API 参考 →</span>

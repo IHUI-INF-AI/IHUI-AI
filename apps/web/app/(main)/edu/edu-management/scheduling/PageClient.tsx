@@ -529,7 +529,7 @@ function TeacherScheduleDialog({
           <label className="flex items-center gap-2 text-body">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded-md border-stroke-strong"
+              className="h-4 w-4 rounded-md border-line-container-strong"
               checked={form.isAvailable}
               onChange={(e) => update('isAvailable', e.target.checked)}
             />
@@ -1251,7 +1251,7 @@ export default function SchedulingPage() {
                 {conflicts.map((msg, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-2 rounded-md border border-stroke-danger bg-red-50 p-2 text-label text-red-700"
+                    className="flex items-start gap-2 rounded-md border border-line-danger bg-red-50 p-2 text-label text-red-700"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{msg}</span>

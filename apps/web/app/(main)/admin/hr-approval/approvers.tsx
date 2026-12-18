@@ -21,7 +21,7 @@ import { X } from 'lucide-react'
 import { apiOrThrow as api } from '@/lib/api'
 
 export const appField =
-  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-line-container bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
 
 interface PoolUser {
   id: string
@@ -90,7 +90,7 @@ export function ApproverChain({
         />
         <Button
           variant="outline"
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-2 py-1 text-label hover:bg-muted"
+          className="font-[weight:inherit] rounded-md border border-line-container px-2 py-1 text-label hover:bg-muted"
           onClick={() => {
             add(manual)
             setManual('')

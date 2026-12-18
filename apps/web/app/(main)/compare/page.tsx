@@ -392,7 +392,7 @@ export default function CompareIndexPage() {
                     <Link
                       key={slug}
                       href={`/compare/ihui-vs-${slug}`}
-                      className="inline-flex items-center ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
+                      className="inline-flex items-center ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
                     >
                       {LABELS[slug] ?? slug}
                     </Link>

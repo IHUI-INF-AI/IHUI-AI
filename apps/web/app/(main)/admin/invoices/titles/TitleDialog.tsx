@@ -25,7 +25,7 @@ import {
 import type { TitleForm } from './types'
 
 const selectClass =
-  'h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export interface TitleDialogProps {
   open: boolean
@@ -123,7 +123,7 @@ export function TitleDialog(props: TitleDialogProps) {
               type="checkbox"
               checked={form.isDefault}
               onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-              className="h-4 w-4 rounded-md border-stroke-default"
+              className="h-4 w-4 rounded-md border-line-container"
             />
             设为默认抬头
           </label>

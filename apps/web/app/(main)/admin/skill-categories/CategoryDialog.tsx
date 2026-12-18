@@ -126,10 +126,10 @@ export function CategoryFormDialog({
                       aria-label={iconName}
                       onClick={() => update('icon', iconName)}
                       className={cn(
-                        'border border-stroke-default',
+                        'border border-line-container',
                         selected
-                          ? 'border-stroke-selected bg-primary/10 text-primary'
-                          : 'border-stroke-default',
+                          ? 'border-line-selected bg-primary/10 text-primary'
+                          : 'border-line-container',
                       )}
                       variant="icon-muted"
                     >

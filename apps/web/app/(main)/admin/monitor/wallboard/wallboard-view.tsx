@@ -11,7 +11,7 @@ import { tzParts } from './data-time'
  *
  * 数据面:GET /api/admin/ops-wallboard/overview(5s 轮询)+ /ops-wallboard/trend(20s 轮询)。
  * 视觉定位:控制中心/工业 HUD —— 圆角面板 + 等宽数字 + 辉光描边,
- * 配色全部走语义 token(bg-shell-panel/bg-card/border-stroke-default/success/warning/destructive/info),
+ * 配色全部走语义 token(bg-shell-panel/bg-card/border-line-container/success/warning/destructive/info),
  * 页面底不自带色块与网格线 —— 大屏直接坐在工作区自己的背景上,
  * 随站点明暗主题切换(ECharts 走 canvas 读不到 CSS var,按 resolvedTheme 显式切换,见下方图表主题)。
  */
@@ -1286,7 +1286,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 <span
                   role="img"
                   aria-label={name}
-                  className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground"
+                  className="flex items-center gap-1.5 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground"
                 >
                   <Dot tone={sourceTone(state)} />
                   <span className="wb-src-name">{name}</span>
@@ -1298,12 +1298,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           <div className="wb-hdr-status ml-auto flex shrink-0 items-center gap-2">
             <span
               className={cn(
-                'flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge',
+                'flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-size-badge',
                 overallTone === 'ok'
                   ? 'bg-success/10 text-success-text'
                   : overallTone === 'warn'
                     ? 'bg-warning/10 text-warning-text'
-                    : 'border-stroke-default bg-muted/60 text-muted-foreground',
+                    : 'border-line-container bg-muted/60 text-muted-foreground',
               )}
             >
               <Dot tone={overallTone} />
@@ -1315,12 +1315,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             </span>
             <span
               className={cn(
-                'flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge',
+                'flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-size-badge',
                 alertCount === null
-                  ? 'border-stroke-default bg-muted/60 text-muted-foreground'
+                  ? 'border-line-container bg-muted/60 text-muted-foreground'
                   : alertCount > 0
                     ? 'bg-destructive/10 text-danger-text'
-                    : 'border-stroke-default bg-muted/60 text-muted-foreground',
+                    : 'border-line-container bg-muted/60 text-muted-foreground',
               )}
             >
               <Bell className="h-3 w-3" />
@@ -1353,7 +1353,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="h-auto flex items-center gap-1 rounded-md border border-stroke-default bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
+                className="h-auto flex items-center gap-1 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>
@@ -1640,7 +1640,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   <Tooltip key={`${target.job}-${target.instance}`} content={target.instance}>
                     <span
                       className={cn(
-                        'flex items-center gap-1 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge',
+                        'flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge',
                         target.up === 1
                           ? 'bg-success/10 text-success-text/90'
                           : 'bg-destructive/10 text-danger-text',
@@ -1804,7 +1804,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       {/* severity 不能只靠圆点颜色区分(色盲不可辨),补文字徽章;复用最近告警那三档文案。 */}
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border border-stroke-default px-1 text-size-badge',
+                          'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.severity === 'critical'
                             ? 'bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -1820,7 +1820,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       </span>
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border border-stroke-default px-1 text-size-badge',
+                          'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.state === 'active'
                             ? 'bg-destructive/10 text-danger-text'
                             : 'bg-warning/10 text-warning-text',
@@ -1876,7 +1876,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       <Dot tone={a.status === 'firing' ? 'bad' : 'ok'} />
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border border-stroke-default px-1 text-size-badge',
+                          'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.severity === 'critical'
                             ? 'bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -3058,7 +3058,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 ).map(([state, label]) => (
                   <span
                     key={state}
-                    className="wb-num rounded-md border border-stroke-default bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                    className="wb-num rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                   >
                     {label}{' '}
                     <span

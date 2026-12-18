@@ -87,7 +87,7 @@ export function AccountStatusCard({
           <Button
             variant="outline"
             type="button"
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 py-1 text-label hover:bg-accent/50"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />

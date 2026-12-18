@@ -70,7 +70,7 @@ export function CreateTenantDialog({
               onBlur={() => setTouched(true)}
               placeholder="demo-customer"
               aria-invalid={showError}
-              className={showError ? 'border-stroke-danger' : ''}
+              className={showError ? 'border-line-danger' : ''}
             />
             <p className="text-label text-muted-foreground">{t('form.slugHint')}</p>
           </div>

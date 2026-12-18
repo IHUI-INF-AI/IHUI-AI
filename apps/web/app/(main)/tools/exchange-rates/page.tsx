@@ -251,7 +251,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
-        className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         role="img"
         tabIndex={0}
         aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势；可用左右方向键查看每日参考值`}
@@ -724,7 +724,7 @@ export default function ExchangeRatesToolPage() {
                     value={from}
                     onChange={(event) => setFrom(event.target.value)}
                     aria-label="源币种"
-                    className="h-10 w-28 shrink-0 rounded-md border border-stroke-default bg-background px-2 text-body"
+                    className="h-10 w-28 shrink-0 rounded-md border border-line-container bg-background px-2 text-body"
                   >
                     {currencies.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -752,7 +752,7 @@ export default function ExchangeRatesToolPage() {
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
                   aria-label="目标币种"
-                  className="h-10 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
+                  className="h-10 w-full rounded-md border border-line-container bg-background px-2 text-body"
                 >
                   {currencies.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -865,7 +865,7 @@ export default function ExchangeRatesToolPage() {
                   aria-pressed={row.code === to}
                   className={`h-auto rounded-md p-2 text-left transition-colors ${
                     row.code === to
-                      ? 'bg-primary/10 ring-1 ring-stroke-selected'
+                      ? 'bg-primary/10 ring-1 ring-line-selected'
                       : 'bg-muted/40 hover:bg-muted/60'
                   }`}
                 >
@@ -1003,7 +1003,7 @@ export default function ExchangeRatesToolPage() {
                       'rounded-lg',
                       active
                         ? 'bg-primary/5'
-                        : 'border-stroke-default bg-background hover:bg-accent',
+                        : 'border-line-container bg-background hover:bg-accent',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">

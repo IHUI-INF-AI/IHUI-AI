@@ -21,7 +21,7 @@ const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: 
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     info: {
-      chip: 'border-stroke-default bg-muted/60 text-muted-foreground',
+      chip: 'border-line-container bg-muted/60 text-muted-foreground',
       icon: <Info className="h-3.5 w-3.5" />,
     },
   }
@@ -31,7 +31,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
   const actionable = issues.filter((issue) => issue.severity !== 'info')
 
   return (
-    <Card className="border-stroke-default">
+    <Card className="border-line-container">
       <CardHeader className="px-4 pb-2 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-title">
@@ -43,7 +43,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           </CardTitle>
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption',
+              'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
               actionable.length > 0
                 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                 : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
@@ -69,7 +69,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             <span
               key={issue.code}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption',
+                'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption',
                 SEVERITY_STYLE[issue.severity].chip,
               )}
               title={

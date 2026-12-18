@@ -271,7 +271,7 @@ export function ImportAccountDialog({
                 textareaClass +
                 ' transition-colors' +
                 (dragOver
-                  ? 'border-stroke-selected bg-primary/5 ring-1 ring-stroke-selected'
+                  ? 'border-line-selected bg-primary/5 ring-1 ring-line-selected'
                   : '')
               }
             />

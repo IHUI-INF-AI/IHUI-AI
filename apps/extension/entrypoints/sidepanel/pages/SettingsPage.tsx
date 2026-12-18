@@ -68,7 +68,7 @@ export default function SettingsPage() {
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value as Locale)}
-              className="text-xs text-foreground px-2 py-1 border border-stroke-default rounded-md bg-card cursor-pointer transition-colors hover:border-stroke-default focus:outline-none focus:border-stroke-default"
+              className="text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:outline-none focus:border-line-container"
             >
               {localeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -100,7 +100,7 @@ export default function SettingsPage() {
             variant="outline"
             size="sm"
             onClick={onLogout}
-            className="bg-destructive/10 text-destructive border-stroke-danger w-full"
+            className="bg-destructive/10 text-destructive border-line-danger w-full"
           >
             {t('auth.logout')}
           </Button>

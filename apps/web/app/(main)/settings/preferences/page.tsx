@@ -141,7 +141,7 @@ export default function PreferencesPage() {
                     .getElementById(section.id)
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-                className="rounded-md border-stroke-default shadow-none"
+                className="rounded-md border-line-container shadow-none"
               >
                 {section.label}
               </Button>

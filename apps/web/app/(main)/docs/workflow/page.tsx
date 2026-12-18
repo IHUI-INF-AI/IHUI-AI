@@ -398,7 +398,7 @@ export default function WorkflowDocsPage() {
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" />
             Agent 开发 →<br />
@@ -408,7 +408,7 @@ export default function WorkflowDocsPage() {
           </Link>
           <Link
             href="/docs/mcp"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Plug className="mr-1 inline h-4 w-4" />
             MCP 工具集成 →<br />
@@ -418,7 +418,7 @@ export default function WorkflowDocsPage() {
           </Link>
           <Link
             href="/docs/api"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Wrench className="mr-1 inline h-4 w-4" />
             API 参考 →<br />

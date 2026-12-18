@@ -126,7 +126,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
       }}
       className={cn(
         'cursor-pointer transition-colors hover:bg-accent/40',
-        selected && 'bg-accent/60 ring-1 ring-stroke-selected',
+        selected && 'bg-accent/60 ring-1 ring-line-selected',
       )}
     >
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">

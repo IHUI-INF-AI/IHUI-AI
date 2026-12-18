@@ -149,7 +149,7 @@ export default function ProvidersHealthPage() {
             href={p.recharge_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors hover:bg-accent"
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2.5 text-label font-medium transition-colors hover:bg-accent"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             控制台
@@ -181,7 +181,7 @@ export default function ProvidersHealthPage() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className=" inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
+          className=" inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
         >
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
           刷新

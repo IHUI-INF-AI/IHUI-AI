@@ -205,7 +205,7 @@ export default function EduExamPapersRandomPage() {
             {t('startRandom')}
           </Button>
           {result && (
-            <pre className="max-h-60 overflow-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label">
+            <pre className="max-h-60 overflow-auto rounded-md border border-line-container bg-muted/30 p-3 text-label">
               {result}
             </pre>
           )}

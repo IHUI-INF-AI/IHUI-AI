@@ -135,7 +135,7 @@ export default function H5SharePage(): React.JSX.Element {
         onClick={copyLink}
         className={cn(
           'h-auto',
-          'flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stroke-default px-4 py-2.5 text-body transition-colors',
+          'flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-4 py-2.5 text-body transition-colors',
           copied ? 'text-emerald-500' : 'hover:bg-muted',
         )}
       >

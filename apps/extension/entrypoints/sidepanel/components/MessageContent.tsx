@@ -956,7 +956,7 @@ export function MessageContent({
             {message.citations.map((c, i) => (
               <span
                 key={`${c.source}_${i}`}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-default bg-muted/30 px-1.5 py-0.5 text-size-caption text-muted-foreground"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-line-container bg-muted/30 px-1.5 py-0.5 text-size-caption text-muted-foreground"
               >
                 <span className="rounded-md bg-muted px-1 py-px text-size-badge font-medium">
                   {c.source}

@@ -56,7 +56,7 @@ export interface TodoSummary {
 }
 
 const inputCls =
-  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-line-container bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
 
 /** 严重度图标与配色 */
 function SeverityIcon({ severity }: { severity: string }) {
@@ -189,7 +189,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       ) : (
         <ul className="space-y-2">
           {todos.map((todo) => (
-            <li key={todo.id} className="rounded-lg border border-stroke-default p-3">
+            <li key={todo.id} className="rounded-lg border border-line-container p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">

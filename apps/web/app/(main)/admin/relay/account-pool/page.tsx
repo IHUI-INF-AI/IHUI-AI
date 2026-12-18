@@ -1753,7 +1753,7 @@ export default function AdminRelayAccountPoolPage() {
           </div>
 
           {selectedIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-selected bg-primary/5 px-3 py-2 text-body">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line-selected bg-primary/5 px-3 py-2 text-body">
               <span className="text-muted-foreground">已选 {selectedIds.length} 项</span>
               <Button
                 size="sm"

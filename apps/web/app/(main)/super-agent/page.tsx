@@ -172,7 +172,7 @@ export default function SuperAgentPanelPage() {
           </div>
         ) : (
           <div
-            className="space-y-3 rounded-lg border border-stroke-danger px-4 py-8 text-center"
+            className="space-y-3 rounded-lg border border-line-danger px-4 py-8 text-center"
             data-testid="panel-error"
           >
             <p className="text-body font-medium text-red-700">{t('errorTitle')}</p>
@@ -442,7 +442,7 @@ export default function SuperAgentPanelPage() {
 
           {actionError ? (
             <div
-              className="rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-body text-red-700"
+              className="rounded-md border border-line-danger bg-red-50 px-3 py-2 text-body text-red-700"
               data-testid="action-error"
               role="alert"
             >

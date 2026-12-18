@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
-//   font-[weight:inherit] 继承字重、border-stroke-inverse dark:border-stroke-strong 半透明白描边、hover:bg-white/10 半透明悬停、
+//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
 //   max-md: 响应式变体(hidden↔inline-flex 切换,Button 基座 inline-flex 会盖掉 hidden)、
 //   画布浮层绝对定位;且多为 `'…' + (cond ? 'a' : 'b')` 的运行时拼接,静态判据读不到完整外观。
 //   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。
@@ -141,9 +141,9 @@ export function RemoteHeaderBar({
           onClick={onDisconnect}
           aria-label="断开"
           className={
-            'font-[weight:inherit] inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
+            'font-[weight:inherit] inline-flex h-9 items-center gap-2 rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
             (immersive
-              ? 'max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
+              ? 'max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
               : '')
           }
         >
@@ -156,7 +156,7 @@ export function RemoteHeaderBar({
           type="button"
           onClick={onToggleFullscreen}
           aria-label={fullscreen ? '退出全屏' : '全屏'}
-          className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+          className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
         >
           {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
@@ -169,7 +169,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendCombo('KeyD')}
             aria-label="显示桌面"
-            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             <AppWindow className="h-4 w-4" />
             <span className="max-md:hidden">桌面</span>
@@ -178,7 +178,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendCombo('Tab')}
             aria-label="切换窗口"
-            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             <Layers className="h-4 w-4" />
             <span className="max-md:hidden">窗口</span>
@@ -187,7 +187,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label="音量减"
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
           >
             <Volume1 className="h-4 w-4" />
           </button>
@@ -195,7 +195,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label="静音"
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
           >
             <VolumeX className="h-4 w-4" />
           </button>
@@ -203,7 +203,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label="音量加"
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
           >
             <Volume2 className="h-4 w-4" />
           </button>
@@ -212,7 +212,7 @@ export function RemoteHeaderBar({
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? '关闭隐私屏幕' : '开启隐私屏幕'}
             aria-pressed={privacyOn}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
           >
             {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
           </button>
@@ -222,7 +222,7 @@ export function RemoteHeaderBar({
             onClick={onToggleRotate}
             aria-label={cssRotate ? '恢复竖屏方向' : '旋转到横屏'}
             aria-pressed={cssRotate}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-stroke-inverse dark:border-stroke-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
           >
             <RotateCw className="h-4 w-4" />
           </button>
@@ -236,7 +236,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('quality')}
             aria-label="画质"
             aria-expanded={sessionMenu === 'quality'}
-            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-inverse dark:border-stroke-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <SlidersHorizontal className="h-4 w-4" />
             画质
@@ -246,7 +246,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('files')}
             aria-label="文件传输"
             aria-expanded={sessionMenu === 'files'}
-            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-inverse dark:border-stroke-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <FolderUp className="h-4 w-4" />
             文件
@@ -257,10 +257,10 @@ export function RemoteHeaderBar({
             aria-label={clipboardOn ? '关闭剪贴板同步' : '开启剪贴板同步'}
             aria-pressed={clipboardOn}
             className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
               (clipboardOn
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20 text-white'
-                : 'border-stroke-inverse dark:border-stroke-strong text-white')
+                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                : 'border-line-inverse dark:border-line-container-strong text-white')
             }
           >
             <Clipboard className="h-4 w-4" />
@@ -272,10 +272,10 @@ export function RemoteHeaderBar({
             aria-label={audioOn ? '关闭声音' : '开启声音'}
             aria-pressed={audioOn}
             className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
               (audioOn
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20 text-white'
-                : 'border-stroke-inverse dark:border-stroke-strong text-white')
+                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                : 'border-line-inverse dark:border-line-container-strong text-white')
             }
           >
             {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -287,10 +287,10 @@ export function RemoteHeaderBar({
             aria-label={termOpen ? '关闭远程终端' : '打开远程终端'}
             aria-pressed={termOpen}
             className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
               (termOpen
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20 text-white'
-                : 'border-stroke-inverse dark:border-stroke-strong text-white')
+                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                : 'border-line-inverse dark:border-line-container-strong text-white')
             }
           >
             <SquareTerminal className="h-4 w-4" />
@@ -302,10 +302,10 @@ export function RemoteHeaderBar({
             aria-label={miniOn ? '退出小窗模式' : '进入小窗模式'}
             aria-pressed={miniOn}
             className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
               (miniOn
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20 text-white'
-                : 'border-stroke-inverse dark:border-stroke-strong text-white')
+                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                : 'border-line-inverse dark:border-line-container-strong text-white')
             }
           >
             <PictureInPicture2 className="h-4 w-4" />
@@ -317,10 +317,10 @@ export function RemoteHeaderBar({
             aria-label="游戏手柄与键位"
             aria-pressed={padPanel}
             className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-body hover:bg-white/10 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
               (padPanel
-                ? 'border-stroke-inverse dark:border-stroke-default bg-white/20 text-white'
-                : 'border-stroke-inverse dark:border-stroke-strong text-white')
+                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                : 'border-line-inverse dark:border-line-container-strong text-white')
             }
           >
             <Gamepad2 className="h-4 w-4" />
@@ -331,7 +331,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('more')}
             aria-label="更多"
             aria-expanded={sessionMenu === 'more'}
-            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-inverse dark:border-stroke-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <MoreHorizontal className="h-4 w-4" />
             更多

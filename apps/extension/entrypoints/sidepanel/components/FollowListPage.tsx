@@ -62,12 +62,12 @@ export function FollowListPage({ titleKey, emptyKey, icon, fetchList }: FollowLi
   }
   if (error) {
     return (
-      <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs">
+      <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
         <button
           type="button"
           onClick={load}
-          className="px-2 py-1 rounded-md border border-stroke-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
         </button>

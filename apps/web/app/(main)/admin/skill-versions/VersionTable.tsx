@@ -140,9 +140,9 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                       return (
                         <div
                           key={v.version}
-                          className={`flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-label transition-colors ${
+                          className={`flex items-center justify-between rounded-md border border-line-container px-3 py-2 text-label transition-colors ${
                             isCompareTarget
-                              ? 'border-stroke-selected bg-primary/5'
+                              ? 'border-line-selected bg-primary/5'
                               : 'border-transparent bg-muted/20'
                           }`}
                         >
@@ -151,10 +151,10 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                             {canCompare && (
                               <Button
                                 type="button"
-                                className={`flex h-4 w-4 items-center justify-center rounded-md border border-stroke-default transition-colors ${
+                                className={`flex h-4 w-4 items-center justify-center rounded-md border border-line-container transition-colors ${
                                   isCompareTarget
-                                    ? 'border-stroke-selected bg-cta text-cta-foreground'
-                                    : 'border-stroke-default hover:border-stroke-strong'
+                                    ? 'border-line-selected bg-cta text-cta-foreground'
+                                    : 'border-line-container hover:border-line-container-strong'
                                 }`}
                                 onClick={(e) => {
                                   e.stopPropagation()

@@ -200,7 +200,7 @@ export default function AdminTicketPage() {
             setStatus(e.target.value as '' | TicketStatus)
             setPage(1)
           }}
-          className="h-9 rounded-md border border-stroke-default bg-transparent px-3 text-body"
+          className="h-9 rounded-md border border-line-container bg-transparent px-3 text-body"
         >
           <option value="">全部状态</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => (

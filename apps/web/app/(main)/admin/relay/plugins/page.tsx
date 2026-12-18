@@ -155,7 +155,7 @@ export default function RelayPluginsPage() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <NativeSelect
-            className="rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
+            className="rounded-md border border-line-container bg-background px-3 py-2 text-body"
             value={form.pluginType}
             onChange={(e) => setForm({ ...form, pluginType: e.target.value, config: '' })}
             aria-label="插件类型"
@@ -165,7 +165,7 @@ export default function RelayPluginsPage() {
           </NativeSelect>
         </div>
         <Textarea
-          className="min-h-[72px] w-full rounded-md border border-stroke-default bg-background px-3 py-2 font-mono text-label"
+          className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label"
           placeholder={`JSON 配置,如 ${TYPE_PLACEHOLDER[form.pluginType]}`}
           value={form.config}
           onChange={(e) => setForm({ ...form, config: e.target.value })}

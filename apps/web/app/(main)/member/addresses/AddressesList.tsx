@@ -34,7 +34,7 @@ export function AddressesList({
         icon={MapPin}
         title="还没有添加收货地址"
         action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'address.empty' }} />}
-        className="rounded-lg border border-stroke-default border-dashed"
+        className="rounded-lg border border-line-container border-dashed"
       />
     )
   }

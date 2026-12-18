@@ -33,7 +33,7 @@ export function CommunityChannelTabs() {
   const activeSeg = SUB_SEGMENTS.includes(second) ? second : ''
 
   return (
-    <nav aria-label={t('communityNav')} className="border-b border-stroke-default bg-background">
+    <nav aria-label={t('communityNav')} className="border-b border-line-container bg-background">
       <div className="mx-auto flex w-full max-w-[1240px] gap-1 overflow-x-auto px-4">
         {TABS.map((tab) => {
           const active = tab.seg === activeSeg
@@ -44,7 +44,7 @@ export function CommunityChannelTabs() {
               aria-current={active ? 'page' : undefined}
               className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-body transition-colors ${
                 active
-                  ? 'border-stroke-selected font-medium text-foreground'
+                  ? 'border-line-selected font-medium text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >

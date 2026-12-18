@@ -303,13 +303,13 @@ client.Chat(ctx, "你好")`}
           </Link>
           <Link
             href="/docs/agent"
-            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             Agent 开发
           </Link>
           <Link
             href="/docs/quickstart"
-            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             返回快速开始
           </Link>

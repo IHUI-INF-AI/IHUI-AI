@@ -10,7 +10,7 @@ import { hrTone } from './types'
 
 /** 输入框/下拉的统一样式(聚焦用 stroke-focus 角色,不用 primary 墨档) */
 export const field =
-  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-line-container bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
 
 /** 区块卡片:标题 + 可选操作区 + 内容 */
 export const Card = SectionCard

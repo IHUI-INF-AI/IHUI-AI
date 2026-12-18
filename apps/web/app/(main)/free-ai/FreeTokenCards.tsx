@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
-  paper: 'border-stroke-default bg-background',
+  paper: 'border-line-container bg-background',
   // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
   lit: 'bg-violet-500/5 shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
   // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)

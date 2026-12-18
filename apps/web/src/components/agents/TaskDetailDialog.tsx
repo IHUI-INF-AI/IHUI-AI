@@ -398,7 +398,7 @@ export function TaskDetailDialog({
                           isSelected
                             ? STATUS_BADGE_CLASS[status]
                             : isLegal
-                              ? 'border border-stroke-default bg-background hover:bg-accent'
+                              ? 'border border-line-container bg-background hover:bg-accent'
                               : 'cursor-not-allowed bg-muted/30 text-muted-foreground/40',
                         )}
                       >

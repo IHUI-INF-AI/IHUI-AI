@@ -100,7 +100,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
               value={step.input ?? ''}
               onChange={(e) => setStr('input', e.target.value)}
               rows={3}
-              className="flex w-full rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="flex w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
         )}
@@ -133,7 +133,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
                 value={step.input ?? ''}
                 onChange={(e) => setStr('input', e.target.value)}
                 rows={3}
-                className="flex w-full rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </div>
           </>
@@ -196,7 +196,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
               type="checkbox"
               checked={step.continueOnFail ?? false}
               onChange={(e) => update({ continueOnFail: e.target.checked })}
-              className="h-3.5 w-3.5 rounded-md border-stroke-default"
+              className="h-3.5 w-3.5 rounded-md border-line-container"
             />
             <Label htmlFor="prop-continue" className="text-label">
               {t('editor.continueOnFail')}

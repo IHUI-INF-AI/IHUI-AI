@@ -237,7 +237,7 @@ export default function PricingLandingPage() {
               <Card
                 key={plan.name}
                 className={
-                  plan.highlight ? 'border-stroke-selected ring-1 ring-stroke-selected' : ''
+                  plan.highlight ? 'border-line-selected ring-1 ring-line-selected' : ''
                 }
               >
                 <CardHeader>

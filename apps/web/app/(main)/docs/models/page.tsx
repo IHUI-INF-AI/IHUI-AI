@@ -505,7 +505,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" aria-hidden />
             <span>Agent 开发 →</span>
@@ -516,7 +516,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
           </Link>
           <Link
             href="/docs/rag"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <BookOpen className="mr-1 inline h-4 w-4" aria-hidden />
             <span>知识库 RAG →</span>
@@ -527,7 +527,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
           </Link>
           <Link
             href="/docs/api"
-            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-line-container bg-card p-3 text-body hover:bg-accent"
           >
             <Wrench className="mr-1 inline h-4 w-4" aria-hidden />
             <span>API 参考 →</span>

@@ -29,7 +29,7 @@ export type Roster = { candidates: Candidate[]; defaultChain: string[]; warnings
 export type Voucher = { fileId: string; name: string; url: string; sha256?: string }
 
 const field =
-  'mt-1 h-9 w-full rounded-md border border-stroke-default bg-background px-2 text-sm focus:outline focus:outline-2 focus:outline-stroke-focus'
+  'mt-1 h-9 w-full rounded-md border border-line-container bg-background px-2 text-sm focus:outline focus:outline-2 focus:outline-line-focus'
 
 export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitted?: () => void }) {
   const t = useTranslations('hrGap') as unknown as T

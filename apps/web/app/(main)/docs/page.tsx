@@ -210,7 +210,7 @@ export default function DocsIndexPage() {
                     className={
                       label.startsWith('AI')
                         ? 'rounded-md bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:bg-violet-950/40 dark:text-violet-300'
-                        : 'rounded-md border border-stroke-default bg-background px-2 py-0.5 text-label text-muted-foreground'
+                        : 'rounded-md border border-line-container bg-background px-2 py-0.5 text-label text-muted-foreground'
                     }
                   >
                     {label}
@@ -231,7 +231,7 @@ export default function DocsIndexPage() {
             </Link>
             <Link
               href="/feature-center/documents"
-              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
+              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
             >
               浏览文档集市
               <ArrowRight className="h-4 w-4" />
@@ -264,7 +264,7 @@ export default function DocsIndexPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="block rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent"
+                    className="block rounded-lg border border-line-container bg-background p-3 transition-colors hover:bg-accent"
                   >
                     <div className="font-medium text-body">{item.name}</div>
                     <div className="font-[weight:inherit] text-label text-muted-foreground">

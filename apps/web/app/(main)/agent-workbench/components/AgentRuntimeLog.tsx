@@ -299,7 +299,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                 variant="outline"
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption hover:bg-accent/40"
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption hover:bg-accent/40"
               >
                 <RotateCw className="h-3 w-3" aria-hidden /> {t('retry')}
               </Button>

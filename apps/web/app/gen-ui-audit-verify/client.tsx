@@ -131,7 +131,7 @@ export function VerifyClient() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-10 text-center transition hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-line-container px-4 py-10 text-center transition hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
@@ -143,7 +143,7 @@ export function VerifyClient() {
 
           <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
-              className="rounded-md border border-stroke-default px-3 py-1.5 text-foreground"
+              className="rounded-md border border-line-container px-3 py-1.5 text-foreground"
               href="/api/gen-ui/spec-events/public-key"
               target="_blank"
               rel="noreferrer"
@@ -155,7 +155,7 @@ export function VerifyClient() {
                 variant="outline"
                 type="button"
                 onClick={reset}
-                className="rounded-md border border-stroke-default px-3 py-1.5 text-muted-foreground hover:text-foreground"
+                className="rounded-md border border-line-container px-3 py-1.5 text-muted-foreground hover:text-foreground"
               >
                 重新选择
               </Button>
@@ -182,7 +182,7 @@ export function VerifyClient() {
           {error && (
             <div
               data-testid="gen-ui-public-verify-error"
-              className="font-[weight:inherit] mt-6 rounded-lg border border-stroke-danger bg-red-50 px-4 py-4 text-body text-red-700"
+              className="font-[weight:inherit] mt-6 rounded-lg border border-line-danger bg-red-50 px-4 py-4 text-body text-red-700"
             >
               验签请求失败：{error}
             </div>
@@ -194,7 +194,7 @@ export function VerifyClient() {
                 className={
                   result.valid
                     ? 'rounded-lg bg-emerald-50 px-4 py-4'
-                    : 'rounded-lg border border-stroke-danger bg-red-50 px-4 py-4'
+                    : 'rounded-lg border border-line-danger bg-red-50 px-4 py-4'
                 }
               >
                 <p

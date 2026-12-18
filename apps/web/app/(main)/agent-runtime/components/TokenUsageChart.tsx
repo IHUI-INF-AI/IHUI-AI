@@ -137,7 +137,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                     />
                     <div className="w-full bg-primary" style={{ height: `${promptH}%` }} />
                     {hoverIdx === i && (
-                      <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-stroke-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md">
+                      <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-line-container-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md">
                         <div>{d.sessionLabel}</div>
                         <div className="text-primary">Prompt: {formatToken(d.prompt)}</div>
                         <div className="text-primary/60">

@@ -40,7 +40,7 @@ export default function SelfMediaLayout({ children }: { children: React.ReactNod
               className={cn(
                 'inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-body transition-colors',
                 active
-                  ? 'border-stroke-selected text-foreground'
+                  ? 'border-line-selected text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >

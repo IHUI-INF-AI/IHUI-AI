@@ -126,7 +126,7 @@ export function GenAppsPanel() {
               setTrashOpen((v) => !v)
               if (!trashOpen) void loadTrash()
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             {t('trash')}
@@ -151,7 +151,7 @@ export function GenAppsPanel() {
         <NativeSelect
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="h-9 rounded-md border border-stroke-default bg-background px-2 text-caption"
+          className="h-9 rounded-md border border-line-container bg-background px-2 text-caption"
         >
           <option value="">{t('allStatus')}</option>
           <option value="draft">{t('statusDraft')}</option>
@@ -191,7 +191,7 @@ export function GenAppsPanel() {
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -279,14 +279,14 @@ export function GenAppsPanel() {
                 </Link>
                 <Link
                   href={`/apps/${app.id}/settings`}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
                 >
                   <Settings2 className="h-3.5 w-3.5" /> {t('settings')}
                 </Link>
                 {app.status === 'published' ? (
                   <Link
                     href={`/s/${app.shortCode}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
                   >
                     {t('publicPage')}
                   </Link>

@@ -191,7 +191,7 @@ export function InstancesPanel() {
         />
         <Button
           variant="outline"
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >

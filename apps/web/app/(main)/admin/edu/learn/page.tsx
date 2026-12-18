@@ -145,7 +145,7 @@ export default function EduLearnPage() {
             <Link
               key={s.href}
               href={s.href}
-              className="flex items-center gap-2 rounded-lg border border-stroke-default px-3 py-2.5 text-body transition-colors hover:bg-accent"
+              className="flex items-center gap-2 rounded-lg border border-line-container px-3 py-2.5 text-body transition-colors hover:bg-accent"
             >
               <Icon className="h-4 w-4 text-primary" />
               <span>{t(s.label)}</span>
