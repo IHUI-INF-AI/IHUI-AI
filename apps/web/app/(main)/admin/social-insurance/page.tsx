@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
@@ -137,6 +138,7 @@ export default function SocialInsurancePage() {
   const [summary, setSummary] = React.useState<Summary | null>(null)
   const [entry, setEntry] = React.useState<EntryInfo | null>(null)
   const [loading, setLoading] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [launching, setLaunching] = React.useState(false)
   const [tab, setTab] = React.useState<'unit' | 'personal'>('unit')
@@ -153,6 +155,7 @@ export default function SocialInsurancePage() {
 
   const load = React.useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const [data, entryData] = await Promise.all([
         api<Summary>(`${BASE}/summary`),
@@ -161,7 +164,7 @@ export default function SocialInsurancePage() {
       setSummary(data)
       if (entryData) setEntry(entryData)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '社保医保数据加载失败')
+      setLoadError(err instanceof Error ? err.message : '社保医保数据加载失败')
     } finally {
       setLoading(false)
     }
@@ -338,6 +341,15 @@ export default function SocialInsurancePage() {
               个人台账
             </Button>
           </div>
+          {loadError && (
+            <ErrorState
+              message="社保医保数据加载失败"
+              hint={loadError}
+              onRetry={() => void load()}
+              retryLabel="重试"
+              dense
+            />
+          )}
           {tab === 'unit' ? (
             <UnitWorkbench />
           ) : (

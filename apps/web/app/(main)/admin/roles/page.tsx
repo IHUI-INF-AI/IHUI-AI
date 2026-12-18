@@ -15,6 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { EMPTY } from './helpers'
 import type { Role, RoleForm } from './types'
 import { AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminRolesPage() {
   const t = useTranslations('admin.roles')
@@ -25,11 +26,7 @@ export default function AdminRolesPage() {
     queryFn: async () => {
       const { list } = await apiOrThrow<{ list: Role[] }>('/api/roles')
       const details = await Promise.all(
-        list.map((r) =>
-          apiOrThrow<{ permissions: unknown[] }>(`/api/roles/${r.id}`).catch(() => ({
-            permissions: [],
-          })),
-        ),
+        list.map((r) => apiOrThrow<{ permissions: unknown[] }>(`/api/roles/${r.id}`)),
       )
       return list.map((r, i) => ({ ...r, permissionsCount: details[i]?.permissions.length ?? 0 }))
     },
@@ -143,12 +140,21 @@ export default function AdminRolesPage() {
     <AdminPageContainer>
       <RoleFilter onCreate={openCreate} />
 
-      <RoleTable
-        list={roles}
-        isLoading={rolesQ.isLoading}
-        onEdit={openEdit}
-        onDelete={openDelete}
-      />
+      {rolesQ.error ? (
+        <ErrorState
+          message="角色列表加载失败"
+          hint={(rolesQ.error as Error).message}
+          onRetry={() => void rolesQ.refetch()}
+          retryLabel="重试"
+        />
+      ) : (
+        <RoleTable
+          list={roles}
+          isLoading={rolesQ.isLoading}
+          onEdit={openEdit}
+          onDelete={openDelete}
+        />
+      )}
 
       <RoleDialog
         mode={mode}

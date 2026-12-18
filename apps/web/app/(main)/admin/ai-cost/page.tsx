@@ -239,9 +239,13 @@ export default function AiCostPage() {
     retry: false,
   })
 
-  const { data: budgets } = useQuery({
+  const {
+    data: budgets,
+    error: budgetsError,
+    refetch: refetchBudgets,
+  } = useQuery({
     queryKey: ['admin', 'ai-cost', 'budgets'],
-    queryFn: () => apiOrThrow<Budget[]>('/api/admin/ai/cost/budgets').catch(() => [] as Budget[]),
+    queryFn: () => apiOrThrow<Budget[]>('/api/admin/ai/cost/budgets'),
     retry: false,
   })
 
@@ -482,6 +486,15 @@ export default function AiCostPage() {
           </div>
 
           {/* 预算管理 */}
+          {budgetsError && (
+            <ErrorState
+              message="预算数据加载失败"
+              hint={(budgetsError as Error).message}
+              onRetry={() => void refetchBudgets()}
+              retryLabel="重试"
+              dense
+            />
+          )}
           {budgets && budgets.length > 0 && (
             <Card>
               <CardHeader className="pb-2">
