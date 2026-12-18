@@ -22,6 +22,7 @@ import {
   type LoginTab,
   type PasskeyAuthOptionsData,
   type QrPlatformConfig,
+  Input,
 } from '@ihui/ui-react'
 import { OAUTH_BRAND_COLORS } from '@ihui/design-tokens'
 
@@ -77,7 +78,7 @@ function TwoFactorPanel({
         <p className="text-body font-medium text-foreground">{tAuth('twoFactorTitle')}</p>
         <p className="mt-1 text-label text-muted-foreground">{tAuth('twoFactorHint')}</p>
       </div>
-      <input
+      <Input
         value={code}
         onChange={(e) => {
           setCode(e.target.value)
@@ -249,6 +250,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -263,6 +265,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -277,6 +280,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -291,6 +295,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),

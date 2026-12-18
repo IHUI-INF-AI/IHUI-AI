@@ -484,7 +484,7 @@ export function RemindersTab({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onDialogOpenChange(false)}>
+            <Button variant="tertiary" onClick={() => onDialogOpenChange(false)}>
               取消
             </Button>
             <Button onClick={onSend} disabled={sending}>

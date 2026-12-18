@@ -27,8 +27,8 @@ import { useTranslations } from 'next-intl'
 import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Highlighted } from './highlighted'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
-
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
 

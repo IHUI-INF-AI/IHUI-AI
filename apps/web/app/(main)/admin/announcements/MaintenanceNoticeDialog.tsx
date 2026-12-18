@@ -107,11 +107,7 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
             <DialogTitle>{t('title')}</DialogTitle>
             <DialogDescription>{t('desc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           {result && (
             <div className="rounded-md bg-muted px-3 py-2 text-body text-foreground">
               {result.dryRun
@@ -174,7 +170,7 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
             {t('dryRun')}
           </label>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={close} disabled={sendMut.isPending}>
+            <Button type="button" variant="tertiary" onClick={close} disabled={sendMut.isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={sendMut.isPending}>

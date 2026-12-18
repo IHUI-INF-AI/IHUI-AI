@@ -58,6 +58,9 @@ export const SHARED_BUTTON_VARIANT_CLASSES: Record<ButtonBaseVariant, string> = 
   // 描边取中性线型 `line-container`;旧 stroke-* 第二套命名已全量删除,本档是 outline 档描边的唯一来源。
   // 2026-12-12 收口:此前同一件事有两个档位在描述,另一档 0 消费且 `px-3 py-1.5`
   // 永远被 size 档覆盖,已整档删除,统一回本档。
+  // 2026-12-19 R47 边界:outline 只用于工具条/独立控件;弹层 footer 与表单成对动作行的取消/关闭/次操作
+  // 禁走本档,Web/RN 统一 tertiary(灰底无框)或 ghost,分别由 check-web-dialog-outline(门 357)
+  // 与 check-rn-ui-single-source R47 机器拦截。
   outline: 'border border-line-container bg-background text-foreground',
   ghost: 'bg-transparent text-foreground',
 }

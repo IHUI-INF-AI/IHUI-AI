@@ -191,7 +191,7 @@ export default function ColorsPage() {
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   size="sm"
                   onClick={() => {
                     setShowForm(false)

@@ -26,6 +26,7 @@ import {
   DialogTitle,
   TapTarget,
   NativeSelect,
+  Input,
 } from '@ihui/ui-react'
 import {
   MOVE_TO_WORKTREE_TARGETS,
@@ -192,13 +193,13 @@ export function MoveToWorktreeDialog({
               >
                 {t('worktreeBranchLabel')}
               </label>
-              <input
+              <Input
                 id="m2w-branch-input"
                 data-slot="branch-input"
                 aria-label={t('worktreeBranchAriaLabel')}
                 value={branchInput}
                 onChange={(e) => setBranchInput(e.target.value)}
-                className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 font-mono text-body"
+                className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 font-mono text-body h-auto"
               />
               {branchError ? (
                 <p className="text-label text-destructive" data-branch-error={branchError}>
@@ -269,7 +270,7 @@ export function MoveToWorktreeDialog({
           )}
 
           <div className="flex items-center justify-end gap-2 pt-3">
-            <Button variant="outline" size="sm" data-action="cancel" onClick={onClose}>
+            <Button variant="tertiary" size="sm" data-action="cancel" onClick={onClose}>
               {t('cancel')}
             </Button>
             <Button

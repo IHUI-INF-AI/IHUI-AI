@@ -88,7 +88,7 @@ export function AddressForm({
               {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
               {t('save')}
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+            <Button type="button" variant="tertiary" size="sm" onClick={onCancel}>
               <X className="h-4 w-4" />
               {t('cancel')}
             </Button>

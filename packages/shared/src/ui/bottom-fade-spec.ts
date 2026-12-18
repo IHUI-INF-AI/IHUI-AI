@@ -30,12 +30,14 @@ export const EDGE_FADE_HEIGHT_PX = 24
 /**
  * 底栏胶囊下方透明区「真背景模糊」半径(dp,2026-12-19 李总「底部透内容要有模糊啊」)。
  *
- * 只给底栏胶囊顶沿到屏幕底这块透明可透区用(顶栏与胶囊上方 24px 仍走现成边缘渐变);
+ * 只给胶囊底到屏幕底这条可见悬浮空隙用(顶栏与胶囊上方 24px 仍走现成边缘渐变);
  * 页面上不得另写浓度。实现走自研 Android 原生视图 `GlassBlurView`(见
  * apps/mobile-rn/modules/glass-blur):采样宿主根视图缩小位图后做盒式模糊放大回绘,
  * 半径即 1:1 的 dp 值(与旧的 expo-blur intensity/reduction 换算无关)。
+ * 2026-12-19 李总真机实拍反馈 8dp「模糊数值有点大」,下调一档到 6dp:2x 屏、
+ * 1/4 位图下是 3px 半径两遍盒式模糊,正文仍糊开但轮廓可辨、不再发灰雾。
  */
-export const BOTTOM_BAR_BLUR_RADIUS_DP = 8
+export const BOTTOM_BAR_BLUR_RADIUS_DP = 6
 
 /** 旧「胶囊上方」形态渐变段默认高度(px): 2026-11-04 定稿几何,勿动 */
 export const CAPSULE_FADE_HEIGHT_PX = 90

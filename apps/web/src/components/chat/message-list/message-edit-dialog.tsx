@@ -85,7 +85,7 @@ export function MessageEditDialog(props: MessageEditDialogProps) {
         <div className="flex items-center justify-end gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             onClick={() => onOpenChange(false)}
             data-testid={`message-edit-cancel-${messageId}`}
           >

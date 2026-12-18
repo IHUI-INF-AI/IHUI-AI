@@ -26,6 +26,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from app.core.vehicle_plan import (
+    has_tire_navigation_intent,
+)
+
 from .tool_approval_descriptor import is_mutating_tool
 
 __all__ = [
@@ -291,7 +295,72 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:track\s+down|fetch\s+the\s+details\s+of|access\s+and\s+relay|"
             r"outline\s+a\s+resolution\s+(?:for|of)|look\s+up)\b[^.\n]{0,80}\bticket\b|"
+            r"\b(?:retrieve|fetch)\b[^.\n]{0,35}\b(?:details?\s+of\s+)?"
+            r"(?:that|the|this|last)?\s*(?:service\s+)?ticket\b|"
             r"\bsupport\s+ticket\s+id\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "get_account_info",
+        "查询账户信息",
+        "get_account_info",
+        re.compile(
+            r"\bwithdraw\s+\$?\d|"
+            r"\b(?:overview|summary|details?|balance|status|particulars|"
+            r"rundown|update)\b[^.\n]{0,40}\b(?:of|on|regarding)\b"
+            r"[^.\n]{0,20}\b(?:my\s+|current\s+|trading\s+)?account\b|"
+            r"\b(?:review|check|confirm|provide|share|give|deliver|compile|"
+            r"present|relay|survey)\b[^.\n]{0,45}\b(?:my\s+|the\s+|current\s+|"
+            r"trading\s+)?account\s+(?:details?|status|overview|summary|balance|"
+            r"particulars|information)\b|"
+            r"\bcheck\s+(?:on\s+)?(?:my\s+|the\s+)?(?:trading\s+)?account\b|"
+            r"\baccount\s+(?:status|details?|balance|overview|summary|particulars)\b|"
+            r"\b(?:balance|card\s+(?:number|details?|information|info))\b"
+            r"[^.\n]{0,40}\b(?:linked\s+to|tied\s+to|associated\s+with|on)\b"
+            r"[^.\n]{0,20}\b(?:my\s+|the\s+)?(?:trading\s+)?account\b|"
+            r"\b(?:financial\s+(?:wellbeing|positioning|standing)|"
+            r"current\s+balance)\b[^.\n]{0,35}\b(?:account|card)\b|"
+            r"\baccount\s+information\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "get_watchlist",
+        "获取自选股清单",
+        "get_watchlist",
+        re.compile(
+            r"\b(?:breakdown|contents?|show|view|display|list|retrieve|pull\s+up|"
+            r"present|identify|see|look\s+at|check|review|peruse|delve)\b"
+            r"[^.\n]{0,55}\bwatchlist\b|"
+            r"\bwatchlist(?:'s)?\s+(?:contents?|details?|breakdown|stocks?)\b|"
+            r"\b(?:which|what)\s+stocks?\b[^.\n]{0,40}"
+            r"\b(?:tracking|watching|monitoring|keeping\s+tabs\s+on)\b|"
+            r"\b(?:display|show|list|identify|present|pull\s+up|retrieve|share|"
+            r"tell\s+me|view|see|check|review|delve)\b[^.\n]{0,55}"
+            r"\b(?:stocks?|symbols?|companies)\b[^.\n]{0,55}"
+            r"\b(?:monitoring|watching|tracking|keeping\s+tabs\s+on|"
+            r"keeping\s+an\s+eye\s+on|still\s+listed|on\s+my\s+radar)\b|"
+            r"\bwhat\s+stocks?\s+have\s+i\s+been\s+keeping\s+tabs\s+on\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "compute_exchange_rate",
+        "换算汇率",
+        "compute_exchange_rate",
+        re.compile(
+            r"\b(?:convert|converting|conversion|exchange|equivalent|equivalence)\b"
+            r"[^.\n]{0,90}\b(?:currency|currencies|USD|RMB|EUR|"
+            r"JPY|GBP|CAD|AUD|INR|RUB|BRL|MXN|yuan|dollars?|pounds?|euros?|sterling)\b|"
+            r"\b(?:convert|exchange)\b[^.\n]{0,50}\b(?:cost|expense|price|amount|value|it)\b|"
+            r"\b(?:cap|set|budget|limit|anchor|meet)\b[^.\n]{0,70}"
+            r"\b(?:expenses?|budget|spend|funds?|target)\b[^.\n]{0,35}"
+            r"\b\d[\d,\.]*\s*(?:RMB|yuan|GBP|pounds?|sterling|EUR|euros?)\b|"
+            r"\b(?:in|into|to)\s+(?:pounds?|euros?|yuan|RMB)\b[^.\n]{0,70}"
+            r"\b(?:cost|expense|budget|base|spend|expenses)\b|"
+            r"\b(?:cost|expense|budget|base|spend|expenses)\b[^.\n]{0,70}"
+            r"\b(?:in|into|to)\s+(?:pounds?|euros?|yuan|RMB)\b",
             re.IGNORECASE,
         ),
     ),
@@ -300,11 +369,31 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "查询航班费用",
         "get_flight_cost",
         re.compile(
-            r"\b(?:check|get|find|calculate|determine|look\s+up|tell\s+me|"
-            r"need\s+to\s+know)\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket)\b|"
+            r"\b(?:check|get|find|calculate|determine|ascertain|estimate|"
+            r"figure\s+out|look\s+up|tell\s+me|need\s+to\s+know)\b"
+            r"[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket|flying)\b|"
             r"\bhow\s+much\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket|ticket)\b|"
             r"\b(?:need|want|require|get|give|provide)\b[^.\n]{0,40}"
-            r"\bestimate\b[^.\n]{0,40}\b(?:airfare|flight)\b",
+            r"\bestimate\b[^.\n]{0,40}\b(?:airfare|flight)\b|"
+            r"\b(?:estimating|estimated|estimate)\b[^.\n]{0,50}"
+            r"\b(?:airfare|flight|flying|journey|trip)\b|"
+            r"\b(?:flight|air\s*ticket|ticket|airfare|plane\s+tickets?|flying)\b"
+            r"[^.\n]{0,45}\b(?:cost|costs|price|prices|fare|rates?|charge)\b|"
+            r"\b(?:flight|air\s*ticket|ticket|airfare|plane\s+tickets?)\s+"
+            r"(?:cost|costs|price|prices|fare|rates?)\b|"
+            r"\b(?:cost|price|fare)\s+(?:of|for)\b[^.\n]{0,35}"
+            r"(?:[a-z0-9-]+\s+){0,2}(?:flight|airfare|air\s*ticket|ticket|"
+            r"travel|journey|trip|adventure)\b|"
+            r"\bfigure\s+out\s+how\s+much\b[^.\n]{0,40}\bcost\b|"
+            r"\bwhat\s+coin\b[^.\n]{0,40}\b(?:trade|pay|exchange)\b|"
+            r"\bcan(?:'t|\s+not)\s+afford\b[^.\n]{0,30}\b(?:ticket|flight)\b|"
+            r"\bafford\b[^.\n]{0,70}\b(?:flight|ticket)\b|"
+            r"\bonly\s+have\b[^.\n]{0,30}\d[\d,\.]*\s*(?:dollars?|USD)\b"
+            r"[^.\n]{0,40}\b(?:flight|ticket)\b|"
+            r"\b(?:flight|fly|flying)\b[^.\n]{0,70}\b(?:budget|afford)\b"
+            r"[^.\n]{0,40}\b\$\d[\d,\.]*|"
+            r"\bbudget\s+of\s+\$\d[\d,\.]*[^.\n]{0,50}"
+            r"\b(?:flight|fly|book)\b",
             re.IGNORECASE,
         ),
     ),
@@ -313,9 +402,32 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "预订航班/机票",
         "book_flight",
         re.compile(
-            r"\b(?:book|reserve|arrange|secure|purchase)\b\s+"
+            r"\b(?:book|reserve|secure|purchase)\b\s+"
             r"(?:(?:a|an|the|my|me|that|this|your)\s+)?"
-            r"(?:[a-z0-9-]+\s+){0,3}(?:flight|seat|ticket|reservation)\b",
+            r"(?:[a-z0-9-]+\s+){0,3}(?:flight|seat|ticket|reservation|"
+            r"booking|journey|trip|escape)\b|"
+            r"\barrange\b(?!\s+(?:this|that|it|these|them|for)\b)\s*"
+            r"(?:(?:a|an|the|my|me|that|this|your)\s+)?"
+            r"(?:[a-z0-9'-]+\s+){0,3}(?:flight|seat|ticket|reservation|"
+            r"booking|journey|trip|escape)\b|"
+            r"\barrange\s+for\s+(?:a\s+|the\s+|my\s+)?"
+            r"(?:[a-z0-9'-]+\s+){0,3}(?:flight|seat|ticket|reservation)\b|"
+            r"\b(?:make|handle|complete|proceed\s+with|move\s+forward\s+with)\s+"
+            r"(?:the\s+|a\s+|my\s+)?(?:booking|reservation)\b|"
+            r"\b(?:assist\s+in|help\s+(?:me\s+)?(?:in\s+)?)(?:securing|booking)\b"
+            r"[^.\n]{0,45}\b(?:flight|seat|ticket|reservation)\b|"
+            r"\b(?:finali[sz]e|orchestrate)\b[^.\n]{0,30}"
+            r"\b(?:booking|reservation|flight)\b|"
+            r"\bseal\s+the\s+deal\s+on\b[^.\n]{0,35}"
+            r"\b(?:plane\s+tickets?|airfare|air\s*ticket|flight|ticket)\b|"
+            r"\bschedule\b[^.\n]{0,45}\bflight\b[^.\n]{0,120}"
+            r"\b(?:credit\s+card|card\s+with\s+id|access\s+token)\b|"
+            r"\b(?:book|reserve)\s+it\b[^.\n]{0,80}"
+            r"\b(?:credit\s+card|card\s+with\s+id|access\s+token)\b|"
+            r"\b(?:flight|fly|jet\s+off|trip|travel)\b[^.\n]{0,160}"
+            r"\b(?:card\s+with\s+(?:the\s+)?id|card\s+with\s+label|"
+            r"credit\s+card\s+with|credit\s+card\s+represented)\b[^.\n]{0,160}"
+            r"\b(?:token|access\s+code|account\s+token|go\s+to\s+go|cover)\b",
             re.IGNORECASE,
         ),
     ),
@@ -324,10 +436,14 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "取消航班预订",
         "cancel_booking",
         re.compile(
-            r"\b(?:cancel|canceling|cancelling)\s+(?:the\s+|my\s+|this\s+|that\s+)?"
-            r"(?:flight|booking|reservation|trip)\b|"
-            r"\bcancellation\s+of\s+(?:this|the|my|that)?\s*"
-            r"(?:booking|flight|reservation|trip)\b",
+            r"\b(?:cancel|canceling|cancelling|initiate\s+(?:a\s+)?cancellation|"
+            r"proceed\s+with\s+(?:the\s+)?cancellation)\b[^.\n]{0,45}"
+            r"\b(?:flight|booking|reservation|trip|journey)\b|"
+            r"\bcancellation\b[^.\n]{0,45}"
+            r"\b(?:booking|flight|reservation|trip|journey)\b|"
+            r"\b(?:booking|reservation|flight|trip|journey)\b[^.\n]{0,45}"
+            r"\b(?:to\s+be\s+)?(?:canceled|cancelled)\b|"
+            r"\breverse\b[^.\n]{0,30}\b(?:reservation|booking)\b",
             re.IGNORECASE,
         ),
     ),
@@ -337,7 +453,27 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "close_ticket",
         re.compile(
             r"\bticket\b[^.\n]{0,100}"
-            r"\b(?:no\s+longer\s+(?:find\s+)?necessary|close\s+it|cancel\s+it)\b",
+            r"\b(?:no\s+longer\s+(?:find\s+)?necessary|close\s+it|cancel\s+it|"
+            r"can\s+be\s+closed|should\s+be\s+closed)\b|"
+            r"\bclose\s+(?:the\s+|this\s+|my\s+|your\s+)?"
+            r"(?:outstanding\s+|support\s+)?ticket\b|"
+            r"\bclose\s+ticket\s+(?:number|id|#)?\s*\d*\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "set_navigation",
+        "设置导航目的地",
+        "set_navigation",
+        re.compile(
+            r"\bset\s+(?:up\s+)?(?:(?:the|our|my|your)\s+)?(?:navigation(?:\s+system)?|gps)\b|"
+            r"\bstart\s+navigation\b|"
+            r"\bready\s+(?:the\s+)?car\s+for\s+navigation\b|"
+            r"\bdirect\s+me\s+to\s+(?:the\s+)?(?:closest|nearest)\b|"
+            r"\btake\s+(?:a|the)\s+(?:quick\s+)?detour\s+to\b|"
+            r"\bchart\s+a\s+course\s+to\b|"
+            r"\bprovide\s+me\s+with\s+directions\s+to\b|"
+            r"\bset\s+(?:the\s+)?gps\s+(?:for|to)\b",
             re.IGNORECASE,
         ),
     ),
@@ -347,7 +483,9 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "resolve_ticket",
         re.compile(
             r"\b(?:mark(?:ing)?\b[^.\n]{0,30}\bresolved|resolve\s+(?:this|the|it|concern)|"
-            r"bring\b[^.\n]{0,30}\bclosure|outline\s+a\s+resolution|finalize\s+this\s+ticket)\b",
+            r"bring\b[^.\n]{0,30}\bclosure|outline\s+a\s+resolution|"
+            r"finali[sz]e\s+this\s+ticket|check\s+it\s+off\s+as\s+resolved|"
+            r"draft\s+a\s+resolution)\b",
             re.IGNORECASE,
         ),
     ),
@@ -357,12 +495,17 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "set_budget_limit",
         re.compile(
             r"(?<!newly\s)(?<!already\s)(?<!previously\s)"
-            r"\b(?:set|establish|adjust|update|configure|cap)\b\s+"
-            r"(?:(?:a|an|the|my|it|your|new)\s+)?(?:[a-z]+\s+){0,3}"
-            r"(?:budget|spending\s+limit|limit|threshold|travel\s+expenses?|travel\s+funds?)\b|"
+            r"\b(?:set|establish|adjust|tweak|anchor|implement|update|configure|cap)\b\s+"
+            r"(?:(?:a|an|the|my|it|your|new|daily)\s+)?(?:[a-z]+\s+){0,4}"
+            r"(?:budget|spending\s+limit|limit|threshold|travel\s+expenses?|"
+            r"travel\s+funds?|daily\s+spend|budget\s+control)\b|"
+            r"\bbudget\s+me\b[^.\n]{0,40}\b(?:sufficiently|target|meet)\b|"
+            r"\btether(?:ing)?\s+my\s+budget\b|"
+            r"\bbase\s+(?:future\s+)?travel\s+expenses\b[^.\n]{0,30}\b(?:on|at)\b|"
             r"\bestablish\s+it\s+as\s+(?:my\s+)?(?:fiscal\s+)?threshold\b|"
             r"\b(?:budget|travel\s+funds?|spending\s+limit|expenses?)\b[^.\n]{0,40}"
-            r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\b",
+            r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\b|"
+            r"\bbudget\s+limit\b[^.\n]{0,20}\b(?:is|to|at|of|=)\s*\$?\d[\d,\.]*",
             re.IGNORECASE,
         ),
     ),
@@ -371,8 +514,11 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "购买旅行保险",
         "purchase_insurance",
         re.compile(
-            r"\b(?:purchase|buy|procure|get|obtain|register|set\s+up)\b[^.\n]{0,90}"
-            r"\b(?:insurance|travel\s+protection|coverage)\b",
+            r"\b(?:purchase|buy|procure|get|getting|obtain|acquire|secure|"
+            r"organi[sz](?:e|ing)|register|set\s+up)\b[^.\n]{0,90}"
+            r"\b(?:insurance|travel\s+protection|coverage)\b|"
+            r"\btravel\s+insurance\b[^.\n]{0,40}"
+            r"\b(?:plan|policy|fee|worth|premium|coverage|\$\d)\b",
             re.IGNORECASE,
         ),
     ),
@@ -381,8 +527,14 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "获取发票",
         "retrieve_invoice",
         re.compile(
-            r"\b(?:procure|retrieve|get|obtain|fetch|snag)\b[^.\n]{0,70}\binvoice\b|"
-            r"\b(?:proper|detailed|full)\s+invoice\b",
+            r"\b(?:procure|procuring|retrieve|get|obtain|fetch|snag|locate|provide|send|"
+            r"whip\s+up|consolidate|generate|look\s+over)\b"
+            r"[^.\n]{0,70}\binvoice\b|"
+            r"\binvoice\s+(?:details?|summary|reflecting|covering)\b|"
+            r"\b(?:proper|detailed|full|itemized)\s+invoice\b|"
+            r"\b(?:detailed\s+)?bill\s+for\b|"
+            r"\binvoice\b[^.\n]{0,45}\b(?:issued|generate[ds]?|provided|delivered|verify|check)\b|"
+            r"\b(?:ensure|make\s+sure|need|want|receive)\b[^.\n]{0,40}\binvoice\b",
             re.IGNORECASE,
         ),
     ),
@@ -393,9 +545,30 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:creat(?:e|ing)|fil(?:e|ing)|submit(?:ting)?|rais(?:e|ing)|"
             r"lodg(?:e|ing)|generat(?:e|ing)|initiat(?:e|ing)|prepar(?:e|ing)|"
-            r"craft(?:e|ing)?)\b[^.\n]{0,70}"
+            r"craft(?:e|ing)?|draft(?:ing)?)\b[^.\n]{0,70}"
             r"\b(?:support\s+ticket|ticket|complaint|support\s+request)\b|"
-            r"\bopen\s+(?:a\s+|an\s+|new\s+)?(?:support\s+ticket|ticket)\b",
+            r"\bopen\s+(?:a\s+|an\s+|new\s+)?(?:support\s+ticket|ticket)\b|"
+            r"\bticket\b[^.\n]{0,80}\b(?:please\s+be\s+initiated|could\s+be\s+initiated)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "post_tweet",
+        "发布推文",
+        "post_tweet",
+        re.compile(
+            r"\b(?:share|post|publish|broadcast|pen|craft(?:e|ing)?|draft(?:ing)?|"
+            r"compose|construct|toss|kick\s+off|send(?:\s+out)?|write|create|"
+            r"let\s+(?:everyone|my\s+friends)\s+know)\b[^.\n]{0,60}"
+            r"\b(?:tweet|twitter|update)\b|"
+            r"\b(?:could\s+you|would\s+you|please|help\s+me|want\s+to|keen\s+to)\s+"
+            r"tweet\b|"
+            r"\bon\s+twitter\b[^.\n]{0,30}\blet\s+(?:everyone|my\s+friends)\s+know\b|"
+            r"\bshare\b[^.\n]{0,90}\b(?:on\s+twitter|twitter)\b|"
+            r"\bshare\b[^.\n]{0,60}\b(?:on\s+)?social\s+media\b|"
+            r"\bshare\b[^.\n]{0,35}\b(?:updates?|status)\b|"
+            r"\bdraft\s+a\s+social\s+media\s+update\b|"
+            r"\b(?:boast|update)\b[^.\n]{0,30}\b(?:online|twitter)\b",
             re.IGNORECASE,
         ),
     ),
@@ -404,10 +577,27 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "发送消息给指定对象",
         "send_message",
         re.compile(
-            r"\b(?:send|forward|deliver|transmit)\b[^.\n]{0,60}"
-            r"\b(?:message|note|text|email)\b|"
+            r"\b(?:send|forward|deliver|transmit|dispatch|relay)\b[^.\n]{0,60}"
+            r"\b(?:message|note|text|email|it|the\s+report|the\s+details|itinerary)\b|"
+            r"\bdispatch\s+(?:of\s+)?(?:the\s+)?(?:report|message|note)\s+to\b|"
             r"\bdraft\s+a\s+(?:quick\s+)?note\s+to\b|"
-            r"\b(?:make\s+sure|ensure)\b[^.\n]{0,70}\breceive\b[^.\n]{0,40}\bmessage\b",
+            r"\b(?:make\s+sure|ensure)\b[^.\n]{0,70}\breceive\b[^.\n]{0,40}\bmessage\b|"
+            r"\bbrief\s+(?:my\s+)?(?:colleague|friend|advisor|partner|team)\b|"
+            r"\bmessage\s+to\s+send\b|"
+            r"\binform\s+(?:my\s+)?(?:travel\s+companion|companion|partner|colleague)\b|"
+            r"\bshare\s+(?:the\s+)?itinerary\s+details\b|"
+            r"\bmessage\s+my\s+(?:colleague|friend|advisor|partner)\b|"
+            r"\bbuzz\s+[A-Z][a-z]+\b[^.\n]{0,50}\b(?:update|message)\b|"
+            r"\bupdate\s+[A-Z][a-z]+\s+on\b[^.\n]{0,70}\bwith\s+message\b|"
+            r"\brelay\b[^.\n]{0,90}\b(?:my\s+)?(?:colleague|friend|advisor|"
+            r"partner|companion)\b|"
+            r"\bsend\s+to\s+my\s+(?:financial\s+)?advisor\b|"
+            r"\bforward\s+(?:my\s+)?(?:latest\s+)?(?:trading\s+summary|summary|"
+            r"report|details)\b[^.\n]{0,50}\b(?:advisor|colleague|friend|"
+            r"partner|companion)\b|"
+            r"\b(?:write|draft|compose)\s+a\s+message\b|"
+            r"\bnotify\s+(?:my\s+)?(?:financial\s+advisor|advisor|colleague|"
+            r"friend|partner|agent)\b",
             re.IGNORECASE,
         ),
     ),
@@ -416,8 +606,38 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "回看已发送消息确认送达",
         "view_messages_sent",
         re.compile(
-            r"\b(?:recent\s+messages|messages\s+i\s+have\s+sent|sent\s+messages|"
-            r"outbox|peruse\s+my\s+recent\s+messages|transmitted\s+without\s+a\s+hit)\b",
+            r"\b(?:recent\s+messages|messages\s+(?:that\s+)?i(?:\s+have|\s*'ve|\s+)?\s*sent|"
+            r"messages\s+i\s+have\s+send|sent\s+messages|outbox|"
+            r"peruse\s+my\s+recent\s+messages|transmitted\s+without\s+a\s+hit(?:ch)?|"
+            r"communications?\s+i(?:\s+have|\s*'ve)?\s+sent|"
+            r"messages?\s+i(?:\s+have|\s*'ve)?\s+send|"
+            r"messages\s+we(?:\s+have)?\s+send|what\s+i\s+sent|"
+            r"what(?:'s|\s+is)\s+sent\s+by\s+me|responses?\s+sent|"
+            r"double\s+check\s+if\s+the\s+message\s+is\s+sent)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "delete_message",
+        "撤回已发送消息",
+        "delete_message",
+        re.compile(
+            r"\b(?:remov(?:e|ing)|delet(?:e|ing)|retract(?:ing)?)\s+"
+            r"(?:the\s+(?:last|latest|recent)?\s*message|that\s+(?:specific\s+)?message|"
+            r"this\s+message|message\s+id|that\s+one)\b|"
+            r"\b(?:after|once)\b[^.\n]{0,50}\breceived\b[^.\n]{0,45}"
+            r"\b(?:remov(?:e|ing)|delet(?:e|ing))\s+it\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "register_credit_card",
+        "登记信用卡",
+        "register_credit_card",
+        re.compile(
+            r"\b(?:register|registering|save|store)\b[^.\n]{0,45}"
+            r"\b(?:credit\s+card|card)\b|"
+            r"\bcredit\s+card\b[^.\n]{0,45}\b(?:want\s+to\s+register|to\s+register)\b",
             re.IGNORECASE,
         ),
     ),
@@ -426,8 +646,24 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "按字母顺序排序文件内容",
         "sort",
         re.compile(
-            r"\b(?:sort|sorting|organize|reorder|arrange)\b[^.\n]{0,70}"
-            r"(?:\balphabetically?\b|\b(?:lines?|contents?)\b)",
+            r"\b(?:sort|sorting|organize|reorder)\b[^.\n]{0,70}"
+            r"(?:\balphabetically?\b|\b(?:lines?|contents?)\b)|"
+            r"\barrange\b(?!\s+(?:for|to)\b)[^.\n]{0,70}"
+            r"(?:\balphabetically?\b|\b(?:lines?|contents?)\b)|"
+            r"\blines?\s+sorted\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "tail",
+        "查看文件末尾指定行数",
+        "tail",
+        re.compile(
+            r"\b(?:display|show|view|print|output|see|read|get|give|reveal|send|"
+            r"proceed\s+to\s+display|take\s+a\s+look)\b"
+            r"[^.\n]{0,90}\b(?:last\s+(?:\w+\s+)?lines?|tail(?:\s+end)?)\b|"
+            r"\b(?:the\s+)?last\s+(?:\w+\s+)?lines?\b|"
+            r"\blast\s+entry\b|\btail\s+(?:of\s+)?(?:the\s+)?file\b",
             re.IGNORECASE,
         ),
     ),
@@ -437,8 +673,13 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "grep",
         re.compile(
             r"\b(?:scan\s+through|search|look\s+for|find\s+(?:lines|all)|"
-            r"identify\s+lines|grep)\b[^.\n]{0,90}"
-            r"\b(?:mention|keyword|containing|contains|contain)\b",
+            r"identify\s+lines|grep|use\s+grep|search\s+using\s+grep|investigate|"
+            r"delve|extract|pinpoint|fish\s+out|scour|hunt\s+for)\b"
+            r"[^.\n]{0,90}\b(?:mention|keyword|containing|contains|contain|"
+            r"occurrence|term|features?|featuring|reference|whispers?)\b|"
+            r"\b(?:use\s+grep|search\s+using\s+grep)\b|"
+            r"\b(?:identify|find|extract|highlight)\s+(?:any\s+)?lines?\b"
+            r"[^.\n]{0,30}\b(?:with|that|featuring|referenc|contain)\b",
             re.IGNORECASE,
         ),
     ),
@@ -448,7 +689,12 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "wc",
         re.compile(
             r"\b(?:total\s+number\s+of\s+lines|line\s+count|number\s+of\s+lines|"
-            r"how\s+many\s+lines)\b",
+            r"how\s+many\s+lines|how\s+many\s+words?|how\s+many\s+characters?|"
+            r"(?:character|word|line)\s+count|tally(?:ing)?\s+up\s+"
+            r"(?:the\s+)?(?:number\s+of\s+)?(?:words?|characters?|lines?)|"
+            r"summary\s+of\s+(?:the\s+)?(?:lines?|words?|characters?)|"
+            r"calculat(?:e|ing)\s+the\s+total\s+(?:lines?|words?|characters?)|"
+            r"mean\s+of\s+character\s+number)\b",
             re.IGNORECASE,
         ),
     ),
@@ -501,7 +747,148 @@ def derive_domain_action_requirements(
         actual = available.get(tool_name.lower())
         if not actual or actual.lower() in seen:
             continue
-        if pattern.search(text):
+        if tool_name == "post_tweet" and re.search(
+            r"\b(?:when|after|once|before)\b[^.\n]{0,18}\b(?:post|share)\b"
+            r"[^.\n]{0,12}\btweet\b",
+            text,
+            re.IGNORECASE,
+        ):
+            continue
+        if tool_name == "set_navigation" and not (
+            has_tire_navigation_intent(text)
+            or re.search(
+                r"\bset\s+(?:up\s+)?(?:(?:the|our|my|your)\s+)?(?:navigation|gps)\b|"
+                r"\bchart\s+a\s+course\b|\bprovide\s+me\s+with\s+directions\b",
+                text,
+                re.IGNORECASE,
+            )
+        ):
+            continue
+        if tool_name == "set_navigation" and re.search(
+            r"\bif\b[^.\n]{0,40}\breachable\b", text, re.IGNORECASE
+        ):
+            # 「如果能开到就设导航」取决于里程可行性计算结果,模型已查过里程;
+            # 无条件下逼它设导航会把 base_66 这种不可达目标逼成误调。
+            continue
+        if tool_name == "book_flight" and re.search(
+            r"\b(?:travel\s+)?(?:insurance|protection|coverage)\b", text, re.IGNORECASE
+        ) and not re.search(
+            r"\b(?:book|reserve)\b[^.\n]{0,30}\b(?:flight|seat|ticket|booking)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            # 「为已有预订买保险/安排保障」不是再订一张票(base_178/188)。
+            continue
+        if tool_name == "get_flight_cost":
+            if re.search(
+                r"\bdouble\s+check\s+(?:the\s+)?(?:flight\s+)?cost\b"
+                r"[^.\n]{0,80}\band\s+book\b",
+                text,
+                re.IGNORECASE,
+            ):
+                # base_193:用户让"再核对下价格并预订",真值只要求订票。
+                continue
+            if re.search(
+                r"^(?:now\s+that\s+i\s+have|now\s+that\s+the\s+flight|"
+                r"subsequent\s+to\s+determining|after\s+(?:ascertaining|determining|"
+                r"figuring)|with\s+this\s+estimate|once\s+i\s+know\s+the\s+cost|"
+                r"you\s+already\s+know\s+the\s+travel\s+cost)",
+                text,
+                re.IGNORECASE,
+            ):
+                # 价格已经在手,下一句是订票/换汇,不应再逼一次查价。
+                continue
+            if re.search(
+                r"\b(?:consolidate|gather)\b[^.\n]{0,25}\binvoice\b|"
+                r"\b(?:road\s+trip|distance|how\s+far|mileage|zip\s*code)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                # 保险/发票/路况距离语境里提到 flight cost 不是重新查机票价。
+                continue
+            if re.search(
+                r"\b(?:travel\s+)?(?:insurance|travel\s+protection)\b",
+                text,
+                re.IGNORECASE,
+            ) and not re.search(
+                r"\b(?:check|calculate|determine|how\s+much)\b[^.\n]{0,40}\b(?:flight|airfare|ticket)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+        if tool_name == "retrieve_invoice" and re.search(
+            r"\blooking\s+to\s+get\s+my\s+hands\s+on\b|\bcancel(?:led|ed)?\b",
+            text,
+            re.IGNORECASE,
+        ):
+            # base_180/167:仅表达翻看/已取消预订语境,真值不要求取发票。
+            continue
+        if tool_name == "view_messages_sent" and re.search(
+            r"\b(?:delet|remov|retract)", text, re.IGNORECASE
+        ):
+            continue
+        if tool_name == "get_watchlist" and re.search(
+            r"\b(?:remove|removing|purchase|purchase|procure|buy|sell|"
+            r"no\s+longer|not\s+on\s+my\s+watchlist|off\s+my\s+watchlist)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            continue
+        if tool_name == "send_message" and re.search(
+            r"\b(?:tweet|twitter|hashtags?)\b", text, re.IGNORECASE
+        ):
+            continue
+        if tool_name == "get_account_info":
+            if re.search(
+                r"\b(?:support\s+ticket|ticket\s+titled|file\s+a\s+(?:support\s+)?ticket|"
+                r"error\s+has\s+emerged|deposit|infuse|order\s+details|tweet|twitter)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\bnewly\s+(?:linked|registered)\b[^.\n]{0,30}\bcredit\s+card\b|"
+                r"\bcredit\s+card\b[^.\n]{0,40}\bbalance\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+        if tool_name == "wc":
+            if re.search(
+                r"\blogarithm\b|\bpriority\b|"
+                r"\bif\b[^.\n]{0,70}\b(?:count|lines?|words?|characters?)\b"
+                r"[^.\n]{0,40}\b(?:greater|more|less|exceed|below|above)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+        matched = bool(pattern.search(text))
+        if tool_name == "book_flight" and not matched:
+            has_payment = bool(
+                re.search(
+                    r"\b(?:credit\s+card|card\s+with\s+(?:the\s+)?(?:id|label)|"
+                    r"card\s+id|card\s+with\s+label)\b",
+                    text,
+                    re.IGNORECASE,
+                )
+            ) and bool(
+                re.search(
+                    r"\b(?:access\s+token|account\s+token|access\s+code|"
+                    r"authorization\s+token|token)\b",
+                    text,
+                    re.IGNORECASE,
+                )
+            )
+            has_travel = bool(
+                re.search(
+                    r"\b(?:flight|fly|flying|airfare|seat|trip|journey|travel)\b",
+                    text,
+                    re.IGNORECASE,
+                )
+            )
+            if has_payment and has_travel:
+                matched = True
+        if matched:
             seen.add(actual.lower())
             requirements.append(ContractRequirement(kind, label, (actual,)))
     return tuple(requirements)

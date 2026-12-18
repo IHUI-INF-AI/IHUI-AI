@@ -10,7 +10,7 @@
  * 前端只展示动作,被 403/409 拒时如实弹原因。
  */
 import * as React from 'react'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, Input } from '@ihui/ui-react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -225,8 +225,8 @@ export function ExpenseTab() {
         }
       >
         <div className="mb-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('gradeReason')}
             value={comment}
             onChange={(e) => setComment(e.target.value)}

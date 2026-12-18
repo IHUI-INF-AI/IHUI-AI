@@ -53,11 +53,7 @@ export function ZhsActivityDialog({
           <DialogHeader>
             <DialogTitle>{editing ? '编辑ZHS活动' : '新增ZHS活动'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label>活动名称 *</Label>
             <Input
@@ -124,7 +120,7 @@ export function ZhsActivityDialog({
             <Label>启用</Label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>

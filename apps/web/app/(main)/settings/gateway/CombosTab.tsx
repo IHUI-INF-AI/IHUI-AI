@@ -161,7 +161,7 @@ export function CombosTab() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
+            <Button variant="tertiary" size="sm" onClick={() => setDeleteTarget(null)}>
               Cancel
             </Button>
             <Button
@@ -289,7 +289,7 @@ function CreateComboDialog({
             <Input value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="tertiary" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={submitting}>

@@ -25,8 +25,8 @@ import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
-
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
     .replace(/\r\n/g, '\n')

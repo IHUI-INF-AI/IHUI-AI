@@ -53,6 +53,7 @@ import {
   interruptPlan,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
+import { Input } from '@ihui/ui-react'
 
 /** 队列项展示视图(调用方从 sideQueueByConversation 桶映射;不携带元数据以外职责) */
 export interface QueuedItemView {
@@ -330,8 +331,8 @@ export function QueueInteractionBar({
             </span>
             {editing ? (
               <>
-                <input
-                  className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label"
+                <Input
+                  className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
                   value={editDraft}
                   ref={editInputRef}
                   data-queue-op="editInput"

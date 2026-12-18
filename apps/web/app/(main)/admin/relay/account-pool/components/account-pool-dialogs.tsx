@@ -108,7 +108,7 @@ export function CompletePhoneDialog({
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
               取消
             </Button>
             <Button type="submit" disabled={mut.isPending}>
@@ -199,7 +199,7 @@ export function MatchPhoneDialog({
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
               取消
             </Button>
             <Button type="submit" disabled={mut.isPending}>
@@ -345,7 +345,7 @@ export function ClaimDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>
             取消
           </Button>
           <Button

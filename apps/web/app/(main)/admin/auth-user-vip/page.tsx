@@ -185,7 +185,7 @@ export default function AuthUserVipPage() {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDelId(null)}
               disabled={delMut.isPending}
             >

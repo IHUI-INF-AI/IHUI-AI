@@ -84,7 +84,7 @@ export function WebhookDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel}>
             取消
           </Button>
           <Button onClick={onSave} disabled={!url.trim() || events.length === 0 || isPending}>

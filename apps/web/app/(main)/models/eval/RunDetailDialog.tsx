@@ -210,7 +210,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
           </div>
         ) : null}
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <Button type="button" variant="tertiary" size="sm" onClick={onClose}>
             {t('eval.runs.detail.close')}
           </Button>
         </DialogFooter>

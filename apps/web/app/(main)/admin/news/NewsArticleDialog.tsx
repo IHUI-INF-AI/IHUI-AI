@@ -152,7 +152,7 @@ export function NewsArticleDialog(props: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeDialog}
               disabled={saveMut.isPending}
             >

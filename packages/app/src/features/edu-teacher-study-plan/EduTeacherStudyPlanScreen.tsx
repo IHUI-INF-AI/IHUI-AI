@@ -826,7 +826,7 @@ export function EduTeacherStudyPlanScreen({
                 ) : null}
 
                 <View style={styles.formActions}>
-                  <Button variant="outline" size="lg" style={styles.rowCell} onPress={onCloseForm}>
+                  <Button variant="tertiary" size="lg" style={styles.rowCell} onPress={onCloseForm}>
                     <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
                   </Button>
                   <Button

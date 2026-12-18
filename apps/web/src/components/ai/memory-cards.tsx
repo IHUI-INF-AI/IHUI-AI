@@ -11,7 +11,7 @@ import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote, Trash2 } from 'l
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Input } from '@ihui/ui-react'
 
 /**
  * MemoryCards — Typed Memory 记忆卡片(W25,2026-09-14 立,遵循统一工程规范)。
@@ -127,7 +127,7 @@ export function MemoryCards() {
 
       {/* 添加输入 */}
       <div className="flex gap-1.5">
-        <input
+        <Input
           data-testid="memory-input"
           value={draft}
           onChange={(ev) => setDraft(ev.target.value)}
@@ -138,7 +138,7 @@ export function MemoryCards() {
             }
           }}
           placeholder={t('placeholder')}
-          className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
         />
         <Button
           variant="outline"

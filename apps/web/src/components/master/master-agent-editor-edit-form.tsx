@@ -9,7 +9,7 @@
 'use client'
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
-import { Textarea, NativeSelect } from '@ihui/ui-react'
+import { Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -72,20 +72,20 @@ export function AgentEditorEditForm({
   return (
     <div className="space-y-4">
       <Field label={t('fieldDisplayName')}>
-        <input
+        <Input
           value={displayNameValue}
           onChange={(event) => setDisplayName(event.target.value)}
           maxLength={24}
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
       </Field>
 
       <Field label={t('fieldOneLinerDesc')}>
-        <input
+        <Input
           value={descriptionValue}
           onChange={(event) => setDescription(event.target.value)}
           maxLength={200}
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
       </Field>
 
@@ -104,25 +104,25 @@ export function AgentEditorEditForm({
           </NativeSelect>
         </Field>
         <Field label={t('fieldConcurrency')}>
-          <input
+          <Input
             type="number"
             min={1}
             max={8}
             value={concurrency}
             onChange={(event) => setConcurrency(event.target.value)}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('fieldModel')}>
-          <input
+          <Input
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder={t('placeholderFollowDefault')}
             list={modelListId}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
           {/* 建议值只放已经真跑通的：本机 Ollama 两个、公共中继免费档；其余按服务端实际支持的写。
                       用 datalist 而不是下拉，是为了保留"手填任意模型名"的余地。 */}
@@ -133,7 +133,7 @@ export function AgentEditorEditForm({
           </datalist>
         </Field>
         <Field label={t('fieldTemperature')}>
-          <input
+          <Input
             type="number"
             min={0}
             max={2}
@@ -141,20 +141,20 @@ export function AgentEditorEditForm({
             value={temperature}
             onChange={(event) => setTemperature(event.target.value)}
             placeholder={t('placeholderFollowDefault')}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>
 
       <Field label={t('fieldMaxTurns')}>
-        <input
+        <Input
           type="number"
           min={1}
           max={100}
           value={maxTurns}
           onChange={(event) => setMaxTurns(event.target.value)}
           placeholder={t('placeholderDefaultTurns')}
-          className={inputClass}
+          className={`${inputClass} h-auto`}
         />
         <span className="mt-1 block text-size-caption text-master-ink-muted">
            {t('maxTurnsHint')}

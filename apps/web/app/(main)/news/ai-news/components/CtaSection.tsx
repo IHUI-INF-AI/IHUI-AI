@@ -6,8 +6,14 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+<<<<<<<< HEAD:apps/web/app/(main)/news/ai-news/components/CtaSection.tsx
 import { MailPlus, Users, ArrowRight } from 'lucide-react'
 import { Button, CardContent } from '@ihui/ui-react'
+========
+import { Button, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { SEARCH_KEYS, FIELDS } from './helpers'
+>>>>>>>> origin/main:apps/web/app/(main)/admin/about-us/AboutUsFilter.tsx
 
 export function CtaSection() {
   const t = useTranslations('aiNews')

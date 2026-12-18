@@ -8,7 +8,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+<<<<<<<< HEAD:apps/web/app/(main)/community/circles/PageClient.tsx
 import { Circle, Plus } from 'lucide-react'
+========
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { cn } from '@/lib/utils'
+import { selectClass } from './helpers'
+import type { ProductSearch } from './types'
+>>>>>>>> origin/main:apps/web/app/(main)/admin/shop/products/ProductFilter.tsx
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'

@@ -14,19 +14,8 @@ import { BookOpen, FileText, Loader2, Eye, Download } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  SearchInput,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from '@ihui/ui-react'
-
+import { Card, CardContent, CardHeader, CardTitle, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Category {
   id: string
   name: string

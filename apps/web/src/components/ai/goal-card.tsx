@@ -26,7 +26,7 @@ import { MyQuestsBoard } from '@/components/quests/my-quests-board'
 import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Input } from '@ihui/ui-react'
 
 /**
  * GoalCard — /goal 会话目标卡片(W24,2026-09-14 立)。
@@ -240,7 +240,7 @@ export function GoalCard() {
       <div className="flex items-start gap-2">
         <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         {editing ? (
-          <input
+          <Input
             data-testid="goal-edit-input"
             value={editDraft}
             onChange={(e) => setEditDraft(e.target.value)}
@@ -254,7 +254,7 @@ export function GoalCard() {
               }
             }}
             aria-label={t('editAriaLabel')}
-            className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+            className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
           />
         ) : (
           <p className="min-w-0 flex-1 break-words font-medium">{goal.text}</p>
@@ -406,7 +406,7 @@ export function GoalCard() {
               </div>
             ))}
             <div className="flex gap-1.5">
-              <input
+              <Input
                 data-testid="goal-blocker-input"
                 value={blockerDraft}
                 onChange={(e) => setBlockerDraft(e.target.value)}
@@ -417,7 +417,7 @@ export function GoalCard() {
                   }
                 }}
                 placeholder={t('blockerPlaceholder')}
-                className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+                className="min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
               />
               <Button
                 variant="outline"

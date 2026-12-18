@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { SquareTerminal, X } from 'lucide-react'
 
 export interface RemoteTerminalLine {
@@ -76,7 +76,7 @@ export function RemoteTerminalPanel({
         }}
         className="flex items-center gap-2 bg-black/50 px-3 py-2"
       >
-        <input
+        <Input
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder={t('terminalPlaceholder')}

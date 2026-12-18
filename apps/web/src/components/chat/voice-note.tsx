@@ -30,8 +30,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
-
+import { Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 import {
@@ -773,8 +773,8 @@ export function VoiceNote({
                           className="flex items-center gap-1 px-1 pb-1"
                           data-testid="voice-note-group-editor"
                         >
-                          <input
-                            className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label"
+                          <Input
+                            className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
                             value={groupDraft}
                             onChange={(e) => setGroupDraft(e.target.value)}
                             onKeyDown={(e) => {

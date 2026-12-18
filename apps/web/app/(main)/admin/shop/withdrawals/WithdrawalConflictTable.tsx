@@ -5,17 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Label,
-  RotateCcw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Button, Label, RotateCcw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { formatDate } from '@/lib/date-utils'

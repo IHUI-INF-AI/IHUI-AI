@@ -12,15 +12,8 @@ import { eduApi, buildQs } from '@/lib/edu'
 import { CHART_ORANGE } from '@ihui/design-tokens'
 import { StatCard } from '@/components/data'
 import { BarChart } from '@/components/charts'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TruncatedText, ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 

@@ -401,7 +401,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setCreateOpen(false)}
                 disabled={saving}
               >
@@ -426,7 +426,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
             {t('groups.deleteConfirm', { name: deleteTarget?.name ?? '' })}
           </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            <Button variant="tertiary" onClick={() => setDeleteTarget(null)}>
               {tCommon('cancel')}
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>
@@ -482,7 +482,11 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
             )}
           </div>
           <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
-            <Button variant="outline" onClick={() => setAddAccountsOpen(null)} className="shrink-0">
+            <Button
+              variant="tertiary"
+              onClick={() => setAddAccountsOpen(null)}
+              className="shrink-0"
+            >
               <span className="whitespace-nowrap">{tCommon('cancel')}</span>
             </Button>
             <Button

@@ -5,7 +5,8 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { Button, Label, SearchInput } from '@ihui/ui-react'
+import { Button, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { SEARCH_FIELDS } from './helpers'
 import type { FormState } from './types'
 

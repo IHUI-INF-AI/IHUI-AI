@@ -282,7 +282,7 @@ export function SkillMarketPurchasesScreen({
                     </View>
                     <View style={styles.formActions}>
                       <Button
-                        variant="outline"
+                        variant="tertiary"
                         size="md"
                         style={styles.secondaryBtn}
                         onPress={() => {

@@ -12,7 +12,7 @@ import { MessageSquare, Trash2, ChevronDown, ChevronUp, Pencil, Loader2 } from '
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Card, CardContent, Button, Input } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -198,10 +198,10 @@ export default function ConversationsPage() {
                       <div className="min-w-0 flex-1">
                         {isEditing ? (
                           <div className="flex items-center gap-2">
-                            <input
+                            <Input
                               value={editTitle}
                               onChange={(e) => setEditTitle(e.target.value)}
-                              className="flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-body"
+                              className="flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-body h-auto"
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveEdit()
                                 if (e.key === 'Escape') {
@@ -213,7 +213,7 @@ export default function ConversationsPage() {
                             <Button size="sm" onClick={saveEdit} disabled={titleMut.isPending}>
                               保存
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
+                            <Button size="sm" variant="tertiary" onClick={() => setEditingId(null)}>
                               取消
                             </Button>
                           </div>

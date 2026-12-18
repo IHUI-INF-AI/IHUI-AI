@@ -10,7 +10,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Input } from '@ihui/ui-react'
 import {
   Activity,
   Bookmark,
@@ -169,12 +169,12 @@ export default function AgentTimelinePage() {
       <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
 
       <div className="mb-6 flex items-center gap-2">
-        <input
+        <Input
           value={sessionId}
           onChange={(e) => setSessionId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void load(sessionId)}
           placeholder={t('sessionIdPlaceholder')}
-          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
         />
         <Button
           onClick={() => void load(sessionId)}
@@ -257,9 +257,7 @@ export default function AgentTimelinePage() {
                       onClick={() => setExpanded((p) => (p === ev.ref_id ? null : ev.ref_id))}
                       className={cn(
                         'w-full rounded-md border border-line-container p-3 text-left transition',
-                        isError
-                          ? 'hover:bg-destructive/5'
-                          : 'hover:bg-muted/40',
+                        isError ? 'hover:bg-destructive/5' : 'hover:bg-muted/40',
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-2">

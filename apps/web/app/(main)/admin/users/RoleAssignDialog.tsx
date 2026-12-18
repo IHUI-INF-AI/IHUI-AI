@@ -123,7 +123,7 @@ export function RoleAssignDialog({
       size="sm"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={busy}>
             取消
           </Button>
           <Button type="button" disabled={busy} onClick={handleConfirm}>

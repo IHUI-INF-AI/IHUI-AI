@@ -500,7 +500,7 @@ export function BrowserTaskTemplateEditor({
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 px-5 py-3">
-                  <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+                  <Button type="button" variant="tertiary" onClick={() => setDraft(null)}>
                     {t('pictureInPicture.templateCancel')}
                   </Button>
                   <Button type="button" onClick={() => void save()} disabled={saving}>

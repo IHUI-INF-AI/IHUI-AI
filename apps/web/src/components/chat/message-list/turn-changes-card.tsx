@@ -274,7 +274,7 @@ export function TurnChangesCard({ message, conversationId }: TurnChangesCardProp
             {confirmText}
           </p>
           <div className="flex items-center justify-end gap-2">
-            <Button size="sm" variant="outline" onClick={() => setConfirmOpen(false)}>
+            <Button size="sm" variant="tertiary" onClick={() => setConfirmOpen(false)}>
               {t('cancel')}
             </Button>
             <Button size="sm" onClick={() => void handleConfirmRevert()} disabled={restoring}>

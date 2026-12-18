@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget, Button, Input, SearchInput } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget, Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {

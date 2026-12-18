@@ -34,16 +34,8 @@ import type { Conversation } from '@/components/chat/conversation-list'
 // 2026-11-23:会话 rail 也是纯文本渲染,历史脏标题在这里同样会露出来。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  SearchInput,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   DropdownMenu,
   DropdownMenuContent,

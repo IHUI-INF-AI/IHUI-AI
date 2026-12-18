@@ -549,7 +549,7 @@ export function InlineDiffCard({
               <span>{isApplying ? t('diffHunk.applyingSelected') : t('diffHunk.accept')}</span>
             </Button>
             <Button
-              variant="outline"
+              variant="tertiary"
               type="button"
               onClick={onReject}
               disabled={isApplying}
@@ -578,7 +578,7 @@ export function InlineDiffCard({
         {/* D98⑤(G-135):单文件迁移命令导出(patch 为空即无改动,按钮禁用) */}
         {!isApplying && (
           <Button
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={handleCopyGitApply}
             disabled={!filePatch}

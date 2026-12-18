@@ -12,16 +12,8 @@ import { Search, RotateCcw, Plus, Pencil, Trash2, Truck } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  SearchInput,
-  Label,
-  Badge,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Label, Badge } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 import type { Paged, SupplierRow } from '../types'

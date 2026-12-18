@@ -138,7 +138,7 @@ export function WorkflowCreateDialog({
             <WorkflowEditor steps={editorSteps} onChange={setEditorSteps} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel} disabled={createPending}>
+            <Button type="button" variant="tertiary" onClick={onCancel} disabled={createPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={createPending}>

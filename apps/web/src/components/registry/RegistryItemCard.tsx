@@ -152,7 +152,7 @@ export function RegistryItemCard({
         {canUpgrade && (
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             className="w-full"
             disabled={installing}
             onClick={() => onInstall?.(item)}

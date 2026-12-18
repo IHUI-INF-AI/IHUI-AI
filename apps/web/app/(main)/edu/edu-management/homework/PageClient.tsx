@@ -274,7 +274,7 @@ function GradeDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => void runAi()} disabled={loading || saving}>
+          <Button variant="tertiary" onClick={() => void runAi()} disabled={loading || saving}>
             {t('aiReGrade')}
           </Button>
           <Button onClick={handleSave} disabled={!result || saving || loading}>

@@ -19,7 +19,8 @@
 import { Brain, Loader2, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterMemoryDialogs } from './master-memory-dialogs'
 import { MasterMemoryItemRow } from './master-memory-item-row'

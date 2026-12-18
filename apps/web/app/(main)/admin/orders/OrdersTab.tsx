@@ -590,7 +590,7 @@ export function OrdersTab({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={closeDialog}
                 disabled={saveMut.isPending}
               >

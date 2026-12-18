@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { getMyPerfReviews } from '@ihui/api-client'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
@@ -118,7 +118,7 @@ export default function MyPerfPage() {
               </div>
               {r.status === 'pending' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <input
+                  <Input
                     className="font-[weight:inherit] h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label"
                     type="number"
                     min="0"
@@ -127,7 +127,7 @@ export default function MyPerfPage() {
                     value={score}
                     onChange={(e) => setScore(e.target.value)}
                   />
-                  <input
+                  <Input
                     className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-line-container bg-background px-2 text-label"
                     placeholder={t('selfSubmit')}
                     value={comment}

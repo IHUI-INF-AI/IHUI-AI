@@ -20,15 +20,8 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  Button,
-  SearchInput,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import {
   browseDirectory,
@@ -1169,7 +1162,7 @@ export function LocalFolderPicker({
                 <Button
                   size="sm"
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => onOpenChange(false)}
                   disabled={openMutation.isPending}
                   className="font-[weight:inherit] px-4 text-body"

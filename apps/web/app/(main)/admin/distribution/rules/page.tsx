@@ -226,7 +226,7 @@ export default function AdminDistributionRulesPage() {
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="tertiary" onClick={() => setOpen(false)}>
               取消
             </Button>
             <Button

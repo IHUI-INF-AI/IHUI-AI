@@ -69,7 +69,7 @@ export function TeamDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel}>
             取消
           </Button>
           <Button

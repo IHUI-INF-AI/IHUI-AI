@@ -10,24 +10,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Coins, Loader2, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { ListPager, AdminPageTitle } from '@/components/common'
-import {
-  Button,
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 type BillingMode = 'token' | 'per_call' | 'per_image' | 'per_video'
@@ -321,7 +305,7 @@ export default function AdminAiPricingPage() {
 
       <Card>
         <CardContent className="p-0">
-          <DataTable<any>
+          <DataTable<PricingRow>
             columns={columns}
             data={data?.items ?? []}
             rowKey={(row, index) => String(row.id ?? index)}
@@ -492,7 +476,7 @@ export default function AdminAiPricingPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="tertiary" onClick={() => setDialogOpen(false)}>
               取消
             </Button>
             <Button

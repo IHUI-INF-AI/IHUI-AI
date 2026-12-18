@@ -897,7 +897,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
             onPress={() => void save()}
           />
           {editingId ? (
-            <ActionButton label="取消编辑" variant="outline" onPress={resetForm} />
+            <ActionButton label="取消编辑" variant="tertiary" onPress={resetForm} />
           ) : null}
         </ActionRow>
       </CardBox>
@@ -1088,7 +1088,7 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
             onPress={() => void save()}
           />
           {editingId ? (
-            <ActionButton label="取消编辑" variant="outline" onPress={resetForm} />
+            <ActionButton label="取消编辑" variant="tertiary" onPress={resetForm} />
           ) : null}
         </ActionRow>
       </CardBox>
@@ -1394,7 +1394,7 @@ export function AdminExamQuestions({ colorScheme, params }: AdminPageProps) {
             onPress={() => void save()}
           />
           {editingId ? (
-            <ActionButton label="取消编辑" variant="outline" onPress={resetForm} />
+            <ActionButton label="取消编辑" variant="tertiary" onPress={resetForm} />
           ) : null}
           <ActionButton label="刷新" variant="outline" onPress={() => void load()} />
         </ActionRow>

@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CalendarPlus, Link2, Plus, RefreshCw, Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
@@ -354,26 +354,26 @@ export function TaxProfileTab({
                   </option>
                 ))}
               </NativeSelect>
-              <input
-                className={`${field} w-16`}
+              <Input
+                className={`${field} w-16 h-auto`}
                 placeholder={t('dueMonthOffset')}
                 value={offset}
                 onChange={(e) => setOffset(e.target.value)}
               />
-              <input
-                className={`${field} w-16`}
+              <Input
+                className={`${field} w-16 h-auto`}
                 placeholder={t('dueDay')}
                 value={day}
                 onChange={(e) => setDay(e.target.value)}
               />
-              <input
-                className={`${field} w-20`}
+              <Input
+                className={`${field} w-20 h-auto`}
                 placeholder="0.13"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
               />
-              <input
-                className={`${field} w-20`}
+              <Input
+                className={`${field} w-20 h-auto`}
                 placeholder={t('deemedRate')}
                 value={deemedRate}
                 onChange={(e) => setDeemedRate(e.target.value)}
@@ -404,26 +404,26 @@ export function TaxProfileTab({
                     </option>
                   ))}
                 </NativeSelect>
-                <input
-                  className={`${field} w-16`}
+                <Input
+                  className={`${field} w-16 h-auto`}
                   placeholder={t('dueMonthOffset')}
                   value={editing.offset}
                   onChange={(e) => setEditing({ ...editing, offset: e.target.value })}
                 />
-                <input
-                  className={`${field} w-16`}
+                <Input
+                  className={`${field} w-16 h-auto`}
                   placeholder={t('dueDay')}
                   value={editing.day}
                   onChange={(e) => setEditing({ ...editing, day: e.target.value })}
                 />
-                <input
-                  className={`${field} w-20`}
+                <Input
+                  className={`${field} w-20 h-auto`}
                   placeholder={t('rate')}
                   value={editing.rate}
                   onChange={(e) => setEditing({ ...editing, rate: e.target.value })}
                 />
-                <input
-                  className={`${field} w-20`}
+                <Input
+                  className={`${field} w-20 h-auto`}
                   placeholder={t('deemedRate')}
                   value={editing.deemedRate}
                   onChange={(e) => setEditing({ ...editing, deemedRate: e.target.value })}
@@ -436,7 +436,7 @@ export function TaxProfileTab({
                   <Save className="h-3.5 w-3.5" />
                   {t('save')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+                <Button size="sm" variant="tertiary" onClick={() => setEditing(null)}>
                   {t('cancel')}
                 </Button>
               </div>
@@ -446,14 +446,14 @@ export function TaxProfileTab({
           <Card title={t('filingCalendarTitle')}>
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-caption text-muted-foreground">{t('fromMonth')}</span>
-              <input
-                className={`${field} w-28`}
+              <Input
+                className={`${field} w-28 h-auto`}
                 value={fromMonth}
                 onChange={(e) => setFromMonth(e.target.value)}
               />
               <span className="text-size-caption text-muted-foreground">{t('toMonth')}</span>
-              <input
-                className={`${field} w-28`}
+              <Input
+                className={`${field} w-28 h-auto`}
                 value={toMonth}
                 onChange={(e) => setToMonth(e.target.value)}
               />

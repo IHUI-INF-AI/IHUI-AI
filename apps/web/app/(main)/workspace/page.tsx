@@ -161,7 +161,7 @@ export default function WorkspacePage() {
                 <DialogFooter>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="tertiary"
                     onClick={() => handleOpenChange(false)}
                     disabled={createMutation.isPending}
                   >
@@ -187,10 +187,7 @@ export default function WorkspacePage() {
         </div>
       ) : error && !errorDismissed ? (
         <div className="my-auto space-y-2">
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3"
-          >
+          <div role="alert" className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="text-body font-medium text-destructive">{t('loadErrorTitle')}</p>

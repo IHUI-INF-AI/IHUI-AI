@@ -27,7 +27,8 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listMCPTools,
   callMCPTool,
@@ -519,7 +520,7 @@ function DetailPanel({
                   {f.required && <span className="text-destructive"> *</span>}
                   {f.type && <span className="ml-1 opacity-60">({f.type})</span>}
                 </span>
-                <input
+                <Input
                   type="text"
                   value={values[f.name] ?? ''}
                   onChange={(e) => setValues((prev) => ({ ...prev, [f.name]: e.target.value }))}
@@ -559,7 +560,7 @@ function DetailPanel({
           <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.slashArgs')}
           </span>
-          <input
+          <Input
             type="text"
             value={values.args ?? ''}
             onChange={(e) => setValues((prev) => ({ ...prev, args: e.target.value }))}

@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -126,7 +126,7 @@ export default function SkillEarningsPage() {
           <label className="text-label text-muted-foreground" htmlFor="settlement-month">
             {t('settlementMonth')}
           </label>
-          <input
+          <Input
             id="settlement-month"
             type="month"
             className="h-9 rounded-md border border-line-container bg-background px-3 text-body"

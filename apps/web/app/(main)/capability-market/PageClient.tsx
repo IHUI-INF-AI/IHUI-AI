@@ -34,7 +34,8 @@ import {
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
-import { Button, SearchInput, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageShell } from '@/components/common'
 import { CapabilitiesOverview } from './CapabilitiesOverview'
 

@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -167,9 +167,15 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
+<<<<<<<< HEAD:apps/web/app/(main)/finance-accounting/gap-tab.tsx
         <input
           className={field}
           placeholder={t('periodPlaceholder')}
+========
+        <Input
+          className={`${field} h-auto w-auto`}
+          placeholder="期间 YYYY-MM"
+>>>>>>>> origin/main:apps/web/app/(main)/admin/fin-accounting/gap-tab.tsx
           value={p}
           onChange={(e) => setPeriod(e.target.value)}
           disabled={!ledgerId}

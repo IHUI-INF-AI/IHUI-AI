@@ -10,8 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, SearchInput } from '@ihui/ui-react'
-
+import { Card, CardContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'

@@ -282,12 +282,12 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
           <p className="text-label text-muted-foreground">{t('cropHint')}</p>
         </div>
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
-          <Button type="button" variant="outline" onClick={onCancel} className="shrink-0">
+          <Button type="button" variant="tertiary" onClick={onCancel} className="shrink-0">
             <span className="whitespace-nowrap">{t('cropCancel')}</span>
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="tertiary"
             onClick={reset}
             disabled={!loaded}
             className="shrink-0"

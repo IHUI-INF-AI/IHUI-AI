@@ -18,7 +18,7 @@ import {
   useIntegrationsStore,
   type IntegrationChannel,
 } from '@/stores/integrations'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 /**
  * IntegrationsPanel — 多入口集成面板(W30,2026-09-14 立,遵循统一工程规范)。
@@ -202,19 +202,19 @@ export function IntegrationsPanel() {
         {/* 通道特有配置 */}
         {ch === 'github' && (
           <div className="space-y-1">
-            <input
+            <Input
               data-testid="integrations-github-repo"
               value={cfg.repo ?? ''}
               onChange={(e) => updateChannel(ch, { repo: e.target.value })}
               placeholder={t('githubRepoPlaceholder')}
-              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
             />
-            <input
+            <Input
               data-testid="integrations-github-trigger-id"
               value={cfg.triggerId ?? ''}
               onChange={(e) => updateChannel(ch, { triggerId: e.target.value })}
               placeholder={t('githubTriggerPlaceholder')}
-              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
             />
             <div className="grid grid-cols-2 gap-1">
               <Button
@@ -244,12 +244,12 @@ export function IntegrationsPanel() {
 
         {ch === 'slack' && (
           <div className="space-y-1">
-            <input
+            <Input
               data-testid="integrations-slack-url"
               value={cfg.webhookUrl ?? ''}
               onChange={(e) => updateChannel(ch, { webhookUrl: e.target.value })}
               placeholder={t('slackUrlPlaceholder')}
-              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
             />
             <Button
               variant="outline"

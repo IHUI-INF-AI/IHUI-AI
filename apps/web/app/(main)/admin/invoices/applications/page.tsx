@@ -284,7 +284,7 @@ export default function AdminInvoiceApplicationsPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={closeDialog}
                 disabled={mut.isPending}
               >

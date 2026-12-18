@@ -11,8 +11,8 @@ import { TYPE_STEPS } from '@ihui/design-tokens'
 import { Loader2, Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
-import { SearchInput, SelectableChip, Button } from '@ihui/ui-react'
-
+import { SelectableChip, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 /**
  * MemoryGraphPanel — 记忆图谱可视化(P3 #41 阶段3 v1,2026-09-16 立)。
  *

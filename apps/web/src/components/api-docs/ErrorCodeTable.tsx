@@ -7,17 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  SearchInput,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
 /** 错误码文案键(对应消息树 apiDocs.errorCodes.<key>.{meaning,fix},键名不含点号) */

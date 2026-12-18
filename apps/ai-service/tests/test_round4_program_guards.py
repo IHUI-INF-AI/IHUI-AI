@@ -1,0 +1,294 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+from types import SimpleNamespace
+
+from app.services.multi_action_guard import (
+    extract_tool_field,
+    normalize_misc_arg_fidelity,
+    normalize_sort_intent,
+    normalize_travel_airport_codes,
+)
+from app.services.task_contract import derive_domain_action_requirements
+
+
+def _call(tool_name: str, **args):
+    return SimpleNamespace(name=tool_name, args=args)
+
+
+def _kinds(goal: str, tools: list[str]) -> list[str]:
+    return [item.kind for item in derive_domain_action_requirements(goal, tools)]
+
+
+def test_round4_flight_query_and_booking_both_required_only_when_asked():
+    both = (
+        "Could you book a flight from LAX to JFK on April 15 in business class? "
+        "Check how much the flight costs and then book it with my card."
+    )
+    tools = ["get_flight_cost", "book_flight"]
+    assert set(_kinds(both, tools)) == {"get_flight_cost", "book_flight"}
+
+    # 已经知道票价后的“double check ... and book”只要求订票动作。
+    after_quote = (
+        "Now that I have the price, double check the cost of the ticket and book "
+        "the flight with my card."
+    )
+    assert _kinds(after_quote, tools) == ["book_flight"]
+
+    # 只买旅行保险不应被误判成订机票。
+    insurance_only = (
+        "Help me with travel insurance for my upcoming flight to Paris, coverage "
+        "for the whole trip."
+    )
+    assert _kinds(insurance_only, ["purchase_insurance", "book_flight"]) == [
+        "purchase_insurance"
+    ]
+
+
+def test_round4_watchlist_and_invoice_negative_contexts():
+    watch_tools = ["get_watchlist", "remove_stock_from_watchlist"]
+    remove_goal = (
+        "Please remove Quasar Ltd. from my watchlist, I no longer want to track "
+        "it."
+    )
+    assert "get_watchlist" not in _kinds(remove_goal, watch_tools)
+
+    invoice_tools = ["retrieve_invoice", "cancel_booking"]
+    confirm_goal = "I just want to confirm my flight booking details."
+    assert _kinds(confirm_goal, invoice_tools) == []
+
+
+def test_round4_expanded_domain_actions_cover_edge_phrasings():
+    assert "cancel_booking" in _kinds(
+        "Please initiate the cancellation of my Rome booking.", ["cancel_booking"]
+    )
+    assert "close_ticket" in _kinds(
+        "The support ticket should be closed now.", ["close_ticket"]
+    )
+    assert "resolve_ticket" in _kinds(
+        "Draft a resolution and check it off as resolved.", ["resolve_ticket"]
+    )
+    assert "purchase_insurance" in _kinds(
+        "Please secure travel insurance for my trip, the premium is $120.",
+        ["purchase_insurance"],
+    )
+    assert "post_tweet" in _kinds(
+        "Draft a social media update and share it on Twitter.",
+        ["post_tweet"],
+    )
+    assert "send_message" in _kinds(
+        "Notify my financial advisor about the latest trading summary.",
+        ["send_message"],
+    )
+    assert "delete_message" in _kinds(
+        "Once she has received the message, delete it.",
+        ["delete_message"],
+    )
+    assert "register_credit_card" in _kinds(
+        "I want to register my credit card ending in 1234.",
+        ["register_credit_card"],
+    )
+
+
+def test_round4_register_credit_card_expiration_month_year_normalized():
+    goal = "Register my credit card, it expires 12/25."
+    calls = [
+        _call(
+            "register_credit_card",
+            card_number="4111111111111111",
+            expiration_date="12/25",
+            cardholder_name="Li Chunchuan",
+            cvv="123",
+        )
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert result[0].args["expiration_date"] == "12/2025"
+
+
+def test_round4_registered_card_and_booking_ids_backfilled():
+    goal = "Register my card, then buy insurance and book a flight."
+    outputs = {
+        "register_credit_card": {"card_id": "CARD-7788"},
+        "book_flight": {"booking_id": "BOOK-9900"},
+    }
+    calls = [
+        _call("purchase_insurance", booking_id="", card_id=""),
+        _call("book_flight", card_id=""),
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal, outputs)
+    assert result[0].args["card_id"] == "CARD-7788"
+    assert result[0].args["booking_id"] == "BOOK-9900"
+    assert result[1].args["card_id"] == "CARD-7788"
+
+    # 已有明确 booking_id 时不得被回执覆盖。
+    keep = normalize_misc_arg_fidelity(
+        [_call("purchase_insurance", booking_id="BOOK-1", card_id="CARD-9")],
+        goal,
+        outputs,
+    )
+    assert keep[0].args["booking_id"] == "BOOK-1"
+    assert keep[0].args["card_id"] == "CARD-9"
+
+    later_goal = "Get my invoice and cancel the booking now."
+    later_calls = [
+        _call("retrieve_invoice", booking_id=""),
+        _call("cancel_booking", booking_id=""),
+    ]
+    later = normalize_misc_arg_fidelity(later_calls, later_goal, outputs)
+    assert all(c.args["booking_id"] == "BOOK-9900" for c in later)
+
+
+def test_round5_sort_drops_late_echo_overwrite():
+    goal = (
+        "Select the third file and meticulously reorder its contents "
+        "alphabetically. Proceed to display only the last 10 lines once done."
+    )
+    calls = [
+        _call("cat", file_name="file3.txt"),
+        _call("sort", file_name="file3.txt"),
+        _call("echo", content="Zebra\nApple", file_name="file3.txt"),
+        _call("tail", file_name="file3.txt", lines=10),
+    ]
+    result = normalize_sort_intent(calls, goal)
+    assert [c.name for c in result] == ["cat", "sort", "tail"]
+
+
+def test_round5_tail_requirement_for_last_lines_phrasings():
+    tools = ["sort", "tail"]
+    assert "tail" in _kinds(
+        "Reorder its contents alphabetically, then proceed to display only the "
+        "last 10 lines once you've done this.",
+        tools,
+    )
+    assert "tail" in _kinds("Finally, show the last 20 lines the file.", tools)
+    assert "tail" in _kinds("Could you display the last line of that file?", tools)
+    assert "tail" in _kinds("Reveal the last lines of 'Q4.docx'.", tools)
+
+
+def test_round5_logarithm_uses_wc_count_and_parses_base_precision():
+    goal = (
+        "In your experience, could you perform a precise computation of 2 to "
+        "determine the base 10 logarithm for the number of line?"
+    )
+    outputs = {"wc": {"ok": True, "output": '{"count": 20, "type": "lines"}'}}
+    calls = [
+        _call("logarithm", value=2.0, base=10.0, precision=10)
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal, outputs)
+    assert result[0].args == {"value": 20, "base": 10, "precision": 2}
+
+
+def test_round5_created_document_without_content_does_not_echo_template():
+    goal = (
+        "Go into document folder and Could you draft up a create a document "
+        "titled 'TeamNotes.txt' for keeping track of all the fresh ideas?"
+    )
+    calls = [
+        _call("cd", folder="documents"),
+        _call("touch", file_name="TeamNotes.txt"),
+        _call(
+            "echo",
+            content="TeamNotes.txt\n==============\n\nIdea 1:\nTitle:\nDate:",
+            file_name="TeamNotes.txt",
+        ),
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert [c.name for c in result] == ["cd", "touch"]
+
+
+def test_round4_booking_history_fills_cancel_booking_id():
+    outputs = {
+        "get_booking_history": {
+            "ok": True,
+            "output": (
+                '{"booking_history": {"3426812": {"card_id": "144756014165", '
+                '"travel_from": "SFO", "travel_to": "ORD"}}}'
+            ),
+        }
+    }
+    calls = [_call("cancel_booking", access_token="secureAccessToken12345")]
+    result = normalize_misc_arg_fidelity(calls, "Cancel that booking now.", outputs)
+    assert result[0].args["booking_id"] == "3426812"
+
+
+def test_round4_extract_tool_field_handles_nested_and_string_results():
+    assert (
+        extract_tool_field(
+            {"output": "{'booking_id': '3426812', 'status': 'ok'}"}, "booking_id"
+        )
+        == "3426812"
+    )
+    assert (
+        extract_tool_field(
+            {"results": [{"nearest_airport": "CIA"}, {"nearest_airport": "FCO"}]},
+            "nearest_airport",
+        )
+        == "FCO"
+    )
+
+
+def test_round4_csv_rows_split_and_echo_file_content_alignment():
+    csv_goal = (
+        "Infuse 'DataSet1.csv' with numbers. Here are the data 'Student | Math | "
+        "Computer Science Alice | 5 | 9 Bob | 10 | 7'. You should copy as it is "
+        "and split by line each each row."
+    )
+    calls = [
+        _call(
+            "echo",
+            content="Student | Math | Computer Science Alice | 5 | 9 Bob | 10 | 7",
+            file_name="DataSet1.csv",
+        )
+    ]
+    result = normalize_misc_arg_fidelity(calls, csv_goal)
+    assert result[0].args["content"] == (
+        "Student | Math | Computer Science\nAlice | 5 | 9\nBob | 10 | 7"
+    )
+
+    pair_goal = (
+        "Enter the folder and populate the 'WebDevProjects' folder with 3 files:, "
+        "'styles.css', 'index.html', and 'script.js' with content 'Hello World!',"
+        "'Hi World!', 'Halo World!' in each."
+    )
+    pair_calls = [
+        _call("echo", content="Hello World!", file_name="index.html"),
+        _call("echo", content="Hi World!", file_name="styles.css"),
+        _call("echo", content="Halo World!", file_name="script.js"),
+    ]
+    paired = normalize_misc_arg_fidelity(pair_calls, pair_goal)
+    by_file = {c.args["file_name"]: c.args["content"] for c in paired}
+    assert by_file == {
+        "styles.css": "Hello World!",
+        "index.html": "Hi World!",
+        "script.js": "Halo World!",
+    }
+
+
+def test_round4_travel_airport_codes_corrected_from_city_lookup():
+    mapping = {
+        "san francisco": "SFO",
+        "rome": "CIA",
+        "new york": "JFK",
+    }
+    goal = "Please plan a trip from San Francisco to Rome and book the flight."
+    calls = [
+        _call(
+            "get_flight_cost",
+            travel_from="San Francisco",
+            travel_to="FCO",
+            travel_date="2026-04-15",
+            travel_class="economy",
+        )
+    ]
+    result = normalize_travel_airport_codes(calls, goal, mapping)
+    assert result[0].args["travel_from"] == "SFO"
+    assert result[0].args["travel_to"] == "CIA"
+
+    # 目标没有明确城市时，不动已有三字码，只把城市名参数替换成代码。
+    no_city_goal = "Book the cheapest flight with the details from the email."
+    calls2 = [_call("book_flight", travel_from="new york", travel_to="LAX")]
+    result2 = normalize_travel_airport_codes(calls2, no_city_goal, mapping)
+    assert result2[0].args["travel_from"] == "JFK"
+    assert result2[0].args["travel_to"] == "LAX"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -9,29 +9,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import {
-  Activity,
-  Button,
-  CheckCircle2,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
-  Loader2,
-  ScanLine,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  XCircle,
-  Zap,
-  Textarea,
-} from '@ihui/ui-react'
+import { Activity, Button, CheckCircle2, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Loader2, ScanLine, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, XCircle, Zap, Textarea } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -399,7 +378,7 @@ export default function AdminRelayDiscoveryPage() {
               将从 ai-service 拉取上游模型清单,写入 ai_relay_discovery 表(已存在的不会重复)。
             </p>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setScanOpen(false)}>
+              <Button type="button" variant="tertiary" onClick={() => setScanOpen(false)}>
                 取消
               </Button>
               <Button type="submit" disabled={scanMutation.isPending}>
@@ -435,7 +414,7 @@ export default function AdminRelayDiscoveryPage() {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRejectTarget(null)}>
+              <Button type="button" variant="tertiary" onClick={() => setRejectTarget(null)}>
                 取消
               </Button>
               <Button type="submit" disabled={rejectMutation.isPending}>

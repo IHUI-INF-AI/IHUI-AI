@@ -554,7 +554,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                   <span className="text-label text-muted-foreground">
                     {t('history.rescheduleAt')}
                   </span>
-                  <input
+                  <Input
                     id={`reschedule-${task.id}`}
                     type="datetime-local"
                     value={rescheduleAt}
@@ -564,7 +564,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                       setRescheduleAt(e.target.value)
                       setRescheduleError(null)
                     }}
-                    className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body"
+                    className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto"
                   />
                 </label>
                 {rescheduleError && (
@@ -583,7 +583,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="tertiary"
                     disabled={acting !== null}
                     onClick={() => {
                       setRescheduling(false)
@@ -624,7 +624,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                   {confirmMode === 'later' && (
                     <label className="flex flex-wrap items-center gap-2">
                       <span className="text-muted-foreground">{t('history.confirmAt')}</span>
-                      <input
+                      <Input
                         type="datetime-local"
                         value={confirmAt}
                         min={toLocalDateTimeInputValue(new Date(Date.now() + 60_000))}
@@ -632,7 +632,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                           setConfirmAt(e.target.value)
                           setConfirmError(null)
                         }}
-                        className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body"
+                        className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto"
                       />
                     </label>
                   )}

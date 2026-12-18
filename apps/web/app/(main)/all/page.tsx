@@ -8,8 +8,7 @@ import Link from 'next/link'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'

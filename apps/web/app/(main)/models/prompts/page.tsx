@@ -9,31 +9,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { FileText, Plus, History, RotateCcw, Trash2, Eye, Edit3, Loader2 } from 'lucide-react'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Input,
-  SearchInput,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Badge,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Badge, Sheet, SheetContent, SheetHeader, SheetTitle, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, Textarea, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   createPrompt,
   deletePrompt,
@@ -482,7 +459,7 @@ export default function PromptsPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setFormOpen(false)}
                 disabled={formSaving}
               >
@@ -539,7 +516,7 @@ export default function PromptsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setViewOpen(false)}>
+            <Button variant="tertiary" onClick={() => setViewOpen(false)}>
               {t('prompts.detail.close')}
             </Button>
           </DialogFooter>
@@ -632,7 +609,7 @@ export default function PromptsPage() {
           </p>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setRollbackTarget(null)}
               disabled={rollbackPending}
             >
@@ -660,7 +637,7 @@ export default function PromptsPage() {
           </p>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDeleteTarget(null)}
               disabled={deletePending}
             >

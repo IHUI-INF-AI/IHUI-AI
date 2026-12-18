@@ -12,18 +12,8 @@ import { isNotFound } from '@/lib/api-error'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
-import {
-  BarChart3,
-  BookOpen,
-  Button,
-  Card,
-  CardContent,
-  CheckCircle,
-  ChevronLeft,
-  Clock,
-  SearchInput,
-} from '@ihui/ui-react'
-
+import { BarChart3, BookOpen, Button, Card, CardContent, CheckCircle, ChevronLeft, Clock } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface MemberStudyReport {
   userId: string
   nickname: string | null

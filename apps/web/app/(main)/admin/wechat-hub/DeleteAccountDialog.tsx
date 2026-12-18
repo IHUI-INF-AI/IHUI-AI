@@ -52,7 +52,7 @@ export default function DeleteAccountDialog({
         ) : null}
         <p className="font-[weight:inherit] text-body">确认删除「{account?.label}」？</p>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             取消
           </Button>
           <Button

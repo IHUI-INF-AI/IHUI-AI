@@ -286,7 +286,7 @@ export default function SsoRegisterPage() {
               <Button
                 size="lg"
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={handleSendCode}
                 disabled={sendingCode || countdown > 0 || phone.length !== 11}
                 className="shrink-0 px-4"

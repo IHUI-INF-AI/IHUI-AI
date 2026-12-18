@@ -22,15 +22,8 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { PageContainer } from '@/components/common/PageContainer'
-import {
-  Button,
-  SearchInput,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'

@@ -306,7 +306,7 @@ export default function AdminLogsPage() {
               <>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={closeCleanup}
                   disabled={cleanupMut.isPending}
                 >

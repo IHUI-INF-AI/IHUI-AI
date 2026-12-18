@@ -95,11 +95,7 @@ export function MemberResetPwdDialog({
             {t('resetDesc')}
             {resetTarget?.username ? `：${resetTarget.username}` : ''}
           </p>
-          {resetErr && (
-            <div className="form-error">
-              {resetErr}
-            </div>
-          )}
+          {resetErr && <div className="form-error">{resetErr}</div>}
           <div className="space-y-2">
             <Label htmlFor="m-newpwd">{t('fieldNewPassword')}</Label>
             <Input
@@ -117,7 +113,7 @@ export function MemberResetPwdDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={close}
               disabled={resetPwdMut.isPending}
             >

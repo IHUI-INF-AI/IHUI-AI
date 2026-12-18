@@ -80,11 +80,56 @@ export default function AiWorldFavoritesPage() {
       onRetry={() => {
         onRefresh()
       }}
+<<<<<<<< HEAD:apps/web/app/(main)/news/ai-world/favorites/page.tsx
       onRefresh={onRefresh}
       items={items}
       onPressItem={onPressItem}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     />
+========
+    >
+      <DialogContent>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+          </DialogHeader>
+          {FIELDS.map((f) => (
+            <div key={f.key} className="space-y-2">
+              <Label htmlFor={`f-${f.key}`}>{t(f.label)}</Label>
+              {f.type === 'textarea' ? (
+                <Textarea
+                  id={`f-${f.key}`}
+                  value={form[f.key]}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  className={TEXTAREA_CLASS}
+                  rows={3}
+                  placeholder={t('placeholderEnter', { field: t(f.label) })}
+                />
+              ) : (
+                <Input
+                  id={`f-${f.key}`}
+                  value={form[f.key]}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                    setForm({ ...form, [f.key]: e.target.value })
+                  }
+                  placeholder={t('placeholderEnter', { field: t(f.label) })}
+                />
+              )}
+            </div>
+          ))}
+          <DialogFooter>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
+              {t('cancel')}
+            </Button>
+            <Button type="submit" disabled={savePending}>
+              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+>>>>>>>> origin/main:apps/web/app/(main)/admin/about-us/AboutUsDialog.tsx
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

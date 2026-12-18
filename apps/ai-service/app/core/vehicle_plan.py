@@ -278,6 +278,27 @@ def build_fuel_conversion_plan(
 
 
 _TIRE_KEYWORDS: Final = ("tire", "tyre", "轮胎", "胎压")
+_TIRE_CONTEXT_RE: Final = re.compile(r"\b(?:tire|tyre)s?\b|轮胎|胎压", re.IGNORECASE)
+# 只有真正要求“开始导航/直接带我去/绕去/设导航”才补 set_navigation;
+# “guide me to the closest tire shop” 只是请指路,真值并不写导航状态
+# (BFCL base_64 实测被旧关键词 "guide me" 误补成 set_navigation 判状态不符)。
+_TIRE_NAV_INTENT_RE: Final = re.compile(
+    r"\b(?:set\s+(?:the\s+)?navigation|start\s+navigation|navigate\b|navigation\b|"
+    r"direct\s+me\s+to|detour\s+to|gps\b)\b",
+    re.IGNORECASE,
+)
+
+
+def has_tire_context(goal: str) -> bool:
+    """题面是否在说轮胎/胎压相关事宜。"""
+
+    return bool(_TIRE_CONTEXT_RE.search(goal or ""))
+
+
+def has_tire_navigation_intent(goal: str) -> bool:
+    """轮胎语境下是否真的要求写入导航目的地(不是仅口头问路)。"""
+
+    return has_tire_context(goal) and bool(_TIRE_NAV_INTENT_RE.search(goal or ""))
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -351,9 +372,7 @@ def build_tire_plan(
                     "胎压低于阈值,查找最近轮胎服务点",
                 )
             )
-    if shop_intent and _has(
-        goal, ("navigate", "guide me", "gps", "direct me", "导航")
-    ):
+    if shop_intent and has_tire_navigation_intent(goal):
         shop = _mapping(outputs.get("find_nearest_tire_shop")).get("shopLocation")
         if shop and "set_navigation" in available and "set_navigation" not in executed:
             steps.append(

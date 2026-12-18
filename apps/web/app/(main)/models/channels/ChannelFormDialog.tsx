@@ -242,7 +242,7 @@ export default function ChannelFormDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={submitting}

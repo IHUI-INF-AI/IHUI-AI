@@ -311,8 +311,14 @@ const nextConfig: NextConfig = {
     // 2026-08-05 根治:双 pagefile(C:32+D:96=128GB)已生效,提交上限 159.8GB,
     // 内存不再是瓶颈 → 恢复 webpack filesystem 缓存,二次构建命中缓存大幅提速
     // (首次 50.6min → 预期 15min 内)。若内存再紧张可重新启用 memory 缓存。
+    // 2026-12-19 根治:这里只能补 type,绝不能把 Next 生成的 cache 对象整体替换掉。
+    // Next 的默认对象带 cacheDirectory(= 本轮 distDir/cache/webpack)与 version(含
+    // optimizePackageImports 等影响编译的 configVars);此前替换成裸对象后,webpack 回退到
+    // apps/web/node_modules/.cache/webpack 全局共享目录且无 config 版本失效键 ⇒ 清 .next-staging
+    // 清不到它、改了 next.config 仍吃旧 SWC/桶变换,出现「改了配置/代码重试四轮仍报同一错」。
     if (config.cache && !process.env.NODE_ENV?.includes('dev')) {
       config.cache = Object.freeze({
+        ...config.cache,
         type: 'filesystem' as const,
       })
     }
@@ -422,7 +428,17 @@ const nextConfig: NextConfig = {
             )
             return
           }
-          throw new Error(lucideBarrelGuardErrorMessage(unknown))
+          // 判红前先把原始告警原文打出来(截断):守卫本身只提取名字,没有原文时无法判断
+          // 是哪个包/哪条 import 解析失败 —— 2026-12-19 夜里就是靠名字猜了三轮没猜中。
+          const rawSamples = warnings
+            .map((w) => (typeof w === 'string' ? w : String(w?.message ?? '')))
+            .filter((m) => m.includes('__barrel_optimize__'))
+            .slice(0, 3)
+            .map((m) => (m.length > 600 ? `${m.slice(0, 600)}…` : m))
+          for (const sample of rawSamples) {
+            console.log(`[LucideBarrelGuard] 原始告警：${sample}`)
+          }
+          throw new Error(`${lucideBarrelGuardErrorMessage(unknown)} || RAW: ${rawSamples.join(' ## ')}`)
         })
       },
     })
@@ -517,7 +533,13 @@ const nextConfig: NextConfig = {
     // unsupportedTurbopackNextConfigOptions 注释掉)。
     optimizePackageImports: [
       // 本项目内部 barrel(workspace 包,已列入 transpilePackages 才会被编译)
-      '@ihui/ui-react',
+      // 2026-12-19 摘除 '@ihui/ui-react':该包的根出口里有跨包值导出(SearchInput 来自
+      // @ihui/rn-app 的 RN 适配壳)。实测 SWC 的桶导出表能正确列出这个名字
+      // (["SearchInput","./components/search-input","SearchInput"]),但 webpack 侧
+      // 仍然判定虚拟桶里没有这个导出 ⇒ 02:57、03:42、03:46、04:13 连续四轮构建硬红
+      // (LucideBarrelGuard 点名 SearchInput);即便把出口改成 forwardRef 本地声明组件,
+      // 虚拟桶仍不认。这里按包粒度关掉桶优化:本包走常规 ESM 转出,名字恒定可解析。
+      // 影响面仅限「少一次按名裁剪」,已被 transpilePackages 全量编译,不产生第二套实现。
       '@ihui/api-client',
       // 2026-12-13 关于 lucide-react：Next 16.4.6 会把它**硬并入**默认桶优化清单
       // （next/dist/server/config.js 里 new Set([...user, 'lucide-react', ...])），

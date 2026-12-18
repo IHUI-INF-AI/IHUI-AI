@@ -83,7 +83,7 @@ export function GradesDialog({
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="tertiary" onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button onClick={onSubmit} disabled={pending}>

@@ -16,6 +16,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./search-input": {
+      "types": "./src/components/search-input.tsx",
+      "import": "./src/components/search-input.tsx",
+      "default": "./src/components/search-input.tsx"
+    },
     "./styles/*": "./src/styles/*"
   },
   "scripts": {

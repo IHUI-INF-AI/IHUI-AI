@@ -7,20 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Boxes, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { formatFrom, getActiveCurrency } from '@/lib/display-currency'

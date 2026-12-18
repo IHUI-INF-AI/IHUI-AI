@@ -71,7 +71,7 @@ export function DepartmentDialog({
             ))}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -105,7 +105,7 @@ export function DepartmentDeleteDialog({ open, delPending, onConfirm, onCancel }
           <DialogDescription>确定要删除该记录吗？此操作不可撤销。</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={delPending}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={delPending}>
             取消
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>

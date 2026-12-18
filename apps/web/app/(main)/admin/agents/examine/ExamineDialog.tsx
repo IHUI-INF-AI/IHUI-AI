@@ -51,11 +51,7 @@ export function ExamineDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('dialogEditTitle') : t('dialogCreateTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>{t('fieldAgentId')}</Label>
@@ -145,7 +141,7 @@ export function ExamineDialog({
             <Label>{t('fieldEnable')}</Label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>

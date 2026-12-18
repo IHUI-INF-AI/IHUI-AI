@@ -17,7 +17,7 @@
 import { useEffect, useState } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Input } from '@ihui/ui-react'
 
 import { describeMasterError } from './master-error-text'
 import { MasterButton } from './master-button'
@@ -252,7 +252,7 @@ export function MasterPersonaSettings({
             >
               怎么称呼你（留空按默认）
             </label>
-            <input
+            <Input
               id="master-preferred-name"
               value={draft.preferredName ?? ''}
               onChange={(event) =>

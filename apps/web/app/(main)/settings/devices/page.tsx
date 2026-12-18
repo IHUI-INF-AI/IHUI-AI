@@ -36,6 +36,7 @@ import {
   TableHeader,
   TableRow,
   NativeSelect,
+  Input,
 } from '@ihui/ui-react'
 import {
   cancelDeviceTask,
@@ -745,7 +746,7 @@ export default function DevicesPage() {
             <span className="mb-1 block text-muted-foreground">
               {t('devices.delegatePromptLabel')}
             </span>
-            <input
+            <Input
               data-testid="delegate-prompt"
               type="text"
               className="h-9 w-full rounded-md border border-line-container bg-transparent px-3 text-body"

@@ -37,7 +37,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Badge, Button, TapTarget } from '@ihui/ui-react'
+import { Badge, Button, TapTarget, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
 import { cn } from '@/lib/utils'
@@ -538,7 +538,7 @@ export function TaskDetail({
             </div>
             {/* 保留原 AgentTasksPanel 的“中途插话”能力：运行中的任务不必切到技术面板。 */}
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 value={injectText}
                 onChange={(event) => setInjectText(event.target.value)}
                 onKeyDown={(event) => {

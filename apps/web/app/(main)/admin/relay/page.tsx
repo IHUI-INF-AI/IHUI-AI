@@ -451,7 +451,7 @@ export default function AdminRelayOverviewPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 onClick={() => setEditTarget(null)}
                 disabled={updateCommission.isPending}

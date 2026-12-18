@@ -10,19 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { HelpCircle, Loader2, Send, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Button,
-  Card,
-  CardContent,
-  Input,
-  SearchInput,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, Input, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'

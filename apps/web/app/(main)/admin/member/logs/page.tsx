@@ -10,7 +10,7 @@ import { ScrollText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminTablePage, DataTable, type Column } from '@/components/common'

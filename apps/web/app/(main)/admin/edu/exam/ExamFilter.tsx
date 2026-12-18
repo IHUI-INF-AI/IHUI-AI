@@ -5,7 +5,8 @@
 'use client'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 
 interface Props {

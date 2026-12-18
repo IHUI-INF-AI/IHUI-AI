@@ -411,6 +411,26 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e0b. Web 弹层取消键禁描边(2026-12-19 李总定规,与 RN R47 同源)──────────
+// 弹层固定底栏 / 成对动作行的取消、关闭、次操作一律 tertiary(灰底无框)或 ghost,禁止 outline 描边。
+// 判据单源 scripts/check-web-dialog-outline.mjs(AST,零存量,新增即红)。
+// 应急:HUSKY_SKIP_WEB_DIALOG_OUTLINE=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_WEB_DIALOG_OUTLINE) {
+  try {
+    execSync('node scripts/check-web-dialog-outline.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 弹层取消键守门失败:Web 弹层底栏/成对动作行的取消、关闭、次操作不得使用 ' +
+        'variant="outline" 描边按钮,请改为 variant="tertiary"(灰底无框)或 ghost 后重试。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e1b. Web + 扩展头像单源(2026-12-17 李总定案)────────────────────────
 // 头像一律走共享 Avatar,无描边、不得正圆/胶囊;禁止手写 <img>/<Image>、getInitials 与本地 Avatar。
 // 判据单源 scripts/check-web-avatar-single-source.mjs(零存量,新增即红)。
@@ -533,7 +553,7 @@ if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
   } catch {
     console.error(
       '❌ Pre-commit 搜索框单源守门失败:本次改动新增了第二套搜索框实现/手写搜索框/非统一出口。' +
-        "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react'(转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
+        "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react/search-input'(包内深出口,转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
         '确需豁免行内写 search-box-exempt: <原因>。逐条出口见门脚本 RULES.fix。',
     )
     process.exit(1)

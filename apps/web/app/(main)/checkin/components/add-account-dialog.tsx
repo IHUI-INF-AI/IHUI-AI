@@ -450,7 +450,7 @@ export function AddAccountDialog({
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+            <Button variant="tertiary" onClick={() => onOpenChange(false)} disabled={submitting}>
               {t('cancel')}
             </Button>
             <Button

@@ -12,7 +12,8 @@ import { AuthGatePrompt, ListPager } from '@/components/common'
 import { Clock, CalendarClock, Loader2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeaturePageShell } from '@/components/layout'
 import { formatDate } from '@/lib/date-utils'
 

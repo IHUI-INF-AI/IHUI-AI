@@ -51,11 +51,7 @@ export function OauthAppCreateDialog({
             <DialogTitle>新建 OAuth 应用</DialogTitle>
             <DialogDescription>创建开放平台 OAuth 应用</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="oa-name">应用名称</Label>
             <Input
@@ -91,7 +87,7 @@ export function OauthAppCreateDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               取消
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -132,16 +128,12 @@ export function OauthAppDeleteDialog({
           <DialogTitle>删除应用</DialogTitle>
           <DialogDescription>该操作不可恢复</DialogDescription>
         </DialogHeader>
-        {err && (
-          <div className="form-error">
-            {err}
-          </div>
-        )}
+        {err && <div className="form-error">{err}</div>}
         <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
           <span className="font-medium">{target?.name}</span>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={deletePending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={deletePending}>
             取消
           </Button>
           <Button type="button" variant="destructive" disabled={deletePending} onClick={onConfirm}>

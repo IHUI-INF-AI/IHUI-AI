@@ -23,8 +23,8 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, CloseButton, SearchInput, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
-
+import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import {
   getLabelKey,
@@ -976,14 +976,14 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           <X className="h-3 w-3" />
         </TapTarget>
       </div>
-      <input
+      <Input
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value.slice(0, 128))}
         placeholder={t('namePlaceholder')}
         aria-label={t('namePlaceholder')}
         maxLength={128}
-        className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none focus:border-line-focus"
+        className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none focus:border-line-focus h-auto"
       />
       <div className="flex gap-1">
         <NativeSelect
@@ -1272,7 +1272,7 @@ export function AiSkillInvokeDialog({
                 )}
               />
             ) : (
-              <input
+              <Input
                 id={`inv-var-${key}`}
                 type="text"
                 value={val}
@@ -1291,10 +1291,10 @@ export function AiSkillInvokeDialog({
                 }}
                 placeholder={td(placeholderKey)}
                 aria-label={td(labelKey)}
-                className={cn(
+                className={`${cn(
                   'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
                   isMissing ? '' : 'border-line-container',
-                )}
+                )} h-auto`}
               />
             )}
           </div>

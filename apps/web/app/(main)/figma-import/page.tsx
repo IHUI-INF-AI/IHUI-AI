@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Palette, Copy, Check, Loader2, AlertTriangle, Code2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 /** D31 设计稿转码(2026-09-26 立):Figma Frame/组件 → 可运行前端代码。
  *  贴 fileKey + nodeId → 选 target(React+Tailwind / Taro)→ 展示生成代码。
@@ -112,13 +112,13 @@ export default function FigmaImportPage() {
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          <input
+          <Input
             value={fileKey}
             onChange={(e) => setFileKey(e.target.value)}
             placeholder={t('fileKeyPlaceholder')}
             className="h-9 rounded-md border border-line-container bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
-          <input
+          <Input
             value={nodeId}
             onChange={(e) => setNodeId(e.target.value)}
             onKeyDown={(e) => {

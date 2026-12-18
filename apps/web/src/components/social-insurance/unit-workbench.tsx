@@ -16,7 +16,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -36,7 +36,13 @@ import {
   money,
   thisMonth,
 } from './unit-workbench-shared'
-import type { EmployeeRow, Overview, TabKey, WageDeclarationRow, WageItem } from './unit-workbench-shared'
+import type {
+  EmployeeRow,
+  Overview,
+  TabKey,
+  WageDeclarationRow,
+  WageItem,
+} from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
 import { UnitOfficialPanel } from './unit-official-panel'
@@ -297,7 +303,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           className={`${field} h-8 w-52`}
           placeholder="姓名 / 人员编号 / 手机号"
           value={keyword}
@@ -341,7 +347,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
             <Button size="sm" onClick={() => void runImport()}>
               开始导入
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(false)}>
+            <Button size="sm" variant="tertiary" onClick={() => setImportOpen(false)}>
               取消
             </Button>
           </div>
@@ -351,7 +357,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       <div className="flex flex-wrap items-end gap-2 rounded-md bg-surface-muted p-2">
         <label className="text-label">
           姓名
-          <input
+          <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.name}
             onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))}
@@ -359,7 +365,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </label>
         <label className="text-label">
           人员编号
-          <input
+          <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.employeeNo}
             onChange={(e) => setForm((s) => ({ ...s, employeeNo: e.target.value }))}
@@ -367,7 +373,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </label>
         <label className="text-label">
           分组
-          <input
+          <Input
             className={`${field} mt-1 h-8 w-24`}
             value={form.groupName}
             onChange={(e) => setForm((s) => ({ ...s, groupName: e.target.value }))}
@@ -375,7 +381,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </label>
         <label className="text-label">
           手机号
-          <input
+          <Input
             className={`${field} mt-1 h-8 w-32`}
             value={form.phone}
             onChange={(e) => setForm((s) => ({ ...s, phone: e.target.value }))}
@@ -383,7 +389,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </label>
         <label className="text-label">
           缴费工资
-          <input
+          <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.wageBase}
             onChange={(e) => setForm((s) => ({ ...s, wageBase: e.target.value }))}
@@ -624,7 +630,7 @@ function WageItemRow({
       <td className="font-[weight:inherit] px-2 py-1 text-label">{item.employeeNo || '—'}</td>
       <td className="font-[weight:inherit] px-2 py-1 text-label">{money(item.previousWage)}</td>
       <td className="font-[weight:inherit] px-2 py-1 text-label">
-        <input
+        <Input
           className={`${field} h-7 w-28`}
           value={value}
           onChange={(e) => setValue(e.target.value)}

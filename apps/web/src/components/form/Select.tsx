@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Check } from 'lucide-react'
-import { SearchInput, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 // 2026-09-15 治理:定位/portal/关闭逻辑统一收敛到 PortalPanel(此前 absolute 就地渲染,
 // 会被 overflow-hidden 祖先裁剪;Escape/外点关闭与全项目其余浮层重复)。

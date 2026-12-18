@@ -343,7 +343,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => onOpenChange(false)}
               disabled={pending}
             >

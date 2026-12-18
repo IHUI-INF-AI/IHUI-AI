@@ -162,7 +162,7 @@ export function WorkspacePermissionRequestDialog({
             <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 disabled={busy}
                 onClick={() => void handleDecision(false)}
                 className="shrink-0"

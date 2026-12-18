@@ -607,10 +607,7 @@ export default function LoginSecurityPage() {
           ) : mfaStatus?.enabled ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className="gap-1 text-emerald-600 dark:text-emerald-400"
-                >
+                <Badge variant="outline" className="gap-1 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {s('mfaEnabled')}
                 </Badge>
@@ -871,7 +868,7 @@ export default function LoginSecurityPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => {
                 setPasskeyDialogOpen(false)
                 setPasskeyPassword('')
@@ -988,7 +985,7 @@ export default function LoginSecurityPage() {
           </div>
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDisableOpen(false)}
               disabled={mfaBusy}
               className="flex-1 min-[640px]:flex-none"

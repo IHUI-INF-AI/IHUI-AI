@@ -501,7 +501,7 @@ export function GenSpecRunner({
               />
             )}
             {editingId ? (
-              <ActionButton label="取消编辑" variant="outline" onPress={resetForm} />
+              <ActionButton label="取消编辑" variant="tertiary" onPress={resetForm} />
             ) : null}
           </ActionRow>
         </CardBox>

@@ -10,17 +10,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { MessageSquare, Plus, Search, Send, Trash2 } from 'lucide-react'
 
-import {
-  Badge,
-  Button,
-  Input,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Textarea } from '@/components/form'
 import { AdminPageContainer } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -256,7 +247,7 @@ export default function SmsTemplatesPage() {
         size="lg"
         footer={
           <>
-            <Button variant="outline" size="sm" onClick={close} disabled={saveMut.isPending}>
+            <Button variant="tertiary" size="sm" onClick={close} disabled={saveMut.isPending}>
               取消
             </Button>
             <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>

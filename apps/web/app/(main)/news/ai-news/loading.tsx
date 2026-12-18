@@ -10,8 +10,19 @@
  * 纯视觉占位,无 i18n 需求。
  */
 
+<<<<<<<< HEAD:apps/web/app/(main)/news/ai-news/loading.tsx
 function SkeletonCard({ className = '' }: { className?: string }) {
   return <div className={` animate-skeleton-pulse rounded-lg bg-card ${className}`} aria-hidden />
+========
+import {} from 'lucide-react'
+import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+interface Props {
+  fileName: string
+  setFileName: (v: string) => void
+  uploadDate: string
+  setUploadDate: (v: string) => void
+>>>>>>>> origin/main:apps/web/app/(main)/admin/oss/files/OssFileFilter.tsx
 }
 
 export default function AiNewsLoading() {

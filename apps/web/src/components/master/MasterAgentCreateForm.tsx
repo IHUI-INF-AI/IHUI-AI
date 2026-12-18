@@ -22,7 +22,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -98,11 +98,11 @@ export function MasterAgentCreateForm({
           中文名/角色压成半截。这里始终单列，窄栏也能读全。 */}
       <div className="mt-3 grid gap-3">
         <Field label={t('fieldName')}>
-          <input
+          <Input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder={t('fieldNamePlaceholder')}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
         <Field label={t('fieldRole')}>
@@ -162,12 +162,12 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3">
         <Field label={t('fieldOneLiner')}>
-          <input
+          <Input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={t('fieldOneLinerPlaceholder')}
             maxLength={200}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
         <p className="mt-1 text-size-badge text-master-ink-faint">
@@ -177,11 +177,11 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3">
         <Field label={t('fieldModelOptional')}>
-          <input
+          <Input
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder={t('modelPlaceholderPlatform')}
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
         </Field>
       </div>

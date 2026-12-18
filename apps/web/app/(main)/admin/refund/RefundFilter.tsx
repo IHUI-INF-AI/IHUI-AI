@@ -8,7 +8,8 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { STATUS_TABS, TAB_LABEL_KEY } from './helpers'
 
 interface RefundFilterProps {

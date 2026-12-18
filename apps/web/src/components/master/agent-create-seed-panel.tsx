@@ -8,7 +8,7 @@
 import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
 import { MasterButton } from '@/components/master/master-button'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 export function AgentCreateSeedPanel({
   oneLiner,
@@ -30,13 +30,13 @@ export function AgentCreateSeedPanel({
         一句话说你要它干什么
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <Input
           id="master-agent-one-liner"
           value={oneLiner}
           onChange={(event) => setOneLiner(event.target.value)}
           placeholder="例如：把一周的群消息整理成一份周报"
           maxLength={120}
-          className={`${inputClass} min-w-0 flex-1`}
+          className={`${inputClass} min-w-0 flex-1 h-auto`}
         />
         <MasterButton
           tone="inkSolid"

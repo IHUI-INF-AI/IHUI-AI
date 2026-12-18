@@ -12,14 +12,8 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import {
-  BookOpen,
-  Button,
-  ChevronLeft,
-  RotateCcw,
-  SearchInput,
-  Trash2,
-} from '@ihui/ui-react'
+import { BookOpen, Button, ChevronLeft, RotateCcw, Trash2 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'

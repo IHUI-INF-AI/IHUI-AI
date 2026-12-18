@@ -211,7 +211,7 @@ export function MemberImportDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={close} disabled={uploadMut.isPending}>
+            <Button type="button" variant="tertiary" onClick={close} disabled={uploadMut.isPending}>
               {t('close')}
             </Button>
             <Button type="submit" disabled={uploadMut.isPending || !file}>

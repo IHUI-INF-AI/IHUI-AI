@@ -19,7 +19,7 @@ import {
   sshFieldErrorKey,
   type SshFormValues,
 } from './model'
-import { Button, SelectableChip, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget, Textarea, Input } from '@ihui/ui-react'
 
 interface NewSessionMenuProps {
   loading: boolean
@@ -182,7 +182,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.host')}
               </span>
-              <input
+              <Input
                 type="text"
                 value={sshForm.host}
                 onChange={(e) => setSshField({ host: e.target.value })}
@@ -194,7 +194,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.port')}
               </span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={65535}
@@ -207,7 +207,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.username')}
               </span>
-              <input
+              <Input
                 type="text"
                 value={sshForm.username}
                 onChange={(e) => setSshField({ username: e.target.value })}

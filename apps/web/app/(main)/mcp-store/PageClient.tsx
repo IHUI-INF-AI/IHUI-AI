@@ -455,7 +455,7 @@ export default function McpStorePageClient() {
               ))}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setEnvEntry(null)}>
+              <Button variant="tertiary" onClick={() => setEnvEntry(null)}>
                 {t('cancel')}
               </Button>
               <Button onClick={() => void handleEnvInstall()} disabled={installingKey !== null}>
@@ -514,11 +514,11 @@ export default function McpStorePageClient() {
               )}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setRiskEntry(null)}>
+              <Button variant="tertiary" onClick={() => setRiskEntry(null)}>
                 {t('riskCancel')}
               </Button>
               <Button
-                variant="outline"
+                variant="tertiary"
                 onClick={() => void handleRiskConfirm()}
                 disabled={installingKey !== null || riskLoading}
                 className="text-destructive hover:text-destructive"

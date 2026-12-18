@@ -65,7 +65,7 @@ import {
   updateGenApp,
 } from './client'
 import { cn } from '@/lib/utils'
-import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 type TabKey =
   | 'basic'
@@ -445,18 +445,18 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               <div className="pt-4" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="应用名称">
-                  <input
+                  <Input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body"
+                    className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body h-auto"
                   />
                 </Field>
                 <Field label="分类">
-                  <input
+                  <Input
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
                     placeholder="教育 / 活动 / 工具"
-                    className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body"
+                    className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body h-auto"
                   />
                 </Field>
               </div>
@@ -736,11 +736,11 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <input
+                <Input
                   value={userId}
                   onChange={(event) => setUserId(event.target.value)}
                   placeholder="输入用户 ID"
-                  className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container px-3 py-2.5 text-body"
+                  className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container px-3 py-2.5 text-body h-auto"
                 />
                 <button
                   type="button"
@@ -954,7 +954,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                 </div>
                                 {config.channel === 'email' || config.channel === 'sms' ? (
                                   <>
-                                    <input
+                                    <Input
                                       value={draft.to}
                                       onChange={(event) => update({ to: event.target.value })}
                                       placeholder={
@@ -962,7 +962,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                           ? '接收邮箱，多个用逗号分隔；留空使用成员资料邮箱'
                                           : '接收手机号，多个用逗号分隔；留空使用成员资料手机号'
                                       }
-                                      className="font-[weight:inherit] mt-2 w-full rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label"
+                                      className="font-[weight:inherit] mt-2 w-full rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label h-auto"
                                     />
                                     <p className="mt-1 text-caption text-slate-500">
                                       留空时按“
@@ -989,17 +989,17 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                       <option value="feishu">飞书</option>
                                       <option value="wechat">企业微信</option>
                                     </NativeSelect>
-                                    <input
+                                    <Input
                                       value={draft.url}
                                       onChange={(event) => update({ url: event.target.value })}
                                       placeholder="机器人 Webhook 地址（https://...）"
-                                      className="font-[weight:inherit] rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label"
+                                      className="font-[weight:inherit] rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label h-auto"
                                     />
-                                    <input
+                                    <Input
                                       value={draft.secret}
                                       onChange={(event) => update({ secret: event.target.value })}
                                       placeholder="签名密钥（可选）"
-                                      className="font-[weight:inherit] rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label sm:col-span-2"
+                                      className="font-[weight:inherit] rounded-md border border-line-container bg-white px-2.5 py-1.5 text-label sm:col-span-2 h-auto"
                                     />
                                   </div>
                                 )}
@@ -1101,10 +1101,10 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="区块 ID">
-                    <input
+                    <Input
                       value={codeBlockId}
                       onChange={(event) => setCodeBlockId(event.target.value)}
-                      className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body"
+                      className="font-[weight:inherit] w-full rounded-md border border-line-container px-3 py-2.5 text-body h-auto"
                     />
                   </Field>
                   <Field label="类型">

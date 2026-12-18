@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -367,7 +367,7 @@ export default function AiSkillDetailPage() {
                       )}
                     />
                   ) : (
-                    <input
+                    <Input
                       id={`var-${key}`}
                       type="text"
                       value={val}
@@ -386,10 +386,10 @@ export default function AiSkillDetailPage() {
                       }}
                       placeholder={t(placeholderKey)}
                       aria-label={t(labelKey)}
-                      className={cn(
+                      className={`${cn(
                         'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
                         isMissing ? '' : 'border-line-container',
-                      )}
+                      )} h-auto`}
                     />
                   )}
                 </div>
@@ -610,12 +610,12 @@ function FeedbackSection({
           {/* 评价 */}
           <div className="space-y-1">
             <label className="text-label font-medium text-foreground">{t('feedbackComment')}</label>
-            <input
+            <Input
               type="text"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={t('feedbackCommentPlaceholder')}
-              className="w-full rounded-md border border-line-container bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus"
+              className="w-full rounded-md border border-line-container bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus h-auto"
             />
           </div>
           {/* 提交按钮 */}

@@ -11,8 +11,8 @@ import { Code, Loader2, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
-
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
 import { SdkExamples } from '@/components/api-docs/SdkExamples'

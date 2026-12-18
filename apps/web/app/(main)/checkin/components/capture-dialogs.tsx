@@ -95,7 +95,7 @@ export function TraeCaptureDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" size="sm" disabled={capturing} onClick={onScan}>
+          <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
               <Loader2 className="mr-1 h-3 w-3 animate-spin" />
             ) : (
@@ -186,7 +186,7 @@ export function QoderCaptureDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" size="sm" disabled={capturing} onClick={onScan}>
+          <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
               <Loader2 className="mr-1 h-3 w-3 animate-spin" />
             ) : (
@@ -278,7 +278,7 @@ export function WorkbuddyCaptureDialog({
               // 等待态仍保留「系统浏览器打开」:内嵌窗里登录嫌麻烦(扫码/风控)时
               // 不必先取消再换入口,一键切默认浏览器 + 粘贴导入。
               <div className="flex shrink-0 items-center gap-2">
-                <Button size="sm" variant="outline" onClick={onCancelWebLogin}>
+                <Button size="sm" variant="tertiary" onClick={onCancelWebLogin}>
                   {t('captureWbWebCancel')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={onStartWebLoginSystemBrowser}>
@@ -390,7 +390,7 @@ export function WorkbuddyCaptureDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" size="sm" disabled={capturing} onClick={onScan}>
+          <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
               <Loader2 className="mr-1 h-3 w-3 animate-spin" />
             ) : (

@@ -11,7 +11,8 @@
  */
 import { useState, type FormEvent } from 'react'
 import { searchContent, type SearchResult } from '@ihui/api-client'
-import { Badge, Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
+import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb, openWebUrl } from '../../../lib/open-in-web'
 import { enumLabel } from '../components/MessageContent'

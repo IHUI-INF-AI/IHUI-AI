@@ -26,7 +26,8 @@ import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Button, SearchInput, SelectableChip } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from 'sonner'
 
 const SORTS = [

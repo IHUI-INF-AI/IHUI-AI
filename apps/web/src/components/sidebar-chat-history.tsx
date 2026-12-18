@@ -139,10 +139,11 @@ import {
   Input,
   Button, // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义, 关联 title)
   DialogDescription, // V3 #62:侧栏搜索框复用全项目统一搜索井(/chat/history 页同款)
-  SearchInput, // V3 #62:批量选择复选框(与 /chat/history 同一控件)
   Checkbox,
   TapTarget,
 } from '@ihui/ui-react'
+// V3 #62:侧栏搜索框(批量选择复选框与 /chat/history 同一控件)
+import { SearchInput } from '@ihui/ui-react/search-input'
 // V3 #62:侧栏批量选择的选中集唯一持有者 + 动作条(动作条不持有选中集,只读 props)
 import { useConversationSelection } from '@/components/sidebar/use-conversation-selection'
 import { ConversationBatchBar } from '@/components/sidebar/conversation-batch-bar'

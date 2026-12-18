@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2, Plus, Trash2, Upload } from 'lucide-react'
 
-import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { Button, SelectableChip, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { categoryWord, EXPENSE_CATEGORIES, type T } from './labels'
 
@@ -154,7 +154,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         </label>
         <label className="font-[weight:inherit] text-label sm:col-span-2">
           <span className="text-muted-foreground">{t('titleText')}</span>
-          <input
+          <Input
             className={field}
             placeholder={t('expTitleHint')}
             value={title}
@@ -164,7 +164,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         </label>
         <label className="font-[weight:inherit] text-label">
           <span className="text-muted-foreground">{t('expAmount')}</span>
-          <input
+          <Input
             className={field}
             type="number"
             min="0.01"
@@ -177,7 +177,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         </label>
         <label className="font-[weight:inherit] text-label sm:col-span-2">
           <span className="text-muted-foreground">{t('expNote')}</span>
-          <input
+          <Input
             className={field}
             placeholder={t('expNoteHint')}
             value={note}

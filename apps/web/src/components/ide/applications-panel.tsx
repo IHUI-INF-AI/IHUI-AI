@@ -10,7 +10,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { runCommand } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Play, Plus, Terminal, Globe, Bug, Check, History } from 'lucide-react'
-import { CloseButton, TapTarget, Button } from '@ihui/ui-react'
+import { CloseButton, TapTarget, Button, Input } from '@ihui/ui-react'
 
 type ConfigType = 'node' | 'python' | 'web' | 'terminal'
 
@@ -135,11 +135,11 @@ export function ApplicationsPanel() {
 
       {showForm && (
         <div className="mx-2 mb-1.5 rounded-md bg-background p-2">
-          <input
+          <Input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={t('applications.configNamePlaceholder')}
-            className="mb-1 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label focus:outline-none"
+            className="mb-1 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label focus:outline-none h-auto"
           />
           <div className="mb-1 flex gap-1">
             {(Object.keys(TYPE_META) as ConfigType[]).map((typeKey) => {
@@ -163,12 +163,12 @@ export function ApplicationsPanel() {
               )
             })}
           </div>
-          <input
+          <Input
             value={form.command}
             onChange={(e) => setForm({ ...form, command: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && submitForm()}
             placeholder={t('applications.commandPlaceholder')}
-            className="mb-1.5 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label focus:outline-none"
+            className="mb-1.5 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label focus:outline-none h-auto"
           />
           <div className="flex justify-end gap-1">
             <CloseButton aria-label={t('applications.cancel')} onClick={() => setShowForm(false)} />

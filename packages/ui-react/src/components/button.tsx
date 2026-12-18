@@ -70,6 +70,9 @@ const buttonVariants = cva(
         // web 独占档位
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
+        // 灰底无框次按钮(与 RN tertiary 同义,2026-12-19 R47 跨端收口):弹层底栏/成对动作行的
+        // 取消、关闭、次操作统一走本档,禁止 outline 描边。
+        tertiary: 'bg-muted text-foreground hover:bg-muted/80',
         link: 'text-primary underline-offset-4 hover:underline',
         // 2026-12-12 立档:弱底色档。收编 9 处逐字相同的微徽章底色
         // (`bg-muted/50 text-muted-foreground hover:bg-muted`)。与 secondary 的差别是

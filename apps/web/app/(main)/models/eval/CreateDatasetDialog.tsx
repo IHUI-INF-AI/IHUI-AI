@@ -191,7 +191,7 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={submitting}

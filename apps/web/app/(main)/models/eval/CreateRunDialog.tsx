@@ -9,7 +9,16 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2, Play } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import type { EvalRun } from './eval-shared'
 
@@ -118,7 +127,7 @@ export function CreateRunDialog({ open, onOpenChange, onSuccess, datasets }: Cre
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={submitting}

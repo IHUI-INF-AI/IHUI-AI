@@ -348,7 +348,7 @@ export function ChannelFormDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeDialog}
               disabled={saveMut.isPending}
             >

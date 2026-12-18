@@ -28,7 +28,7 @@ import {
   Sparkles,
   Square,
 } from 'lucide-react'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -576,9 +576,9 @@ export default function GenUiAiPage() {
           编辑已有 spec
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <Input
             id="gen-ui-ai-existing-spec"
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
             value={existingSpecId}
             onChange={(event) => setExistingSpecId(event.target.value)}
             placeholder="例如 ai.e2e_gen_widget"
@@ -626,8 +626,8 @@ export default function GenUiAiPage() {
           来源表
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          <Input
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
             value={sourceTable}
             onChange={(event) => {
               setSourceTable(event.target.value)
@@ -663,8 +663,8 @@ export default function GenUiAiPage() {
         />
 
         <FieldLabel hint="可选：字段名与类型，模型据此对齐列 key">表结构提示</FieldLabel>
-        <input
-          className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        <Input
+          className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
           value={tableHint}
           onChange={(event) => setTableHint(event.target.value)}
           spellCheck={false}

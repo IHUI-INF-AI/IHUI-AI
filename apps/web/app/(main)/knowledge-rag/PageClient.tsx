@@ -11,15 +11,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BookMarked, Search, FileText, Loader2, Settings, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-  SearchInput,
-  Button,
-} from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { UploadDialog } from './UploadDialog'
 import { PageShell } from '@/components/common'
 

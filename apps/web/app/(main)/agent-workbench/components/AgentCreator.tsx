@@ -359,7 +359,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >

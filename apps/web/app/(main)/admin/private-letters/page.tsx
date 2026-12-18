@@ -139,7 +139,7 @@ export default function PrivateLettersPage() {
             </div>
           )}
           <div className="flex justify-end">
-            <Button variant="outline" onClick={() => setDetail(null)}>
+            <Button variant="tertiary" onClick={() => setDetail(null)}>
               {tc('close')}
             </Button>
           </div>

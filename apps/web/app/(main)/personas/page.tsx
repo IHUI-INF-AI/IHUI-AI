@@ -7,8 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { UserCircle, FileJson, Loader2, ChevronDown } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, SearchInput } from '@ihui/ui-react'
-
+import { Button, Card, CardContent, CardHeader } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'

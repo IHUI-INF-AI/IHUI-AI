@@ -10,15 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { GraduationCap, PlayCircle, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
-import {
-  Input,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Input, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { CourseCard } from '@/components/business'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'

@@ -233,6 +233,11 @@
       "id": "R46",
       "label": "手写页内错误提示条(本地 errorBar/errorRow/errorBox/errorWrap 等样式或 alert 容器,未走 ErrorToast/ErrorState)",
       "fix": "错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误留在字段旁。删掉本地 errorBar/errorBanner/errorStrip/errorRow/errorBox/errorWrap/errorRetry 样式与自绘 alert 条;确需例外(如字段级校验)在命中行上方写 `error-presentation-exempt: 原因`"
+    },
+    {
+      "id": "R47",
+      "label": "弹层底栏/表单取消键误用 outline 描边",
+      "fix": "弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant=\"tertiary\">(灰底无框)或 variant=\"ghost\",主操作保持默认档/destructive;outline 只用于工具条和独立控件。确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`"
     }
   ],
   "totals": {
@@ -281,7 +286,8 @@
     "R43": 0,
     "R44": 0,
     "R45": 0,
-    "R46": 0
+    "R46": 0,
+    "R47": 0
   },
   "files": {
     "R1": {},
@@ -329,6 +335,7 @@
     "R43": {},
     "R44": {},
     "R45": {},
-    "R46": {}
+    "R46": {},
+    "R47": {}
   }
 }

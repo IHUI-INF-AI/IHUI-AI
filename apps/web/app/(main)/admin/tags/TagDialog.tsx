@@ -114,7 +114,7 @@ export function TagFormDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
@@ -151,7 +151,7 @@ export function TagDeleteDialog({ delId, delPending, onConfirm, onClose }: Delet
           <DialogDescription>{t('deleteConfirm')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={delPending}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={delPending}>
             {tc('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>

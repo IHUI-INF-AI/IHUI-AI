@@ -5,7 +5,8 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import { Button, Edit, FileText, Plus, SearchInput, Trash2, TapTarget } from '@ihui/ui-react'
+import { Button, Edit, FileText, Plus, Trash2, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'

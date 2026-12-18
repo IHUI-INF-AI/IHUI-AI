@@ -49,7 +49,7 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
       size="sm"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          <Button type="button" variant="tertiary" onClick={onCancel} disabled={pending}>
             取消
           </Button>
           <Button type="submit" form="reset-pwd-form" disabled={pending}>

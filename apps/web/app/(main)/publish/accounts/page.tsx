@@ -415,10 +415,7 @@ export default function AccountsPage() {
               }
               const inCooldown = (acc.cooldownRemaining ?? 0) > 0
               return (
-                <Card
-                  key={a.id}
-                  className={cn(inCooldown && 'opacity-60')}
-                >
+                <Card key={a.id} className={cn(inCooldown && 'opacity-60')}>
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     {(() => {
                       // 头部:图标在左,右侧两行(第一行主名+补充信息,第二行徽章);
@@ -639,7 +636,7 @@ export default function AccountsPage() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
               >
@@ -661,7 +658,7 @@ export default function AccountsPage() {
           </DialogHeader>
           <p className="text-body text-muted-foreground">{t('accounts.deleteConfirm')}</p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+            <Button variant="tertiary" onClick={() => setDeleteOpen(false)}>
               {tc('cancel')}
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>

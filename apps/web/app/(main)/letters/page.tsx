@@ -11,8 +11,8 @@ import { Loader2, Mail, MessageSquare } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, SearchInput, TapTarget } from '@ihui/ui-react'
-
+import { Card, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
 import { formatLetterTime } from './helpers'

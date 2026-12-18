@@ -127,11 +127,7 @@ export function ResourceFormDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="res-title">{t('fieldTitle')}</Label>
             <Input
@@ -231,7 +227,7 @@ export function ResourceFormDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={closeDialog}
               disabled={saveMut.isPending}
             >

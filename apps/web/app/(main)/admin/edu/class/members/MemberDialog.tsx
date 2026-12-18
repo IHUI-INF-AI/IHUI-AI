@@ -37,11 +37,7 @@ export function MemberDialog({ open, form, onFormChange, onClose, onSubmit, pend
           <DialogHeader>
             <DialogTitle>{t('dialogTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="m-uid">{t('labelUserId')}</Label>
             <Input
@@ -52,7 +48,7 @@ export function MemberDialog({ open, form, onFormChange, onClose, onSubmit, pend
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>

@@ -21,27 +21,8 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -649,7 +630,7 @@ export function GenericCrudPage({
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 disabled={saveMutation.isPending}
                 onClick={() => setDialogOpen(false)}
               >
@@ -676,7 +657,7 @@ export function GenericCrudPage({
           </DialogHeader>
           {formError && <div className="font-[weight:inherit] form-error">{formError}</div>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeletingRow(null)}>
+            <Button variant="tertiary" onClick={() => setDeletingRow(null)}>
               {t('common.cancel')}
             </Button>
             <Button

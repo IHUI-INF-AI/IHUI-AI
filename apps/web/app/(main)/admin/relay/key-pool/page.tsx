@@ -9,29 +9,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  KeyRound,
-  Label,
-  Loader2,
-  Plus,
-  Power,
-  RefreshCw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  Trash2,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, KeyRound, Label, Loader2, Plus, Power, RefreshCw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Trash2 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -459,7 +438,7 @@ export default function AdminRelayKeyPoolPage() {
               />
             </div>
             <DialogFooter className="pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(false)}>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => setAddOpen(false)}>
                 取消
               </Button>
               <Button type="submit" size="sm" disabled={addMutation.isPending}>

@@ -5,8 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   search: string
   setSearch: (v: string) => void

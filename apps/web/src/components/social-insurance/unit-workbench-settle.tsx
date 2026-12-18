@@ -13,7 +13,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { RefreshCw } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Badge, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -201,7 +201,7 @@ export function DeclarePanel({
       {pendingPayId ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-muted p-2">
           <span className="text-label">回填缴款流水号</span>
-          <input
+          <Input
             className={`${field} h-8 w-52`}
             value={serial}
             onChange={(e) => setSerial(e.target.value)}
@@ -231,7 +231,13 @@ export function DeclarePanel({
 
 /* ── 证明与协议 ──────────────────────────────────────────── */
 
-export function VoucherPanel({ period, onChanged }: { period: string; onChanged: () => Promise<void> }) {
+export function VoucherPanel({
+  period,
+  onChanged,
+}: {
+  period: string
+  onChanged: () => Promise<void>
+}) {
   const [agreements, setAgreements] = React.useState<AgreementRow[]>([])
   const [form, setForm] = React.useState({
     bankName: '',
@@ -329,7 +335,7 @@ export function VoucherPanel({ period, onChanged }: { period: string; onChanged:
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-surface-muted p-2">
           <label className="text-label">
             开户银行
-            <input
+            <Input
               className={`${field} mt-1 h-8 w-32`}
               value={form.bankName}
               onChange={(e) => setForm((s) => ({ ...s, bankName: e.target.value }))}
@@ -337,7 +343,7 @@ export function VoucherPanel({ period, onChanged }: { period: string; onChanged:
           </label>
           <label className="text-label">
             账户名称
-            <input
+            <Input
               className={`${field} mt-1 h-8 w-32`}
               value={form.accountName}
               onChange={(e) => setForm((s) => ({ ...s, accountName: e.target.value }))}
@@ -345,7 +351,7 @@ export function VoucherPanel({ period, onChanged }: { period: string; onChanged:
           </label>
           <label className="text-label">
             账号
-            <input
+            <Input
               className={`${field} mt-1 h-8 w-40`}
               value={form.accountNo}
               onChange={(e) => setForm((s) => ({ ...s, accountNo: e.target.value }))}
@@ -353,7 +359,7 @@ export function VoucherPanel({ period, onChanged }: { period: string; onChanged:
           </label>
           <label className="text-label">
             所属税务机关
-            <input
+            <Input
               className={`${field} mt-1 h-8 w-40`}
               value={form.taxOrg}
               onChange={(e) => setForm((s) => ({ ...s, taxOrg: e.target.value }))}

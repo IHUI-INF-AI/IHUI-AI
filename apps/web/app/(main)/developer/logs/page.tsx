@@ -10,8 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, SearchInput, Button, TapTarget } from '@ihui/ui-react'
-
+import { Card, CardContent, Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'

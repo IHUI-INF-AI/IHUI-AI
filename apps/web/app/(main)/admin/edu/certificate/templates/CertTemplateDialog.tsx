@@ -244,7 +244,7 @@ export function CertTemplateDialog({
             {showPreview ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setShowPreview(false)}
                 disabled={savePending}
                 className="shrink-0"
@@ -254,7 +254,7 @@ export function CertTemplateDialog({
             ) : (
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={() => setShowPreview(true)}
                 disabled={savePending}
                 className="shrink-0"
@@ -265,7 +265,7 @@ export function CertTemplateDialog({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={onClose}
                 disabled={savePending}
                 className="shrink-0"

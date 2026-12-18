@@ -196,7 +196,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
           <Button

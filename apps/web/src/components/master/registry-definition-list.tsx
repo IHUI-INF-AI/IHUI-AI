@@ -16,8 +16,8 @@ import { masterRoleLabel } from './master-utils'
 import type { RegistryConsoleData } from './registry-console-data'
 import { statusText } from './registry-console-shared'
 import { MasterButton } from '@/components/master/master-button'
-import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
-
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">

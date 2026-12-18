@@ -63,11 +63,7 @@ export function AnnouncementDialog({
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
             <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="a-title">{t('fieldTitle')}</Label>
             <Input
@@ -127,7 +123,7 @@ export function AnnouncementDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>

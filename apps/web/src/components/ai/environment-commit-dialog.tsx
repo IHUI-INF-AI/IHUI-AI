@@ -107,7 +107,7 @@ export function EnvironmentCommitDialog() {
         <>
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
@@ -118,7 +118,7 @@ export function EnvironmentCommitDialog() {
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}

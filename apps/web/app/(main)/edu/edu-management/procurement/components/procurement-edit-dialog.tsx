@@ -339,7 +339,7 @@ export function ProcurementEditDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
+              <Button variant="tertiary" onClick={() => onOpenChange(false)}>
                 {t('common.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={saving}>

@@ -98,7 +98,7 @@ export function CreateUserDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="tertiary"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >

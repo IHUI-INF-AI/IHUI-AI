@@ -611,7 +611,7 @@ function DispatchForm({
                       </option>
                     ))}
                   </NativeSelect>
-                  <input
+                  <Input
                     type="text"
                     value={node.task}
                     onChange={(e) => updateDagNode(node.id, 'task', e.target.value)}
@@ -669,7 +669,7 @@ function DispatchForm({
                       </option>
                     ))}
                   </NativeSelect>
-                  <input
+                  <Input
                     type="text"
                     value={edge.condition}
                     onChange={(e) => updateDagEdge(idx, 'condition', e.target.value)}
@@ -719,7 +719,7 @@ function DispatchForm({
           {maxAttempts > 1 && (
             <div className="flex items-center gap-1">
               <span className="text-size-caption text-muted-foreground">{t('interval')}</span>
-              <input
+              <Input
                 type="number"
                 min={0}
                 step={100}
@@ -747,7 +747,7 @@ function DispatchForm({
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
             <div>
               <div className="text-size-badge text-muted-foreground">{t('fields.timeoutMs')}</div>
-              <input
+              <Input
                 type="number"
                 min={1000}
                 step={1000}
@@ -758,7 +758,7 @@ function DispatchForm({
             </div>
             <div>
               <div className="text-size-badge text-muted-foreground">{t('fields.tokenQuota')}</div>
-              <input
+              <Input
                 type="number"
                 min={1000}
                 step={1000}
@@ -769,7 +769,7 @@ function DispatchForm({
             </div>
             <div>
               <div className="text-size-badge text-muted-foreground">{t('fields.maxRetries')}</div>
-              <input
+              <Input
                 type="number"
                 min={0}
                 max={3}
@@ -857,7 +857,7 @@ function AutoPlanPanel() {
       <Field label={t('fields.constraintsOptional')}>
         <div className="flex items-center gap-2">
           <span className="text-size-caption text-muted-foreground">{t('maxAgentsLabel')}</span>
-          <input
+          <Input
             type="number"
             min={1}
             max={20}

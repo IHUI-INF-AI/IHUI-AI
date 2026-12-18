@@ -196,7 +196,7 @@ export function AgentEditDialog({
           </div>
           {err && <div className="form-error">{err}</div>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>

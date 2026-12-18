@@ -10,18 +10,8 @@ import { useTranslations } from 'next-intl'
 import { Wrench, Loader2, ChevronRight, Sparkles, Users, ExternalLink } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Button,
-  Card,
-  CardContent,
-  SearchInput,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'

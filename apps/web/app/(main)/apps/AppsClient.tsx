@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -206,22 +206,22 @@ export function AppsClient() {
               <span className="font-[weight:inherit] text-label text-muted-foreground">
                 {t('appId')}
               </span>
-              <input
+              <Input
                 value={appId}
                 onChange={(event) => setAppId(event.target.value)}
                 placeholder="my-dashboard"
-                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
               <span className="font-[weight:inherit] text-label text-muted-foreground">
                 {t('titleLabel')}
               </span>
-              <input
+              <Input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={t('myApps')}
-                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">

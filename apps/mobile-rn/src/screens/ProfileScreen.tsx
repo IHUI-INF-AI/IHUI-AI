@@ -1393,7 +1393,7 @@ function UnsubscribeModal({
       footer={
         <View style={styles.unsubscribeBtnRow}>
           <Button
-            variant="outline"
+            variant="tertiary"
             size="touch"
             style={styles.unsubscribeCancelBtn}
             onPress={onClose}

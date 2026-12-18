@@ -284,7 +284,7 @@ export function GroupsScreen({
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
             <Button
-              variant="outline"
+              variant="tertiary"
               size="md"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}

@@ -256,7 +256,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
               )}
             </div>
             <div className="mt-3 flex items-center justify-between pt-3">
-              <Button variant="outline" size="sm" onClick={onClose}>
+              <Button variant="tertiary" size="sm" onClick={onClose}>
                 <X className="h-4 w-4" />
                 {t('close')}
               </Button>

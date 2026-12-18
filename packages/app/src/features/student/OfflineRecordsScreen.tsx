@@ -217,7 +217,7 @@ export function OfflineRecordsScreen({
                 <Text style={styles.ctaBtnText}>{t('studentPage.save')}</Text>
               </Button>
               <Button
-                variant="outline"
+                variant="tertiary"
                 style={styles.ghostBtn}
                 disabled={saving}
                 accessibilityLabel={t('studentPage.cancel')}

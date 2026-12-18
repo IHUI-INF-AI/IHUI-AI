@@ -231,7 +231,7 @@ function BuyConfirmContent() {
               {createMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
               {t('confirmPurchase')}
             </Button>
-            <Button variant="outline" onClick={() => router.back()}>
+            <Button variant="tertiary" onClick={() => router.back()}>
               {tc('cancel')}
             </Button>
           </div>

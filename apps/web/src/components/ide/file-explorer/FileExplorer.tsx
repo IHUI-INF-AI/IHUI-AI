@@ -15,7 +15,7 @@ import { TimelineTab } from './TimelineTab'
 import { FileContextMenu } from './FileContextMenu'
 import { getFileIcon, getFileColor } from '../file-icons'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):文件右键菜单的 Esc 只在栈顶时被消费 */
@@ -24,7 +24,8 @@ import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
 import { runCommand } from '@ihui/api-client'
 import { FilePlus, FolderPlus, RefreshCw } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { FileNode } from '@ihui/types'
 import { flattenFiles, getRenamedPath, isPathInWorkspace, validateFileName } from './model'
 
@@ -234,7 +235,7 @@ export function FileExplorer() {
         ) : (
           <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         )}
-        <input
+        <Input
           ref={createInputRef}
           value={createName}
           onChange={(e) => setCreateName(e.target.value)}
@@ -253,7 +254,7 @@ export function FileExplorer() {
               ? t('fileExplorer.fileNamePlaceholder')
               : t('fileExplorer.folderNamePlaceholder')
           }
-          className="w-full rounded-md border border-line-container bg-background px-2 py-0.5 text-label focus:outline-none"
+          className="w-full rounded-md border border-line-container bg-background px-2 py-0.5 text-label focus:outline-none h-auto"
         />
       </div>
     )
@@ -366,7 +367,7 @@ export function FileExplorer() {
                   >
                     <Icon className={cn('h-3.5 w-3.5 shrink-0', getFileColor(node.name))} />
                     {isRenaming ? (
-                      <input
+                      <Input
                         ref={renameInputRef}
                         value={renameValue}
                         onChange={(e) => setRenameValue(e.target.value)}
@@ -380,7 +381,7 @@ export function FileExplorer() {
                             setRenamingNode(null)
                           }
                         }}
-                        className="w-full rounded-md border border-line-container bg-background px-1 text-label focus:outline-none"
+                        className="w-full rounded-md border border-line-container bg-background px-1 text-label focus:outline-none h-auto"
                       />
                     ) : isDeleting ? (
                       <div className="flex flex-1 items-center gap-1">

@@ -5,8 +5,7 @@
 'use client'
 import type React from 'react'
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface ExamineFilterProps {
   value: string
   onChange: (v: string) => void

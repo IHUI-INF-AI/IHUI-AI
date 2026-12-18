@@ -23,8 +23,8 @@ import {
   CircleAlert,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
-
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
 import type { AiWorldItem, AiWorldNewsBrief, AiWorldNewsFacets } from './types'
 import { AiAssistButton } from '@/components/ai/ai-assist'

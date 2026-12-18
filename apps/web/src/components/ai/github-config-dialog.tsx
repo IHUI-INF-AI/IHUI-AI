@@ -255,7 +255,7 @@ export function GithubConfigDialog() {
       footer={
         <Button
           size="sm"
-          variant="outline"
+          variant="tertiary"
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
@@ -297,7 +297,7 @@ export function GithubConfigDialog() {
           {hasToken && (
             <Button
               size="sm"
-              variant="outline"
+              variant="tertiary"
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
@@ -375,7 +375,7 @@ export function GithubConfigDialog() {
                 <span className="text-label text-muted-foreground">{t('userCode')}</span>
                 <Button
                   size="xs"
-                  variant="outline"
+                  variant="tertiary"
                   type="button"
                   onClick={() => void handleCopyCode()}
                   className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"

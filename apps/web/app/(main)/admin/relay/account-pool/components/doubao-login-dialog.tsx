@@ -205,7 +205,7 @@ export function DoubaoLoginDialog({
               />
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={close}>
+              <Button variant="tertiary" onClick={close}>
                 取消
               </Button>
               <Button onClick={start} disabled={!available}>

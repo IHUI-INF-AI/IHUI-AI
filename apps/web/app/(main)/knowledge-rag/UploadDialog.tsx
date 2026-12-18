@@ -219,7 +219,7 @@ export function UploadDialog({
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)} disabled={pending}>
             {tCommon('cancel')}
           </Button>
           <Button onClick={onSubmit} disabled={pending || !canSubmit}>

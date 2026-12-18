@@ -386,7 +386,7 @@ export function ProxyPoolPanel() {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="tertiary" onClick={() => setCreateOpen(false)}>
                 取消
               </Button>
               <Button type="submit" disabled={createMut.isPending}>
@@ -692,7 +692,7 @@ export function ModelCatalogPanel() {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="tertiary" onClick={() => setCreateOpen(false)}>
                 取消
               </Button>
               <Button type="submit" disabled={createMut.isPending}>

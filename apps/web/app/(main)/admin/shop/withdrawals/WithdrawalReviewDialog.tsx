@@ -81,7 +81,7 @@ export function WithdrawalReviewDialog(props: Props) {
           </div>
         )}
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
-          <Button variant="outline" onClick={() => setReviewOpen(false)} className="shrink-0">
+          <Button variant="tertiary" onClick={() => setReviewOpen(false)} className="shrink-0">
             <span className="whitespace-nowrap">{t('withdrawals.review.close')}</span>
           </Button>
           <Button

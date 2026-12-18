@@ -92,7 +92,7 @@ export function RefundDetailDialog({
                 <>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="tertiary"
                     onClick={onClose}
                     disabled={isAuditPending}
                     className="shrink-0"
@@ -127,7 +127,7 @@ export function RefundDetailDialog({
                 <>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="tertiary"
                     onClick={onClose}
                     disabled={isRejectPending}
                     className="shrink-0"

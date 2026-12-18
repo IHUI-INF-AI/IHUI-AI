@@ -63,11 +63,7 @@ export function FeedbackEditDialog({
             <DialogTitle>{t('editTitle')}</DialogTitle>
             <DialogDescription>{t('editDesc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           {editing && (
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-medium">{editing.title}</div>
@@ -123,7 +119,7 @@ export function FeedbackEditDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
@@ -167,11 +163,7 @@ export function FeedbackCreateDialog({
             <DialogTitle>{t('createTitle')}</DialogTitle>
             <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label>{t('fieldTitle')} *</Label>
             <Input
@@ -233,7 +225,7 @@ export function FeedbackCreateDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>

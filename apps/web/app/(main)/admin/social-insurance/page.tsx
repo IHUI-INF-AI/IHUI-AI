@@ -31,7 +31,7 @@ import {
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -454,8 +454,8 @@ export default function SocialInsurancePage() {
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <label className="text-label">
                     参保人
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.insuredName}
                       onChange={(e) => setForm((s) => ({ ...s, insuredName: e.target.value }))}
                       placeholder="姓名"
@@ -477,8 +477,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     参保地
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.regionName}
                       onChange={(e) => setForm((s) => ({ ...s, regionName: e.target.value }))}
                       placeholder="长春市"
@@ -486,11 +486,11 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     每月缴费日
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={31}
-                      className={`${field} mt-1 w-full`}
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.payDay}
                       onChange={(e) => setForm((s) => ({ ...s, payDay: e.target.value }))}
                     />
@@ -521,8 +521,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     养老基数
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.pensionBase}
                       onChange={(e) => setForm((s) => ({ ...s, pensionBase: e.target.value }))}
                       placeholder="选填"
@@ -530,8 +530,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     医疗基数
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.medicalBase}
                       onChange={(e) => setForm((s) => ({ ...s, medicalBase: e.target.value }))}
                       placeholder="选填"
@@ -539,8 +539,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     每月养老
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.monthlyPension}
                       onChange={(e) => setForm((s) => ({ ...s, monthlyPension: e.target.value }))}
                       placeholder="实缴金额"
@@ -548,8 +548,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     每月医疗
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.monthlyMedical}
                       onChange={(e) => setForm((s) => ({ ...s, monthlyMedical: e.target.value }))}
                       placeholder="实缴金额"
@@ -557,17 +557,17 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     起缴月份
-                    <input
+                    <Input
                       type="month"
-                      className={`${field} mt-1 w-full`}
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.startMonth}
                       onChange={(e) => setForm((s) => ({ ...s, startMonth: e.target.value }))}
                     />
                   </label>
                   <label className="text-label">
                     备注
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={form.note}
                       onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))}
                       placeholder="选填"
@@ -589,17 +589,17 @@ export default function SocialInsurancePage() {
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
                   <label className="text-label">
                     月份
-                    <input
+                    <Input
                       type="month"
-                      className={`${field} mt-1 w-full`}
+                      className={`${field} mt-1 w-full h-auto`}
                       value={pay.periodMonth}
                       onChange={(e) => setPay((s) => ({ ...s, periodMonth: e.target.value }))}
                     />
                   </label>
                   <label className="text-label">
                     养老金额
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={pay.pensionAmount}
                       onChange={(e) => setPay((s) => ({ ...s, pensionAmount: e.target.value }))}
                       placeholder="留空取档案"
@@ -607,8 +607,8 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     医疗金额
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={pay.medicalAmount}
                       onChange={(e) => setPay((s) => ({ ...s, medicalAmount: e.target.value }))}
                       placeholder="留空取档案"
@@ -630,17 +630,17 @@ export default function SocialInsurancePage() {
                   </label>
                   <label className="text-label">
                     缴费日期
-                    <input
+                    <Input
                       type="date"
-                      className={`${field} mt-1 w-full`}
+                      className={`${field} mt-1 w-full h-auto`}
                       value={pay.paidAt}
                       onChange={(e) => setPay((s) => ({ ...s, paidAt: e.target.value }))}
                     />
                   </label>
                   <label className="text-label">
                     凭证号
-                    <input
-                      className={`${field} mt-1 w-full`}
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
                       value={pay.voucherNo}
                       onChange={(e) => setPay((s) => ({ ...s, voucherNo: e.target.value }))}
                       placeholder="选填"
