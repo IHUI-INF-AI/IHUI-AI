@@ -97,6 +97,16 @@ export interface SsoRecoveryResult {
   reason: string
 }
 
+export interface SsoRecoveryOptions {
+  get?: RecoveryHttpGet
+  state?: string
+  /** 测试或自定义宿主注入的桌面端内置浏览器回调；真实生产默认走 CDP。 */
+  completeViaDesktopBrowser?: (
+    callbackUrl: string,
+    creds: TaxCredentials,
+  ) => Promise<{ setCookies: string[] } | null>
+}
+
 /** 默认 HTTP GET：不跟随跳转，原样取回 302 的 Location 与 Set-Cookie。 */
 export function defaultRecoveryHttpGet(
   url: string,
@@ -246,10 +256,11 @@ function isEtaxCdpTarget(url: string): boolean {
  * 页面里执行一次同源 fetch 完成授权码回调，再把浏览器里新落下的 etax Cookie 取回。
  * 全程不新开浏览器、不读取用户密码、不绕验证码。
  */
-async function completeCallbackViaDesktopWebView(
+export async function completeCallbackViaDesktopWebView(
   callbackUrl: string,
   creds: TaxCredentials,
 ): Promise<{ setCookies: string[] } | null> {
+  if (!isEtaxCdpTarget(callbackUrl)) return null
   const port = Number(process.env.TAX_DESKTOP_CDP_PORT || 9333)
   if (!Number.isFinite(port) || port <= 0) return null
   try {
@@ -263,14 +274,18 @@ async function completeCallbackViaDesktopWebView(
           "(function(){try{return localStorage.getItem('xwcj_tpass_token')||''}catch(e){return ''}})()",
           3000,
         ) ?? '',
-      )
-      // 防串号：浏览器页面显示的业务 Cookie 名必须存在于本次号池凭据中。
-      if (token && !(creds.cookies ?? []).some((c) => c.name === token && Boolean(c.value))) {
+      ).trim()
+      // 防串号：页面必须已处于税局登录源且显示的业务 Cookie 名存在于本次号池凭据中。
+      // 不能接受空令牌：登录页/失效页若恰好也挂着 etax 域，绝不能拿它去跑 OAuth 回调。
+      if (
+        !token ||
+        !(creds.cookies ?? []).some((c) => c.name === token && Boolean(c.value))
+      ) {
         return null
       }
       const before = await cdp.send<{ cookies?: BrowserCookie[] }>('Network.getAllCookies', {})
       const beforeMap = new Map(
-        (before.cookies ?? []).map((c) => [`${c.domain}|${c.path}|${c.name}`, c.value ?? '']),
+        (before.cookies ?? []).map((c) => [`${c.domain}|${c.path ?? '/'}|${c.name}`, c.value ?? '']),
       )
       const result = await cdp.evaluate<string>(
         '(async function(){try{' +
@@ -296,6 +311,8 @@ async function completeCallbackViaDesktopWebView(
         if (!(TAX_ETAX_HOST === dom || TAX_ETAX_HOST.endsWith(`.${dom}`))) return false
         // 不允许浏览器旧 SSO 主票覆盖号池里的统一认证 token。
         if (c.name === 'token') return false
+        // 只有真正下发或轮换后的非空业务票才算换发成功；清票不能当恢复。
+        if (!String(c.value ?? '').trim()) return false
         return beforeMap.get(`${c.domain}|${c.path ?? '/'}|${c.name}`) !== (c.value ?? '')
       })
       if (!changed.length) return null
@@ -322,7 +339,7 @@ async function completeCallbackViaDesktopWebView(
  */
 export async function recoverEtaxSessionViaSso(
   creds: TaxCredentials,
-  options: { get?: RecoveryHttpGet; state?: string } = {},
+  options: SsoRecoveryOptions = {},
 ): Promise<SsoRecoveryResult> {
   const cookies = creds.cookies ?? []
   if (!cookies.length) {
@@ -344,6 +361,9 @@ export async function recoverEtaxSessionViaSso(
   }
 
   const get = options.get ?? defaultRecoveryHttpGet
+  const desktopCallback =
+    options.completeViaDesktopBrowser ??
+    (options.get ? null : completeCallbackViaDesktopWebView)
   const state = options.state ?? randomBytes(16).toString('hex')
   const ssoHeaders: Record<string, string> = {
     'User-Agent': TAX_UA,
@@ -429,6 +449,38 @@ export async function recoverEtaxSessionViaSso(
       }
       continue
     }
+    // 授权码只允许交给电子税务局自己的回调源，绝不把 code 发往第三方主机。
+    // 这属于统一认证返回了异常回调地址，换另一个客户端也不会改变源站，直接终止。
+    if (callbackUrl.origin !== TAX_ETAX_ORIGIN) {
+      return {
+        recovered: false,
+        updatedCreds: null,
+        ssoAlive: true,
+        reason: '统一认证跳转未回到电子税务局',
+      }
+    }
+
+    const tryDesktopCallback = async (): Promise<SsoRecoveryResult | null> => {
+      if (!desktopCallback) return null
+      let viaBrowser: { setCookies: string[] } | null
+      try {
+        viaBrowser = await desktopCallback(callbackUrl.toString(), creds)
+      } catch {
+        return null
+      }
+      if (!viaBrowser?.setCookies.length) return null
+      const mergedBrowser = mergeSetCookieHeaders(cookies, viaBrowser.setCookies, {
+        host: TAX_ETAX_HOST,
+        defaultPath: '/',
+      })
+      if (!mergedBrowser.changed) return null
+      return {
+        recovered: true,
+        updatedCreds: { ...creds, cookies: mergedBrowser.cookies },
+        ssoAlive: true,
+        reason: `已通过统一身份认证 SSO 与桌面端内置浏览器回调自动换发新会话（${client.key} 客户端）`,
+      }
+    }
 
     let callbackRes: RecoveryHttpResponse
     try {
@@ -440,6 +492,8 @@ export async function recoverEtaxSessionViaSso(
         Cookie: etaxCookieHeader,
       })
     } catch (error) {
+      const viaBrowser = await tryDesktopCallback()
+      if (viaBrowser) return viaBrowser
       return {
         recovered: false,
         updatedCreds: null,
@@ -448,6 +502,8 @@ export async function recoverEtaxSessionViaSso(
       }
     }
     if (callbackRes.error) {
+      const viaBrowser = await tryDesktopCallback()
+      if (viaBrowser) return viaBrowser
       return {
         recovered: false,
         updatedCreds: null,
@@ -455,30 +511,23 @@ export async function recoverEtaxSessionViaSso(
         reason: `统一认证授权码回调失败：${callbackRes.error}`,
       }
     }
-    if (callbackRes.status === 412 || callbackRes.status === 403) {
+    if (callbackRes.status >= 400) {
       // 生产默认链路：税局网关会拦 Node 直连回调，改由桌面端内置浏览器同源完成回调。
-      if (!options.get) {
-        const viaBrowser = await completeCallbackViaDesktopWebView(authorizeRes.location, creds)
-        if (viaBrowser?.setCookies.length) {
-          const mergedBrowser = mergeSetCookieHeaders(cookies, viaBrowser.setCookies, {
-            host: TAX_ETAX_HOST,
-            defaultPath: '/',
-          })
-          if (mergedBrowser.changed) {
-            return {
-              recovered: true,
-              updatedCreds: { ...creds, cookies: mergedBrowser.cookies },
-              ssoAlive: true,
-              reason: '已通过统一身份认证 SSO 与桌面端内置浏览器回调自动换发新会话',
-            }
-          }
+      const viaBrowser = await tryDesktopCallback()
+      if (viaBrowser) return viaBrowser
+      if (callbackRes.status === 412 || callbackRes.status === 403) {
+        return {
+          recovered: false,
+          updatedCreds: null,
+          ssoAlive: true,
+          reason: `统一认证授权码回调被税局网关拦截（HTTP ${callbackRes.status}）`,
         }
       }
       return {
         recovered: false,
         updatedCreds: null,
         ssoAlive: true,
-        reason: `统一认证授权码回调被税局网关拦截（HTTP ${callbackRes.status}）`,
+        reason: `统一认证授权码回调失败（HTTP ${callbackRes.status}）`,
       }
     }
     if (!callbackRes.setCookies.length) {

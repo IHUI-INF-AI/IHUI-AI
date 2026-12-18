@@ -6164,23 +6164,88 @@ if (-not (Test-HealthGate)) {
         Log "WARN  缺 deploy/win/api-listener-freshness.ps1 ⇒ 本轮无法自证 api 实听者身份(只探到 200 不等于新代码在答)"
     }
 
-    # ── 税局独立保活服务随发布刷新(2026-12-18 加固)────────────────────────────────
-    # worker 用 tsx 直接加载仓库 TS；发布后不重启它就会继续跑旧代码。这里把入库源启动器
-    # 同步到运行副本并重启独立服务；服务不存在/异常只记日志，不阻断主发布。
+    # ── 税局独立保活服务随发布按需刷新(2026-12-18 加固)──────────────────────────────
+    # worker 用 tsx 直接加载仓库 TS；只有启动器或保活相关源文件真的变了、或服务/心跳异常时才重启。
+    # 普通 web/业务发布绝不打断独立保活进程，避免每次发布都清掉一次心跳窗口。
     try {
         $taxKaSrc = Join-Path $Root 'deploy\scripts\prod-bundle\svc\run-tax-keepalive.ps1'
         $taxKaRun = Join-Path $Root 'deploy\prod-bundle\svc\run-tax-keepalive.ps1'
+        $taxKaLauncherChanged = $false
         if ((Test-Path -LiteralPath $taxKaSrc) -and (Test-Path -LiteralPath (Split-Path -Parent $taxKaRun))) {
-            Copy-Item -LiteralPath $taxKaSrc -Destination $taxKaRun -Force
+            $taxKaSrcHash = (Get-FileHash -LiteralPath $taxKaSrc -Algorithm SHA256).Hash
+            $taxKaRunHash = if (Test-Path -LiteralPath $taxKaRun) {
+                (Get-FileHash -LiteralPath $taxKaRun -Algorithm SHA256).Hash
+            } else {
+                ''
+            }
+            if ($taxKaSrcHash -ne $taxKaRunHash) {
+                Copy-Item -LiteralPath $taxKaSrc -Destination $taxKaRun -Force
+                $taxKaLauncherChanged = $true
+            }
         }
         $taxKaSvc = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
         if ($taxKaSvc) {
-            $null = Restart-IhuiService -Name 'TaxSessionKeepalive'
-            $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
-            if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') {
-                Ok '税局独立保活服务已随发布重启并运行中'
+            $taxKaNeedRestart = $taxKaLauncherChanged -or ($taxKaSvc.Status -ne 'Running')
+            if (-not $taxKaNeedRestart) {
+                $taxKaHeartbeat = Join-Path $DevEnvRoot 'logs\tax-session-keepalive.heartbeat.json'
+                $taxKaStartedAt = $null
+                $taxKaHb = $null
+                if (Test-Path -LiteralPath $taxKaHeartbeat) {
+                    try {
+                        $taxKaHb = Get-Content -LiteralPath $taxKaHeartbeat -Raw -ErrorAction Stop |
+                            ConvertFrom-Json -ErrorAction Stop
+                        if ($taxKaHb.startedAt) {
+                            $taxKaStartedAt = ([DateTimeOffset]::Parse([string]$taxKaHb.startedAt)).UtcDateTime
+                        }
+                    } catch {
+                        $taxKaHb = $null
+                    }
+                }
+                if (-not $taxKaStartedAt) {
+                    $taxKaNeedRestart = $true
+                } else {
+                    $taxKaWatched = @(
+                        'apps\api\src\workers\tax-session-keepalive-worker.ts',
+                        'apps\api\src\jobs\tax-session-keepalive.ts',
+                        'apps\api\src\services\fin-accounting\etax-pull.ts',
+                        'apps\api\src\services\official-channel\cdp-client.ts'
+                    )
+                    $taxKaWatched += @(
+                        Get-ChildItem -LiteralPath (Join-Path $Root 'apps\api\src\services') -Filter 'tax-session-*.ts' -File -ErrorAction SilentlyContinue |
+                            ForEach-Object { $_.FullName }
+                    )
+                    foreach ($taxKaFile in $taxKaWatched) {
+                        $taxKaPath = if ([System.IO.Path]::IsPathRooted($taxKaFile)) {
+                            $taxKaFile
+                        } else {
+                            Join-Path $Root $taxKaFile
+                        }
+                        if (-not (Test-Path -LiteralPath $taxKaPath)) { continue }
+                        if ((Get-Item -LiteralPath $taxKaPath).LastWriteTimeUtc -gt $taxKaStartedAt.AddSeconds(2)) {
+                            $taxKaNeedRestart = $true
+                            break
+                        }
+                    }
+                    if (-not $taxKaNeedRestart) {
+                        try {
+                            $taxKaHeartbeatAge = [DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse([string]$taxKaHb.at)
+                            if ($taxKaHeartbeatAge.TotalSeconds -gt 240) { $taxKaNeedRestart = $true }
+                        } catch {
+                            $taxKaNeedRestart = $true
+                        }
+                    }
+                }
+            }
+            if ($taxKaNeedRestart) {
+                $null = Restart-IhuiService -Name 'TaxSessionKeepalive'
+                $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+                if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') {
+                    Ok '税局独立保活服务检测到代码/启动器变化或异常，已重启并运行中'
+                } else {
+                    Log 'WARN  税局独立保活服务重启后状态未确认(不影响本轮发布)'
+                }
             } else {
-                Log 'WARN  税局独立保活服务重启后状态未确认(不影响本轮发布)'
+                Ok '税局独立保活服务运行正常且保活代码未变化，本次发布不重启（不打断会话续期）'
             }
         }
     } catch {
