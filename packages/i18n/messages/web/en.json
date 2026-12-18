@@ -18008,7 +18008,8 @@
       "selectAll": "Select all",
       "singleDelete": "Delete",
       "subtitle": "Manage knowledge base documents in bulk",
-      "title": "Knowledge base management"
+      "title": "Knowledge base management",
+      "loginRequired": "Sign in to view your knowledge documents"
     },
     "upload": {
       "charCount": "{count} chars",
