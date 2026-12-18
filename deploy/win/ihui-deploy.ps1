@@ -6411,12 +6411,32 @@ if (-not (Test-HealthGate)) {
     # fresh 放行、stale 报 ALERT 并给精确出路、量不到只报未判定(§0.3 两头都不许冒充结论)。
     $freshPs = Join-Path $PSScriptRoot 'api-listener-freshness.ps1'
     if (Test-Path -LiteralPath $freshPs) {
+        # 2026-12-18 提速(实测省 20s):api 蓝绿对"同 sha 目标色"会跳过重启(decideColorStart 语义),
+        # 这时应答进程必然早于本轮起点 ⇒ 身份复测注定 stale,原实现要白等 2 次×10s 才放行。
+        # 这里先用运行记录核对代码面:同一 sha ⇒ 直接按同码放行,连探针都不跑;不同 ⇒ 走原严格口径。
+        $apiSameCodePre = $false
+        try {
+            $rtFile0 = Join-Path $Root 'deploy\run\api-bluegreen-runtime.json'
+            $stFile0 = Join-Path $Root 'deploy\run\api-bluegreen.json'
+            if ($buildSha -and (Test-Path -LiteralPath $rtFile0) -and (Test-Path -LiteralPath $stFile0)) {
+                $rtJ0 = Get-Content -LiteralPath $rtFile0 -Raw -Encoding UTF8 | ConvertFrom-Json
+                $stJ0 = Get-Content -LiteralPath $stFile0 -Raw -Encoding UTF8 | ConvertFrom-Json
+                $activeCol0 = [string]$stJ0.active
+                if ($activeCol0 -and $rtJ0.PSObject.Properties.Name -contains $activeCol0) {
+                    $activeSha0 = [string]$rtJ0.$activeCol0.sha
+                    if ($activeSha0 -and $activeSha0.ToLower() -eq $buildSha.ToLower()) { $apiSameCodePre = $true }
+                }
+            }
+        } catch { Log "WARN  api 代码面预核对失败(按原严格口径继续):$($_.Exception.Message)" }
+        if ($apiSameCodePre) {
+            Ok "api 代码面与本轮同一 sha($($buildSha.Substring(0,10)))⇒ 本轮未重启 api,实听者身份校验按同码放行(免 20s 复测)"
+        }
         $frPs = Resolve-DeployInterpreter
         $frState = 'undetermined'
         $frTxt = 'FRESHNESS|state=undetermined|port=8842,8843|pids=|reason=invoke-failed'
         # 2026-11-04:stale 从「ALERT 后继续」升级为本轮失败。重试只是隔 10s 复测一次(进程身份
         # 不会因为等 10s 自己变新),2 次仍 stale 即确定性失败 —— 新代码没上岗绝不能刷绿。
-        for ($frTry = 1; $frTry -le 2; $frTry++) {
+        for ($frTry = 1; $frTry -le 2 -and -not $apiSameCodePre; $frTry++) {
             $frTxt = ''
             try {
                 if (-not $frPs) { throw '找不到带 cmdlet 的解释器(见 Resolve-DeployInterpreter)' }
@@ -6435,7 +6455,9 @@ if (-not (Test-HealthGate)) {
             break
         }
         $frBody = ($frTxt -replace '^FRESHNESS\|', '')
-        if ($frState -eq 'fresh') {
+        if ($apiSameCodePre) {
+            # 已在上面记过 OK,这里不再探、不再判
+        } elseif ($frState -eq 'fresh') {
             Ok "api 实听者已是本轮新进程($frBody)"
         } elseif ($frState -eq 'stale') {
             # 2026-12-18 修(实测误报):api 蓝绿在目标色记录的代码 sha 与本次一致时会跳过重启
