@@ -49,9 +49,9 @@ export const STATUS_STYLES: Record<string, string> = {
 }
 
 export const SCOPE_LABELS: Record<string, string> = {
-  personal: '个人',
-  team: '团队',
-  system: '系统',
+  personal: 'scopePersonal',
+  team: 'scopeTeam',
+  system: 'scopeSystem',
 }
 
 export function dateText(iso: string): string {

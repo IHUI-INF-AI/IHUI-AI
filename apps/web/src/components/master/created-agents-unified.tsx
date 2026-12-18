@@ -21,10 +21,10 @@ import { UnifiedAgentRow } from './created-agents-unified-row'
 import { isMasterAgent, matchesUnifiedFilter } from './created-agents-unified-label'
 import type { UnifiedStatusFilter } from './created-agents-unified-label'
 import {
-  DEGRADED_LABELS,
-  UNIFIED_SOURCE_HINT,
+  DEGRADED_LABEL_KEYS,
+  UNIFIED_SOURCE_HINT_KEYS,
   UNIFIED_SOURCE_ORDER,
-  UNIFIED_SOURCE_TITLE,
+  UNIFIED_SOURCE_TITLE_KEYS,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { TapTarget, Button, SearchInput } from '@ihui/ui-react'
@@ -268,7 +268,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           )}
           {unified.degraded.length > 0 && (
             <MasterInlineNotice tone="warning" className="mb-4">
-              {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}
+              {unified.degraded.map((key) => (DEGRADED_LABEL_KEYS[key] ? t(DEGRADED_LABEL_KEYS[key]) : key)).join('、')}
               {t('degradedSuffix')}
             </MasterInlineNotice>
           )}
@@ -314,7 +314,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 <section key={source} className="mb-6">
                   <div className="mb-2 flex flex-wrap items-baseline gap-2">
                     <h3 className="text-size-strong font-semibold text-master-ink">
-                      {UNIFIED_SOURCE_TITLE[source] ?? group[0]?.sourceLabel}
+                      {UNIFIED_SOURCE_TITLE_KEYS[source] ? t(UNIFIED_SOURCE_TITLE_KEYS[source]) : group[0]?.sourceLabel}
                     </h3>
                     <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                       {/* 2026-12-14 实测口径冲突：这一组标题写着「能直接派活的 11」，
@@ -325,7 +325,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                         : group.length}
                     </span>
                     <span className="text-size-caption text-master-ink-faint">
-                      {UNIFIED_SOURCE_HINT[source]}
+                      {UNIFIED_SOURCE_HINT_KEYS[source] ? t(UNIFIED_SOURCE_HINT_KEYS[source]) : ''}
                     </span>
                     {source === 'registry'
                       ? // 全选只覆盖「这一组能停用的」：总管本人与读不到详情的行不在其中。
