@@ -512,7 +512,9 @@ export function SearchInput({
                 // 20 放大镜 + 17 大字 + 20 内容线把输入区立成主角(命令面板式),不再层层套框。
                 styles.panelInputArea,
                 Platform.OS === 'web' ? WEB_PANEL_INPUT_AREA_GEOMETRY : null,
-                containerStyle,
+                // containerStyle 只服务页面里的常驻触发条(页内布局/高度/占位);
+                // 面板输入行是全端唯一视觉源,不接受页面覆盖 —— 否则 RN 页面传进来的
+                // 40/48 高、底色、圆角、描边会把面板里的无框 17 号输入行又带偏成第二套样式。
                 disabled ? styles.disabled : null,
               ]}
             >
