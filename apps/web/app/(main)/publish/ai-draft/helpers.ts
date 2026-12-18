@@ -9,6 +9,14 @@
  * 这里只做“用户输入 → 请求体”的搬运，方便单测锁住字段名。
  */
 
+export const DEFAULT_DRAFT_TONE = '口语化、自然聊天'
+
+export const DRAFT_TONE_OPTIONS = [
+  { value: DEFAULT_DRAFT_TONE, labelKey: 'toneCasual' },
+  { value: '专业、克制', labelKey: 'tonePro' },
+  { value: '轻松、有梗', labelKey: 'tonePlayful' },
+] as const
+
 export interface PrepareDraftPayload {
   brief: string
   platforms: string[]
@@ -64,7 +72,7 @@ export function buildPrepareDraftPayload(input: {
   return {
     brief: input.brief.trim(),
     platforms,
-    tone: input.tone?.trim() || '口语化、自然聊天',
+    tone: input.tone?.trim() || DEFAULT_DRAFT_TONE,
     profile: 'ihui_koubo',
     format: 'md',
     min_chars: 470,
