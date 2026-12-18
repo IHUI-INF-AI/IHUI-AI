@@ -211,6 +211,15 @@ const LOCALIZED_FILES = [
   'src/components/company/capability-library.tsx',
   'src/components/company/company-overview.tsx',
   'src/components/company/department-detail.tsx',
+  'src/components/remote/RemoteChannelBar.tsx',
+  'src/components/remote/RemoteCommandsPanel.tsx',
+  'src/components/remote/RemoteConsole.tsx',
+  'src/components/remote/RemoteEmptyState.tsx',
+  'src/components/remote/RemoteHostForm.tsx',
+  'src/components/remote/RemoteTuneupPanel.tsx',
+  'src/components/remote/auto-host-standby.tsx',
+  'src/components/remote/remote-hosts.ts',
+  'src/components/remote/use-remote-access.ts',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

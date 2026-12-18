@@ -13,6 +13,7 @@
 
 import * as React from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { Loader2, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
@@ -31,6 +32,7 @@ interface Props {
 }
 
 export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave }: Props) {
+  const t = useTranslations('remote')
   const [label, setLabel] = React.useState('')
   const [text, setText] = React.useState('')
   const [danger, setDanger] = React.useState(false)
@@ -54,18 +56,18 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
   return createPortal(
     <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-stroke-subtle bg-card p-3 shadow-elevation-lg">
       <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-body font-medium text-foreground">常用命令</span>
+        <span className="text-body font-medium text-foreground">{t('commonCommands')}</span>
         <TapTarget
           type="button"
           onClick={onClose}
           className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="关闭常用命令面板"
+          aria-label={t('closeCommandsAria')}
         >
           <X className="h-3.5 w-3.5" />
         </TapTarget>
       </div>
       <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
-        把自己常跑的命令收进来(部署、看日志、重启某个服务),跟着账号走,换设备也还在。
+        {t('commandsDesc')}
       </p>
 
       {commands.length > 0 ? (
@@ -87,7 +89,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
                 type="button"
                 onClick={() => onRemove(c.id)}
                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
-                aria-label={`删除命令 ${c.label}`}
+                aria-label={t('deleteCommandAria', { label: c.label })}
               >
                 <Trash2 className="h-3 w-3" />
               </TapTarget>
@@ -96,7 +98,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
         </div>
       ) : (
         <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
-          还没有自定义命令,下面填一条就出现。
+          {t('noCustomCommands')}
         </p>
       )}
 
@@ -104,14 +106,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="按钮上显示的名字,例如「部署上线」"
+          placeholder={t('commandNamePlaceholder')}
           className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
         />
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
-          placeholder="要执行的命令,只能一行。多步动作请先写成 .bat/.ps1 再在这里调用"
+          placeholder={t('commandTextPlaceholder')}
           className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
         />
         <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -121,7 +123,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
             onChange={(e) => setDanger(e.target.checked)}
             className="h-3.5 w-3.5"
           />
-          这是危险动作(重启/关机),点的时候要再确认一次
+          {t('dangerConfirmLabel')}
         </label>
         <Button
           variant="bare"
@@ -131,7 +133,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          保存这条命令
+          {t('saveCommand')}
         </Button>
       </div>
     </div>,

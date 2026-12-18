@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 
 export interface RemoteAccess {
@@ -28,6 +29,9 @@ export interface RemoteAccessState {
 }
 
 export function useRemoteAccess(userId: string | null | undefined): RemoteAccessState {
+  const t = useTranslations('remote')
+  const tRef = React.useRef(t)
+  tRef.current = t
   const [access, setAccess] = React.useState<RemoteAccess | null>(null)
   const [checked, setChecked] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -46,10 +50,10 @@ export function useRemoteAccess(userId: string | null | undefined): RemoteAccess
           setChecked(true)
           setError(null)
         } else {
-          setError(result.error ?? '权限状态读取失败')
+          setError(result.error ?? tRef.current('permissionReadFailed'))
         }
       } catch (e) {
-        if (!cancelled) setError((e as Error).message || '权限状态读取失败')
+        if (!cancelled) setError((e as Error).message || tRef.current('permissionReadFailed'))
       }
     })()
     return () => {

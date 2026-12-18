@@ -11,6 +11,7 @@
 // 失败是静默的：没登录、后端没起来都只是这一轮不连，下一轮再说，不打扰用户。
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { invoke } from '@tauri-apps/api/core'
 
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
@@ -38,7 +39,7 @@ function wsBaseUrl(): string {
 }
 
 /** 本机身份：deviceId 持久化，重启不变；名字用平台 + 分辨率，方便人认。 */
-function deviceIdentity() {
+function deviceIdentity(desktopSuffix: string) {
   let id = ''
   try {
     id = window.localStorage.getItem(DEVICE_ID_KEY) ?? ''
@@ -53,7 +54,7 @@ function deviceIdentity() {
   const isWin = platform.includes('Win')
   return {
     id,
-    name: `${isWin ? 'Windows' : platform} 桌面`,
+    name: `${isWin ? 'Windows' : platform} ${desktopSuffix}`,
     platform: isWin ? 'windows' : platform.toLowerCase(),
     width: window.screen?.width ?? 0,
     height: window.screen?.height ?? 0,
@@ -61,6 +62,7 @@ function deviceIdentity() {
 }
 
 export function AutoHostStandby() {
+  const t = useTranslations('remote')
   // 产品语义：只要这台电脑在跑桌面端，就应当能被同账号其它端看到。
   // 因此这里**不拿 auth store 的登录态当闸门**（store 的恢复时机与 cookie 不同步，
   // 拿它当闸门会出现"cookie 明明有效、页面却一直不上线"）；换票本身就是鉴权，
@@ -90,7 +92,7 @@ export function AutoHostStandby() {
           } | null
           const wsToken = body?.data?.wsToken
           if (wsToken) {
-            const me = deviceIdentity()
+            const me = deviceIdentity(t('desktopSuffix'))
             const params = new URLSearchParams({
               role: 'host',
               token: wsToken,
