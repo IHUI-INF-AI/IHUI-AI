@@ -27,10 +27,10 @@ import {
 } from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface BindingRecord {
   id: string
@@ -197,10 +197,10 @@ export default function ParentBindPage() {
               {t('bind.submit')}
             </Button>
             {createMutation.isError && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.parent.bind.error' }}
-                variant="danger"
-                description={(createMutation.error as Error).message}
+              <ErrorState
+                message="绑定申请提交失败"
+                hint={(createMutation.error as Error).message}
+                dense
               />
             )}
             {createMutation.isSuccess && (

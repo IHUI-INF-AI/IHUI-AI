@@ -24,10 +24,10 @@ import {
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface QAItem {
   id: string
@@ -58,7 +58,7 @@ export default function EduQAPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'qa', debounced, status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -156,16 +156,14 @@ export default function EduQAPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="问答列表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <HelpCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={HelpCircle} title={t('empty')} variant="dense" />
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
@@ -201,10 +199,10 @@ export default function EduQAPage() {
         </div>
       )}
       {askMut.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
-          variant="danger"
-          description={(askMut.error as Error)?.message}
+        <ErrorState
+          message="提问失败"
+          hint={(askMut.error as Error)?.message}
+          dense
         />
       )}
     </FeaturePageShell>

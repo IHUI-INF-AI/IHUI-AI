@@ -73,7 +73,7 @@ import {
 } from './AttendanceTrendChart'
 import { AttendanceRulePanel } from './AttendanceRulePanel'
 import { CheckInQrPanel } from './CheckInQrPanel'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   backfillBlocked,
   bizDay,
@@ -920,10 +920,11 @@ export default function AttendancePage() {
           <CheckInQrPanel classId={selectedClassId} onClassChange={setSelectedClassId} />
 
           {attendanceQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadRecordsFailed')}
+            <ErrorState
+              message={t('loadRecordsFailed')}
+              onRetry={() => void attendanceQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : attendanceQuery.isLoading ? (
             <Card>
@@ -1130,10 +1131,11 @@ export default function AttendancePage() {
           </Card>
 
           {statsQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadStatsFailed')}
+            <ErrorState
+              message={t('loadStatsFailed')}
+              onRetry={() => void statsQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : statsQuery.isLoading ? (
             <Card>
@@ -1337,10 +1339,11 @@ export default function AttendancePage() {
           </Card>
 
           {leaveQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadLeavesFailed')}
+            <ErrorState
+              message={t('loadLeavesFailed')}
+              onRetry={() => void leaveQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : leaveQuery.isLoading ? (
             <Card>

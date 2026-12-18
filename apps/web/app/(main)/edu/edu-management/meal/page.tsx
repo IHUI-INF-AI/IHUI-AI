@@ -52,7 +52,7 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── Types ─── */
 
@@ -161,6 +161,7 @@ export default function MealPage() {
     data: mealsData,
     isLoading: mealsLoading,
     error: mealsError,
+    refetch: refetchMeals,
   } = useQuery({
     queryKey: ['edu-ai-management', 'meal', dateRange.startDate, dateRange.endDate],
     queryFn: async () => {
@@ -477,10 +478,10 @@ export default function MealPage() {
   if (mealsError) {
     return (
       <PageShell className="space-y-4">
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.meal.error' }}
-          variant="danger"
-          description={t('page.loadError')}
+        <ErrorState
+          message={t('page.loadError')}
+          onRetry={() => void refetchMeals()}
+          retryLabel="重试"
         />
       </PageShell>
     )

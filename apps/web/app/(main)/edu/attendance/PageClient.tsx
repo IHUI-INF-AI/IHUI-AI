@@ -20,7 +20,7 @@ import { Alert } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import { SelfAttendanceTable, type StudentAttendanceRecord } from './SelfAttendanceTable'
 import { monthKey, monthRange, shiftMonth, todayStr } from './month'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 状态码 → 取词键(与教师端协议码同源);value 是协议码不得取词 */
 const STATUS_KEYS: Record<string, string> = {
@@ -222,25 +222,27 @@ export default function MyAttendancePageClient() {
       {signed && <Alert variant="success" description={t('selfCheckInSuccess')} />}
       {checkedOut && <Alert variant="success" description={t('selfCheckOutSuccess')} />}
       {selfCheckOutMutation.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(selfCheckOutMutation.error, 'selfCheckOutFailed')}
+        <ErrorState
+          message="自助签退失败"
+          hint={serverMessage(selfCheckOutMutation.error, 'selfCheckOutFailed')}
+          dense
         />
       )}
       {selfCheckInMutation.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(selfCheckInMutation.error, 'selfCheckInFailed')}
+        <ErrorState
+          message="自助签到失败"
+          hint={serverMessage(selfCheckInMutation.error, 'selfCheckInFailed')}
+          dense
         />
       )}
 
       {recordsQuery.error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(recordsQuery.error, 'loadRecordsFailed')}
+        <ErrorState
+          message="考勤记录加载失败"
+          hint={serverMessage(recordsQuery.error, 'loadRecordsFailed')}
+          onRetry={() => void recordsQuery.refetch()}
+          retryLabel="重试"
+          dense
         />
       ) : records.length === 0 && !recordsQuery.isLoading ? (
         <Card>

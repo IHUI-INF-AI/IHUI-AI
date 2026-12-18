@@ -61,11 +61,11 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── Types ─── */
 
-import {
+import type {
   TuitionStandard,
   PaymentRecord,
   PaymentSummary,
@@ -522,10 +522,11 @@ export default function FinancePage() {
           </Card>
 
           {tuitionQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-              variant="danger"
-              description="加载学费标准失败，请稍后重试"
+            <ErrorState
+              message="加载学费标准失败，请稍后重试"
+              onRetry={() => void tuitionQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : tuitionQuery.isLoading ? (
             <Card>
