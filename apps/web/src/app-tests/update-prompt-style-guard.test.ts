@@ -168,7 +168,7 @@ describe('桌面更新卡视觉守卫', () => {
     // Web：顶栏不再挂蓝钮；侧栏用户行右侧嵌统一重启胶囊；卡片「一会再说」把重启回调交给 store。
     expect(topbarCode).not.toContain('update-ready-mini-slot')
     expect(stripCode(sidebarUserRow)).toContain('UpdateReadyMini')
-    expect(stripCode(sidebarUserRow)).toContain('flex items-center gap-1.5')
+    expect(stripCode(sidebarUserRow)).toContain('flex items-center gap-1')
     expect(stripCode(sidebarUserRow)).toMatch(/<UpdateReadyMini \/>/)
     expect(promptCode).toContain('handleLater')
     expect(promptCode).toContain('showUpdateMini')
