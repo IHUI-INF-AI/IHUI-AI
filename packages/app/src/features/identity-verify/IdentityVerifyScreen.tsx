@@ -85,7 +85,7 @@ export function IdentityVerifyScreen({
           <Text style={[styles.status, status === 'verified' && styles.statusOk]}>
             {t(STATUS_KEY[status])}
           </Text>
-          {reason ? <FieldError message={reason} /> : null}
+          {reason ? <FieldError colorScheme={colorScheme} message={reason} /> : null}
         </View>
         {status !== 'verified' && status !== 'pending' ? (
           <View style={styles.card}>
@@ -102,7 +102,7 @@ export function IdentityVerifyScreen({
                 </Button>
               </View>
             ))}
-            {error ? <FieldError message={error} /> : null}
+            {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
             <Button
               variant="default"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}

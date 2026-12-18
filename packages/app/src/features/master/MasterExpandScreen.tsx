@@ -281,7 +281,10 @@ export function MasterExpandScreen({
 
           {staffBlocked ? (
             <View style={styles.section}>
-              <FieldError message={'在编花名册暂时读不到，先别建岗，免得重复建。'} />
+              <FieldError
+                colorScheme={colorScheme}
+                message={'在编花名册暂时读不到，先别建岗，免得重复建。'}
+              />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>
@@ -454,7 +457,9 @@ export function MasterExpandScreen({
                 </Button>
               ) : null}
             </View>
-            {alwaysOnMsg ? <FieldError message={alwaysOnMsg.text} /> : null}
+            {alwaysOnMsg ? (
+              <FieldError colorScheme={colorScheme} message={alwaysOnMsg.text} />
+            ) : null}
           </View>
         </ScrollView>
       </View>

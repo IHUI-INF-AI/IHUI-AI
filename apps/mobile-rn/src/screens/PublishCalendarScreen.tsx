@@ -333,7 +333,7 @@ export default function PublishCalendarScreen() {
             <Text style={styles.muted}>
               {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
             </Text>
-            {panel.error ? <FieldError message={panel.error} /> : null}
+            {panel.error ? <FieldError colorScheme={resolvedTheme} message={panel.error} /> : null}
             {RESCHEDULABLE.has(panel.status) ? (
               <View style={styles.rescheduleBox}>
                 <Text style={styles.cardTitle}>{t('publishCalendar.reschedule')}</Text>

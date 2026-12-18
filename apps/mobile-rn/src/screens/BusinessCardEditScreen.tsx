@@ -433,7 +433,7 @@ export default function BusinessCardEditScreen() {
               />
             </View>
 
-            {error ? <FieldError message={error} /> : null}
+            {error ? <FieldError colorScheme={resolvedTheme} message={error} /> : null}
 
             <Button
               variant="default"

@@ -279,6 +279,7 @@ interface AgreementRowProps {
   t: TFunction
   styles: StyleSet
   tk: AppThemeTokens
+  colorScheme: AppThemeMode
   agreed: boolean
   onAgreedChange: (v: boolean) => void
   onOpenTerms?: () => void
@@ -310,6 +311,7 @@ interface ThirdPartyLoginAreaProps {
 function AgreementRow({
   t,
   styles,
+  colorScheme,
   agreed,
   onAgreedChange,
   onOpenTerms,
@@ -349,7 +351,9 @@ function AgreementRow({
         </Text>
         {rightNode}
       </View>
-      {showAgreeErr && !agreed ? <FieldError message={t('auth.agreeRequired')} /> : null}
+      {showAgreeErr && !agreed ? (
+        <FieldError colorScheme={colorScheme} message={t('auth.agreeRequired')} />
+      ) : null}
     </View>
   )
 }
@@ -690,6 +694,7 @@ function EmailTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -892,6 +897,7 @@ function PhoneTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -1006,6 +1012,7 @@ function PasswordTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}

@@ -443,7 +443,10 @@ export function MasterMonetizeScreen({
                 <Text style={styles.subNote}>这次没生成出草案，稍后再试一次。</Text>
               ) : null}
               {draftState.status === 'error' ? (
-                <FieldError message={'生成上架草案没成功，稍后再试一次。'} />
+                <FieldError
+                  colorScheme={colorScheme}
+                  message={'生成上架草案没成功，稍后再试一次。'}
+                />
               ) : null}
               {draftState.status === 'ok' ? (
                 <View style={styles.section}>
@@ -637,7 +640,10 @@ export function MasterMonetizeScreen({
             </View>
             {metricMsg ? <Text style={styles.subNote}>{metricMsg}</Text> : null}
             {metrics.status === 'error' ? (
-              <FieldError message={'上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。'} />
+              <FieldError
+                colorScheme={colorScheme}
+                message={'上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。'}
+              />
             ) : null}
             {metrics.status === 'ok' ? (
               <View style={styles.mutedBox}>

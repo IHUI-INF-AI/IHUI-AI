@@ -57,7 +57,7 @@ const DRAFT: ListingDraft = {
 
 function setup(overrides: Partial<Parameters<typeof MasterMonetizeScreen>[0]> = {}) {
   const props: Parameters<typeof MasterMonetizeScreen>[0] = {
-    colorScheme: 'light',
+    colorScheme: LIGHT,
     ledger: LEDGER,
     artifacts: ARTIFACTS,
     market: MARKET,
@@ -77,6 +77,8 @@ function setup(overrides: Partial<Parameters<typeof MasterMonetizeScreen>[0]> = 
 }
 
 afterEach(cleanup)
+
+const LIGHT: 'light' = 'light'
 
 describe('MasterMonetizeScreen', () => {
   it('三格真实数字与最近交付物上屏', () => {

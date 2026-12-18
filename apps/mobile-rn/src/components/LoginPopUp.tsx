@@ -375,7 +375,9 @@ export function LoginPopUp({
                 )}
               </View>
             ) : null}
-            {loginFieldError ? <FieldError message={loginFieldError} /> : null}
+            {loginFieldError ? (
+              <FieldError colorScheme={currentRnTheme()} message={loginFieldError} />
+            ) : null}
             {loginToastError ? <ErrorToast message={loginToastError} /> : null}
             {showAgreementRow ? (
               <View style={styles.agreementRow}>
@@ -537,7 +539,7 @@ function ProfileForm({
         />
       </View>
       {nicknameError ? (
-        <FieldError message={nicknameError} />
+        <FieldError colorScheme={currentRnTheme()} message={nicknameError} />
       ) : (
         <Text style={styles.hintText}>{tStatic('uiText.nicknameLengthHint')}</Text>
       )}
@@ -594,7 +596,7 @@ function ProfileForm({
           </Button>
         ) : null}
       </View>
-      {phoneError ? <FieldError message={phoneError} /> : null}
+      {phoneError ? <FieldError colorScheme={currentRnTheme()} message={phoneError} /> : null}
 
       {/* 保存 / 登出 */}
       <View style={styles.footer}>

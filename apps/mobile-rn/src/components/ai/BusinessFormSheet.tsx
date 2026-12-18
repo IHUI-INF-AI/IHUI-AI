@@ -315,7 +315,12 @@ function FormPanel({
                     multiline={f.type === 'multiline'}
                     style={s.input}
                   />
-                  {err ? <FieldError message={t(`${NS}.${formFieldErrorKey(err)}`)} /> : null}
+                  {err ? (
+                    <FieldError
+                      colorScheme={currentRnTheme()}
+                      message={t(`${NS}.${formFieldErrorKey(err)}`)}
+                    />
+                  ) : null}
                   {f.type === 'attendees' && attendees.length > 0 ? (
                     <View style={s.attendeeWrap}>
                       {shownAttendees.map((a, i) => (

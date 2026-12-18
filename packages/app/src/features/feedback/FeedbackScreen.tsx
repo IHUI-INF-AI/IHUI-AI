@@ -240,7 +240,7 @@ export function FeedbackScreen({
             </View>
           ) : null}
 
-          {error ? <FieldError message={error} /> : null}
+          {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
           <Button

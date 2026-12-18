@@ -218,7 +218,9 @@ export function NewsletterScreen({
                 </Text>
               </View>
 
-              {status === 'error' ? <FieldError message={errorMsg} /> : null}
+              {status === 'error' ? (
+                <FieldError colorScheme={colorScheme} message={errorMsg} />
+              ) : null}
 
               <Button
                 variant="default"

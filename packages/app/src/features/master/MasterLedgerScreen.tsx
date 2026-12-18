@@ -148,7 +148,7 @@ export function MasterLedgerScreen({
 
           {settled && unavailable ? (
             <View style={styles.section}>
-              <FieldError message={'账本暂时读不到，再试一次。'} />
+              <FieldError colorScheme={colorScheme} message={'账本暂时读不到，再试一次。'} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>

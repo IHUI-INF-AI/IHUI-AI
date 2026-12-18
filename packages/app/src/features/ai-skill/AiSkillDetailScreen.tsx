@@ -298,7 +298,10 @@ export function AiSkillDetailScreen({
                   )
                 })}
                 {missing.length > 0 && !invokeError ? (
-                  <FieldError message={t('aiSkillDetail.invokeRequired')} />
+                  <FieldError
+                    colorScheme={colorScheme}
+                    message={t('aiSkillDetail.invokeRequired')}
+                  />
                 ) : null}
                 {invokeError ? <ErrorToast message={invokeError} /> : null}
                 <View style={styles.actionRow}>
@@ -356,7 +359,9 @@ export function AiSkillDetailScreen({
                         maxLength={500}
                         style={styles.input}
                       />
-                      {ratingError ? <FieldError message={ratingError} /> : null}
+                      {ratingError ? (
+                        <FieldError colorScheme={colorScheme} message={ratingError} />
+                      ) : null}
                       <View style={styles.actionRow}>
                         <Button
                           disabled={rating === 0}

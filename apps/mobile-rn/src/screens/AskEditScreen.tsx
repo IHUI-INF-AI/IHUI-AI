@@ -240,7 +240,7 @@ export default function AskEditScreen() {
               <Text style={styles.hint}>{t('askEdit.tagsHint')}</Text>
             </View>
 
-            {error ? <FieldError message={error} /> : null}
+            {error ? <FieldError colorScheme={resolvedTheme} message={error} /> : null}
 
             <Button
               variant="default"

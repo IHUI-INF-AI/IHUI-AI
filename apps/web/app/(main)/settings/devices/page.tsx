@@ -925,7 +925,7 @@ export default function DevicesPage() {
             </div>
           ) : null}
           {approvalPanel ? (
-            <div className="mt-3 space-y-2 rounded-lg p-3" data-testid="approval-panel">
+            <div className="mt-3 space-y-2 rounded-xl p-3" data-testid="approval-panel">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-label font-medium text-foreground">
                   {approvalPanel.diff ? t('devices.diffTitle') : t('devices.approvalTitle')}

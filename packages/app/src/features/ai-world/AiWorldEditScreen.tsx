@@ -232,7 +232,7 @@ export function AiWorldEditScreen({
             />
           </View>
 
-          {formError ? <FieldError message={formError} /> : null}
+          {formError ? <FieldError colorScheme={colorScheme} message={formError} /> : null}
 
           <Button
             variant="default"

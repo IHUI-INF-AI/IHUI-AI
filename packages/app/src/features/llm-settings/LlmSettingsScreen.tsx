@@ -460,7 +460,7 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
-                      <FieldError message={p.lastTestError} />
+                      <FieldError colorScheme={colorScheme} message={p.lastTestError} />
                     ) : null}
 
                     {/* 模型区 */}

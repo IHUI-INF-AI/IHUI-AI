@@ -246,7 +246,7 @@ export function WorkflowListScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <FieldError message={formErr} /> : null}
+            {formErr ? <FieldError colorScheme={colorScheme} message={formErr} /> : null}
             {formToastErr ? <ErrorToast message={formToastErr} /> : null}
 
             <View style={styles.formActions}>

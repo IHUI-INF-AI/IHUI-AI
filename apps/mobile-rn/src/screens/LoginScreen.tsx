@@ -1302,7 +1302,9 @@ export function LoginScreen() {
                   numberOfLines={3}
                   accessibilityLabel="访问令牌输入框"
                 />
-                {tokenFieldError ? <FieldError message={tokenFieldError} /> : null}
+                {tokenFieldError ? (
+                  <FieldError colorScheme={resolvedTheme} message={tokenFieldError} />
+                ) : null}
                 <Button
                   variant="default"
                   size="md"
@@ -1426,7 +1428,9 @@ export function LoginScreen() {
                 returnKeyType="done"
                 onSubmitEditing={submit2fa}
               />
-              {twoFactorErr ? <FieldError message={twoFactorErr} /> : null}
+              {twoFactorErr ? (
+                <FieldError colorScheme={resolvedTheme} message={twoFactorErr} />
+              ) : null}
             </View>
             <View style={styles.agreementModalFooter}>
               <Button

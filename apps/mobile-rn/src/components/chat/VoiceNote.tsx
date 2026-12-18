@@ -389,6 +389,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           {errorCode && (
             <FieldError
+              colorScheme={currentRnTheme()}
               message={t(`chat.voiceNote.errors.${errorCode}`)}
               testID="voice-note-error"
             />
@@ -548,6 +549,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           {listError && (
             <FieldError
+              colorScheme={currentRnTheme()}
               message={t('chat.voiceNote.errors.loadFailed')}
               testID="voice-note-list-error"
             />
