@@ -33291,5 +33291,31 @@
     "manageDelete": "删除",
     "copyFailed": "没复制成",
     "toggleFailed": "状态没切成"
+  },
+  "agentChatDrawer": {
+    "defaultAgentName": "这个智能体",
+    "deleteFailed": "没删掉",
+    "renameFailed": "名称没改成",
+    "retryLater": "稍后再试一次",
+    "emptyTip": "这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。",
+    "closeAria": "关闭对话",
+    "chatAria": "与{name}对话",
+    "badge": "单独对话 · 能直接动手 · 治理与发布回总管",
+    "handoffAria": "交给总管派活给{name}",
+    "handoff": "交给总管",
+    "historyAria": "历史对话",
+    "historyWithCount": "历史对话（{count}）",
+    "newChatAria": "新对话",
+    "closeX": "关闭",
+    "reload": "重新读取",
+    "historyFailed": "历史对话没读出来",
+    "historyEmpty": "还没有历史对话，发第一句就会自动存下来。",
+    "searchPlaceholder": "搜索对话标题或内容",
+    "searchAria": "搜索历史对话",
+    "clearSearch": "清空搜索",
+    "loadingMore": "正在读取更早的对话…",
+    "loadMore": "加载更早的对话",
+    "loadedCount": "已加载 {loaded} / 共 {total} 条",
+    "inputPlaceholder": "问{name}任何事，它按自己的专长回答"
   }
 }

@@ -33285,5 +33285,31 @@
     "manageDelete": "削除",
     "copyFailed": "複製できませんでした",
     "toggleFailed": "状態を切り替えられませんでした"
+  },
+  "agentChatDrawer": {
+    "defaultAgentName": "このエージェント",
+    "deleteFailed": "削除できませんでした",
+    "renameFailed": "名前を変更できませんでした",
+    "retryLater": "後でもう一度お試しください",
+    "emptyTip": "これは個別チャットです。割り当ては行わず、設定も変えません。作業させるには右上の「スーパーバイザーに渡す」からタスクを出してください。",
+    "closeAria": "チャットを閉じる",
+    "chatAria": "{name}とのチャット",
+    "badge": "個別チャット · 直接実行可能 · ガバナンスと公開はスーパーバイザーへ",
+    "handoffAria": "{name}への作業をスーパーバイザーに渡す",
+    "handoff": "スーパーバイザーに渡す",
+    "historyAria": "会話履歴",
+    "historyWithCount": "会話履歴（{count}）",
+    "newChatAria": "新しい会話",
+    "closeX": "閉じる",
+    "reload": "再読み込み",
+    "historyFailed": "会話履歴を読み込めませんでした",
+    "historyEmpty": "まだ会話履歴はありません。最初の一言を送ると自動で保存されます。",
+    "searchPlaceholder": "会話のタイトルや内容を検索",
+    "searchAria": "会話履歴を検索",
+    "clearSearch": "検索をクリア",
+    "loadingMore": "以前の会話を読み込み中…",
+    "loadMore": "以前の会話を読み込む",
+    "loadedCount": "{loaded} 件表示 / 全 {total} 件",
+    "inputPlaceholder": "{name}に何でも聞いてください。得意分野で答えます"
   }
 }

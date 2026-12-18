@@ -33284,5 +33284,31 @@
     "manageDelete": "삭제",
     "copyFailed": "복제하지 못했습니다",
     "toggleFailed": "상태를 바꾸지 못했습니다"
+  },
+  "agentChatDrawer": {
+    "defaultAgentName": "이 에이전트",
+    "deleteFailed": "삭제하지 못했습니다",
+    "renameFailed": "이름을 바꾸지 못했습니다",
+    "retryLater": "나중에 다시 시도하세요",
+    "emptyTip": "이것은 단독 대화입니다. 작업 배정이나 설정 변경은 하지 않습니다. 일을 시키려면 오른쪽 위 「슈퍼바이저에게 맡기기」로 작업을 내리세요.",
+    "closeAria": "대화 닫기",
+    "chatAria": "{name}과(와)의 대화",
+    "badge": "단독 대화 · 직접 실행 가능 · 거버넌스와 게시는 슈퍼바이저에게",
+    "handoffAria": "{name}에게 할 일을 슈퍼바이저에게 맡기기",
+    "handoff": "슈퍼바이저에게 맡기기",
+    "historyAria": "대화 기록",
+    "historyWithCount": "대화 기록({count})",
+    "newChatAria": "새 대화",
+    "closeX": "닫기",
+    "reload": "다시 불러오기",
+    "historyFailed": "대화 기록을 불러오지 못했습니다",
+    "historyEmpty": "아직 대화 기록이 없습니다. 첫 문장을 보내면 자동으로 저장됩니다.",
+    "searchPlaceholder": "대화 제목 또는 내용 검색",
+    "searchAria": "대화 기록 검색",
+    "clearSearch": "검색 지우기",
+    "loadingMore": "이전 대화 불러오는 중…",
+    "loadMore": "이전 대화 불러오기",
+    "loadedCount": "{loaded}개 불러옴 / 전체 {total}개",
+    "inputPlaceholder": "{name}에게 무엇이든 물어보세요. 자기 전문 분야로 답합니다"
   }
 }

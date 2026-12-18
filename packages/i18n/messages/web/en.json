@@ -33281,5 +33281,31 @@
     "manageDelete": "Delete",
     "copyFailed": "Copy failed",
     "toggleFailed": "Could not change status"
+  },
+  "agentChatDrawer": {
+    "defaultAgentName": "This agent",
+    "deleteFailed": "Delete failed",
+    "renameFailed": "Rename failed",
+    "retryLater": "Try again later",
+    "emptyTip": "This is a separate chat: no dispatches, no config changes. To put it to work, click “Hand to supervisor” at the top right and give it a task.",
+    "closeAria": "Close chat",
+    "chatAria": "Chat with {name}",
+    "badge": "Separate chat · Can act directly · Governance and publishing go through the supervisor",
+    "handoffAria": "Hand a task to the supervisor for {name}",
+    "handoff": "Hand to supervisor",
+    "historyAria": "Chat history",
+    "historyWithCount": "Chat history ({count})",
+    "newChatAria": "New chat",
+    "closeX": "Close",
+    "reload": "Reload",
+    "historyFailed": "Could not load chat history",
+    "historyEmpty": "No chat history yet; the first message you send is saved automatically.",
+    "searchPlaceholder": "Search chat titles or content",
+    "searchAria": "Search chat history",
+    "clearSearch": "Clear search",
+    "loadingMore": "Loading earlier chats…",
+    "loadMore": "Load earlier chats",
+    "loadedCount": "Loaded {loaded} of {total}",
+    "inputPlaceholder": "Ask {name} anything; it answers from its own expertise"
   }
 }
