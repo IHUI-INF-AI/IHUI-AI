@@ -21190,11 +21190,8 @@
     "memoryNavAria": "メモリとコンテキスト",
     "toolsNavAria": "ツールと接続",
     "automationNavAria": "自動化",
-    "capabilityNavAria": "ケイパビリティ",
     "agentsNavAria": "エージェント",
     "teamNavAria": "チーム",
-    "appsNavAria": "アプリ",
-    "skillsNavAria": "スキル",
     "communityNavAria": "コミュニティ",
     "newsNavAria": "ニュース",
     "contentNavAria": "コンテンツ",
@@ -21241,7 +21238,8 @@
       "current": "現在 v{version}",
       "failed": "更新の確認に失敗しました",
       "failedDesc": "ネットワークを確認して再試行してください"
-    }
+    },
+    "marketNavAria": "マーケットナビ"
   },
   "news": {
     "allCategories": "All categories",
@@ -21785,15 +21783,12 @@
     "invoke": "呼び出し",
     "invokeToast": "AI チャットパネルを開き、{name} を使用しています",
     "loadMoreCount": "さらに読み込む（残り {count} 件）",
-    "marketAiSkills": "AI スキルライブラリ",
-    "marketCapabilityMarket": "ケイパビリティマーケット",
     "modelIntegrated": "設定が必要",
     "mutationError": "操作に失敗しました。再試行してください",
     "open": "開く",
     "pin": "ピン留め",
     "pinned": "{name} をピン留めしました",
     "realIntegrated": "すぐに利用可能",
-    "relatedMarkets": "その他のマーケット",
     "removedFromChat": "{name}をチャットから削除しました",
     "searchPlaceholder": "プラグイン名、説明、タグで検索…",
     "sectionMarket": "人気マーケットプラグイン",

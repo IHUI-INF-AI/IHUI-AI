@@ -9,17 +9,14 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
-  Boxes,
-  Check,
+    Check,
   Gift,
-  Layers,
-  Pin,
+    Pin,
   Plus,
   Power,
   Search,
   Shield,
-  Sparkles,
-  Zap,
+    Zap,
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
@@ -88,11 +85,6 @@ const CATEGORY_LABEL_KEYS: Record<PluginCategory, string> = {
   creation: 'catCreation',
 }
 
-const RELATED_MARKETS = [
-  { href: '/ai-skills', labelKey: 'marketAiSkills', icon: Sparkles },
-  { href: '/capability-market', labelKey: 'marketCapabilityMarket', icon: Boxes },
-  { href: '/skills/market', labelKey: 'marketSkillsMarket', icon: Layers },
-] as const
 
 const SORT_OPTIONS_ALL: readonly Sort[] = ['default', 'name', 'installed']
 const SORT_OPTIONS_GUEST: readonly Sort[] = ['default', 'name']
@@ -386,23 +378,6 @@ export function PluginMarketplace() {
 
   return (
     <div className="space-y-4">
-      {/* 更多市场直达:连接器/MCP 商店已在顶部工具族导航,这里只保留未重复的 3 个入口 */}
-      <div className="flex flex-wrap items-center gap-1.5 text-label">
-        <span className="mr-1 text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <span>{t('relatedMarkets')}</span>
-        </span>
-        {RELATED_MARKETS.map(({ href, labelKey, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-stroke-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t(labelKey)}</span>
-          </Link>
-        ))}
-      </div>
-
       {/* 工具栏:搜索 + 排序 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
         <SearchInput
