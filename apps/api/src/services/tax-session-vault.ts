@@ -21,19 +21,14 @@ import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { taxSessionVault } from './tax-session-tables.js'
 import { fetchEtaxTaxProfilesRaw } from './fin-accounting/etax-pull.js'
+import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
+
+export type { TaxCookie } from './tax-session-renewal.js'
 
 export const DEFAULT_ACCOUNT_KEY = 'admin'
 export const TAX_PLATFORM = 'tax_jilin'
 export const TAX_HOME_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
-
-export interface TaxCookie {
-  name: string
-  value: string
-  domain?: string
-  path?: string
-  httpOnly?: boolean
-  secure?: boolean
-}
+const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 
 export interface TaxCredentials {
   loginName: string
@@ -224,6 +219,9 @@ export async function pushTaxSessionSnapshot(
       path: c.path || '/',
       httpOnly: Boolean(c.httpOnly),
       secure: c.secure !== false,
+      ...(typeof c.expires === 'number' && Number.isFinite(c.expires) && c.expires > 0
+        ? { expires: Math.trunc(c.expires) }
+        : {}),
     }))
   const lsIn = input.localStorage && typeof input.localStorage === 'object' ? input.localStorage : {}
   const localStorage: Record<string, string> = {}
@@ -410,91 +408,99 @@ export async function probeTaxSession(
   accountKey: string = DEFAULT_ACCOUNT_KEY,
 ): Promise<ProbeResult> {
   // 时间基准在函数入口取一次：下面的 WAF 分支（412/403）要算「距上次成功多少小时」，
-  // 原先 now 声明在函数末尾，走到那条分支就是 TDZ 崩溃（TS2448/TS2454 早点点出，
-  // 只是此前没人跑到这条路径）。提到开头后，同一次探针内 lastProbeAt 与 ageHours
-  // 也共享同一个时间点，不会因探针耗时产生偏差。
+  // 提到开头后，同一次探针内 lastProbeAt 与 ageHours 共享同一个时间点。
   const now = new Date()
   const { row, creds } = await readTaxSession(accountKey)
   if (!row || !creds) return { ok: false, state: 'reauth_required', reason: '未托管任何税局会话' }
   const cookies = creds.cookies ?? []
   if (!cookies.length) return { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' }
 
-  const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
   let result: ProbeResult
-  // 只有「税局真回了 200 且页面看得出已登录」才把这个标记置真；
-  // 被前置网关 412/403 拦下后的近似判断不算真确认（见下方 WAF 分支）。
+  // 只有「税局真回了 200 且响应看得出已登录」才置真；412/403 网关近似判断不算真确认。
   let gatewayConfirmedOk = false
-  try {
-    const res = await httpsGet(TAX_HOME_URL, {
-      Cookie: cookieHeader,
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
-      Accept: 'text/html,application/xhtml+xml',
-      'Accept-Language': 'zh-CN,zh;q=0.9',
-    })
-    const body = res.body || ''
-    const looksLoggedIn =
-      body.includes('xwcj_tpass_token') ||
-      body.includes('我要办税') ||
-      body.includes(creds.nsrsbh || '___never___') ||
-      body.includes(creds.companyName || '___never___')
-    const looksLoginPage = /登录/.test(body) && !looksLoggedIn
-    if (res.status >= 300 && res.status < 400) {
-      result = {
-        ok: false,
-        state: 'reauth_required',
-        reason: `被重定向(${res.status})到登录`,
-        status: res.status,
-      }
-    } else if (res.status === 200 && looksLoggedIn) {
-      gatewayConfirmedOk = true
-      result = { ok: true, state: 'healthy', reason: '税局会话有效', status: res.status }
-    } else if (res.status === 200 && looksLoginPage) {
-      result = {
-        ok: false,
-        state: 'reauth_required',
-        reason: '返回登录页，需重新认证',
-        status: res.status,
-      }
-    } else {
-      result = {
-        ok: false,
-        state: 'degraded',
-        reason: `响应异常(HTTP ${res.status})`,
-        status: res.status,
+  let mergedCredsEnc: string | null = null
+
+  // 每轮先打真实业务接口（税种核定 initView）。它只认号池里的 tpass_* 业务令牌，
+  // 拿到有效核定列表 = 税局侧真正认可这组会话，并且本次请求会触发税局侧滑动续期。
+  // 同时收回税局任何 Set-Cookie 续期/轮换后的新票，避免下一轮仍拿旧票。
+  const biz = await fetchEtaxTaxProfilesRaw(cookies)
+  if (biz.ok) {
+    gatewayConfirmedOk = true
+    result = {
+      ok: true,
+      state: 'healthy',
+      reason: '税种核定接口确认会话有效（服务端保活续期）',
+      status: 200,
+    }
+    if (biz.setCookies && biz.setCookies.length > 0) {
+      const merged = mergeSetCookieHeaders(cookies, biz.setCookies, {
+        host: TAX_ETAX_HOST,
+        defaultPath: '/',
+      })
+      if (merged.changed) {
+        const nextCreds: TaxCredentials = { ...creds, cookies: merged.cookies }
+        mergedCredsEnc = JSON.stringify(encryptJSON(nextCreds))
       }
     }
-  } catch (error) {
-    result = { ok: false, state: 'degraded', reason: `探针失败：${(error as Error).message}` }
-  }
-
-  // 首页 HTML 探针可能拿到 200 挑战页 / 412 / 403（税局前置 WAF 对服务端直连的拦截），
-  // 也可能网络抖动。这类「没确认」不能直接判死：再调一次真实业务接口（税种核定）确认。
-  // 业务接口拿到有效核定列表 = 税局真认可这组 Cookie（可刷新 lastOkAt）；业务码 9999 = 真失效。
-  if (!result.ok) {
-    const biz = await fetchEtaxTaxProfilesRaw(cookies)
-    if (biz.ok) {
-      gatewayConfirmedOk = true
-      result = {
-        ok: true,
-        state: 'healthy',
-        reason: '税种核定接口确认会话有效',
-        status: 200,
+  } else if (biz.reason === 'session_invalid') {
+    result = {
+      ok: false,
+      state: 'reauth_required',
+      reason: '税种核定接口提示会话失效，需重新登录',
+      ...(biz.status === undefined ? {} : { status: biz.status }),
+    }
+  } else if (biz.reason === 'gateway_blocked') {
+    result = {
+      ok: false,
+      state: 'degraded',
+      reason: biz.message,
+      ...(biz.status === undefined ? {} : { status: biz.status }),
+    }
+  } else {
+    // 业务接口网络异常或回包异常时，再用门户首页 HTML 交叉确认一次。
+    try {
+      const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+      const res = await httpsGet(TAX_HOME_URL, {
+        Cookie: cookieHeader,
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+      })
+      const body = res.body || ''
+      const looksLoggedIn =
+        body.includes('xwcj_tpass_token') ||
+        body.includes('我要办税') ||
+        body.includes(creds.nsrsbh || '___never___') ||
+        body.includes(creds.companyName || '___never___')
+      const looksLoginPage = /登录/.test(body) && !looksLoggedIn
+      if (res.status >= 300 && res.status < 400) {
+        result = {
+          ok: false,
+          state: 'reauth_required',
+          reason: `被重定向(${res.status})到登录`,
+          status: res.status,
+        }
+      } else if (res.status === 200 && looksLoggedIn) {
+        gatewayConfirmedOk = true
+        result = { ok: true, state: 'healthy', reason: '税局会话有效', status: res.status }
+      } else if (res.status === 200 && looksLoginPage) {
+        result = {
+          ok: false,
+          state: 'reauth_required',
+          reason: '返回登录页，需重新认证',
+          status: res.status,
+        }
+      } else {
+        result = {
+          ok: false,
+          state: 'degraded',
+          reason: `响应异常(HTTP ${res.status})`,
+          status: res.status,
+        }
       }
-    } else if (biz.reason === 'session_invalid') {
-      result = {
-        ok: false,
-        state: 'reauth_required',
-        reason: '税种核定接口提示会话失效，需重新登录',
-        status: biz.status,
-      }
-    } else if (result.state !== 'reauth_required' && biz.reason === 'gateway_blocked') {
-      result = {
-        ok: false,
-        state: 'degraded',
-        reason: biz.message,
-        status: biz.status,
-      }
+    } catch (error) {
+      result = { ok: false, state: 'degraded', reason: `探针失败：${(error as Error).message}` }
     }
   }
 
@@ -525,17 +531,19 @@ export async function probeTaxSession(
   // 是否真的被税局确认过一次成功：网关近似结论不能给 lastOkAt 续命，
   // 否则每次探针都把 6 小时窗口重新推满，会话状态会永远停在「健康」。
   const reallyOk = Boolean(result.ok && gatewayConfirmedOk)
+  const updateSet: Partial<typeof taxSessionVault.$inferInsert> = {
+    sessionState: result.state,
+    lastProbeAt: now,
+    lastOkAt: reallyOk ? now : row.lastOkAt,
+    nextProbeAt: next,
+    consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
+    lastError: reallyOk ? null : result.reason,
+    updatedAt: now,
+    ...(mergedCredsEnc ? { credentialsEnc: mergedCredsEnc } : {}),
+  }
   await db
     .update(taxSessionVault)
-    .set({
-      sessionState: result.state,
-      lastProbeAt: now,
-      lastOkAt: reallyOk ? now : row.lastOkAt,
-      nextProbeAt: next,
-      consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
-      lastError: reallyOk ? null : result.reason,
-      updatedAt: now,
-    })
+    .set(updateSet)
     .where(eq(taxSessionVault.accountKey, accountKey))
   return result
 }

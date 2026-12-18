@@ -65,6 +65,8 @@ export interface EtaxHttpResult {
   status: number
   text: string
   json: unknown
+  /** Set-Cookie 原串：服务端保活命中税局续期时据此更新号池会话票。 */
+  setCookies: string[]
 }
 
 export interface EtaxPostOptions {
@@ -118,7 +120,13 @@ export function postEtaxJson(
           } catch {
             json = null
           }
-          resolve({ status: res.statusCode ?? 0, text, json })
+          const rawSetCookie = res.headers['set-cookie']
+          const setCookies = Array.isArray(rawSetCookie)
+            ? rawSetCookie
+            : rawSetCookie
+              ? [rawSetCookie]
+              : []
+          resolve({ status: res.statusCode ?? 0, text, json, setCookies })
         })
       },
     )
@@ -158,7 +166,7 @@ function findArrayWithField(node: unknown, keyPattern: RegExp, depth = 0): unkno
 export type EtaxFetchFailReason = 'session_invalid' | 'gateway_blocked' | 'network' | 'bad_payload'
 
 export type EtaxFetchResult<T> =
-  | { ok: true; items: T[]; raw: unknown }
+  | { ok: true; items: T[]; raw: unknown; setCookies?: string[] }
   | { ok: false; reason: EtaxFetchFailReason; status?: number; message: string }
 
 function fail(reason: EtaxFetchFailReason, message: string, status?: number): {
@@ -195,6 +203,7 @@ export async function fetchEtaxTaxProfilesRaw(
         (x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x),
       ),
       raw: res.json,
+      setCookies: res.setCookies,
     }
   } catch (err) {
     return fail('network', `税局税种核定接口请求失败:${(err as Error).message}`)
@@ -312,7 +321,7 @@ export async function fetchEtaxJsonViaDesktopWebView(
           } catch {
             json = null
           }
-          finish({ status: parsed.status, text: parsed.text, json })
+          finish({ status: parsed.status, text: parsed.text, json, setCookies: [] })
         } catch {
           finish(null)
         }
