@@ -35362,5 +35362,25 @@
     "approve": "承認",
     "reject": "却下",
     "processed": "処理済み"
+  },
+  "relayAuthSession": {
+    "kindDeviceFlow": "デバイス認可（QR コード/コード入力、クライアント不要）",
+    "kindPat": "個人アクセストークン（PAT を直接貼付）",
+    "kindRedirectPkce": "認可コード + PKCE（未接続）",
+    "kindCookieExchange": "ブラウザ Cookie 交換（未接続）",
+    "capsLoadFailed": "機能宣言の読み込みに失敗しました。後で再試行してください。",
+    "sessionCreated": "認可セッションを作成しました。別の画面で認可を完了してください。",
+    "imported": "プールに追加しました（既定では無効。経路を確認してから有効にしてください）",
+    "startFailed": "認可の開始に失敗しました",
+    "title": "認可をプールに追加（クライアント不要）",
+    "platform": "プラットフォーム",
+    "kind": "認可方式",
+    "noCapability": "このプラットフォームに登録された認可方式はまだありません。既存の経路：ローカル抽出または JSON / tokens インポート。",
+    "patLabel": "個人アクセストークン",
+    "patPlaceholder": "上流で生成した PAT を貼り付けてください",
+    "patLink": "上流で PAT を生成",
+    "patHint": "プール追加時は既定で無効です。経路が確認されるまで転送ルーティングに入らず、トークンはどの画面にも表示されません。",
+    "cancel": "キャンセル",
+    "submit": "認可を開始"
   }
 }

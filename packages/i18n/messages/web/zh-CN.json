@@ -35368,5 +35368,25 @@
     "approve": "通过",
     "reject": "驳回",
     "processed": "已处理"
+  },
+  "relayAuthSession": {
+    "kindDeviceFlow": "设备授权(扫码/输码,免客户端)",
+    "kindPat": "个人访问令牌(PAT 直贴)",
+    "kindRedirectPkce": "授权码 + PKCE(未接线)",
+    "kindCookieExchange": "浏览器 Cookie 换票(未接线)",
+    "capsLoadFailed": "能力声明读取失败,可稍后重试",
+    "sessionCreated": "授权会话已建,请在别处完成授权",
+    "imported": "已入池(默认停用,请核对通路后启用)",
+    "startFailed": "发起授权失败",
+    "title": "授权入池(免客户端)",
+    "platform": "平台",
+    "kind": "授权形态",
+    "noCapability": "这个平台还没有登记的授权面。现有通道:本机提取或 JSON / tokens 导入。",
+    "patLabel": "个人访问令牌",
+    "patPlaceholder": "粘贴上游生成的 PAT",
+    "patLink": "去上游生成 PAT",
+    "patHint": "入池默认停用:通路被确认前不会进转发选路,也不会在任何界面回显票面。",
+    "cancel": "取消",
+    "submit": "发起授权"
   }
 }

@@ -35358,5 +35358,25 @@
     "approve": "Approve",
     "reject": "Reject",
     "processed": "Processed"
+  },
+  "relayAuthSession": {
+    "kindDeviceFlow": "Device authorization (scan or enter code, no client needed)",
+    "kindPat": "Personal access token (paste PAT directly)",
+    "kindRedirectPkce": "Authorization code + PKCE (not wired yet)",
+    "kindCookieExchange": "Browser Cookie exchange (not wired yet)",
+    "capsLoadFailed": "Failed to load capability declarations. Try again later.",
+    "sessionCreated": "Authorization session created. Complete authorization elsewhere.",
+    "imported": "Added to the pool (disabled by default; verify the route before enabling)",
+    "startFailed": "Failed to start authorization",
+    "title": "Add authorization to pool (no client)",
+    "platform": "Platform",
+    "kind": "Authorization method",
+    "noCapability": "No authorization method is registered for this platform yet. Available options: local extraction or JSON / tokens import.",
+    "patLabel": "Personal access token",
+    "patPlaceholder": "Paste the PAT generated upstream",
+    "patLink": "Generate a PAT upstream",
+    "patHint": "Disabled by default in the pool: it will not enter routing until the route is verified, and the token is never echoed in any UI.",
+    "cancel": "Cancel",
+    "submit": "Start authorization"
   }
 }

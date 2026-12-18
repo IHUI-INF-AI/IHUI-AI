@@ -226,6 +226,7 @@ const LOCALIZED_FILES = [
   'src/components/publish/BrowserAuthHelper.tsx',
   'src/gen-app/data-manager.tsx',
   'src/components/publish/AnalyticsDashboard.tsx',
+  'src/components/admin/relay-auth-session-create-dialog.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

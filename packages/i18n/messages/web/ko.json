@@ -35361,5 +35361,25 @@
     "approve": "승인",
     "reject": "반려",
     "processed": "처리됨"
+  },
+  "relayAuthSession": {
+    "kindDeviceFlow": "기기 인증(QR/코드 입력, 클라이언트 불필요)",
+    "kindPat": "개인 액세스 토큰(PAT 직접 입력)",
+    "kindRedirectPkce": "인증 코드 + PKCE(연결 안 됨)",
+    "kindCookieExchange": "브라우저 Cookie 교환(연결 안 됨)",
+    "capsLoadFailed": "기능 선언을 불러오지 못했습니다. 나중에 다시 시도하세요.",
+    "sessionCreated": "인증 세션이 생성되었습니다. 다른 곳에서 인증을 완료하세요.",
+    "imported": "풀에 추가됨(기본 비활성화, 경로 확인 후 활성화)",
+    "startFailed": "인증 시작 실패",
+    "title": "인증 풀 추가(클라이언트 불필요)",
+    "platform": "플랫폼",
+    "kind": "인증 방식",
+    "noCapability": "이 플랫폼에는 아직 등록된 인증 방식이 없습니다. 기존 경로: 로컬 추출 또는 JSON / tokens 가져오기.",
+    "patLabel": "개인 액세스 토큰",
+    "patPlaceholder": "업스트림에서 생성한 PAT를 붙여넣으세요",
+    "patLink": "업스트림에서 PAT 생성",
+    "patHint": "풀에 추가 시 기본 비활성화: 경로가 확인되기 전에는 라우팅에 포함되지 않으며 토큰은 어떤 화면에도 표시되지 않습니다.",
+    "cancel": "취소",
+    "submit": "인증 시작"
   }
 }

@@ -35368,5 +35368,25 @@
     "approve": "通過",
     "reject": "駁回",
     "processed": "已處理"
+  },
+  "relayAuthSession": {
+    "kindDeviceFlow": "裝置授權(掃碼/輸碼,免用戶端)",
+    "kindPat": "個人存取權杖(PAT 直貼)",
+    "kindRedirectPkce": "授權碼 + PKCE(未接線)",
+    "kindCookieExchange": "瀏覽器 Cookie 換票(未接線)",
+    "capsLoadFailed": "能力宣告讀取失敗,可稍後重試",
+    "sessionCreated": "授權會話已建立,請在其他位置完成授權",
+    "imported": "已入池(預設停用,請核對通路後啟用)",
+    "startFailed": "發起授權失敗",
+    "title": "授權入池(免用戶端)",
+    "platform": "平台",
+    "kind": "授權形態",
+    "noCapability": "這個平台還沒有登記的授權面。現有通道:本機擷取或 JSON / tokens 匯入。",
+    "patLabel": "個人存取權杖",
+    "patPlaceholder": "貼上上游產生的 PAT",
+    "patLink": "前往上游產生 PAT",
+    "patHint": "入池預設停用:通路被確認前不會進轉發選路,也不會在任何介面回顯票面。",
+    "cancel": "取消",
+    "submit": "發起授權"
   }
 }
