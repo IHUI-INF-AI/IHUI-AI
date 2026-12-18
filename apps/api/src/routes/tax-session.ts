@@ -46,6 +46,7 @@ const cookieSchema = z.object({
   path: z.string().max(200).optional(),
   httpOnly: z.boolean().optional(),
   secure: z.boolean().optional(),
+  expires: z.number().positive().optional(),
 })
 
 const putSchema = z.object({
