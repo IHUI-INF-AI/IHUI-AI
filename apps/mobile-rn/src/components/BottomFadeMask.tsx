@@ -18,7 +18,7 @@ import {
  * 1) 多端一致「边缘渐变覆盖层」(不传 offsetFromBottom):贴父容器上/下边缘的一条纯线性
  *    渐变 —— 边缘实底色 → 内侧完全透明,高 24px(heightPx)。用于聊天等滚动视口的硬边过渡。
  * 2) 悬浮胶囊四周柔光遮罩(传 offsetFromBottom,TabBar 在用):落到共享 `BarHaloMask`
- *    anchor='bottom' —— 页底色半透明(封顶 0.42)从 90px 外渐浓到胶囊顶沿,胶囊两侧与
+ *    anchor='bottom' —— 页底色半透明(封顶 0.68)从 90px 外渐浓到胶囊顶沿,胶囊两侧与
  *    悬浮间距维持半透明浓度,内容从遮罩下经过仍看得见(2026-12-18 李总要求不再不透明)。
  * 几何与停点单一源:见 `@ihui/shared/ui/bottom-fade-spec`。
  */
@@ -72,7 +72,7 @@ export default function BottomFadeMask({
     )
   }
 
-  // 悬浮胶囊四周:共享 BarHaloMask 半透明柔光遮罩(页底色封顶 0.42,内容透出可见)
+  // 悬浮胶囊四周:共享 BarHaloMask 半透明柔光遮罩(页底色封顶 0.68,内容透出可见)
   return (
     <BarHaloMask anchor="bottom" offsetFromBottom={offsetFromBottom} fadePx={height} color={bg} />
   )

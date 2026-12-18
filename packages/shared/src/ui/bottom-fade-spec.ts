@@ -45,9 +45,13 @@ export const CAPSULE_FADE_MID_OPACITY = 0.7
  * 顶栏/底栏的胶囊仍保持原样,遮罩只铺在胶囊四周:不再用 1.0 页底色把内容盖死,
  * 而是把页底色封顶在一档半透明浓度,内容滚到栏下仍看得见,只被柔化过渡。
  * 几何与旧胶囊遮罩完全同源(同一套 22% / 55% / 100% 停点),仅把不透明度从实底降为透明。
+ *
+ * 2026-12-18 晚李总「你这图哪来的遮罩啊 根本就没生效啊」:首版 0.42 浓度在浅色页底
+ * (#F5F5F5)与白卡上只差几个灰阶,实拍几乎看不出来;上调到 0.68(仍保留约三成正文透出,
+ * 不回到 1.0 实底盖死),并锁死可见度下限(≥0.6),避免再调回看不见的浓度。
  */
-export const BAR_HALO_MAX_OPACITY = 0.42
-export const BAR_HALO_MID_OPACITY = 0.26
+export const BAR_HALO_MAX_OPACITY = 0.68
+export const BAR_HALO_MID_OPACITY = 0.42
 
 /** 一个渐变停点:百分比位置 + 不透明度(0~1) */
 export interface FadeStop {
@@ -101,7 +105,7 @@ export function buildCapsuleFadeStops(heightPx: number, offsetFromBottom: number
  * 透明底栏四周柔光遮罩的五停点(与旧胶囊形态同几何,最大不透明度封顶在
  * `BAR_HALO_MAX_OPACITY`,内容从遮罩下经过仍可见)。
  *
- * 从屏幕上方往下:前 22% 完全透明 → 55% 处 0.26 → 胶囊顶沿 0.42 → 一路保持 0.42
+ * 从屏幕上方往下:前 22% 完全透明 → 55% 处 0.42 → 胶囊顶沿 0.68 → 一路保持 0.68
  * 到屏幕底(覆盖胶囊两侧与悬浮间距,不再有实底把内容盖死)。
  */
 export function buildSoftCapsuleFadeStops(heightPx: number, offsetFromBottom: number): FadeStop[] {

@@ -18,7 +18,7 @@ import { NavChrome } from '../NavChrome'
  * 「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」)。
  *
  * 历史:2026-12-16 挂过实底页头渐隐;2026-12-18 第 15 批改透明悬浮并移除;
- * 同日按最新口径恢复为半透明柔光遮罩(页底色封顶 0.42),与底栏共用 `BarHaloMask`。
+ * 同日按最新口径恢复为半透明柔光遮罩(页底色封顶 0.68),与底栏共用 `BarHaloMask`。
  */
 const SRC = readFileSync(join(import.meta.dirname, '..', 'NavChrome.tsx'), 'utf8')
 const MOCK_HEADER_HEIGHT = 56
