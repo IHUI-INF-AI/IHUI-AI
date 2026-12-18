@@ -19,11 +19,13 @@ import {
 } from '@ihui/api-client'
 import type { ArticleDetail } from '../types'
 import { ArticleEditForm } from './ArticleEditForm'
+import { ErrorState } from '@/components/common/ErrorState'
 import { EMPTY_FORM } from './types'
 import type { ArticleForm, ArticleCategoryOption } from './types'
 
 export default function ArticleEditPage() {
   const t = useTranslations('articles')
+  const tc = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get('id')
@@ -42,7 +44,12 @@ export default function ArticleEditPage() {
     },
   })
 
-  const { data: existing, isLoading: loadingDetail } = useQuery({
+  const {
+    data: existing,
+    isLoading: loadingDetail,
+    isError: detailFailed,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ['article', 'detail', editId],
     queryFn: async () => {
       const r = await getArticleDetail<ArticleDetail>(editId as string)
@@ -102,6 +109,19 @@ export default function ArticleEditPage() {
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  // 原文取不到就不能给一张空表单:用户在空白稿上保存等于把已发布正文洗掉
+  if (detailFailed && isEdit) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-6">
+        <ErrorState
+          message={tc('loadFailed')}
+          hint="为避免用空稿覆盖原文，已停止加载编辑表单"
+          onRetry={() => void refetchDetail()}
+        />
       </div>
     )
   }
