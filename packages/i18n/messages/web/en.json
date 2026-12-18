@@ -33907,5 +33907,25 @@
     "saving": "Saving",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "masterQuickLinks": {
+    "linkArtifacts": "Conversation outputs",
+    "linkAgents": "My agents",
+    "linkTasks": "My tasks",
+    "linkApprovals": "To confirm",
+    "linkTeams": "Teams",
+    "linkHealth": "Health",
+    "linkLedger": "Ledger",
+    "linkExpand": "Expand",
+    "linkMonetize": "Monetize",
+    "linkSchedule": "Schedules",
+    "groupTeam": "Team & staffing",
+    "groupOps": "Operations & planning",
+    "more": "More",
+    "moreAria": "More workspace entries",
+    "backAria": "Back to home",
+    "mobileTitle": "AI Supervisor",
+    "mobileSubtitle": "Dispatch tasks, check runs, collect deliverables",
+    "defaultMasterName": "Supervisor"
   }
 }

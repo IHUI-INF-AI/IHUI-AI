@@ -33911,5 +33911,25 @@
     "saving": "保存中",
     "save": "保存",
     "cancel": "キャンセル"
+  },
+  "masterQuickLinks": {
+    "linkArtifacts": "この会話の成果物",
+    "linkAgents": "マイエージェント",
+    "linkTasks": "マイタスク",
+    "linkApprovals": "確認待ち",
+    "linkTeams": "協働チーム",
+    "linkHealth": "健診",
+    "linkLedger": "経営帳簿",
+    "linkExpand": "拡張",
+    "linkMonetize": "収益化",
+    "linkSchedule": "定期タスク",
+    "groupTeam": "チームと人員",
+    "groupOps": "運用と計画",
+    "more": "その他",
+    "moreAria": "その他のワークスペース入口",
+    "backAria": "ホームに戻る",
+    "mobileTitle": "AI スーパーバイザー",
+    "mobileSubtitle": "仕事を任せ、タスクを確認し、成果物を受け取る",
+    "defaultMasterName": "スーパーバイザー"
   }
 }

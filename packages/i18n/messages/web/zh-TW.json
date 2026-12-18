@@ -33917,5 +33917,25 @@
     "saving": "儲存中",
     "save": "儲存",
     "cancel": "取消"
+  },
+  "masterQuickLinks": {
+    "linkArtifacts": "目前對話產物",
+    "linkAgents": "我的智慧體",
+    "linkTasks": "我的任務",
+    "linkApprovals": "待你確認",
+    "linkTeams": "協作團隊",
+    "linkHealth": "體檢",
+    "linkLedger": "經營帳本",
+    "linkExpand": "擴編",
+    "linkMonetize": "變現",
+    "linkSchedule": "定時任務",
+    "groupTeam": "團隊與人手",
+    "groupOps": "營運與計畫",
+    "more": "更多",
+    "moreAria": "更多工作區入口",
+    "backAria": "返回首頁",
+    "mobileTitle": "AI 總管",
+    "mobileSubtitle": "派活、查任務、收交付物",
+    "defaultMasterName": "總管"
   }
 }

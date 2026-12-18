@@ -33910,5 +33910,25 @@
     "saving": "저장 중",
     "save": "저장",
     "cancel": "취소"
+  },
+  "masterQuickLinks": {
+    "linkArtifacts": "현재 대화 산출물",
+    "linkAgents": "내 에이전트",
+    "linkTasks": "내 작업",
+    "linkApprovals": "확인 대기",
+    "linkTeams": "협업 팀",
+    "linkHealth": "점검",
+    "linkLedger": "경영 장부",
+    "linkExpand": "확장",
+    "linkMonetize": "수익화",
+    "linkSchedule": "예약 작업",
+    "groupTeam": "팀과 인력",
+    "groupOps": "운영과 계획",
+    "more": "더보기",
+    "moreAria": "더 많은 워크스페이스 입구",
+    "backAria": "홈으로 돌아가기",
+    "mobileTitle": "AI 슈퍼바이저",
+    "mobileSubtitle": "작업 배정, 실행 확인, 산출물 수집",
+    "defaultMasterName": "슈퍼바이저"
   }
 }

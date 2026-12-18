@@ -18,6 +18,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Gauge } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
@@ -62,8 +63,6 @@ interface ApiBody<T> {
   data?: T
 }
 
-const DEFAULT_MASTER_NAME = '总管'
-
 /** 快捷入口条横滑时是否需要显示左右渐隐，提示还有被藏住的入口。 */
 function nextQuickNavEdges(el: HTMLElement): { left: boolean; right: boolean } {
   const max = el.scrollWidth - el.clientWidth
@@ -86,12 +85,13 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function MasterAssistantPanel() {
+  const t = useTranslations('masterQuickLinks')
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   // 停靠面板也把「当前这一页」带给总管（2026-12-16）：此前只有桌面悬浮窗
   // 从跨窗口广播里取页面，侧栏里问「这页怎么办」总管还得反问。
   const pageContext = useMasterPageContext()
-  const [masterName, setMasterName] = useState(DEFAULT_MASTER_NAME)
+  const [masterName, setMasterName] = useState(() => t('defaultMasterName'))
   const [maxLength, setMaxLength] = useState(24)
   // 2026-12-18：两个角标改读全站共享轮询源（侧栏/悬浮窗/托盘/驾驶舱同一份）：
   // 待确认走 useMasterPendingCount（压着事 2.5s 一拍、审批落地立刻刷新，超 20 条也不截断），
@@ -155,7 +155,7 @@ export function MasterAssistantPanel() {
       try {
         const profile = await api<MasterProfileView>('/api/master/profile')
         if (!alive) return
-        setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
+        setMasterName(profile.displayName || t('defaultMasterName'))
         if (profile.maxLength) setMaxLength(profile.maxLength)
       } catch {
         // 未登录/接口暂不可用时保持默认名,不阻断对话。
@@ -164,7 +164,7 @@ export function MasterAssistantPanel() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [t])
 
   // 「更多」分组菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；收起后不占 Tab 序。
   // Esc 由共享捕获钩子先接管，不再连带触发底层 AI 侧栏的关闭。
@@ -202,7 +202,7 @@ export function MasterAssistantPanel() {
 
   async function resetMaster() {
     const profile = await api<MasterProfileView>('/api/master/profile', { method: 'DELETE' })
-    setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
+    setMasterName(profile.displayName || t('defaultMasterName'))
     if (profile.maxLength) setMaxLength(profile.maxLength)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -218,6 +218,7 @@ export function MasterAssistantPanel() {
   // 要滚轮横滑才摸得到。现在常驻「待你确认 / 我的任务 / 当前对话产物 / 我的智能体」，
   // 其余进「更多」两组建制；任何带角标的入口一律晋升到常驻区，仍按「压着事的在前」排序。
   interface PanelLink extends MasterQuickLinkDef {
+    label: string
     badge: number | null
     badgeClassName?: string
     badgeTestId?: string
@@ -230,6 +231,7 @@ export function MasterAssistantPanel() {
     if (base.key === 'tasks') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: running,
         badgeClassName: 'bg-master-green-soft text-master-green',
         badgeTestId: 'master-running-badge',
@@ -239,6 +241,7 @@ export function MasterAssistantPanel() {
     if (base.key === 'approvals') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: pending,
         badgeClassName: 'bg-master-gold-soft text-master-gold',
         priority: pending !== null ? 0 : 2,
@@ -247,13 +250,14 @@ export function MasterAssistantPanel() {
     if (base.key === 'health') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: sickBadge,
         badgeClassName: 'bg-master-red-soft text-master-red',
         badgeTestId: 'master-health-badge',
         priority: sickBadge !== null ? 1 : 2,
       }
     }
-    return { ...base, badge: null, priority: 2 }
+    return { ...base, label: t(base.labelKey), badge: null, priority: 2 }
   })
   const pinnedKeys = MASTER_PINNED_KEYS
   // 稳定排序：同档位保持 master-quick-links 登记的先后顺序；带角标的入口优先露出，不被「更多」藏起来。
@@ -269,7 +273,7 @@ export function MasterAssistantPanel() {
     panelLinks.find((link) => link.key === key && overflowKeys.has(key)) ?? null
   const overflowGroups: Array<{ label: string; links: PanelLink[] }> = MASTER_MORE_GROUPS.map(
     (group) => ({
-      label: group.label,
+      label: t(group.labelKey),
       links: group.keys.map(overflowLinkOf).filter((link): link is PanelLink => link !== null),
     }),
   ).filter((group) => group.links.length > 0)
@@ -360,7 +364,7 @@ export function MasterAssistantPanel() {
                 onClick={() => setMoreOpen((value) => !value)}
                 className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
               >
-                更多
+                {t('more')}
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
                 />
@@ -369,7 +373,7 @@ export function MasterAssistantPanel() {
                 ref={moreMenuRef}
                 id="master-more-menu"
                 role="menu"
-                aria-label="更多工作区入口"
+                aria-label={t('moreAria')}
                 data-testid="master-more-menu"
                 hidden={!moreOpen}
                 className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-3rem)] rounded-xl border border-stroke-default bg-master-surface p-1.5 shadow-elevation-xl"
