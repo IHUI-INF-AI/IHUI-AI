@@ -7878,7 +7878,8 @@
       "unknown": "未知"
     },
     "subtitle": "管理你创建的智能体",
-    "title": "我的智能体"
+    "title": "我的智能体",
+    "loginRequired": "请先登录后查看我的智能体"
   },
   "agentsStatsPage": {
     "back": "返回",

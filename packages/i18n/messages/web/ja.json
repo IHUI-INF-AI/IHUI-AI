@@ -7909,7 +7909,8 @@
       "unknown": "不明"
     },
     "subtitle": "作成したエージェントを管理",
-    "title": "マイエージェント"
+    "title": "マイエージェント",
+    "loginRequired": "ログインしてマイエージェントを表示してください"
   },
   "agentsStatsPage": {
     "back": "戻る",
