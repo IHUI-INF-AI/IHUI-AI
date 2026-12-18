@@ -60,7 +60,7 @@ export function RankingDetailScreen({
               {t('rankingDetail.points') || '积分'}
             </Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
-              {String(detail.points)}
+              {(detail.points / 100).toFixed(2)}
             </Text>
           </View>
           <View style={styles.metric}>

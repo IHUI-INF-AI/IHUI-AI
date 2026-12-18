@@ -26,7 +26,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 import { success, error } from '../utils/response.js'
 import { checkAuth } from '../plugins/auth.js'
 import { db, dbRead } from '../db/index.js'
-import { orders, userMargins, tokenFlows, userCoupons, promoCoupons } from '@ihui/database'
+import { orders, zhihuiValueAccounts, zhihuiValueTransactions, userCoupons, promoCoupons } from '@ihui/database'
 import {
   assertCouponUsable,
   calcCouponDiscount,
@@ -288,9 +288,9 @@ export const miniappPayRoutes: FastifyPluginAsync = async (server) => {
     if (order.status === 'paid') {
       // 幂等:已结清直接回执(前端重试/双开都能安全重放)
       const [margin] = await dbRead
-        .select({ balance: userMargins.tokenQuantity })
-        .from(userMargins)
-        .where(eq(userMargins.userId, userId))
+        .select({ balance: zhihuiValueAccounts.balanceCents })
+        .from(zhihuiValueAccounts)
+        .where(eq(zhihuiValueAccounts.userId, userId))
         .limit(1)
       return reply.send(
         success({ paid: true, orderNo, balance: margin?.balance ?? 0, idempotent: true }),
@@ -326,24 +326,25 @@ export const miniappPayRoutes: FastifyPluginAsync = async (server) => {
 
         // 2) 条件扣款:够才扣,不足直接抛。token_quantity 是 integer,比较用数值。
         const [deducted] = await tx
-          .update(userMargins)
+          .update(zhihuiValueAccounts)
           .set({
-            tokenQuantity: sql`${userMargins.tokenQuantity} - ${amount}`,
+            balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
             updatedAt: new Date(),
           })
           .where(
-            and(eq(userMargins.userId, userId), sql`${userMargins.tokenQuantity} >= ${amount}`),
+            and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`),
           )
-          .returning({ balance: userMargins.tokenQuantity })
+          .returning({ balance: zhihuiValueAccounts.balanceCents })
         if (!deducted) throw Object.assign(new Error('余额不足'), { statusCode: 402 })
 
-        // 3) 流水:opType=1 扣减,quantity 与 deductToken 同口径(正数 + 类型表意)
-        await tx.insert(tokenFlows).values({
+        // 3) 智汇值流水:type=spend 出账,金额有符号(负数),balanceAfter 为落库后余额
+        await tx.insert(zhihuiValueTransactions).values({
           userId,
-          opType: 1,
-          quantity: amount,
-          balanceAfter: deducted.balance,
-          remark: `余额支付订单 ${orderNo}`,
+          type: 'spend',
+          source: 'wallet_consume',
+          amountCents: -amount,
+          balanceAfterCents: deducted.balance,
+          description: `余额支付订单 ${orderNo}`,
           relatedOrderNo: orderNo,
         })
         return deducted.balance

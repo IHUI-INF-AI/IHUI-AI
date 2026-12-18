@@ -41,8 +41,8 @@
     "followingDesc": "关注的用户与作者",
     "fans": "我的粉丝",
     "fansDesc": "关注我的用户",
-    "points": "积分中心",
-    "pointsDesc": "积分明细与签到",
+    "points": "智汇值中心",
+    "pointsDesc": "智汇值明细与签到",
     "vip": "VIP 会员",
     "vipDesc": "会员权益与开通",
     "member": "会员中心",
@@ -60,7 +60,7 @@
     "teams": "我的团队",
     "teamsDesc": "团队成员管理",
     "ranking": "排行榜",
-    "rankingDesc": "用户积分排名",
+    "rankingDesc": "用户智汇值排名",
     "businessCard": "电子名片",
     "businessCardDesc": "分享你的名片",
     "learn": "我的课程",
@@ -384,7 +384,7 @@
     "benefitsTitle": "会员专属权益",
     "benefit1": "全部高级 AI 模型与智能体",
     "benefit2": "VIP 专属标识与优先客服",
-    "benefit3": "积分加速与专属折扣",
+    "benefit3": "智汇值加速与专属折扣",
     "benefit4": "优先体验新功能",
     "benefit5": "更多存储与协作额度",
     "about": {
@@ -420,7 +420,7 @@
       "faq4Title": "如何联系客服?",
       "faq4Body": "前往「设置」-「联系我们」获取官方联系方式,或使用「意见与反馈」提交问题。",
       "faq5Title": "数据会同步到其他设备吗?",
-      "faq5Body": "登录同一账号后,收藏、关注、积分等数据会在支持的设备间自动同步。",
+      "faq5Body": "登录同一账号后,收藏、关注、智汇值等数据会在支持的设备间自动同步。",
       "more": "更多帮助请前往网页版帮助中心。"
     },
     "vip": {
@@ -437,13 +437,13 @@
       "open": "开通会员"
     },
     "points": {
-      "balance": "当前积分",
+      "balance": "当前智汇值",
       "totalEarned": "累计获得",
       "totalSpent": "累计使用",
       "streak": "连续签到",
       "todaySigned": "今日已签到",
       "signIn": "立即签到",
-      "earnTitle": "如何获取积分",
+      "earnTitle": "如何获取智汇值",
       "earn1": "每日签到奖励",
       "earn2": "完成学习与任务",
       "earn3": "日常互动与收藏",

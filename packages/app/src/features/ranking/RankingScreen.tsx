@@ -10,6 +10,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnRadius,
@@ -73,7 +74,7 @@ export function RankingScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
-  const formatAmount = amountFormatter ?? ((value: number) => String(value))
+  const formatAmount = amountFormatter ?? ((value: number) => (value / 100).toFixed(2))
   const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
   const masterGold = tk.vip.goldText
 
@@ -248,6 +249,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.warning,
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {

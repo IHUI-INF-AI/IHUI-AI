@@ -22,7 +22,7 @@ test.describe('积分和会员', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/assets?tab=points')
+    await page.goto('/assets?tab=zhihui-value')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -47,7 +47,7 @@ test.describe('积分和会员', () => {
   })
 
   test('签到按钮存在(若可访问)', async ({ page }) => {
-    await page.goto('/assets?tab=points')
+    await page.goto('/assets?tab=zhihui-value')
     await page.waitForLoadState('domcontentloaded')
     if (!page.url().includes('/assets')) return
 
@@ -63,7 +63,7 @@ test.describe('积分和会员', () => {
   })
 
   test('积分显示存在(若可访问)', async ({ page }) => {
-    await page.goto('/assets?tab=points')
+    await page.goto('/assets?tab=zhihui-value')
     await page.waitForLoadState('domcontentloaded')
     if (!page.url().includes('/assets')) return
 
@@ -74,7 +74,7 @@ test.describe('积分和会员', () => {
   })
 
   test('等级显示存在(若可访问)', async ({ page }) => {
-    await page.goto('/assets?tab=points')
+    await page.goto('/assets?tab=zhihui-value')
     await page.waitForLoadState('domcontentloaded')
     if (!page.url().includes('/assets')) return
 
@@ -125,7 +125,7 @@ test.describe('积分和会员', () => {
   test('积分和会员页无控制台未捕获异常', async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/assets?tab=points')
+    await page.goto('/assets?tab=zhihui-value')
     await page.waitForLoadState('domcontentloaded').catch(() => {})
     const realErrors = consoleErrors.filter(
       (e) => !e.includes('favicon') && !e.includes('React DevTools'),

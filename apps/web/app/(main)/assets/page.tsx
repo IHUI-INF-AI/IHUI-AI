@@ -21,7 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
-import WalletPage from '@/features/assets/views/wallet'
+import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
@@ -49,14 +49,13 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview' | 'wallet'
-const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet']
+type AssetTab = 'overview' | 'zhihui-value'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
-  const [focusRedeem, setFocusRedeem] = React.useState(false)
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
 
@@ -64,7 +63,7 @@ export default function AssetsPage() {
     () =>
       [
         { key: 'overview', label: tn('assets') },
-        { key: 'wallet', label: tn('walletNav') },
+        { key: 'zhihui-value', label: '智汇值' },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
@@ -77,8 +76,6 @@ export default function AssetsPage() {
     const url = new URL(window.location.href)
     if (next === 'overview') url.searchParams.delete('tab')
     else url.searchParams.set('tab', next)
-    url.searchParams.delete('redeem')
-    setFocusRedeem(false)
     window.history.replaceState(null, '', url.toString())
   }, [])
 
@@ -86,7 +83,6 @@ export default function AssetsPage() {
     const params = new URLSearchParams(window.location.search)
     const raw = params.get('tab')
     if (raw && (ASSET_TABS as readonly string[]).includes(raw)) setTab(raw as AssetTab)
-    if (raw === 'wallet' && params.get('redeem') === '1') setFocusRedeem(true)
   }, [])
 
   React.useEffect(() => {
@@ -140,8 +136,8 @@ export default function AssetsPage() {
       if (walletRes.status === 'fulfilled') {
         next.earnings = walletRes.value.success
           ? {
-              balance: walletRes.value.data.balance ?? 0,
-              frozen: walletRes.value.data.frozenBalance ?? 0,
+              balance: (walletRes.value.data.balanceCents ?? 0) / 100,
+              frozen: (walletRes.value.data.frozenCents ?? 0) / 100,
             }
           : null
       }
@@ -264,7 +260,7 @@ export default function AssetsPage() {
           </p>
         </>
       ) : (
-        <WalletPage focusRedeem={focusRedeem} />
+        <ZhihuiValuePage />
       )}
     </div>
   )

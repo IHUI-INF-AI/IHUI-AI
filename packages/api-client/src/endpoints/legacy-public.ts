@@ -125,14 +125,14 @@ export async function getUnreadAnnouncementCount(): Promise<ApiResult<number>> {
 
 /** 获取当前用户积分信息(需登录) */
 export async function getMyPoints(): Promise<ApiResult<PointAccountInfo>> {
-  return fetchApi<PointAccountInfo>('/api/points')
+  return fetchApi<PointAccountInfo>('/api/zhihui-value/account')
 }
 
 /** 获取积分流水(需登录) */
 export async function getPointTransactions(
   query: { page?: number; pageSize?: number; type?: 'earn' | 'spend'; source?: string } = {},
 ): Promise<ApiResult<PageData<PointRecord>>> {
-  return fetchApi<PageData<PointRecord>>(`/api/points/transactions${buildQs(query)}`)
+  return fetchApi<PageData<PointRecord>>(`/api/zhihui-value/transactions${buildQs(query)}`)
 }
 
 // ===================== search（搜索） =====================

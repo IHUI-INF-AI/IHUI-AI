@@ -43,17 +43,17 @@ export default function WithdrawPage() {
 
   // 2026-09-30 登录态门
   const availableQ = useQuery({
-    queryKey: ['wallet', 'withdrawal', 'available'],
-    queryFn: () => apiOrThrow<AvailableData>('/api/finance/withdrawal/available'),
+    queryKey: ['zhihui-value', 'account', 'withdrawable'],
+    queryFn: () => apiOrThrow<{ withdrawableCents: number }>('/api/zhihui-value/account'),
     enabled: allow,
   })
-  // 后端 available 单位是「分」,共享屏按「元」渲染 ⇒ 折元后再传。
-  const availableYuan = availableQ.data ? Math.floor(availableQ.data.available) / 100 : 0
+  // 后端可提现口径单位是「分」,共享屏按「元」渲染 ⇒ 折元后再传。
+  const availableYuan = availableQ.data ? Math.floor(availableQ.data.withdrawableCents) / 100 : 0
 
   // 已绑定银行卡：只取掩码用于选择，完整卡号由服务端按 bankCardId 解密。
   const cardsQ = useQuery({
     queryKey: ['wallet', 'bank-cards', 'withdraw-options'],
-    queryFn: () => apiOrThrow<BankCardItem[]>('/api/wallet/bank-cards'),
+    queryFn: () => apiOrThrow<BankCardItem[]>('/api/zhihui-value/bank-cards'),
     enabled: allow && method === 'bank',
   })
   const bankCards: WithdrawBankCardOption[] = React.useMemo(
@@ -107,7 +107,7 @@ export default function WithdrawPage() {
     setError('')
     setSubmitting(true)
     try {
-      const r = await fetchApi('/api/wallet/withdraw', {
+      const r = await fetchApi('/api/zhihui-value/withdraw', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -135,7 +135,7 @@ export default function WithdrawPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-md space-y-4">
       <Link
-        href="/assets?tab=wallet"
+        href="/assets?tab=zhihui-value"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -157,7 +157,7 @@ export default function WithdrawPage() {
             success=""
             onAmountChange={setAmount}
             onSubmit={onSubmit}
-            onBack={() => router.push('/assets?tab=wallet')}
+            onBack={() => router.push('/assets?tab=zhihui-value')}
             colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
             balance={availableYuan}
             methods={methods}

@@ -98,7 +98,7 @@ export function MemberDashboardScreen() {
   const onPressCard = useCallback(
     (key: MemberCardKey) => {
       if (key === 'level') navigation.navigate('VipBenefit')
-      else if (key === 'points') navigation.navigate('Points')
+      else if (key === 'points') navigation.navigate('Wallet')
       else if (key === 'coupons') navigation.navigate('Coupon')
       else navigation.navigate('Order')
     },

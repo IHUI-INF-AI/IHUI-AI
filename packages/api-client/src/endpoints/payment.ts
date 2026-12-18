@@ -517,7 +517,7 @@ export async function getTopUpStatus(orderId: string): Promise<ApiResult<TopUpSt
 export async function getTopUpRecords(
   query: PageQuery = {},
 ): Promise<ApiResult<PageData<TopUpOrder>>> {
-  return fetchApi<PageData<TopUpOrder>>(`/api/wallet/recharge/records${buildQs(query)}`)
+  return fetchApi<PageData<TopUpOrder>>(`/api/zhihui-value/recharge/records${buildQs(query)}`)
 }
 
 // ===================== withdrawal（提现） =====================

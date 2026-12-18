@@ -136,13 +136,13 @@ export function AssetsScreen() {
       }
 
       if (wallet.status === 'fulfilled' && wallet.value.success) {
-        const balance = wallet.value.data.balance ?? 0
-        const frozen = wallet.value.data.frozenBalance ?? 0
+        const balance = wallet.value.data.availableCents ?? 0
+        const frozen = wallet.value.data.frozenCents ?? 0
         next.push({
           key: 'earnings',
-          title: '收益余额',
-          value: formatPriceCny(balance),
-          hint: `冻结 ${formatPriceCny(frozen)}`,
+          title: '智汇值',
+          value: `${(balance / 100).toFixed(2)} 智汇值`,
+          hint: `提现冻结 ${(frozen / 100).toFixed(2)} 智汇值`,
           target: 'Wallet',
         })
       }

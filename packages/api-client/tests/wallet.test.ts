@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { setTransport, type Transport } from '../src/transport.js'
 import { getDailyCreditsUsage } from '../src/endpoints/wallet.js'
 
-describe('getDailyCreditsUsage(GET /api/credits/usage/daily)', () => {
+describe('getDailyCreditsUsage(GET /api/zhihui-value/usage/daily)', () => {
   afterEach(() => {
     setTransport(undefined as unknown as Transport)
   })
@@ -43,7 +43,7 @@ describe('getDailyCreditsUsage(GET /api/credits/usage/daily)', () => {
     expect(res.data?.buckets[1]?.count).toBe(2)
     expect(res.data?.buckets[1]?.sessions).toBe(3)
     const url = (transport.mock.calls[0] as [string, unknown] | undefined)?.[0]
-    expect(url).toBe('/api/credits/usage/daily?days=4')
+    expect(url).toBe('/api/zhihui-value/usage/daily?days=4')
   })
 
   it('不传 days 时不带 query string(服务端默认 90)', async () => {
@@ -59,7 +59,7 @@ describe('getDailyCreditsUsage(GET /api/credits/usage/daily)', () => {
     const res = await getDailyCreditsUsage()
     expect(res.success).toBe(true)
     const url = (transport.mock.calls[0] as [string, unknown] | undefined)?.[0]
-    expect(url).toBe('/api/credits/usage/daily')
+    expect(url).toBe('/api/zhihui-value/usage/daily')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

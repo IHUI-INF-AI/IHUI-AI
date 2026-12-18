@@ -105,27 +105,40 @@ export default function WithdrawRecordsPage() {
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
   const summaryQ = useQuery({
-    queryKey: ['wallet', 'withdrawal', 'summary'],
-    queryFn: () => apiOrThrow<SummaryData>('/api/finance/withdrawal/summary'),
+    queryKey: ['zhihui-value', 'withdrawal', 'summary'],
+    queryFn: () =>
+      apiOrThrow<{ withdrawnCents: number; withdrawalPendingCents: number }>(
+        '/api/zhihui-value/account',
+      ).then((d) => ({ totalWithdrawn: d.withdrawnCents, pendingAmount: d.withdrawalPendingCents })),
     enabled: allow,
   })
   const listQ = useQuery({
-    queryKey: ['wallet', 'withdrawal', 'list', page],
+    queryKey: ['zhihui-value', 'withdrawal', 'list', page],
     queryFn: async () => {
-      const raw = await apiOrThrow<{ items: RawWithdrawalItem[]; total: number }>(
-        `/api/finance/withdrawal/list?page=${page}&limit=${PAGE_SIZE}`,
-      )
+      const raw = await apiOrThrow<{
+        list: Array<{
+          id: string
+          amount: number
+          fee: number
+          status: string
+          payMethod: string
+          createdAt: string
+        }>
+        total: number
+      }>(`/api/zhihui-value/withdraw/records?page=${page}&pageSize=${PAGE_SIZE}`)
+      const st = (v: string): WithdrawalStatus =>
+        v === 'completed' ? 'completed' : v === 'rejected' || v === 'failed' ? 'failed' : v === 'approved' ? 'processing' : 'pending'
       return {
         total: raw.total,
-        items: raw.items.map((it): WithdrawalItem => ({
+        items: raw.list.map((it): WithdrawalItem => ({
           id: it.id,
-          originalAmount: it.originalAmount,
-          amount: it.amount,
+          originalAmount: it.amount,
+          amount: it.amount - it.fee,
           fee: it.fee,
-          status: STATUS_BY_CODE[it.status] ?? 'pending',
-          method: it.method,
+          status: st(it.status),
+          method: it.payMethod,
           createdAt: it.createdAt,
-          processedAt: it.processedAt,
+          processedAt: null,
         })),
       }
     },
@@ -273,7 +286,7 @@ export default function WithdrawRecordsPage() {
           )}
 
           <div className="flex justify-center">
-            <Link href="/assets?tab=wallet">
+            <Link href="/assets?tab=zhihui-value">
               <Button variant="outline">{t('backToWallet')}</Button>
             </Link>
           </div>

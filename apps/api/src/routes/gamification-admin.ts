@@ -39,7 +39,7 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
   // GET /sign-in/list — 所有用户签到记录列表（分页，可筛选 userId）
-  server.get('/sign-in/list', async (request, reply) => {
+  server.get('/checkin/list', async (request, reply) => {
     const parsed = adminListQuery.safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -64,7 +64,7 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /sign-in/stats — 签到统计（总签到数 / 今日签到数 / 活跃用户数）
-  server.get('/sign-in/stats', async (_request, reply) => {
+  server.get('/checkin/stats', async (_request, reply) => {
     const today = todayString()
     const [totalRows, todayRows, activeRows] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(signInRecords),
@@ -86,13 +86,13 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /sign-in/rules — 签到规则列表
-  server.get('/sign-in/rules', async (_request, reply) => {
+  server.get('/checkin/rules', async (_request, reply) => {
     const list = await db.select().from(signInRules).orderBy(desc(signInRules.consecutiveDays))
     return reply.send(success(list))
   })
 
   // POST /sign-in/rules — 创建签到规则
-  server.post('/sign-in/rules', async (request, reply) => {
+  server.post('/checkin/rules', async (request, reply) => {
     const parsed = ruleSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -111,7 +111,7 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // PUT /sign-in/rules/:id — 修改签到规则
-  server.put<{ Params: { id: string } }>('/sign-in/rules/:id', async (request, reply) => {
+  server.put<{ Params: { id: string } }>('/checkin/rules/:id', async (request, reply) => {
     const parsed = ruleUpdateSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -127,7 +127,7 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // DELETE /sign-in/rules/:id — 删除签到规则
-  server.delete<{ Params: { id: string } }>('/sign-in/rules/:id', async (request, reply) => {
+  server.delete<{ Params: { id: string } }>('/checkin/rules/:id', async (request, reply) => {
     const { id } = request.params
     const removed = await db
       .delete(signInRules)

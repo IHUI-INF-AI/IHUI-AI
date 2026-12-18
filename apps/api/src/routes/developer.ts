@@ -11,8 +11,8 @@ import { z } from 'zod'
 import { eq, and, desc, gte, sql } from 'drizzle-orm'
 import { isValidApiKeyPermission } from '@ihui/types'
 import {
-  userMargins,
-  tokenFlows,
+  zhihuiValueAccounts,
+  zhihuiValueTransactions,
   users,
   apiLogs,
   apiSubscriptions,
@@ -47,7 +47,7 @@ import {
   deleteUserPreference,
 } from '../db/user-preferences-queries.js'
 import * as apiKeysService from '../services/developer-api-keys-service.js'
-import { TOKEN_FLOW_OP } from '../services/relay-billing-service.js'
+import { ZHIHUI_VALUE_SOURCE } from '../services/relay-billing-service.js'
 
 // =============================================================================
 // Zod schemas
@@ -750,41 +750,52 @@ const developerRoutes: FastifyPluginAsync = async (server) => {
 
     const [margin] = await db
       .select()
-      .from(userMargins)
-      .where(eq(userMargins.userId, userId))
+      .from(zhihuiValueAccounts)
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .limit(1)
     // F-410:申请即扣减 tokenQuantity、等额转 frozenQuantity,可用余额就是 tokenQuantity
     // (冻结额已从 tokenQuantity 移出,不再减 frozen 否则双重扣)。
-    const available = margin?.tokenQuantity ?? 0
+    const available = margin?.balanceCents ?? 0
 
     const [incomeRow] = await db
-      .select({ total: sql<number>`coalesce(sum(${tokenFlows.quantity}), 0)::int` })
-      .from(tokenFlows)
-      .where(and(eq(tokenFlows.userId, userId), eq(tokenFlows.opType, TOKEN_FLOW_OP.COMMISSION)))
-
-    const [withdrawnRow] = await db
-      .select({ total: sql<number>`coalesce(sum(-${tokenFlows.quantity}), 0)::int` })
-      .from(tokenFlows)
+      .select({ total: sql<number>`coalesce(sum(${zhihuiValueTransactions.amountCents}), 0)::int` })
+      .from(zhihuiValueTransactions)
       .where(
         and(
-          eq(tokenFlows.userId, userId),
-          eq(tokenFlows.opType, TOKEN_FLOW_OP.CONSUME),
-          sql`${tokenFlows.quantity} < 0`,
+          eq(zhihuiValueTransactions.userId, userId),
+          eq(zhihuiValueTransactions.type, 'earn'),
+          eq(zhihuiValueTransactions.source, ZHIHUI_VALUE_SOURCE.COMMISSION),
+        ),
+      )
+
+    const [withdrawnRow] = await db
+      .select({ total: sql<number>`coalesce(sum(-${zhihuiValueTransactions.amountCents}), 0)::int` })
+      .from(zhihuiValueTransactions)
+      .where(
+        and(
+          eq(zhihuiValueTransactions.userId, userId),
+          eq(zhihuiValueTransactions.source, ZHIHUI_VALUE_SOURCE.WITHDRAW),
         ),
       )
 
     const rows = await db
       .select()
-      .from(tokenFlows)
-      .where(and(eq(tokenFlows.userId, userId), eq(tokenFlows.opType, TOKEN_FLOW_OP.COMMISSION)))
-      .orderBy(desc(tokenFlows.createdAt))
+      .from(zhihuiValueTransactions)
+      .where(
+        and(
+          eq(zhihuiValueTransactions.userId, userId),
+          eq(zhihuiValueTransactions.type, 'earn'),
+          eq(zhihuiValueTransactions.source, ZHIHUI_VALUE_SOURCE.COMMISSION),
+        ),
+      )
+      .orderBy(desc(zhihuiValueTransactions.createdAt))
       .limit(20)
 
     const list = rows.map((f) => ({
       id: f.id,
-      title: f.remark ?? '智能体收入',
+      title: f.description ?? '智能体收入',
       time: f.createdAt.toISOString(),
-      amount: f.quantity,
+      amount: f.amountCents,
     }))
 
     return reply.send(
@@ -808,22 +819,21 @@ const developerRoutes: FastifyPluginAsync = async (server) => {
     const offset = (page - 1) * pageSize
 
     const where = and(
-      eq(tokenFlows.userId, userId),
-      eq(tokenFlows.opType, TOKEN_FLOW_OP.CONSUME),
-      sql`${tokenFlows.quantity} < 0`,
+      eq(zhihuiValueTransactions.userId, userId),
+      eq(zhihuiValueTransactions.source, ZHIHUI_VALUE_SOURCE.WITHDRAW),
     )
 
     const list = await db
       .select()
-      .from(tokenFlows)
+      .from(zhihuiValueTransactions)
       .where(where)
-      .orderBy(desc(tokenFlows.createdAt))
+      .orderBy(desc(zhihuiValueTransactions.createdAt))
       .limit(pageSize)
       .offset(offset)
 
     const [countRow] = await db
       .select({ total: sql<number>`count(*)::int` })
-      .from(tokenFlows)
+      .from(zhihuiValueTransactions)
       .where(where)
 
     return reply.send(success({ list, total: countRow?.total ?? 0, page, pageSize }))
@@ -865,11 +875,11 @@ const developerRoutes: FastifyPluginAsync = async (server) => {
         const flow = await db.transaction(async (tx) => {
           const [margin] = await tx
             .select()
-            .from(userMargins)
-            .where(eq(userMargins.userId, userId))
+            .from(zhihuiValueAccounts)
+            .where(eq(zhihuiValueAccounts.userId, userId))
             .for('update')
             .limit(1)
-          const balance = margin?.tokenQuantity ?? 0
+          const balance = margin?.balanceCents ?? 0
           // F-410:申请即从可用余额扣除(冻结只是记账),否则被冻结的 token 仍留在
           // tokenQuantity 里、会被钱包消费路径(token-balance-service/relay 结算)继续花掉
           // ——一边提现打款、一边消费同一笔,账实脱钩。对齐 applyWithdrawal(F-406)口径:
@@ -880,34 +890,35 @@ const developerRoutes: FastifyPluginAsync = async (server) => {
           let balanceAfter: number
           if (margin) {
             const [updated] = await tx
-              .update(userMargins)
+              .update(zhihuiValueAccounts)
               .set({
-                tokenQuantity: sql`${userMargins.tokenQuantity} - ${amount}`,
-                frozenQuantity: sql`${userMargins.frozenQuantity} + ${amount}`,
+                balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
+                frozenCents: sql`${zhihuiValueAccounts.frozenCents} + ${amount}`,
                 updatedAt: new Date(),
               })
               .where(
-                and(eq(userMargins.userId, userId), sql`${userMargins.tokenQuantity} >= ${amount}`),
+                and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`),
               )
-              .returning({ tokenQuantity: userMargins.tokenQuantity })
+              .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
             if (!updated) {
               throw Object.assign(new Error('可用余额不足'), { statusCode: 400 })
             }
-            balanceAfter = updated.tokenQuantity
+            balanceAfter = updated.balanceCents
           } else {
             await tx
-              .insert(userMargins)
-              .values({ userId, tokenQuantity: 0, frozenQuantity: amount })
+              .insert(zhihuiValueAccounts)
+              .values({ userId, balanceCents: 0, frozenCents: amount })
             balanceAfter = 0
           }
           const [created] = await tx
-            .insert(tokenFlows)
+            .insert(zhihuiValueTransactions)
             .values({
               userId,
-              opType: TOKEN_FLOW_OP.CONSUME,
-              quantity: -amount,
-              balanceAfter,
-              remark: '提现申请',
+              type: 'transfer',
+              source: ZHIHUI_VALUE_SOURCE.WITHDRAW,
+              amountCents: -amount,
+              balanceAfterCents: balanceAfter,
+              description: '提现申请',
             })
             .returning()
           return created

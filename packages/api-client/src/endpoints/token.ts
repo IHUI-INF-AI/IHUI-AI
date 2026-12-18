@@ -8,20 +8,20 @@ import { fetchApi } from '../client.js'
 import { buildQs, type PageData } from '../utils.js'
 
 export interface TokenBalance {
-  /** 当前余额(user_margins.tokenQuantity,Redis 缓存 5 分钟) */
-  balance: number
-  /** 累计获得(token_flows op_type 0/3/4/5/6 聚合,2026-09-13 矩阵 A #26 补齐端点) */
-  totalEarned: number
-  /** 累计消耗(token_flows op_type 1 聚合) */
-  totalUsed: number
-  /** VIP 等级(-1 游客/0 普通/1-4 VIP) */
-  vipLevel?: number
-  /** VIP 月配额(token-balance-service VIP_TOKEN_BENEFITS) */
-  monthlyQuota?: number
-  /** VIP 折扣率(1.0 无折扣) */
-  discountRate?: number
-  /** 促销期(每月 1-7 号额外 8 折) */
-  isPromotionPeriod?: boolean
+  /** 可用智汇值（分）：永久余额 + 今日赠送剩余 − 预扣占用 */
+  balanceCents: number
+  /** 永久余额（分） */
+  permanentCents: number
+  /** 今日赠送剩余（分） */
+  dailyCents: number
+  /** 预扣占用（分） */
+  reservedCents: number
+  /** 提现冻结（分） */
+  frozenCents: number
+  /** 累计获得（分） */
+  totalEarnedCents: number
+  /** 累计消耗（分） */
+  totalSpentCents: number
 }
 
 export interface TokenFlowItem {
@@ -42,12 +42,60 @@ export type TokenFlowQuery = {
 }
 
 export async function getTokenBalance(): Promise<ApiResult<TokenBalance>> {
-  return fetchApi<TokenBalance>('/api/user/token-balance')
+  const res = await fetchApi<{
+    balanceCents: number
+    dailyCents: number
+    reservedCents: number
+    frozenCents: number
+    availableCents: number
+    totalEarnedCents: number
+    totalSpentCents: number
+  }>('/api/zhihui-value/account')
+  if (!res.success) return res
+  const d = res.data
+  return {
+    ...res,
+    data: {
+      balanceCents: d.availableCents,
+      permanentCents: d.balanceCents,
+      dailyCents: d.dailyCents,
+      reservedCents: d.reservedCents,
+      frozenCents: d.frozenCents,
+      totalEarnedCents: d.totalEarnedCents,
+      totalSpentCents: d.totalSpentCents,
+    },
+  }
 }
 
 export async function getTokenFlows(
   query: TokenFlowQuery = {},
 ): Promise<ApiResult<PageData<TokenFlowItem>>> {
-  return fetchApi<PageData<TokenFlowItem>>(`/api/user/token-flow${buildQs(query)}`)
+  const page = query.page ?? 1
+  const pageSize = query.pageSize ?? 20
+  const res = await fetchApi<{
+    list: Array<{
+      id: string
+      amountCents: number
+      description: string | null
+      createdAt: string
+      source: string
+    }>
+    total: number
+  }>(`/api/zhihui-value/transactions${buildQs({ page, pageSize })}`)
+  if (!res.success) return res
+  return {
+    ...res,
+    data: {
+      list: res.data.list.map((f) => ({
+        id: f.id,
+        agentName: f.description ?? f.source,
+        modelName: '',
+        token: f.amountCents,
+        amount: f.amountCents,
+        createdAt: f.createdAt,
+      })),
+      total: res.data.total,
+    },
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -70,7 +70,7 @@ describe('knownPageNameFromPath', () => {
   })
 
   it('与 pageNameFromPath 同口径处理 query/hash/尾斜杠', () => {
-    expect(knownPageNameFromPath('/assets?tab=wallet')).toBe('资产')
+    expect(knownPageNameFromPath('/assets?tab=zhihui-value')).toBe('资产')
     expect(knownPageNameFromPath('/assets/#top')).toBe('资产')
   })
 })

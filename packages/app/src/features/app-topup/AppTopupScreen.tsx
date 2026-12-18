@@ -43,7 +43,8 @@ export { TOPUP_TIERS } from './view-model'
 function formatTokenValue(value: number): string {
   if (value >= 100000000) return `${(value / 100000000).toFixed(2)}亿`
   if (value >= 10000) return `${(value / 10000).toFixed(2)}万`
-  return String(Math.floor(value))
+  if (!Number.isInteger(value)) return value.toFixed(2)
+  return String(value)
 }
 
 export function AppTopupScreen({
@@ -123,8 +124,8 @@ export function AppTopupScreen({
 
         {seg.showBalance ? (
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '账户余额'}</Text>
-            <Text style={styles.balanceValue}>{'¥' + formatPrice(balance ?? 0)}</Text>
+            <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '可用智汇值'}</Text>
+            <Text style={styles.balanceValue}>{'智汇值 ' + formatPrice(balance ?? 0)}</Text>
           </View>
         ) : null}
 

@@ -60,21 +60,21 @@ export default function WalletPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t('wallet.balance')}</CardTitle>
+          <CardTitle>可用智汇值</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-size-headline font-semibold tabular-nums">
-            ¥ {fmt(balance.balance)}
+            {fmt(balance.availableCents)} 智汇值
           </div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>{t('wallet.totalRecharge')}</CardTitle>
+          <CardTitle>永久余额</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-size-headline font-semibold tabular-nums text-muted-foreground">
-            ¥ {fmt(balance.totalRecharge)}
+            {fmt(balance.balanceCents)} 智汇值
           </div>
         </CardContent>
       </Card>

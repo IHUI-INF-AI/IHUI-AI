@@ -83,7 +83,7 @@
     "subtitle": "账户、收藏、学习与订阅",
     "sections": {
       "assets": "我的资产",
-      "points": "权益与积分",
+      "points": "权益与智汇值",
       "study": "我的学习",
       "content": "我的内容",
       "account": "账号与安全",
@@ -107,7 +107,7 @@
         "desc": "智汇消耗信息"
       },
       "points": {
-        "label": "我的积分"
+        "label": "我的智汇值"
       },
       "vip": {
         "label": "我的会员"
@@ -1958,8 +1958,8 @@
       "usageEmpty": "暂无使用数据",
       "dailyColDate": "日期",
       "dailyColCount": "请求次数",
-      "dailyColPoints": "积分",
-      "dailyTotal": "近30天总计: {points} 积分",
+      "dailyColPoints": "智汇值",
+      "dailyTotal": "近30天总计: {points} 智汇值",
       "modelTitle": "模型使用明细",
       "modelColName": "模型",
       "modelColTokens": "词元数",
@@ -2162,10 +2162,10 @@
     }
   },
   "wallet": {
-    "flowPointsExchange": "兑换 AI 积分",
-    "title": "我的钱包",
-    "balance": "可用余额",
-    "frozen": "冻结金额",
+    "flowPointsExchange": "兑换 AI 智汇值",
+    "title": "我的智汇值",
+    "balance": "可用智汇值",
+    "frozen": "提现冻结",
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "recharge": "充值",
@@ -2182,7 +2182,11 @@
     "withdrawAccount": "提现账户",
     "errAmountMin": "金额不能低于 0.01",
     "errAmountMax": "金额超出可用余额",
-    "errAccountRequired": "请输入提现账户"
+    "errAccountRequired": "请输入提现账户",
+    "permanent": "永久余额",
+    "dailyCredit": "今日赠送",
+    "balanceAfter": "变动后余额",
+    "overviewTitle": "收益与提现"
   },
   "courseCatalog": {
     "title": "课程目录",
@@ -2191,12 +2195,12 @@
     "duration": "{n} 分钟"
   },
   "pointHistory": {
-    "title": "积分明细",
-    "empty": "暂无积分记录",
-    "loadFailed": "加载积分失败",
+    "title": "智汇值明细",
+    "empty": "暂无智汇值记录",
+    "loadFailed": "加载智汇值失败",
     "balance": "余额",
-    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零",
-    "heroSubtitle": "每一笔积分增减都记录在这里，随时对账",
+    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，次日自动清零",
+    "heroSubtitle": "每一笔智汇值增减都记录在这里，随时对账",
     "heroCountLabel": "条流水"
   },
   "noteList": {
@@ -2280,10 +2284,10 @@
     "sectionThirdPartyBody": "未经您同意,我们不会向第三方共享您的个人信息。"
   },
   "pointRule": {
-    "title": "积分规则",
-    "empty": "暂无积分规则",
-    "loadFailed": "加载积分规则失败",
-    "heroSubtitle": "了解积分怎么赚、怎么用，规则都在这里",
+    "title": "智汇值规则",
+    "empty": "暂无智汇值规则",
+    "loadFailed": "加载智汇值规则失败",
+    "heroSubtitle": "了解智汇值怎么赚、怎么用，规则都在这里",
     "heroCountLabel": "条规则"
   },
   "vipLevel": {
@@ -2488,14 +2492,14 @@
   },
   "checkIn": {
     "title": "每日签到",
-    "subtitle": "坚持签到赢积分",
+    "subtitle": "坚持签到赢智汇值",
     "loadFailed": "加载签到信息失败",
     "retry": "重试",
     "empty": "暂无签到记录",
     "streak": "连续签到",
     "monthlyDays": "本月签到",
     "totalDays": "累计签到",
-    "todayReward": "今日积分",
+    "todayReward": "今日智汇值",
     "checkInBtn": "签到",
     "checkedIn": "已签到",
     "calendar": "签到日历",
@@ -2503,18 +2507,18 @@
     "signFailed": "签到失败"
   },
   "pointsMall": {
-    "title": "积分商城",
-    "subtitle": "用积分兑换好礼",
+    "title": "智汇值商城",
+    "subtitle": "用智汇值兑换好礼",
     "loadFailed": "加载商品失败",
     "retry": "重试",
     "empty": "暂无商品",
-    "balance": "我的积分",
-    "pointsUnit": "积分",
+    "balance": "我的智汇值",
+    "pointsUnit": "智汇值",
     "stock": "库存 {count}",
     "redeem": "兑换",
     "redeemSuccess": "兑换成功",
     "redeemFailed": "兑换失败",
-    "insufficient": "积分不足"
+    "insufficient": "智汇值不足"
   },
   "liveList": {
     "title": "直播列表",
@@ -2550,7 +2554,7 @@
     "monthly": "月榜",
     "total": "总榜",
     "rank": "排名",
-    "points": "积分",
+    "points": "智汇值",
     "isMe": "我",
     "unitCreation": "分",
     "listTitle": "AI榜单",
@@ -3300,7 +3304,7 @@
       "signInUnsigned": "未签到",
       "signInStreak": "最大连续天数",
       "unitDay": "天",
-      "signInReward": "今日奖励积分",
+      "signInReward": "今日奖励智汇值",
       "unitPoint": "分",
       "signIn7d": "近 7 天签到",
       "noSignIn7d": "暂无数据",
@@ -3435,7 +3439,7 @@
       "wbNeverRun": "从未运行",
       "wbAccepted": "已接受",
       "wbClaimed": "已领取",
-      "wbCreditDelta": "积分变化",
+      "wbCreditDelta": "智汇值变化",
       "wbEnergyDelta": "能量变化"
     },
     "smsOperations": {
@@ -3924,7 +3928,7 @@
       },
       "elementPack": {
         "heatmap": {
-          "title": "积分消耗热力图",
+          "title": "智汇值消耗热力图",
           "legendLabel": "图例",
           "dayTitle": "{date} 的单日消耗",
           "tab": {
@@ -5111,7 +5115,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
+    "suggestions": [
+      "帮我写一首诗",
+      "解释量子力学",
+      "写一段代码",
+      "翻译这段话"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -5286,8 +5295,20 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
-      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
+      "examples": [
+        "一只可爱的猫咪",
+        "日落山景",
+        "未来城市",
+        "抽象艺术"
+      ],
+      "styles": [
+        "写实",
+        "动漫",
+        "油画",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -5740,11 +5761,11 @@
       },
       "b": {
         "discount": "购物折扣",
-        "points": "积分加速",
+        "points": "智汇值加速",
         "gift": "新人礼包",
         "sign": "每日签到",
         "news": "优惠资讯",
-        "pointsMul": "积分倍数",
+        "pointsMul": "智汇值倍数",
         "birthday": "生日礼包",
         "shipping": "免邮特权",
         "coupon": "专属优惠券",
@@ -5752,25 +5773,25 @@
         "preview": "优先体验",
         "event": "尊享活动",
         "discountD1": "全场商品 95 折",
-        "pointsD1": "消费 1 元得 1 积分",
+        "pointsD1": "消费 1 元得 1 智汇值",
         "giftD": "注册专享礼包",
-        "signD": "每日签到领积分",
+        "signD": "每日签到领智汇值",
         "newsD": "优惠活动通知",
         "discountD2": "全场商品 9 折",
-        "pointsMulD2": "1.2 倍积分加速",
+        "pointsMulD2": "1.2 倍智汇值加速",
         "birthdayD": "生日专享礼包",
         "shippingD2": "每月 3 次免邮",
         "couponD2": "每月 2 张优惠券",
-        "signD2": "签到领双倍积分",
+        "signD2": "签到领双倍智汇值",
         "discountD3": "全场商品 85 折",
-        "pointsMulD3": "1.5 倍积分加速",
+        "pointsMulD3": "1.5 倍智汇值加速",
         "birthdayD3": "生日双倍礼包",
         "shippingD3": "无限次免邮",
         "serviceD": "1 对 1 专属服务",
         "couponD3": "每月 5 张优惠券",
         "previewD": "新功能优先体验",
         "discountD4": "全场商品 8 折",
-        "pointsMulD4": "2 倍积分加速",
+        "pointsMulD4": "2 倍智汇值加速",
         "birthdayD4": "生日豪华礼包",
         "shippingD4": "无限次免邮",
         "serviceD4": "7×24 专属管家",
@@ -6033,7 +6054,7 @@
   "sourceApp": "手机",
   "sourceMiniApp": "小程序",
   "usage": {
-    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTitle": "智汇值消耗热力图",
     "creditsHeatmapTabHeatmap": "热力",
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
@@ -6273,7 +6294,12 @@
     "filterEmpty": "这一档暂时没有智能体",
     "stats": "运行 {total} 次 · 成功 {succeeded} · 失败 {failed} · 成功率 {rate}",
     "neverRan": "还没派过活",
-    "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
+    "verdict": {
+      "critical": "需处置",
+      "watch": "留意",
+      "healthy": "正常",
+      "idle": "未参战"
+    }
   },
   "masterOrg": {
     "title": "组织",
@@ -6484,12 +6510,12 @@
       "category": "商品分类",
       "categoryPlaceholder": "请选择分类",
       "createTitle": "新建商品",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationOperatePlaceholder": "请输入运营积分",
-      "denominationPlaceholder": "请输入积分面值",
-      "denominationVip": "VIP积分",
-      "denominationVipPlaceholder": "请输入VIP积分",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationOperatePlaceholder": "请输入运营智汇值",
+      "denominationPlaceholder": "请输入智汇值面值",
+      "denominationVip": "VIP智汇值",
+      "denominationVipPlaceholder": "请输入VIP智汇值",
       "desc": "商品简介",
       "descPlaceholder": "请输入商品简介",
       "description": "商品描述",
@@ -6507,9 +6533,9 @@
     "editTooltip": "编辑",
     "export": {
       "category": "商品分类",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationVip": "VIP积分",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationVip": "VIP智汇值",
       "desc": "简介",
       "id": "编号",
       "name": "商品名称",
@@ -6544,9 +6570,9 @@
       "action": "操作",
       "actions": "操作",
       "category": "商品分类",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationVip": "VIP积分",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationVip": "VIP智汇值",
       "id": "编号",
       "images": "图片",
       "name": "名称",
@@ -6591,7 +6617,13 @@
     "cards": {
       "consulting": {
         "desc": "架构咨询 / 技术选型 / 代码 review",
-        "features": ["视频会议 / 远程桌面", "2 小时起", "故障排查", "增值税发票", "响应 SLA 24h"],
+        "features": [
+          "视频会议 / 远程桌面",
+          "2 小时起",
+          "故障排查",
+          "增值税发票",
+          "响应 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技术咨询",
         "unit": "/小时"
@@ -7056,7 +7088,11 @@
     },
     "why": {
       "title": "为什么参与",
-      "items": ["完全本地运行，数据不离开本机", "多模型自由切换，无锁定", "开源可自托管，按需扩展"]
+      "items": [
+        "完全本地运行，数据不离开本机",
+        "多模型自由切换，无锁定",
+        "开源可自托管，按需扩展"
+      ]
     },
     "form": {
       "email": "邮箱地址",

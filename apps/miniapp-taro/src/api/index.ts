@@ -1144,7 +1144,7 @@ export const getMemberInfo = (): Promise<MemberInfo> =>
   unwrapApi(getCurrentLevel()).then((r) => ({
     level: r.current?.name ?? '',
     // 会员页“积分”= 永久余额 + 今日赠送剩余:只读 points.points 会让“账上 0 但今天能花 100”显示成 0。
-    integral: (r.points?.points ?? 0) + (r.dailyCredit?.remaining ?? 0),
+    integral: r.availableCents ?? 0,
     growth: r.experience ?? 0,
     coupons: 0,
     // 会员页提示行要"赠送多少/今天还剩多少";回包没有该字段就留 undefined,页面不渲染。
@@ -1165,23 +1165,19 @@ export const getIntegral = (params?: { page?: number; pageSize?: number }) =>
       id: string
       type: string
       source: string
-      amount: number
+      amountCents: number
       description: string | null
       createdAt: string
     }>
     total: number
-  }>('/api/points/transactions', params).then((r) => ({
-    list: (r.list ?? []).map((row) => {
-      // 先统一强转再取负:负分支经 Math.abs 强转 number、正分支原样透传会让同字段类型漂移
-      // (string 时下游算术变拼接);total 缺席透传 undefined,下游算术会 NaN。
-      const amt = Number(row.amount ?? 0)
-      return {
-        id: row.id,
-        type: row.description ?? row.source,
-        amount: row.type === 'spend' ? -Math.abs(amt) : amt,
-        time: formatDateByTemplate(row.createdAt, 'YYYY-MM-DD HH:mm:ss'),
-      }
-    }),
+  }>('/api/zhihui-value/transactions', params).then((r) => ({
+    list: (r.list ?? []).map((row) => ({
+      id: row.id,
+      type: row.description ?? row.source,
+      // 统一流水 amountCents 已带符号(入账为正、出账为负)，单位「分」
+      amount: Number(row.amountCents ?? 0),
+      time: formatDateByTemplate(row.createdAt, 'YYYY-MM-DD HH:mm:ss'),
+    })),
     total: r.total ?? 0,
   }))
 export const getCouponList = (params?: { status?: string }) =>
@@ -1999,8 +1995,9 @@ export const fetchModels = (): Promise<FetchModelsResult> => get<FetchModelsResu
 export const getRankingList = (type?: string) => get('/ranking', { type })
 
 /* ============ Token 智汇值 ============ */
-export const getTokenBalance = () => get('/token/balance')
-export const getTokenRecords = (page = 1) => get('/token/records', { page })
+export const getTokenBalance = () => get<Record<string, unknown>>('/api/zhihui-value/account')
+export const getTokenRecords = (page = 1) =>
+  get<Record<string, unknown>>('/api/zhihui-value/transactions', { page, pageSize: 20 })
 
 /* ============ 开发者 ============ */
 export const getDeveloperIncome = () => get('/developer/income')

@@ -281,9 +281,9 @@ export default function RelayKeysPage() {
     let cancelled = false
     setWalletBalance(null)
     setWalletBalanceError(false)
-    apiOrThrow<{ balance: number }>('/api/wallet/balance')
+    apiOrThrow<{ balanceCents: number }>('/api/zhihui-value/balance')
       .then((d) => {
-        if (!cancelled) setWalletBalance(d.balance)
+        if (!cancelled) setWalletBalance(d.balanceCents ?? 0)
       })
       .catch(() => {
         if (!cancelled) setWalletBalanceError(true)
@@ -395,7 +395,7 @@ export default function RelayKeysPage() {
               {probeStats.failReasons.map((f) => (
                 <span
                   key={f.name}
-                  className="rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                  className="rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
                 >
                   {f.name} ×{f.count}
                 </span>
@@ -779,7 +779,7 @@ export default function RelayKeysPage() {
             {created &&
               typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-500/10 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/10 px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
                     {t('zeroBalanceHint')}
                   </p>
@@ -869,7 +869,7 @@ export default function RelayKeysPage() {
                 再去下载 /downloads/ihui-codex-setup.ps1|sh —— 那两个脚本全仓(含 public)
                 从来不存在,双击必然失败。连带 /downloads/start.html 也从未落地。
                 改为给出已验证可用的东西:完整接入凭证 + 接口地址 + 手册里写明的手工配置步骤。 */}
-            <div className="space-y-1.5 rounded-md bg-primary/5 p-2.5">
+            <div className="space-y-1.5 rounded-md border border-stroke-selected-soft bg-primary/5 p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <a

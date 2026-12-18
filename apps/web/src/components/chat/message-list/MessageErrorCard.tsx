@@ -158,9 +158,9 @@ export function MessageErrorCard({
   return (
     <div
       data-testid={`message-error-card-${messageId}`}
-      className="w-full overflow-hidden rounded-lg bg-destructive/5"
+      className="w-full overflow-hidden rounded-lg border border-stroke-danger-soft bg-destructive/5"
     >
-      <div className="flex items-center gap-2 border-b bg-destructive/10 px-3 py-2 text-destructive">
+      <div className="flex items-center gap-2 border-b border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-destructive">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-label font-medium">{titleText ?? t('errorCardTitle')}</span>
       </div>
@@ -246,7 +246,7 @@ export function MessageErrorCard({
             onRetry={onRetry}
             retryTestId={`message-retry-${messageId}`}
             onSwitchTier={onSwitchTier}
-            addPointsHref="/assets?tab=points"
+            addPointsHref="/assets?tab=zhihui-value"
             upgradePlanHref="/vip"
             viewUsageHref="/models/usage"
             reLogin={onReLogin}

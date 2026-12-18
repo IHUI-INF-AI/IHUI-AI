@@ -501,7 +501,7 @@
     "numbersTitle": "数字见证",
     "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformAgentsTitle": "Agent 市场与编排",
-    "platformCollabDesc": "多租户工作区，角色权限，积分共享，审计日志，SSO/OAuth。",
+    "platformCollabDesc": "多租户工作区，角色权限，智汇值共享，审计日志，SSO/OAuth。",
     "platformCollabTitle": "团队协作",
     "platformMcpDesc": "原生 Model Context Protocol 支持，接入任意 MCP Server,工具市场 100+ 预置。",
     "platformMcpTitle": "MCP 工具协议",
@@ -726,7 +726,7 @@
       "signInUnsigned": "未签到",
       "signInStreak": "最大连续天数",
       "unitDay": "天",
-      "signInReward": "今日奖励积分",
+      "signInReward": "今日奖励智汇值",
       "unitPoint": "分",
       "signIn7d": "近 7 天签到",
       "noSignIn7d": "暂无数据",
@@ -3271,7 +3271,7 @@
           "colHours": "学习时长",
           "colLessons": "课程数",
           "colRank": "排名",
-          "colScore": "积分",
+          "colScore": "学习积分",
           "colStudent": "学员",
           "empty": "暂无排行",
           "endpointNotConfigured": "排行端点未配置",
@@ -3630,7 +3630,7 @@
           "colDiscount": "折扣",
           "colLevel": "等级",
           "colName": "名称",
-          "colScoreRange": "积分区间",
+          "colScoreRange": "学习积分区间",
           "confirmDelete": "确定删除？",
           "createLevel": "新建等级",
           "createSuccess": "创建成功",
@@ -3642,8 +3642,8 @@
           "editLevel": "编辑等级",
           "levelNumber": "等级序号",
           "loading": "加载中...",
-          "maxScore": "最高积分",
-          "minScore": "最低积分",
+          "maxScore": "最高学习积分",
+          "minScore": "最低学习积分",
           "name": "名称",
           "nameRequired": "名称不能为空",
           "noEndpoint": "等级端点未配置",
@@ -4774,10 +4774,10 @@
       "title": "权限管理"
     },
     "point": {
-      "backToChannels": "返回积分管理",
+      "backToChannels": "返回学习积分管理",
       "cancel": "取消",
-      "channelsSubtitle": "管理积分获取渠道",
-      "channelsTitle": "积分渠道",
+      "channelsSubtitle": "管理学习积分获取渠道",
+      "channelsTitle": "学习积分渠道",
       "codePlaceholder": "请输入渠道编码(选填)",
       "colActions": "操作",
       "colChannel": "渠道",
@@ -4785,7 +4785,7 @@
       "colCreatedAt": "创建时间",
       "colDescription": "描述",
       "colName": "名称",
-      "colPoint": "积分",
+      "colPoint": "学习积分",
       "colSort": "排序",
       "colStatus": "状态",
       "colType": "类型",
@@ -4814,13 +4814,13 @@
       "noData": "暂无数据",
       "page": "第 {page} / {total} 页",
       "prev": "上一页",
-      "recordsSubtitle": "查看积分变动记录",
-      "recordsTitle": "积分记录",
+      "recordsSubtitle": "查看学习积分变动记录",
+      "recordsTitle": "学习积分记录",
       "rulesCreate": "新建规则",
       "rulesCreateTitle": "新建规则",
       "rulesEditTitle": "编辑规则",
-      "rulesSubtitle": "管理积分获取规则",
-      "rulesTitle": "积分规则",
+      "rulesSubtitle": "管理学习积分获取规则",
+      "rulesTitle": "学习积分规则",
       "save": "保存",
       "search": "搜索",
       "searchPlaceholder": "搜索名称...",
@@ -5788,7 +5788,7 @@
       "colDay": "天数",
       "colExtra": "奖励",
       "colName": "名称",
-      "colPoints": "积分",
+      "colPoints": "智汇值",
       "colStatus": "状态",
       "created": "创建成功",
       "delete": "删除",
@@ -5798,7 +5798,7 @@
       "formDays": "连续天数",
       "formExtra": "额外奖励说明(可选)",
       "formName": "规则名称",
-      "formPoints": "奖励积分",
+      "formPoints": "奖励智汇值",
       "next": "下一页",
       "noData": "暂无数据",
       "prev": "上一页",
@@ -6349,7 +6349,7 @@
     },
     "title": "管理后台",
     "oauthApps": "OAuth 应用",
-    "pointsMall": "积分商城",
+    "pointsMall": "智汇值商城",
     "post": "帖子管理",
     "promotionRule": "推广规则",
     "providersHealth": "服务商健康度",
@@ -7594,7 +7594,6 @@
     "free": "免费",
     "kanban": {
       "allTeams": "全部任务",
-      "teamsLoadFailed": "团队列表加载失败",
       "cancel": "取消",
       "connected": "已连接",
       "disconnected": "已断开",
@@ -7995,7 +7994,7 @@
           "submitted": "已收到，感谢反馈"
         },
         "heatmap": {
-          "title": "积分消耗热力图",
+          "title": "智汇值消耗热力图",
           "dayTitle": "{date} 消耗",
           "legendLabel": "消耗强度",
           "sessionsEmpty": "暂无会话记录"
@@ -8107,12 +8106,12 @@
           "block": {
             "cause": {
               "runningTurn": "当前 Turn 正在运行中",
-              "insufficientCredits": "压缩会消耗少量积分",
+              "insufficientCredits": "压缩会消耗少量智汇值",
               "noTurnBoundary": "当前没有可用的 Turn 边界"
             },
             "consequence": {
               "runningTurn": "压缩在当前 Turn 完成后执行，不能插入正在运行的 Turn",
-              "insufficientCredits": "积分不足，本次压缩不会执行，对话上下文保持不变",
+              "insufficientCredits": "智汇值不足，本次压缩不会执行，对话上下文保持不变",
               "noTurnBoundary": "压缩暂时无法执行，对话上下文保持不变"
             }
           }
@@ -9889,7 +9888,12 @@
       "targetPlaceholder": "如:重点高中、985大学"
     },
     "options": {
-      "classLevel": ["优秀(班级前 10%)", "良好(10-30%)", "中等(30-70%)", "一般(后 30%)"],
+      "classLevel": [
+        "优秀(班级前 10%)",
+        "良好(10-30%)",
+        "中等(30-70%)",
+        "一般(后 30%)"
+      ],
       "difficulty": [
         "语文阅读理解",
         "英语听力口语",
@@ -9906,7 +9910,12 @@
         "考试焦虑",
         "家庭环境影响"
       ],
-      "school": ["重点中学", "普通中学", "国际学校", "私立学校"]
+      "school": [
+        "重点中学",
+        "普通中学",
+        "国际学校",
+        "私立学校"
+      ]
     },
     "result": {
       "failed": "AI 分析失败",
@@ -11887,7 +11896,6 @@
     "bindIssue": "绑定 Issue",
     "unbindIssue": "改为独立任务",
     "issueBinding": "关联 Issue",
-    "issueBindingLoadFailed": "关联 Issue 状态加载失败",
     "searchIssues": "搜索 Issue 标识、标题或项目",
     "noIssues": "还没有可以绑定的 Issue",
     "noMatchingIssues": "没有匹配的 Issue",
@@ -12137,8 +12145,6 @@
       "viewArchived": "查看已压缩的 {count} 条原始消息",
       "archiveTitle": "压缩归档 · 原始消息",
       "archiveEmpty": "暂无压缩归档",
-      "archiveLoadFailed": "压缩归档加载失败",
-      "archiveDetailLoadFailed": "归档原文加载失败",
       "archiveLoading": "加载中...",
       "compactButton": "压缩上下文",
       "compacting": "正在压缩上下文...",
@@ -12358,7 +12364,7 @@
     "modelLockedHint": "需升级会员才能使用",
     "modelNotConfigured": "当前模型 API Key 未配置，前往模型广场页一键配置",
     "modelOfficialBadge": "官方",
-    "modelPointsMultiplier": "积分消耗倍数",
+    "modelPointsMultiplier": "智汇值消耗倍数",
     "modelSmartSaveBadge": "智能省钱",
     "modelTagOfficial": "正式版",
     "modelTagSubsidy": "专属补贴",
@@ -13384,197 +13390,388 @@
       "slashDiff": {
         "label": "会话改动总览",
         "description": "查看本次会话 AI 改动的文件(diff 总览)",
-        "keywords": ["diff", "改动", "审查"]
+        "keywords": [
+          "diff",
+          "改动",
+          "审查"
+        ]
       },
       "slashStatus": {
         "label": "会话状态",
         "description": "查看当前模型、上下文占用、权限模式与用量",
-        "keywords": ["status", "状态", "上下文"]
+        "keywords": [
+          "status",
+          "状态",
+          "上下文"
+        ]
       },
       "slashModel": {
         "label": "切换模型",
         "description": "打开模型选择器",
-        "keywords": ["model", "模型", "切换"]
+        "keywords": [
+          "model",
+          "模型",
+          "切换"
+        ]
       },
       "slashMcp": {
         "label": "MCP 市场",
         "description": "打开 MCP 服务器市场",
-        "keywords": ["mcp", "插件", "市场"]
+        "keywords": [
+          "mcp",
+          "插件",
+          "市场"
+        ]
       },
       "slashCompact": {
         "label": "压缩上下文",
         "description": "压缩当前会话历史，释放上下文窗口",
-        "keywords": ["compact", "压缩", "上下文"]
+        "keywords": [
+          "compact",
+          "压缩",
+          "上下文"
+        ]
       },
       "steerPrompt": {
         "label": "引导提示",
         "description": "向正在运行的回复中途插入引导，无需等待当前轮完成",
-        "keywords": ["引导", "插话", "steer"]
+        "keywords": [
+          "引导",
+          "插话",
+          "steer"
+        ]
       },
       "queuePrompt": {
         "label": "将提示加入队列",
         "description": "把当前输入加入 W27 预备消息队列，流式结束后自动依次发送",
-        "keywords": ["队列", "排队", "queue"]
+        "keywords": [
+          "队列",
+          "排队",
+          "queue"
+        ]
       },
       "agent": {
         "description": "管理并调度 AI 智能体",
-        "keywords": ["智能体", "调度", "agent"],
+        "keywords": [
+          "智能体",
+          "调度",
+          "agent"
+        ],
         "label": "AI 智能体"
       },
       "browser": {
         "description": "在工作区内浏览网页",
-        "keywords": ["浏览器", "网页", "browser"],
+        "keywords": [
+          "浏览器",
+          "网页",
+          "browser"
+        ],
         "label": "内置浏览器"
       },
       "capabilityMarket": {
         "description": "发现并安装能力包",
-        "keywords": ["能力", "市场", "插件", "market"],
+        "keywords": [
+          "能力",
+          "市场",
+          "插件",
+          "market"
+        ],
         "label": "能力市场"
       },
       "codeChanges": {
         "description": "查看工作区代码改动",
-        "keywords": ["代码", "变更", "改动", "diff"],
+        "keywords": [
+          "代码",
+          "变更",
+          "改动",
+          "diff"
+        ],
         "label": "代码变更"
       },
       "connectors": {
         "description": "管理外部服务连接",
-        "keywords": ["连接", "外部服务", "connector"],
+        "keywords": [
+          "连接",
+          "外部服务",
+          "connector"
+        ],
         "label": "连接器"
       },
       "document": {
         "description": "编辑工作区文档",
-        "keywords": ["文档", "编辑", "doc"],
+        "keywords": [
+          "文档",
+          "编辑",
+          "doc"
+        ],
         "label": "文档"
       },
       "editor": {
         "description": "打开代码编辑器",
-        "keywords": ["编辑器", "代码", "code"],
+        "keywords": [
+          "编辑器",
+          "代码",
+          "code"
+        ],
         "label": "编辑器"
       },
       "mcp": {
         "description": "管理 MCP 服务器与工具",
-        "keywords": ["MCP", "服务器", "工具"],
+        "keywords": [
+          "MCP",
+          "服务器",
+          "工具"
+        ],
         "label": "MCP 管理"
       },
       "mcpStore": {
         "description": "浏览并安装内置工具，扩展对话能力",
-        "keywords": ["工具","扩展","插件","MCP","store"],
+        "keywords": [
+          "工具",
+          "扩展",
+          "插件",
+          "MCP",
+          "store"
+        ],
         "label": "工具扩展"
       },
       "modeAsk": {
         "description": "切换到纯问答模式，禁用工具",
-        "keywords": ["问答", "ask", "模式"],
+        "keywords": [
+          "问答",
+          "ask",
+          "模式"
+        ],
         "label": "问答模式"
       },
       "modeBuild": {
         "description": "让 AI 直接构建与修改",
-        "keywords": ["构建", "模式", "build"],
+        "keywords": [
+          "构建",
+          "模式",
+          "build"
+        ],
         "label": "构建模式"
       },
       "modePlan": {
         "description": "先制定计划再执行",
-        "keywords": ["规划", "计划", "plan"],
+        "keywords": [
+          "规划",
+          "计划",
+          "plan"
+        ],
         "label": "规划模式"
       },
       "modeReview": {
         "description": "审查与评审现有代码",
-        "keywords": ["审查", "评审", "review"],
+        "keywords": [
+          "审查",
+          "评审",
+          "review"
+        ],
         "label": "审查模式"
       },
       "modeSpec": {
         "description": "从规格生成实现",
-        "keywords": ["规格", "spec", "模式"],
+        "keywords": [
+          "规格",
+          "spec",
+          "模式"
+        ],
         "label": "规格模式"
       },
       "skill": {
         "description": "管理与调用 AI 技能",
-        "keywords": ["技能", "skill", "能力"],
+        "keywords": [
+          "技能",
+          "skill",
+          "能力"
+        ],
         "label": "技能"
       },
       "terminal": {
         "description": "打开集成终端",
-        "keywords": ["终端", "命令行", "terminal"],
+        "keywords": [
+          "终端",
+          "命令行",
+          "terminal"
+        ],
         "label": "终端"
       },
       "ai-world": {
         "description": "探索 AI 应用世界",
-        "keywords": ["AI", "世界", "应用"],
+        "keywords": [
+          "AI",
+          "世界",
+          "应用"
+        ],
         "label": "AI 世界"
       },
       "chat": {
         "description": "与 AI 助手开始对话",
-        "keywords": ["对话", "聊天", "AI", "chat"],
+        "keywords": [
+          "对话",
+          "聊天",
+          "AI",
+          "chat"
+        ],
         "label": "AI 对话"
       },
       "drama": {
         "description": "AI 生成的精彩短剧",
-        "keywords": ["短剧", "视频", "AI", "drama"],
+        "keywords": [
+          "短剧",
+          "视频",
+          "AI",
+          "drama"
+        ],
         "label": "AI 短剧"
       },
       "profile": {
         "description": "管理个人资料和设置",
-        "keywords": ["个人", "资料", "设置"],
+        "keywords": [
+          "个人",
+          "资料",
+          "设置"
+        ],
         "label": "个人中心"
       },
       "search": {
         "description": "全局内容搜索",
-        "keywords": ["搜索", "查找", "search"],
+        "keywords": [
+          "搜索",
+          "查找",
+          "search"
+        ],
         "label": "搜索"
       },
       "settings": {
         "description": "系统偏好与配置",
-        "keywords": ["设置", "偏好", "配置"],
+        "keywords": [
+          "设置",
+          "偏好",
+          "配置"
+        ],
         "label": "系统设置"
       },
       "skillsMarket": {
         "description": "浏览并安装自进化 Skill",
-        "keywords": ["skill", "技能", "市场", "market"],
+        "keywords": [
+          "skill",
+          "技能",
+          "市场",
+          "market"
+        ],
         "label": "Skill 市场"
       },
       "automations": {
         "label": "定时自动化",
         "description": "查看并按计划管理自动运行的 Agent 任务",
-        "keywords": ["自动化", "定时", "计划任务"]
+        "keywords": [
+          "自动化",
+          "定时",
+          "计划任务"
+        ]
       },
       "imageGen": {
         "label": "AI 图片生成",
         "description": "用文字描述生成图片",
-        "keywords": ["图片", "生成", "绘图"]
+        "keywords": [
+          "图片",
+          "生成",
+          "绘图"
+        ]
       },
       "aiMaster": {
         "label": "AI 总管",
         "description": "打开总管驾驶舱：调度、对话、增删、操控全部智能体",
-        "keywords": ["总管", "智能体", "master", "agent", "AI 总管"]
+        "keywords": [
+          "总管",
+          "智能体",
+          "master",
+          "agent",
+          "AI 总管"
+        ]
       },
       "masterTasks": {
         "label": "我的任务",
         "description": "查看总管派出去的所有任务、运行状态与产物",
-        "keywords": ["任务", "运行", "派活", "master", "tasks"]
+        "keywords": [
+          "任务",
+          "运行",
+          "派活",
+          "master",
+          "tasks"
+        ]
       },
       "masterApprovals": {
         "label": "待你确认",
         "description": "处理总管等你拿主意的请求：删除、发布、改动确认",
-        "keywords": ["确认", "审批", "待办", "approval", "master"]
+        "keywords": [
+          "确认",
+          "审批",
+          "待办",
+          "approval",
+          "master"
+        ]
       },
       "masterSchedule": {
         "label": "定时任务",
         "description": "查看与管理总管的定时提醒和自动派活：到点提醒你，或按时让智能体干活",
-        "keywords": ["定时", "提醒", "计划", "自动派活", "schedule", "master"]
+        "keywords": [
+          "定时",
+          "提醒",
+          "计划",
+          "自动派活",
+          "schedule",
+          "master"
+        ]
       },
       "masterLedger": {
         "label": "经营账本",
-        "description": "看近 7 天的产出与成本：派了多少活、成功率、消耗的积分与 Token、每个员工谁在产出",
-        "keywords": ["账本", "成本", "积分", "产出", "花费", "ledger", "token", "master"]
+        "description": "看近 7 天的产出与成本：派了多少活、成功率、消耗的智汇值与 Token、每个员工谁在产出",
+        "keywords": [
+          "账本",
+          "成本",
+          "积分",
+          "产出",
+          "花费",
+          "ledger",
+          "token",
+          "master"
+        ]
       },
       "masterExpand": {
         "label": "扩编团队",
         "description": "按现成业务班组补齐缺的岗位：内容创作、电商带货、市场调研、软件交付、老板办公室，一键建成可派活的数字员工",
-        "keywords": ["扩编", "招聘", "岗位", "班组", "套件", "团队", "员工", "expand", "hire", "master"]
+        "keywords": [
+          "扩编",
+          "招聘",
+          "岗位",
+          "班组",
+          "套件",
+          "团队",
+          "员工",
+          "expand",
+          "hire",
+          "master"
+        ]
       },
       "masterMonetize": {
         "label": "变现路径",
         "description": "把手里的产出变成钱：盘点交付物与上架记录，让总管写变现方案，再去对应页面落地",
-        "keywords": ["变现", "赚钱", "上架", "报价", "收款", "收入", "monetize", "money", "sell", "master"]
+        "keywords": [
+          "变现",
+          "赚钱",
+          "上架",
+          "报价",
+          "收款",
+          "收入",
+          "monetize",
+          "money",
+          "sell",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",
@@ -15137,8 +15334,6 @@
       "reviseLoadingProjects": "加载项目中…",
       "reviseSaveConfirm": "保存",
       "reviseNoProjects": "还没有项目，请先在工作区创建项目",
-      "reviseLoadProjectsFailed": "项目列表加载失败",
-      "reviseRetry": "重试",
       "reviseSavedAsVersion": "已保存为第 {version} 版",
       "reviseVersionChangeLog": "AI 修订稿:采纳 {accepted}/{total} 处",
       "versionHistory": "历史版本",
@@ -15227,8 +15422,8 @@
         "desc": "上传文档、检索测试、把知识库挂载到 Agent，让 AI 懂你的业务。"
       },
       "billing": {
-        "title": "积分与订阅",
-        "desc": "积分消耗规则、套餐对比、充值、发票、共享积分池。"
+        "title": "智汇值与订阅",
+        "desc": "智汇值消耗规则、套餐对比、充值、发票、共享智汇值池。"
       },
       "account": {
         "title": "账户设置",
@@ -15236,7 +15431,7 @@
       },
       "faq": {
         "title": "常见问题",
-        "desc": "登录失败、积分异常、模型不可用、数据导出等高频问答。"
+        "desc": "登录失败、智汇值异常、模型不可用、数据导出等高频问答。"
       },
       "developer-access": {
         "title": "开发者接入",
@@ -15948,7 +16143,7 @@
       "error": "分析失败",
       "history": "历史分析",
       "mockWarning": "分析服务暂未配置，当前为演示模式",
-      "needBalance": "AI 积分不足，请充值或兑换后重试",
+      "needBalance": "AI 智汇值不足，请充值或兑换后重试",
       "noHistory": "暂无分析记录",
       "question": "问题",
       "questionPlaceholder": "输入你的问题，例如：分析这只股票最近的走势和风险",
@@ -15959,10 +16154,10 @@
       "symbolPlaceholder": "股票代码，如 AAPL 或 600519",
       "time": "时间",
       "title": "AI 股票分析",
-      "tokenBalance": "AI 积分余额",
-      "permanent": "永久积分",
+      "tokenBalance": "AI 智汇值余额",
+      "permanent": "永久智汇值",
       "daily": "今日赠送",
-      "dailyHint": "每日赠送 100 积分，当天有效",
+      "dailyHint": "每日赠送 100 智汇值，当天有效",
       "tokensUsed": "Token 消耗",
       "total": "总额",
       "used": "已用",
@@ -16183,12 +16378,12 @@
   },
   "eduPoints": {
     "activeChannels": "启用渠道",
-    "channelsTitle": "积分渠道",
-    "empty": "暂无积分渠道",
+    "channelsTitle": "智汇值渠道",
+    "empty": "暂无智汇值渠道",
     "loading": "加载中...",
-    "myPoints": "我的积分",
+    "myPoints": "我的学习积分",
     "subtitle": "学习积分奖励系统",
-    "title": "教育积分",
+    "title": "学习积分",
     "totalChannels": "渠道"
   },
   "eduProgressPage": {
@@ -16269,25 +16464,37 @@
       "quadrants": [
         {
           "description": "简单决策 + 简单执行，快速部署高频应用",
-          "examples": ["知识问答", "流程自动化"],
+          "examples": [
+            "知识问答",
+            "流程自动化"
+          ],
           "tag": "Q1",
           "title": "高效助手"
         },
         {
           "description": "复杂决策 + 简单执行，提供深度分析与建议",
-          "examples": ["数据分析", "决策支持"],
+          "examples": [
+            "数据分析",
+            "决策支持"
+          ],
           "tag": "Q2",
           "title": "智慧顾问"
         },
         {
           "description": "简单决策 + 复杂执行，处理跨系统复杂任务",
-          "examples": ["会议安排", "审批流程"],
+          "examples": [
+            "会议安排",
+            "审批流程"
+          ],
           "tag": "Q3",
           "title": "执行专家"
         },
         {
           "description": "复杂决策 + 复杂执行，自主规划与多智能体协作",
-          "examples": ["营销自动化", "多智能体协同"],
+          "examples": [
+            "营销自动化",
+            "多智能体协同"
+          ],
           "tag": "Q4",
           "title": "全能专家"
         }
@@ -16421,19 +16628,31 @@
       "items": [
         {
           "description": "线下课程、探索活动与互助社群，深度链接志同道合的决策者",
-          "features": ["系统化课程", "实践探索", "社群互助"],
+          "features": [
+            "系统化课程",
+            "实践探索",
+            "社群互助"
+          ],
           "tag": "MODULE 01",
           "title": "在地社群"
         },
         {
           "description": "便捷的在线交流平台，随时随地获取信息与支持",
-          "features": ["交流平台", "经验共享", "资源对接"],
+          "features": [
+            "交流平台",
+            "经验共享",
+            "资源对接"
+          ],
           "tag": "MODULE 02",
           "title": "线上社群"
         },
         {
           "description": "专业大模型与智能体服务，提供深度AI化咨询与支持",
-          "features": ["专业大模型", "智能体服务", "咨询服务"],
+          "features": [
+            "专业大模型",
+            "智能体服务",
+            "咨询服务"
+          ],
           "tag": "MODULE 03",
           "title": "AI专业服务"
         }
@@ -16672,7 +16891,7 @@
     "q12Question": "智汇 AI 会被用于训练你们的模型吗？",
     "q1Answer": "智汇 AI(英文名 IHUI AI)是一站式全栈 AI 操作系统。它把 Agent 设计、知识库 RAG、多模型统一调度、跨端协作和团队运营装进同一个平台，支持 Web、桌面、小程序、浏览器插件、React Native、CLI 共六个客户端同源分发，核心代码 Apache 2.0 开源，可私有化部署。",
     "q1Question": "智汇 AI 是什么？",
-    "q2Answer": "Dify 偏 LLM 应用开发(仅 Web);Agent 闭源(不支持私有化);FastGPT 偏知识库 Q&A。智汇 AI 是当前少数同时覆盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 积分计费的开源平台，一个平台顶 Dify + Agent + FastGPT 三件套。",
+    "q2Answer": "Dify 偏 LLM 应用开发(仅 Web);Agent 闭源(不支持私有化);FastGPT 偏知识库 Q&A。智汇 AI 是当前少数同时覆盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 智汇值计费的开源平台，一个平台顶 Dify + Agent + FastGPT 三件套。",
     "q2Question": "智汇 AI 与 Dify、Agent、FastGPT 的区别？",
     "q3Answer": "三类用户最受益:AI 开发者(快速搭建/分发/变现 Agent,六端一键发布)、企业 IT(私有化部署，数据不出域，统一 AI 能力中心)、团队 Leader(多人协作，统一知识库，统一计费)。",
     "q3Question": "智汇 AI 适合谁？",
@@ -16684,17 +16903,17 @@
     "q6Question": "怎么和已有的业务系统集成？",
     "q7Answer": "是的，个人版永久免费:每天 100 点、所有 6 个客户端、API 基础访问都包含。创作者版 ¥69/月起(体验月 ¥19.9),专业版 ¥199/月起，企业版支持私有化与 SLA。",
     "q7Question": "个人版是免费的吗？",
-    "q8Answer": "积分按模型调用计费，不同模型消耗不同(详见定价页)。充值积分 7 天内未使用可全额退款，已使用部分按比例退；订阅版未使用月份按比例退。具体见退款政策页。",
-    "q8Question": "积分怎么算？能退款吗？",
+    "q8Answer": "智汇值按模型调用计费，不同模型消耗不同(详见定价页)。充值智汇值 7 天内未使用可全额退款，已使用部分按比例退；订阅版未使用月份按比例退。具体见退款政策页。",
+    "q8Question": "智汇值怎么算？能退款吗？",
     "q9Answer": "支持，Apache 2.0 开源，自托管零授权费。Docker Compose 单机一键部署(5 分钟),Kubernetes 多节点部署(支持 Helm Chart)。企业版额外提供:高可用方案、备份恢复、灰度升级、专属技术支持。",
     "q9Question": "支持私有化部署吗？"
   },
   "favorites": {
-      "moreTitle": "其他类型的收藏",
-      "otherChat": "会话收藏",
-      "otherImage": "图片收藏",
-      "otherCard": "名片收藏",
-      "otherAiWorld": "AI 世界收藏",
+    "moreTitle": "其他类型的收藏",
+    "otherChat": "会话收藏",
+    "otherImage": "图片收藏",
+    "otherCard": "名片收藏",
+    "otherAiWorld": "AI 世界收藏",
     "empty": "暂无收藏内容",
     "loading": "加载中...",
     "remove": "取消收藏",
@@ -17238,7 +17457,7 @@
       "learningCircle": "学习圈子",
       "loginHint": "登录后享受更多服务",
       "loginNow": "立即登录",
-      "points": "积分",
+      "points": "智汇值",
       "signIn": "签到",
       "signedIn": "已签到",
       "welcome": "Hi，欢迎来到学习平台",
@@ -17921,7 +18140,7 @@
   },
   "invitations": {
     "expiresAt": "过期时间",
-    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 积分"
+    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 智汇值"
   },
   "kbArticleForm": {
     "articleInfo": "文章信息",
@@ -18882,7 +19101,7 @@
       "cta": "立即开通",
       "enterprise": {
         "description": "适合中大型企业，私有化部署",
-        "feature1": "每月 200000 积分",
+        "feature1": "每月 200000 智汇值",
         "feature2": "私有化部署",
         "feature3": "SSO/SAML 2.0",
         "feature4": "审计日志",
@@ -18891,7 +19110,7 @@
       },
       "flagship": {
         "description": "适合集团客户，定制化服务",
-        "feature1": "不限积分",
+        "feature1": "不限智汇值",
         "feature2": "多区域部署",
         "feature3": "专属客户经理",
         "feature4": "SLA 99.9%",
@@ -18901,7 +19120,7 @@
       "period": "/年",
       "professional": {
         "description": "适合成长型团队，优先支持",
-        "feature1": "每月 50000 积分",
+        "feature1": "每月 50000 智汇值",
         "feature2": "高级模型(GPT-4o/Claude Opus)",
         "feature3": "全 6 端访问",
         "feature4": "团队协作(10 席位)",
@@ -19327,7 +19546,15 @@
       "title": "Top 5 页面",
       "visitsHeader": "访问数"
     },
-    "weekdays": ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+    "weekdays": [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日"
+    ]
   },
   "models": {
     "relay": {
@@ -19480,7 +19707,24 @@
       "businessAction": "提交企业咨询",
       "supportTitle": "客服支持",
       "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
-      "supportAction": "前往帮助中心"
+      "supportAction": "前往帮助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "添加客服 QQ 进行在线咨询",
+        "wechat": "官方微信",
+        "wechatDesc": "添加官方微信获取支持",
+        "email": "邮箱",
+        "emailDesc": "发送邮件咨询合作与支持",
+        "phone": "电话",
+        "phoneDesc": "直接致电客服咨询"
+      },
+      "hours": {
+        "title": "服务时间",
+        "weekday": "工作日",
+        "weekend": "周末",
+        "holiday": "节假日",
+        "closed": "暂停服务"
+      }
     },
     "contextLength": "上下文长度",
     "detail": {
@@ -20241,12 +20485,12 @@
     "checking": "签到中…",
     "colAction": "动作",
     "colActions": "操作",
-    "colCredits": "官方积分",
-    "creditRefreshAll": "刷新积分",
+    "colCredits": "官方智汇值",
+    "creditRefreshAll": "刷新智汇值",
     "creditRefreshing": "查询中…",
     "creditQueryFail": "查询失败",
-    "colCreditsDelta": "本次积分",
-    "colCurrentCredits": "当前积分",
+    "colCreditsDelta": "本次智汇值",
+    "colCurrentCredits": "当前智汇值",
     "colEnabled": "启用",
     "colErrorClass": "错误分类",
     "colLastCheckin": "最近签到",
@@ -20254,7 +20498,7 @@
     "colResult": "结果",
     "colTime": "时间",
     "confirmDelete": "确认删除",
-    "creditsTab": "积分历史",
+    "creditsTab": "智汇值历史",
     "delete": "删除",
     "deleteTitle": "删除账号",
     "deleteDescription": "将删除账号「{name}」及其全部签到记录，此操作不可恢复。",
@@ -20263,7 +20507,7 @@
     "deviceMapProxyHint": "多账号防风控:给每个账号填一个独立代理即可绑定独立出口 IP,如 \"proxy\": \"http://用户名:密码@主机:端口\"(支持 http/socks5)。本机直连账号留空即可",
     "deviceMapPlaceholder": "'{'\"ua\": \"...\", \"av\": \"...\"'}'（可选，留空自动生成）",
     "emptyAccounts": "暂无签到账号，点击右上角添加",
-    "emptyCredits": "暂无积分记录",
+    "emptyCredits": "暂无智汇值记录",
     "emptyRecords": "暂无签到记录",
     "jwt": "JWT",
     "jwtPlaceholder": "粘贴账号 JWT（eyJ...）",
@@ -20293,12 +20537,12 @@
     "retry": "重试",
     "submit": "提交",
     "submitting": "提交中…",
-    "totalCreditsDelta": "本次合计 +{delta} 积分",
-    "boardEmpty": "暂无积分数据，完成首次签到后生成看板",
-    "boardRankingTitle": "积分排行",
-    "boardTab": "积分看板",
-    "boardTrendTitle": "积分趋势（总数/获得/消耗）",
-    "refreshCredits": "刷新积分快照",
+    "totalCreditsDelta": "本次合计 +{delta} 智汇值",
+    "boardEmpty": "暂无智汇值数据，完成首次签到后生成看板",
+    "boardRankingTitle": "智汇值排行",
+    "boardTab": "智汇值看板",
+    "boardTrendTitle": "智汇值趋势（总数/获得/消耗）",
+    "refreshCredits": "刷新智汇值快照",
     "boardLineTotal": "总数",
     "boardLineGained": "获得",
     "boardLineConsumed": "消耗",
@@ -20691,7 +20935,6 @@
     "myLearning": "我的学习",
     "news": "资讯",
     "notifications": "通知",
-    "notificationsLoadFailed": "未读数加载失败",
     "oauthMyAuthorized": "我的授权",
     "oauthPlatform": "开放平台",
     "openBrowser": "打开浏览器",
@@ -20703,7 +20946,7 @@
     "plaza": "广场",
     "pluginMarket": "插件市场",
     "connectors": "连接器",
-    "points": "积分",
+    "points": "智汇值",
     "pricing": "定价",
     "publishPlatform": "发布平台",
     "recruitment": "招聘",
@@ -20786,7 +21029,7 @@
     "users": "用户",
     "projects": "项目",
     "refund": "退款",
-    "point": "积分",
+    "point": "学习积分",
     "certificate": "证书",
     "agentCategories": "智能体分类",
     "agentExamine": "智能体审核",
@@ -21459,12 +21702,24 @@
       "enterprise": {
         "contactSales": "联系销售",
         "cta": "联系销售",
-        "features": ["不限积分", "私有化部署", "SSO/SAML 2.0", "审计日志", "专属技术支持"],
+        "features": [
+          "不限积分",
+          "私有化部署",
+          "SSO/SAML 2.0",
+          "审计日志",
+          "专属技术支持"
+        ],
         "name": "企业版"
       },
       "free": {
         "cta": "立即开始",
-        "features": ["每天 100 点", "所有 AI 模型", "所有 6 个客户端", "API 访问", "社区支持"],
+        "features": [
+          "每天 100 点",
+          "所有 AI 模型",
+          "所有 6 个客户端",
+          "API 访问",
+          "社区支持"
+        ],
         "name": "免费版"
       },
       "pro": {
@@ -21606,31 +21861,31 @@
     "visit": "访问官网"
   },
   "points": {
-    "rulesText": "积分规则：完成任务、每日签到可获得积分；积分可在积分商城兑换权益，兑换后不可退回。",
+    "rulesText": "智汇值规则：完成任务、每日签到可获得智汇值；智汇值可在智汇值商城兑换权益，兑换后不可退回。",
     "experience": "经验",
     "loadMore": "加载更多",
-    "ruleLink": "积分规则",
-    "txTitle": "积分流水",
+    "ruleLink": "智汇值规则",
+    "txTitle": "智汇值流水",
     "amount": "变动",
     "balance": "余额",
-    "current": "当前积分",
-    "dailyCreditHint": "每日赠送 {granted} 积分，今日剩余 {remaining}；仅当日有效，次日清零",
+    "current": "当前智汇值",
+    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
     "description": "描述",
     "empty": "暂无数据",
     "level": "等级",
     "levelLabel": "等级",
     "loading": "加载中...",
     "maxLevel": "已达最高等级",
-    "nextLevel": "距离 {name} 还需 {points} 积分",
-    "pointsLabel": "积分",
-    "pointsUnit": "{n} 积分",
+    "nextLevel": "距离 {name} 还需 {points} 智汇值",
+    "pointsLabel": "智汇值",
+    "pointsUnit": "{n} 智汇值",
     "rank": "排名",
     "redeemBtn": "立即兑换",
     "redeemEmpty": "暂无可兑换商品",
     "signIn": {
       "historyLoadFailed": "签到历史加载失败",
       "historyConsecutive": "连续天数",
-      "backToPoints": "返回积分中心",
+      "backToPoints": "返回智汇值中心",
       "consecutiveDays": "已连续签到 {days} 天",
       "consecutiveLabel": "连续天数",
       "dateLabel": "日期",
@@ -21647,34 +21902,34 @@
       "notSignedIn": "今日未签到",
       "rewardLabel": "奖励",
       "signInBtn": "立即签到",
-      "signInSuccess": "签到成功，获得 {points} 积分",
+      "signInSuccess": "签到成功，获得 {points} 智汇值",
       "signedIn": "今日已签到",
       "signedInBtn": "已签到",
       "alreadySigned": "今天已经签过了，明天再来",
       "signInFailed": "签到失败，请稍后重试",
       "signing": "签到中...",
-      "subtitle": "签到赚积分，连续签到奖励更多",
+      "subtitle": "签到赚智汇值，连续签到奖励更多",
       "title": "每日签到",
       "todayReward": "今日奖励",
       "weekCalendar": "本周签到"
     },
     "signInLink": "去签到",
     "source": "来源",
-    "subtitle": "查看积分、等级与排行榜",
+    "subtitle": "查看智汇值、等级与排行榜",
     "tab": {
       "lb": "排行榜",
       "redeem": "兑换",
       "tx": "交易"
     },
     "time": "时间",
-    "title": "积分中心",
+    "title": "智汇值中心",
     "totalEarned": "累计获得",
     "totalSpent": "累计消费",
     "user": "用户",
     "you": "我",
     "tasks": {
       "title": "任务中心",
-      "subtitle": "完成任务赚积分，奖励自动发放",
+      "subtitle": "完成任务赚智汇值，奖励自动发放",
       "tab": {
         "daily": "每日任务",
         "weekly": "每周任务",
@@ -21692,10 +21947,10 @@
     "taskCenterLink": "任务中心",
     "loadFailed": "加载失败",
     "retry": "重试",
-    "mallTitle": "积分商城",
+    "mallTitle": "智汇值商城",
     "redeemSuccess": "兑换成功",
     "redeemFailed": "兑换失败",
-    "mallLink": "积分商城"
+    "mallLink": "智汇值商城"
   },
   "pricingPage": {
     "badge": "限时早鸟",
@@ -22480,7 +22735,7 @@
   },
   "rankingPage": {
     "empty": "暂无排行数据",
-    "subtitle": "查看用户积分与活跃度排名",
+    "subtitle": "查看用户智汇值与活跃度排名",
     "title": "综合排行榜"
   },
   "recruitmentDetailPage": {
@@ -23168,7 +23423,6 @@
       "empty": "暂未设置 IP 白名单",
       "exists": "该 IP 已存在",
       "invalid": "请输入有效的 IP 地址",
-      "loadFailed": "IP 白名单加载失败",
       "placeholder": "请输入 IP 地址",
       "title": "IP 白名单"
     },
@@ -24814,7 +25068,7 @@
     "withdrawStatusProcessing": "处理中",
     "withdrawStatusCompleted": "已到账",
     "withdrawStatusFailed": "失败",
-    "overviewTitle": "统一账户",
+    "overviewTitle": "收益与提现",
     "commissionTotal": "累计佣金",
     "withdrawable": "可提现佣金",
     "withdrawalPending": "在途提现",
@@ -24826,7 +25080,7 @@
     "flowRelayRecharge": "转账至 API Key",
     "flowAdminAdjust": "管理员调整",
     "flowQuota": "配额类变动",
-    "flowPointsExchange": "兑换 AI 积分",
+    "flowPointsExchange": "兑换 AI 智汇值",
     "flowOther": "其他变动",
     "autoTopUp": {
       "title": "自动充值",
@@ -24887,7 +25141,7 @@
     },
     "availableAmount": "可提现金额",
     "backToWallet": "返回钱包",
-    "balance": "Token 余额",
+    "balance": "可用智汇值",
     "completedAmount": "已到账",
     "contactSupport": "联系客服",
     "empty": "暂无记录",
@@ -24913,7 +25167,7 @@
     "rechargeSuccessDesc": "您的充值已到账",
     "rechargeTitle": "充值 Token",
     "retryRecharge": "重新充值",
-    "title": "我的钱包",
+    "title": "我的智汇值",
     "viewRecords": "查看记录",
     "withdraw": "提现",
     "withdrawAmount": "提现金额",
@@ -24922,19 +25176,17 @@
     "withdrawRecords": "提现记录",
     "withdrawSuccess": "提现申请已提交",
     "withdrawTitle": "提现申请",
-    "points": "积分",
-    "frozen": "冻结金额",
+    "points": "智汇值",
+    "frozen": "提现冻结",
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "loadFailed": "钱包加载失败",
     "loginRequired": "请先登录后查看钱包",
-    "convertTitle": "钱包余额兑换 AI 积分",
-    "convertRule": "1 分 = 1 积分，兑换后不可逆",
-    "convertBelowMin": "最低兑换 100 积分（¥1）",
-    "convertMinHint": "最低 100 积分（¥1）",
     "convertAlreadyDone": "该兑换请求已处理过，未重复扣款",
-    "convertSuccess": "已兑换 {points} AI 积分，当前积分余额 {balance}",
-    "convertFailed": "兑换失败，请稍后重试"
+    "convertFailed": "兑换失败，请稍后重试",
+    "permanent": "永久余额",
+    "dailyCredit": "今日赠送",
+    "balanceAfter": "变动后余额"
   },
   "withdrawals": {
     "allStatus": "全部状态",
@@ -25715,17 +25967,17 @@
     "noMore": "没有更多了"
   },
   "pointHistory": {
-    "title": "积分明细",
-    "empty": "暂无积分记录",
+    "title": "智汇值明细",
+    "empty": "暂无智汇值记录",
     "balance": "余额"
   },
   "pointsRecord": {
     "tabAll": "全部",
     "tabEarn": "获得",
     "tabSpend": "支出",
-    "title": "积分记录",
-    "balance": "积分余额",
-    "empty": "暂无积分记录",
+    "title": "智汇值记录",
+    "balance": "智汇值余额",
+    "empty": "暂无智汇值记录",
     "balanceAfter": "变动后余额"
   },
   "privacy": {
@@ -26625,16 +26877,16 @@
     "save": "保存"
   },
   "pointRule": {
-    "title": "积分规则",
+    "title": "智汇值规则",
     "empty": "暂无规则"
   },
   "pointsMall": {
-    "title": "积分商城",
-    "subtitle": "用积分兑换好礼",
-    "balance": "积分余额",
+    "title": "智汇值商城",
+    "subtitle": "用智汇值兑换好礼",
+    "balance": "智汇值余额",
     "retry": "重试",
     "empty": "暂无商品",
-    "pointsUnit": "积分",
+    "pointsUnit": "智汇值",
     "stock": "库存 {count}",
     "redeem": "兑换"
   },
@@ -29443,7 +29695,6 @@
     "publishSubmit": "提交发布内容"
   },
   "apiKeysPage": {
-    "actionFailed": "操作失败，请重试",
     "title": "我的 API 密钥",
     "createKey": "创建密钥",
     "loadFailedDetail": "加载失败:{message}",
@@ -29472,8 +29723,7 @@
       "allCategories": "全部分类",
       "empty": "暂无文章"
     },
-    "detail": {
-    },
+    "detail": {},
     "search": {
       "backToKb": "返回知识库",
       "title": "搜索结果",
@@ -29704,7 +29954,7 @@
   },
   "tradeHub": {
     "title": "交易",
-    "subtitle": "收益、订单、支付与会员积分"
+    "subtitle": "收益、订单、支付与会员智汇值"
   },
   "developerHub": {
     "title": "开发者",
@@ -30293,7 +30543,7 @@
     "checkinAll": "全部签到",
     "checkinSelected": "签到已选 {count}",
     "addAccount": "添加账号",
-    "creditRefreshAll": "刷新全部积分",
+    "creditRefreshAll": "刷新全部智汇值",
     "captureWbWebCancel": "取消捕获",
     "captureWebLogin": "网页登录捕获",
     "captureMethodWeb": "网页方式",
@@ -30314,13 +30564,13 @@
     "colName": "名称",
     "colEnabled": "启用",
     "colLastCheckin": "上次签到",
-    "colCredits": "积分",
+    "colCredits": "智汇值",
     "colActions": "操作",
     "selectAccount": "选择 {name}",
     "rename": "重命名",
     "checkedInToday": "今日已签到",
-    "creditRefreshing": "正在刷新积分",
-    "creditQueryFail": "积分查询失败",
+    "creditRefreshing": "正在刷新智汇值",
+    "creditQueryFail": "智汇值查询失败",
     "checking": "签到中",
     "manualCheckin": "手动签到",
     "editJwt": "编辑 JWT",
@@ -30345,7 +30595,7 @@
     "boardRankingTitle": "排行榜",
     "boardTrendTitle": "趋势",
     "boardTodayGain": "今日增加 {delta}",
-    "refreshCredits": "刷新积分",
+    "refreshCredits": "刷新智汇值",
     "boardLineTotal": "总计",
     "boardLineGained": "已获",
     "boardLineConsumed": "已耗",
@@ -31927,7 +32177,7 @@
     "user": "用户",
     "registeredAt": "注册时间",
     "reward": "奖励",
-    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 积分",
+    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 智汇值",
     "expiresAt": "过期时间",
     "copy": "复制",
     "copied": "已复制",
@@ -31981,7 +32231,7 @@
     "hint": "开关切换后立即生效并保存，无需额外点击保存按钮。",
     "orderUpdates": "订单动态",
     "promotions": "优惠活动",
-    "points": "积分变动",
+    "points": "智汇值变动",
     "newsletter": "每周简报",
     "showProfile": "公开我的主页",
     "showActivity": "公开我的动态",
@@ -31990,7 +32240,7 @@
   "memberDashboard": {
     "title": "会员中心",
     "level": "会员等级",
-    "points": "积分",
+    "points": "智汇值",
     "coupons": "优惠券",
     "orders": "订单",
     "expireAt": "{date} 到期",

@@ -92,7 +92,6 @@ import ImageGenTemplatesScreen from '../screens/ImageGenTemplatesScreen'
 import KnowledgeRagManageScreen from '../screens/KnowledgeRagManageScreen'
 import AddressesScreen from '../screens/AddressesScreen'
 import WrongQuestionsScreen from '../screens/WrongQuestionsScreen'
-import PointsScreen from '../screens/PointsScreen'
 import GroupsScreen from '../screens/GroupsScreen'
 import UserFansScreen from '../screens/UserFansScreen'
 import UserPublicScreen from '../screens/UserPublicScreen'
@@ -299,7 +298,6 @@ import { AgentPlanProgressScreen } from '../screens/AgentPlanProgressScreen'
 import { ScheduleTasksScreen } from '../screens/ScheduleTasksScreen'
 import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
 import { CouponScreen } from '../screens/CouponScreen'
-import { PointsRecordScreen } from '../screens/PointsRecordScreen'
 import { TaskCenterScreen } from '../screens/TaskCenterScreen'
 import { CheckInScreen } from '../screens/CheckInScreen'
 import { ScanLoginScreen } from '../screens/ScanLoginScreen'
@@ -328,7 +326,6 @@ import { OrderTrackScreen } from '../screens/OrderTrackScreen'
 import { RefundDetailScreen } from '../screens/RefundDetailScreen'
 import { RefundHistoryScreen } from '../screens/RefundHistoryScreen'
 import { PointRuleScreen } from '../screens/PointRuleScreen'
-import { PointHistoryScreen } from '../screens/PointHistoryScreen'
 import { VipLevelScreen } from '../screens/VipLevelScreen'
 import { VipBenefitScreen } from '../screens/VipBenefitScreen'
 import { VipCompareScreen } from '../screens/VipCompareScreen'
@@ -405,7 +402,6 @@ import { IcpRecordScreen } from '../screens/IcpRecordScreen'
 import { ModelRecordScreen } from '../screens/ModelRecordScreen'
 import { UsageRulesScreen } from '../screens/UsageRulesScreen'
 import { AppPermissionScreen } from '../screens/AppPermissionScreen'
-import TokenValueScreen from '../screens/TokenValueScreen'
 import AiGroupScreen from '../screens/AiGroupScreen'
 import AiAssistantScreen from '../screens/AiAssistantScreen'
 import AigcListScreen from '../screens/AigcListScreen'
@@ -604,7 +600,6 @@ export type RootStackParamList = {
   CourseFilter: undefined
   LiveList: undefined
   Coupon: undefined
-  PointsRecord: undefined
   TaskCenter: undefined
   CheckIn: undefined
   CheckinAssistant: undefined
@@ -664,7 +659,6 @@ export type RootStackParamList = {
   KnowledgeRagManage: undefined
   Addresses: undefined
   WrongQuestions: undefined
-  Points: undefined
   Groups: undefined
   UserFans: undefined
   UserPublic: { userId: string }
@@ -890,7 +884,6 @@ export type RootStackParamList = {
   RefundDetail: { id: string }
   RefundHistory: undefined
   PointRule: undefined
-  PointHistory: undefined
   // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的唯一落点(旧 VipLevel 重复路由已并入)
   VipUpgrade: { id: string }
   VipBenefit: undefined
@@ -986,7 +979,6 @@ export type RootStackParamList = {
   ModelRecord: undefined
   UsageRules: undefined
   AppPermission: undefined
-  TokenValue: undefined
   AiGroup: undefined
   AiAssistant: { agentId?: string; title?: string } | undefined
   AigcList: undefined
@@ -1394,7 +1386,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="CourseFilter" component={CourseFilterScreen} />
             <RootStack.Screen name="LiveList" component={LiveListScreen} />
             <RootStack.Screen name="Coupon" component={CouponScreen} />
-            <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
             <RootStack.Screen name="TaskCenter" component={TaskCenterScreen} />
             <RootStack.Screen name="CheckIn" component={CheckInScreen} />
             <RootStack.Screen name="ScanLogin" component={ScanLoginScreen} />
@@ -1488,7 +1479,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="KnowledgeRagManage" component={KnowledgeRagManageScreen} />
             <RootStack.Screen name="Addresses" component={AddressesScreen} />
             <RootStack.Screen name="WrongQuestions" component={WrongQuestionsScreen} />
-            <RootStack.Screen name="Points" component={PointsScreen} />
             <RootStack.Screen name="Groups" component={GroupsScreen} />
             <RootStack.Screen name="UserFans" component={UserFansScreen} />
             <RootStack.Screen name="UserPublic" component={UserPublicScreen} />
@@ -1715,7 +1705,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RefundDetail" component={RefundDetailScreen} />
             <RootStack.Screen name="RefundHistory" component={RefundHistoryScreen} />
             <RootStack.Screen name="PointRule" component={PointRuleScreen} />
-            <RootStack.Screen name="PointHistory" component={PointHistoryScreen} />
             <RootStack.Screen name="VipUpgrade" component={VipLevelScreen} />
             <RootStack.Screen name="VipBenefit" component={VipBenefitScreen} />
             <RootStack.Screen name="VipCompare" component={VipCompareScreen} />
@@ -1803,7 +1792,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ModelRecord" component={ModelRecordScreen} />
             <RootStack.Screen name="UsageRules" component={UsageRulesScreen} />
             <RootStack.Screen name="AppPermission" component={AppPermissionScreen} />
-            <RootStack.Screen name="TokenValue" component={TokenValueScreen} />
             <RootStack.Screen name="AiGroup" component={AiGroupScreen} />
             <RootStack.Screen name="AiAssistant" component={AiAssistantScreen} />
             <RootStack.Screen name="AigcList" component={AigcListScreen} />

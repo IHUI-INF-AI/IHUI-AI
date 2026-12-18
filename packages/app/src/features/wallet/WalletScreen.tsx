@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Wallet as WalletIcon } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils'
-import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
@@ -24,7 +23,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { TextField } from '../../components/TextField'
 
 import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -63,7 +61,6 @@ export function WalletScreen({
   loginRequiredText,
   onFlowsPageChange,
   onRetry,
-  convert,
 }: WalletScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -81,10 +78,10 @@ export function WalletScreen({
   // 四个金额同属「账户余额概览」,同层级同色;此前 primary/muted 交替是随手给的色,真机上看起来是两档不相干的数据。
   const cards: Array<{ label: string; value: number | null }> = balance
     ? [
-        { label: t('wallet.balance'), value: balance.balance },
-        { label: t('wallet.frozen'), value: balance.frozenBalance },
-        { label: t('wallet.totalRecharge'), value: balance.totalRecharge },
-        { label: t('wallet.totalWithdraw'), value: balance.totalWithdraw },
+        { label: t('wallet.balance'), value: balance.availableCents },
+        { label: t('wallet.permanent'), value: balance.balanceCents },
+        { label: t('wallet.dailyCredit'), value: balance.dailyCents },
+        { label: t('wallet.frozen'), value: balance.frozenCents },
       ]
     : []
   const [primaryCard, ...secondaryCards] = cards
@@ -118,12 +115,12 @@ export function WalletScreen({
           // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
           <>
             <BrandHero
-              eyebrow="IHUI WALLET"
+              eyebrow="IHUI 智汇值"
               title={t('wallet.title')}
               metric={{
                 value:
                   primaryCard.value !== null && primaryCard.value !== undefined
-                    ? `¥ ${primaryCard.value.toFixed(2)}`
+                    ? `${fenToYuan(primaryCard.value)} 智汇值`
                     : '—',
                 label: primaryCard.label,
               }}
@@ -138,7 +135,7 @@ export function WalletScreen({
                   <View key={c.label} style={styles.secondaryCard}>
                     <Text style={styles.overviewLabel}>{c.label}</Text>
                     <Text style={styles.overviewValue}>
-                      {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
+                      {c.value !== null && c.value !== undefined ? `${fenToYuan(c.value)} 智汇值` : '—'}
                     </Text>
                   </View>
                 ))}
@@ -171,44 +168,11 @@ export function WalletScreen({
                   <Text
                     style={[styles.overviewValue, row.primary ? styles.overviewValuePrimary : null]}
                   >
-                    {fenToYuan(row.value)}
+                    {fenToYuan(row.value)} 智汇值
                   </Text>
                 </View>
               ))}
             </View>
-          </View>
-        ) : null}
-
-        {convert ? (
-          <View style={styles.convertSection}>
-            <View style={styles.convertHead}>
-              <Text style={styles.convertTitle}>{t('wallet.convertTitle')}</Text>
-              <Text style={styles.convertRule}>{t('wallet.convertRule')}</Text>
-            </View>
-            <View style={styles.convertRow}>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.convertInput}
-                value={convert.amount}
-                onChangeText={convert.onAmountChange}
-                keyboardType="number-pad"
-                placeholder="100"
-                accessibilityLabel={t('wallet.convertTitle')}
-                editable={!convert.busy}
-              />
-              <Button
-                variant="default"
-                onPress={convert.onSubmit}
-                disabled={convert.busy}
-                accessibilityLabel={t('wallet.convertAction')}
-              >
-                <Text style={styles.convertBtnText}>
-                  {convert.busy ? t('wallet.converting') : t('wallet.convertAction')}
-                </Text>
-              </Button>
-            </View>
-            <Text style={styles.convertHint}>{t('wallet.convertMinHint')}</Text>
-            {convert.message ? <Text style={styles.convertMessage}>{convert.message}</Text> : null}
           </View>
         ) : null}
 
@@ -312,34 +276,25 @@ interface FlowRowProps {
 
 /** 窄屏卡片行:类型 + 金额(正负色) / 备注 / 时间 / 变动后余额 */
 function FlowRow({ item, t, styles }: FlowRowProps) {
-  const meta = resolveWalletFlowMeta(item.opType, item.quantity)
-  const tone =
-    meta.sign === 'positive'
-      ? styles.flowIn
-      : meta.sign === 'negative'
-        ? styles.flowOut
-        : styles.flowNeutral
+  const positive = item.amountCents >= 0
+  const tone = positive ? styles.flowIn : styles.flowOut
   return (
     <View style={styles.flowRow}>
       <View style={styles.flowTop}>
-        <Text style={styles.flowType}>{t('wallet.' + meta.labelKey)}</Text>
+        <Text style={styles.flowType}>{item.sourceLabel}</Text>
         <Text style={[styles.flowAmount, tone]}>
-          {meta.isMoney ? (
-            <>
-              {meta.sign === 'positive' ? '+' : meta.sign === 'negative' ? '-' : ''}¥
-              {fenToYuan(Math.abs(item.quantity))}
-            </>
-          ) : (
-            <>{Math.abs(item.quantity)}</>
-          )}
+          {positive ? '+' : '-'}
+          {fenToYuan(Math.abs(item.amountCents))} 智汇值
         </Text>
       </View>
       <Text style={styles.flowMeta} numberOfLines={1}>
-        {item.remark && item.remark.length > 0 ? item.remark : t('wallet.flowRemarkEmpty')}
+        {item.description && item.description.length > 0
+          ? item.description
+          : t('wallet.flowRemarkEmpty')}
       </Text>
       <Text style={styles.flowMeta}>{item.createdAtText}</Text>
       <Text style={styles.flowMeta}>
-        {t('wallet.flowBalance')}: ¥{fenToYuan(item.balanceAfter)}
+        {t('wallet.balanceAfter')}: {fenToYuan(item.balanceAfterCents)} 智汇值
       </Text>
     </View>
   )
@@ -387,52 +342,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
-    convertSection: {
-      ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
-      padding: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    convertHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    convertTitle: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    convertRule: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    convertInput: {
-      flex: 1,
-      minHeight: rnControlHeight.touch,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-    },
-    convertBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
-    convertHint: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    convertMessage: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.brandAccent.deep,
-    },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.md,

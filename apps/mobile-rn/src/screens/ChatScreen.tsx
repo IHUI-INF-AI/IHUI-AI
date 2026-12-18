@@ -1469,7 +1469,7 @@ export function ChatScreen() {
     getTokenBalance()
       .then((res) => {
         if (cancelled) return
-        if (res.success) setTokenQuantity(res.data.balance)
+        if (res.success) setTokenQuantity(res.data.balanceCents)
         // 失败保持默认 0,静默降级
       })
       .catch(() => {

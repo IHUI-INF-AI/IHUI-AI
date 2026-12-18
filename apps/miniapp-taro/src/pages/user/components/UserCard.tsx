@@ -45,7 +45,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
       icon: 'circle-dollar-sign',
       title: tt('token.balance.title', '我的智汇值'),
       desc: tt('userUserCard.text3', '智汇消耗信息'),
-      path: '/pkg-shop/token/balance',
+      path: '/pkg-shop/wallet/index',
     },
     {
       key: 'money',

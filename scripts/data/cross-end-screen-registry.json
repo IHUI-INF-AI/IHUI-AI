@@ -872,24 +872,9 @@
       "miniapp": "pages/plaza/index/index"
     },
     {
-      "shared": "packages/app/src/features/point-history/PointHistoryScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/PointHistoryScreen.tsx",
-      "miniapp": "pages/member/integral"
-    },
-    {
       "shared": "packages/app/src/features/point-rule/PointRuleScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/PointRuleScreen.tsx",
       "miniapp": "pkg-mirror3/point-rule/index"
-    },
-    {
-      "shared": "packages/app/src/features/points-record/PointsRecordScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/PointsRecordScreen.tsx",
-      "miniapp": "pkg-mirror3/points-record/index"
-    },
-    {
-      "shared": "packages/app/src/features/points/PointsScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/PointsScreen.tsx",
-      "miniapp": "pkg-mirror3/points/index"
     },
     {
       "shared": "packages/app/src/features/post-create/PostCreateScreen.tsx",
@@ -1140,11 +1125,6 @@
       "shared": "packages/app/src/features/teams/TeamWorkspaceScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/TeamWorkspaceScreen.tsx",
       "miniapp": "pkg-user/team-workspace/index"
-    },
-    {
-      "shared": "packages/app/src/features/token-value/TokenValueScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
-      "miniapp": "pkg-shop/token/balance"
     },
     {
       "shared": "packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx",
