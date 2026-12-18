@@ -228,13 +228,18 @@ export function PluginMarketplace() {
     return [...project, ...market]
   }, [])
 
+  // 当前来源下的插件,状态筛选计数与用途选项都基于这个子集,避免切到某一来源后仍看到大量空分类
+  const sourcePlugins = React.useMemo(() => {
+    if (source === 'builtin') return allPlugins.filter((p) => p.source === 'project')
+    if (source === 'market') return allPlugins.filter((p) => p.source === 'market')
+    return allPlugins
+  }, [allPlugins, source])
+
   // 计数:来源 tab、状态筛选、用途下拉共用一套统计
   const counts = React.useMemo(() => {
-    const byCategory: Partial<Record<PluginCategory, number>> = {}
     let installed = 0
     let pinned = 0
-    for (const p of allPlugins) {
-      byCategory[p.category] = (byCategory[p.category] ?? 0) + 1
+    for (const p of sourcePlugins) {
       if (plugins.isInstalled(p.id)) installed += 1
       if (plugins.isPinned(p.id)) pinned += 1
     }
@@ -244,9 +249,8 @@ export function PluginMarketplace() {
       market: MARKET_PLUGINS.length,
       installed,
       pinned,
-      byCategory,
     }
-  }, [allPlugins, plugins])
+  }, [allPlugins, sourcePlugins, plugins])
 
   const sourceTabs = React.useMemo(
     () =>
@@ -258,21 +262,42 @@ export function PluginMarketplace() {
     [counts, t],
   )
 
-  const categoryOptions = React.useMemo(
-    () =>
-      (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
-        .filter((key) => (counts.byCategory[key] ?? 0) > 0)
-        .sort(
-          (a, b) =>
-            (counts.byCategory[b] ?? 0) - (counts.byCategory[a] ?? 0) || a.localeCompare(b),
-        )
-        .map((key) => ({
-          key,
-          label: t(CATEGORY_LABEL_KEYS[key]),
-          count: counts.byCategory[key] ?? 0,
-        })),
-    [counts, t],
-  )
+  const categoryBase = React.useMemo(() => {
+    if (effectiveStatus === 'installed') {
+      return sourcePlugins.filter((p) => plugins.isInstalled(p.id))
+    }
+    if (effectiveStatus === 'pinned') {
+      return sourcePlugins.filter((p) => plugins.isPinned(p.id))
+    }
+    return sourcePlugins
+  }, [sourcePlugins, effectiveStatus, plugins])
+
+  const categoryOptions = React.useMemo(() => {
+    const byCategory = new Map<PluginCategory, number>()
+    for (const p of categoryBase) {
+      byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + 1)
+    }
+    return (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
+      .filter((key) => (byCategory.get(key) ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b),
+      )
+      .map((key) => ({
+        key,
+        label: t(CATEGORY_LABEL_KEYS[key]),
+        count: byCategory.get(key) ?? 0,
+      }))
+  }, [categoryBase, t])
+
+  // 切换来源/状态后,已选用途若在当前子集不存在则立即按全部用途展示并回写,避免空闪与下拉不一致
+  const effectiveCategory: CategoryFilter =
+    category === 'all' || categoryOptions.some((opt) => opt.key === category) ? category : 'all'
+  React.useEffect(() => {
+    if (category !== effectiveCategory) {
+      updatePrefs({ category: effectiveCategory })
+    }
+  }, [category, effectiveCategory, updatePrefs])
 
   // 过滤 + 排序
   const filtered = React.useMemo(() => {
@@ -287,8 +312,8 @@ export function PluginMarketplace() {
     } else if (effectiveStatus === 'pinned') {
       list = list.filter((p) => plugins.isPinned(p.id))
     }
-    if (category !== 'all') {
-      list = list.filter((p) => p.category === category)
+    if (effectiveCategory !== 'all') {
+      list = list.filter((p) => p.category === effectiveCategory)
     }
 
     const q = query.trim().toLowerCase()
@@ -319,7 +344,7 @@ export function PluginMarketplace() {
     }
 
     return list
-  }, [allPlugins, source, effectiveStatus, category, query, effectiveSort, plugins])
+  }, [allPlugins, source, effectiveStatus, effectiveCategory, query, effectiveSort, plugins])
 
   // 按来源分组渲染;市场插件首屏只渲染前 24 个,避免 200+ 卡片一次铺满页面
   const projectList = filtered.filter((p) => p.source === 'project')
@@ -327,7 +352,7 @@ export function PluginMarketplace() {
   const [marketLimit, setMarketLimit] = React.useState(MARKET_PAGE_SIZE)
   React.useEffect(() => {
     setMarketLimit(MARKET_PAGE_SIZE)
-  }, [source, effectiveStatus, category, query, effectiveSort])
+  }, [source, effectiveStatus, effectiveCategory, query, effectiveSort])
   const marketList = marketListAll.slice(0, marketLimit)
   const remainingMarketCount = marketListAll.length - marketList.length
 
@@ -400,7 +425,7 @@ export function PluginMarketplace() {
               type="button"
               onClick={() => setQueryInput('')}
               aria-label={t('clear')}
-              className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </TapTarget>
@@ -489,7 +514,7 @@ export function PluginMarketplace() {
           <span className="sr-only">{t('filterCategory')}</span>
           <select
             aria-label={t('filterCategory')}
-            value={category}
+            value={effectiveCategory}
             onChange={(e) => updatePrefs({ category: e.target.value as CategoryFilter })}
             className="h-8 appearance-none rounded-md bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-stroke-focus"
           >
