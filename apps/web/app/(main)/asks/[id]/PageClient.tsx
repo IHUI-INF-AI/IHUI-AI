@@ -15,6 +15,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihu
 import { cn } from '@/lib/utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface AskDetail {
   id: string
@@ -55,6 +57,7 @@ export default function AskDetailPage() {
     data: askData,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['ask', params.id],
     queryFn: async () => {
@@ -65,7 +68,12 @@ export default function AskDetailPage() {
     enabled: !!params.id,
   })
 
-  const { data: answersData, isLoading: answersLoading } = useQuery({
+  const {
+    data: answersData,
+    isLoading: answersLoading,
+    error: answersError,
+    refetch: refetchAnswers,
+  } = useQuery({
     queryKey: ['ask-answers', params.id],
     queryFn: async (): Promise<AnswersData> => {
       const r = await getAnswers(params.id, { page: 1, pageSize: 10 })
@@ -115,12 +123,20 @@ export default function AskDetailPage() {
 
   if (error || !ask) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
         <Button variant="ghost" size="sm" onClick={() => router.back()}>
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('empty')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={MessageSquare} title={t('empty')} />
+        )}
       </div>
     )
   }
@@ -226,10 +242,15 @@ export default function AskDetailPage() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
+        ) : answersError ? (
+          <ErrorState
+            dense
+            message={(answersError as Error).message || tc('loadFailed')}
+            onRetry={() => void refetchAnswers()}
+            retryLabel={tc('retry')}
+          />
         ) : answers.length === 0 ? (
-          <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
-            {tc('noAnswers')}
-          </div>
+          <Empty icon={MessageSquare} title={tc('noAnswers')} />
         ) : (
           <div className="space-y-2">
             {answers.map((a: AnswerItem) => (

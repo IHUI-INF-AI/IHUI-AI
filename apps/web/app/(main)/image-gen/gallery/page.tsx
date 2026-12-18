@@ -12,6 +12,7 @@ import Image from 'next/image'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { getImageGallery } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -31,10 +32,11 @@ interface ListData {
 
 export default function ImageGenGalleryPage() {
   const locale = useLocale()
+  const tc = useTranslations('common')
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['image-gen', 'gallery'],
     queryFn: async (): Promise<ListData> => {
       const res = await getImageGallery<GalleryItem>()
@@ -84,10 +86,14 @@ export default function ImageGenGalleryPage() {
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <Empty
           icon={Images}
