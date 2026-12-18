@@ -379,7 +379,11 @@ export function SearchInput({
         {trailingSlot}
       </View>
 
-      {/* 搜索面板:顶部滑下 + 透明遮罩 —— 面板开着时下方结果照样看得见(边输边看过滤) */}
+      {/*
+        搜索面板:从顶部滑下的居中独立小卡片。
+        遮罩用 dim(压暗外围):透明遮罩时卡片四周直接贴着页面,亮底/暗底都糊成"一圈白/一圈黑";
+        压暗后外面是统一的一层暗,卡片自己浮起来才成立。0.4/0.6 的压暗仍能看见列表大致形态。
+      */}
       <Sheet
         open={panelOpen}
         onOpenChange={setPanelOpen}
@@ -387,7 +391,7 @@ export function SearchInput({
         scroll={false}
         contentGap={false}
         showHandle={false}
-        overlay="none"
+        overlay="dim"
         floatingWidth={PANEL_FLOATING_WIDTH}
       >
         <View style={styles.panelBody}>

@@ -16,10 +16,7 @@ import {
 import { AppModal } from './app-modal'
 import { useAppColorScheme } from './color-scheme'
 import {
-<<<<<<< f4c7b5d310fb0e7d06ca39014ae140ff8e7bee13
   ELEVATION_STEPS,
-=======
->>>>>>> a32ae91f2357a281bc08f52d8a71451e3ef50f75
   STROKE_WIDTH,
   rnDarkTokens,
   rnLightTokens,
@@ -76,6 +73,9 @@ export interface SheetProps {
 
 const ANIM_DURATION = SHEET_ANIM_DURATION_MS
 const SWIPE_THRESHOLD = 80
+// 浮空卡片的垂直落点比例(几何比例,不是间距):贴顶 12 会像一条横条挂在页头,
+// 上下都没呼吸;取视口高度的 18% 起步,视觉上才是一张"浮在页面中间的弹窗"。
+const FLOATING_TOP_RATIO = 0.18
 
 /**
  * RN Sheet — Radix Dialog 的移动端等价物。
@@ -172,7 +172,11 @@ export function Sheet({
   const floating = floatWidth > 0
   // 贴哪条边/怎么摆:走 style(Animated.View 的 className 不着地,见渲染处注释)
   const anchorStyle = floating
-    ? { top: rnSpacing.md, left: (screenWidth - floatWidth) / 2, width: floatWidth }
+    ? {
+        top: Math.round(screenHeight * FLOATING_TOP_RATIO),
+        left: (screenWidth - floatWidth) / 2,
+        width: floatWidth,
+      }
     : side === 'bottom'
       ? { bottom: 0, left: 0, right: 0 }
       : { top: 0, left: 0, right: 0 }
@@ -216,7 +220,6 @@ export function Sheet({
         >
           <View
             // 面板外观一律走 style:packages/ui-native 的 className 在 web 端不落地(实测面板拿到
-<<<<<<< f4c7b5d310fb0e7d06ca39014ae140ff8e7bee13
             // 零背景零内距,内容直接摊在页面上)。投影同样走 ELEVATION_STEPS,原生端 shadow-* 类
             // 里的 var(--shadow-elevation-*) 无法解析。
             style={[
@@ -248,28 +251,6 @@ export function Sheet({
               },
               ELEVATION_STEPS.lg,
             ]}
-=======
-            // 零背景零内距,内容直接摊在页面上)。表面走「纯色面 + 中性描边」零投影口径,与 ModalPanel
-            // 一致:模态 Sheet 悬在遮罩上,靠遮罩压暗 + 描边分层已足够;投影门禁 rn-shadow-scope
-            // 禁止静息/模态面板挂投影(贴边面板的阴影也会被自身边界裁掉)。
-            style={{
-              backgroundColor: tk.surface.card,
-              borderWidth: STROKE_WIDTH.base,
-              borderColor: tk.stroke.default,
-              padding: SHEET_PADDING_PX,
-              ...(side === 'bottom'
-                ? {
-                    borderTopLeftRadius: rnRadiusFor.panel,
-                    borderTopRightRadius: rnRadiusFor.panel,
-                  }
-                : {
-                    borderBottomLeftRadius: rnRadiusFor.panel,
-                    borderBottomRightRadius: rnRadiusFor.panel,
-                  }),
-              flexDirection: 'column',
-              gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
-            }}
->>>>>>> a32ae91f2357a281bc08f52d8a71451e3ef50f75
           >
             {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}
             {handleVisible ? (
