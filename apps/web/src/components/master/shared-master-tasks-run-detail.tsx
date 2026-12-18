@@ -114,7 +114,7 @@ export function RunDetailDialog({
           </span>
           <span className="text-master-ink-faint">{t('duration')}</span>
           <span className="text-right text-master-ink-muted">
-            {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }) || '—'}
+            {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }, t) || '—'}
           </span>
           <span className="text-master-ink-faint">{t('artifacts')}</span>
           <span className="text-right text-master-ink-muted">{t('artifactCount', { count: run.artifactCount })}</span>

@@ -34056,7 +34056,9 @@
     "dismiss": "先不處理",
     "control": "控制這條任務",
     "executor": "執行者",
-    "stepsLoadFailed": "執行明細沒取回來"
+    "stepsLoadFailed": "執行明細沒取回來",
+    "durationMin": "{m} 分 {s} 秒",
+    "durationSec": "{s} 秒"
   },
   "masterSessionTasks": {
     "requestFailed": "請求失敗",
@@ -34189,5 +34191,16 @@
     "loadFailed": "稍後重新整理再試",
     "loadUnifiedFailed": "稍後重新整理再試",
     "createFailed": "沒建成，稍後再試"
+  },
+  "listingMetrics": {
+    "loadingData": "還在讀取之前記的上架資料，稍等片刻再點儲存。",
+    "loadFailed": "上架資料暫時讀不到：先點右上角重新整理再記，免得把之前記的覆蓋掉。",
+    "savedLine": "已記下《{name}》這一筆真實資料",
+    "savedToast": "已記下這一筆",
+    "savedToastDesc": "讓總管分析時會帶上這些真實數字",
+    "saveFailed": "沒儲存上：網路或服務暫時連不上，稍後再點一次。",
+    "deletedToast": "已刪掉這條記錄",
+    "deletedDesc": "《{name}》",
+    "deleteFailed": "沒刪掉：網路或服務暫時連不上，稍後再試。"
   }
 }

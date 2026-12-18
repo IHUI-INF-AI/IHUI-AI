@@ -34050,7 +34050,9 @@
     "dismiss": "今はしない",
     "control": "このタスクを操作",
     "executor": "実行者",
-    "stepsLoadFailed": "実行明細を取得できませんでした"
+    "stepsLoadFailed": "実行明細を取得できませんでした",
+    "durationMin": "{m}分{s}秒",
+    "durationSec": "{s}秒"
   },
   "masterSessionTasks": {
     "requestFailed": "リクエストに失敗しました",
@@ -34183,5 +34185,16 @@
     "loadFailed": "後で更新して再試行してください",
     "loadUnifiedFailed": "後で更新して再試行してください",
     "createFailed": "作成できませんでした。後でもう一度お試しください"
+  },
+  "listingMetrics": {
+    "loadingData": "以前に記録した販売データを読み込んでいます。少し待ってから保存してください。",
+    "loadFailed": "販売データを一時的に取得できません。以前の記録を上書きしないよう、右上の更新を押してから記録してください。",
+    "savedLine": "《{name}》の実データを記録しました",
+    "savedToast": "この記録を保存しました",
+    "savedToastDesc": "総管の分析時にこの実データが使われます",
+    "saveFailed": "保存できませんでした。ネットワークまたはサービスに接続できません。後でもう一度お試しください。",
+    "deletedToast": "この記録を削除しました",
+    "deletedDesc": "《{name}》",
+    "deleteFailed": "削除できませんでした。ネットワークまたはサービスに接続できません。後で再試行してください。"
   }
 }

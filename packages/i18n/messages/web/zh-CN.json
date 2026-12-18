@@ -34056,7 +34056,9 @@
     "dismiss": "先不处理",
     "control": "控制这条任务",
     "executor": "执行者",
-    "stepsLoadFailed": "执行明细没取回来"
+    "stepsLoadFailed": "执行明细没取回来",
+    "durationMin": "{m} 分 {s} 秒",
+    "durationSec": "{s} 秒"
   },
   "masterSessionTasks": {
     "requestFailed": "请求失败",
@@ -34189,5 +34191,16 @@
     "loadFailed": "稍后刷新再试",
     "loadUnifiedFailed": "稍后刷新再试",
     "createFailed": "没建成，稍后再试"
+  },
+  "listingMetrics": {
+    "loadingData": "还在读取之前记的上架数据，稍等片刻再点保存。",
+    "loadFailed": "上架数据暂时读不到：先点右上角刷新再记，免得把之前记的覆盖掉。",
+    "savedLine": "已记下《{name}》这一笔真实数据",
+    "savedToast": "已记下这一笔",
+    "savedToastDesc": "让总管分析时会带上这些真实数字",
+    "saveFailed": "没保存上：网络或服务暂时连不上，稍后再点一次。",
+    "deletedToast": "已删掉这条记录",
+    "deletedDesc": "《{name}》",
+    "deleteFailed": "没删掉：网络或服务暂时连不上，稍后再试。"
   }
 }

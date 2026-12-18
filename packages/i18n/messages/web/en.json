@@ -34046,7 +34046,9 @@
     "dismiss": "Not now",
     "control": "Control this task",
     "executor": "Executor",
-    "stepsLoadFailed": "Could not load execution details"
+    "stepsLoadFailed": "Could not load execution details",
+    "durationMin": "{m}m {s}s",
+    "durationSec": "{s}s"
   },
   "masterSessionTasks": {
     "requestFailed": "Request failed",
@@ -34179,5 +34181,16 @@
     "loadFailed": "Refresh and try again later",
     "loadUnifiedFailed": "Refresh and try again later",
     "createFailed": "Could not create. Try again later"
+  },
+  "listingMetrics": {
+    "loadingData": "Still loading the sales data you saved earlier. Try again in a moment.",
+    "loadFailed": "Sales data is temporarily unavailable. Refresh at the top right before saving so earlier data is not overwritten.",
+    "savedLine": "Saved real data for “{name}”",
+    "savedToast": "Entry saved",
+    "savedToastDesc": "The Master will include these real numbers when analyzing",
+    "saveFailed": "Could not save: network or service unavailable. Try again later.",
+    "deletedToast": "Entry deleted",
+    "deletedDesc": "“{name}”",
+    "deleteFailed": "Could not delete: network or service unavailable. Try again later."
   }
 }
