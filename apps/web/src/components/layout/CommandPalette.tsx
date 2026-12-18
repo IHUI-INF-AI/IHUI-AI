@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History, Bot } from 'lucide-react'
+import { History, Bot, Search } from 'lucide-react'
 import { Dialog, DialogContent, SearchInput, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 import { useNavigateWithProgress } from '@/stores/navigation'
@@ -164,6 +164,8 @@ export function CommandPalette({
   type PaletteRow =
     | { kind: 'agent'; key: string; agent: PaletteAgent }
     | { kind: 'cmd'; key: string; cmd: CommandDef }
+    | { kind: 'search'; key: string }
+  const trimmedQuery = query.trim()
   const flatRows = React.useMemo<PaletteRow[]>(
     () => [
       ...matchedAgents.map((agent) => ({
@@ -174,8 +176,11 @@ export function CommandPalette({
       ...sections.flatMap((s) =>
         s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
       ),
+      // 2026-12-18 两套搜索打通:面板里输入任意关键词,行尾都挂一条「去搜索页搜」,
+      // 落 /search?q=<词>(与顶栏搜索同一个落地页),不用再区分「这里搜」还是「那里搜」。
+      ...(trimmedQuery ? [{ kind: 'search' as const, key: 'search:all' }] : []),
     ],
-    [matchedAgents, sections],
+    [matchedAgents, sections, trimmedQuery],
   )
 
   React.useEffect(() => {
@@ -216,6 +221,14 @@ export function CommandPalette({
     [navigate, onOpenChange],
   )
 
+  /** 两套搜索打通:带着当前关键词落到全站搜索页(/search?q=...)。 */
+  const executeSearch = React.useCallback(() => {
+    const q = query.trim()
+    if (!q) return
+    onOpenChange(false)
+    navigate(`/search?q=${encodeURIComponent(q)}`)
+  }, [navigate, onOpenChange, query])
+
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -228,6 +241,7 @@ export function CommandPalette({
       const row = flatRows[activeIndex]
       if (!row) return
       if (row.kind === 'agent') executeAgent(row.agent)
+      else if (row.kind === 'search') executeSearch()
       else execute(row.cmd)
     }
   }
@@ -237,6 +251,9 @@ export function CommandPalette({
     const activeEl = listRef.current?.querySelector(`[data-idx="${activeIndex}"]`)
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
+
+  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 全部命令行)。
+  const searchRowIdx = matchedAgents.length + sections.reduce((acc, s) => acc + s.items.length, 0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -348,6 +365,24 @@ export function CommandPalette({
                   </div>
                 )
               })}
+              {trimmedQuery && (
+                <TapTarget
+                  type="button"
+                  data-idx={searchRowIdx}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                    activeIndex === searchRowIdx ? 'bg-accent' : 'hover:bg-accent/50'
+                  }`}
+                  onMouseEnter={() => setActiveIndex(searchRowIdx)}
+                  onClick={executeSearch}
+                >
+                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-medium">
+                      {t('searchAll', { query: trimmedQuery })}
+                    </div>
+                  </div>
+                </TapTarget>
+              )}
             </>
           )}
         </div>

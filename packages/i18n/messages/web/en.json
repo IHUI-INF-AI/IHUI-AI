@@ -13575,6 +13575,7 @@
     "noResults": "No matching commands found",
     "resultCount": "{count} results",
     "searchPlaceholder": "Search commands...",
+    "searchAll": "Search “{query}” on the search page",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
     "agentsActionHint": "Open chat"

@@ -13575,6 +13575,7 @@
     "noResults": "未找到匹配的命令",
     "resultCount": "{count} 个结果",
     "searchPlaceholder": "搜索命令...",
+    "searchAll": "去搜索页搜「{query}」",
     "recentGroup": "最近使用",
     "agentsGroup": "智能体",
     "agentsActionHint": "打开对话"

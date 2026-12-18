@@ -13596,6 +13596,7 @@
     "noResults": "一致するコマンドが見つかりません",
     "resultCount": "{count} 件の結果",
     "searchPlaceholder": "コマンドを検索...",
+    "searchAll": "検索ページで「{query}」を検索",
     "recentGroup": "最近使用",
     "agentsGroup": "エージェント",
     "agentsActionHint": "チャットを開く"
