@@ -53,7 +53,7 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'knowledgeNavAria',
     items: [
       { href: '/knowledge-base', label: '知识库管理', labelKey: 'knowledgeBaseManage' },
-      { href: '/knowledge-rag', label: 'RAG 知识库', labelKey: 'ragKnowledge' },
+      { href: '/knowledge-rag', label: '智能检索知识库', labelKey: 'ragKnowledge' },
       { href: '/knowledge-cards', label: '知识卡片', labelKey: 'knowledgeCards' },
       { href: '/knowledge-graph', label: '知识图谱', labelKey: 'knowledgeGraph' },
       { href: '/knowledge-planet', label: '知识星球', labelKey: 'knowledgePlanetNav' },
@@ -104,7 +104,7 @@ const FAMILIES: Family[] = [
     items: [
       { href: '/agents', label: '智能体', labelKey: 'agentsNav' },
       { href: '/subagents', label: '子智能体', labelKey: 'subagentsNav' },
-      { href: '/cloud-run', label: '云托管 Agent', labelKey: 'cloudRunAgents' },
+      { href: '/cloud-run', label: '云端智能体', labelKey: 'cloudRunAgents' },
       { href: '/super-agent', label: '超级智能体', labelKey: 'superAgent' },
       { href: '/agent-workbench', label: '工作台', labelKey: 'agentWorkbench' },
       { href: '/agent-canvas', label: '画布', labelKey: 'agentCanvas' },

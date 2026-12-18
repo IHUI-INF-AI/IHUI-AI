@@ -18007,14 +18007,14 @@
       "search": {
         "empty": "検索結果がありません"
       },
-      "searchPlaceholder": "RAG 文書を検索...",
+      "searchPlaceholder": "ナレッジベース文書を検索...",
       "sourceType": {
         "file": "ファイル",
         "text": "テキスト",
         "url": "URL"
       },
-      "subtitle": "RAG ナレッジ文書を閲覧・検索",
-      "title": "ナレッジベース RAG",
+      "subtitle": "ナレッジベース文書を閲覧・検索",
+      "title": "ナレッジベース",
       "upload": "アップロード"
     },
     "manage": {
@@ -18027,8 +18027,8 @@
       "partialFailed": "{failed} 件の削除に失敗しました",
       "selectAll": "すべて選択",
       "singleDelete": "削除",
-      "subtitle": "RAG 文書を一括管理",
-      "title": "RAG ナレッジベース管理"
+      "subtitle": "ナレッジベース文書を一括管理",
+      "title": "ナレッジベース管理"
     },
     "upload": {
       "charCount": "{count} 文字",
@@ -18051,10 +18051,10 @@
     "title": "RAGナレッジベース",
     "edit": "ナレッジを編集",
     "search": "ナレッジを検索",
-    "metaTitle": "RAG 知識検索 — ベクトル + BM25 + 知識グラフ | IHUI AI",
-    "metaDescription": "IHUI AI RAG 知識検索:ドキュメントの分割、ベクトル化、ハイブリッド検索(ベクトル + BM25 + 知識グラフ)に対応し、リアルタイム検索と引用追跡を利用できます。エンタープライズ向け RAG 管理プラットフォーム。",
-    "metaOgTitle": "RAG 知識検索 — ベクトル + BM25 + 知識グラフ",
-    "metaOgDescription": "ドキュメント分割 + ベクトル化 + ハイブリッド検索 + 引用追跡"
+    "metaTitle": "スマート検索ナレッジベース — ハイブリッド検索と引用追跡 | 智匯 AI",
+    "metaDescription": "智匯 AI スマート検索ナレッジベース：文書分割、意味検索、キーワード検索、ナレッジグラフに対応し、リアルタイム検索と引用追跡を提供します。",
+    "metaOgTitle": "スマート検索ナレッジベース — ハイブリッド検索と引用追跡",
+    "metaOgDescription": "文書分割 + 意味検索 + ハイブリッド検索 + 引用追跡"
   },
   "learn": {
     "allCategories": "All categories",
@@ -19934,11 +19934,11 @@
       "expand": "詳細を展開",
       "goal": "目標",
       "loading": "トレースデータを読み込み中...",
-      "noData": "Agent 実行トレースがありません",
+      "noData": "エージェント実行履歴がありません",
       "reasoning": "推論",
       "result": "結果",
       "retry": "再試行",
-      "searchPlaceholder": "session_id を検索...",
+      "searchPlaceholder": "セッションIDを検索...",
       "sessionId": "セッション ID",
       "status": "ステータス",
       "statusCompleted": "完了",
@@ -19946,7 +19946,7 @@
       "step": "ステップ",
       "steps": "ステップ数",
       "timestamp": "時間",
-      "title": "Agent 実行トレース",
+      "title": "エージェント実行履歴",
       "toolCalls": "ツール呼び出し"
     },
     "usage": {
@@ -20056,7 +20056,7 @@
     "title": "マイリソース"
   },
   "cloudRuns": {
-    "title": "クラウドエージェント実行",
+    "title": "クラウドエージェント実行記録",
     "subtitle": "クラウドエージェントの実行履歴と詳細な出力を表示します",
     "refresh": "更新",
     "loadFailed": "読み込みに失敗しました",
@@ -20067,9 +20067,9 @@
     "error": "エラー",
     "back": "戻る",
     "detailTitle": "実行詳細",
-    "runId": "実行ID",
-    "agentType": "エージェントタイプ",
-    "sessionAlias": "セッション別名",
+    "runId": "タスク番号",
+    "agentType": "エージェントの種類",
+    "sessionAlias": "セッション名",
     "startTime": "開始時刻",
     "endTime": "終了時刻",
     "task": "タスク",
@@ -20079,7 +20079,10 @@
     "noTask": "タスクの説明なし",
     "prev": "前へ",
     "pagination": "{page} / {totalPages} ページ、合計 {total} 件",
-    "next": "次へ"
+    "next": "次へ",
+    "loginRequired": "ログインして実行履歴を表示してください",
+    "agentTypeStandard": "標準モード",
+    "agentTypeCustom": "カスタムモード"
   },
   "contextCompaction": {
     "title": "コンテキスト圧縮",
@@ -20417,7 +20420,7 @@
     "knowledgeBase": "ナレッジベース",
     "knowledgeCards": "ナレッジカード",
     "knowledgeGraph": "ナレッジグラフ",
-    "knowledgeRag": "RAGナレッジ",
+    "knowledgeRag": "スマート検索ナレッジベース",
     "language": "言語",
     "learn": "学習",
     "lecturers": "講師",
@@ -20462,7 +20465,7 @@
     "modelsRedeem": "引き換え",
     "modelsReferral": "リファラル",
     "modelsSkills": "スキル",
-    "modelsTrajectory": "Agent トレース",
+    "modelsTrajectory": "エージェント実行履歴",
     "modelsUsage": "使用量",
     "modelsUsers": "ユーザー",
     "myLearning": "マイ学習",
@@ -20698,7 +20701,7 @@
     "traderPlans": "トレーダープラン",
     "knowledgeSearch": "メモリ検索",
     "knowledgeBaseManage": "ナレッジベース管理",
-    "ragKnowledge": "RAGナレッジベース",
+    "ragKnowledge": "スマート検索ナレッジベース",
     "knowledgePlanetNav": "ナレッジプラネット",
     "memoryLibrary": "メモリライブラリ",
     "memoryManage": "メモリ管理",
@@ -20716,7 +20719,7 @@
     "featureCenter": "機能センター",
     "agentsNav": "エージェント",
     "subagentsNav": "サブエージェント",
-    "cloudRunAgents": "クラウドホストAgent",
+    "cloudRunAgents": "クラウドエージェント",
     "superAgent": "スーパーエージェント",
     "agentRuntime": "ランタイム",
     "agentPlan": "プラン",
