@@ -5,6 +5,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { useRegistryConsoleEffects } from './registry-console-effects'
 
@@ -12,7 +13,6 @@ import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { isTestDefinition } from './master-utils'
 import {
-  DEFAULT_MASTER_NAME,
   type ApprovalView,
   type ConsoleView,
   type DefinitionView,
@@ -27,6 +27,7 @@ export function useRegistryConsoleSource({
   initialView,
   embedded,
 }: RegistryConsoleSourceOptions) {
+  const t = useTranslations('registryConsole')
   const [items, setItems] = useState<DefinitionView[]>([])
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
   const [definitionNames, setDefinitionNames] = useState<Record<string, string>>({})
@@ -41,7 +42,7 @@ export function useRegistryConsoleSource({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [masterName, setMasterName] = useState(DEFAULT_MASTER_NAME)
+  const [masterName, setMasterName] = useState(() => t('defaultMasterName'))
   const [masterNameMax, setMasterNameMax] = useState(24)
   const [selected, setSelected] = useState<DefinitionView | null>(null)
   const [versions, setVersions] = useState<Array<Record<string, unknown>>>([])
@@ -125,12 +126,12 @@ export function useRegistryConsoleSource({
           }),
         )
       } catch (err) {
-        if (!silent) setError(describeMasterError(err, '加载失败'))
+        if (!silent) setError(describeMasterError(err, t('loadFailed')))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [approvalLimit, approvalTab, debouncedQuery, status],
+    [approvalLimit, approvalTab, debouncedQuery, status, t],
   )
 
   useRegistryConsoleEffects({

@@ -6,12 +6,13 @@
 
 
 import { describeMasterError } from './master-error-text'
+import type { RegistryT } from './registry-console-meta'
 import { masterApi as api } from './master-api'
 import { masterAgentSlug } from './master-utils'
 import type { AgentCreateDraft } from './MasterAgentCreateForm'
 import type { RegistryConsoleSource } from './registry-console-source'
 
-export function createRegistryCreateActions(src: RegistryConsoleSource) {
+export function createRegistryCreateActions(src: RegistryConsoleSource, t: RegistryT) {
   const {
     approvalTab,
     creating,
@@ -53,10 +54,10 @@ export function createRegistryCreateActions(src: RegistryConsoleSource) {
         }),
       })
       setShowCreate(false)
-      setNotice('定义已创建')
+      setNotice(t('definitionCreated'))
       await reload()
     } catch (err) {
-      setCreateError(describeMasterError(err, '创建失败'))
+      setCreateError(describeMasterError(err, t('createFailed')))
     } finally {
       setCreating(false)
     }
