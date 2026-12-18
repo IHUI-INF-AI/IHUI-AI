@@ -26,7 +26,7 @@ const jsonLd = {
       url: 'https://www.aizhs.top/ko/use-cases/ai-edu',
       name: 'AI 스마트 교육 Agent 사용 사례 — IHUI AI',
       description:
-        'IHUI AI 풀스택 AI OS 기반의 AI 스마트 교육 Agent:개인화 학습 경로, 지능형 Q&A, 문제 생성 및 채점, 학습 데이터 분석, 교무 협업, 가정보校 소통. 30분 온보딩, 8엔드포인트 배포.',
+        'IHUI AI 풀스택 AI OS 기반의 AI 스마트 교육 Agent:개인화 학습 경로, 지능형 Q&A, 문제 생성 및 채점, 학습 데이터 분석, 교무 협업, 가정·학교 소통. 30분 온보딩, 8엔드포인트 배포.',
       inLanguage: ['ko', 'zh-CN', 'zh-TW', 'en', 'ja'],
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
@@ -55,7 +55,7 @@ const jsonLd = {
       '@id': 'https://www.aizhs.top/ko/use-cases/ai-edu#howto',
       name: '30분 만에 AI 스마트 교육 Agent 구축',
       description:
-        'IHUI AI 풀스택 AI OS에서 AI 스마트 교육 Agent를 구축하는 6단계:학생 데이터 설정 → 학습 경로 모델 학습 → 문제집 통합 → 채점 규칙 설정 → 분석 활성화 → 가정보校 연결. 100% 개인화 커버리지.',
+        'IHUI AI 풀스택 AI OS에서 AI 스마트 교육 Agent를 구축하는 6단계:학생 데이터 설정 → 학습 경로 모델 학습 → 문제집 통합 → 채점 규칙 설정 → 분석 활성화 → 가정·학교 연결. 100% 개인화 커버리지.',
       inLanguage: ['ko', 'zh-CN', 'zh-TW', 'en', 'ja'],
       totalTime: 'PT30M',
       estimatedCost: { '@type': 'MonetaryAmount', currency: 'CNY', value: '0' },
@@ -98,7 +98,7 @@ const jsonLd = {
         {
           '@type': 'HowToStep',
           position: 6,
-          name: '가정보校 소통',
+          name: '가정·학교 소통',
           text: 'WeChat/DingTalk/WeCom 학부모 앱 연결, 주간 리포트/과제/진도 하이라이트 자동 전송.',
         },
       ],
@@ -107,9 +107,9 @@ const jsonLd = {
 }
 
 export const metadata: Metadata = {
-  title: 'AI 스마트 교육 — 개인화/지능형 Q&A/가정보校 | IHUI AI',
+  title: 'AI 스마트 교육 — 개인화/지능형 Q&A/가정·학교 | IHUI AI',
   description:
-    'IHUI AI로 AI 스마트 교육 Agent 구축:개인화 학습 경로 + 24시간 Q&A + 문제 생성 채점 + 학습 분석 + 교무 협업 + 가정보校 소통. 30분 온보딩, 8엔드포인트 배포.',
+    'IHUI AI로 AI 스마트 교육 Agent 구축:개인화 학습 경로 + 24시간 Q&A + 문제 생성 채점 + 학습 분석 + 교무 협업 + 가정·학교 소통. 30분 온보딩, 8엔드포인트 배포.',
   alternates: { canonical: '/ko/use-cases/ai-edu' },
   openGraph: {
     title: 'AI 스마트 교육 Agent — IHUI AI',
@@ -125,7 +125,7 @@ const problems = [
   '채점(특히 작문/주관식)이 교사 시간을 잡아먹어, 피드백 지연으로 오류 수정 효과 약화',
   '학생 데이터(성적/과제/수업 행동)가 시스템별로 분산, 종합 분석이 어려워 교무 진행이 느림',
   '교무 협업(교안/슬라이드/문제)에 통합 플랫폼이 부재, 고품질 자원 공유가 학교/지역 간에 어려움',
-  '가정보校 소통이 면담과 WeChat 그룹에 의존, 정보 비대칭으로 학부모가 학생 상황을 적시에 파악하기 어려움',
+  '가정·학교 소통이 면담과 WeChat 그룹에 의존, 정보 비대칭으로 학부모가 학생 상황을 적시에 파악하기 어려움',
 ]
 
 const capabilities = [
@@ -150,7 +150,7 @@ const capabilities = [
     desc: '교안/슬라이드/문제/성찰 일원화 관리, 학교/지역 간 공유로 고품질 자원 재사용률을 30%에서 75%로 향상.',
   },
   {
-    title: '가정보校 소통',
+    title: '가정·학교 소통',
     desc: 'WeChat/DingTalk/WeCom 학부모 앱 연결, 주간 리포트/과제/진도 자동 전송, 학부모 만족도 60% 향상.',
   },
 ]
@@ -158,15 +158,15 @@ const capabilities = [
 const cases = [
   {
     title: '지역 교육국:3만 명 학생 개인화 학습',
-    desc: '중국 某 시 지역 교육국이 32개 학교 3만 명 학생에 AI 스마트 교육 Agent를 도입, 월 280만 건 Q&A 처리, 채점 효율 8배 향상, 교사 맞춤 멘토링 시간 35% 증가.',
+    desc: '중국 어느 시 지역 교육국이 32개 학교 3만 명 학생에 AI 스마트 교육 Agent를 도입, 월 280만 건 Q&A 처리, 채점 효율 8배 향상, 교사 맞춤 멘토링 시간 35% 증가.',
   },
   {
     title: 'K12 교육 기관:재등록률 +25%',
-    desc: '某 주요 K12 교육 기관이 AI 스마트 교육 Agent 활용, 주간 학습 리포트로 학부모가 진도를 확인, 재등록률 62%에서 87%로 상승, 학부모 불만 70% 감소.',
+    desc: '어느 주요 K12 교육 기관이 AI 스마트 교육 Agent 활용, 주간 학습 리포트로 학부모가 진도를 확인, 재등록률 62%에서 87%로 상승, 학부모 불만 70% 감소.',
   },
   {
     title: '대학:교양 과목 24시간 Q&A 커버리지',
-    desc: '某 985 대학이 교양 과목(미적분/영어/컴퓨터 기초)에 AI Q&A Agent 활용, 학생 질문 30초 이내 답변, 교사는 반복 Q&A에서 해방되어 수업 설계에 집중, 합격률 18% 상승.',
+    desc: '어느 985 대학이 교양 과목(미적분/영어/컴퓨터 기초)에 AI Q&A Agent 활용, 학생 질문 30초 이내 답변, 교사는 반복 Q&A에서 해방되어 수업 설계에 집중, 합격률 18% 상승.',
   },
 ]
 
@@ -174,7 +174,7 @@ const toolchain = [
   { name: 'Next.js 16 + React 19', purpose: 'Web 엔드 교무 관리 콘솔과 학습 대시보드' },
   { name: 'Fastify 5 + Drizzle ORM', purpose: 'API 엔드 학생 데이터 보관과 권한 격리' },
   { name: 'FastAPI + LangGraph + LiteLLM', purpose: '개인화 + Q&A + 주관식 채점 엔진' },
-  { name: 'MCP 도구 프로토콜', purpose: '문제집/교과서/학습 시스템/가정보校 플랫폼 어댑터' },
+  { name: 'MCP 도구 프로토콜', purpose: '문제집/교과서/학습 시스템/가정·학교 플랫폼 어댑터' },
   { name: 'Tauri 2 데스크톱', purpose: '교사 오프라인 교안 준비와 로컬 문제집' },
   { name: 'WXT 브라우저 확장', purpose: '교무 사이트/문제집 원클릭 수집' },
   { name: 'Taro 4 미니프로그램', purpose: '학생 사진 문제 검색과 학부모 학습 리포트' },
@@ -319,7 +319,7 @@ export default function AiEduPage() {
             </span>
             <span className="flex items-center gap-1.5">
               <Palette className="h-3.5 w-3.5" />
-              校内 도입 8806
+              교내 도입 8806
             </span>
             <span className="flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5" /> 지역 솔루션 8809

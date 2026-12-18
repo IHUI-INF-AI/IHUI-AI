@@ -9,19 +9,21 @@
 'use client'
 
 import { Loader2, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
+  const t = useTranslations('createdAgentsOps')
   return (
     <>
       {ctx.deleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
           <button
             type="button"
-            aria-label="关闭删除确认"
+            aria-label={t('closeDelete')}
             className="absolute inset-0 bg-black/35"
             onClick={() => {
               if (!ctx.deleteBusy) ctx.setDeleteTarget(null)
@@ -43,16 +45,18 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                   id="delete-agent-title"
                   className="text-size-title font-semibold text-master-ink"
                 >
-                  删除「{ctx.deleteTarget.displayName?.trim() || '未命名智能体'}」？
+                  {t('deleteTitle', {
+                    name: ctx.deleteTarget.displayName?.trim() || t('untitled'),
+                  })}
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-                  删除后 30 天内可恢复；正在跑的任务、未收口的审批可能阻断删除。
+                  {t('deleteBody')}
                 </p>
               </div>
             </div>
 
             <p className="mt-4 rounded-md bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
-              你只需要确认一次。删除前系统会自动检查这个智能体是否还被任务、会话或审批占用。
+              {t('deleteHint')}
             </p>
 
             {ctx.deleteError && (
@@ -68,11 +72,11 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 disabled={ctx.deleteBusy}
                 className="disabled:opacity-50"
               >
-                取消
+                {t('cancel')}
               </MasterButton>
               <MasterButton tone="dangerSolid" size="label" type="submit" disabled={ctx.deleteBusy}>
                 {ctx.deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {ctx.deleteBusy ? '正在删除…' : '确认删除'}
+                {ctx.deleteBusy ? t('deleting') : t('confirmDelete')}
               </MasterButton>
             </div>
           </form>
@@ -82,7 +86,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
           <button
             type="button"
-            aria-label="关闭角色删除确认"
+            aria-label={t('closeRoleDelete')}
             className="absolute inset-0 bg-black/35"
             onClick={() => {
               if (!ctx.roleDeleteBusy) ctx.setRoleDeleteTarget(null)
@@ -103,16 +107,16 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                   id="delete-role-title"
                   className="text-size-title font-semibold text-master-ink"
                 >
-                  删除角色「{ctx.roleDeleteTarget.displayName}」？
+                  {t('roleDeleteTitle', { name: ctx.roleDeleteTarget.displayName ?? '' })}
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-                  子智能体角色没有回收站，删掉不能恢复；需要时只能重新创建。正在用这个角色的派单可能中断。
+                  {t('roleDeleteBody')}
                 </p>
               </div>
             </div>
 
             <p className="mt-4 rounded-md bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
-              只删除这一个角色，不影响其他智能体；已经跑过的任务记录和产物都保留。
+              {t('roleDeleteHint')}
             </p>
 
             {ctx.roleDeleteError && (
@@ -128,7 +132,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 disabled={ctx.roleDeleteBusy}
                 className="disabled:opacity-50"
               >
-                取消
+                {t('cancel')}
               </MasterButton>
               <MasterButton
                 tone="dangerSolid"
@@ -138,7 +142,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 disabled={ctx.roleDeleteBusy}
               >
                 {ctx.roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {ctx.roleDeleteBusy ? '正在删除…' : '确认删除角色'}
+                {ctx.roleDeleteBusy ? t('deleting') : t('confirmRoleDelete')}
               </MasterButton>
             </div>
           </div>
@@ -148,7 +152,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
           <button
             type="button"
-            aria-label="关闭工作台智能体删除确认"
+            aria-label={t('closeWorkspaceDelete')}
             className="absolute inset-0 bg-black/35"
             onClick={() => {
               if (!ctx.workspaceDeleteBusy) ctx.setWorkspaceDeleteTarget(null)
@@ -169,16 +173,16 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                   id="delete-workspace-title"
                   className="text-size-title font-semibold text-master-ink"
                 >
-                  删除智能体「{ctx.workspaceDeleteTarget.displayName}」？
+                  {t('workspaceDeleteTitle', { name: ctx.workspaceDeleteTarget.displayName ?? '' })}
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-                  这是物理删除，删掉不能恢复。分类归档和任务记录会一并清理；已接进总管的调度定义会一并停用，总管不会再找到它派活。
+                  {t('workspaceDeleteBody')}
                 </p>
               </div>
             </div>
 
             <p className="mt-4 rounded-md bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
-              只删除这一个智能体，其他智能体和定义不受影响。如果它有结算记录，服务端会直接拒绝，不会部分删除。
+              {t('workspaceDeleteHint')}
             </p>
 
             {ctx.workspaceDeleteError && (
@@ -194,7 +198,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 disabled={ctx.workspaceDeleteBusy}
                 className="disabled:opacity-50"
               >
-                取消
+                {t('cancel')}
               </MasterButton>
               <MasterButton
                 tone="dangerSolid"
@@ -204,7 +208,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 disabled={ctx.workspaceDeleteBusy}
               >
                 {ctx.workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {ctx.workspaceDeleteBusy ? '正在删除…' : '确认删除智能体'}
+                {ctx.workspaceDeleteBusy ? t('deleting') : t('confirmWorkspaceDelete')}
               </MasterButton>
             </div>
           </div>

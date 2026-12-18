@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { SpecEventAudit } from '@/gen-ui/spec/events'
 import { formatMetaTime, SPEC_SOURCE_LABEL } from '../gen-ui-shared'
@@ -79,13 +79,12 @@ export function SpecAuditPanel({
           {audit ? `（${filteredEvents.length}/${audit.list.length}）` : ''}
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <SearchInput
             data-testid="gen-ui-audit-filter"
-            type="search"
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
             placeholder="筛选操作者/动作/指令"
-            className="w-40 rounded-md border border-stroke-default bg-background px-2 py-1 text-size-caption outline-none focus:border-stroke-focus"
+            wrapperClassName="w-40"
           />
           <Button
             variant="outline"

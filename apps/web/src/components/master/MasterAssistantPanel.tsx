@@ -40,6 +40,9 @@ import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterLayerEscape } from './use-master-layer-escape'
+
+const MORE_MENU_OVERLAY_ID = 'master-assistant-more-menu'
 
 interface MasterProfileView {
   displayName: string
@@ -164,6 +167,11 @@ export function MasterAssistantPanel() {
   }, [])
 
   // 「更多」分组菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；收起后不占 Tab 序。
+  // Esc 由共享捕获钩子先接管，不再连带触发底层 AI 侧栏的关闭。
+  useMasterLayerEscape(moreOpen, MORE_MENU_OVERLAY_ID, () => {
+    setMoreOpen(false)
+    moreButtonRef.current?.focus()
+  })
   useEffect(() => {
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
@@ -171,12 +179,6 @@ export function MasterAssistantPanel() {
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        setMoreOpen(false)
-        moreButtonRef.current?.focus()
-        return
-      }
       // 菜单打开后焦点可能已 Tab 到别处，方向键不该被这个菜单截走。
       if (!moreRef.current?.contains(document.activeElement)) return
       if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
@@ -315,7 +317,7 @@ export function MasterAssistantPanel() {
                     key={link.key}
                     href={link.href}
                     data-testid={link.testId}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {link.label}

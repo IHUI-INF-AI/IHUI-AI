@@ -61,6 +61,7 @@ vi.mock('@ihui/api-client', () => ({
 vi.mock('expo-file-system/legacy', () => ({
   cacheDirectory: 'file:///cache/',
   createDownloadResumable: h.createDownloadResumable,
+  deleteAsync: vi.fn().mockResolvedValue(undefined),
   getContentUriAsync: h.getContentUriAsync,
 }))
 
@@ -426,22 +427,17 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('自建直出源优先 ⇒ 8 路 × 2MB Range 直接接管,不碰 Gitee 分片', async () => {
+  it('自建直出源优先 ⇒ 原生单流直写盘接管,不碰 JS Range 与 Gitee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+      pauseAsync: vi.fn().mockResolvedValue(undefined),
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    let rangedUrl = ''
-    let probeTimeoutMs = 0
-    let rangedOptions: Record<string, unknown> | null = null
-    ranged.impl = async (options) => {
-      rangedOptions = options as Record<string, unknown>
-      rangedUrl = String((options as { url?: string }).url ?? '')
-      probeTimeoutMs = Number((options as { probeTimeoutMs?: number }).probeTimeoutMs ?? 0)
-      return {
-        uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-        bytes: 70_817_497,
-        connections: 8,
-      }
+    ranged.impl = async () => {
+      throw new Error('自建源应走原生单流,不该走 JS Range')
     }
     parts.impl = async () => {
       throw new Error('自建源成功时不该再走 Gitee 分片')
@@ -452,32 +448,24 @@ describe('下载 + 安装', () => {
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    expect(rangedUrl).toBe(
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
+    expect(String(h.createDownloadResumable.mock.calls[0]?.[0])).toBe(
       `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
     )
     expect(parts.calls).toBe(0)
-    expect(probeTimeoutMs).toBe(5000)
-    expect(rangedOptions).toMatchObject({ concurrency: 8, chunkBytes: 2 * 1024 * 1024 })
-    expect(h.createDownloadResumable).not.toHaveBeenCalled()
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
+    expect(mod.apkSnapshot().connections).toBe(1)
   })
 
-  it('自建源吞吐判据:低于 8MB/s 或 3.5s 仍无足够字节 ⇒ 让路 Gitee', async () => {
-    const mod = await freshModule()
-    expect(mod.shouldSwitchOffFastLeg(1000, 1_000_000)).toBe(false) // 宽限期内不误杀
-    expect(mod.shouldSwitchOffFastLeg(2000, 4 * 1024 * 1024)).toBe(true) // 2MB/s
-    expect(mod.shouldSwitchOffFastLeg(2000, 20 * 1024 * 1024)).toBe(false) // 10MB/s
-    expect(mod.shouldSwitchOffFastLeg(3500, 0)).toBe(true) // 首片未回
-    expect(mod.shouldSwitchOffFastLeg(3500, 40 * 1024 * 1024)).toBe(false) // 11.4MB/s
-  })
-
-  it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑原生单流', async () => {
+  it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑主单流', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.downloadAsync.mockRejectedValueOnce(new Error('IPv6 不可达'))
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+      pauseAsync: vi.fn().mockResolvedValue(undefined),
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    ranged.impl = async () => {
-      throw new Error('IPv6 不可达')
-    }
     parts.impl = async () => ({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 70_817_497,
@@ -490,7 +478,7 @@ describe('下载 + 安装', () => {
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
     expect(parts.calls).toBe(1)
-    expect(h.createDownloadResumable).not.toHaveBeenCalled()
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(mod.apkSnapshot().downloadLeg).toBe('cn')
   })
 

@@ -84,6 +84,24 @@ const checks = [
     // 应急放行:HUSKY_SKIP_I18N_PARITY=1 git commit ...(commit message 写明责任归属)
     skipEnv: 'HUSKY_SKIP_I18N_PARITY',
   },
+  // --- 2-pack(2026-12-18 立):语言包「结构完整性」—— 与 [2] 是两把尺子:[2] 判键有没有人用
+  // 与五语言是否平齐(KR),本门只判「这文件还能不能读」。合并把 git 冲突标记当内容提交时,
+  // 键集反而变多,KR 与 parity 全都看不见,只有解析能抓到;实测 5 个 web 包全崩、前端回显键名。
+  // 判据:冲突标记行数=0、JSON.parse 成功、顶层为对象、无 BOM。
+  {
+    id: '2-pack',
+    label: '🧩 i18n 语言包结构完整性:冲突标记 / 不可解析 / BOM(blocking)',
+    script: 'check-i18n-pack-syntax.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['packages/i18n/messages/'],
+    // 逃生:HUSKY_SKIP_I18N_PACK_SYNTAX=1(脚本真读该 env 并打印跳过痕迹)。
+    skipEnv: 'HUSKY_SKIP_I18N_PACK_SYNTAX',
+    onFailHint: [
+      '  💡 红 = 某个语言包不是合法 JSON(多半是合并残留 =======/>>>>>>>),前端取文案会整批失败。',
+      '     一键自愈:node scripts/i18n-pack-repair.mjs --write（按标记合并两侧,并核对一个键都没少）。',
+    ].join('\n'),
+  },
   {
     id: '2b',
     label: '🔍 zh-TW 简体字残留',
@@ -7475,25 +7493,24 @@ const checks = [
         '\n',
       ),
   },
-  // 容器描边角色系统(2026-12-18 三层模型:7 角色 + 三档宽度白名单,唯一真相源 packages/design-tokens/src/styles/tokens.css)。
-  // R1 7 角色单源;R2 旧别名/旧工具类清零 + field 禁回潮;R3 颜色只认角色;R4 宽度三档;R5 四表对账;
-  // R6 任何角色禁叠 /N(淡边改浅底色);R7 豁免带理由;R8 区域容器禁四边描边(含状态色,差值棘轮,锚点=该文件 HEAD 违规数)。
+  // 容器描边角色系统(11 基础 + 6 状态淡边角色 + 三档宽度白名单,唯一真相源 packages/design-tokens/src/styles/tokens.css)。
+  // R1 17 角色单源;R2 旧别名/旧工具类清零 + field 禁回潮;R3 颜色只认角色;R4 宽度三档;R5 四表对账;
+  // R6 任何角色禁叠 /N(淡边取 *-soft 档);R7 豁免带理由;R8 区域容器禁描边(差值棘轮,锚点=该文件 HEAD 违规数)。
   {
     id: '323',
     label:
-      '🧱 容器描边体系(blocking:7 角色单源 + 三档宽度白名单 + 禁 /N + 区域容器禁四边描边)',
+      '🧱 容器描边体系(blocking:11 基础+6 淡边角色单源 + 三档宽度白名单 + 禁 /N + 区域容器禁描边)',
     script: 'check-border-system.mjs',
     args: [],
     mode: 'blocking',
     stagedTriggers: ['apps/', 'packages/', 'scripts/check-border-system.mjs'],
     skipEnv: 'HUSKY_SKIP_BORDER_SYSTEM',
     onFailHint: [
-      '  💡 取角色名:stroke-subtle(嵌套内区)/ stroke-default(卡片面板/控件)/ stroke-strong(浮层菜单强调)/',
-      '     stroke-inverse(玻璃深色浮层)/ stroke-focus(聚焦,唯一墨档)/ stroke-selected(选中强调)/ stroke-danger(错误控件态)。',
-      '  💡 状态容器(warning/success/info/brand-ai)不画描边:改浅底色 bg-xxx/N + 图标/文字色;',
-      '     同一元素禁四边 border + border-stroke-*(L1 区域容器/L2 卡片无框,浮层/控件走共享组件)。',
+      '  💡 取角色名:stroke-subtle(嵌套内区)/ stroke-default(卡片面板)/ stroke-strong(弹层菜单)/',
+      '     stroke-inverse(玻璃深色浮层)/ stroke-default(输入控件)/ stroke-focus(聚焦,唯一墨档)/',
+      '     stroke-selected(选中强调)/ stroke-danger/warning/success/info/brand-ai(语义反馈)。',
       '  💡 宽度只允许三档:STROKE_WIDTH.hairline/base/emphasis(0.5 / 1 / 2),禁任意 px 字面量。',
-      '  💡 不得在描边角色上再写 /N(淡边改 bg-xxx/N,要边界用原值),',
+      '  💡 不得在 alpha 角色上再写 /N(subtle/default/strong/inverse/field 已是 alpha),',
       '     旧 --color-border/--color-input/--color-ring/--color-border-medium 与对应工具类已清零。',
       '  单独复验:node scripts/check-border-system.mjs',
     ].join('\n'),
@@ -8002,6 +8019,29 @@ const pushGateChecks = [
     // 移进并行池后与其他门重叠 ⇒ 这 6.6s 等于白得。判据、退出码、跳过开关一字未动。
     // 逃生:HUSKY_SKIP_I18N_DEAD_KEY=1(与原 pre-commit 段同一变量,语义不变)。
     skipEnv: 'HUSKY_SKIP_I18N_DEAD_KEY',
+  },
+  // --- 语言包结构完整性(2026-12-18 立;与 70b 分工:70b 判"键有没有人用",本门判"这文件还能不能读")---
+  {
+    // 注册前已核 `grep -c "id: '70c'" scripts/guardian-runner.mjs` 为 0。
+    id: '70c',
+    label:
+      '🧩 i18n 语言包结构完整性:冲突标记 / 不可解析 / BOM(blocking;治"合并把 =======、>>>>>>> 当内容提交"致前端取文案全崩)',
+    script: 'check-i18n-pack-syntax.mjs',
+    // 本门在**推送面**数组里（与 70b 同处）：不带 --staged，按全量档判所有包，
+    // 覆盖「提交时钩子被 --no-verify 跳过」的那一路 —— 推到远端前再拦一次。
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['packages/i18n/messages/'],
+    // 判据只有结构（能否解析 + 有没有冲突标记 + BOM），35 个包全量几十毫秒。
+    // 提交面的同判据门是 [2-pack]（走索引 blob，红点只来自本次提交）。
+    // 逃生:HUSKY_SKIP_I18N_PACK_SYNTAX=1（真读该 env，会在账面留痕，不静默）。
+    skipEnv: 'HUSKY_SKIP_I18N_PACK_SYNTAX',
+    onFailHint: [
+      '  💡 红的意思是:某个语言包已经不是合法 JSON(多半是合并残留的冲突标记),前端取文案会整批失败、界面回显键名。',
+      '     ① 一键自愈:node scripts/i18n-pack-repair.mjs --write（按标记合并两侧内容,修完自动核对一个键都没少）',
+      '     ② 只看不清修:node scripts/i18n-pack-repair.mjs --check',
+      '     禁止「整文件取一侧覆盖」—— 会丢掉另一侧刚补的键,那是把事故换个形状再来一次(§12e)。',
+    ].join('\n'),
   },
   // --- 共享样式工厂键集 ↔ 跨文件具名取用(1 项,blocking)(2026-10-30 立)---
   {

@@ -10,6 +10,7 @@
  */
 
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { reportBatchSkipReasonLabel } from '@ihui/shared/master'
 import { TapTarget } from '@ihui/ui-react'
@@ -28,6 +29,7 @@ function MasterReportReceiptCard({
   dismissLabel: string
   onDismiss: () => void
 }) {
+  const t = useTranslations('masterReport')
   return (
     <div className="mx-1 mb-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption">
       <div className="flex items-start justify-between gap-2">
@@ -40,19 +42,19 @@ function MasterReportReceiptCard({
           aria-label={dismissLabel}
           className="shrink-0 rounded-md px-1 text-master-ink-faint transition-colors hover:text-master-ink"
         >
-          收起
+          {t('collapse')}
         </TapTarget>
       </div>
       <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
         {receipt.items.map((line, index) => (
           <li key={`${line.reportId}-${index}`} className="flex items-start gap-1 leading-5">
             <span className={`shrink-0 ${line.queued ? 'text-master-green' : 'text-master-red'}`}>
-              {line.queued ? '已排队' : '跳过'}
+              {line.queued ? t('queued') : t('skipped')}
             </span>
             <span className="min-w-0 flex-1 break-words text-master-ink-subtle">
               {line.queued
                 ? line.title
-                : `${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                : t('reasonLine', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason) })}
             </span>
           </li>
         ))}
@@ -68,6 +70,7 @@ export function MasterReportNotices({
   v: ReturnType<typeof useMasterReportInbox>
   b: ReturnType<typeof useMasterReportBatch>
 }) {
+  const t = useTranslations('masterReport')
   return (
     <>
       {b.handleAllSummary ? (
@@ -89,25 +92,25 @@ export function MasterReportNotices({
             aria-hidden
           />
           <span>
-            {`总管正在为 ${v.suggestingByReport.size} 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。`}
+            {t('suggestingMany', { count: v.suggestingByReport.size })}
           </span>
         </div>
       ) : null}
 
       {b.batchReceipt ? (
         <MasterReportReceiptCard
-          title="批量回执"
+          title={t('batchReceiptTitle')}
           receipt={b.batchReceipt}
-          dismissLabel="收起批量回执"
+          dismissLabel={t('dismissBatchReceipt')}
           onDismiss={() => b.setBatchReceipt(null)}
         />
       ) : null}
 
       {b.followupReceipt ? (
         <MasterReportReceiptCard
-          title="支招回执"
+          title={t('followupReceiptTitle')}
           receipt={b.followupReceipt}
-          dismissLabel="收起支招回执"
+          dismissLabel={t('dismissFollowupReceipt')}
           onDismiss={() => b.setFollowupReceipt(null)}
         />
       ) : null}

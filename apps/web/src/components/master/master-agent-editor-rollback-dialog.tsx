@@ -6,6 +6,7 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
 import { MasterButton } from '@/components/master/master-button'
@@ -20,13 +21,14 @@ export function AgentEditorRollbackDialog({
   rollback: () => Promise<void>
   saving: boolean
 }) {
+  const t = useTranslations('agentEditor')
   const { rollbackTarget, setRollbackTarget } = src
   if (!rollbackTarget) return null
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
       <button
         type="button"
-        aria-label="关闭回滚确认"
+        aria-label={t('closeRollbackAria')}
         className="absolute inset-0 bg-black/35"
         onClick={() => setRollbackTarget(null)}
       />
@@ -36,10 +38,10 @@ export function AgentEditorRollbackDialog({
         className="relative w-full max-w-[420px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
       >
         <h4 className="text-size-strong font-semibold text-master-ink">
-          回到 v{rollbackTarget.version}？
+          {t('rollbackTitle', { version: rollbackTarget.version })}
         </h4>
         <p className="mt-1.5 text-size-label leading-5 text-master-ink-muted">
-          会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
+          {t('rollbackBody')}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button
@@ -48,7 +50,7 @@ export function AgentEditorRollbackDialog({
             onClick={() => setRollbackTarget(null)}
             className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-size-label text-master-ink-muted"
           >
-            取消
+            {t('cancel')}
           </Button>
           <MasterButton
             tone="inkSolid"
@@ -58,7 +60,7 @@ export function AgentEditorRollbackDialog({
             className="text-size-label"
           >
             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-            确认回滚
+            {t('confirmRollback')}
           </MasterButton>
         </div>
       </div>

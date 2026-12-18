@@ -14,20 +14,19 @@
  * 口径不变：不用分割线（靠留白与圆角浮层分层）、不用原生 prompt（行内输入）、
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { History, Plus, Search, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { History, Plus } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
 import { MasterReportInbox } from './MasterReportInbox'
 import { describeMasterError } from './master-error-text'
-import { Button } from '@ihui/ui-react'
+import { useMasterLayerEscape } from './use-master-layer-escape'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-
-const SESSION_HISTORY_OVERLAY_ID = 'master-session-bar-history'
 
 /** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
 const SESSION_PAGE_SIZE = 30
@@ -52,6 +51,7 @@ export function MasterSessionBar({
   onCurrentDeleted,
   busy = false,
 }: MasterSessionBarProps) {
+  const t = useTranslations('masterSession')
   const [open, setOpen] = useState(false)
   /** 值班汇报收件箱：与历史对话下拉互斥，避免两层浮层叠在同一行上。 */
   const [inboxOpen, setInboxOpen] = useState(false)
@@ -74,25 +74,22 @@ export function MasterSessionBar({
     return () => window.clearTimeout(timer)
   }, [pendingDeleteId])
 
-  // Esc 只关历史下拉、不穿到底下把 AI 面板也收掉。
-  useEffect(() => {
-    if (!open) return
-    pushOverlay(SESSION_HISTORY_OVERLAY_ID)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (!isTopOverlay(SESSION_HISTORY_OVERLAY_ID)) return
-      event.stopPropagation()
-      setOpen(false)
-      setPendingDeleteId(null)
+  // Esc 由共享捕获钩子接管：只关历史下拉，不穿到底下把 AI 面板也收掉；关掉后焦点回「历史对话」。
+  // 层级和用户预期一致：正在改名/待删确认时，第一次 Esc 只退那一小步，不把整个下拉收掉。
+  const historyTriggerRef = useRef<HTMLDivElement | null>(null)
+  useMasterLayerEscape(open, 'master-session-history', () => {
+    if (renamingId) {
       setRenamingId(null)
       setRenamingText('')
+      return
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      popOverlay(SESSION_HISTORY_OVERLAY_ID)
+    if (pendingDeleteId) {
+      setPendingDeleteId(null)
+      return
     }
-  }, [open])
+    setOpen(false)
+    historyTriggerRef.current?.querySelector('button')?.focus()
+  })
 
   /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */
   const sessionsQuery = useInfiniteQuery<
@@ -155,19 +152,19 @@ export function MasterSessionBar({
         setRenamingText('')
       } catch (err) {
         // 失败保留行内输入让用户重试，同时明确告诉他没改成，不要静默吞掉。
-        toast.error('名称没改成', { description: describeMasterError(err, '稍后再试一次') })
+        toast.error(t('renameFailed'), { description: describeMasterError(err, t('fallbackRetry')) })
       } finally {
         setRenameBusy(false)
       }
     },
-    [queryClient, renameBusy],
+    [queryClient, renameBusy, t],
   )
 
   /** 删一段总管会话：成功后失效列表；正删的是当前会话就通知面板清屏。 */
   const deleteSession = useCallback(
     async (sid: string) => {
       if (busy) {
-        toast.info('总管正在回答，等它说完再删这段对话')
+        toast.info(t('busyDelete'))
         setPendingDeleteId(null)
         return
       }
@@ -179,18 +176,18 @@ export function MasterSessionBar({
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
       } catch (err) {
         // 失败保持列表原样，并给一句明确反馈。
-        toast.error('没删掉这段对话', { description: describeMasterError(err, '稍后再试一次') })
+        toast.error(t('deleteFailed'), { description: describeMasterError(err, t('fallbackRetry')) })
       } finally {
         setPendingDeleteId(null)
       }
     },
-    [busy, onCurrentDeleted, queryClient, sessionId],
+    [busy, onCurrentDeleted, queryClient, sessionId, t],
   )
 
   const switchTo = (sid: string) => {
     if (busy) {
-      toast.info('总管正在回答，等它说完再切换对话', {
-        description: '回答还在写，半路切走会让它落在错误的地方。',
+      toast.info(t('busySwitch'), {
+        description: t('busySwitchDesc'),
       })
       return
     }
@@ -201,8 +198,8 @@ export function MasterSessionBar({
 
   const startNew = () => {
     if (busy) {
-      toast.info('总管正在回答，等它说完再新开对话', {
-        description: '先让它把这句说完，再开新的一段。',
+      toast.info(t('busyNew'), {
+        description: t('busyNewDesc'),
       })
       return
     }
@@ -222,7 +219,7 @@ export function MasterSessionBar({
   return (
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
       <div className="flex items-center gap-1">
-        <div className="relative">
+        <div className="relative" ref={historyTriggerRef}>
           {open ? (
             <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
           ) : null}
@@ -242,18 +239,18 @@ export function MasterSessionBar({
             className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
-            <span>历史对话</span>
+            <span>{t('history')}</span>
           </Button>
           {open ? (
             <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
               {sessionsQuery.isPending ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-                  正在读取…
+                  {t('loading')}
                 </p>
               ) : sessionsQuery.isError ? (
                 <div className="px-3 py-5 text-center">
                   <p className="font-[weight:inherit] text-label text-master-ink-muted">
-                    会话列表读取失败，稍后再试。
+                    {t('loadFailed')}
                   </p>
                   <Button
                     variant="bare"
@@ -261,35 +258,23 @@ export function MasterSessionBar({
                     onClick={() => void sessionsQuery.refetch()}
                     className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
                   >
-                    重新读取
+                    {t('reload')}
                   </Button>
                 </div>
               ) : allSessions.length === 0 ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                  还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
+                  {t('empty')}
                 </p>
               ) : (
                 <div>
-                  <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 rounded-md bg-master-soft px-2 py-1.5">
-                    <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                    <input
-                      value={sessionFilter}
-                      onChange={(event) => setSessionFilter(event.target.value)}
-                      placeholder="搜索对话标题或内容"
-                      aria-label="搜索历史对话"
-                      className="font-[weight:inherit] w-full bg-transparent text-label text-master-ink outline-none placeholder:text-master-ink-faint"
-                    />
-                    {sessionFilter ? (
-                      <button
-                        type="button"
-                        onClick={() => setSessionFilter('')}
-                        aria-label="清空搜索"
-                        className="shrink-0 rounded p-0.5 text-master-ink-faint transition-colors hover:text-master-ink"
-                      >
-                        <X className="h-3 w-3" aria-hidden />
-                      </button>
-                    ) : null}
-                  </div>
+                  <SearchInput
+                    value={sessionFilter}
+                    onChange={(event) => setSessionFilter(event.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchAria')}
+                    clearAriaLabel={t('clearSearch')}
+                    wrapperClassName="sticky top-0 z-10 mb-1"
+                  />
                   <MasterSessionList
                     sessions={visibleSessions}
                     sessionId={sessionId}
@@ -321,12 +306,10 @@ export function MasterSessionBar({
                         onClick={() => void sessionsQuery.fetchNextPage()}
                         className="h-auto rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
                       >
-                        {sessionsQuery.isFetchingNextPage
-                          ? '正在读取更早的对话…'
-                          : '加载更早的对话'}
+                        {sessionsQuery.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
                       </Button>
                       <p className="font-[weight:inherit] mt-0.5 text-size-caption text-master-ink-faint">
-                        已加载 {allSessions.length} / 共 {totalSessions} 条
+                        {t('loadedCount', { loaded: allSessions.length, total: totalSessions })}
                       </p>
                     </div>
                   ) : null}
@@ -355,7 +338,7 @@ export function MasterSessionBar({
         className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-        <span>新对话</span>
+        <span>{t('newChat')}</span>
       </Button>
     </div>
   )

@@ -14,7 +14,6 @@ import {
   Landmark,
   Loader2,
   ScrollText,
-  Search,
   Users,
 } from 'lucide-react'
 
@@ -27,7 +26,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -185,15 +184,12 @@ export default function EduAiPolicyPage() {
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
         <Select value={level} onValueChange={setLevel}>
           <SelectTrigger className={cn(selectClass, 'w-36')}>
             <SelectValue />

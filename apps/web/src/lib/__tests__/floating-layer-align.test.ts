@@ -71,11 +71,6 @@ const LEGACY_ALIGN_USAGE: Record<string, AlignCounts> = {
     end: 0,
     reason: '画布拓扑节点锚点,面板贴节点左缘',
   },
-  'src/components/business/SearchBar.tsx': {
-    start: 1,
-    end: 0,
-    reason: '搜索框建议面板,宽度与输入框同宽',
-  },
   'src/components/chat/conversation-list.tsx': {
     start: 0,
     end: 1,

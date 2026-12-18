@@ -16,9 +16,14 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { MasterDispatchButton } from './master-dispatch-composer'
+import { useTranslations } from 'next-intl'
 import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
+  const t = useTranslations('createdAgents')
+  // 批量动作名来自数据层的中文枚举，这里只做展示映射，不改数据口径。
+  const bulkLabel = (action: string) =>
+    action === 'restore' ? t('bulkRestore') : action === 'disable' ? t('bulkDisable') : action === 'enable' ? t('bulkEnable') : action
   // 批量条按勾选条目的当前状态分开展示（2026-12-18）：只勾了已停用的智能体时
   // 不能再只摆一个「停用所选」，要给出「启用所选」；混合勾选时两组按钮都在，
   // 各自动自己那一拨，不把不需要改状态的条目也送去接口。
@@ -31,7 +36,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         <div className="min-w-[240px] flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="whitespace-nowrap text-size-headline font-semibold leading-8 text-master-ink">
-              我的智能体
+              {t('title')}
             </h2>
             <div className="flex shrink-0 whitespace-nowrap rounded-md bg-master-surface p-0.5">
               <TapTarget
@@ -48,7 +53,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                     : 'text-master-ink-subtle hover:text-master-ink'
                 }`}
               >
-                在用的
+                {t('tabActive')}
               </TapTarget>
               <TapTarget
                 type="button"
@@ -64,7 +69,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                     : 'text-master-ink-subtle hover:text-master-ink'
                 }`}
               >
-                回收站
+                {t('tabDeleted')}
               </TapTarget>
               <TapTarget
                 type="button"
@@ -80,7 +85,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                     : 'text-master-ink-subtle hover:text-master-ink'
                 }`}
               >
-                全部（三套）
+                {t('tabAll')}
               </TapTarget>
             </div>
           </div>
@@ -88,10 +93,10 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               两行封顶比"竖排一大坨"可读，完整语义仍可从可见的两行读出来。 */}
           <p className="mt-1 line-clamp-2 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
             {ctx.view === 'deleted'
-              ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
+              ? t('hintDeleted')
               : ctx.view === 'all'
-                ? '三处各存一份，这里一次看全；每项标明来源和能做的动作。'
-                : '你自己创建的智能体都在这里；总管能调度、停用、删除。'}
+                ? t('hintAll')
+                 : t('hintActive')}
           </p>
           {/* 总账读数常驻（2026-12-16）：原来这行只长在「全部（三套）」页签里，
               人在「在用的 / 回收站」就不知道三套体系一共多少只手。数据仍只取 /unified 一份。 */}
@@ -101,13 +106,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-master-ink-subtle"
             >
               <span className="font-semibold text-master-ink-muted">
-                共 {ctx.unified.counts.total} 个
+                {t('totalCount', { count: ctx.unified.counts.total })}
               </span>
-              <span>注册表 {ctx.unified.counts.registry}</span>
+              <span>{t('registry', { count: ctx.unified.counts.registry })}</span>
               <span className="text-master-ink-faint">·</span>
-              <span>工作台 {ctx.unified.counts.workspace}</span>
+              <span>{t('workspace', { count: ctx.unified.counts.workspace })}</span>
               <span className="text-master-ink-faint">·</span>
-              <span>子智能体角色 {ctx.unified.counts.subagentRole}</span>
+              <span>{t('subagentRole', { count: ctx.unified.counts.subagentRole })}</span>
             </p>
           ) : null}
           {/* 说明文字在 390px 宽的中间栏里会被两行截断，把「我的任务」放在段尾
@@ -117,7 +122,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               href="/master?view=tasks"
               className="mt-1 inline-flex items-center gap-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
-              跑过的任务去「我的任务」看
+              {t('tasksHint')}
               <ArrowRight className="h-3 w-3" />
             </Link>
           )}
@@ -135,7 +140,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               aria-expanded={ctx.createOpen}
             >
               <Plus className={`h-3.5 w-3.5 transition ${ctx.createOpen ? 'rotate-45' : ''}`} />
-              {ctx.createOpen ? '收起新建' : '新建智能体'}
+              {ctx.createOpen ? t('collapseCreate') : t('newAgent')}
             </MasterButton>
           )}
           <MasterButton
@@ -152,7 +157,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             className="px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
-            刷新
+            {t('refresh')}
           </MasterButton>
         </div>
       </header>
@@ -173,11 +178,11 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
       {ctx.selectedCount > 0 && (
         <div className="shrink-0 px-7 pt-4">
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
-            <span>已选 {ctx.selectedCount} 个</span>
+            <span>{t('selected', { count: ctx.selectedCount })}</span>
             {ctx.bulkBusy ? (
               <span className="inline-flex items-center gap-1.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                正在处理 {ctx.bulkDone}/{ctx.selectedCount}…
+                {t('processing', { done: ctx.bulkDone, total: ctx.selectedCount })}
               </span>
             ) : (
               <>
@@ -188,7 +193,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                     onClick={() => void ctx.bulkAction('restore')}
                     className="py-1 text-master-ink hover:bg-master-soft-3"
                   >
-                    恢复所选
+                    {t('restoreSelected')}
                   </MasterButton>
                 ) : (
                   <>
@@ -199,7 +204,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                         onClick={() => void ctx.bulkAction('disable')}
                         className="py-1 text-master-ink hover:bg-master-soft-3"
                       >
-                        停用所选
+                        {t('disableSelected')}
                       </MasterButton>
                     )}
                     {stoppedSelectedCount > 0 && (
@@ -209,7 +214,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                         onClick={() => void ctx.bulkAction('enable')}
                         className="py-1 text-master-ink hover:bg-master-soft-3"
                       >
-                        启用所选
+                        {t('enableSelected')}
                       </MasterButton>
                     )}
                   </>
@@ -219,12 +224,12 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   onClick={() => ctx.setSelected(new Set())}
                   className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
                 >
-                  清空选择
+                  {t('clearSelection')}
                 </TapTarget>
               </>
             )}
             <span className="text-size-caption text-master-ink-faint">
-              删除不参与批量：每次删除都要你单独确认一次。
+              {t('bulkNote')}
             </span>
           </div>
         </div>
@@ -238,13 +243,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           >
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1">
-                批量{ctx.bulkReceipt.label}回执：成功 {ctx.bulkReceipt.succeeded} 个
-                {ctx.bulkReceipt.failed > 0 ? `，没成 ${ctx.bulkReceipt.failed} 个` : '，全部完成'}
-                （共 {ctx.bulkReceipt.total} 个）
+                {t('receiptTitle', { label: bulkLabel(ctx.bulkReceipt.action), succeeded: ctx.bulkReceipt.succeeded })}
+                {ctx.bulkReceipt.failed > 0 ? t('receiptFailed', { failed: ctx.bulkReceipt.failed }) : t('receiptAllDone')}
+                {t('receiptTotal', { total: ctx.bulkReceipt.total })}
               </p>
               <TapTarget
                 type="button"
-                aria-label="关闭批量回执"
+                aria-label={t('closeReceipt')}
                 onClick={() => ctx.setBulkReceipt(null)}
                 className="-mr-1 shrink-0 rounded-md p-1 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
               >
@@ -260,8 +265,11 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   <span className="font-medium text-master-ink">{item.name}</span>
                   <span className={item.ok ? 'text-master-green' : 'text-master-red'}>
                     {item.ok
-                      ? `已${ctx.bulkReceipt?.label}`
-                      : `没${ctx.bulkReceipt?.label}成：${item.reason || '原因不明'}`}
+                      ? t('doneLabel', { label: bulkLabel(ctx.bulkReceipt?.action ?? '') })
+                      : t('failedLabel', {
+                          label: bulkLabel(ctx.bulkReceipt?.action ?? ''),
+                          reason: item.reason || t('unknownReason'),
+                        })}
                   </span>
                 </li>
               ))}
@@ -274,13 +282,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   disabled={ctx.bulkBusy}
                   onClick={() => void ctx.retryFailedBulk()}
                 >
-                  只重试失败项（{ctx.bulkReceipt.failed}）
+                  {t('retryFailed', { count: ctx.bulkReceipt.failed })}
                 </MasterButton>
                 <p className="text-size-caption text-master-ink-faint">
-                  没成的仍保持勾选，也可以单独再点；成功项已刷新状态。
+                  {t('retryHint')}
                 </p>
               </div>
-            ) : ctx.bulkReceipt.label !== '恢复' && ctx.bulkReceipt.undoable !== false ? (
+            ) : ctx.bulkReceipt.action !== 'restore' && ctx.bulkReceipt.undoable !== false ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <MasterButton
                   size="caption"
@@ -288,10 +296,10 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   disabled={ctx.bulkBusy}
                   onClick={() => void ctx.undoLastBulk()}
                 >
-                  撤回本次{ctx.bulkReceipt.label}（{ctx.bulkReceipt.succeeded}）
+                  {t('undo', { label: bulkLabel(ctx.bulkReceipt.action), count: ctx.bulkReceipt.succeeded })}
                 </MasterButton>
                 <p className="text-size-caption text-master-ink-faint">
-                  刚才是整批成功的；点这里按原样改回，不用逐个再点。
+                  {t('undoHint')}
                 </p>
               </div>
             ) : null}
@@ -308,7 +316,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <MasterInlineNotice
               tone="success"
               onDismiss={() => ctx.setNotice('')}
-              dismissLabel="关闭提示"
+              dismissLabel={t('dismissNotice')}
             >
               {ctx.notice}
             </MasterInlineNotice>
@@ -318,7 +326,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               tone="error"
               action={
                 <MasterButton size="caption" type="button" onClick={() => void ctx.load(false)}>
-                  重试
+                  {t('retry')}
                 </MasterButton>
               }
             >
@@ -336,7 +344,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
             <span className="min-w-0 flex-1">
-              「{ctx.justCreated.displayName}」建好了，交给总管就能派第一件活。
+              {t('createdNotice', { name: ctx.justCreated.displayName ?? '' })}
             </span>
             <MasterDispatchButton
               agentName={ctx.justCreated.displayName ?? ''}
@@ -347,11 +355,11 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             />
             <TapTarget
               type="button"
-              aria-label="关闭建好提示"
+              aria-label={t('closeCreated')}
               onClick={() => ctx.setJustCreated(null)}
               className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
             >
-              稍后
+              {t('later')}
             </TapTarget>
           </div>
         </div>

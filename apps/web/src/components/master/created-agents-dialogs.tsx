@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { Copy, History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Eye } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
@@ -24,6 +25,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import type { UnifiedAgentItem } from './master-types'
 
 export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
+  const t = useTranslations('createdAgentsOps')
   // 2026-12-18：单聊抽屉头部「管理」——看履历要先把单聊关掉再开履历抽屉，避免三层面板叠罗汉。
   const [chatBriefItem, setChatBriefItem] = useState<UnifiedAgentItem | null>(null)
   const chatTarget = ctx.chatTarget
@@ -39,7 +41,7 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     if (unifiedItem) {
       chatManageItems.push({
         key: 'brief',
-        label: '看履历',
+        label: t('manageBrief'),
         testId: 'agent-chat-manage-brief',
         icon: History,
         onSelect: () => {
@@ -51,7 +53,7 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     if (def) {
       chatManageItems.push({
         key: 'config',
-        label: def.isBuiltin ? '查看配置' : '编辑配置',
+        label: def.isBuiltin ? t('manageConfigView') : t('manageConfigEdit'),
         testId: 'agent-chat-manage-config',
         icon: def.isBuiltin ? Eye : Pencil,
         onSelect: () => {
@@ -62,14 +64,14 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       })
       chatManageItems.push({
         key: 'copy',
-        label: '复制一份',
+        label: t('manageCopy'),
         testId: 'agent-chat-manage-copy',
         icon: Copy,
         onSelect: () => {
           // 复制不打断当前单聊；结果用全局提示当场回执（后方面板里的提示条被抽屉挡着）。
           void ctx.copyDefinition(def).then((result) => {
             if (result.ok) toast.success(result.message)
-            else toast.error('没复制成', { description: result.message })
+            else toast.error(t('copyFailed'), { description: result.message })
           })
         },
       })
@@ -78,14 +80,14 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       const active = def.status === 'active'
       chatManageItems.push({
         key: 'toggle',
-        label: active ? '停用' : '启用',
+        label: active ? t('manageDisable') : t('manageEnable'),
         testId: 'agent-chat-manage-toggle',
         icon: active ? PauseCircle : PlayCircle,
         onSelect: () => {
           // 抽屉盖着工作区，结果必须当场回执，不然点了没反应似的。
           void ctx.toggleDefinition(def).then((result) => {
             if (result.ok) toast.success(result.message)
-            else toast.error('状态没切成', { description: result.message })
+            else toast.error(t('toggleFailed'), { description: result.message })
           })
         },
       })
@@ -93,7 +95,7 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     if (def && !def.isBuiltin) {
       chatManageItems.push({
         key: 'delete',
-        label: '删除',
+        label: t('manageDelete'),
         testId: 'agent-chat-manage-delete',
         icon: Trash2,
         tone: 'danger',

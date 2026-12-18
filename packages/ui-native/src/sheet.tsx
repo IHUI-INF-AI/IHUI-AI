@@ -14,9 +14,15 @@ import {
   View,
 } from './rn'
 import { AppModal } from './app-modal'
-import { modalScrim } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
-import { cn } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnDarkTokens,
+  rnLightTokens,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
 import { useReduceMotionEnabled } from './use-reduce-motion'
@@ -24,15 +30,10 @@ import {
   SHEET_ANIM_DURATION_MS,
   SHEET_CONTENT_GAP_PX,
   SHEET_PADDING_PX,
-  SHEET_RADIUS_TIER,
 } from '@ihui/shared/ui/sheet-spec'
 
-// 平台专属项(不下沉 sheet-spec,逐条登记):拖拽手柄 / RN Modal 通道为 RN 专属;取值档一律取自 sheet-spec。
-const RADIUS_CLASS: Record<typeof SHEET_RADIUS_TIER, { top: string; bottom: string }> = {
-  xl: { top: 'rounded-t-xl', bottom: 'rounded-b-xl' },
-}
-const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }
-const CONTENT_GAP_CLASS: Record<number, string> = { 12: 'gap-md' }
+// 平台专属项(不下沉 sheet-spec,逐条登记):拖拽手柄 / RN Modal 通道为 RN 专属;
+// 面板几何、圆角、内距、间距、字号一律走 design-tokens 数值(不走 className,见渲染处注释)。
 
 export interface SheetProps {
   open: boolean
@@ -49,6 +50,12 @@ export interface SheetProps {
   heightRatio?: DialogHeightRatio
   /** 抓手条,默认仅贴底方向显示 */
   showHandle?: boolean
+  /**
+   * 遮罩档,默认 dim(半透明压暗)。
+   * none = 透明遮罩:仍整屏可点关闭,但不压暗背后页面 —— 顶部搜索面板要用这一档,
+   * 面板滑下时下方列表还要能被看清(边输边看过滤结果),压暗就等于把它挡住了。
+   */
+  overlay?: 'dim' | 'none'
   /**
    * 内容是否加 12px 统一间距(默认 true)。
    * 紧凑列表(每行自带内边距)或字段自带下边距的表单传 false,免间距叠成 24。
@@ -75,11 +82,13 @@ export function Sheet({
   scroll = true,
   heightRatio = DIALOG_HEIGHT_RATIOS.extraTall,
   showHandle,
+  overlay = 'dim',
   contentGap = true,
 }: SheetProps) {
   // 旋转/分屏后窗口高度会变,隐藏位移必须取当次值
   const { height: screenHeight } = useWindowDimensions()
   const dark = useAppColorScheme() === 'dark'
+  const tk = dark ? rnDarkTokens : rnLightTokens
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   const handleVisible = showHandle ?? side === 'bottom'
   const [modalVisible, setModalVisible] = useState(false)
@@ -144,62 +153,126 @@ export function Sheet({
   const translateY = Animated.add(baseTranslate, dragTranslate)
 
   const close = () => onOpenChange?.(false)
+  // 贴哪条边:走 style(Animated.View 的 className 不着地,见渲染处注释)
+  const anchorStyle = side === 'bottom' ? { bottom: 0 } : { top: 0 }
 
   return (
     <AppModal visible={modalVisible} variant="none" onRequestClose={close}>
-      {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
-      <Pressable
-        className="flex-1"
-        style={{ backgroundColor: modalScrim(dark) }}
-        onPress={close}
+      <View
+        // 外层铺满用绝对定位:AppModal 的内容容器不是 flex 列,flex-1 子项会塌成 0 高(2026-12-18 实测)
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
       >
+        {/*
+          遮罩与面板做兄弟,而不是把面板包在遮罩里:react-native-web 上 Pressable 的 onClick
+          会吃住子元素的点击冒泡,面板里点一下输入框/按钮就会把面板立刻关掉(2026-12-18 实测)。
+          兄弟结构下点面板外仍是关闭,点面板内不再误关。
+        */}
+        {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
+        <Pressable
+          // 铺满用绝对定位而不是 flex-1:AppModal 内层包装是 auto 高,flex-1 子项会塌成 0 高、
+          // 整块区域点不到(2026-12-18 实测 elementFromPoint 落在空包装上)。绝对定位贴相对定位的整屏父级。
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: overlay === 'none' ? 'transparent' : tk.overlay.modal,
+          }}
+          onPress={close}
+        />
         <Animated.View
           onStartShouldSetResponder={() => true}
           onResponderRelease={(e) => e.stopPropagation()}
-          style={[{ transform: [{ translateY }] }, maxHeightStyle]}
-          className={cn(
-            'absolute left-0 right-0 bg-card flex-col border-stroke-default',
-            side === 'bottom' ? 'border-t' : 'border-b',
-            contentGap && CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX],
-            PADDING_CLASS[SHEET_PADDING_PX],
-            side === 'bottom'
-              ? `bottom-0 ${RADIUS_CLASS[SHEET_RADIUS_TIER].top}`
-              : `top-0 ${RADIUS_CLASS[SHEET_RADIUS_TIER].bottom}`,
-          )}
+          // 几何一律走 style:Animated.View 上的 className 在本仓不吃(NativeWind 未给它注册 cssInterop,
+          // 2026-12-18 实测面板拿到 0 几何,退化成文档流里一条,遮罩高度跟着塌成内容高)
+          style={[
+            { position: 'absolute', left: 0, right: 0, transform: [{ translateY }] },
+            anchorStyle,
+            maxHeightStyle,
+          ]}
         >
-          {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}
-          {handleVisible ? (
-            <View
-              className="mb-4 items-center"
-              hitSlop={{ top: 8, bottom: 8, left: 40, right: 40 }}
-              {...panResponder.panHandlers}
-            >
-              <View className="h-1.5 w-10 rounded bg-stroke-default" />
-            </View>
-          ) : null}
-          {title ? (
-            <View className="mb-sm flex-row items-center justify-between gap-md">
-              <Text className="flex-1 text-base font-semibold text-foreground" numberOfLines={1}>
-                {title}
-              </Text>
-              {headerAction}
-            </View>
-          ) : null}
-          {scroll ? (
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
-              className="shrink"
-              contentContainerClassName={contentGap ? 'gap-md' : undefined}
-              showsVerticalScrollIndicator={false}
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            children
-          )}
+          <View
+            // 面板外观一律走 style:packages/ui-native 的 className 在 web 端不落地(实测面板拿到
+            // 零背景零内距,内容直接摊在页面上)。投影同样走 ELEVATION_STEPS,原生端 shadow-* 类
+            // 里的 var(--shadow-elevation-*) 无法解析。
+            style={[
+              {
+                backgroundColor: tk.surface.card,
+                padding: SHEET_PADDING_PX,
+                ...(side === 'bottom'
+                  ? {
+                      borderTopLeftRadius: rnRadiusFor.panel,
+                      borderTopRightRadius: rnRadiusFor.panel,
+                    }
+                  : {
+                      borderBottomLeftRadius: rnRadiusFor.panel,
+                      borderBottomRightRadius: rnRadiusFor.panel,
+                    }),
+                flexDirection: 'column',
+                gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
+              },
+              ELEVATION_STEPS.lg,
+            ]}
+          >
+            {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}
+            {handleVisible ? (
+              <View
+                style={{ marginBottom: rnSpacing.lg, alignItems: 'center' }}
+                hitSlop={{ top: 8, bottom: 8, left: 40, right: 40 }}
+                {...panResponder.panHandlers}
+              >
+                <View
+                  style={{
+                    height: rnSpacing['xs-loose'],
+                    width: 40,
+                    borderRadius: rnRadiusFor.tiny,
+                    backgroundColor: tk.stroke.default,
+                  }}
+                />
+              </View>
+            ) : null}
+            {title ? (
+              <View
+                style={{
+                  marginBottom: rnSpacing.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: SHEET_CONTENT_GAP_PX,
+                }}
+              >
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: rnType.title.fontSize,
+                    lineHeight: rnType.title.lineHeight,
+                    fontWeight: rnType.title.fontWeight,
+                    color: tk.text.primary,
+                  }}
+                  numberOfLines={1}
+                >
+                  {title}
+                </Text>
+                {headerAction}
+              </View>
+            ) : null}
+            {scroll ? (
+              <ScrollView
+                // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
+                style={{ flexShrink: 1 }}
+                contentContainerStyle={contentGap ? { gap: SHEET_CONTENT_GAP_PX } : undefined}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              children
+            )}
+          </View>
         </Animated.View>
-      </Pressable>
+      </View>
     </AppModal>
   )
 }

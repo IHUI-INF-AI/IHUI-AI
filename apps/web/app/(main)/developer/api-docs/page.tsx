@@ -7,11 +7,11 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Code, Loader2, Search, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
+import { Code, Loader2, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Input, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
@@ -135,6 +135,7 @@ function Section({
 
 export default function ApiDocsPage() {
   const t = useTranslations('developerApiDocsPage')
+  const tc = useTranslations('common')
   const [keyword, setKeyword] = React.useState('')
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
@@ -190,10 +191,10 @@ export default function ApiDocsPage() {
 
       {error && (
         <ErrorState
-          message="接口文档加载失败"
+          message={t('loadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       )}
 
@@ -250,15 +251,11 @@ export default function ApiDocsPage() {
       </Section>
 
       <Section icon={Code} title={t('sections.endpointList')}>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+        />
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

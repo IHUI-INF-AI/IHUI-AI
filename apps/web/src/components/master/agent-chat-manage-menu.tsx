@@ -11,6 +11,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { moveMenuFocus } from './menu-arrow-keys'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 
 /**
  * 单聊抽屉头部的「管理」菜单（2026-12-18）。
@@ -36,6 +37,10 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const menuId = useId()
 
+  useMasterLayerEscape(open, menuId, () => {
+    setOpen(false)
+    buttonRef.current?.focus()
+  })
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
@@ -43,12 +48,6 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
       setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        setOpen(false)
-        buttonRef.current?.focus()
-        return
-      }
       // 菜单打开时焦点可能已 Tab 到抽屉别处，这时方向键不该被这个菜单截走。
       if (!wrapRef.current?.contains(document.activeElement)) return
       if (moveMenuFocus(menuRef.current, event.key)) event.preventDefault()

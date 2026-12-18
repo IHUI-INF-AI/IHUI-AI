@@ -10,18 +10,10 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import {
-  Clock,
-  CalendarClock,
-  Search,
-  Loader2,
-  PlayCircle,
-  CheckCircle2,
-  XCircle,
-} from 'lucide-react'
+import { Clock, CalendarClock, Loader2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 import { formatDate } from '@/lib/date-utils'
 
@@ -99,16 +91,13 @@ export default function SchedulePage() {
     >
       <div className="flex items-center justify-between">
         <h2 className="section-title">{t('taskList')}</h2>
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('searchTask')}
-            className="h-9 pl-8"
-            aria-label={t('searchTask')}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('searchTask')}
+          aria-label={t('searchTask')}
+          wrapperClassName="w-full max-w-xs"
+        />
       </div>
 
       {!allow ? (

@@ -15,7 +15,6 @@ import {
   ExternalLink,
   GraduationCap,
   Loader2,
-  Search,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -31,7 +30,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
+  SearchInput,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -314,15 +313,12 @@ export default function EduAICoursesPage() {
           </TabsTrigger>
         </TabsList>
 
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
 
         {isLoading ? (
           <div className="empty-state-center">

@@ -11,7 +11,15 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BookMarked, Search, FileText, Loader2, Settings, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardHeader, CardTitle, CardContent, CardFooter, Input, Button } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardFooter,
+  SearchInput,
+  Button,
+} from '@ihui/ui-react'
 import { UploadDialog } from './UploadDialog'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -114,15 +122,12 @@ export default function KnowledgeRagPageClient() {
         </div>
       </header>
 
-      <div className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          className="h-9 pl-8"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('searchPlaceholder')}
+        wrapperClassName="w-full max-w-md"
+      />
 
       {isLoading ? (
         <div className="empty-state-center">

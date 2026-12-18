@@ -16117,6 +16117,78 @@ _CORE_TOOL_EXAMPLES: Final[dict[str, list[dict[str, Any]]]] = {
             "recommendedReason": "当前更需要快速验证，粗糙可以后续迭代。",
         }
     ],
+    # —— 2026-12-18 工具面补齐:高频/易混工具补一行调用示例(其余 46 枚) ——
+    "web_search": [{"query": "2026 AI Agent 趋势"}],
+    "read_tool_output": [{"artifact_id": "art_8f3c2a"}],
+    "read_image": [{"file_path": "/workspace/screenshot.png"}],
+    "file_search": [{"query": "tool_surface", "path": "apps/ai-service"}],
+    "apply_patch_set": [
+        {
+            "path": "src/app.ts",
+            "patches": [{"path": "src/app.ts", "content": "export const x = 2;\n"}],
+        }
+    ],
+    "run_python": [{"code": "print(1 + 1)"}],
+    "fetch_url": [{"url": "https://example.com", "mode": "text"}],
+    "image_search": [{"query": "大熊猫 竹林"}],
+    "vision_analyze": [{"image_path": "/workspace/chart.png", "task": "描述图表趋势"}],
+    "image_generation": [{"prompt": "清晨的湖边小屋，水彩风格"}],
+    "parse_document": [{"path": "/workspace/report.pdf"}],
+    "workbook_open": [{"file_id": "file_123456"}],
+    "workbook_read_range": [{"handle": "wb_1", "sheet": "Sheet1", "range": "A1:C10"}],
+    "workbook_write_cells": [
+        {"handle": "wb_1", "sheet": "Sheet1", "cells": [{"cell": "A1", "value": 100}]}
+    ],
+    "generate_report": [{"title": "本周工作周报", "sections": "一、进展\n二、计划"}],
+    "db_query": [
+        {"sql": "SELECT id, title FROM tasks WHERE status = $1 LIMIT 10", "params": ["open"], "max_rows": 20}
+    ],
+    "git_operations": [{"action": "status", "repo": "/workspace/project"}],
+    "schedule_task": [{"name": "每日巡检", "prompt": "检查服务健康并汇报"}],
+    "master_schedule": [{"action": "create", "text": "每天 9 点提醒我开晨会", "dailyAt": "09:00"}],
+    "master_memory": [{"action": "memory_search", "query": "用户偏好"}],
+    "search_knowledge": [{"action": "search", "query": "报销流程"}],
+    "knowledge_lookup": [{"query": "差旅报销标准"}],
+    "create_artifact": [
+        {"kind": "doc", "title": "项目周报", "content": "# 周报\n本周完成工具面治理。", "message_id": "msg_001"}
+    ],
+    "invoke_tools_batch": [
+        {"calls": [{"name": "read_file", "arguments": {"path": "README.md"}}]}
+    ],
+    "create_automation": [
+        {"name": "每日选题提醒", "prompt": "每天早上给我 3 个选题", "schedule_type": "recurring", "rrule": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"}
+    ],
+    "configure_automation_task": [{"task_id": "koubo_daily", "hour": 8, "minute": 30}],
+    "list_scheduled_tasks": [{}],
+    "browser_click_element": [{"selector": "button[type=submit]"}],
+    "browser_type_text": [{"selector": "input[name=q]", "text": "IHUI AI", "clear": True}],
+    "browser_extract_dom": [{"selector": "main", "attributes": ["href"], "maxNodes": 50}],
+    "browser_scroll": [{"direction": "down", "amount": 600}],
+    "browser_switch_tab": [{"index": 0}],
+    "browser_wait_for_element": [{"selector": ".result", "state": "visible", "timeout": 5000}],
+    "computer_mouse_click": [{"x": 640, "y": 360}],
+    "computer_keyboard_type": [{"text": "hello"}],
+    "computer_keyboard_press": [{"key": "Enter"}],
+    "computer_keyboard_hotkey": [{"keys": ["Control", "c"]}],
+    "orchestrate_agents": [
+        {"mode": "parallel", "tasks": [{"name": "researcher", "task": "调研竞品"}]}
+    ],
+    "agent_ops": [{"action": "dispatch", "name": "devops", "goal": "检查服务日志"}],
+    "workspace_agents": [{"action": "list"}],
+    "subagent_roles": [{"action": "list"}],
+    "agent_registry": [{"action": "list"}],
+    "agent_teams": [{"action": "list"}],
+    "hr_my_leaves": [{"status": "pending"}],
+    "hr_my_payroll": [{"periodMonth": "2026-12"}],
+    "ai_reimbursement": [
+        {
+            "reimbursements": "1000",
+            "revenue": "100000",
+            "wage_total": "30000",
+            "city_tier": "1",
+            "period": "2026-12",
+        }
+    ],
 }
 
 # 核心工具的成功返回结构（B02,2026-12-06）。
@@ -16210,11 +16282,11 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "query": {"type": "string", "description": "符号名、关键词,或文件名(传文件名时先按路径/文件名命中该文件)"},
                 "path": {"type": "string", "description": "搜索路径(默认当前目录)"},
-                "pattern": {"type": "string", "description": "参与搜索的文件名 glob 限定(逗号分隔,默认按代码扩展名过滤)。它只筛'哪些文件参与搜索',不是搜索条件;`**/x.py` 这类前缀写法也会按 basename 匹配"},
+                "pattern": {"type": "string", "description": "参与搜索的文件名 glob 限定(逗号分隔)。只筛'哪些文件参与',不是搜索条件;`**/x.py` 按 basename 匹配"},
                 "symbol_type": {"type": "string", "description": "符号类型过滤(def/class/func/function/interface/type,默认空=全部)"},
-                "symbol_name": {"type": "string", "description": "符号名精确过滤(逐字相等、大小写敏感;默认空=不过滤)。这不是第 2 个查询词:命中集只保留被定义符号名逐字等于本值的片。Z37 起该位**已下推到检索腿**(随首跳进 POST /api/v1/codebase/search 的 symbolName,等值条件在 api 侧进 SQL WHERE、早于 LIMIT,取回预算脱离 topK,单源 = apps/api/src/services/codebase-index-service.ts 的 rowBudget),故按符号名取回库内切片不再受 max_results 截断;装配层仍做一次逐字过滤(关键词腿是本地扫描,不经 HTTP)。出参 stats.symbol_filter 读数三档:pushed / unjudged:<原委> / not-attempted。"},
+                "symbol_name": {"type": "string", "description": "符号名精确过滤(逐字相等、大小写敏感;默认空=不过滤)。只保留被定义符号名逐字等于本值的片;该条件已下推到检索腿,不受 max_results 截断;stats.symbol_filter 报告 pushed/unjudged/not-attempted。"},
                 "max_results": {"type": "integer", "description": "最大返回数", "default": 50},
-                "use_semantic": {"type": "boolean", "description": "是否启用语义腿(pgvector ANN,默认 True;False=显式只要关键词腿)。语义腿不可用不再静默回落:响应体 mode/reasons 会点名是哪条腿没答上来", "default": True},
+                "use_semantic": {"type": "boolean", "description": "是否启用语义腿(pgvector ANN,默认 True;False=只用关键词;不可用不静默回落,响应 mode/reasons 点名原因)", "default": True},
             },
             "required": ["query"],
         },
@@ -16669,24 +16741,26 @@ _TOOLS: list[MCPTool] = [
                         "reap_idle",
                     ],
                 },
-                "sandbox_id": {"type": "string"},
-                "snapshot_id": {"type": "string"},
-                "command": {"type": "string"},
+                "sandbox_id": {"type": "string", "description": "沙箱会话 id（多数动作必填）"},
+                "snapshot_id": {"type": "string", "description": "快照 id（删快照/回滚/克隆用）"},
+                "command": {"type": "string", "description": "exec 执行命令"},
                 "timeout_s": {
                     "type": "integer",
                     "description": "空闲秒数，-1 表示不自动暂停",
                 },
                 "timeout": {"type": "integer", "description": "exec 的超时秒数"},
                 "n": {"type": "integer", "description": "克隆份数，1 到 8"},
-                "path": {"type": "string"},
-                "content": {"type": "string"},
+                "path": {"type": "string", "description": "read_file / write_file 的沙箱内路径"},
+                "content": {"type": "string", "description": "write_file 写入文本"},
                 "files": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
+                    "description": "write_file 批量映射 {路径: 文本}",
                 },
                 "env": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
+                    "description": "exec 追加环境变量（白名单约束）",
                 },
             },
         },
@@ -17336,8 +17410,8 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "deltaY": {"description": "滚动量:正数向上、负数向下", "type": "integer"},
-                "x": {"type": "number"},
-                "y": {"type": "number"},
+                "x": {"type": "number", "description": "滚动横坐标(屏幕像素,可选)"},
+                "y": {"type": "number", "description": "滚动纵坐标(屏幕像素,可选)"},
             },
             "required": ["deltaY"],
         },
@@ -18716,11 +18790,11 @@ _TOOLS: list[MCPTool] = [
                     "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
                     "description": "话题词,字符串或数组,可空",
                 },
-                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
-                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
-                "title_length": {"type": "integer", "minimum": 0, "maximum": 120},
-                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30},
-                "require_ai_disclosure": {"type": "boolean"},
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "内容合规预检要求的最少正文字符数（可选，不传用预设档）"},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "内容合规预检要求的最多正文字符数（可选，不传用预设档）"},
+                "title_length": {"type": "integer", "minimum": 0, "maximum": 120, "description": "标题字数上限（可选，不传用预设档）"},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30, "description": "话题词个数上限（可选，不传用预设档）"},
+                "require_ai_disclosure": {"type": "boolean", "description": "是否要求正文带 AI 生成标识（可选）"},
                 "idempotency_key": {
                     "type": "string",
                     "maxLength": 128,
@@ -18819,11 +18893,11 @@ _TOOLS: list[MCPTool] = [
                     "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
                     "description": "重新预检时使用的话题词,可空",
                 },
-                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
-                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
-                "title_length": {"type": "integer", "minimum": 0, "maximum": 120},
-                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30},
-                "require_ai_disclosure": {"type": "boolean"},
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "重新预检要求的最少正文字符数（可选）"},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "重新预检要求的最多正文字符数（可选）"},
+                "title_length": {"type": "integer", "minimum": 0, "maximum": 120, "description": "重新预检的标题字数上限（可选）"},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30, "description": "重新预检的话题词个数上限（可选）"},
+                "require_ai_disclosure": {"type": "boolean", "description": "重新预检是否要求正文带 AI 生成标识（可选）"},
             },
             "required": ["task_id"],
             "additionalProperties": False,
@@ -20578,37 +20652,22 @@ _TOOLS: list[MCPTool] = [
                 },
                 "recommendedOptionId": {
                     "type": "string",
-                    "description": (
-                        "推荐选项的 id(必须是 options 中某一项的 id)。前端会默认预选并显示"
-                        "「推荐」徽章;用户到点未确认时系统会自动采纳它继续(见 timeout_s),"
-                        "所以要选「用户不回应时也愿意默认走」的那一项。"
-                    ),
+                    "description": "推荐选项 id(必须属于 options)。前端默认预选标「推荐」;到点未确认自动采纳它,须选不回应也愿默认走的一项。",
                 },
                 "recommendedReason": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": (
-                        "一句话推荐理由(≤200 字),显示在问题下方;"
-                        "与 recommendedOptionId 配套。"
-                    ),
+                    "description": "一句话推荐理由(≤200 字),与 recommendedOptionId 配套。",
                 },
                 "multiSelect": {"type": "boolean", "description": "true=允许多选,默认 false(单选)"},
                 "allowCustom": {"type": "boolean", "description": "true=允许自由文本答复,默认 true"},
                 "timeout_s": {
                     "type": "integer",
-                    "description": (
-                        "等待秒数(1..86400)。到期时:有推荐项→自动采纳推荐项继续(用户仍可改选);"
-                        "无推荐项→返回 pending=true 让模型继续,用户之后仍可答复。"
-                        "省略则默认 300 秒按同一规则结算;-1 表示等到答复/会话中断(不建议)。"
-                    ),
+                    "description": "等待秒数(1..86400)。到期:有推荐项自动采纳;无推荐项返回 pending=true 让模型继续。省略默认 300 秒;-1 等到答复/会话中断(不建议)。",
                 },
                 "questions": {
                     "type": "array",
-                    "description": (
-                        "多题批(可选,1-4 题):每题独立 options/推荐项,前端逐题渲染;"
-                        "提交时 answers[] 与本题数组同序。给了 questions 时顶层 question/"
-                        "options 可省略(服务端按第一题镜像)。"
-                    ),
+                    "description": "多题批(可选,1-4 题):每题独立 options/推荐项,前端逐题渲染,answers[] 同序;给了 questions 时顶层 question/options 可省略。",
                     "minItems": 1,
                     "maxItems": 4,
                     "items": {
@@ -21913,6 +21972,17 @@ def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in arguments.items() if value is not None}
 
 
+# 2026-12-18 输出契约兜底:静态审计未覆盖的长尾工具(多为运行期拼装的 drifting 返回)
+# 不再留空 outputSchema,统一给最小契约 {ok:boolean} + 允许附加字段。只作用于模型
+# 广告面(list_tools),不进 validate_tool_output 的运行期强校验表(那仍是 39 枚)。
+_FALLBACK_OUTPUT_SCHEMA: Final[dict[str, Any]] = {
+    "type": "object",
+    "properties": {"ok": {"type": "boolean", "description": "调用是否成功"}},
+    "required": ["ok"],
+    "additionalProperties": True,
+}
+
+
 def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     """给 stable 档工具回填 outputSchema（B02 扩展）。
 
@@ -21951,6 +22021,7 @@ def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
             tool.output_schema
             or AUTO_OUTPUT_SCHEMAS.get(tool.name)
             or TOOL_OUTPUT_SCHEMAS.get(tool.name)
+            or _FALLBACK_OUTPUT_SCHEMA
         )
         override = required_override.get(tool.name)
         if schema and override:

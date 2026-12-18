@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -51,6 +52,7 @@ export function useMasterReportInbox({
   onOpenSession?: (sid: string) => void
 }) {
   const queryClient = useQueryClient()
+  const t = useTranslations('masterReport')
   const [marking, setMarking] = useState(false)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [expandedLimit, setExpandedLimit] = useState(REPORT_GROUP_PAGE_SIZE)
@@ -158,7 +160,9 @@ export function useMasterReportInbox({
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await reportsQuery.refetch()
     } catch (err) {
-      toast.error('没标成已读', { description: describeMasterError(err, '稍后再试一次') })
+      toast.error(t('markReadFailed'), {
+        description: describeMasterError(err, t('retryLater')),
+      })
     } finally {
       setMarking(false)
     }

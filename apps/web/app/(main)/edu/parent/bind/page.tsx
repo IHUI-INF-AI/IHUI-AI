@@ -198,7 +198,7 @@ export default function ParentBindPage() {
             </Button>
             {createMutation.isError && (
               <ErrorState
-                message="绑定申请提交失败"
+                message={t('bindApplySubmitFailed')}
                 hint={(createMutation.error as Error).message}
                 dense
               />

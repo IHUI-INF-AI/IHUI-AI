@@ -9,6 +9,7 @@
 'use client'
 
 import { RefreshCw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { stripInternalIds } from './master-utils'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -17,30 +18,28 @@ import {
   approvalStatusStyle,
   approvalStatusText,
   formatMoment,
-  formatWhen,
   impactSummary,
 } from './registry-console-shared'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
+  const t = useTranslations('registryConsole')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-7 py-5">
         <div>
           <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
-            {ctx.approvalTab === 'pending' ? '待你确认' : '已处理'}
+            {ctx.approvalTab === 'pending' ? t('navApprovals') : t('tabHistory')}
           </h2>
           <p className="mt-1 text-size-label text-master-ink-subtle">
-            {ctx.approvalTab === 'pending'
-              ? '删除前，需要你点一下头；也可以直接拒绝。'
-              : '已经批准、拒绝或收起的申请，留在这里回看。'}
+            {ctx.approvalTab === 'pending' ? t('pendingSubtitle') : t('historySubtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
             className="inline-flex items-center gap-0.5 rounded-md bg-master-surface p-0.5"
             role="tablist"
-            aria-label="审批记录"
+            aria-label={t('approvalsAria')}
           >
             <Button
               variant="bare"
@@ -54,7 +53,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   : 'text-master-ink-subtle hover:bg-master-canvas'
               }`}
             >
-              待你确认
+              {t('navApprovals')}
               {ctx.pendingApprovalCount > 0 && (
                 <span className="rounded bg-master-gold-soft px-1 text-size-badge text-master-gold">
                   {ctx.pendingApprovalCount}
@@ -72,7 +71,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   : 'text-master-ink-subtle hover:bg-master-canvas'
               }`}
             >
-              已处理
+              {t('tabHistory')}
             </TapTarget>
           </div>
           <Button
@@ -83,7 +82,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -101,28 +100,26 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
                   className="h-auto rounded-md bg-master-surface px-2 py-1 text-size-caption text-master-gold"
                 >
-                  加载更多
+                  {t('loadMore')}
                 </Button>
               ) : undefined
             }
           >
             <span>
               {ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0
-                ? `已自动隐藏 ${ctx.expiredApprovalCount} 条过期审批。`
+                ? t('expiredHidden', { count: ctx.expiredApprovalCount })
                 : ctx.approvalTab === 'pending'
-                  ? '还有更多待确认记录。'
-                  : `共 ${ctx.approvalTotal} 条已处理记录。`}
+                  ? t('morePending')
+                  : t('historyTotal', { total: ctx.approvalTotal })}
               {ctx.approvalApiCount < ctx.approvalTotal
-                ? ` 当前显示 ${ctx.approvalApiCount}/${ctx.approvalTotal} 条。`
+                ? ` ${t('showingCount', { shown: ctx.approvalApiCount, total: ctx.approvalTotal })}`
                 : ''}
             </span>
           </MasterInlineNotice>
         )}
         {ctx.approvals.length === 0 ? (
           <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
-            {ctx.approvalTab === 'pending'
-              ? '没有待确认。删除申请会出现在这里，过期后会自动收起。'
-              : '还没有处理记录。批准、拒绝或过期的申请会留在这里。'}
+            {ctx.approvalTab === 'pending' ? t('emptyPending') : t('emptyHistory')}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -135,34 +132,36 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-size-body font-medium text-master-ink-muted">
-                      <span className="min-w-0 break-words">删除「{ctx.approvalName(item)}」</span>
+                      <span className="min-w-0 break-words">{t('deleteItem', { name: ctx.approvalName(item) })}</span>
                       {ctx.approvalTab === 'history' && (
                         <span
                           className={`rounded px-1.5 py-0.5 text-size-badge ${approvalStatusStyle(item.status)}`}
                         >
-                          {approvalStatusText(item.status)}
+                          {approvalStatusText(item.status, t)}
                         </span>
                       )}
                     </p>
                     <p className="mt-0.5 text-size-label text-master-ink-faint">
                       {ctx.approvalTab === 'pending' ? (
                         <>
-                          {impactSummary(item.impactSnapshot)}
-                          {item.expiresAt ? ` · ${formatWhen(item.expiresAt)}确认` : ''}
+                          {impactSummary(item.impactSnapshot, t)}
+                          {item.expiresAt
+                            ? ` · ${t('dueConfirm', { time: formatMoment(item.expiresAt, t) })}`
+                            : ''}
                         </>
                       ) : (
                         <>
-                          {approvalStatusText(item.status)}
-                          {when ? ` · ${formatMoment(when)}` : ''}
+                          {approvalStatusText(item.status, t)}
+                          {when ? ` · ${formatMoment(when, t)}` : ''}
                           {item.expiresAt && item.status === 'expired'
-                            ? ` · 原定 ${formatWhen(item.expiresAt)}确认`
+                            ? ` · ${t('originallyDue', { time: formatMoment(item.expiresAt, t) })}`
                             : ''}
                         </>
                       )}
                     </p>
                     {item.reason && (
                       <p className="mt-0.5 truncate text-size-caption text-master-ink-faint">
-                        原因：{stripInternalIds(item.reason)}
+                        {t('itemReason', { reason: stripInternalIds(item.reason) })}
                       </p>
                     )}
                   </div>
@@ -175,7 +174,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                       }}
                       className="h-auto rounded-md border border-stroke-default bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
-                      去确认
+                      {t('goConfirm')}
                     </Button>
                   )}
                 </li>

@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
-import { SearchInput } from './search-input'
+import { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
 export type DataTableColumn<TData> = ColumnDef<TData>

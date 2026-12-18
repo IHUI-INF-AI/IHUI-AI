@@ -17,7 +17,7 @@ import {
   adminRestoreTenant,
   fetchApi,
 } from '@ihui/api-client'
-import { EmptyState, ErrorState } from '@ihui/rn-app'
+import { EmptyState, ErrorState, SearchInput } from '@ihui/rn-app'
 import { fmtYuan } from '../utils/format-yuan'
 import {
   ActionButton,
@@ -157,12 +157,14 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
     <CardBox tk={tk} card={card}>
       <PageTitle tk={tk} title="分销订单" subtitle={`共 ${total} 条`} />
       <View style={{ flexDirection: 'row', gap: rnSpacing.sm }}>
-        <InputInline
-          tk={tk}
+        <SearchInput
+          colorScheme={colorScheme}
           value={keyword}
           onChangeText={setKeyword}
           placeholder="按用户 / 订单搜索"
-          onSubmitEditing={() => void load(1, keyword)}
+          accessibilityLabel="按用户 / 订单搜索"
+          onSubmit={() => void load(1, keyword)}
+          containerStyle={{ flex: 1 }}
         />
         <ActionButton label="搜索" onPress={() => void load(1, keyword)} />
       </View>

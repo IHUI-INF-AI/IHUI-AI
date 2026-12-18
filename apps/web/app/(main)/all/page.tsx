@@ -6,8 +6,9 @@
 
 import Link from 'next/link'
 import * as React from 'react'
-import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+
+import { SearchInput } from '@ihui/ui-react'
 
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS } from '@/components/sidebar/nav-data'
@@ -117,22 +118,18 @@ export default function AllFeaturesPage() {
         </div>
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-          共 {total}{' '}
-          个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接去{' '}
+          共 {total} 个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接去{' '}
           <Link href="/master" className="text-primary underline underline-offset-4">
             AI 总管
           </Link>{' '}
           说一句话。
         </p>
-        <div className="relative mt-4 max-w-md">
-          <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 h-4 w-4" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="搜功能名、子页面名或路径,如 素材 / image-gen"
-            className="font-[weight:inherit] border-stroke-default bg-background focus:border-stroke-focus w-full rounded-md border py-2 pr-3 pl-9 text-body outline-none"
-          />
-        </div>
+        <SearchInput
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="搜功能名、子页面名或路径,如 素材 / image-gen"
+          wrapperClassName="mt-4 max-w-md"
+        />
       </header>
 
       {filtered.length === 0 ? (

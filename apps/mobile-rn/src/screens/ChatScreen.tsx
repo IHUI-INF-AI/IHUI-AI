@@ -4908,7 +4908,7 @@ const styles = StyleSheet.create({
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
   questionDock: {
     marginHorizontal: rnSpacing['xs-loose'],
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,

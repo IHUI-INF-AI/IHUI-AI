@@ -2,12 +2,25 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import path from 'node:path'
+import { createRequire } from 'node:module'
 import { defineConfig } from 'vitest/config'
+
+// 2026-12-18 搜索框统一:@ihui/ui-react 转出共享 SearchInput(react-native-web 承载),
+// 单测加载它时与 wxt.config.ts 同源别名,把 react-native / lucide-react-native 换到 DOM 实现。
+const extRequire = createRequire(import.meta.url)
+const rnWebEntry = extRequire.resolve('react-native-web/dist/index.js')
+const lucideReactDir = path.dirname(extRequire.resolve('lucide-react/package.json'))
+const lucideReactEntry = path.join(lucideReactDir, 'dist/esm/lucide-react.mjs')
 
 export default defineConfig({
   // pnpm workspace 下 @ihui/shared 与扩展各自解析 react,测试里会出现双 React 实例 ⇒
   // useStore 的 dispatcher 为 null(useCallback 读空)。dedupe 把两者钉回同一份。
   resolve: {
+    alias: [
+      { find: /^react-native$/, replacement: rnWebEntry },
+      { find: /^lucide-react-native$/, replacement: lucideReactEntry },
+    ],
     dedupe: ['react', 'react-dom'],
   },
   test: {

@@ -134,7 +134,10 @@ describe('tax-session 桌面端拉取路径契约', () => {
     // 隐藏保活窗：启动即常驻，不依赖用户开着内置浏览器标签
     expect(rust).toContain('KEEPER_WEBVIEW_LABEL')
     expect(rust).toContain('fn build_keeper')
-    expect(rust).toContain('DOCK_PROFILE_DIR')
+    // 隐藏保活窗使用独立 WebView2 数据目录，禁止与可见停靠浏览器共用 dock-profile
+    // （共用会撞 0x8007139F 导致可见内置浏览器建不起来），两边只共享快照文件。
+    expect(rust).toContain('KEEPER_PROFILE_DIR')
+    expect(rust).toContain('builtin-browser-profile/tax-keeper')
     expect(rust).toContain('kick_keeper')
     // 保活窗创建失败/旧孤儿占用 profile 自愈：以真实页面加载验真，定时重建
     expect(rust).toContain('KEEPER_LOADED')

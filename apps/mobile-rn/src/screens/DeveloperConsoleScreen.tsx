@@ -11,7 +11,7 @@
  *   · `/api/developer/logs?status=&keyword=`  调用日志（含状态码与耗时）
  *   · `/api/developer/billing`                账单与支付方式
  *   · `/api/developer/webhooks/subscriptions` Webhook 订阅（可新增/删除）
- *   · `/api/developer/relay/keys`             中转密钥台账
+ *   · `/api/developer/relay/keys`             网关密钥台账
  *   · `/api/developer/relay/usage?groupBy=model` 用量汇总
  * API 文档是静态端点清单，直接内置（与 Web 同源同文，不打网络）。
  * 手机端提供各分节的查询、Webhook 增删与密钥台账查看，常用操作均在 App 内完成。
@@ -22,7 +22,14 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import {
+  BrandHero,
+  CategoryMenu,
+  PageShell,
+  SearchInput,
+  getTokens,
+  ErrorToast,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -61,7 +68,7 @@ export const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'billing', label: '账单' },
   { key: 'api-docs', label: 'API 文档' },
   { key: 'webhooks', label: 'Webhook' },
-  { key: 'relay', label: '中转密钥' },
+  { key: 'relay', label: '网关密钥' },
   { key: 'relay-subscriptions', label: '订阅方案' },
   { key: 'sandbox', label: '沙箱' },
   { key: 'guides', label: '指南' },
@@ -124,8 +131,8 @@ const GUIDES: readonly GuideItem[] = [
   { key: 'versions', title: '版本记录', desc: 'API 版本变更与兼容性说明。' },
   {
     key: 'relay-benefits',
-    title: '中转线路权益',
-    desc: '多线路中转的可用性、速率上限与额度共享方式。',
+    title: '网关线路权益',
+    desc: '多线路网关的可用性、速率上限与额度共享方式。',
   },
   {
     key: 'sandbox',
@@ -560,7 +567,7 @@ export function DeveloperConsoleScreen() {
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者能力入口</Text>
             <Text style={caption}>
               API Key 在「模型 → API 密钥」里生成；调用统计看「调用日志」，计费看「账单」，
-              事件回调在「Webhook」，多线路密钥在「中转密钥」。
+              事件回调在「Webhook」，多线路密钥在「网关密钥」。
             </Text>
             <Text style={caption}>
               OpenAI 兼容：Base URL 为本站域名，鉴权头 Bearer &lt;API Key&gt;。
@@ -615,15 +622,14 @@ export function DeveloperConsoleScreen() {
         {active === 'logs' ? (
           <>
             <View style={styles.row}>
-              <Input
-                plain
+              <SearchInput
+                colorScheme={resolvedTheme}
                 value={keyword}
                 onChangeText={setKeyword}
                 placeholder="按路径 / Key 名搜索"
-                placeholderTextColor={tk.text.tertiary}
-                returnKeyType="search"
-                onSubmitEditing={() => void load()}
-                style={[inputStyle, styles.flex1]}
+                accessibilityLabel="按路径 / Key 名搜索"
+                onSubmit={() => void load()}
+                containerStyle={{ flex: 1 }}
               />
               <Button variant="default" size="sm" onPress={() => void load()}>
                 搜索
@@ -755,7 +761,7 @@ export function DeveloperConsoleScreen() {
               </View>
             ) : null}
             <View style={[styles.card, card]}>
-              {keys.length === 0 && !loading ? <Text style={caption}>还没有中转密钥。</Text> : null}
+              {keys.length === 0 && !loading ? <Text style={caption}>还没有网关密钥。</Text> : null}
               {keys.map((key) => {
                 const revoked = key.status === 'revoked'
                 return (
@@ -862,7 +868,7 @@ export function DeveloperConsoleScreen() {
                     ' · 剩余 ' +
                     (subs.status.remainingTokens ?? 0) +
                     ' token'
-                  : '当前没有生效中的中转订阅'}
+                  : '当前没有生效中的网关订阅'}
               </Text>
               {subs?.status?.subscription?.endTime ? (
                 <Text style={caption}>

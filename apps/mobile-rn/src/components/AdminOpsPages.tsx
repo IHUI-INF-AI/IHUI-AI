@@ -22,7 +22,7 @@ import {
   unblockIp,
   upsertImAdapter,
 } from '@ihui/api-client'
-import { EmptyState } from '@ihui/rn-app'
+import { EmptyState, SearchInput } from '@ihui/rn-app'
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
@@ -686,12 +686,14 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
         onChange={setRoleId}
       />
       <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
-        <InputInline
-          tk={tk}
+        <SearchInput
+          colorScheme={colorScheme}
           value={keyword}
           onChangeText={setKeyword}
           placeholder="按用户名 / 手机搜索"
-          onSubmitEditing={() => void loadUsers()}
+          accessibilityLabel="按用户名 / 手机搜索"
+          onSubmit={() => void loadUsers()}
+          containerStyle={{ flex: 1 }}
         />
         <ActionButton label="搜索" variant="outline" onPress={() => void loadUsers()} />
       </View>
@@ -1323,11 +1325,12 @@ export function AdminSiteMap({ colorScheme, onOpenPage }: AdminPageProps) {
         title="站点地图"
         subtitle={`后台全部页面索引，共 ${Object.keys(ADMIN_PAGES).length} 个入口`}
       />
-      <InputInline
-        tk={tk}
+      <SearchInput
+        colorScheme={colorScheme}
         value={keyword}
         onChangeText={setKeyword}
         placeholder="搜索页面名称或路由"
+        accessibilityLabel="搜索页面名称或路由"
       />
       {entries.length === 0 ? (
         <EmptyState

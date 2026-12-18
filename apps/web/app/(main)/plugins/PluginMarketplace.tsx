@@ -19,15 +19,13 @@ import {
   Search,
   Shield,
   Sparkles,
-  X,
   Zap,
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
 import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
-import { Card, TapTarget, Button } from '@ihui/ui-react'
+import { Card, SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
-import { Input } from '@ihui/ui-react'
 import { usePlugins } from '@/hooks/use-plugins'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useLocalStorage } from '@/hooks/use-local-storage'
@@ -407,25 +405,12 @@ export function PluginMarketplace() {
 
       {/* 工具栏:搜索 + 排序 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={queryInput}
-            onChange={(e) => setQueryInput(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="h-9 pl-9 pr-9 [&>span]:translate-y-[var(--text-vcenter-offset)]"
-          />
-          {queryInput && (
-            <TapTarget
-              type="button"
-              onClick={() => setQueryInput('')}
-              aria-label={t('clear')}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </TapTarget>
-          )}
-        </div>
+        <SearchInput
+          value={queryInput}
+          onChange={(e) => setQueryInput(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="flex-1 min-w-0"
+        />
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">

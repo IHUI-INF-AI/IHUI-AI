@@ -4,9 +4,8 @@
 
 'use client'
 
-import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react'
 
 interface Props {
   search: string
@@ -18,16 +17,13 @@ export function NewsHeader({ search, onSearchChange }: Props) {
 
   return (
     <>
-      <div className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={t('search')}
-          className="h-9 pl-8"
-          aria-label={t('search')}
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder={t('search')}
+        aria-label={t('search')}
+        wrapperClassName="w-full max-w-md"
+      />
     </>
   )
 }

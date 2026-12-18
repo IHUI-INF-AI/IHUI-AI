@@ -7,18 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import {
-  FileText,
-  Plus,
-  History,
-  RotateCcw,
-  Trash2,
-  Eye,
-  Edit3,
-  Search,
-  Loader2,
-  X,
-} from 'lucide-react'
+import { FileText, Plus, History, RotateCcw, Trash2, Eye, Edit3, Loader2 } from 'lucide-react'
 
 import {
   Card,
@@ -27,6 +16,7 @@ import {
   CardTitle,
   Button,
   Input,
+  SearchInput,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -325,23 +315,13 @@ export default function PromptsPage() {
         </div>
 
         <Card>
-          <CardContent className="flex items-center gap-2 p-3">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <Input
+          <CardContent className="p-3">
+            <SearchInput
               placeholder={t('prompts.searchPlaceholder')}
-              className="h-9 flex-1 text-label"
+              wrapperClassName="w-full"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            {search && (
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground"
-                onClick={() => setSearch('')}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
           </CardContent>
         </Card>
 

@@ -5,7 +5,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { History, Loader2, MessageSquarePlus, Search, Sparkles, X } from 'lucide-react'
+import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
@@ -15,15 +16,11 @@ import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-mana
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { TapTarget } from '@ihui/ui-react'
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export type { AgentChatTarget }
 
@@ -37,7 +34,8 @@ export function MasterAgentChatDrawer({
   /** 2026-12-18：列表那一侧传入的管理项（看履历/配置/停用启用/删除）；不传就不显示「管理」。 */
   manageItems?: AgentChatManageItem[]
 }) {
-  const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
+  const t = useTranslations('agentChatDrawer')
+  const displayName = agent.displayName?.trim() || agent.name?.trim() || t('defaultAgentName')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionFilter, setSessionFilter] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -87,45 +85,13 @@ export function MasterAgentChatDrawer({
   ])
 
   // 单聊抽屉同样是盖住整页的模态：Esc 只退栈顶这一层，Tab 不跑到背后的清单上，关掉后焦点还给触发按钮。
+  // 2026-12-18 收口到共享 useMasterOverlayTrap：Esc 在捕获阶段截断，关抽屉不再连带关掉底层 AI 面板。
   const panelRef = useRef<HTMLElement | null>(null)
-  const triggerRef = useRef<HTMLElement | null>(null)
   const stackId = `agent-chat:${useId()}`
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-
-  useEffect(() => {
-    pushOverlay(stackId)
-    triggerRef.current = document.activeElement as HTMLElement | null
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!isTopOverlay(stackId)) return
-        abortRef.current?.abort()
-        onCloseRef.current()
-        return
-      }
-      if (event.key !== 'Tab' || !panelRef.current) return
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]!
-      const last = focusable[focusable.length - 1]!
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      popOverlay(stackId)
-      triggerRef.current?.focus()
-    }
-  }, [abortRef, stackId])
+  useMasterOverlayTrap(stackId, panelRef, () => {
+    abortRef.current?.abort()
+    onClose()
+  })
 
   useEffect(
     () => () => {
@@ -150,7 +116,7 @@ export function MasterAgentChatDrawer({
   const handleDelete = (sid: string) => {
     clearDeleteConfirm()
     void deleteSession(sid).then((ok) => {
-      if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
+      if (!ok) toast.error(t('deleteFailed'), { description: t('retryLater') })
     })
   }
 
@@ -164,7 +130,7 @@ export function MasterAgentChatDrawer({
         setRenamingId(null)
         setRenamingText('')
       } else {
-        toast.error('名称没改成', { description: '稍后再试一次' })
+        toast.error(t('renameFailed'), { description: t('retryLater') })
       }
     } finally {
       setRenameBusy(false)
@@ -181,7 +147,7 @@ export function MasterAgentChatDrawer({
         </p>
       )}
       <p className="mt-4 rounded-md border border-stroke-subtle bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
-        这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。
+        {t('emptyTip')}
       </p>
     </div>
   )
@@ -190,7 +156,7 @@ export function MasterAgentChatDrawer({
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label="关闭对话"
+        aria-label={t('closeAria')}
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           abortRef.current?.abort()
@@ -201,7 +167,7 @@ export function MasterAgentChatDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`与${displayName}对话`}
+        aria-label={t('chatAria', { name: displayName })}
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
@@ -212,7 +178,7 @@ export function MasterAgentChatDrawer({
               <AgentChatManageMenu items={manageItems ?? []} />
             </div>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              单独对话 · 能直接动手 · 治理与发布回总管
+              {t('badge')}
             </p>
           </div>
           {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
@@ -222,7 +188,7 @@ export function MasterAgentChatDrawer({
             tone="line3"
             size="caption"
             className="h-8 shrink-0 gap-1 px-2"
-            aria-label={`交给总管派活给${displayName}`}
+            aria-label={t('handoffAria', { name: displayName })}
             onClick={() => {
               abortRef.current?.abort()
               prefillMasterDispatch(displayName)
@@ -230,12 +196,12 @@ export function MasterAgentChatDrawer({
             }}
           >
             <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-            交给总管
+            {t('handoff')}
           </MasterButton>
           <TapTarget
             type="button"
             onClick={() => setHistoryOpen((value) => !value)}
-            aria-label="历史对话"
+            aria-label={t('historyAria')}
             aria-expanded={historyOpen}
             aria-pressed={historyOpen}
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
@@ -253,7 +219,7 @@ export function MasterAgentChatDrawer({
               startNewSession()
               setHistoryOpen(false)
             }}
-            aria-label="新对话"
+            aria-label={t('newChatAria')}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <MessageSquarePlus className="h-4 w-4" />
@@ -264,7 +230,7 @@ export function MasterAgentChatDrawer({
               abortRef.current?.abort()
               onClose()
             }}
-            aria-label="关闭"
+            aria-label={t('closeX')}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <X className="h-4 w-4" />
@@ -280,7 +246,9 @@ export function MasterAgentChatDrawer({
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-size-caption font-medium text-master-ink-muted">
-                历史对话{sessionsTotal ? `（${sessionsTotal}）` : ''}
+                {sessionsTotal
+                  ? t('historyWithCount', { count: sessionsTotal })
+                  : t('historyAria')}
               </p>
               {(sessionsLoading || historyLoading) && (
                 <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
@@ -291,45 +259,33 @@ export function MasterAgentChatDrawer({
                 tone="error"
                 action={
                   <MasterButton size="badge" type="button" onClick={() => void reloadSessions()}>
-                    重新读取
+                    {t('reload')}
                   </MasterButton>
                 }
               >
-                历史对话没读出来
+                {t('historyFailed')}
               </MasterInlineNotice>
             ) : null}
             {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
               <p className="px-1 py-2 text-size-caption text-master-ink-faint">
-                还没有历史对话，发第一句就会自动存下来。
+                {t('historyEmpty')}
               </p>
             ) : sessions.length === 0 ? null : (
               <>
-                <div className="mb-1.5 flex items-center gap-1.5 rounded-md bg-master-surface px-2 py-1.5">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                  <input
-                    value={sessionFilter}
-                    onChange={(event) => setSessionFilter(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && sessionFilter) {
-                        event.stopPropagation()
-                        setSessionFilter('')
-                      }
-                    }}
-                    placeholder="搜索对话标题或内容"
-                    aria-label="搜索历史对话"
-                    className={`w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
-                  />
-                  {sessionFilter ? (
-                    <TapTarget
-                      type="button"
-                      onClick={() => setSessionFilter('')}
-                      aria-label="清空搜索"
-                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition hover:text-master-ink"
-                    >
-                      <X className="h-3 w-3" aria-hidden />
-                    </TapTarget>
-                  ) : null}
-                </div>
+                <SearchInput
+                  value={sessionFilter}
+                  onChange={(event) => setSessionFilter(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && sessionFilter) {
+                      event.stopPropagation()
+                      setSessionFilter('')
+                    }
+                  }}
+                  placeholder={t('searchPlaceholder')}
+                  aria-label={t('searchAria')}
+                  clearAriaLabel={t('clearSearch')}
+                  wrapperClassName="mb-1.5 w-full"
+                />
                 <MasterSessionList
                   sessions={visibleSessions}
                   sessionId={sessionId}
@@ -365,10 +321,10 @@ export function MasterAgentChatDrawer({
                       onClick={() => void loadMoreSessions()}
                       className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
                     >
-                      {sessionsLoading ? '正在读取更早的对话…' : '加载更早的对话'}
+                      {sessionsLoading ? t('loadingMore') : t('loadMore')}
                     </TapTarget>
                     <p className="text-size-badge text-master-ink-faint">
-                      已加载 {sessions.length} / 共 {sessionsTotal} 条
+                      {t('loadedCount', { loaded: sessions.length, total: sessionsTotal })}
                     </p>
                   </div>
                 ) : null}
@@ -384,7 +340,7 @@ export function MasterAgentChatDrawer({
             empty={empty}
             onSend={sendMessage}
             onStop={() => abortRef.current?.abort()}
-            placeholder={`问${displayName}任何事，它按自己的专长回答`}
+            placeholder={t('inputPlaceholder', { name: displayName })}
             model="auto"
             onModelChange={() => undefined}
           />

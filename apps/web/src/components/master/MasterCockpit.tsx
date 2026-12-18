@@ -20,6 +20,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
@@ -37,7 +38,7 @@ import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { TapTarget } from '@ihui/ui-react'
 
 /** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
@@ -57,8 +58,11 @@ type CockpitOverlay = ConsoleView | 'schedule'
 
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
+/** 页头「偏好 / 记忆」两颗弹层同占一格：它们互斥，一次只开一个。 */
+const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
 
 export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
+  const t = useTranslations('masterCockpit')
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
@@ -130,33 +134,19 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
     if (hasViewQuery || pathname !== '/master') router.replace('/master')
   }, [pathname, router])
 
-  // 工作区抽屉在浮层层栈里占一格（只随 opsView 进出，不随弹层状态重跑，
+  // 工作区抽屉的进栈/出栈由下面的共享钩子承担（只随 opsView 进出，不随弹层状态重跑，
   // 否则一次偏好开关就会把这层顶回栈顶，压过其上刚打开的抽屉）。
   // 少了这一格，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉。
-  React.useEffect(() => {
-    if (!opsView) return
-    pushOverlay(OPS_OVERLAY_ID)
-    return () => popOverlay(OPS_OVERLAY_ID)
-  }, [opsView])
 
   // Esc 先收偏好/记忆弹层，没有弹层时收工作区抽屉：
   // 键盘用户不该只能靠点遮罩或右上角 X 才出得去。
-  React.useEffect(() => {
-    if (!personaOpen && !memoryOpen && !opsView) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      // 只有栈顶这一层消费 Esc：上面还压着别的抽屉时，先让那一层退。
-      if (opsView && !isTopOverlay(OPS_OVERLAY_ID)) return
-      if (personaOpen || memoryOpen) {
-        setPersonaOpen(false)
-        setMemoryOpen(false)
-        return
-      }
-      closeOps()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [personaOpen, memoryOpen, opsView, closeOps])
+  // 2026-12-18：两层都改走共享捕获钩子 —— 一次 Esc 只退最上面这层，
+  // 且不再穿到底层 AI 面板把整个侧栏一起关掉。
+  useMasterLayerEscape(personaOpen || memoryOpen, PERSONA_OVERLAY_ID, () => {
+    setPersonaOpen(false)
+    setMemoryOpen(false)
+  })
+  useMasterLayerEscape(Boolean(opsView), OPS_OVERLAY_ID, closeOps)
 
   const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
@@ -203,7 +193,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
-          aria-label="智能体库"
+          aria-label={t('libraryAria')}
         >
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
@@ -252,11 +242,11 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           className="fixed inset-0 z-modal flex bg-black/25"
           role="dialog"
           aria-modal="true"
-          aria-label="总管工作区"
+          aria-label={t('workspaceAria')}
         >
           <button
             type="button"
-            aria-label="关闭工作区"
+            aria-label={t('closeWorkspaceAria')}
             className="min-w-0 flex-1 cursor-default"
             onClick={closeOps}
           />
@@ -266,18 +256,18 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
               从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
           <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-body font-medium">总管工作区</span>
+              <span className="text-body font-medium">{t('workspaceTitle')}</span>
               <div className="flex items-center gap-2">
                 <Link
                   href="/workspace"
                   className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
                 >
-                  回工作空间
+                  {t('backToWorkspace')}
                 </Link>
                 <TapTarget
                   type="button"
                   onClick={closeOps}
-                  aria-label="收起工作区"
+                  aria-label={t('collapseWorkspaceAria')}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
                 >
                   <X className="h-4 w-4" aria-hidden />

@@ -14,7 +14,7 @@ import {
   type MasterRunView,
 } from '@ihui/shared'
 
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
@@ -61,20 +61,9 @@ export function RunDetailDialog({
   }, [run.id])
 
   // Esc 关闭（2026-12-14）：与「我的任务」那份同一口径 —— 此前只有那份能按 Esc 退，
-  // 从共享任务视图打开的这一份按了没反应。接入层栈，上面压着别的层时让给上面。
-  useEffect(() => {
-    pushOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (!isTopOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)) return
-      onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      popOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  // 从共享任务视图打开的这一份按了没反应。
+  // 2026-12-18：改走共享捕获钩子，一次 Esc 只退这一层，不再连带关掉底层 AI 面板。
+  useMasterLayerEscape(true, SHARED_RUN_DETAIL_OVERLAY_ID, onClose)
 
   return (
     <div

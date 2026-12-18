@@ -137,7 +137,7 @@ export default function VideoTasksPage() {
           ) : listQuery.error ? (
             <ErrorState
               dense
-              message={(listQuery.error as Error).message || '加载失败'}
+              message={(listQuery.error as Error).message || t('loadFailed')}
               onRetry={() => void listQuery.refetch()}
               retryLabel={t('refresh')}
             />

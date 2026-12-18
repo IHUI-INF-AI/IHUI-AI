@@ -1,0 +1,125 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 总管智能体表单 · 文案本地化守卫（2026-12-18 起）。
+ *
+ * 背景：这块表单原先整屏硬编码中文，英文/日文/韩文用户进「新建智能体」「编辑智能体」
+ * 看到的是中文标签与提示。已全部改走 `masterAgentForm` 命名空间（五语言在册），
+ * 这里钉死两件事：
+ *   ① 名单内的文件不得再出现中文 UI 文案（注释不算，剔除后再判）；
+ *   ② 名单只许加不许减 —— 收敛一个文件就往里补一条，防止回潮。
+ *
+ * 扩大射程的方式：把新做完的文件加进 `LOCALIZED_FILES`，不要放宽判据。
+ */
+const HERE = dirname(fileURLToPath(import.meta.url))
+const WEB_ROOT = join(HERE, '..')
+
+const LOCALIZED_FILES = [
+  'src/components/master/master-form-fields.tsx',
+  'src/components/master/master-agent-editor-edit-form.tsx',
+  'src/components/master/MasterAgentCreateForm.tsx',
+  'src/components/master/agent-create-seed-panel.tsx',
+  'src/components/master/registry-definition-list.tsx',
+  'src/components/master/created-agents-header.tsx',
+  'src/components/master/created-agents-empty-starters.tsx',
+  'src/components/master/created-agents-unified.tsx',
+  'src/components/master/created-agents-unified-row.tsx',
+  'src/components/master/master-health-text.ts',
+  'src/components/master/MasterCockpit.tsx',
+  'src/components/master/MasterAgentBriefDrawer.tsx',
+  'src/components/master/MasterHealthBoard.tsx',
+  'src/components/master/MasterChatPanel.tsx',
+  'src/components/master/MasterScheduleComposer.tsx',
+  'src/components/master/MasterLedgerBoard.tsx',
+  'src/components/master/MasterPersonaSettings.tsx',
+  'src/components/master/use-master-schedule.ts',
+  'src/components/master/master-role-edit-dialog.tsx',
+  'src/components/master/created-agents-actions.ts',
+  'src/components/master/created-agents-dialogs.tsx',
+  'src/components/master/MasterAgentChatDrawer.tsx',
+  'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/use-master-report-inbox.ts',
+  'src/components/master/use-master-report-clipboard.ts',
+  'src/components/master/use-master-report-batch.ts',
+  'src/components/master/use-master-report-item-actions.ts',
+  'src/components/master/MasterReportNotices.tsx',
+  'src/components/master/MasterReportToolbar.tsx',
+  'src/components/master/MasterReportItemRow.tsx',
+  'src/components/master/MasterReportGroups.tsx',
+  'src/components/master/MasterReportInbox.tsx',
+  'src/components/master/master-agent-editor-model.ts',
+  'src/components/master/master-agent-editor-rollback-dialog.tsx',
+  'src/components/master/master-agent-editor-versions.tsx',
+  'src/components/master/master-agent-editor-actions.ts',
+  'src/components/master/MasterAgentEditor.tsx',
+  'src/components/master/registry-definition-drawer.tsx',
+  'src/components/master/registry-console-source.ts',
+  'src/components/master/registry-console-meta.ts',
+  'src/components/master/registry-console-effects.ts',
+  'src/components/master/registry-console-data.ts',
+  'src/components/master/registry-console-create-actions.ts',
+  'src/components/master/registry-console-chrome.tsx',
+  'src/components/master/registry-console-actions.ts',
+  'src/components/master/registry-approval-list.tsx',
+  'src/components/master/registry-approval-confirm.tsx',
+  'src/components/master/MasterRegistryConsole.tsx',
+  'src/components/master/conversation-artifacts-feed.ts',
+  'src/components/master/conversation-artifacts-meta.ts',
+  'src/components/master/conversation-artifacts-card.tsx',
+  'src/components/master/MasterConversationArtifactsPanel.tsx',
+  'src/components/master/master-memory-confirm-dialog.tsx',
+  'src/components/master/MasterMemoryNotice.tsx',
+  'src/components/master/use-master-memory.ts',
+  'src/components/master/master-memory-item-row.tsx',
+  'src/components/master/master-memory-dialogs.tsx',
+  'src/components/master/master-memory-model.ts',
+  'src/components/master/MasterMemoryPanel.tsx',
+  'src/components/master/created-agents-delete-dialogs.tsx',
+  'src/components/master/created-agents-delete-actions.ts',
+  'src/components/master/master-schedule-model.ts',
+  'src/components/master/MasterScheduleItemRow.tsx',
+  'src/components/master/MasterScheduleDialog.tsx',
+  'src/components/master/master-session-list.tsx',
+  'src/components/master/master-session-bar.tsx',
+] as const
+
+/** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
+function stripComments(source: string): string {
+  return source
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^[ \t]*\/\/.*$/gm, '')
+}
+
+describe('总管智能体表单文案本地化', () => {
+  for (const rel of LOCALIZED_FILES) {
+    it(`${rel} 不得再硬编码中文文案`, () => {
+      const source = stripComments(readFileSync(join(WEB_ROOT, rel), 'utf8'))
+      const offenders = source
+        .split('\n')
+        .map((line, index) => ({ line: line.trim(), no: index + 1 }))
+        .filter((entry) => /[\u4e00-\u9fff]/.test(entry.line))
+      expect(
+        offenders,
+        `这些行仍是硬编码中文，请改走 masterAgentForm 词条：\n${offenders
+          .map((entry) => `  ${rel}:${entry.no} ${entry.line.slice(0, 80)}`)
+          .join('\n')}`,
+      ).toEqual([])
+    })
+  }
+
+  it('本地化名单里列出的文件都真实存在', () => {
+    for (const rel of LOCALIZED_FILES) {
+      expect(() => readFileSync(join(WEB_ROOT, rel), 'utf8')).not.toThrow()
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

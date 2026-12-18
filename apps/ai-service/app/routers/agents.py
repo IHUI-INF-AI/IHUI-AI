@@ -1655,16 +1655,11 @@ def _build_run_tool_plan_tool(
     return ToolDefinition(
         name="run_tool_plan",
         description=(
-            "程序化多工具执行：一次调用内按顺序或并行执行 2–12 个工具，每个步骤先做参数 "
-            "schema 校验；只读工具直接执行，含写步骤时宿主会先弹一次整计划审批，"
-            "批准后才执行。高危工具/元工具不可经本工具调用。"
-            "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
-            "有先后关系时用 depends_on 标出前置步骤；无依赖的步骤可并行。"
-            "需要把前一步结果传给后一步时，在 arguments 里写 "
-            "{{steps.<步骤id>.result.<字段路径>}}（如 "
-            "{{steps.s1.result.data.id}}），计划器会自动把该步设为后继依赖。"
-            "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
-            "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"
+            "程序化多工具执行：一次调用内按顺序或并行执行 2–12 个工具，每步先做参数校验；"
+            "只读工具直接执行，含写步骤时宿主先弹一次整计划审批。高危/元工具不可调用。"
+            "有先后关系用 depends_on 标前置；前步结果可在 arguments 写 "
+            "{{steps.<步骤id>.result.<字段路径>}}（如 {{steps.s1.result.data.id}}）自动建依赖。"
+            "用户点出多个动作时每个动作单独成步，不许跳过前置步骤。"
             "返回 {ok, parallel, count, success_count, failed_count, total_budget_s, "
             "results:[{id, tool, ok, result?, error?, errorCode?}]}。"
         ),

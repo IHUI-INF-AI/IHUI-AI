@@ -32,7 +32,7 @@
  * - 同一个 (r,g,b,a) 只允许一种写法;禁 hsl() / oklch() / 三位 hex / 大写 hex。
  * - 各端副本(rn-tokens.ts / app.css / style.ts / mobile global.css)由派生器生成:
  *   改形态只改本文件再跑派生,禁止手改副本(§4 派生态纪律)。
- * - 与门 323 R1 同一条契约:alpha 角色(stroke-subtle/default/strong/inverse/field)必须 rgba()。
+ * - 与门 323 R1 同一条契约:alpha 角色(stroke-subtle/default/strong/inverse)必须 rgba()。
  */
 
 @theme {
@@ -373,8 +373,6 @@
    * dark 覆盖见 .dark 块,值与 rnDarkTokens 一致 */
   --color-text-tertiary: #686868;
   --color-text-medium: #404040;
-  /* 2026-11-15:中档描边改为 16% 黑 alpha,作为 stroke.strong 的底层值;
-     亮色在纯白卡上 ≈ #D6D6D6,与旧 #d4d4d4 观感一致。 */
   --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;

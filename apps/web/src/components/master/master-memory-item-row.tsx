@@ -10,6 +10,7 @@
  */
 
 import { FlaskConical, MessageSquare, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
@@ -25,7 +26,8 @@ import { memoryCreatedLabel } from './master-memory-model'
  * 拿不到对话 id 就只显示文字，不臆造链接（点了没反应比没有更糟）。
  */
 function MemorySourceLink({ conversationId, title }: { conversationId?: string; title?: string }) {
-  const label = title ? `来自《${title}》` : '来自那次对话'
+  const t = useTranslations('masterMemory')
+  const label = title ? t('fromTitle', { title }) : t('fromConversation')
   const base = 'ml-1 inline-flex items-center gap-0.5 text-master-ink-subtle'
   if (!conversationId) {
     return (
@@ -40,7 +42,7 @@ function MemorySourceLink({ conversationId, title }: { conversationId?: string; 
       href={`/chat?conversationId=${encodeURIComponent(conversationId)}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`打开记忆来源对话：${title ?? conversationId}`}
+      aria-label={t('openSourceAria', { label: title ?? conversationId })}
       className={`${base} underline-offset-2 hover:text-master-ink hover:underline`}
     >
       <MessageSquare className="h-2.5 w-2.5" aria-hidden />
@@ -56,6 +58,7 @@ export function MasterMemoryItemRow({
   item: MemoryLayerItem
   onForget: () => void
 }) {
+  const t = useTranslations('masterMemory')
   return (
     <li className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted">
       <span className="min-w-0 flex-1 break-words">
@@ -63,11 +66,11 @@ export function MasterMemoryItemRow({
         {item.createdAt && memoryCreatedLabel(item.createdAt) ? (
           <time
             dateTime={item.createdAt}
-            title={`记住时间：${item.createdAt}`}
+            title={t('rememberedTitle', { time: item.createdAt })}
             suppressHydrationWarning
             className="ml-1 whitespace-nowrap text-size-badge tabular-nums text-master-ink-subtle"
           >
-            记住于 {memoryCreatedLabel(item.createdAt)}
+            {t('rememberedAt', { time: memoryCreatedLabel(item.createdAt) })}
           </time>
         ) : null}
         {item.toolName ? (
@@ -75,18 +78,18 @@ export function MasterMemoryItemRow({
         ) : null}
         {typeof item.successCount === 'number' || typeof item.failureCount === 'number' ? (
           <span className="ml-1 tabular-nums text-master-ink-subtle">
-            成功 {item.successCount ?? 0} / 失败 {item.failureCount ?? 0}
+            {t('stats', { success: item.successCount ?? 0, failure: item.failureCount ?? 0 })}
           </span>
         ) : null}
         {item.noise ? (
           <span className="ml-1 rounded-md border border-stroke-default px-1 text-[10px] leading-4 text-master-ink-subtle">
-            空话
+            {t('noiseBadge')}
           </span>
         ) : null}
         {item.source?.kind === 'internal' ? (
           <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1 text-[10px] leading-4 text-master-ink-subtle">
             <FlaskConical className="h-2.5 w-2.5" aria-hidden />
-            评测自检
+            {t('internalBadge')}
           </span>
         ) : null}
         {item.source?.kind === 'conversation' ? (
@@ -96,7 +99,7 @@ export function MasterMemoryItemRow({
       <TapTarget
         type="button"
         className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
-        aria-label={`忘记这条记忆：${item.text.slice(0, 24)}`}
+        aria-label={t('forgetAria', { text: item.text.slice(0, 24) })}
         onClick={onForget}
       >
         <Trash2 className="h-3 w-3" aria-hidden />

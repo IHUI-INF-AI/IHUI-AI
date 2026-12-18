@@ -18,7 +18,20 @@ import {
   triggerModelSync,
   updateSyncConfig,
 } from '@ihui/api-client'
-import { Card, CardContent, Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Input,
+  TapTarget,
+  SearchInput,
+} from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -34,7 +47,6 @@ import {
   ChevronRight,
   History,
   Eye,
-  Search,
   RotateCcw,
   Save,
   Trash2,
@@ -598,15 +610,12 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
             {tb.label} ({tb.count})
           </Button>
         ))}
-        <div className="relative ml-auto w-44">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={tm('search')}
-            className="h-7 pl-7 text-label"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={tm('search')}
+          wrapperClassName="ml-auto w-44"
+        />
       </div>
       <div className="max-h-64 space-y-1 overflow-y-auto rounded bg-muted/40 p-2">
         {items.length === 0 ? (

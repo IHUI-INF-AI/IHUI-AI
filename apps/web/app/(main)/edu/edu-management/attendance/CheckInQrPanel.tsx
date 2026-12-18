@@ -44,6 +44,7 @@ export function CheckInQrPanel({
   onClassChange?: (v: string) => void
 } = {}) {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
 
   const [innerClassId, setInnerClassId] = React.useState('')
@@ -166,16 +167,20 @@ export function CheckInQrPanel({
         ) : (
           <ErrorState
             message={t('qrLoadFailed')}
-            hint={String((qrQuery.error as Error | null)?.message ?? '')}
+            // 后端 400(未配规则/未轮换密钥)只说明"为什么失败",用户要的是"下一步做什么":
+            // 把可执行入口一并写进详情,而不是让他在报错里自己找答案
+            hint={[String((qrQuery.error as Error | null)?.message ?? '').trim(), t('qrNeedSetup')]
+              .filter(Boolean)
+              .join(' · ')}
             onRetry={() => void qrQuery.refetch()}
-            retryLabel="重试"
+            retryLabel={tc('retry')}
             dense
           />
         )}
 
         {rotateMutation.error ? (
           <ErrorState
-            message="签到二维码刷新失败"
+            message={t('qrRefreshFailed')}
             hint={String((rotateMutation.error as Error).message)}
             dense
           />

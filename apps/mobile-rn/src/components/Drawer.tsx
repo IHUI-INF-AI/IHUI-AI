@@ -128,7 +128,7 @@ import {
   KeyboardAware,
   Tappable,
 } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
-import { TextField } from '@ihui/rn-app'
+import { SearchInput, TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 
@@ -1426,13 +1426,13 @@ export function Drawer(props: DrawerProps) {
                     </View>
 
                     {historySearchOpen ? (
-                      <TextField
+                      <SearchInput
                         colorScheme={currentRnTheme()}
                         value={historyQuery}
                         onChangeText={setHistoryQuery}
                         placeholder={t(drawerActionKey('search'))}
-                        placeholderTextColor={tokens.text.medium}
-                        style={styles.historySearchInput}
+                        accessibilityLabel={t(drawerActionKey('search'))}
+                        containerStyle={styles.historySearchInput}
                       />
                     ) : null}
 
@@ -1957,18 +1957,10 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
-  // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
+  // 搜索框外观由共享 SearchInput 统一承担,这里只保留列表上方的外边距
   historySearchInput: {
-    height: rnControlHeight.compact,
     marginHorizontal: rnSpacing.xs,
     marginBottom: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    color: tokens.text.primary,
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
   },
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。

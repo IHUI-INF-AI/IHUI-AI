@@ -252,7 +252,6 @@
     "a11yCloseModels": "关闭模型列表",
     "a11yModelSearch": "搜索模型",
     "a11yModelSearchInput": "搜索模型输入",
-    "a11yClearQuery": "清除搜索",
     "a11yCloseMatList": "关闭素材列表",
     "noAgentsHint": "暂无智能体",
     "matDetailFallback": "素材详情",
@@ -308,7 +307,6 @@
     "phdBundledAv": "视频音频一体化",
     "phdOtherType": "其他类型模型",
     "phdKbSearch": "通用知识库检索",
-    "retryText": "重试",
     "pubTip": "提示",
     "pubOk": "知道了",
     "pubPermAlbumImage": "需要相册权限才能选择封面",
@@ -1927,7 +1925,6 @@
     "imageHint": "图片搜索暂不可用，请直接输入文字搜索"
   },
   "coupon": {
-    "retry": "重试",
     "empty": "暂无优惠券",
     "loadFailed": "加载失败",
     "minSpend": "满 {amount} 可用",
@@ -1991,7 +1988,6 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "确定",
-    "retry": "重试",
     "empty": "没有符合条件的课程",
     "instructor": "讲师",
     "free": "免费",
@@ -2184,10 +2180,6 @@
   },
   "favorite": {
     "title": "我的收藏",
-    "tabAll": "全部",
-    "tabCourse": "课程",
-    "tabLive": "直播",
-    "tabArticle": "文章",
     "empty": "暂无收藏",
     "loadFailed": "加载收藏失败",
     "deleteTitle": "删除收藏",
@@ -3339,7 +3331,6 @@
     "langJa": "日文",
     "transcribe": "开始转写",
     "transcribing": "转写中...",
-    "retry": "重试",
     "noFile": "请先选择音频文件",
     "pickFailed": "选择文件失败",
     "clear": "清除",
@@ -3675,7 +3666,6 @@
   "taskCenter": {
     "title": "任务中心",
     "subtitle": "做任务，拿奖励",
-    "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
     "claim": "领取",
@@ -3981,21 +3971,10 @@
     "twoFactorCancelled": "已取消两步验证"
   },
   "bookmark": {
-    "empty": "暂无收藏",
-    "loadFailed": "加载失败",
-    "loadMore": "加载更多",
-    "loadingMore": "加载中...",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "课程",
-      "note": "笔记",
-      "other": "其他",
-      "post": "帖子"
-    },
-    "heroSubtitle": "稍后想再看的内容，都收在这里",
-    "heroCountLabel": "条书签"
+      "other": "其他"
+    }
   },
   "certificate": {
     "empty": "暂无证书",
@@ -4139,9 +4118,6 @@
     "viewList": "查看考试列表",
     "share": "分享成绩",
     "shareTitle": "我的考试成绩：{n} 分"
-  },
-  "favorites": {
-    "remove": "取消收藏"
   },
   "feedback": {
     "contact": "联系方式",
@@ -4896,8 +4872,7 @@
     "statusFailed": "失败"
   },
   "webView": {
-    "loadFailed": "页面加载失败",
-    "retry": "重试"
+    "loadFailed": "页面加载失败"
   },
   "settingsActivity": {
     "title": "账户活动",
@@ -6068,7 +6043,7 @@
     "withdrawAmount": "{tab}提现金额"
   },
   "developerConversations": {
-    "title": "中转会话记录",
+    "title": "网关会话记录",
     "title2": "会话",
     "model": "模型",
     "messages": "消息",
@@ -6282,8 +6257,6 @@
     "removeAttach": "删除附件",
     "stop": "停止",
     "holdAsk": "按住说出你的问题",
-    "zoomOut": "缩小输入框",
-    "zoomIn": "放大输入框",
     "addFile": "添加图片或文件"
   },
   "bab": {
@@ -8622,9 +8595,6 @@
       "viewDocs": "查看文档",
       "download": "下载"
     }
-  },
-  "modelsPricing": {
-    "retry": "重新加载"
   },
   "examRegistration": {
     "title": "我的考试报名",

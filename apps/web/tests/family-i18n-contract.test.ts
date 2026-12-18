@@ -158,6 +158,11 @@ const FAMILIES: Family[] = [
       'app/(main)/edu/parent/page.tsx',
       'app/(main)/edu/parent/parent-views.tsx',
       'app/(main)/edu/parent/bind/page.tsx',
+      // 2026-12-18:WEEKDAY_KEYS / MEAL_TYPE_KEYS / STUDY_PLAN_STATUS_KEYS / ATTENDANCE_STATUS_KEYS
+      // 四张「码→取词键」表住在这个文件里,parent-views 只拿表去 t(key)。不收它就会把
+      // weekdayMon/mealBreakfast/planStatusActive/attendanceEarly 等 16 个真实在用的键
+      // 判成孤儿(表驱动引用,扫描器看不到字面量)。
+      'app/(main)/edu/parent/parent-shared.ts',
     ],
   },
   {

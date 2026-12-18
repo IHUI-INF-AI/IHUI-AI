@@ -14,15 +14,18 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
 import { TapTarget } from '@ihui/ui-react'
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
 import { cn } from '@/lib/utils'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 
 export { countTodaySchedules } from '@ihui/shared'
 
@@ -69,12 +72,14 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
   }, [loadSchedule])
 
   const pulseLoading = pulse.settled === false
+  const refreshing = pulseLoading || scheduleLoading
   const tiles = [
     {
       key: 'active',
       label: '在跑',
       value: pulse.active,
       loading: pulseLoading,
+      href: '/master?view=tasks',
       icon: Activity,
       tone: 'text-master-green',
     },
@@ -83,6 +88,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
       label: '待确认',
       value: pending,
       loading: pulseLoading,
+      href: '/master/approvals',
       icon: ShieldCheck,
       tone: 'text-master-gold',
     },
@@ -91,6 +97,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
       label: '今日定时',
       value: todaySchedule,
       loading: scheduleLoading,
+      href: '/master?view=schedule',
       icon: Clock,
       tone: 'text-master-ink',
     },
@@ -99,6 +106,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
       label: '近 24 小时失败',
       value: pulse.failed,
       loading: pulseLoading,
+      href: '/master?view=tasks',
       icon: AlertTriangle,
       tone: 'text-master-red',
     },
@@ -120,26 +128,44 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
           type="button"
           onClick={refresh}
           aria-label="刷新今日总账"
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          aria-busy={refreshing}
+          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
         >
-          <RefreshCw className="h-3 w-3" aria-hidden />
+          <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
         </TapTarget>
       </div>
-      <dl className="mt-2.5 grid grid-cols-2 gap-1.5">
-        {tiles.map((tile) => (
-          <div key={tile.key} className="rounded-lg bg-master-soft-2 px-2.5 py-1.5">
-            <dt className="flex items-center gap-1 text-size-caption leading-none text-master-ink-subtle">
-              <tile.icon className={cn('h-3 w-3 shrink-0', tile.tone)} aria-hidden />
-              {tile.label}
-            </dt>
-            <dd
-              className={cn('mt-1.5 text-base font-semibold leading-none tabular-nums', tile.tone)}
-            >
-              {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ul className="mt-2.5 grid grid-cols-2 gap-1.5">
+        {tiles.map((tile) => {
+          const valueText = tile.value === null ? (tile.loading ? '…' : '—') : String(tile.value)
+          return (
+            <li key={tile.key}>
+              <Link
+                href={tile.href}
+                data-testid={`master-today-${tile.key}`}
+                aria-label={`${tile.label}：${valueText}，去查看`}
+                className={`group relative flex h-full flex-col rounded-lg bg-master-soft-2 px-2.5 py-1.5 transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`}
+              >
+                <ArrowUpRight
+                  className="absolute right-2 top-2 h-3 w-3 text-master-ink-faint opacity-40 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                  aria-hidden
+                />
+                <span className="flex items-center gap-1 pr-3 text-size-caption leading-none text-master-ink-subtle">
+                  <tile.icon className={cn('h-3 w-3 shrink-0', tile.tone)} aria-hidden />
+                  {tile.label}
+                </span>
+                <span
+                  className={cn(
+                    'mt-1.5 text-base font-semibold leading-none tabular-nums',
+                    tile.tone,
+                  )}
+                >
+                  {valueText}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }

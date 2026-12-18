@@ -257,6 +257,76 @@ function businessSessionSignature(cookies: TaxCookie[], hint?: string): string {
 }
 
 /**
+ * 号池快照并集合并（2026-12-18 立）。
+ *
+ * 现场教训：桌面端隐藏保活窗停在未登录/登录中页面时也会回写快照，这类「薄快照」
+ * 只有十几枚 Cookie，却把号池里完整的登录票整份覆盖掉；下一轮所有端都从这份残票
+ * 恢复，表现就是「刚登录没多久又全端掉线、反复要求重新登录」。
+ *
+ * 号池是会话的权威副本，只允许新增/更新，不允许因为上报方抓得少而丢票：
+ *   - 同名（同域同路径）以本次上报值为准；
+ *   - 本次没带、库里还有且未过期的票原样保留；
+ *   - 已过期的旧票不再补回，避免把死票塞回浏览器。
+ */
+export function mergeSnapshotCookies(
+  poolCookies: TaxCookie[] | undefined,
+  incomingCookies: TaxCookie[] | undefined,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): TaxCookie[] {
+  const pool = Array.isArray(poolCookies) ? poolCookies : []
+  const incoming = Array.isArray(incomingCookies) ? incomingCookies : []
+  if (!pool.length) return incoming.map((c) => ({ ...c }))
+  const keyOf = (c: TaxCookie) => `${c.name}\u0000${(c.domain || '').toLowerCase()}\u0000${c.path || '/'}`
+  const fresh = new Set(incoming.map(keyOf))
+  const expired = (c: TaxCookie) =>
+    typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec
+  const merged = incoming.map((c) => ({ ...c }))
+  for (const c of pool) {
+    if (fresh.has(keyOf(c))) continue
+    if (expired(c)) continue
+    merged.push({ ...c })
+  }
+  return merged
+}
+
+/**
+ * 探活成功即把号池里的税局票有效期顺延（默认 30 天），杜绝「30 天没人开桌面端就整体过期」。
+ *
+ * 说明：税局侧会话是服务端滑动续期（业务票 JWT 里只有 login_user_key，没有 exp），
+ * 只要后台每 3 分钟探活一次就一直活着；但浏览器快照带回来的 expires 是硬时间戳，
+ * 桌面端长期不运行就不会再被续期到 30 天，到点后本地虽有过期标记、服务端其实还有效，
+ * 反而会被误判成死票丢弃。因此每次真实探活成功都顺延一次，把「本地有效期」与
+ * 「服务端真实状态」对齐。
+ *
+ * 规则：会话票（expires<=0）与剩余不足 7 天的票顺延到 now+30 天；剩余更久的保持原值。
+ */
+export function extendTaxCookieExpiry(
+  cookies: TaxCookie[] | undefined,
+  nowSec: number = Math.floor(Date.now() / 1000),
+  days: number = 30,
+  refreshWithinDays: number = 7,
+): { cookies: TaxCookie[]; changed: number } {
+  const list = Array.isArray(cookies) ? cookies : []
+  const target = nowSec + Math.max(1, days) * 86400
+  const threshold = nowSec + Math.max(0, refreshWithinDays) * 86400
+  let changed = 0
+  const next = list.map((c) => {
+    const expires = typeof c.expires === 'number' ? c.expires : -1
+    const isSession = expires <= 0
+    if (isSession) {
+      changed += 1
+      return { ...c, expires: target }
+    }
+    if (expires < threshold) {
+      changed += 1
+      return { ...c, expires: target }
+    }
+    return { ...c }
+  })
+  return { cookies: next, changed }
+}
+
+/**
  * 桌面端快照回写时防止旧浏览器快照把服务端刚轮换的 SSO 主票顶回旧值：
  * 若业务会话票值完全没变（说明不是一次新的真实登录），而统一认证 token 不同，
  * 保留号池当前值；若桌面端快照根本没带上 token，也同样保留号池当前值。

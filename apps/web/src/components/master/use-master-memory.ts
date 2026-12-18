@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   deleteMemoryEntry,
   deleteMemoryLayerItem,
@@ -26,6 +27,7 @@ import {
 import { legacyGroupsOf, type ForgetTarget, type PanelGroup } from './master-memory-model'
 
 export function useMasterMemory(autoLoad: boolean) {
+  const t = useTranslations('masterMemory')
   const [groups, setGroups] = useState<PanelGroup[]>([])
   const [noiseCount, setNoiseCount] = useState(0)
   // 评测来源是全量口径（后端算好的）：面板据此提示「这些不是你的记忆」。
@@ -76,7 +78,10 @@ export function useMasterMemory(autoLoad: boolean) {
           ? ((legacyRes.data as { entries?: MemoryEntry[] } | undefined)?.entries ?? [])
           : []
 
-      setGroups([...pgGroups, ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [])])
+      setGroups([
+        ...pgGroups,
+        ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [], t),
+      ])
       setNoiseCount(
         pgRes.success && typeof pgRes.data?.noiseCount === 'number' ? pgRes.data.noiseCount : 0,
       )
@@ -86,13 +91,13 @@ export function useMasterMemory(autoLoad: boolean) {
           : 0,
       )
 
-      if (!pgRes.success) setError(pgRes.error || '读取记忆失败')
+      if (!pgRes.success) setError(pgRes.error || t('loadFailedFallback'))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '读取记忆失败')
+      setError(reason instanceof Error ? reason.message : t('loadFailedFallback'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (autoLoad) void load()
@@ -128,17 +133,17 @@ export function useMasterMemory(autoLoad: boolean) {
             )
           : await deleteMemoryLayerItem(target.group.layer as MemoryLayerKey, target.item.id)
       if (!res.success) {
-        setForgetError(res.error || '删除失败')
+        setForgetError(res.error || t('deleteFailedFallback'))
         return
       }
       dropLocal(target.group.key, target.item)
       setForgetTarget(null)
     } catch (reason) {
-      setForgetError(reason instanceof Error ? reason.message : '删除失败')
+      setForgetError(reason instanceof Error ? reason.message : t('deleteFailedFallback'))
     } finally {
       setForgetBusy(false)
     }
-  }, [forgetTarget, dropLocal])
+  }, [forgetTarget, dropLocal, t])
 
   const sweepTargets = useMemo(
     () =>
@@ -166,13 +171,13 @@ export function useMasterMemory(autoLoad: boolean) {
       ).length
       setSweepOpen(false)
       await load()
-      if (failed > 0) setSweepError(`有 ${failed} 条没删掉，列表已重载，可再试一次`)
+      if (failed > 0) setSweepError(t('sweepPartialFailed', { failed }))
     } catch (reason) {
-      setSweepError(reason instanceof Error ? reason.message : '清理失败')
+      setSweepError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
     } finally {
       setSweepBusy(false)
     }
-  }, [sweepTargets, load])
+  }, [sweepTargets, load, t])
 
   /** 清理确认：只删来源命中内部前缀的条目，删完整表重拉（层总数变了）。 */
   const confirmPurge = useCallback(async () => {
@@ -181,17 +186,17 @@ export function useMasterMemory(autoLoad: boolean) {
     try {
       const res = await purgeInternalMemories()
       if (!res.success) {
-        setPurgeError(res.error || '清理失败')
+        setPurgeError(res.error || t('clearFailedFallback'))
         return
       }
       setPurgeOpen(false)
       await load()
     } catch (reason) {
-      setPurgeError(reason instanceof Error ? reason.message : '清理失败')
+      setPurgeError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
     } finally {
       setPurgeBusy(false)
     }
-  }, [load])
+  }, [load, t])
 
   // 空话排到该层末尾：真记忆优先露头（stable sort）。搜索在客户端做，即时过滤不等往返。
   const sortedGroups = useMemo(() => {

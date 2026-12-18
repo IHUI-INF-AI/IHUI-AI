@@ -9,6 +9,8 @@
  * 忘记单条 / 清掉评测来源记忆 / 清掉空话；props 与 `useMasterMemory()` 返回值同形，可直接展开传入。
  */
 
+import { useTranslations } from 'next-intl'
+
 import type { ForgetTarget } from './master-memory-model'
 import { MasterMemoryConfirmDialog } from './master-memory-confirm-dialog'
 
@@ -49,17 +51,18 @@ export function MasterMemoryDialogs({
   noiseCount: number
   confirmSweep: () => void
 }) {
+  const t = useTranslations('masterMemory')
   return (
     <>
       {/* 忘记确认（不直接删：DELETE 后无回收站，二次确认防误触） */}
       {forgetTarget ? (
         <MasterMemoryConfirmDialog
           titleId="master-memory-forget-title"
-          title={`忘记这条${forgetTarget.group.label}？`}
+          title={t('forgetTitle', { label: forgetTarget.group.label })}
           width="max-w-xs"
           confirmBusy={forgetBusy}
-          busyText="忘记中…"
-          confirmText="确认忘记"
+          busyText={t('forgetting')}
+          confirmText={t('confirmForget')}
           error={forgetError}
           onCancel={() => setForgetTarget(null)}
           onConfirm={confirmForget}
@@ -67,7 +70,7 @@ export function MasterMemoryDialogs({
           <p className="mt-2 truncate rounded-lg bg-master-canvas px-2 py-1 text-caption text-master-ink-muted">
             {forgetTarget.item.text.slice(0, 60)}
           </p>
-          <p className="mt-1 text-caption text-master-ink-subtle">忘记后不可恢复。</p>
+          <p className="mt-1 text-caption text-master-ink-subtle">{t('forgetIrreversible')}</p>
         </MasterMemoryConfirmDialog>
       ) : null}
 
@@ -75,15 +78,14 @@ export function MasterMemoryDialogs({
       {purgeOpen ? (
         <MasterMemoryConfirmDialog
           titleId="master-memory-purge-title"
-          title={`清掉 ${internalCount} 条跑分写进来的记忆？`}
+          title={t('purgeTitle', { count: internalCount })}
           confirmBusy={purgeBusy}
           error={purgeError}
           onCancel={() => setPurgeOpen(false)}
           onConfirm={confirmPurge}
         >
           <p className="mt-2 text-caption leading-relaxed text-master-ink-muted">
-            这些是自动化测试与自检脚本跑出来的对话被误当成你的记忆存下来的，内容不是你说过的话。
-            删掉只影响这些测试条目，你自己对话里产生的记忆一条不动。
+            {t('purgeBody')}
           </p>
         </MasterMemoryConfirmDialog>
       ) : null}
@@ -92,14 +94,14 @@ export function MasterMemoryDialogs({
       {sweepOpen ? (
         <MasterMemoryConfirmDialog
           titleId="master-memory-sweep-title"
-          title={`清掉 ${noiseCount} 条空话？`}
+          title={t('sweepTitle', { count: noiseCount })}
           confirmBusy={sweepBusy}
           error={sweepError}
           onCancel={() => setSweepOpen(false)}
           onConfirm={confirmSweep}
         >
           <p className="mt-2 text-caption leading-relaxed text-master-ink-muted">
-            这些条目是模型「没有可提炼内容」的回复被误存进来的，删掉不损失任何真实记忆。
+            {t('sweepBody')}
           </p>
         </MasterMemoryConfirmDialog>
       ) : null}

@@ -1,6 +1,6 @@
 {
   "name": "@ihui/extension",
-  "version": "1.34.3",
+  "version": "1.34.5",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -27,6 +27,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "7.18.6",
+    "react-native-web": "0.21.2",
     "lucide-react": "^1.37.0"
   },
   "devDependencies": {

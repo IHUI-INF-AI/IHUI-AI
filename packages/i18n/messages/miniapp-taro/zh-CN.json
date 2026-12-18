@@ -80,7 +80,6 @@
   "taskCenter": {
     "title": "任务中心",
     "subtitle": "做任务，拿奖励",
-    "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
     "claim": "领取",
@@ -371,7 +370,6 @@
     "text1": "智汇AI用户",
     "text2": "智汇AI",
     "text3": "AI 应用 · 智汇AI社区",
-    "text5": "即将上线，敬请期待",
     "failed6": "获取价格信息失败",
     "like7": "已点赞",
     "text8": "页面未配置",
@@ -961,15 +959,7 @@
     "courseTitle": "推荐课程:{title}",
     "liveTitle": "推荐直播:{title}",
     "index": {
-      "title": "AI资讯",
-      "enter": "进入资讯",
-      "hotRank": "热门排行",
-      "tabLatest": "最新",
-      "tabHot": "热门",
-      "tabFollowing": "关注",
-      "history": "历史对话",
-      "selectCategory": "选择分类",
-      "subtitle": "汇聚前沿科技资讯"
+      "history": "历史对话"
     },
     "creation": {
       "title": "AI 创作分享",
@@ -985,12 +975,6 @@
       "modelDefault": "AI 模型"
     },
     "success": "分享成功",
-    "text1": "页面未配置",
-    "text2": "分销页未配置",
-    "copy3": "链接已复制,请在浏览器打开",
-    "failed4": "复制失败,请重试",
-    "text5": "对话页未配置",
-    "confirm6": "确定删除此对话?",
     "title": "分享",
     "code": "分享码",
     "create": "生成分享",
@@ -1262,9 +1246,6 @@
       "error": "加载失败",
       "noMore": "没有更多了"
     },
-    "orderList": {
-      "commission": "佣金"
-    },
     "company": {
       "title": "我的公司"
     },
@@ -1317,8 +1298,7 @@
     "pending": "待结算",
     "withdrawMin": "满 ¥{amount} 方可提现",
     "products": "分销商品",
-    "sales": "已售 {count} 件",
-    "navFailed": "页面未配置"
+    "sales": "已售 {count} 件"
   },
   "about": {
     "ctaDesc": "注册即得 1000 智汇值，全模型免费试用，无需信用卡。",
@@ -1494,7 +1474,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "隐私政策",
       "title": "隐私政策"
     },
     "help": {
@@ -1731,7 +1710,6 @@
   },
   "news": {
     "search": "搜索资讯",
-    "empty": "暂无资讯",
     "cat": {
       "announce": "公告",
       "activity": "活动",
@@ -1789,7 +1767,6 @@
     },
     "index": {
       "title": "AI需求广场",
-      "untitled": "未命名",
       "anonymous": "匿名",
       "tabOngoing": "进行中",
       "tabDone": "已完成",
@@ -1849,7 +1826,6 @@
   },
   "ranking": {
     "empty": "暂无排名数据",
-    "unitCreation": "分",
     "listTitle": "AI榜单",
     "searchPlaceholder": "搜索 AI 工具",
     "generalHelper": "通用助手",
@@ -2304,7 +2280,6 @@
       "referral": "推荐奖励"
     },
     "privileges": "会员权益",
-    "plans": "套餐选择",
     "subscribe": "立即开通",
     "privilege": {
       "title": "会员权益",
@@ -3657,15 +3632,9 @@
     "readOnlyHint": "历史提现账户，仅展示"
   },
   "bookmark": {
-    "empty": "暂无收藏",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "课程",
-      "note": "笔记",
-      "other": "其他",
-      "post": "帖子"
+      "other": "其他"
     }
   },
   "certApply": {
@@ -3779,7 +3748,6 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "确定",
-    "retry": "重试",
     "empty": "没有符合条件的课程",
     "instructor": "讲师",
     "free": "免费",
@@ -5527,11 +5495,7 @@
     "shareTitle": "我的考试成绩：{n} 分"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "全部",
-    "tab_course": "课程",
-    "tab_live": "直播",
-    "tab_news": "资讯",
     "tab_post": "帖子"
   },
   "help": {

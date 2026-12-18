@@ -6,13 +6,14 @@
 'use client'
 
 import { Download, FileText, PackageOpen } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { MasterButton } from './master-button'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import {
   KIND_CLASSES,
   KIND_ICONS,
-  KIND_LABELS,
+  KIND_LABEL_KEYS,
   timeText,
   type ConversationArtifact,
 } from './conversation-artifacts-meta'
@@ -24,6 +25,7 @@ export function ArtifactCard({
   item: ConversationArtifact
   onPreview: () => void
 }) {
+  const t = useTranslations('conversationArtifacts')
   const Icon = KIND_ICONS[item.kind] ?? FileText
   const previewable = item.kind === 'html_report' || item.kind === 'slides'
   return (
@@ -45,7 +47,7 @@ export function ArtifactCard({
             <span
               className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
             >
-              {KIND_LABELS[item.kind] ?? item.kind}
+              {KIND_LABEL_KEYS[item.kind] ? t(KIND_LABEL_KEYS[item.kind]) : item.kind}
             </span>
             <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption tabular-nums text-master-ink-muted">
               v{item.version}
@@ -57,7 +59,7 @@ export function ArtifactCard({
                   : 'bg-master-gold-soft text-master-gold'
               }`}
             >
-              {item.status === 'final' ? '定稿' : '草稿'}
+              {item.status === 'final' ? t('final') : t('draft')}
             </span>
             <span className="text-size-caption text-master-ink-faint">
               {timeText(item.updated_at ?? item.created_at)}
@@ -66,32 +68,32 @@ export function ArtifactCard({
           <TooltipProvider>
             <Tooltip content={item.agent_name}>
               <p className="mt-2 truncate text-size-caption text-master-ink-subtle">
-                由 {item.agent_name} 产出
-                {item.parent_run_id ? ' · 对话任务' : ''}
+                {t('producedBy', { name: item.agent_name })}
+                {item.parent_run_id ? t('chatTask') : ''}
               </p>
             </Tooltip>
           </TooltipProvider>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2 pt-3">
-        {previewable && <MasterButton onClick={onPreview}>预览</MasterButton>}
+        {previewable && <MasterButton onClick={onPreview}>{t('preview')}</MasterButton>}
         <a
           href={`/api/artifacts/${item.id}/download`}
           className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           <Download className="h-3.5 w-3.5" />
-          下载
+          {t('download')}
         </a>
         {item.run_id ? (
           <TooltipProvider>
             <Tooltip content={item.run_id}>
               <span className="ml-auto truncate text-size-badge text-master-ink-faint">
-                {`运行 ${item.run_id.slice(0, 8)}`}
+                {t('runTag', { id: item.run_id.slice(0, 8) })}
               </span>
             </Tooltip>
           </TooltipProvider>
         ) : (
-          <span className="ml-auto truncate text-size-badge text-master-ink-faint">总管直出</span>
+          <span className="ml-auto truncate text-size-badge text-master-ink-faint">{t('direct')}</span>
         )}
       </div>
     </li>

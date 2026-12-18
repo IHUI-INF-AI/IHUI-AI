@@ -15,7 +15,7 @@ import { CheckCircle2, ClipboardList, Hourglass, LayoutGrid, XCircle } from 'luc
 import {
   Badge,
   Button,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -199,7 +199,7 @@ export default function AdminDemandSquarePage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Input
+        <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => {
@@ -209,7 +209,7 @@ export default function AdminDemandSquarePage() {
             }
           }}
           placeholder={t('searchPlaceholder')}
-          className="font-[weight:inherit] h-8 w-full max-w-xs text-label"
+          wrapperClassName="w-full max-w-xs"
           aria-label={t('searchPlaceholder')}
         />
         <Button
@@ -244,10 +244,7 @@ export default function AdminDemandSquarePage() {
       </div>
 
       {rejectTarget && (
-        <form
-          onSubmit={submitReject}
-          className="space-y-2 rounded-lg bg-destructive/5 p-3"
-        >
+        <form onSubmit={submitReject} className="space-y-2 rounded-lg bg-destructive/5 p-3">
           <p className="text-body font-medium">
             {t('rejectTitle')}：{rejectTarget.title}
           </p>

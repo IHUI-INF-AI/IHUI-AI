@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Textarea } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
@@ -20,7 +21,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import type { UnifiedAgentItem } from './master-types'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 
 const ROLE_EDIT_OVERLAY_ID = 'master-role-edit-dialog'
 
@@ -58,6 +59,7 @@ export function MasterRoleEditDialog({
   onClose: () => void
   onSaved: (text: string) => void
 }) {
+  const t = useTranslations('roleEdit')
   const [role, setRole] = useState('')
   const [displayName, setDisplayName] = useState(target.displayName || '')
   const [systemPrompt, setSystemPrompt] = useState('')
@@ -82,19 +84,19 @@ export function MasterRoleEditDialog({
         const detail = payload?.role
         if (cancelled) return
         if (!detail) {
-          setError('这个角色没找到，可能已经被删掉了。')
+          setError(t('notFound'))
           return
         }
         setRole(detail.role ?? '')
         setDisplayName(detail.displayName ?? '')
         setSystemPrompt(detail.systemPrompt ?? '')
-        setSkillsText(Array.isArray(detail.skills) ? detail.skills.join('，') : '')
+        setSkillsText(Array.isArray(detail.skills) ? detail.skills.join(t('skillsSeparator')) : '')
         setTasksText(
           Array.isArray(detail.recommendedTasks) ? detail.recommendedTasks.join('\n') : '',
         )
         setLoaded(true)
       } catch (err) {
-        if (!cancelled) setError(describeMasterError(err, '读取角色失败，稍后再试'))
+        if (!cancelled) setError(describeMasterError(err, t('loadFailed')))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -102,23 +104,10 @@ export function MasterRoleEditDialog({
     return () => {
       cancelled = true
     }
-  }, [target.id, reloadKey])
+  }, [target.id, reloadKey, t])
 
-  useEffect(() => {
-    pushOverlay(ROLE_EDIT_OVERLAY_ID)
-    return () => popOverlay(ROLE_EDIT_OVERLAY_ID)
-  }, [])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!isTopOverlay(ROLE_EDIT_OVERLAY_ID)) return
-        if (!saving) onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, saving])
+  // Esc 由共享捕获钩子接管：只退本弹层，不再连带关掉底层 AI 面板；保存中按 Esc 不打断。
+  useMasterLayerEscape(true, ROLE_EDIT_OVERLAY_ID, () => onClose(), !saving)
 
   const canSave =
     loaded &&
@@ -148,9 +137,9 @@ export function MasterRoleEditDialog({
           }),
         },
       )
-      onSaved(`已更新角色「${nextName}」，下次派单就按新的提示词和能力来。`)
+      onSaved(t('saved', { name: nextName }))
     } catch (err) {
-      setError(describeMasterError(err, '没保存成功，稍后再试'))
+      setError(describeMasterError(err, t('saveFailed')))
       setSaving(false)
     }
   }
@@ -159,7 +148,7 @@ export function MasterRoleEditDialog({
     <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
       <button
         type="button"
-        aria-label="关闭编辑角色"
+        aria-label={t('closeAria')}
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           if (!saving) onClose()
@@ -178,11 +167,10 @@ export function MasterRoleEditDialog({
           </span>
           <div className="min-w-0">
             <h3 id="edit-role-title" className="text-size-title font-semibold text-master-ink">
-              编辑角色「{target.displayName || target.name}」
+              {t('title', { name: target.displayName || target.name })}
             </h3>
             <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-              改完保存，总管下次派活就按新的提示词和能力挑人。角色标识{role ? `（${role}）` : ''}
-              是派单认人的键，不能改。
+              {role ? t('introWithRole', { role }) : t('intro')}
             </p>
           </div>
         </div>
@@ -190,55 +178,57 @@ export function MasterRoleEditDialog({
         {loading ? (
           <p className="mt-5 flex items-center gap-1.5 text-size-label text-master-ink-faint">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在读取角色内容…
+            {t('loading')}
           </p>
         ) : loaded ? (
           <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
             <label className="block">
-              <span className="text-size-caption font-medium text-master-ink-muted">显示名称</span>
+              <span className="text-size-caption font-medium text-master-ink-muted">
+                {t('displayNameLabel')}
+              </span>
               <input
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={128}
-                aria-label="角色显示名称"
+                aria-label={t('displayNameAria')}
                 className={`mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink ${MASTER_FOCUS_RING}`}
               />
             </label>
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">
-                系统提示词
+                {t('systemPromptLabel')}
               </span>
               <Textarea
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}
                 rows={6}
                 maxLength={8000}
-                aria-label="角色系统提示词"
+                aria-label={t('systemPromptAria')}
                 className={`mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink ${MASTER_FOCUS_RING}`}
               />
             </label>
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">
-                能力标签（逗号分隔）
+                {t('skillsLabel')}
               </span>
               <input
                 value={skillsText}
                 onChange={(event) => setSkillsText(event.target.value)}
-                placeholder="例如：写代码，查资料"
-                aria-label="角色能力标签"
+                placeholder={t('skillsPlaceholder')}
+                aria-label={t('skillsAria')}
                 className={`mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
             </label>
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">
-                擅长任务（一行一条）
+                {t('tasksLabel')}
               </span>
               <Textarea
                 value={tasksText}
                 onChange={(event) => setTasksText(event.target.value)}
                 rows={3}
-                placeholder="每行写一件它擅长的活"
-                aria-label="角色擅长任务"
+                placeholder={t('tasksPlaceholder')}
+                aria-label={t('tasksAria')}
                 className={`mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
             </label>
@@ -254,15 +244,15 @@ export function MasterRoleEditDialog({
         <div className="mt-5 flex justify-end gap-2">
           {!loaded && !loading ? (
             <MasterButton size="label" onClick={() => setReloadKey((value) => value + 1)}>
-              重新读取
+              {t('reload')}
             </MasterButton>
           ) : null}
           <MasterButton size="label" onClick={onClose} disabled={saving}>
-            取消
+            {t('cancel')}
           </MasterButton>
           <MasterButton tone="inkSolid" size="label" type="submit" disabled={!canSave}>
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {saving ? '正在保存…' : '保存修改'}
+            {saving ? t('saving') : t('save')}
           </MasterButton>
         </div>
       </form>

@@ -5,13 +5,14 @@
 'use client'
 
 
-import { DEFAULT_MASTER_NAME, type ApprovalView, type DefinitionView, type MasterProfileView } from './registry-console-shared'
+import type { RegistryT } from './registry-console-meta'
+import type { ApprovalView, DefinitionView, MasterProfileView } from './registry-console-shared'
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { RegistryConsoleSource } from './registry-console-source'
 
-export function createRegistryActions(src: RegistryConsoleSource) {
+export function createRegistryActions(src: RegistryConsoleSource, t: RegistryT) {
   const {
     approval,
     masterNameMax,
@@ -38,13 +39,14 @@ export function createRegistryActions(src: RegistryConsoleSource) {
     })
     setMasterName(profile.displayName || next)
     setMasterNameMax(profile.maxLength || masterNameMax)
-    setNotice(`已改名为「${profile.displayName || next}」，下一轮对话会用它自称。`)
+    setNotice(t('renamedDone', { name: profile.displayName || next }))
   }
 
   async function resetMaster() {
     const profile = await api<MasterProfileView>('/api/master/profile', { method: 'DELETE' })
-    setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
-    setNotice('已恢复默认名「总管」。')
+    const name = profile.displayName || t('defaultMasterName')
+    setMasterName(name)
+    setNotice(t('resetDone', { name }))
   }
 
   function newConversation() {
@@ -66,7 +68,7 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       )
       setVersions(result.items ?? [])
     } catch (err) {
-      setError(describeMasterError(err, '版本加载失败'))
+      setError(describeMasterError(err, t('versionsLoadFailed')))
     }
   }
 
@@ -77,10 +79,14 @@ export function createRegistryActions(src: RegistryConsoleSource) {
         method: 'POST',
         body: JSON.stringify({ ifVersion: item.version }),
       })
-      setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
+      setNotice(
+        action === 'disable'
+          ? t('agentDisabled', { name: item.displayName })
+          : t('agentEnabled', { name: item.displayName }),
+      )
       await reload()
     } catch (err) {
-      setError(describeMasterError(err, '操作失败'))
+      setError(describeMasterError(err, t('opFailed')))
     }
   }
 
@@ -96,7 +102,7 @@ export function createRegistryActions(src: RegistryConsoleSource) {
           method: 'DELETE',
           body: JSON.stringify({
             precheckToken: precheck.precheckToken,
-            reason: '控制台发起删除审批',
+            reason: t('deleteApprovalReason'),
           }),
         },
       )
@@ -104,10 +110,10 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       setApproval(detail)
       setApprovalTab('pending')
       setView('approvals')
-      setNotice('删除确认已生成，请在「待你确认」中处理；未确认前不会删除。')
+      setNotice(t('deleteApprovalCreated'))
       await reload()
     } catch (err) {
-      setError(describeMasterError(err, '删除预检失败'))
+      setError(describeMasterError(err, t('deletePrecheckFailed')))
     }
   }
 
@@ -120,12 +126,12 @@ export function createRegistryActions(src: RegistryConsoleSource) {
         method: 'POST',
         body: JSON.stringify(
           approved
-            ? { typedName: approval.definitionName ?? '', reason: '控制台确认删除' }
-            : { reason: '控制台拒绝' },
+            ? { typedName: approval.definitionName ?? '', reason: t('approveReason') }
+            : { reason: t('rejectReason') },
         ),
       })
       refreshMasterPendingCount()
-      setNotice(approved ? '已批准并执行' : '已拒绝，未执行删除')
+      setNotice(approved ? t('approvedDone') : t('rejectedDone'))
       setApproval(null)
       await reload()
     } catch (err) {
@@ -135,10 +141,10 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       if (raw.includes('APPROVAL_EXPIRED')) {
         refreshMasterPendingCount()
         setApproval(null)
-        setNotice('审批已过期，已刷新待确认列表')
+        setNotice(t('approvalExpired'))
         await reload()
       } else {
-        setError(describeMasterError(err, '审批失败'))
+        setError(describeMasterError(err, t('approvalFailed')))
       }
     } finally {
       setDeciding(null)

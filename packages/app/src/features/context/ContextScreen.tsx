@@ -13,7 +13,7 @@ import {
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -190,13 +190,13 @@ export function ContextScreen({
         {/* 提及检索 */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>{t('context.mentionsSearch')}</Text>
-          <TextField
+          <SearchInput
             colorScheme={colorScheme}
             value={query}
             onChangeText={onQueryChange}
             placeholder={t('context.mentionsPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            style={styles.searchInput}
+            accessibilityLabel={t('context.mentionsSearch')}
+            containerStyle={{ marginTop: rnSpacing.sm }}
           />
           {searching ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
@@ -342,17 +342,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     /* 提及检索 */
-    searchInput: {
-      marginTop: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
     mentionList: {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,

@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, width: 18 },

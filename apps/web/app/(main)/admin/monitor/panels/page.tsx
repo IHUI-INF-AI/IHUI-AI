@@ -16,13 +16,21 @@
  * 运行时用户完全不接触外部看板程序。零假数据:所有曲线/数字都来自真实指标。
  */
 import * as React from 'react'
-import { ChevronsLeft, ChevronsRight, RefreshCw, Search } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { PageContainer } from '@/components/common/PageContainer'
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  SearchInput,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TapTarget,
+} from '@ihui/ui-react'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
@@ -434,15 +442,12 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
           </div>
           {headerExtra}
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="筛选面板…"
-                className="h-7 w-32 rounded-md border border-stroke-default bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:outline-none"
-              />
-            </div>
+            <SearchInput
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="筛选面板…"
+              wrapperClassName="w-32"
+            />
             <div className="flex h-7 items-center overflow-hidden rounded-md bg-muted/40">
               {RANGES.map((r) => (
                 <button

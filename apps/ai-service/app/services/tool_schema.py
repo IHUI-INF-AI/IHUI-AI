@@ -79,8 +79,23 @@ TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
 
 
 def description_with_examples(name: str, description: str) -> str:
-    """把示例拼进工具描述;没有登记示例的工具原样返回。"""
+    """把示例拼进工具描述;没有登记示例的工具原样返回。
+
+    2026-12-18:路由层 deferral 会把描述截成首行,只靠 mcp_server 的
+    ``_CORE_TOOL_EXAMPLES`` 尾部拼示例到不了模型;这里补一条惰性回退,
+    已含示例标记的描述不重复追加,避免双份。
+    """
+    if "示例参数:" in description or "调用示例：" in description:
+        return description
     example = TOOL_EXAMPLES.get(name)
+    if not example:
+        try:
+            from .mcp_server import _CORE_TOOL_EXAMPLES
+
+            core_examples = _CORE_TOOL_EXAMPLES.get(name)
+            example = core_examples[0] if core_examples else None
+        except Exception:  # noqa: BLE001 - 示例回退失败不影响主描述
+            example = None
     if not example:
         return description
     rendered = json.dumps(example, ensure_ascii=False, separators=(",", ":"))

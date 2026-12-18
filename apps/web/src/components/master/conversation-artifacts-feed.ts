@@ -9,6 +9,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { fetchAiServiceJson } from '@ihui/api-client'
 
@@ -17,6 +18,7 @@ import { describeMasterError } from './master-error-text'
 import { api, type ConversationArtifact } from './conversation-artifacts-meta'
 
 export function useConversationArtifacts() {
+  const t = useTranslations('conversationArtifacts')
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const [items, setItems] = useState<ConversationArtifact[]>([])
   const [runCount, setRunCount] = useState(0)
@@ -46,12 +48,12 @@ export function useConversationArtifacts() {
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(describeMasterError(err, '产物加载失败'))
+        setError(describeMasterError(err, t('loadFailed')))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [masterSessionId],
+    [masterSessionId, t],
   )
 
   useEffect(() => {
@@ -71,12 +73,12 @@ export function useConversationArtifacts() {
       if (res.success && res.data?.url) {
         window.open(res.data.url, '_blank', 'noopener')
       } else {
-        setPreviewError('预览失败：AI 服务暂不可用')
+        setPreviewError(t('previewFailed'))
       }
     } catch {
-      setPreviewError('预览失败：AI 服务暂不可用')
+      setPreviewError(t('previewFailed'))
     }
-  }, [])
+  }, [t])
   return {
     error,
     items,

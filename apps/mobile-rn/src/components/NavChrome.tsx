@@ -32,7 +32,7 @@ export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
  *
  * 2026-12-18 晚李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」:
  * overlay 档正文从顶栏背后穿过时,补一枚共享 `BarHaloMask`(anchor='top')围住顶栏四周 ——
- * 页底色只到半透明浓度(封顶 0.42),左右留白与壳底下方仍是看得见正文的柔化过渡。
+ * 页底色只到半透明浓度(封顶 0.68),左右留白与壳底下方仍是看得见正文的柔化过渡。
  */
 export interface NavChromeProps {
   children: ReactNode

@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
  *      (design-tokens 唯一源 = ELEVATION_STEPS.md),投影层与圆角裁剪层必须分开;
  *   ③ 顶栏与底栏定位层外围透明:无页面底色板、无实底垫片;但四周补回「透明柔光遮罩」——
  *      顶栏(PageFrame / overlay NavChrome)与底栏(TabBar)共用同一枚 `BarHaloMask`,
- *      页底色封顶 0.42(半透明),内容从遮罩下经过仍可见(2026-12-18 李总「那怎么不透明呢
+ *      页底色封顶 0.68(半透明),内容从遮罩下经过仍可见(2026-12-18 李总「那怎么不透明呢
  *      还有顶部标题栏上下左右也得是啊」);
  *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */

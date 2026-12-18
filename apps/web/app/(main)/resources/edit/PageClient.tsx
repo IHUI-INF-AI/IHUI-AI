@@ -204,7 +204,7 @@ export default function ResourceEditPage() {
       {categoriesError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-label text-destructive"
+          className="flex items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
         >
           <span>{tc('loadFailed')}（分类）</span>
           <button

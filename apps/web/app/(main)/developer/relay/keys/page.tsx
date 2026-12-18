@@ -362,10 +362,10 @@ export default function RelayKeysPage() {
       {/* 2026-12-06 新增:近 7 天接入成功率看板——用真实自检数据回答「客户到底能不能连上」 */}
       {probeStatsError ? (
         <ErrorState
-          message="接入成功率看板加载失败"
+          message={t('statsLoadFailed')}
           hint={probeStatsError.message}
           onRetry={() => void refetchProbeStats()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
           dense
         />
       ) : null}
@@ -407,10 +407,10 @@ export default function RelayKeysPage() {
 
       {error && (
         <ErrorState
-          message="API Key 加载失败"
+          message={t('keyLoadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       )}
 
@@ -968,7 +968,7 @@ export default function RelayKeysPage() {
                     className="ml-1 font-medium text-rose-600 underline underline-offset-2 dark:text-rose-400"
                     onClick={() => setWalletReloadKey((k) => k + 1)}
                   >
-                    余额读取失败，点击重试
+                    {t('balanceReadFailed')}
                   </button>
                 ) : (
                   <span className="ml-1 font-medium text-foreground">

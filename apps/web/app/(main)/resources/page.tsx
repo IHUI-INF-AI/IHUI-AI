@@ -9,7 +9,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BookOpen, FileText, Search, Loader2, Eye, Download } from 'lucide-react'
+import { BookOpen, FileText, Loader2, Eye, Download } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
@@ -20,7 +20,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
+  SearchInput,
   Select,
   SelectTrigger,
   SelectContent,
@@ -100,16 +100,13 @@ export default function ResourcesPage() {
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={BookOpen} domain="edu">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-            aria-label={t('search')}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
         <Select
           value={categoryId}
           onValueChange={(v) => {

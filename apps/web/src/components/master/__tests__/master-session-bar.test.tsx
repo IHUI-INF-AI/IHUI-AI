@@ -6,6 +6,25 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
+
 import { failEnvelope, okEnvelope } from './envelope-response'
 
 const toastMock = vi.hoisted(() => ({
@@ -14,6 +33,30 @@ const toastMock = vi.hoisted(() => ({
   info: vi.fn(),
 }))
 vi.mock('@/components/common/Toaster', () => ({ toast: toastMock }))
+
+// 唯一搜索框已收口到共享 SearchInput（点击展开面板、输入本体在面板里），面板本身由该组件
+// 自己的单测覆盖；本文件只验历史下拉的筛选/分页行为，故把它退化成受控 input。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', () => ({
+  SearchInput: (props: {
+    value?: string
+    onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void
+    placeholder?: string
+    'aria-label'?: string
+  }): React.ReactElement => (
+    <input
+      type="search"
+      value={props.value}
+      aria-label={props['aria-label'] ?? props.placeholder}
+      onChange={(e) =>
+        props.onChange?.({
+          target: { value: e.target.value },
+          currentTarget: { value: e.target.value },
+        })
+      }
+      placeholder={props.placeholder}
+    />
+  ),
+}))
 
 import { MasterSessionBar } from '../master-session-bar'
 

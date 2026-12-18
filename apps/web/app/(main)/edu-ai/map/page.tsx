@@ -13,7 +13,6 @@ import {
   Layers,
   Loader2,
   ChevronRight,
-  Search,
   BookOpen,
   Users,
   Sparkles,
@@ -26,7 +25,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
+  SearchInput,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -320,16 +319,13 @@ export default function EduAiLearnMapPage() {
           {t('topics')}
         </h2>
 
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('search')}
-            className="h-9 pl-8"
-            aria-label={t('search')}
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('search')}
+          aria-label={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
 
         {topicQuery.isLoading ? (
           <div className="empty-state-center">

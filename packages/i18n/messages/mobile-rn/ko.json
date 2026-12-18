@@ -252,7 +252,6 @@
     "a11yCloseModels": "모델 목록 닫기",
     "a11yModelSearch": "모델 검색",
     "a11yModelSearchInput": "모델 검색 입력",
-    "a11yClearQuery": "검색어 지우기",
     "a11yCloseMatList": "소재 목록 닫기",
     "noAgentsHint": "에이전트가 아직 없습니다",
     "matDetailFallback": "소재 상세",
@@ -308,7 +307,6 @@
     "phdBundledAv": "영상·음성 일체화",
     "phdOtherType": "기타 유형 모델",
     "phdKbSearch": "지식 베이스 검색",
-    "retryText": "재시도",
     "pubTip": "알림",
     "pubOk": "확인",
     "pubPermAlbumImage": "표지 선택에 사진 접근 권한이 필요합니다",
@@ -325,6 +323,9 @@
     "announcement": {
       "close": "공지 닫기"
     }
+  ,
+    "a11yClearQuery": "검색 지우기",
+    "retryText": "재시도"
   },
   "plaza": {
     "index": {
@@ -1927,7 +1928,6 @@
     "imageHint": "이미지 검색을 사용할 수 없습니다. 텍스트로 검색해 주세요"
   },
   "coupon": {
-    "retry": "재시도",
     "empty": "쿠폰이 없습니다",
     "loadFailed": "불러오기 실패",
     "minSpend": "{amount} 이상 사용 가능",
@@ -1937,6 +1937,8 @@
     "couponCenter": "쿠폰센터",
     "heroSubtitle": "결제 전에 쿠폰을 챙겨 매번 더 알뜰하게",
     "heroCountLabel": "장 쿠폰"
+  ,
+    "retry": "재시도"
   },
   "courseAnnex": {
     "title": "강좌 첨부 자료",
@@ -1991,7 +1993,6 @@
     "priceRange": "가격 범위",
     "reset": "초기화",
     "apply": "확인",
-    "retry": "재시도",
     "empty": "조건에 맞는 강좌가 없습니다",
     "instructor": "강사",
     "free": "무료",
@@ -2005,6 +2006,8 @@
     "difficulty_intermediate": "중급",
     "difficulty_advanced": "고급",
     "noCategories": "사용 가능한 분류가 없습니다"
+  ,
+    "retry": "재시도"
   },
   "courseQAAsk": {
     "title": "강좌 질문",
@@ -2184,16 +2187,17 @@
   },
   "favorite": {
     "title": "내 즐겨찾기",
-    "tabAll": "전체",
-    "tabCourse": "강좌",
-    "tabLive": "라이브",
-    "tabArticle": "게시글",
     "empty": "즐겨찾기가 없습니다",
     "loadFailed": "즐겨찾기 실패",
     "deleteTitle": "즐겨찾기 삭제",
     "deleteFailed": "삭제 실패",
     "heroSubtitle": "저장한 콘텐츠를 언제든 다시 확인하세요",
     "heroCountLabel": "개 저장됨"
+  ,
+    "tabAll": "전체",
+    "tabCourse": "강좌",
+    "tabLive": "라이브",
+    "tabArticle": "아티클"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -3339,13 +3343,14 @@
     "langJa": "일본어",
     "transcribe": "변환 시작",
     "transcribing": "변환 중...",
-    "retry": "다시 시도",
     "noFile": "먼저 오디오 파일을 선택하세요",
     "pickFailed": "파일을 선택하지 못했습니다",
     "clear": "지우기",
     "result": "변환 결과",
     "resultEmpty": "음성을 인식하지 못했습니다",
     "stubWarning": "자리 표시자 결과입니다. STT 모델이 준비되지 않았을 수 있습니다."
+  ,
+    "retry": "재시도"
   },
   "articleEdit": {
     "title": "기사 편집",
@@ -3675,7 +3680,6 @@
   "taskCenter": {
     "title": "작업 센터",
     "subtitle": "작업을 완료하고 보상을 받으세요",
-    "retry": "재시도",
     "empty": "수행 가능한 작업이 없습니다",
     "claimed": "수령 완료",
     "claim": "수령",
@@ -3686,6 +3690,8 @@
     "tab_daily": "매일",
     "tab_weekly": "매주",
     "tab_newbie": "신규"
+  ,
+    "retry": "재시도"
   },
   "team": {
     "subtitle": "팀 인원과 실적 한눈에 보기",
@@ -3978,20 +3984,21 @@
     "twoFactorCancelled": "2단계 인증이 취소되었습니다"
   },
   "bookmark": {
+    "title": "내 북마크",
+    "type": {
+      "other": "기타"
+    ,
+      "article": "아티클",
+      "course": "강좌",
+      "note": "노트",
+      "post": "게시글"}
+  ,
     "empty": "북마크가 없습니다",
-    "loadFailed": "불러오기 실패",
+    "loadFailed": "불러오지 못했습니다",
     "loadMore": "더 보기",
     "loadingMore": "불러오는 중...",
     "remove": "삭제",
-    "title": "내 북마크",
-    "type": {
-      "article": "게시글",
-      "course": "강좌",
-      "note": "노트",
-      "other": "기타",
-      "post": "게시물"
-    },
-    "heroSubtitle": "나중에 다시 볼 콘텐츠를 여기에 모아 두세요",
+    "heroSubtitle": "나중에 다시 보고 싶은 콘텐츠를 모두 여기에 모아 두세요",
     "heroCountLabel": "개 북마크"
   },
   "certificate": {
@@ -4136,9 +4143,6 @@
     "viewList": "시험 목록 보기",
     "share": "결과 공유",
     "shareTitle": "시험 점수: {n}점"
-  },
-  "favorites": {
-    "remove": "제거"
   },
   "feedback": {
     "contact": "연락처",
@@ -4893,7 +4897,8 @@
     "statusFailed": "실패"
   },
   "webView": {
-    "loadFailed": "페이지 로드 실패",
+    "loadFailed": "페이지 로드 실패"
+  ,
     "retry": "재시도"
   },
   "settingsActivity": {
@@ -6279,9 +6284,10 @@
     "removeAttach": "첨부 삭제",
     "stop": "정지",
     "holdAsk": "길게 눌러 말하기",
-    "zoomOut": "입력 축소",
-    "zoomIn": "입력 확대",
     "addFile": "이미지·파일 추가"
+  ,
+    "zoomOut": "입력창 축소",
+    "zoomIn": "입력창 확대"
   },
   "bab": {
     "camera": "카메라",
@@ -8620,11 +8626,14 @@
       "download": "다운로드"
     }
   },
-  "modelsPricing": {
-    "retry": "다시 시도"
-  },
   "examRegistration": {
     "title": "시험 접수",
     "cancelBtn": "접수 취소"
+  },
+  "favorites": {
+    "remove": "즐겨찾기 해제"
+  },
+  "modelsPricing": {
+    "retry": "다시 불러오기"
   }
 }

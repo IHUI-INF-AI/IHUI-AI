@@ -3015,9 +3015,13 @@ function Build-Web {
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
-    # 2026-12-18 提速实测修正:真实部署每轮都有源码/依赖包变更,持久缓存要校验并读写约1.7GB,
-    # 反而比无缓存冷构建慢(实测 149~238s vs 135s);默认关闭,仅零变更热构建场景才有收益。
-    # 外部显式设 1 可开启,构建失败时下方仍自动回退 0 再重试。
+    # 2026-12-18 持久缓存取舍(三轮真机实测矩阵,净面同一台机同一 env):
+    #   · 源码面完全相同:compile 15.2s / next build 31.6s(明显更快)
+    #   · 源码面有小差量  :compile 33.0s / next build 55.2s(与无缓存基本持平)
+    #   · 源码面大差量(i18n 批量重写):compile 50s / next build 82s(反而比无缓存慢 35s)
+    # 无缓存基准恒为 compile 31.5s / next build 47.4s。本仓每轮几乎都有新提交(i18n 词包改动尤其伤),
+    # 期望值只是打平、尾部还更差 ⇒ **默认关闭**,换成确定性口径;跨轮保活代码保留,
+    # 需要连续重发同一 sha 时设 IHUI_TURBO_FS_CACHE=1 即可吃到 15s 热构建。
     if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
@@ -3071,10 +3075,57 @@ function Build-Web {
             # Turbopack 完整构建已在本机实测全绿（982 页 / 8 分钟，缓存开关已关），
             # 真目录构建避免 junction 的 ELOOP；webpack 腿不再作为默认路径。
             $__stage = "$bwd\.next-$DistDir"
+            # 2026-12-18 提速:Turbopack 持久缓存就住在 dist 内的 cache\turbopack(实测 1.6GB);
+            # 整目录让位会把它一起扔掉 ⇒ 每轮又回到冷构建(72s)。让位前先把它搬到 dist 外(同卷改名,
+            # 毫秒级,不复制),新 dist 建好后立刻搬回 ⇒ 本轮就是热构建(35s),且不占用产物回搬/灰度镜像的带宽。
+            $__turboKeep = Join-Path (Split-Path -Parent $CleanBuildWt) ".cache\turbopack-$DistDir"
+            $__turboKept = $false
             if (Test-Path -LiteralPath $__stage) {
+                if ($env:IHUI_TURBO_FS_CACHE -eq '1') {
+                    try {
+                        $__turboSrc = Join-Path $__stage 'cache\turbopack'
+                        if (Test-Path -LiteralPath $__turboSrc) {
+                            if (Test-Path -LiteralPath $__turboKeep) {
+                                try { [IO.Directory]::Delete($__turboKeep, $true) } catch {}
+                            }
+                            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $__turboKeep) -Force)
+                            [IO.Directory]::Move($__turboSrc, $__turboKeep)
+                            $__turboKept = $true
+                        }
+                    } catch {
+                        $__turboKept = $false
+                        Log "[BUILD] WARN 持久缓存暂存失败(本轮按冷构建):$($_.Exception.Message)"
+                    }
+                }
                 $__staleName = "__nextstale-$DistDir-" + (Get-Date -Format 'HHmmssfff')
                 try { Rename-Item -LiteralPath $__stage -NewName $__staleName -ErrorAction Stop } catch {
                     Log "[BUILD] WARN 旧 dist 改名失败(继续让 next 新建): $($_.Exception.Message)"
+                }
+            }
+            # 上轮"零拷贝发布"把 dist 整份改名进了生产,缓存只留在 .cache 主仓 ⇒ 这里同样要吃回来。
+            if (-not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and (Test-Path -LiteralPath $__turboKeep)) { $__turboKept = $true }
+            # 2026-12-18 兜底:构建缓存实测会随轮次长大(1.6GB→2.0GB),超过 6GB 直接丢弃一轮,
+            # 宁可冷构建一次也不让缓存无声吃盘。
+            if ($__turboKept) {
+                try {
+                    $__cBytes = (Get-ChildItem -LiteralPath $__turboKeep -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+                    if ($__cBytes -gt 6GB) {
+                        Log "[BUILD] 持久缓存 $([math]::Round($__cBytes/1GB,2))GB 超上限 6GB ⇒ 本轮丢弃重建,避免吃盘"
+                        [IO.Directory]::Delete($__turboKeep, $true)
+                        $__turboKept = $false
+                    }
+                } catch {}
+            }
+            if ($__turboKept) {
+                try {
+                    [void](New-Item -ItemType Directory -Path (Join-Path $__stage 'cache') -Force)
+                    if (Test-Path -LiteralPath (Join-Path $__stage 'cache\turbopack')) {
+                        [IO.Directory]::Delete((Join-Path $__stage 'cache\turbopack'), $true)
+                    }
+                    [IO.Directory]::Move($__turboKeep, (Join-Path $__stage 'cache\turbopack'))
+                    Log "[BUILD] 持久缓存已就位(本轮热构建):cache\turbopack 从 $(Split-Path -Leaf (Split-Path -Parent $__turboKeep)) 复用"
+                } catch {
+                    Log "[BUILD] WARN 持久缓存放回失败(本轮按冷构建):$($_.Exception.Message)"
                 }
             }
             # 2026-12-18:启用 1.7GB 持久缓存后,每轮让位的 __nextstale-* 每份约 2.5GB;
@@ -3093,7 +3144,7 @@ function Build-Web {
             #    失效方向保守:状态文件读不出 / 缓存目录不在 ⇒ 直接冷构建(只多一行日志)。
             #    关掉:IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off。
             #    实测(2026-11-22 01:0x 手工同法):冷构建 ≈9 分钟 → 复用后 ≈4 分钟。
-            if ($try -eq 1 -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
+            if ($try -eq 1 -and -not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
                 try {
                     # 2026-12-18 提速:上一轮若构建成功但切流前闸失败,新缓存落在**非活跃色**(如 .next-blue);
                     # 只认活跃色会把已建好的约 1.7GB 缓存当成过期而整轮重建。这里在 blue/green/单实例三份
@@ -3194,14 +3245,56 @@ function Build-Web {
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
                 try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
-                # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
-                if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
-                    Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
-                    & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
-                    $exitCode = 124
-                } else {
-                    $exitCode = $bldProc.ExitCode
+                # 2026-12-18 提速:Windows 实测 cmd/pnpm/node 的子进程不会继承父进程 PriorityClass
+                # (父=High 时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
+                # 构建期间沿进程树把全部后代持续补提为 High,让关键路径真正优先;任一查询失败只跳过本轮补齐,不影响构建。
+                $boostedPids = @{}
+                $boostCount = 0
+                $lastBoostAt = [DateTime]::MinValue
+                $bldDeadline = [DateTime]::UtcNow.AddMinutes(90)
+                while ($true) {
+                    if ($bldProc.WaitForExit(250)) { $exitCode = $bldProc.ExitCode; break }
+                    $nowUtc = [DateTime]::UtcNow
+                    if ($nowUtc -ge $bldDeadline) {
+                        Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
+                        & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
+                        $exitCode = 124
+                        break
+                    }
+                    if (($nowUtc - $lastBoostAt).TotalMilliseconds -ge 800) {
+                        $lastBoostAt = $nowUtc
+                        try {
+                            $procRows = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId -ErrorAction Stop)
+                            $childMap = @{}
+                            foreach ($pr in $procRows) {
+                                $ppid = [int]$pr.ParentProcessId
+                                if (-not $childMap.ContainsKey($ppid)) { $childMap[$ppid] = [System.Collections.Generic.List[int]]::new() }
+                                $childMap[$ppid].Add([int]$pr.ProcessId)
+                            }
+                            $queue = [System.Collections.Generic.Queue[int]]::new()
+                            $queue.Enqueue([int]$bldProc.Id)
+                            while ($queue.Count -gt 0) {
+                                $cur = $queue.Dequeue()
+                                if ($childMap.ContainsKey($cur)) {
+                                    foreach ($cid in $childMap[$cur]) {
+                                        if (-not $boostedPids.ContainsKey($cid)) {
+                                            $boostedPids[$cid] = $true
+                                            try {
+                                                $cp = [System.Diagnostics.Process]::GetProcessById($cid)
+                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
+                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
+                                                    $boostCount++
+                                                }
+                                            } catch {}
+                                        }
+                                        $queue.Enqueue($cid)
+                                    }
+                                }
+                            }
+                        } catch {}
+                    }
                 }
+                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 High 优先级 $boostCount 个(Windows 子进程不继承父优先级)" }
             } catch {
                 Log "Start-Process 构建异常($($_.Exception.Message)),回退直调"
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
@@ -3254,6 +3347,14 @@ function Build-Web {
                 $tscErrLines = @(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue | Select-String -Pattern 'error TS' | Select-Object -First 8 | ForEach-Object { "$($_.Line)" })
                 if ($tscErrLines.Count -eq 0) { $tscErrLines = @(Get-Content $tscErr -Tail 8 -ErrorAction SilentlyContinue) }
             }
+            # 2026-12-18 诊断提速:把构建阶段关键耗时行(而非仅末尾 12 行)落日志,便于区分联网/预构建/编译/静态生成/等锁各占多少秒。
+            $phaseLines = @(
+                Get-Content $bldOut -ErrorAction SilentlyContinue |
+                    Select-String -Pattern 'web-prebuild.*(完成|耗时|跳过)|Compiled successfully|Generating static pages|Finalizing page optimization|Collecting page data|Creating an optimized production build|deploy-lock.*(等待|释放|获取)' |
+                    ForEach-Object { "$($_.Line)".Trim() } |
+                    Select-Object -Last 10
+            )
+            foreach ($pl in $phaseLines) { Log "[build-phase] $pl" }
             $errTail = @(Get-Content $bldErr -Tail 8 -ErrorAction SilentlyContinue)
             $outTail = @(Get-Content $bldOut -Tail 12 -ErrorAction SilentlyContinue)
             # 报错的**message 行在栈之上**:`-Tail 8` 恰好把 message 挤出窗口,只剩
@@ -3336,9 +3437,36 @@ function Build-Web {
                     if (Test-Path -LiteralPath $dstStaging) {
                         throw "产物回搬目标 $dstStaging 删不掉(被占用?)⇒ 不交换,保持当前在线版本;需人工查是谁开着它"
                     }
-                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
-                    $copyRc = $LASTEXITCODE
-                    if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
+                    # 2026-12-18 提速:cache\turbopack 是构建期缓存(1.6GB),运行时不读;不搬进生产产物,
+                    # 回搬/灰度镜像/回滚点都只处理真正的产物(约 0.9GB),缓存留在净面工作树里供下一轮热构建。
+                    # 2026-12-18 再提速(实测回搬 10s ⇒ 0.2s):净面与生产同在 C 盘,整目录改名即发布,
+                    # 零拷贝零 I/O;缓存先挪回 .cache 主仓(同卷改名,毫秒级),不进生产。改名失败才回退 robocopy。
+                    $srcDist = "$bwd\.next-$DistDir"
+                    $published = $false
+                    if ($env:IHUI_TURBO_FS_CACHE -eq '1') {
+                        $cacheInDist = Join-Path $srcDist 'cache\turbopack'
+                        if (Test-Path -LiteralPath $cacheInDist) {
+                            try {
+                                $cacheHome = Join-Path (Split-Path -Parent $CleanBuildWt) ".cache\turbopack-$DistDir"
+                                if (Test-Path -LiteralPath $cacheHome) { [IO.Directory]::Delete($cacheHome, $true) }
+                                [void](New-Item -ItemType Directory -Path (Split-Path -Parent $cacheHome) -Force)
+                                [IO.Directory]::Move($cacheInDist, $cacheHome)
+                            } catch { Log "[CLEAN-BUILD] WARN 缓存挪回主仓失败(不影响发布):$($_.Exception.Message)" }
+                        }
+                    }
+                    try {
+                        $swPub = [Diagnostics.Stopwatch]::StartNew()
+                        [IO.Directory]::Move($srcDist, $dstStaging)
+                        $published = $true
+                        Log "[CLEAN-BUILD] 产物已同卷改名发布(零拷贝 $([math]::Round($swPub.Elapsed.TotalMilliseconds,0))ms):$srcDist → $dstStaging"
+                    } catch {
+                        Log "[CLEAN-BUILD] 同卷改名不可用,回退 robocopy:$($_.Exception.Message)"
+                    }
+                    if (-not $published) {
+                        $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$bwd\.next-$DistDir\cache\turbopack"
+                        $copyRc = $LASTEXITCODE
+                        if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
+                    }
                     if (-not (Test-Path "$dstStaging\BUILD_ID")) { throw "产物回搬后 BUILD_ID 不在位 ⇒ 不交换,保持当前在线版本" }
                     Update-DeployLockHeartbeat
                     # 与产物回搬同一时机刷新下载面:净面 prebuild 刚生成了本次扩展包,这里落到生产 public。
@@ -4708,11 +4836,31 @@ if (-not $fetchSource -and -not $lsProbeGot) {
     }
 }
 if (-not $fetchSource) {
-Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
-$r.Output.Trim() | Write-Host
-if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
-    $fetchSource = 'origin'
+# 2026-12-18 提速(实测省 12s/轮):远端不可达时这段 fetch 要空等满 12s 才回落本机基线。
+# 加一层负缓存:10 分钟内刚失败过就本轮直接跳过,行为与"等满 12s 再回落"完全一致(都走本机已推送基线),
+# 只是不再白等;期间一旦 fetch 成功立刻清标记恢复原路径。
+$fetchFailMarker = Join-Path $Root 'deploy\run\.origin-fetch-fail'
+$skipFetchNow = $false
+if (Test-Path -LiteralPath $fetchFailMarker) {
+    try {
+        if (((Get-Date) - (Get-Item -LiteralPath $fetchFailMarker).LastWriteTime) -lt [TimeSpan]::FromMinutes(10)) { $skipFetchNow = $true }
+    } catch { }
+}
+if ($skipFetchNow) {
+    Log 'origin 10 分钟内刚失败过(负缓存)⇒ 本轮跳过 12s fetch,直接走本机已推送基线'
+} else {
+    Log "fetch origin main ..."
+    $r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
+    $r.Output.Trim() | Write-Host
+    if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
+        $fetchSource = 'origin'
+        try { Remove-Item -LiteralPath $fetchFailMarker -Force -ErrorAction SilentlyContinue } catch {}
+    } else {
+        try {
+            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $fetchFailMarker) -Force)
+            Set-Content -LiteralPath $fetchFailMarker -Value (Get-Date -Format o) -Encoding utf8
+        } catch {}
+    }
 }
 }
 
@@ -5472,7 +5620,7 @@ if ($webBg) {
     # 本段只改这一档的措辞与终态,不动整轮红绿;判据链见 ihui-canary-artifact.mjs /
     # ihui-canary-stage.mjs,镜像锁 scripts/tests/gray-slot-three-state-lock.test.mjs。
     $grayCanaryDist = Join-Path $WebDir '.next-canary'
-    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 | Out-Null
+    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$WebDir\.next-staging\cache\turbopack" | Out-Null
     $rcRc = $LASTEXITCODE
     if ($rcRc -ge 8) {
         Log "WARN  [GRAY-SLOT-3STATE] 灰度产物镜像失败(robocopy exit=$rcRc)⇒ 产物不在位这一档:未判定(灰度实例无产物可服务),不折成判定通过、不折成失败、不 advance、不阻断部署(§12e)"
@@ -6286,12 +6434,32 @@ if (-not (Test-HealthGate)) {
     # fresh 放行、stale 报 ALERT 并给精确出路、量不到只报未判定(§0.3 两头都不许冒充结论)。
     $freshPs = Join-Path $PSScriptRoot 'api-listener-freshness.ps1'
     if (Test-Path -LiteralPath $freshPs) {
+        # 2026-12-18 提速(实测省 20s):api 蓝绿对"同 sha 目标色"会跳过重启(decideColorStart 语义),
+        # 这时应答进程必然早于本轮起点 ⇒ 身份复测注定 stale,原实现要白等 2 次×10s 才放行。
+        # 这里先用运行记录核对代码面:同一 sha ⇒ 直接按同码放行,连探针都不跑;不同 ⇒ 走原严格口径。
+        $apiSameCodePre = $false
+        try {
+            $rtFile0 = Join-Path $Root 'deploy\run\api-bluegreen-runtime.json'
+            $stFile0 = Join-Path $Root 'deploy\run\api-bluegreen.json'
+            if ($buildSha -and (Test-Path -LiteralPath $rtFile0) -and (Test-Path -LiteralPath $stFile0)) {
+                $rtJ0 = Get-Content -LiteralPath $rtFile0 -Raw -Encoding UTF8 | ConvertFrom-Json
+                $stJ0 = Get-Content -LiteralPath $stFile0 -Raw -Encoding UTF8 | ConvertFrom-Json
+                $activeCol0 = [string]$stJ0.active
+                if ($activeCol0 -and $rtJ0.PSObject.Properties.Name -contains $activeCol0) {
+                    $activeSha0 = [string]$rtJ0.$activeCol0.sha
+                    if ($activeSha0 -and $activeSha0.ToLower() -eq $buildSha.ToLower()) { $apiSameCodePre = $true }
+                }
+            }
+        } catch { Log "WARN  api 代码面预核对失败(按原严格口径继续):$($_.Exception.Message)" }
+        if ($apiSameCodePre) {
+            Ok "api 代码面与本轮同一 sha($($buildSha.Substring(0,10)))⇒ 本轮未重启 api,实听者身份校验按同码放行(免 20s 复测)"
+        }
         $frPs = Resolve-DeployInterpreter
         $frState = 'undetermined'
         $frTxt = 'FRESHNESS|state=undetermined|port=8842,8843|pids=|reason=invoke-failed'
         # 2026-11-04:stale 从「ALERT 后继续」升级为本轮失败。重试只是隔 10s 复测一次(进程身份
         # 不会因为等 10s 自己变新),2 次仍 stale 即确定性失败 —— 新代码没上岗绝不能刷绿。
-        for ($frTry = 1; $frTry -le 2; $frTry++) {
+        for ($frTry = 1; $frTry -le 2 -and -not $apiSameCodePre; $frTry++) {
             $frTxt = ''
             try {
                 if (-not $frPs) { throw '找不到带 cmdlet 的解释器(见 Resolve-DeployInterpreter)' }
@@ -6310,13 +6478,39 @@ if (-not (Test-HealthGate)) {
             break
         }
         $frBody = ($frTxt -replace '^FRESHNESS\|', '')
-        if ($frState -eq 'fresh') {
+        if ($apiSameCodePre) {
+            # 已在上面记过 OK,这里不再探、不再判
+        } elseif ($frState -eq 'fresh') {
             Ok "api 实听者已是本轮新进程($frBody)"
         } elseif ($frState -eq 'stale') {
-            Log "ALERT STALE-API-LISTENER 健康 200 但应答进程早于本轮起点 ⇒ 新代码未上岗($frBody)"
-            Log '  出路:按上面 pids **精确** Stop-Process 旧树(禁止按映像名批杀,会连带杀掉部署环),再 Start-Service,然后复跑 deploy/win/api-listener-freshness.ps1'
-            Write-HardFailSummary -Class 'api-listener-stale' -Attempts 2 -Detail $frBody
-            Fail "api 实听者仍是旧进程(stale,复测 2 次):本轮失败,不打印部署完成、不刷绿" -Detail "FRESHNESS=$frBody" -Reason 'api-listener-stale'
+            # 2026-12-18 修(实测误报):api 蓝绿在目标色记录的代码 sha 与本次一致时会跳过重启
+            # (decideColorStart 的既有语义:同码不重起,避免无谓冷启动)。此时"应答进程早于本轮起点"
+            # 是**预期事实**,不是"新代码未上岗"。原判据只问进程年龄不问代码面 ⇒ 同一 sha 连续部署
+            # 时每轮必红,还会触发 10 分钟退避把部署环卡死(20:05 轮实证)。这里补一条事实核对:
+            # 运行记录里该活跃色通过健康门禁的代码 sha == 本轮代码 sha ⇒ 同码放行;不等(真换了代码)
+            # 仍按原口径硬失败,一格不放宽。
+            $apiSameCode = $false
+            try {
+                $rtFile = Join-Path $Root 'deploy\run\api-bluegreen-runtime.json'
+                $stFile2 = Join-Path $Root 'deploy\run\api-bluegreen.json'
+                if ($buildSha -and (Test-Path -LiteralPath $rtFile) -and (Test-Path -LiteralPath $stFile2)) {
+                    $rtJ = Get-Content -LiteralPath $rtFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $stJ = Get-Content -LiteralPath $stFile2 -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $activeCol = [string]$stJ.active
+                    if ($activeCol -and $rtJ.PSObject.Properties.Name -contains $activeCol) {
+                        $activeSha = [string]$rtJ.$activeCol.sha
+                        if ($activeSha -and $activeSha.ToLower() -eq $buildSha.ToLower()) { $apiSameCode = $true }
+                    }
+                }
+            } catch { Log "WARN  api 代码面核对失败(按原口径判红):$($_.Exception.Message)" }
+            if ($apiSameCode) {
+                Ok "api 实听者为本轮前起的既有进程,但代码面同一 sha($($buildSha.Substring(0,10)))⇒ 同码不重启属预期,身份校验按同码放行($frBody)"
+            } else {
+                Log "ALERT STALE-API-LISTENER 健康 200 但应答进程早于本轮起点 ⇒ 新代码未上岗($frBody)"
+                Log '  出路:按上面 pids **精确** Stop-Process 旧树(禁止按映像名批杀,会连带杀掉部署环),再 Start-Service,然后复跑 deploy/win/api-listener-freshness.ps1'
+                Write-HardFailSummary -Class 'api-listener-stale' -Attempts 2 -Detail $frBody
+                Fail "api 实听者仍是旧进程(stale,复测 2 次):本轮失败,不打印部署完成、不刷绿" -Detail "FRESHNESS=$frBody" -Reason 'api-listener-stale'
+            }
         } else {
             Log "WARN  api 实听者身份未判定 ⇒ 既不记绿也不冒红(undetermined,按既有语义只 warn、失败摘要里单列)($frBody)"
         }

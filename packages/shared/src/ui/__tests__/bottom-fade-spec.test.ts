@@ -64,10 +64,10 @@ describe('bottom-fade-spec(移动双端 BottomFadeMask 的几何单一源)', () 
     expect(stops[0]).toEqual({ offsetPct: 0, opacity: 0 })
   })
 
-  it('透明柔光遮罩:页底色封顶在半透明浓度,不再用实底盖死内容', () => {
-    expect(BAR_HALO_MAX_OPACITY).toBeGreaterThan(0)
-    expect(BAR_HALO_MAX_OPACITY).toBeLessThan(0.5)
-    expect(BAR_HALO_MID_OPACITY).toBeGreaterThan(0)
+  it('透明柔光遮罩:浓度既看得见(不低于 0.6)又保持透明(低于 0.75),不回到实底', () => {
+    expect(BAR_HALO_MAX_OPACITY).toBeGreaterThanOrEqual(0.6)
+    expect(BAR_HALO_MAX_OPACITY).toBeLessThan(0.75)
+    expect(BAR_HALO_MID_OPACITY).toBeGreaterThanOrEqual(0.35)
     expect(BAR_HALO_MID_OPACITY).toBeLessThan(BAR_HALO_MAX_OPACITY)
 
     const bottom = buildSoftCapsuleFadeStops(90, 30) // total = 120

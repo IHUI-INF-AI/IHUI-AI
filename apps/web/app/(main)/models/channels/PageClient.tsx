@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Cable, Plus, Pencil, Trash2, Activity, Search } from 'lucide-react'
+import { Cable, Plus, Pencil, Trash2, Activity } from 'lucide-react'
 
 import {
   Button,
@@ -29,6 +29,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  SearchInput,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -175,15 +176,12 @@ export default function PageClient() {
           {/* 筛选条 */}
           <div className="flex flex-wrap items-center gap-2 px-4">
             <form onSubmit={submitSearch} className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="搜索名称/供应商/Key 前缀..."
-                  className="h-8 w-60 pl-8 text-label"
-                />
-              </div>
+              <SearchInput
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜索名称/供应商/Key 前缀..."
+                wrapperClassName="w-60"
+              />
               <Button type="submit" variant="outline" size="sm">
                 搜索
               </Button>

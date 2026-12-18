@@ -9,7 +9,6 @@ import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import {
   Loader2,
-  Search,
   FileText,
   Eye,
   FileType2,
@@ -27,7 +26,7 @@ import remarkGfm from 'remark-gfm'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardContent, Input, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Card, CardContent, SearchInput, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
 import { FileViewerDialog } from '@/components/media/file-viewer-dialog'
@@ -569,15 +568,12 @@ export default function DocumentsPage() {
       <FeatureCenterNav />
 
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={t('searchPlaceholder')}
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          placeholder={t('searchPlaceholder')}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          wrapperClassName="flex-1"
+        />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <SelectableChip

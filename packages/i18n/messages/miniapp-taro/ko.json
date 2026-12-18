@@ -80,7 +80,6 @@
   "taskCenter": {
     "title": "미션 센터",
     "subtitle": "미션을 완료하고 보상을 받으세요",
-    "retry": "재시도",
     "empty": "가능한 미션이 없습니다",
     "claimed": "수령 완료",
     "claim": "수령하기",
@@ -371,7 +370,6 @@
     "text1": "지혜AI 사용자",
     "text2": "지혜AI",
     "text3": "AI 앱 · 지혜AI 커뮤니티",
-    "text5": "곧 출시, 기대해 주세요",
     "failed6": "가격 정보를 가져오지 못했습니다",
     "like7": "좋아요 완료",
     "text8": "페이지 미구성",
@@ -961,15 +959,7 @@
     "courseTitle": "추천 강의: {title}",
     "liveTitle": "추천 라이브: {title}",
     "index": {
-      "title": "AI 뉴스",
-      "enter": "뉴스 들어가기",
-      "hotRank": "인기 순위",
-      "tabLatest": "최신",
-      "tabHot": "인기",
-      "tabFollowing": "팔로잉",
-      "history": "대화 기록",
-      "selectCategory": "분류 선택",
-      "subtitle": "최첨단 기술 뉴스 모음"
+      "history": "대화 기록"
     },
     "creation": {
       "title": "AI 창작 공유",
@@ -985,12 +975,6 @@
       "modelDefault": "AI 모델"
     },
     "success": "공유 성공",
-    "text1": "페이지 미구성",
-    "text2": "유통 페이지 미구성",
-    "copy3": "링크가 복사되었습니다, 브라우저에서 열어 주세요",
-    "failed4": "복사 실패, 다시 시도해 주세요",
-    "text5": "대화 페이지 미구성",
-    "confirm6": "이 대화를 삭제하시겠습니까?",
     "title": "공유",
     "code": "공유 코드",
     "create": "공유 생성",
@@ -1262,9 +1246,6 @@
       "error": "로딩 실패",
       "noMore": "더 이상 없음"
     },
-    "orderList": {
-      "commission": "수수료"
-    },
     "company": {
       "title": "내 회사"
     },
@@ -1317,8 +1298,7 @@
     "pending": "정산 대기",
     "withdrawMin": "¥{amount} 이상부터 출금 가능",
     "products": "유통 상품",
-    "sales": "{count}개 판매됨",
-    "navFailed": "페이지가 구성되지 않았습니다"
+    "sales": "{count}개 판매됨"
   },
   "about": {
     "ctaDesc": "가입 즉시 1,000 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -1494,7 +1474,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "개인정보처리방침",
       "title": "개인정보 처리방침"
     },
     "help": {
@@ -1731,7 +1710,6 @@
   },
   "news": {
     "search": "뉴스 검색",
-    "empty": "뉴스 없음",
     "cat": {
       "announce": "공지",
       "activity": "이벤트",
@@ -1789,7 +1767,6 @@
     },
     "index": {
       "title": "AI 수요 광장",
-      "untitled": "제목 없음",
       "anonymous": "익명",
       "tabOngoing": "진행 중",
       "tabDone": "완료",
@@ -1849,7 +1826,6 @@
   },
   "ranking": {
     "empty": "데이터 없음",
-    "unitCreation": "점",
     "listTitle": "AI 랭킹",
     "searchPlaceholder": "AI 도구 검색",
     "generalHelper": "일반 도우미",
@@ -2304,7 +2280,6 @@
       "referral": "추천 보상"
     },
     "privileges": "회원 혜택",
-    "plans": "플랜",
     "subscribe": "지금 가입",
     "privilege": {
       "title": "회원 혜택",
@@ -3657,15 +3632,9 @@
     "readOnlyHint": "과거 출금 계좌, 보기 전용"
   },
   "bookmark": {
-    "empty": "북마크가 없습니다",
-    "remove": "삭제",
     "title": "내 북마크",
     "type": {
-      "article": "게시글",
-      "course": "강좌",
-      "note": "노트",
-      "other": "기타",
-      "post": "게시물"
+      "other": "기타"
     }
   },
   "certApply": {
@@ -3779,7 +3748,6 @@
     "priceRange": "가격 범위",
     "reset": "초기화",
     "apply": "확인",
-    "retry": "재시도",
     "empty": "조건에 맞는 강좌가 없습니다",
     "instructor": "강사",
     "free": "무료",
@@ -5524,11 +5492,7 @@
     "shareTitle": "시험 점수: {n}점"
   },
   "favorite": {
-    "tab_aigc": "AI 작품",
     "tab_all": "전체",
-    "tab_course": "강좌",
-    "tab_live": "라이브",
-    "tab_news": "뉴스",
     "tab_post": "게시글"
   },
   "help": {

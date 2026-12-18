@@ -123,7 +123,6 @@ export const ALPHA_USAGE = {
   info: { bg: ['10'] },
   success: { bg: ['10'] },
   warning: { bg: ['10'] },
-  'stroke-danger': { border: ['40'] },
 } satisfies AlphaUsage
 
 /** 登记表里的档位集合(单一真相 = ALPHA_USAGE 的键,不留第二份清单)。 */

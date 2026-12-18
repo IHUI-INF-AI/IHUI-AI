@@ -39,12 +39,12 @@ INPUT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
     "properties": {
         "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/update/cancel/run'},
-        "text": {"type": "string", "minLength": 1, "maxLength": 2000},
-        "title": {"type": "string", "maxLength": 80},
-        "dailyAt": {"type": "string", "maxLength": 5},
-        "everyMinutes": {"type": "integer", "minimum": 5, "maximum": 1440},
-        "at": {"type": "string", "maxLength": 40},
-        "dispatchTo": {"type": "string", "maxLength": 120},
+        "text": {"type": "string", "minLength": 1, "maxLength": 2000, "description": "提醒文案（建纯提醒任务时必填，到点写进总管会话）"},
+        "title": {"type": "string", "maxLength": 80, "description": "任务标题（可选，≤80 字）"},
+        "dailyAt": {"type": "string", "maxLength": 5, "description": "每天触发时间，24 小时制 HH:MM（例如 09:00）"},
+        "everyMinutes": {"type": "integer", "minimum": 5, "maximum": 1440, "description": "间隔触发分钟数 5-1440（7×24 常驻用 everyMinutes=5 + startNow=true）"},
+        "at": {"type": "string", "maxLength": 40, "description": "一次性触发时间（ISO 时间，例如 2026-12-12T15:00:00）"},
+        "dispatchTo": {"type": "string", "maxLength": 120, "description": "单智能体自动派活目标（智能体名或定义 id）"},
         "mode": {
             "type": "string",
             "enum": [
@@ -67,6 +67,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "agents": {
             "type": "array",
             "maxItems": 9,
+            "description": "多智能体编排参与者数组（parallel/debate/vote/critique/team 等用；每项 name 或 definitionId，可带 goal）",
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -80,6 +81,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "steps": {
             "type": "array",
             "maxItems": 9,
+            "description": "pipeline 流水线步骤数组（每项 name 或 definitionId，可带 inputTemplate）",
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -90,7 +92,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 },
             },
         },
-        "task": {"type": "string", "maxLength": 4000},
+        "task": {"type": "string", "maxLength": 4000, "description": "派给工作流的任务内容/初始输入（自动派活模式必填）"},
         "maxRounds": {
             "type": "integer",
             "minimum": 1,
@@ -105,7 +107,7 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "description": "update 时停用/启用：false 暂停（保留原配置，不再自动跑），true 恢复按原节奏接着跑",
         },
-        "taskId": {"type": "string", "maxLength": 64},
+        "taskId": {"type": "string", "maxLength": 64, "description": "要修改/撤销/试跑的定时任务 id（update/cancel/run 必填）"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
 }

@@ -75,23 +75,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    searchBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      backgroundColor: tk.surface.inputBg,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    searchInput: {
-      flex: 1,
-      paddingVertical: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,

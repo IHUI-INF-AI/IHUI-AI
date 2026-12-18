@@ -14,7 +14,6 @@ import {
   Database,
   Loader2,
   RefreshCw,
-  Search,
   Utensils,
   Users,
   Wallet,
@@ -40,6 +39,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  SearchInput,
 } from '@ihui/ui-react'
 import {
   eduClassList,
@@ -611,21 +611,18 @@ export default function PageClient() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      className="w-[240px] pl-8"
-                      value={studentInput}
-                      placeholder="搜索姓名 / 手机号"
-                      onChange={(e) => setStudentInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          setStudentPage(1)
-                          setStudentKeyword(studentInput.trim())
-                        }
-                      }}
-                    />
-                  </div>
+                  <SearchInput
+                    value={studentInput}
+                    placeholder="搜索姓名 / 手机号"
+                    onChange={(e) => setStudentInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setStudentPage(1)
+                        setStudentKeyword(studentInput.trim())
+                      }
+                    }}
+                    wrapperClassName="w-[240px]"
+                  />
                   <Button
                     variant="outline"
                     onClick={() => {

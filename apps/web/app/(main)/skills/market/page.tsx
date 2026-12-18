@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
+import { Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -23,6 +23,7 @@ import {
   DialogFooter,
   TapTarget,
   Textarea,
+  SearchInput,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
@@ -191,15 +192,12 @@ export default function SkillsMarketPage() {
         </div>
       </div>
       <div className="space-y-3">
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="h-9 pl-8"
-          />
-        </div>
+        <SearchInput
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full max-w-sm"
+        />
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           <TagChip
             active={tag === ''}

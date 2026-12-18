@@ -3,23 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * SearchInput 搜索输入框(mobile-rn 端)
+ * SearchInput 搜索框 —— 全项目(Web / 浏览器扩展 / RN / 共享屏)唯一搜索框组件、唯一样式、唯一交互。
  *
- * 对齐历史项目 search-bar / SearchInput/index.vue(原 uniapp 搜索容器,内置语音识别):
- * - 左侧:搜索图标(Unicode 🔍 16pt,color text.tertiary)
- * - 中间:TextInput flex 1,fontSize 14,color text.primary,placeholderTextColor text.tertiary
- * - 右侧:清除按钮(有值时显示,16×16 圆形,bgColor text.tertiary,Unicode × fontSize 12,hitSlop 8)
- *          + 语音切换按钮(🎤/⌨️ 20pt,键盘模式显 🎤 进入语音,语音模式显 ⌨️ 回键盘)
- * - 语音模式:中间 TextInput 替换为「按住说话」长按区(Pressable onLongPress,500ms),
- *   录音中背景 success.lightest + 边框 success.DEFAULT,提示切换为「松开结束」
- * - 容器:圆角输入井(h 40 / paddingHorizontal 12 / 角色档 control→md(6) / bgColor surface.muted
- *   / borderWidth 1 + borderColor stroke.default / gap 8),对齐全项目搜索框统一规范
- *   (web 基准:packages/ui-react/src/components/search-input.tsx 的 rounded-md;
- *   小程序基准:apps/miniapp-taro/src/components/SearchBar.tsx 的 rounded-md。
- *   2026-09-29 本端此前写的是 lg(8),即"两端各自收口"留下的第三档,已随角色表收为 control)
- * - 聚焦态:borderColor brand.DEFAULT 高亮
+ * 单一真相源:任何页面都不得再自建 search input、第二套搜索框样式或第二套搜索弹层;
+ * Web/扩展经 react-native-web 承载(适配壳 SearchInputWeb.tsx),RN/共享屏直接消费本文件。
  *
- * Props(保留现有契约,语音能力全部可选,不破坏调用方):
+ * 交互(2026-12-18 李总定档):页面里只露一条 40 高搜索条 —— 放大镜 + 当前词/占位词 + 清除 + 语音 + trailingSlot;
+ * 点这条搜索条 → 从屏幕顶部滑下搜索面板(Sheet side="top" + 透明遮罩),面板内是同一个输入井,
+ * 井下可挂 panelExtra(历史/热门/联想等);点面板外、上滑、右侧关闭钮任一即收起。
+ * 透明遮罩是有意的:面板滑下时下方列表还要看得见,边输边看过滤结果。
+ * 视觉:40 高 / control 圆角 / 1px stroke.default 描边 / surface.inputBg 底,面板内输入井聚焦描边走 useWrapFocus。
+ * 图标按钮走 @ihui/ui-native 的 Tappable + 内联 token 几何(不依赖 NativeWind className),
+ * 这样 Web/扩展在没有 NativeWind 的 DOM 环境也能拿到同一套尺寸与配色。
+ *
+ * 面板内输入井结构:
+ * - 左侧:搜索图标(color text.secondary);传了 onSearchIconPress 时它是"立即重查"入口
+ * - 中间:TextInput flex 1,fontSize 14,color text.primary,placeholderTextColor text.secondary
+ * - 右侧:清除按钮(有值时显示)+ 语音切换按钮(可选)+ trailingSlot
+ *
+ * Props:
  * - value:受控值
  * - onChangeText:输入变化回调
  * - placeholder:占位文字
@@ -29,14 +31,10 @@
  * - autoFocus?:是否自动聚焦
  * - onVoiceStart?:长按开始语音回调(待接后端/原生录音/STT)
  * - onVoiceEnd?:松开结束语音回调(待接后端/原生录音/STT)
- * - voiceText?:语音识别结果(由父组件在后端/原生识别完成后注入,自动回填 onChangeText)
+ * - voiceText?:语音识别结果(由父组件在识别完成后注入,自动回填 onChangeText)
  * - onVoiceToggle?:语音/键盘模式切换回调(isVoice:boolean)
  * - voiceEnabled?:是否启用语音入口(默认 true)
- *
- * 说明:真实录音与 STT 依赖原生模块 + 后端接口,本组件只做 UI + 回调预留,
- * 未引入任何新原生依赖(对齐原 uniapp WechatSI 插件 / APP 录音→上传→文字的职责边界)。
- *
- * 浅色优雅风,无霓虹/无渐变,系统字体(无 ttf),复用 @ihui/design-tokens 的 rnLightTokens。
+ * - maxLength?:最大输入长度
  */
 import {
   useCallback,
@@ -49,7 +47,6 @@ import {
 } from 'react'
 import {
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -69,9 +66,10 @@ import {
   rnSpacing,
   rnControlHeight,
 } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native/tappable'
+import { Sheet } from '@ihui/ui-native/sheet'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
-import { Button } from '@ihui/ui-native'
 
 /** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
 export type SearchInputRef = ComponentRef<typeof TextInput>
@@ -107,6 +105,14 @@ export interface SearchInputProps {
   inputRef?: Ref<SearchInputRef>
   /** 测试标识(挂在输入本体上,与旧 TextField 的 testID 语义一致) */
   testID?: string
+  /** 最大输入长度(Web 适配壳透传旧 maxLength) */
+  maxLength?: number
+  /** 清空按钮的无障碍名称(默认「清除」;Web 适配壳透传旧 clearAriaLabel) */
+  clearAriaLabel?: string
+  /** 清空按钮的测试标识(挂在清空按钮本体上) */
+  clearTestID?: string
+  /** 禁用态(不可输入、整井降不透明度;Web 适配壳透传旧 disabled) */
+  disabled?: boolean
   /**
    * 放大镜点击回调。默认放大镜是纯图标;传了它就变成"立即重查"入口
    * (社区页等既有屏的交互,不能因为收编搜索框而丢掉)。
@@ -117,12 +123,23 @@ export interface SearchInputProps {
    * 内置语音切换不够用时的唯一扩展位 —— 禁止再回屏内手搓第二套搜索井。
    */
   trailingSlot?: ReactNode
+  /**
+   * 搜索面板内、输入井下方的追加内容(历史/热门/联想等)。
+   * 搜索下拉不再由页面自建浮层承载 —— 唯一落点就是这里,跟着同一个下滑面板开合。
+   */
+  panelExtra?: ReactNode
+  /** 面板开合(受控,可选)。不传则组件自管;要程序化打开就传它,别自己去点 DOM。 */
+  open?: boolean
+  /** 面板开合回调(关闭键/遮罩/上滑关闭都会回调 false) */
+  onOpenChange?: (open: boolean) => void
 }
 
 const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
+// 顶部搜索面板的内容限宽:宽屏上井仍是一条"搜索条",不横跨 1920 变成空槽
+const PANEL_MAX_WIDTH = 720
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -178,8 +195,15 @@ export function SearchInput({
   containerStyle,
   inputRef,
   testID,
+  maxLength,
+  clearAriaLabel = '清除',
+  clearTestID,
+  disabled = false,
   onSearchIconPress,
   trailingSlot,
+  panelExtra,
+  open,
+  onOpenChange,
 }: SearchInputProps) {
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
@@ -187,7 +211,36 @@ export function SearchInput({
   const longPressTriggeredRef = useRef(false)
   const lastVoiceTextRef = useRef<string | undefined>(undefined)
 
+  // 面板开合:默认自管;传 open 走受控(共享屏要程序化打开时用这一档)
+  const [innerOpen, setInnerOpen] = useState(false)
+  const panelOpen = open ?? innerOpen
+  const setPanelOpen = useCallback(
+    (next: boolean) => {
+      if (open === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [open, onOpenChange],
+  )
+
+  // 输入本体只在面板里:ref 要同时喂给面板内的 TextInput 与外部 inputRef
+  const inputNodeRef = useRef<SearchInputRef | null>(null)
+  const bindInputRef = useCallback(
+    (node: SearchInputRef | null) => {
+      inputNodeRef.current = node
+      if (typeof inputRef === 'function') inputRef(node)
+      else if (inputRef) (inputRef as { current: SearchInputRef | null }).current = node
+    },
+    [inputRef],
+  )
+
   const ff = useWrapFocus(tokens, { onFocus, onBlur })
+
+  // 面板里才有输入本体(RNW Modal 走 portal,晚于组件树挂载):开面板后等一拍再聚焦
+  useEffect(() => {
+    if (!panelOpen) return
+    const timer = setTimeout(() => inputNodeRef.current?.focus?.(), 60)
+    return () => clearTimeout(timer)
+  }, [panelOpen])
 
   const handleSubmit = useCallback(
     (_e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
@@ -239,121 +292,233 @@ export function SearchInput({
   const showClear = value.length > 0
 
   return (
-    <View
-      style={[
-        styles.container,
-        Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
-        { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
-        containerStyle,
-        // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
-        // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
-        ff.focusBorder,
-      ]}
-    >
-      {onSearchIconPress ? (
-        <Button
-          variant="icon-muted"
-          size="icon-3xs"
-          onPress={onSearchIconPress}
-          hitSlop={SEARCH_ICON_HIT_SLOP}
+    <>
+      {/*
+        常驻搜索条:外观与面板内输入井同源(40 高 / control 圆角 / 1px stroke.default / inputBg),
+        中间文字区就是"打开面板"的按钮 —— 全项目搜索入口只有这一个形状,没有第二种。
+      */}
+      <View
+        style={[
+          styles.container,
+          Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
+          { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
+          containerStyle,
+          disabled ? styles.disabled : null,
+          // 面板开着时这条让位:屏幕上只留面板里那一个搜索井,不出现两个一样的框
+          panelOpen ? styles.triggerHidden : null,
+        ]}
+      >
+        {onSearchIconPress ? (
+          <Tappable
+            style={styles.iconButton}
+            onPress={onSearchIconPress}
+            hitSlop={SEARCH_ICON_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
+          >
+            <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          </Tappable>
+        ) : null}
 
+        <Tappable
+          style={styles.triggerArea}
+          onPress={() => setPanelOpen(true)}
+          disabled={disabled}
+          accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
         >
-          <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
-        </Button>
-      ) : (
-        <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
-      )}
-
-      {isVoiceMode ? (
-        <Pressable
-          style={[
-            styles.voiceArea,
-            isRecording
-              ? {
-                  backgroundColor: tokens.success.lightest,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tokens.stroke.selected,
-                }
-              : null,
-          ]}
-          onPressIn={handleVoicePressIn}
-          onLongPress={handleVoiceLongPress}
-          onPressOut={handleVoicePressOut}
-          delayLongPress={VOICE_LONG_PRESS_DELAY}
-          accessibilityRole="button"
-          accessibilityLabel="按住说话"
-        >
+          {onSearchIconPress ? null : <Search size={ICON_SIZES.md} color={tokens.text.secondary} />}
           <Text
+            numberOfLines={1}
             style={[
-              styles.voiceAreaText,
-              { color: isRecording ? tokens.success.deepText : tokens.text.secondary },
+              styles.triggerText,
+              { color: value ? tokens.text.primary : tokens.text.secondary },
             ]}
           >
-            {isRecording ? VOICE_RECORDING_TEXT : VOICE_IDLE_TEXT}
+            {value || placeholder || ''}
           </Text>
-        </Pressable>
-      ) : (
-        /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
-        <TextInput
-          ref={inputRef}
-          testID={testID}
-          style={[
-            styles.input,
-            { color: tokens.text.primary },
-            Platform.OS === 'web' ? WEB_INPUT_STYLE : null,
-          ]}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          accessibilityLabel={accessibilityLabel ?? placeholder}
-          placeholderTextColor={tokens.text.secondary}
-          onFocus={ff.onFocus}
-          onBlur={ff.onBlur}
-          onSubmitEditing={handleSubmit}
-          returnKeyType="search"
-          autoFocus={autoFocus}
-          autoCorrect={false}
-          autoCapitalize="none"
-          underlineColorAndroid="transparent"
-        />
-      )}
+        </Tappable>
 
-      {showClear ? (
-        <Button
-          variant="tertiary"
-          size="icon-3xs"
+        {showClear ? (
+          <Tappable
+            style={styles.iconButton}
+            testID={clearTestID}
+            onPress={handleClear}
+            hitSlop={CLEAR_BUTTON_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={clearAriaLabel}
+          >
+            <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          </Tappable>
+        ) : null}
 
-          onPress={handleClear}
-          hitSlop={CLEAR_BUTTON_HIT_SLOP}
-          accessibilityLabel="清除"
-        >
-          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-        </Button>
-      ) : null}
+        {voiceEnabled ? (
+          <Tappable
+            style={[
+              styles.voiceToggleButton,
+              Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
+            ]}
+            onPress={() => {
+              setPanelOpen(true)
+              if (!isVoiceMode) handleToggleVoiceMode()
+            }}
+            hitSlop={VOICE_TOGGLE_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
+          >
+            {isVoiceMode ? (
+              <Keyboard size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
+            ) : (
+              <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
+            )}
+          </Tappable>
+        ) : null}
 
-      {voiceEnabled ? (
-        <Button
-          variant="icon-muted"
-          size="icon-sm"
-          style={[
-            styles.voiceToggleButton,
-            Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
-          ]}
-          onPress={handleToggleVoiceMode}
-          hitSlop={VOICE_TOGGLE_HIT_SLOP}
-          accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
-        >
-          {isVoiceMode ? (
-            <Keyboard size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
-          ) : (
-            <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
-          )}
-        </Button>
-      ) : null}
+        {trailingSlot}
+      </View>
 
-      {trailingSlot}
-    </View>
+      {/* 搜索面板:顶部滑下 + 透明遮罩 —— 面板开着时下方结果照样看得见(边输边看过滤) */}
+      <Sheet
+        open={panelOpen}
+        onOpenChange={setPanelOpen}
+        side="top"
+        scroll={false}
+        contentGap={false}
+        showHandle={false}
+        overlay="none"
+      >
+        <View style={styles.panelBody}>
+          <View style={styles.panelRow}>
+            <View
+              style={[
+                styles.container,
+                Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
+                { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
+                styles.panelWell,
+                containerStyle,
+                disabled ? styles.disabled : null,
+                // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
+                // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
+                ff.focusBorder,
+              ]}
+            >
+              {onSearchIconPress ? (
+                <Tappable
+                  style={styles.iconButton}
+                  onPress={onSearchIconPress}
+                  hitSlop={SEARCH_ICON_HIT_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
+                >
+                  <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                </Tappable>
+              ) : (
+                <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
+              )}
+
+              {isVoiceMode ? (
+                <Tappable
+                  style={[
+                    styles.voiceArea,
+                    isRecording
+                      ? {
+                          backgroundColor: tokens.success.lightest,
+                          borderWidth: STROKE_WIDTH.base,
+                          borderColor: tokens.stroke.selected,
+                        }
+                      : null,
+                  ]}
+                  onPressIn={handleVoicePressIn}
+                  onLongPress={handleVoiceLongPress}
+                  onPressOut={handleVoicePressOut}
+                  delayLongPress={VOICE_LONG_PRESS_DELAY}
+                  accessibilityRole="button"
+                  accessibilityLabel="按住说话"
+                >
+                  <Text
+                    style={[
+                      styles.voiceAreaText,
+                      { color: isRecording ? tokens.success.deepText : tokens.text.secondary },
+                    ]}
+                  >
+                    {isRecording ? VOICE_RECORDING_TEXT : VOICE_IDLE_TEXT}
+                  </Text>
+                </Tappable>
+              ) : (
+                /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
+                <TextInput
+                  ref={bindInputRef}
+                  testID={testID}
+                  style={[
+                    styles.input,
+                    { color: tokens.text.primary },
+                    Platform.OS === 'web' ? WEB_INPUT_STYLE : null,
+                  ]}
+                  value={value}
+                  onChangeText={onChangeText}
+                  placeholder={placeholder}
+                  maxLength={maxLength}
+                  accessibilityLabel={accessibilityLabel ?? placeholder}
+                  placeholderTextColor={tokens.text.secondary}
+                  onFocus={ff.onFocus}
+                  onBlur={ff.onBlur}
+                  onSubmitEditing={onSubmit ? handleSubmit : undefined}
+                  returnKeyType="search"
+                  editable={!disabled}
+                  autoFocus={autoFocus}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  underlineColorAndroid="transparent"
+                />
+              )}
+
+              {showClear ? (
+                <Tappable
+                  style={styles.iconButton}
+                  testID={clearTestID}
+                  onPress={handleClear}
+                  hitSlop={CLEAR_BUTTON_HIT_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel={clearAriaLabel}
+                >
+                  <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                </Tappable>
+              ) : null}
+
+              {voiceEnabled ? (
+                <Tappable
+                  style={[
+                    styles.voiceToggleButton,
+                    Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
+                  ]}
+                  onPress={handleToggleVoiceMode}
+                  hitSlop={VOICE_TOGGLE_HIT_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
+                >
+                  {isVoiceMode ? (
+                    <Keyboard size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
+                  ) : (
+                    <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
+                  )}
+                </Tappable>
+              ) : null}
+
+              {trailingSlot}
+            </View>
+            <Tappable
+              style={styles.panelClose}
+              onPress={() => setPanelOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="关闭搜索"
+            >
+              <Text style={[styles.panelCloseText, { color: tokens.text.secondary }]}>取消</Text>
+            </Tappable>
+          </View>
+          {panelExtra}
+        </View>
+      </Sheet>
+    </>
   )
 }
 
@@ -376,6 +541,58 @@ const styles = StyleSheet.create({
     fontSize: INPUT_FONT_SIZE,
     paddingVertical: 0,
     margin: 0,
+  },
+  // 常驻搜索条里的"打开面板"热区:整条中段,视觉与输入井一致,只是中间是文字不是输入框
+  triggerArea: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    gap: CONTAINER_GAP,
+  },
+  triggerText: {
+    flex: 1,
+    fontSize: INPUT_FONT_SIZE,
+  },
+  // 面板开着时页面里的搜索条让位(占位保留,布局不跳),同时不吃指针事件
+  triggerHidden: {
+    opacity: 0,
+    pointerEvents: 'none',
+  },
+  // 面板竖排容器:面板是全宽顶部抽屉,内容限宽居中 —— 宽屏上井不会拉成 1280 的空槽
+  panelBody: {
+    width: '100%',
+    maxWidth: PANEL_MAX_WIDTH,
+    alignSelf: 'center',
+    flexDirection: 'column',
+    gap: rnSpacing.md,
+  },
+  panelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: CONTAINER_GAP,
+  },
+  panelWell: {
+    flex: 1,
+  },
+  panelClose: {
+    height: CONTAINER_HEIGHT,
+    minWidth: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: rnSpacing.sm,
+  },
+  panelCloseText: {
+    fontSize: INPUT_FONT_SIZE,
+  },
+  iconButton: {
+    width: rnControlHeight.mini,
+    height: rnControlHeight.mini,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.5,
   },
   voiceToggleButton: {
     width: rnControlHeight.compact,
