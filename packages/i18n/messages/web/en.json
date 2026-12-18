@@ -34045,5 +34045,29 @@
     "dismiss": "Not now",
     "control": "Control this task",
     "executor": "Executor"
+  },
+  "masterSessionTasks": {
+    "requestFailed": "Request failed",
+    "unnamedTask": "Untitled task",
+    "noticePause": "Pause requested; it will stop at the next checkpoint",
+    "noticeResume": "Resume requested",
+    "actionFailed": "Action failed",
+    "logFailed": "Could not load logs",
+    "handedTitle": "Handed to the supervisor",
+    "handedTakeoverDesc": "It will first list how far things got, what is missing, and what you should do next",
+    "handedFollowupDesc": "It will continue with the recovery option you chose and report in the chat",
+    "taskCount": "{count} tasks",
+    "activeCount": "{count} running",
+    "pause": "Pause",
+    "resume": "Resume",
+    "logs": "Logs",
+    "artifacts": "{count} outputs",
+    "retry": "Retry as-is",
+    "reassign": "Reassign",
+    "takeover": "I'll take over",
+    "blockedHint": "Awaiting your confirmation; handle it in the main window",
+    "loading": "Loading…",
+    "noDetails": "No execution details yet",
+    "stepFallback": "Executor"
   }
 }

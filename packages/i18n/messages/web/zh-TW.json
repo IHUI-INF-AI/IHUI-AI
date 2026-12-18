@@ -34055,5 +34055,29 @@
     "dismiss": "先不處理",
     "control": "控制這條任務",
     "executor": "執行者"
+  },
+  "masterSessionTasks": {
+    "requestFailed": "請求失敗",
+    "unnamedTask": "未命名任務",
+    "noticePause": "已發出暫停請求，會在下一個檢查點停下",
+    "noticeResume": "已發出繼續請求",
+    "actionFailed": "操作失敗",
+    "logFailed": "日誌沒讀到",
+    "handedTitle": "已經交給總管處理",
+    "handedTakeoverDesc": "它會先列清楚做到哪一步、還差什麼、你下一步做什麼",
+    "handedFollowupDesc": "它會按你選的恢復方式接著辦，結果會在對話裡說",
+    "taskCount": "{count} 個任務",
+    "activeCount": "{count} 個在跑",
+    "pause": "暫停",
+    "resume": "繼續",
+    "logs": "日誌",
+    "artifacts": "產物 {count}",
+    "retry": "原樣重試",
+    "reassign": "換人重跑",
+    "takeover": "我接手",
+    "blockedHint": "等你確認，去主視窗處理",
+    "loading": "讀取中…",
+    "noDetails": "還沒有執行明細",
+    "stepFallback": "執行"
   }
 }

@@ -34049,5 +34049,29 @@
     "dismiss": "今はしない",
     "control": "このタスクを操作",
     "executor": "実行者"
+  },
+  "masterSessionTasks": {
+    "requestFailed": "リクエストに失敗しました",
+    "unnamedTask": "無題のタスク",
+    "noticePause": "一時停止リクエストを送信しました。次のチェックポイントで停止します",
+    "noticeResume": "再開リクエストを送信しました",
+    "actionFailed": "操作に失敗しました",
+    "logFailed": "ログを読み込めませんでした",
+    "handedTitle": "スーパーバイザーに引き継ぎました",
+    "handedTakeoverDesc": "まずどこまで進んだか、不足しているもの、次の行動を整理して伝えます",
+    "handedFollowupDesc": "選んだ復旧方法で続け、結果を会話で伝えます",
+    "taskCount": "タスク {count} 件",
+    "activeCount": "実行中 {count} 件",
+    "pause": "一時停止",
+    "resume": "再開",
+    "logs": "ログ",
+    "artifacts": "成果物 {count}",
+    "retry": "そのまま再試行",
+    "reassign": "担当変更",
+    "takeover": "自分が引き継ぐ",
+    "blockedHint": "確認待ちです。メインウィンドウで処理してください",
+    "loading": "読み込み中…",
+    "noDetails": "実行明細はまだありません",
+    "stepFallback": "実行"
   }
 }

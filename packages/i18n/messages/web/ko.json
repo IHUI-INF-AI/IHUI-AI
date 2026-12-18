@@ -34048,5 +34048,29 @@
     "dismiss": "지금 하지 않기",
     "control": "이 작업 제어",
     "executor": "실행자"
+  },
+  "masterSessionTasks": {
+    "requestFailed": "요청 실패",
+    "unnamedTask": "제목 없는 작업",
+    "noticePause": "일시정지 요청을 보냈습니다. 다음 체크포인트에서 멈춥니다",
+    "noticeResume": "재개 요청을 보냈습니다",
+    "actionFailed": "조치 실패",
+    "logFailed": "로그를 읽지 못했습니다",
+    "handedTitle": "슈퍼바이저에게 넘겼습니다",
+    "handedTakeoverDesc": "먼저 어디까지 진행됐는지, 부족한 것, 다음에 할 일을 정리해 알려줍니다",
+    "handedFollowupDesc": "선택한 복구 방식으로 이어서 처리하고 결과를 대화에서 알려줍니다",
+    "taskCount": "작업 {count}개",
+    "activeCount": "실행 중 {count}개",
+    "pause": "일시정지",
+    "resume": "재개",
+    "logs": "로그",
+    "artifacts": "산출물 {count}",
+    "retry": "그대로 재시도",
+    "reassign": "담당 변경",
+    "takeover": "내가 맡기",
+    "blockedHint": "확인 대기 중입니다. 메인 창에서 처리하세요",
+    "loading": "읽는 중…",
+    "noDetails": "아직 실행 상세가 없습니다",
+    "stepFallback": "실행"
   }
 }
