@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
-import { STROKE_WIDTH, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
 import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
@@ -129,7 +129,7 @@ export function MasterTierPicker({
       <Button
         ref={triggerRef}
         variant="secondary"
-        size="sm"
+        size="mini"
         testID="master-tier-picker-trigger"
         disabled={blocked}
         accessibilityLabel={`模型档位：${modelTierLabel(tier)}，点击切换`}
@@ -143,12 +143,12 @@ export function MasterTierPicker({
         onBlur={() => setTriggerFocused(false)}
         style={triggerStyle}
       >
-        <Gauge size={SPEC.trigger.icon} color={palette.masterGold} />
+        <Gauge size={ICON_SIZES.sm} color={palette.masterGold} />
         <Text style={[styles.triggerText, { color: palette.masterInkMuted }]} numberOfLines={1}>
           {modelTierLabel(tier)}
         </Text>
         <View style={open ? styles.chevronOpen : undefined}>
-          <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
+          <ChevronDown size={ICON_SIZES.sm} color={palette.masterInkFaint} />
         </View>
       </Button>
 

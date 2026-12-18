@@ -86,7 +86,7 @@ describe('master composer shared spec', () => {
       borderWidth: 1,
       fontSize: 11,
       icon: 14,
-      chevron: 12,
+      chevron: 14,
     })
     expect(MASTER_COMPOSER_SPEC.tierPicker.panel).toMatchObject({
       width: 260,
