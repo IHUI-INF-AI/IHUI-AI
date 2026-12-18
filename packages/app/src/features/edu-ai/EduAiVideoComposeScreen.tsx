@@ -92,10 +92,10 @@ const STATUS_TONE: Record<EduAiVideoStepStatus, EduAiTone> = {
 }
 
 /** 步骤节点描边走统一描边角色,不再取扁平色板前景色当边框。 */
-const STATUS_STROKE: Record<EduAiVideoStepStatus, 'default' | 'info' | 'success' | 'danger'> = {
+const STATUS_STROKE: Record<EduAiVideoStepStatus, 'default' | 'selected' | 'danger'> = {
   pending: 'default',
-  running: 'info',
-  succeeded: 'success',
+  running: 'selected',
+  succeeded: 'default',
   failed: 'danger',
 }
 

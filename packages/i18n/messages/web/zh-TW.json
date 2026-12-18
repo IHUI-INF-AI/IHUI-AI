@@ -8449,10 +8449,14 @@
         "selectedSummary": "已選 {accepted}/{total}",
         "stageFile": "全部暫存",
         "unstageFile": "全部還原",
+        "accept": "接受",
+        "reject": "拒絕",
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
-        "unstaged": "未暫存"
+        "unstaged": "未暫存",
+        "accept": "接受",
+        "reject": "拒絕"
       },
       "dragHandle": "拖動以調整面板位置",
       "elapsedTitle": "已耗時 {time}",
@@ -13362,6 +13366,7 @@
     "sourceClaudeAiHint": "支援 .json 檔案"
   },
   "commandPalette": {
+    "searchAll": "搜尋「{query}」的全部結果",
     "groups": {
       "mode": "模式",
       "navigate": "導覽",
@@ -13572,7 +13577,8 @@
     "searchPlaceholder": "搜索命令...",
     "recentGroup": "最近使用",
     "agentsGroup": "智慧體",
-    "agentsActionHint": "開啟對話"
+    "agentsActionHint": "開啟對話",
+    "searchAll": "去搜尋頁搜「{query}」"
   },
   "comments": {
     "adminReply": "管理員回復",
@@ -14312,12 +14318,18 @@
     "navTools": "工具",
     "noData": "暫無資料",
     "notifications": {
+    "loadErrorTitle": "通知設定載入失敗",
+    "saveErrorTitle": "通知設定儲存失敗",
+    "retrySave": "重新儲存",
       "loading": "加載中...",
       "saveBtn": "保存設置",
       "saved": "設置已保存",
       "savedTag": "已保存",
       "subtitle": "管理開發者事件通知偏好",
-      "title": "通知設置"
+      "title": "通知設置",
+      "loadErrorTitle": "通知偏好載入失敗",
+      "saveErrorTitle": "通知偏好儲存失敗",
+      "retrySave": "重試儲存"
     },
     "openNow": "立即開啟",
     "processing": "處理中...",
@@ -19465,7 +19477,24 @@
       "businessAction": "提交企業諮詢",
       "supportTitle": "客服支援",
       "supportDesc": "帳戶、計費與使用問題可透過幫助中心提交工單",
-      "supportAction": "前往幫助中心"
+      "supportAction": "前往幫助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "加入客服 QQ 進行線上諮詢",
+        "wechat": "官方微信",
+        "wechatDesc": "加入官方微信取得支援",
+        "email": "信箱",
+        "emailDesc": "寄送郵件諮詢合作與支援",
+        "phone": "電話",
+        "phoneDesc": "直接致電客服諮詢"
+      },
+      "hours": {
+        "title": "服務時間",
+        "weekday": "工作日",
+        "weekend": "週末",
+        "holiday": "國定假日",
+        "closed": "暫停服務"
+      }
     },
     "contextLength": "上下文長度",
     "detail": {
@@ -28927,6 +28956,7 @@
       "query": "查詢",
       "confirm": "確認",
       "loading": "載入中…",
+      "retry": "重試",
       "cancel": "取消",
       "save": "保存",
       "notes": "備註",
@@ -28986,6 +29016,7 @@
       "noItems": "未識別到明細,請在臺賬編輯中手工補錄"
     },
     "detail": {
+      "loadFailed": "採購單詳情載入失敗",
       "supplierLabel": "供應商:",
       "dateLabel": "採購日期:",
       "receiptNoLabel": "單號:",

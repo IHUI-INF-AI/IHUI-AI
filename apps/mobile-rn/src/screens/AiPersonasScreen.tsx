@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     padding: rnSpacing.sm,
   },
-  section: { gap: rnSpacing.xs },
+  section: { gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: {

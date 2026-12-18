@@ -8479,10 +8479,14 @@
         "selectedSummary": "{accepted}/{total} 선택됨",
         "stageFile": "전체 스테이징",
         "unstageFile": "전체 스테이징 해제",
+        "accept": "수락",
+        "reject": "거부",
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
-        "unstaged": "미스테이징"
+        "unstaged": "미스테이징",
+        "accept": "수락",
+        "reject": "거부"
       },
       "dragHandle": "드래그하여 위치 조정",
       "elapsedTitle": "경과 {time}",
@@ -13392,6 +13396,7 @@
     "noValidContent": "가져올 수 있는 유효한 콘텐츠가 없습니다"
   },
   "commandPalette": {
+    "searchAll": "\"{query}\" 전체 결과 검색",
     "groups": {
       "mode": "모드",
       "navigate": "탐색",
@@ -13602,7 +13607,8 @@
     "searchPlaceholder": "명령 검색...",
     "recentGroup": "최근 사용",
     "agentsGroup": "에이전트",
-    "agentsActionHint": "대화 열기"
+    "agentsActionHint": "대화 열기",
+    "searchAll": "검색 페이지에서 “{query}” 검색"
   },
   "comments": {
     "adminReply": "관리자 답변",
@@ -14342,12 +14348,18 @@
     "navTools": "도구",
     "noData": "데이터 없음",
     "notifications": {
+    "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+    "saveErrorTitle": "알림 설정 저장에 실패했습니다",
+    "retrySave": "다시 저장",
       "loading": "로딩 중...",
       "saveBtn": "설정 저장",
       "saved": "설정이 저장되었습니다",
       "savedTag": "저장됨",
       "subtitle": "개발자 이벤트 알림 환경설정 관리",
-      "title": "알림 설정"
+      "title": "알림 설정",
+      "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+      "saveErrorTitle": "알림 설정을 저장하지 못했습니다",
+      "retrySave": "다시 저장"
     },
     "openNow": "바로 열기",
     "processing": "처리 중...",
@@ -19495,7 +19507,24 @@
       "businessAction": "기업 문의 제출",
       "supportTitle": "고객 지원",
       "supportDesc": "계정, 결제 및 사용 문제는 도움말 센터에서 티켓을 제출해 주세요",
-      "supportAction": "도움말 센터로 이동"
+      "supportAction": "도움말 센터로 이동",
+      "channels": {
+        "qq": "QQ 고객지원",
+        "qqDesc": "고객지원 QQ를 추가해 온라인 상담",
+        "wechat": "공식 위챗",
+        "wechatDesc": "공식 위챗을 추가해 지원 받기",
+        "email": "이메일",
+        "emailDesc": "이메일로 제휴 및 지원 문의",
+        "phone": "전화",
+        "phoneDesc": "고객지원 전화로 직접 문의"
+      },
+      "hours": {
+        "title": "운영 시간",
+        "weekday": "평일",
+        "weekend": "주말",
+        "holiday": "공휴일",
+        "closed": "휴무"
+      }
     },
     "contextLength": "컨텍스트:",
     "detail": {
@@ -28753,6 +28782,7 @@
       "query": "조회",
       "confirm": "확인",
       "loading": "로딩 중…",
+      "retry": "다시 시도",
       "cancel": "취소",
       "save": "저장",
       "notes": "비고",
@@ -28812,6 +28842,7 @@
       "noItems": "명세가 인식되지 않았습니다. 장부 편집에서 수동으로 입력하세요"
     },
     "detail": {
+      "loadFailed": "구매 전표 상세를 불러오지 못했습니다",
       "supplierLabel": "공급업체:",
       "dateLabel": "구매 날짜:",
       "receiptNoLabel": "전표 번호:",

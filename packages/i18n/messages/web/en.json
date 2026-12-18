@@ -8449,10 +8449,14 @@
         "selectedSummary": "{accepted}/{total} selected",
         "stageFile": "Stage all",
         "unstageFile": "Unstage all",
+        "accept": "Accept",
+        "reject": "Reject",
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged"
+        "unstaged": "Unstaged",
+        "accept": "Accept",
+        "reject": "Reject"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -13372,6 +13376,7 @@
     "sourceClaudeAiHint": "Supports .json files"
   },
   "commandPalette": {
+    "searchAll": "Search all results for \"{query}\"",
     "groups": {
       "mode": "Mode",
       "navigate": "Navigate",
@@ -13582,7 +13587,8 @@
     "searchPlaceholder": "Search commands...",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
-    "agentsActionHint": "Open chat"
+    "agentsActionHint": "Open chat",
+    "searchAll": "Search “{query}” on the search page"
   },
   "comments": {
     "adminReply": "Admin Reply",
@@ -14322,12 +14328,18 @@
     "navTools": "Tools",
     "noData": "No data available",
     "notifications": {
+    "loadErrorTitle": "Failed to load notification settings",
+    "saveErrorTitle": "Failed to save notification settings",
+    "retrySave": "Save again",
       "loading": "Loading...",
       "saveBtn": "Save Settings",
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings"
+      "title": "Notification Settings",
+      "loadErrorTitle": "Failed to load notification preferences",
+      "saveErrorTitle": "Failed to save notification preferences",
+      "retrySave": "Retry save"
     },
     "openNow": "Open Now",
     "processing": "Processing...",
@@ -19475,7 +19487,24 @@
       "businessAction": "Submit enterprise inquiry",
       "supportTitle": "Customer support",
       "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
-      "supportAction": "Go to help center"
+      "supportAction": "Go to help center",
+      "channels": {
+        "qq": "QQ support",
+        "qqDesc": "Add our support QQ for online help",
+        "wechat": "Official WeChat",
+        "wechatDesc": "Add our official WeChat for support",
+        "email": "Email",
+        "emailDesc": "Email us for partnerships and support",
+        "phone": "Phone",
+        "phoneDesc": "Call our support line directly"
+      },
+      "hours": {
+        "title": "Service hours",
+        "weekday": "Weekdays",
+        "weekend": "Weekends",
+        "holiday": "Public holidays",
+        "closed": "Closed"
+      }
     },
     "contextLength": "Context",
     "detail": {
@@ -28949,6 +28978,7 @@
       "query": "Search",
       "confirm": "Confirm",
       "loading": "Loading…",
+      "retry": "Retry",
       "cancel": "Cancel",
       "save": "Save",
       "notes": "Notes",
@@ -29008,6 +29038,7 @@
       "noItems": "No line items recognized; add them manually in the ledger editor"
     },
     "detail": {
+      "loadFailed": "Failed to load procurement detail",
       "supplierLabel": "Supplier:",
       "dateLabel": "Purchase Date:",
       "receiptNoLabel": "Receipt No.:",
