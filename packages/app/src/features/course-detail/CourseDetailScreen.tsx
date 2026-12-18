@@ -149,6 +149,7 @@ export function CourseDetailScreen({
         ) : (
           lessons.map((l) => (
             <PressableCard
+              accessibilityRole="button"
               key={l.lessonId}
               onPress={() => onPlayLesson(l.lessonId)}
               colorScheme={colorScheme}

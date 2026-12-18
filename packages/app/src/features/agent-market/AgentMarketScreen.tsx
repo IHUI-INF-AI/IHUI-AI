@@ -125,6 +125,7 @@ export function AgentMarketScreen({
           }
           renderItem={({ item }) => (
             <PressableCard
+              accessibilityRole="button"
               onPress={() => onPressItem(item.id)}
               style={styles.card}
               colorScheme={colorScheme}

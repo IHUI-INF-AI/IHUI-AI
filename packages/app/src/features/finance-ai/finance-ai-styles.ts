@@ -96,7 +96,6 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     targetChip: {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['xs-loose'],
-      borderWidth: STROKE_WIDTH.hairline,
     },
     targetChipText: {
       fontSize: rnType.label.size,

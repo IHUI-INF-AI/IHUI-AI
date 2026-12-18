@@ -113,6 +113,7 @@ export function StudyPlanScreen({
               const clamped = clampPercent(item.progress)
               return (
                 <PressableCard
+                  accessibilityRole="button"
                   key={item.id}
                   style={styles.card}
                   onPress={() => onPressItem(item)}

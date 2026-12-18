@@ -84,7 +84,6 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.hairline,
     },
     chipText: {
       fontSize: rnType.bodySm.size,
