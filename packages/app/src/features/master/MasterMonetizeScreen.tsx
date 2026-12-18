@@ -11,6 +11,7 @@
  * 对外动作不代按：上架、发送、收款都由用户自己在页面确认。
  * 所有纯逻辑（话术/折算/检查清单/预填映射）都在 `@ihui/shared/master`，Web 与 RN 共用一份。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
@@ -287,7 +288,7 @@ export function MasterMonetizeScreen({
             accessibilityLabel="重新读产物与上架记录"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
           </Button>
         ) : undefined
       }

@@ -8,6 +8,7 @@
 // /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -209,7 +210,7 @@ export function RemoteScreen() {
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
         >
-          <RefreshCw size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
+          <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.secondary} />
         </Button>
       }
     >

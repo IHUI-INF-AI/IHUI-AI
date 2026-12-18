@@ -10,6 +10,7 @@
  * 挂载点:apps/mobile-rn 薄壳会话内 Modal(ChatScreen「+」面板入口)与独立壳屏复用同一份。
  */
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import {
@@ -103,7 +104,7 @@ export function QuickNotesScreen({
             accessibilityLabel={t('quickNotes.new')}
           >
             {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去「新建」文字,改由 accessibilityLabel 朗读 */}
-            <Plus size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} strokeWidth={2} />
+            <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} strokeWidth={2} />
           </Button>
         </PageShell.Header>
       }

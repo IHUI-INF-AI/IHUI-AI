@@ -11,6 +11,7 @@
  *
  * web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView:4 自述），本屏同为一屏两路由。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
@@ -185,7 +186,7 @@ export function CloudRunsScreen({
               hitSlop={8}
               onPress={onRefresh}
             >
-              <RefreshCw size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} strokeWidth={2} />
             </Button>
           </View>
         </PageShell.Header>

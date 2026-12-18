@@ -16,6 +16,7 @@
  * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
  * - FloatBox 悬浮提示
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -346,11 +347,7 @@ export function PlazaScreen() {
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
         <SharedPlazaScreen
           t={t}
           items={list.items}
@@ -460,9 +457,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={ICON_SIZES.md} color={tokens.text.medium} />
+                <X size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               ) : (
-                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
+                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               )}
             </Button>
           }

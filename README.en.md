@@ -99,6 +99,10 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 Fix:顶底悬浮栏遮罩与暖片模糊贴合 12dp 圆角轮廓 (e089745b83)
+- 🐞 Fix:顶底悬浮栏遮罩与暖片模糊贴合 12dp 圆角轮廓 (a45050bae7)
+- 🐞 Fix:修复 34f6056076 合并写入的 14 个冲突标记文件并补回 3 个被清丢引用组件 (d689904a02)
+- 🐞 Fix:清理二次收口回潮并恢复页面治理基线（第一步：清回潮+死链） (e6ee03cac3)
 - 🔧 Chore/Other:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (00e2fcede6)
 - 🐞 Fix:归一 human-readable 字节文本的 .00 尾数 (a761f02999)
 - 🐞 Fix:登录页第三方登录图标改为立即加载，修复主推微信按钮图标空白 (4136fbbd09)

@@ -17,6 +17,7 @@
  * 空态与输入区 / 本地状态各自成文件，本文件只留骨架与接线。
  */
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
@@ -34,7 +35,7 @@ import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
 import { Button, KeyboardAware } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -124,7 +125,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
 
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+            <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
           </Button>
           <Button
             variant="icon-muted"
@@ -134,7 +135,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
 
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+            <MoreHorizontal size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
           </Button>
         </PageShell.Header>
       }

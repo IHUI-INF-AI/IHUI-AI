@@ -9,6 +9,7 @@
  * 与内联新建/编辑表单(type/title/description/hours/occurredAt)。
  * 附件上传为 web 端对话框能力(RN 薄壳展示附件数并原样回传已有附件,不提供新增上传)。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { CalendarClock, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react-native'
@@ -111,7 +112,7 @@ export function OfflineRecordsScreen({
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
-          <Plus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
+          <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </Button>
       </View>

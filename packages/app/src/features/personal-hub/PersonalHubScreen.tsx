@@ -14,6 +14,7 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
@@ -125,7 +126,7 @@ export function PersonalHubScreen({
             hitSlop={styles.hitSlop}
           >
             {syncing ? (
-              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+              <Loading size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}

@@ -32,6 +32,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
@@ -4015,7 +4016,7 @@ export function ChatScreen() {
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
               >
-                <Search size={ICON_SIZES['4xl']} color={tokens.text.medium} />
+                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4024,7 +4025,7 @@ export function ChatScreen() {
                 onPress={() => setDrawerVisible(true)}
                 accessibilityLabel={t('chat.topBarMenu')}
               >
-                <PanelLeftRounded size={ICON_SIZES['4xl']} color={tokens.text.medium} />
+                <PanelLeftRounded size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4033,7 +4034,7 @@ export function ChatScreen() {
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
               >
-                <Bot size={ICON_SIZES['4xl']} color={tokens.text.medium} />
+                <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               </Button>
               {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
                   (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
@@ -4045,7 +4046,7 @@ export function ChatScreen() {
                 onPress={showQrCode}
                 accessibilityLabel={t('chat.topBarCommunity')}
               >
-                <QrCode size={ICON_SIZES['4xl']} color={tokens.text.medium} />
+                <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               </Button>
             </View>
           }

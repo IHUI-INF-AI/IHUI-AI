@@ -17,6 +17,7 @@
  * 移动端对话本体由既有 ChatScreen 承载)、大屏模式(localStorage 偏好 + documentElement 属性)。
  * 排序与选中两个算式一律 import @ihui/shared,不在本件复算(AGENTS §0.6)。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { History, Monitor, Plus } from 'lucide-react-native'
 import { Text, View } from 'react-native'
@@ -34,7 +35,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -123,7 +124,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
-                <Monitor size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+                <Monitor size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onOpenHistory ? (
@@ -135,7 +136,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+                <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onNewConversation ? (
@@ -147,7 +148,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+                <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
           </View>

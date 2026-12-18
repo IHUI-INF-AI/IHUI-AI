@@ -9,10 +9,11 @@
  * 纯逻辑（折算/文案/判据）全在 `@ihui/shared/master`；宿主只负责取数与导航。
  * 读不到就写「读不到」，绝不把读不到画成 0。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   buildWakeIdlePrompt,
@@ -86,7 +87,7 @@ export function MasterLedgerScreen({
             accessibilityLabel="刷新经营账本"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
           </Button>
         ) : undefined
       }
