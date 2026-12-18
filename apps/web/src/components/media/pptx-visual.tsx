@@ -874,6 +874,7 @@ export async function parsePptx(buffer: ArrayBuffer): Promise<PptxOutlineSlide[]
 
 export function PptxOutline({ data }: { data: ArrayBuffer }) {
   const t = useTranslations('chat')
+  const reviewT = useTranslations('officeReview')
   const [slides, setSlides] = React.useState<PptxOutlineSlide[] | null>(null)
   const [failed, setFailed] = React.useState(false)
 
@@ -1222,7 +1223,7 @@ function VisualSlideView({
         ) : null}
       </div>
       <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
-        <span>第 {slide.index} 张</span>
+        <span>{reviewT('aiReviewSlideLabel', { index: slide.index })}</span>
         {onAiReview ? (
           <Button
             variant="brand-ai"
@@ -1230,14 +1231,14 @@ function VisualSlideView({
             onClick={onAiReview}
             disabled={aiReviewBusy}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors disabled:opacity-60"
-            aria-label={`AI 预审第 ${slide.index} 张`}
+            aria-label={reviewT('aiReviewThisSlideAria', { index: slide.index })}
           >
             {aiReviewBusy ? (
               <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
               <Sparkles className="h-3 w-3" />
             )}
-            AI 预审
+            {reviewT('aiReview')}
           </Button>
         ) : null}
       </div>
@@ -1269,6 +1270,7 @@ export function PptxPreview({
   onAnnotationsMutated?: () => void
 }) {
   const t = useTranslations('chat')
+  const reviewT = useTranslations('officeReview')
   const [deck, setDeck] = React.useState<PptxVisualDeck | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
@@ -1286,19 +1288,19 @@ export function PptxPreview({
         .filter((item) => item.text)
       const text = elements.map((item) => `[${item.name}]\n${item.text}`).join('\n\n')
       if (text.length < 20) {
-        toast.error('这张幻灯片没有可审阅的文字')
+        toast.error(reviewT('noTextSlide'))
         return
       }
       setAiReviewSlide(slide.index)
       try {
         const findings = await reviewDocumentFragment({
-          title: documentName || 'PPTX 演示文稿',
+          title: documentName || reviewT('pptxPresentation'),
           anchor: { kind: 'pptx', slide: slide.index },
           text: text.slice(0, 12_000),
           elements,
         })
         if (findings.length === 0) {
-          toast.success('AI 预审完成：这张没有发现需要标注的问题')
+          toast.success(reviewT('reviewDoneSlide'))
           return
         }
         const fallback = elements[0]?.name
@@ -1317,7 +1319,7 @@ export function PptxPreview({
         for (const [element, group] of groups) {
           const saved = await saveAiFindings({
             documentId,
-            label: `第 ${slide.index} 张 · ${element} · AI 预审`,
+            label: reviewT('aiReviewSlideAnchor', { index: slide.index, element }),
             anchorKind: 'pptx',
             anchor: { kind: 'pptx', slide: slide.index, element },
             findings: group,
@@ -1326,15 +1328,17 @@ export function PptxPreview({
         }
         onAnnotationsMutated?.()
         toast.success(
-          created > 0 ? `AI 预审发现 ${created} 条新意见` : 'AI 预审没有新增意见（同一位置已去重）',
+          created > 0
+            ? reviewT('reviewNewFindings', { count: created })
+            : reviewT('reviewDeduped'),
         )
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'AI 预审失败，请稍后重试')
+        toast.error(error instanceof Error ? error.message : reviewT('reviewFailed'))
       } finally {
         setAiReviewSlide(null)
       }
     },
-    [aiFullReviewBusy, aiReviewSlide, documentId, documentName, onAnnotationsMutated],
+    [aiFullReviewBusy, aiReviewSlide, documentId, documentName, onAnnotationsMutated, reviewT],
   )
 
   const runFullAiReview = React.useCallback(async () => {
@@ -1363,15 +1367,15 @@ export function PptxPreview({
         totalChars += Math.min(text.length, remaining)
       }
       if (blocks.length === 0) {
-        toast.error('这份演示文稿没有可审阅的文字')
+        toast.error(reviewT('noTextDeck'))
         return
       }
       const findings = await reviewDocumentBlocks({
-        title: documentName || 'PPTX 演示文稿',
+        title: documentName || reviewT('pptxPresentation'),
         blocks,
       })
       if (findings.length === 0) {
-        toast.success(`AI 已通读 ${blocks.length} 张幻灯片：没有发现需要标注的问题`)
+        toast.success(reviewT('fullReviewDoneSlides', { count: blocks.length }))
         return
       }
       const groups = new Map<
@@ -1400,7 +1404,7 @@ export function PptxPreview({
       for (const { slide, element, items } of groups.values()) {
         const saved = await saveAiFindings({
           documentId,
-          label: `第 ${slide.index} 张 · ${element} · AI 全文`,
+          label: reviewT('slideLabelFull', { index: slide.index, element }),
           anchorKind: 'pptx',
           anchor: { kind: 'pptx', slide: slide.index, element },
           findings: items,
@@ -1410,15 +1414,15 @@ export function PptxPreview({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? `AI 已通读 ${blocks.length} 张幻灯片，发现 ${created} 条新意见`
-          : `AI 已通读 ${blocks.length} 张幻灯片：同一位置的意见已存在`,
+          ? reviewT('fullReviewNewSlides', { count: blocks.length, created })
+          : reviewT('fullReviewDupSlides', { count: blocks.length }),
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'AI 全文预审失败，请稍后重试')
+      toast.error(error instanceof Error ? error.message : reviewT('fullReviewFailed'))
     } finally {
       setAiFullReviewBusy(false)
     }
-  }, [aiFullReviewBusy, aiReviewSlide, deck, documentId, documentName, onAnnotationsMutated])
+  }, [aiFullReviewBusy, aiReviewSlide, deck, documentId, documentName, onAnnotationsMutated, reviewT])
 
   React.useEffect(() => {
     let cancelled = false
@@ -1471,7 +1475,7 @@ export function PptxPreview({
             type="button"
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
-            aria-label="AI 全文预审"
+            aria-label={reviewT('aiReviewFull')}
             className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
@@ -1479,7 +1483,7 @@ export function PptxPreview({
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            AI 全文预审
+            {reviewT('aiReviewFull')}
           </Button>
         </div>
       ) : null}
