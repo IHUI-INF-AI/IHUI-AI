@@ -2400,7 +2400,7 @@ const shellStyles = {
     width: rpx(72),
     height: 4,
     borderRadius: rnRadiusFor.tiny,
-    backgroundColor: tokens.stroke.strong,
+    backgroundColor: tokens.line.containerStrong,
     marginBottom: rnSpacing.sm,
   } as const,
   modelModalHeading: {
@@ -2439,14 +2439,14 @@ const shellStyles = {
     // 分类胶囊:角色档 chip(6),与 InputArea 分类入口同视觉语言
     borderRadius: rnRadiusFor.chip,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
   } as const,
   modelModalTabActive: {
     backgroundColor: tokens.brand.cta,
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   } as const,
   modelModalTabText: {
     fontSize: rnType.bodySm.size,

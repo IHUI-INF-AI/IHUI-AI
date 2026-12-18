@@ -109,11 +109,11 @@ export function SpecAdvancedPanel({
   const { resolvedTheme } = useTheme()
   const [tool, setTool] = useState<SpecAdvancedTool | null>(null)
   // 聚焦反馈(门 212):本面板的输入框是 nativewind className 型,不能走 TextField 的内联样式;
-  // 聚焦时只换描边颜色、不换宽度,取 tokens.stroke.focus(全项目唯一允许取墨的描边角色)
+  // 聚焦时只换描边颜色、不换宽度,取 tokens.line.focus(全项目唯一允许取墨的描边角色)
   const [focusField, setFocusField] = useState<string | null>(null)
   const focusStyle = (key: string) => ({
     backgroundColor: tokens.surface.inputBg,
-    borderColor: focusField === key ? tokens.stroke.focus : tokens.stroke.default,
+    borderColor: focusField === key ? tokens.line.focus : tokens.line.container,
   })
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)

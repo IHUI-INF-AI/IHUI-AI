@@ -332,7 +332,7 @@ function OverviewTab({
               key={row.id}
               style={[
                 styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
               ]}
             >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
@@ -680,7 +680,7 @@ function MealsTab({
               key={day.dayOfWeek}
               style={[
                 styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
               ]}
             >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>

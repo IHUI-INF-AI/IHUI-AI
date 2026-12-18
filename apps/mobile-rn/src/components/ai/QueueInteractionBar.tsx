@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.inputBg,
   },
   footerRow: {

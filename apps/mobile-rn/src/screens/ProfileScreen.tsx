@@ -2757,7 +2757,7 @@ const styles = StyleSheet.create({
   },
   editProfileInput: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],

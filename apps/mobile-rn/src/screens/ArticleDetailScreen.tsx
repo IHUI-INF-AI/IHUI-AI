@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     maxHeight: 80,
     borderRadius: rnRadiusFor.control, // 输入框是控件 ⇒ control 档 sm(项目不允许胶囊)
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.inputBg,
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing.sm,

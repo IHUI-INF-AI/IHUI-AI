@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   optionActive: {
     backgroundColor: tokens.success.lighter,
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   } as ViewStyle,
   icon: {
     width: 24,

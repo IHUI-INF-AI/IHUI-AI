@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: rnRadiusFor.card,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
+    borderColor: tokens.line.danger,
     backgroundColor: tokens.error.bg,
     overflow: 'hidden',
   },

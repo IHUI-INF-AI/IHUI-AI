@@ -128,7 +128,7 @@ export function SubagentDispatchCreateScreen() {
     {
       borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       backgroundColor: tk.surface.inputBg,
     },
   ]
@@ -136,7 +136,7 @@ export function SubagentDispatchCreateScreen() {
     styles.chip,
     {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
+      borderColor: active ? tk.line.selected : tk.line.divider,
       backgroundColor: active ? tk.brand.cta : 'transparent',
     },
   ]

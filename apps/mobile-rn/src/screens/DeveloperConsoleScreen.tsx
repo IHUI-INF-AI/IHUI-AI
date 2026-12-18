@@ -504,12 +504,12 @@ export function DeveloperConsoleScreen() {
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },
   ]
-  const lineDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
+  const lineDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 

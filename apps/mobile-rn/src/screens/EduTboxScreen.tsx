@@ -257,7 +257,7 @@ export function EduTboxScreen() {
                   onPress={() => void send(command.key)}
                   style={[
                     styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
                   ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>

@@ -69,7 +69,7 @@ export function SelfMediaChannelPanel({
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },

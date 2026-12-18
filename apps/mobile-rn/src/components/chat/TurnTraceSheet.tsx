@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   rowDangerTint: {
-    borderColor: tokens.stroke.danger,
+    borderColor: tokens.line.danger,
     backgroundColor: tokens.danger.light,
   },
   rowHead: {
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     paddingLeft: rnSpacing.sm,
     borderLeftWidth: STROKE_WIDTH.emphasis,
-    borderLeftColor: tokens.stroke.default,
+    borderLeftColor: tokens.line.container,
   },
   iterationHead: {
     flexDirection: 'row',
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   toolDangerBorder: {
-    borderColor: tokens.stroke.danger,
+    borderColor: tokens.line.danger,
   },
   toolHead: {
     flexDirection: 'row',

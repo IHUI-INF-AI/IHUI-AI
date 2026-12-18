@@ -222,7 +222,7 @@ export function AgentKanbanScreen() {
                         {
                           borderWidth: STROKE_WIDTH.base,
                           backgroundColor: tk.surface.inputBg,
-                          borderColor: tk.stroke.default,
+                          borderColor: tk.line.container,
                         },
                       ]}
                     >

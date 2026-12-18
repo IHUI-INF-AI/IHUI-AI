@@ -34,7 +34,7 @@ export const BAR_SURFACE: ViewStyle = {
   backgroundColor: tk.surface.card,
   borderRadius: rnRadiusFor.panel,
   borderWidth: STROKE_WIDTH.base,
-  borderColor: tk.stroke.default,
+  borderColor: tk.line.container,
 }
 
 /** 圆角裁剪层:只裁内部内容,不承担任何材质。 */

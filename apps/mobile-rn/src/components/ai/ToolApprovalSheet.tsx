@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.bodySm.size,

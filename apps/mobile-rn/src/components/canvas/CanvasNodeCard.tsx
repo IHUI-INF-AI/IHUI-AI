@@ -157,7 +157,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                   style={[
                     styles.nodeMedia,
                     styles.mediaFallback,
-                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                    { backgroundColor: tk.surface.muted, borderColor: tk.line.divider },
                   ]}
                 >
                   <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
@@ -171,7 +171,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                 style={[
                   styles.nodeMedia,
                   styles.mediaFallback,
-                  { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                  { backgroundColor: tk.surface.muted, borderColor: tk.line.divider },
                 ]}
               >
                 <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={4}>
@@ -186,14 +186,14 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
         {selected ? (
           <View
             pointerEvents="none"
-            style={[styles.selectionRing, { borderColor: tk.stroke.selected }]}
+            style={[styles.selectionRing, { borderColor: tk.line.selected }]}
           />
         ) : null}
         <View
           pointerEvents="none"
           style={[
             styles.portIn,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.selected },
+            { backgroundColor: tk.surface.card, borderColor: tk.line.selected },
           ]}
         />
         <View
@@ -223,7 +223,7 @@ function makeStyles(tk: AppTokens) {
       flex: 1,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
@@ -281,7 +281,7 @@ backgroundColor: tk.surface.muted,},
       right: 0,
       bottom: 0,
       borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       borderRadius: rnRadiusFor.card,
     },
     portIn: {
@@ -293,7 +293,7 @@ backgroundColor: tk.surface.muted,},
       marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.full,
       borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
     },
     portOut: {
       position: 'absolute',

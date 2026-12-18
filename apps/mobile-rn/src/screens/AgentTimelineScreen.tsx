@@ -140,7 +140,7 @@ export function AgentTimelineScreen() {
               styles.input,
               {
                 borderWidth: STROKE_WIDTH.base,
-                borderColor: tk.stroke.default,
+                borderColor: tk.line.container,
                 color: tk.text.primary,
                 backgroundColor: tk.surface.inputBg,
               },

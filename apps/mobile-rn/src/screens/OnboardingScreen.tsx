@@ -130,7 +130,7 @@ export function OnboardingScreen() {
                 {
                   borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: isDone ? tk.stroke.selected : tk.stroke.subtle,
+                  borderColor: isDone ? tk.line.selected : tk.line.divider,
                 },
               ]}
             >
@@ -148,7 +148,7 @@ export function OnboardingScreen() {
                 onPress={() => step.go(navigation)}
                 style={[
                   styles.action,
-                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
                 ]}
               >
                 <Text style={[styles.actionText, { color: tk.text.primary }]}>

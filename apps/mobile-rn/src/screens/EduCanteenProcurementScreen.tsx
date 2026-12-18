@@ -333,7 +333,7 @@ function AiTab({
               key={item.id}
               style={[
                 styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
               ]}
             >
               <Text style={[styles.itemName, { color: tk.text.primary }]}>{item.itemName}</Text>

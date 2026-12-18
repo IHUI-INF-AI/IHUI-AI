@@ -213,12 +213,12 @@ function LegacyAdminActionDetail({
   const card = {
     backgroundColor: tk.surface.card,
   }
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const inputStyle = [
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },

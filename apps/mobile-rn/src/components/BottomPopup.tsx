@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   levelItemSelected: {
     backgroundColor: tokens.surface.muted,
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   } as ViewStyle,
   levelItemPressed: {
     opacity: 0.6,

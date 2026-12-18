@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.popover,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     // 面板内左右留白(web SearchInput wrapperClassName p-1.5 ≈ 6px + 面板 p-1 的合成量级)
     paddingTop: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing['xs-loose'],

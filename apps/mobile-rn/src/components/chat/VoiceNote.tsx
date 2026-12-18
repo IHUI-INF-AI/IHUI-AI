@@ -516,10 +516,10 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
               variant="solid"
               palette={{
                 activeBg: tokens.brand.cta,
-                activeBorder: tokens.stroke.selected,
+                activeBorder: tokens.line.selected,
                 activeText: tokens.brand.ctaForeground,
                 inactiveBg: 'transparent',
-                inactiveBorder: tokens.stroke.strong,
+                inactiveBorder: tokens.line.containerStrong,
                 inactiveText: tokens.text.secondary,
               }}
               style={styles.chip}
@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
     marginBottom: rnSpacing.sm,
   },
   phaseText: {
@@ -783,7 +783,7 @@ backgroundColor: tokens.surface.inputBg,},
   groupInput: {
     flex: 1,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
     borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,

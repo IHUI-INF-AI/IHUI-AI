@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
     padding: rnSpacing.lg,
   },
-  cardChecked: { borderColor: tokens.stroke.selected },
+  cardChecked: { borderColor: tokens.line.selected },
   checkHit: { paddingVertical: rnSpacing['2xs'] },
   rowMain: { flex: 1, gap: rnSpacing.xs },
   title: {

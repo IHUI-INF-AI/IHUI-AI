@@ -1146,7 +1146,7 @@ const styles = StyleSheet.create({
     borderWidth: MASTER_COMPOSER_SPEC.shell.borderWidth,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.card,
     // web 外壳 padding 为 0:内边距由文本区(px-3 pt-2)和工具条(px-2 pt-1 pb-2)各自承担
   },
@@ -1273,12 +1273,12 @@ const styles = StyleSheet.create({
     minHeight: 0,
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
   },
   // 大输入框聚焦:外层描边保持 field 灰只叠双层紫辉光,内层 TextField 按共享基座
   // 显示 stroke.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
   fieldShellFocused: {
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     boxShadow: AI_INPUT_GLOW_SHADOW,
   },
   // 模型钮(工具条内:ghost 无边框无底色,与 web ModelSelector 触发钮同形)。
@@ -1336,7 +1336,7 @@ const styles = StyleSheet.create({
     marginTop: -(MASTER_COMPOSER_SPEC.handle.height / 2),
     borderRadius: MASTER_COMPOSER_SPEC.handle.radius,
     borderWidth: MASTER_COMPOSER_SPEC.handle.borderWidth,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     backgroundColor: tokens.surface.card,
   },
   sendInShell: {

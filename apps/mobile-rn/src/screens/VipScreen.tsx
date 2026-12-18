@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['sm-loose'],
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   } as ViewStyle,
   experienceBannerTitle: {
     fontSize: rnType.strong.size,
@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   planItem: {
     backgroundColor: 'transparent',
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     borderRadius: PLAN_ITEM_RADIUS,
     padding: PLAN_ITEM_PADDING,
   } as ViewStyle,

@@ -98,6 +98,15 @@ export const rnLightTokens = {
     selected: '#4a7a96',
     danger: '#dc2626',
   },
+  line: {
+    divider: 'rgba(0,0,0,0.06)',
+    container: 'rgba(0,0,0,0.10)',
+    containerStrong: 'rgba(0,0,0,0.18)',
+    inverse: 'rgba(255,255,255,0.20)',
+    focus: '#000000',
+    selected: '#4a7a96',
+    danger: '#dc2626',
+  },
   error: { bg: '#FEE2E2', text: '#B91C1C' },
   overlay: { modal: 'rgba(0,0,0,0.4)' },
   brandAccent: {
@@ -152,6 +161,15 @@ export const rnDarkTokens = {
     strong: 'rgba(255,255,255,0.22)',
     inverse: 'rgba(0,0,0,0.30)',
     field: 'rgba(255,255,255,0.16)',
+    focus: '#FFFFFF',
+    selected: '#a3c4d6',
+    danger: '#ef4444',
+  },
+  line: {
+    divider: 'rgba(255,255,255,0.08)',
+    container: 'rgba(255,255,255,0.12)',
+    containerStrong: 'rgba(255,255,255,0.22)',
+    inverse: 'rgba(0,0,0,0.30)',
     focus: '#FFFFFF',
     selected: '#a3c4d6',
     danger: '#ef4444',
@@ -218,6 +236,15 @@ export type RnTokens = {
     selected: string
     danger: string
   }
+  line: {
+    divider: string
+    container: string
+    containerStrong: string
+    inverse: string
+    focus: string
+    selected: string
+    danger: string
+  }
   error: { bg: string; text: string }
   overlay: { modal: string }
   brandAccent: {
@@ -245,6 +272,15 @@ export type RnThemeTokens = {
     strong: string
     inverse: string
     field: string
+    focus: string
+    selected: string
+    danger: string
+  }
+  line: {
+    divider: string
+    container: string
+    containerStrong: string
+    inverse: string
     focus: string
     selected: string
     danger: string

@@ -200,7 +200,7 @@ export function GenAppViewScreen() {
                     inactiveSurface="muted"
                     onPress={() => setPagePath(target)}
                     label={page.title || `页面 ${index + 1}`}
-                    style={[styles.pageChip, { borderColor: tk.stroke.subtle }]}
+                    style={[styles.pageChip, { borderColor: tk.line.divider }]}
                   />
                 )
               })}

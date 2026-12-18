@@ -2034,7 +2034,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
   },

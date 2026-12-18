@@ -612,7 +612,7 @@ function EduAttendanceScreen() {
             <View
               style={[
                 styles.modalCard,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { backgroundColor: tk.surface.card, borderColor: tk.line.container },
               ]}
             >
               <Text style={[styles.modalTitle, { color: tk.text.primary }]}>
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   modalCard: {
     borderRadius: rnRadius.lg,
     borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     gap: rnSpacing.md,
     maxWidth: 420,
     padding: rnSpacing.xl,

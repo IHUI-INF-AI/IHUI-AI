@@ -254,7 +254,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
+      borderColor: tokens.line.containerStrong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tokens.surface.inputBg,

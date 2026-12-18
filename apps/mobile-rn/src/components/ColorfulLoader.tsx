@@ -88,8 +88,8 @@ export function ColorfulLoader({
             height: size,
             borderRadius: size / 2,
             borderWidth: colorfuleLoaderRingBorderPx(size), // stroke-exempt: 圆形加载环几何宽度由尺寸动态计算
-            borderColor: tokens.stroke.default,
-            borderTopColor: tokens.stroke.selected,
+            borderColor: tokens.line.container,
+            borderTopColor: tokens.line.selected,
           },
           { transform: [{ rotate: spin }, { scale }] },
         ]}

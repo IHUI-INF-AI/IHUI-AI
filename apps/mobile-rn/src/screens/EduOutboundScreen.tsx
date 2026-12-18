@@ -233,7 +233,7 @@ export function EduOutboundScreen() {
                   onPress={() => void act(row.id, 'start')}
                   style={[
                     styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
                   ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
@@ -246,7 +246,7 @@ export function EduOutboundScreen() {
                   onPress={() => void act(row.id, 'stop')}
                   style={[
                     styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
                   ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
@@ -259,7 +259,7 @@ export function EduOutboundScreen() {
                   onPress={() => void showStats(row.id)}
                   style={[
                     styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
                   ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>

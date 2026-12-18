@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   itemHighlighted: {
     backgroundColor: tokens.surface.muted,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   },
   itemPressed: {
     opacity: 0.6,

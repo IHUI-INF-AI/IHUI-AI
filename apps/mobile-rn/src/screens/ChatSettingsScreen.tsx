@@ -118,7 +118,7 @@ export function ChatSettingsScreen() {
     {
       borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       backgroundColor: tk.surface.inputBg,
     },
   ]

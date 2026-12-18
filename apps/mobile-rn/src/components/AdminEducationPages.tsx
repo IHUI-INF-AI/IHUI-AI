@@ -387,10 +387,10 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
                           label={`${opt.key}. ${opt.label}`}
                           palette={{
                             activeBg: tk.brand.cta,
-                            activeBorder: tk.stroke.selected,
+                            activeBorder: tk.line.selected,
                             activeText: tk.brand.ctaForeground,
                             inactiveBg: tk.surface.inputBg,
-                            inactiveBorder: tk.stroke.default,
+                            inactiveBorder: tk.line.container,
                             inactiveText: tk.text.primary,
                           }}
                         />

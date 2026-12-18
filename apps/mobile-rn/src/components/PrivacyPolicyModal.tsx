@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     width: CARD_WIDTH_RATIO,
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
+    borderColor: tokens.line.divider,
     // 角色档 panel(弹窗体)→ xl(12)
     borderRadius: rnRadiusFor.panel,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: SHIELD_BG,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
+    borderColor: tokens.line.divider,
   } as ViewStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,

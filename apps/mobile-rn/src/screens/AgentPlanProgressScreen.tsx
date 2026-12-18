@@ -162,7 +162,7 @@ export function AgentPlanProgressScreen() {
                   <View
                     style={[
                       styles.dot,
-                      { backgroundColor: task.status === 'done' ? tk.brand.cta : tk.stroke.strong },
+                      { backgroundColor: task.status === 'done' ? tk.brand.cta : tk.line.containerStrong },
                     ]}
                   />
                   <Text style={[styles.taskText, { color: tk.text.primary }]} numberOfLines={2}>

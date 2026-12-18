@@ -174,7 +174,7 @@ export function AiPersonasScreen() {
                   {
                     borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: isSelected ? tk.stroke.selected : tk.stroke.default,
+                    borderColor: isSelected ? tk.line.selected : tk.line.container,
                   },
                 ]}
               >

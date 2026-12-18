@@ -441,7 +441,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           placeholderTextColor={tokens.text.secondary}
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
-          style={focusedField === 'workspace' ? { borderColor: tokens.stroke.focus } : undefined}
+          style={focusedField === 'workspace' ? { borderColor: tokens.line.focus } : undefined}
           className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
         />
         {preparing ? (
@@ -481,7 +481,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             placeholderTextColor={tokens.text.secondary}
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
-            style={focusedField === 'scopePath' ? { borderColor: tokens.stroke.focus } : undefined}
+            style={focusedField === 'scopePath' ? { borderColor: tokens.line.focus } : undefined}
             className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
         ) : null}
@@ -757,7 +757,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 style={{
                   backgroundColor: tokens.surface.inputBg,
                   borderColor:
-                    focusedField === 'requirement' ? tokens.stroke.focus : tokens.stroke.default,
+                    focusedField === 'requirement' ? tokens.line.focus : tokens.line.container,
                 }}
                 className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
               />

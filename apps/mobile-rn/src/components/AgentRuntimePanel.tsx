@@ -144,7 +144,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             multiline
             className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border border-stroke-default p-2 text-sm"
             style={{
-              borderColor: tokens.stroke.default,
+              borderColor: tokens.line.container,
               backgroundColor: tokens.surface.card,
               color: tokens.text.primary,
             }}

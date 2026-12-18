@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     overflow: 'hidden',
   },
-  cardActive: { borderColor: tokens.stroke.selected },
+  cardActive: { borderColor: tokens.line.selected },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

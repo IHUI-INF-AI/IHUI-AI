@@ -387,7 +387,7 @@ function createStyles() {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.default,
+      borderColor: tokens.line.container,
       backgroundColor: tokens.surface.muted,
     },
     chipText: {
@@ -426,7 +426,7 @@ function createStyles() {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
+      borderColor: tokens.line.containerStrong,
       backgroundColor: tokens.surface.inputBg,
       fontSize: rnType.body.size,
       color: tokens.text.primary,

@@ -1503,7 +1503,7 @@ const styles = StyleSheet.create({
   tokenLoginInput: {
     minHeight: 72,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
@@ -1556,7 +1556,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.panel,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
   },
   agreementModalHeader: {
     paddingTop: rnSpacing.xl,
@@ -1622,7 +1622,7 @@ const styles = StyleSheet.create({
   twoFactorInput: {
     height: rpx(88),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing['sm-loose'],
     fontSize: rnType.strong.size,

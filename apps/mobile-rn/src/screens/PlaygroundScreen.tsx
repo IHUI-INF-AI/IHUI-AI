@@ -122,7 +122,7 @@ export function PlaygroundScreen() {
     {
       borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       color: tk.text.primary,
     },
   ]

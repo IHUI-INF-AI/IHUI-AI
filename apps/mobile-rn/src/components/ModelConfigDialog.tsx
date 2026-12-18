@@ -591,7 +591,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           {timbreOpen ? (
             <View
               className="mt-1.5 rounded-md border border-line-container p-1"
-              style={{ borderColor: tokens.stroke.default, backgroundColor: tokens.surface.card }}
+              style={{ borderColor: tokens.line.container, backgroundColor: tokens.surface.card }}
             >
               {voiceList.map((tb) => (
                 <Tappable

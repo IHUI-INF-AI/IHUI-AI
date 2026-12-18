@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.brand.cta,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.line.container,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

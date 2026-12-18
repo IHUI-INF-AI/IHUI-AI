@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,

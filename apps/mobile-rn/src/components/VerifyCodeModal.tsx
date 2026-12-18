@@ -227,10 +227,10 @@ const styles = StyleSheet.create({
     // 的 focusedStyle 通道同一出处 @ihui/design-tokens brand.DEFAULT);
     // 此前取 brandAccent.deep 是灰蓝强调档,不是聚焦墨档。
     // 只换色不改宽:描边变粗会压缩固定尺寸格子的内容区(同型位移 2026-10-20 在登录框真机实测)
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   },
   boxFilled: {
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
     backgroundColor: tokens.surface.muted,
   },
   boxText: {

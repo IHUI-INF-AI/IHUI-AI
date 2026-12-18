@@ -754,7 +754,7 @@ export function AgentCanvasScreen() {
                   y1={0}
                   x2={x}
                   y2={surfaceHeight}
-                  stroke={tk.stroke.subtle}
+                  stroke={tk.line.divider}
                   strokeWidth={1}
                 />
               ))}
@@ -765,7 +765,7 @@ export function AgentCanvasScreen() {
                   y1={y}
                   x2={surfaceWidth}
                   y2={y}
-                  stroke={tk.stroke.subtle}
+                  stroke={tk.line.divider}
                   strokeWidth={1}
                 />
               ))}
@@ -773,7 +773,7 @@ export function AgentCanvasScreen() {
                 <Path
                   key={edge.id}
                   d={edge.d}
-                  stroke={edge.active ? tk.brandAccent.deep : tk.stroke.strong}
+                  stroke={edge.active ? tk.brandAccent.deep : tk.line.containerStrong}
                   strokeWidth={edge.active ? 3 : 2}
                   fill="none"
                 />
@@ -1013,7 +1013,7 @@ function makeStyles(tk: AppTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.card,
     },
     bannerColumn: {
@@ -1021,7 +1021,7 @@ function makeStyles(tk: AppTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.danger,
+      borderColor: tk.line.danger,
       backgroundColor: tk.surface.card,
     },
     bannerRow: {
@@ -1072,7 +1072,7 @@ function makeStyles(tk: AppTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
     },
     selectionTitle: {
@@ -1097,7 +1097,7 @@ function makeStyles(tk: AppTokens) {
     dagField: {
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       paddingHorizontal: rnSpacing.sm,

@@ -376,11 +376,11 @@ export default function PurchaseScreen() {
                   variant="outline"
                   palette={{
                     activeBg: tokens.surface.muted,
-                    activeBorder: tokens.stroke.selected,
+                    activeBorder: tokens.line.selected,
                     activeText: tokens.brandAccent.deep,
                     activeWeight: FONT_WEIGHTS.semibold,
                     inactiveBg: 'transparent',
-                    inactiveBorder: tokens.stroke.strong,
+                    inactiveBorder: tokens.line.containerStrong,
                     inactiveText: tokens.text.secondary,
                     inactiveWeight: FONT_WEIGHTS.regular,
                   }}
@@ -402,11 +402,11 @@ export default function PurchaseScreen() {
                   variant="outline"
                   palette={{
                     activeBg: tokens.surface.muted,
-                    activeBorder: tokens.stroke.selected,
+                    activeBorder: tokens.line.selected,
                     activeText: tokens.brandAccent.deep,
                     activeWeight: FONT_WEIGHTS.semibold,
                     inactiveBg: 'transparent',
-                    inactiveBorder: tokens.stroke.strong,
+                    inactiveBorder: tokens.line.containerStrong,
                     inactiveText: tokens.text.secondary,
                     inactiveWeight: FONT_WEIGHTS.regular,
                   }}
@@ -512,7 +512,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
+      borderColor: tokens.line.containerStrong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
       backgroundColor: tokens.surface.inputBg,

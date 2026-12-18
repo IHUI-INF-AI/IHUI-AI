@@ -273,12 +273,12 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.emphasis,
-    borderColor: tokens.stroke.strong,
+    borderColor: tokens.line.containerStrong,
     marginVertical: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.xs,
   },
   rowActive: {
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   },
   rowLeft: {
     flexDirection: 'row',

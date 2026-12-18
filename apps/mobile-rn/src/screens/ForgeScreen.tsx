@@ -186,7 +186,7 @@ export function ForgeScreen() {
     backgroundColor: tk.surface.card,
   }
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -241,7 +241,7 @@ export function ForgeScreen() {
                 styles.row,
                 {
                   borderTopWidth: STROKE_WIDTH.base,
-                  borderColor: selectedId === run.run_id ? tk.stroke.selected : tk.stroke.subtle,
+                  borderColor: selectedId === run.run_id ? tk.line.selected : tk.line.divider,
                 },
               ]}
             >
@@ -271,7 +271,7 @@ export function ForgeScreen() {
               styles.objectiveInput,
               {
                 backgroundColor: tk.surface.inputBg,
-                borderColor: tk.stroke.default,
+                borderColor: tk.line.container,
                 borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },
@@ -287,7 +287,7 @@ export function ForgeScreen() {
               styles.input,
               {
                 backgroundColor: tk.surface.inputBg,
-                borderColor: tk.stroke.default,
+                borderColor: tk.line.container,
                 borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },

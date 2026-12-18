@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   colorSwatchActive: {
-    borderColor: tokens.stroke.selected,
+    borderColor: tokens.line.selected,
   },
   // ── 文字标记输入行 ──
   textInputRow: {

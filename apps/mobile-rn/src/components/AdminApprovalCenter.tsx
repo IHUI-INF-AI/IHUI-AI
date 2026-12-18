@@ -87,7 +87,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
   const card = {
     backgroundColor: tk.surface.card,
   }
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
 
   if (queueKind && selected && selected.kind === queueKind) {
     const rowId = actionRowIdOf(queueKind, selected.row)

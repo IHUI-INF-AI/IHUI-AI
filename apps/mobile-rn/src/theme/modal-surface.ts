@@ -33,7 +33,7 @@ export function modalSurface(dark: boolean): ViewStyle {
     backgroundColor: tk.surface.card,
     borderRadius: rnRadiusFor.panel,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tk.stroke.default,
+    borderColor: tk.line.container,
   }
 }
 
@@ -45,7 +45,7 @@ export function sheetSurface(dark: boolean): ViewStyle {
     borderTopLeftRadius: rnRadiusFor.panel,
     borderTopRightRadius: rnRadiusFor.panel,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tk.stroke.default,
+    borderColor: tk.line.container,
   }
 }
 

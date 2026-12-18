@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
+    borderColor: tokens.line.divider,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.md,
     // 投影:通知面板卡 → 档位 md(原 2/.1/10 + elevation 5)

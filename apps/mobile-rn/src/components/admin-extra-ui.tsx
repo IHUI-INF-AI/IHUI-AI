@@ -37,7 +37,7 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
 export function inputStyleOf(tk: AdminTk, multiline = false) {
   return {
     backgroundColor: tk.surface.inputBg,
-    borderColor: tk.stroke.default,
+    borderColor: tk.line.container,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
     color: tk.text.primary,
@@ -228,7 +228,7 @@ export function LoadingLine({ tk }: { tk: AdminTk }) {
 }
 
 export function Divider({ tk }: { tk: AdminTk }) {
-  return <View style={{ backgroundColor: tk.stroke.subtle, height: 1 }} />
+  return <View style={{ backgroundColor: tk.line.divider, height: 1 }} />
 }
 
 export function asList(value: unknown): Record<string, unknown>[] {
