@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest'
  *   ① 静息卡面 BAR_SURFACE 仍只负责底色/圆角/描边,不写投影、不写 overflow:hidden;
  *   ② 顶栏 HeaderSurface 外框与底栏 TabBar 胶囊容器共用 `FLOATING_BAR_ELEVATION`
  *      (design-tokens 唯一源 = ELEVATION_STEPS.md),投影层与圆角裁剪层必须分开;
- *   ③ 顶栏/底栏外围彻底透明:无页面底色板、无实底垫片、无底部/顶部淡出渐变;
+ *   ③ 顶栏与底栏定位层外围透明:无页面底色板、无实底垫片;底栏只保留跨全宽的
+ *      `BottomFadeMask` 页底色渐隐过渡(2026-12-18 李总点名恢复,不铺硬边矩形),顶栏不挂遮罩;
  *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */
 const ROOT = join(import.meta.dirname, '..')
@@ -72,10 +73,12 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(header, '共享顶栏壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
-  it('TabBar 与 NavChrome 外围透明:不再渲染淡出遮罩/页面底色垫片', () => {
+  it('TabBar 透明定位层 + 底部渐隐遮罩:保留渐隐、禁止实底垫片;NavChrome 不挂遮罩', () => {
     const view = read('src/components/TabBar.tsx')
-    expect(view, 'TabBar 又挂回底部淡出遮罩').not.toMatch(/BottomFadeMask|EDGE_FADE_HEIGHT_PX/)
-    expect(view, 'TabBar 又铺回不透明页面底色',).not.toMatch(/tokens\.surface\.bg/)
+    expect(view, 'TabBar 底部渐隐遮罩丢失').toMatch(
+      /BottomFadeMask offsetFromBottom=\{capsuleTopOffset\}/,
+    )
+    expect(view, 'TabBar 又铺回不透明页面底色').not.toMatch(/tokens\.surface\.bg/)
     expect(view, 'TabBar docked 又改回占位高度').not.toMatch(/position:\s*'relative'/)
     expect(view).toMatch(/testID="tabbar-root"/)
     expect(view).toMatch(/testID="tabbar-wrapper"/)
@@ -99,7 +102,9 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(floatShadow, 'BAR_FLOAT_SHADOW 丢了设计档锚点(ELEVATION_STEPS.lg)').toMatch(
       /ELEVATION_STEPS\.lg/,
     )
-    expect(floatShadow, 'BAR_FLOAT_SHADOW 丢了 elevation,安卓上悬浮件不浮').toMatch(/elevation:\s*\d+/)
+    expect(floatShadow, 'BAR_FLOAT_SHADOW 丢了 elevation,安卓上悬浮件不浮').toMatch(
+      /elevation:\s*\d+/,
+    )
     // 悬浮件与停靠条必须分家:注释里写"不再给停靠条用",代码上也不许出现引用。
     expect(exportedBlock(src, 'BAR_SURFACE'), 'BAR_FLOAT_SHADOW 被停靠条引用回去了').not.toMatch(
       /BAR_FLOAT_SHADOW/,
@@ -119,7 +124,9 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     )
     // 外层定位层不做裁剪,否则会把共享壳外散投影切掉;圆角裁剪交给 HeaderSurface 内层。
     const wrap = src.match(/wrap:\s*\{[\s\S]*?\n  \},/)?.[0] ?? ''
-    expect(wrap, 'NavChrome 的悬浮定位层又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
+    expect(wrap, 'NavChrome 的悬浮定位层又被加回 overflow:hidden').not.toMatch(
+      /overflow:\s*'hidden'/,
+    )
     const header = read('../../packages/app/src/components/PageHeader.tsx')
     expect(header, '共享顶栏内层丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })

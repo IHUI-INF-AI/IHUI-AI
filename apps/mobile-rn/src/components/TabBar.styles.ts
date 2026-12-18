@@ -6,10 +6,11 @@
  * TabBar 样式定义 (mobile-rn 端)
  * 2026-12-18 李总「底部菜单栏区域的上下左右透明,页面内容滚到下面时也能看到;
  * 顶部标题栏跟底部菜单栏做项目统一的悬浮起来的效果」:
- * - 外层 root/wrapper 一律透明且 `pointerEvents="box-none"`,不再铺任何页面底色、不留实底垫片;
+ * - 外层 root/wrapper 一律透明且 `pointerEvents="box-none"`,不铺页面底色、不留实底垫片;
+ * - 底部 `BottomFadeMask` 以页底色渐隐渐变托住胶囊上沿与屏幕底部,滚动内容柔和过渡不硬切;
  * - 只有胶囊本身是实底 `surface.card` + 中性描边,并与顶栏共用 `FLOATING_BAR_ELEVATION`
  *   悬浮投影(数值出自 ELEVATION_STEPS 唯一源,投影与裁剪分层不互裁);
- * - 滚动内容从胶囊上/下/左/右的透明留白里自然可见,末项让位仍由 tabBarScrollReserve 保证。
+ * - 滚动内容在渐隐区以上从胶囊四周自然可见,末项让位仍由 tabBarScrollReserve 保证。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
@@ -135,8 +136,8 @@ export function tabBarDockSpacer(
 
 export const tabBarStyles = {
   /**
-   * 全宽透明定位根:与 wrapper 一起只做绝对定位,不设底色、不设高度、不透传点击
-   * (`pointerEvents="box-none"` 写在 TabBar.tsx),透明区域的触摸直接落到滚动内容上。
+   * 透明定位根:负责以屏幕底为基准叠放渐隐遮罩与悬浮胶囊,自身不设底色、不设高度、
+   * 不透传点击(`pointerEvents="box-none"` 写在 TabBar.tsx)。
    */
   root: {
     position: 'absolute',
@@ -146,7 +147,7 @@ export const tabBarStyles = {
     zIndex: 20,
   } satisfies ViewStyle,
 
-  /** 透明胶囊定位层:上下左右留白全部透明,bottom 由 TabBar.tsx 按 safe-area 注入。 */
+  /** 透明胶囊定位层:bottom 由 TabBar.tsx 按 safe-area 注入,自身不铺底色。 */
   wrapper: {
     position: 'absolute',
     left: TAB_BAR_FLOAT_MARGIN_H,

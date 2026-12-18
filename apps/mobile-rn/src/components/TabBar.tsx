@@ -8,9 +8,11 @@
  *   - AI应用 / 社区 / 公司 / 资讯 / 我的
  * 2026-12-18 李总「底部菜单栏区域的上下左右透明,页面内容滚到下面时也能看到;
  * 顶部标题栏跟底部菜单栏做项目统一的悬浮起来的效果」:
- * 停靠态不再占位、不再铺 16dp 实底空隙、不再挂底部淡出遮罩,胶囊四周全部透明;
- * 无论 docked 与否都是绝对悬浮覆盖层(盒内只画胶囊),胶囊与顶栏共用统一悬浮投影。
- * 主屏内容底部已用 tabBarScrollReserve 让位,滚动中内容从胶囊透明四周自然可见。
+ * 停靠态不再占位、不再铺 16dp 实底空隙;无论 docked 与否都是绝对悬浮覆盖层(盒内只画胶囊),
+ * 胶囊与顶栏共用统一悬浮投影。随后李总追问「底部菜单栏上下左右的模糊遮罩为啥弄没了」:
+ * 保留四周透明与胶囊投影,在胶囊之上及下方补回 `BottomFadeMask` 胶囊模式渐隐过渡
+ * (跨全宽、贴着胶囊顶沿开始由页底色淡入,到底部安全区实底,滚动内容不再硬切)。
+ * 主屏内容底部已用 tabBarScrollReserve 让位。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -28,6 +30,7 @@ import * as Haptics from 'expo-haptics'
 
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import BottomFadeMask from './BottomFadeMask'
 import {
   isTabBarShortViewport,
   tabBarFloatGap,
@@ -130,6 +133,9 @@ export default function TabBar({ activeTab, onChange, labels, docked = false }: 
   // 悬浮间距:有导航 inset 就整段抬走 + 小间距(见 tabBarFloatGap),不足则最小间距兜底。
   // 2026-12-18 起 docked 与普通态同为透明悬浮覆盖层,只保留这枚底距差异。
   const floatGap = tabBarFloatGap(insets.bottom, docked)
+  // 胶囊顶沿距屏幕底的距离:渐隐遮罩的底边落在这条线上,渐变段在胶囊之前淡入页底色,
+  // 以下平台区由遮罩铺满 —— 滚到胶囊附近的内容柔和消失,不会在胶囊上沿/下沿硬切。
+  const capsuleTopOffset = floatGap + barHeight
 
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
@@ -191,9 +197,12 @@ export default function TabBar({ activeTab, onChange, labels, docked = false }: 
 
   return (
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
-      {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色,
-          上下左右留白处滚动内容直接可见、可触摸(pointerEvents box-none)。
-          这里刻意不再有占位实底/边缘淡出/圆角垫底:实底只属于胶囊本身。 */}
+      {/* 底部渐隐遮罩:跨全宽、接胶囊顶沿(offsetFromBottom=capsuleTopOffset),由页底色透明
+          淡入到实底,把滚动内容柔和过渡到胶囊四周,不铺任何硬边矩形垫片。
+          层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
+      <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
+      {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色。
+          wrapper 内只有胶囊本体,不再有 16dp 实底空隙/手势区实底/圆角垫底。 */}
       <View
         pointerEvents="box-none"
         testID="tabbar-wrapper"
