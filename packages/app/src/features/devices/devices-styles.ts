@@ -150,7 +150,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.danger.deepText,
     },
     panel: {
-      marginTop: rnSpacing.xs,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
