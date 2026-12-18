@@ -3015,11 +3015,14 @@ function Build-Web {
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
-    # 2026-12-18 提速复测(High 优先级修正后重测,同一净面同一源码面):持久缓存冷跑 72.3s /
-    # 热跑 35.1s(compile 17.7s),无缓存 47.4s ⇒ 只要缓存能跨轮留在净面工作树里,热跑每轮净省约 12s。
-    # 默认开启,并由下方"缓存跨轮保活"把 cache\turbopack 搬出 dist 再放回(毫秒级改名,不复制);
-    # 构建失败时下方仍自动回退 0 重试(既有安全阀一格不动)。要关就显式设 IHUI_TURBO_FS_CACHE=0。
-    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
+    # 2026-12-18 持久缓存取舍(三轮真机实测矩阵,净面同一台机同一 env):
+    #   · 源码面完全相同:compile 15.2s / next build 31.6s(明显更快)
+    #   · 源码面有小差量  :compile 33.0s / next build 55.2s(与无缓存基本持平)
+    #   · 源码面大差量(i18n 批量重写):compile 50s / next build 82s(反而比无缓存慢 35s)
+    # 无缓存基准恒为 compile 31.5s / next build 47.4s。本仓每轮几乎都有新提交(i18n 词包改动尤其伤),
+    # 期望值只是打平、尾部还更差 ⇒ **默认关闭**,换成确定性口径;跨轮保活代码保留,
+    # 需要连续重发同一 sha 时设 IHUI_TURBO_FS_CACHE=1 即可吃到 15s 热构建。
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
