@@ -6,16 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History, Bot, Search, Navigation } from 'lucide-react'
+import { History, Bot, Search } from 'lucide-react'
 import { Dialog, DialogContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@ihui/api-client'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkPanelStore } from '@/stores/work-panel'
-import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
-import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
-import type { NavItem } from '@/components/sidebar/types'
 import {
   isMasterAgent,
   unifiedRowLabel,
@@ -74,8 +71,7 @@ export function CommandPalette({
   const setActiveTopTab = useIDEWorkspace((s) => s.setActiveTopTab)
   const toggleWorkPanel = useWorkPanelStore((s) => s.toggle)
   const t = useTranslations('commandPalette')
-  const tNav = useTranslations('nav')
-  const filterNav = useNavVisibilityFilter()
+  const statusT = useTranslations('agentStatus')
   const [query, setQuery] = React.useState('')
   const [activeIndex, setActiveIndex] = React.useState(0)
   const [mruIds, setMruIds] = React.useState<string[]>([])
@@ -103,7 +99,7 @@ export function CommandPalette({
           const targetId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
           if (!targetId) continue
           const { title, description } = unifiedRowLabel(item)
-          const detail = [item.sourceLabel, unifiedStatusText(item.status), description]
+          const detail = [item.sourceLabel, unifiedStatusText(item.status, statusT), description]
             .filter(Boolean)
             .join(' · ')
           next.push({
@@ -122,22 +118,13 @@ export function CommandPalette({
         agentsInFlightRef.current = false
         agentsAtRef.current = Date.now()
       })
-  }, [open])
+  }, [open, statusT])
 
   const matchedAgents = React.useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return []
     return agents.filter((a) => a.haystack.includes(q)).slice(0, 6)
   }, [agents, query])
-
-  // 2026-12-19 统一入口:顶栏搜索按钮与 Ctrl+K 打开同一个面板 —— 输入关键词时同时搜
-  // 「功能页面」(侧栏 + 域清单同一份数据,经同一可见性过滤)、命令与智能体,行尾再挂
-  // 一条「搜索全部」落到 /search 搜用户/项目/文件内容。功能匹配纯函数与 /search 页共用。
-  const allNavItems = React.useMemo(() => collectSearchableNavItems(), [])
-  const matchedFunctions = React.useMemo(
-    () => matchFunctionEntries(filterNav(allNavItems), query, (item) => tNav(item.labelKey), 6),
-    [filterNav, allNavItems, tNav, query],
-  )
 
   const text = React.useMemo(
     () => ({
@@ -178,7 +165,6 @@ export function CommandPalette({
   // 一维化(键盘导航索引与渲染对齐)：查询非空时智能体直达排最前，命令组接在后面。
   type PaletteRow =
     | { kind: 'agent'; key: string; agent: PaletteAgent }
-    | { kind: 'fn'; key: string; item: NavItem; label: string }
     | { kind: 'cmd'; key: string; cmd: CommandDef }
     | { kind: 'search'; key: string }
   const trimmedQuery = query.trim()
@@ -189,12 +175,6 @@ export function CommandPalette({
         key: `agent:${agent.id}`,
         agent,
       })),
-      ...matchedFunctions.map(({ item, label }) => ({
-        kind: 'fn' as const,
-        key: `fn:${item.href}`,
-        item,
-        label: item.dynamicLabel ?? label,
-      })),
       ...sections.flatMap((s) =>
         s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
       ),
@@ -202,7 +182,7 @@ export function CommandPalette({
       // 落 /search?q=<词>(与顶栏搜索同一个落地页),不用再区分「这里搜」还是「那里搜」。
       ...(trimmedQuery ? [{ kind: 'search' as const, key: 'search:all' }] : []),
     ],
-    [matchedAgents, matchedFunctions, sections, trimmedQuery],
+    [matchedAgents, sections, trimmedQuery],
   )
 
   React.useEffect(() => {
@@ -243,15 +223,6 @@ export function CommandPalette({
     [navigate, onOpenChange],
   )
 
-  /** 功能直达:关面板并跳到选中的功能页面。 */
-  const executeFunction = React.useCallback(
-    (href: string) => {
-      onOpenChange(false)
-      navigate(href)
-    },
-    [navigate, onOpenChange],
-  )
-
   /** 两套搜索打通:带着当前关键词落到全站搜索页(/search?q=...)。 */
   const executeSearch = React.useCallback(() => {
     const q = query.trim()
@@ -272,7 +243,6 @@ export function CommandPalette({
       const row = flatRows[activeIndex]
       if (!row) return
       if (row.kind === 'agent') executeAgent(row.agent)
-      else if (row.kind === 'fn') executeFunction(row.item.href)
       else if (row.kind === 'search') executeSearch()
       else execute(row.cmd)
     }
@@ -285,8 +255,7 @@ export function CommandPalette({
   }, [activeIndex])
 
   // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 全部命令行)。
-  const searchRowIdx =
-    matchedAgents.length + matchedFunctions.length + sections.reduce((acc, s) => acc + s.items.length, 0)
+  const searchRowIdx = matchedAgents.length + sections.reduce((acc, s) => acc + s.items.length, 0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -343,45 +312,10 @@ export function CommandPalette({
                   ))}
                 </div>
               )}
-              {matchedFunctions.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
-                    <Navigation className="h-3 w-3" />
-                    {t('functionsGroup')}
-                  </div>
-                  {matchedFunctions.map(({ item, label }, idx) => {
-                    const Icon = item.icon
-                    const flatIdx = matchedAgents.length + idx
-                    return (
-                      <TapTarget
-                        key={item.href}
-                        type="button"
-                        data-idx={flatIdx}
-                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
-                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
-                        }`}
-                        onMouseEnter={() => setActiveIndex(flatIdx)}
-                        onClick={() => executeFunction(item.href)}
-                      >
-                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-body font-medium">
-                            {item.dynamicLabel ?? label}
-                          </div>
-                          <div className="truncate text-label text-muted-foreground">
-                            {item.href}
-                          </div>
-                        </div>
-                      </TapTarget>
-                    )
-                  })}
-                </div>
-              )}
               {sections.map((section, sIdx) => {
                 // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达）
                 const offset =
                   matchedAgents.length +
-                  matchedFunctions.length +
                   sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
                 return (
                   <div key={section.group ?? 'recent'}>

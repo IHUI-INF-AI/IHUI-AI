@@ -4,6 +4,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useEffect, useRef, useState } from 'react'
@@ -41,6 +42,7 @@ const MOBILE_MORE_OVERLAY_ID = 'master-mobile-more-menu'
  * 我的任务 / 待你确认），其余收进「更多」两组建制；角标与桌面同源。
  */
 interface MobileQuickLink extends MasterQuickLinkDef {
+  label: string
   badge: number | null
   badgeClassName?: string
   badgeTestId?: string
@@ -48,6 +50,7 @@ interface MobileQuickLink extends MasterQuickLinkDef {
 }
 
 export default function MobileMasterPage() {
+  const t = useTranslations('masterQuickLinks')
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   const [hydrated, setHydrated] = useState(() => useAiPanelStore.persist.hasHydrated())
@@ -107,6 +110,7 @@ export default function MobileMasterPage() {
     if (base.key === 'tasks') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: running,
         badgeClassName: 'bg-master-green-soft text-master-green',
         badgeTestId: 'master-running-badge',
@@ -116,6 +120,7 @@ export default function MobileMasterPage() {
     if (base.key === 'approvals') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: pending,
         badgeClassName: 'bg-master-gold-soft text-master-gold',
         priority: pending !== null ? 0 : 2,
@@ -124,13 +129,14 @@ export default function MobileMasterPage() {
     if (base.key === 'health') {
       return {
         ...base,
+        label: t(base.labelKey),
         badge: sickBadge,
         badgeClassName: 'bg-master-red-soft text-master-red',
         badgeTestId: 'master-health-badge',
         priority: sickBadge !== null ? 1 : 2,
       }
     }
-    return { ...base, badge: null, priority: 2 }
+    return { ...base, label: t(base.labelKey), badge: null, priority: 2 }
   })
   const primaryLinks = links
     .filter((link) => MASTER_PINNED_KEYS.has(link.key) || link.badge !== null)
@@ -142,7 +148,7 @@ export default function MobileMasterPage() {
   }
   const overflowGroups: Array<{ label: string; links: MobileQuickLink[] }> = MASTER_MORE_GROUPS.map(
     (group) => ({
-      label: group.label,
+      label: t(group.labelKey),
       links: group.keys
         .map(overflowLinkOf)
         .filter((link): link is MobileQuickLink => link !== null),
@@ -155,15 +161,15 @@ export default function MobileMasterPage() {
         <div className="flex items-center gap-2 px-3 py-2">
           <Link
             href="/"
-            aria-label="返回首页"
+            aria-label={t('backAria')}
             className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="truncate section-title-sm text-master-ink">AI 总管</p>
+            <p className="truncate section-title-sm text-master-ink">{t('mobileTitle')}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              派活、查任务、收交付物
+              {t('mobileSubtitle')}
             </p>
           </div>
           {overflowGroups.length > 0 ? (
@@ -178,7 +184,7 @@ export default function MobileMasterPage() {
                 onClick={() => setMoreOpen((value) => !value)}
                 className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
               >
-                更多
+                {t('more')}
                 <ChevronDown
                   className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
                 />
@@ -187,7 +193,7 @@ export default function MobileMasterPage() {
                 ref={moreMenuRef}
                 id="mobile-master-more-menu"
                 role="menu"
-                aria-label="更多工作区入口"
+                aria-label={t('moreAria')}
                 data-testid="mobile-master-more-menu"
                 hidden={!moreOpen}
                 className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"

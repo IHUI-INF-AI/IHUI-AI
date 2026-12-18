@@ -119,7 +119,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         lineHeight: rnType.strong.lineHeight,
         color: tk.text.primary,
       },
-      bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
+      bubbleNoticeText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
       welcome: {
         ...cardSurface(tk),
         // 横纵留白全部交给 emptyStack / PageFrame：卡片不再自带外边距，避免层层叠加后贴边。

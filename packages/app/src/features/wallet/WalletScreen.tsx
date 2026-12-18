@@ -6,16 +6,12 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins, Wallet as WalletIcon } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils'
-import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -23,11 +19,11 @@ import {
 import { BrandHero } from '../../components/BrandHero'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { TextField } from '../../components/TextField'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -63,7 +59,6 @@ export function WalletScreen({
   loginRequiredText,
   onFlowsPageChange,
   onRetry,
-  convert,
 }: WalletScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -81,10 +76,10 @@ export function WalletScreen({
   // 四个金额同属「账户余额概览」,同层级同色;此前 primary/muted 交替是随手给的色,真机上看起来是两档不相干的数据。
   const cards: Array<{ label: string; value: number | null }> = balance
     ? [
-        { label: t('wallet.balance'), value: balance.balance },
-        { label: t('wallet.frozen'), value: balance.frozenBalance },
-        { label: t('wallet.totalRecharge'), value: balance.totalRecharge },
-        { label: t('wallet.totalWithdraw'), value: balance.totalWithdraw },
+        { label: t('wallet.balance'), value: balance.availableCents },
+        { label: t('wallet.permanent'), value: balance.balanceCents },
+        { label: t('wallet.dailyCredit'), value: balance.dailyCents },
+        { label: t('wallet.frozen'), value: balance.frozenCents },
       ]
     : []
   const [primaryCard, ...secondaryCards] = cards
@@ -97,8 +92,7 @@ export function WalletScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {/* error-presentation-exempt: 钱包余额加载失败的页内单行文案(既有钱包页口径,待统一迁移 ErrorToast) */}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -108,20 +102,23 @@ export function WalletScreen({
         {loading && !balance ? (
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         ) : !primaryCard ? (
-          <View style={styles.center}>
-            <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
-          </View>
+          <ErrorState
+            colorScheme={colorScheme}
+            dense
+            message={t('wallet.loadFailed')}
+            onRetry={onRefresh}
+          />
         ) : (
           // 2026-12-17 品牌化:余额主卡改用共享 BrandHero(暖金纸感/墨色,亮暗同源),
           // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
           <>
             <BrandHero
-              eyebrow="IHUI WALLET"
+              eyebrow="IHUI 智汇值"
               title={t('wallet.title')}
               metric={{
                 value:
                   primaryCard.value !== null && primaryCard.value !== undefined
-                    ? `¥ ${primaryCard.value.toFixed(2)}`
+                    ? `${fenToYuan(primaryCard.value)} 智汇值`
                     : '—',
                 label: primaryCard.label,
               }}
@@ -136,7 +133,9 @@ export function WalletScreen({
                   <View key={c.label} style={styles.secondaryCard}>
                     <Text style={styles.overviewLabel}>{c.label}</Text>
                     <Text style={styles.overviewValue}>
-                      {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
+                      {c.value !== null && c.value !== undefined
+                        ? `${fenToYuan(c.value)} 智汇值`
+                        : '—'}
                     </Text>
                   </View>
                 ))}
@@ -169,44 +168,11 @@ export function WalletScreen({
                   <Text
                     style={[styles.overviewValue, row.primary ? styles.overviewValuePrimary : null]}
                   >
-                    {fenToYuan(row.value)}
+                    {fenToYuan(row.value)} 智汇值
                   </Text>
                 </View>
               ))}
             </View>
-          </View>
-        ) : null}
-
-        {convert ? (
-          <View style={styles.convertSection}>
-            <View style={styles.convertHead}>
-              <Text style={styles.convertTitle}>{t('wallet.convertTitle')}</Text>
-              <Text style={styles.convertRule}>{t('wallet.convertRule')}</Text>
-            </View>
-            <View style={styles.convertRow}>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.convertInput}
-                value={convert.amount}
-                onChangeText={convert.onAmountChange}
-                keyboardType="number-pad"
-                placeholder="100"
-                accessibilityLabel={t('wallet.convertTitle')}
-                editable={!convert.busy}
-              />
-              <Button
-                variant="default"
-                onPress={convert.onSubmit}
-                disabled={convert.busy}
-                accessibilityLabel={t('wallet.convertAction')}
-              >
-                <Text style={styles.convertBtnText}>
-                  {convert.busy ? t('wallet.converting') : t('wallet.convertAction')}
-                </Text>
-              </Button>
-            </View>
-            <Text style={styles.convertHint}>{t('wallet.convertMinHint')}</Text>
-            {convert.message ? <Text style={styles.convertMessage}>{convert.message}</Text> : null}
           </View>
         ) : null}
 
@@ -262,20 +228,13 @@ export function WalletScreen({
             ) : flows.loading ? (
               <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
             ) : flows.error ? (
-              <View style={styles.flowState}>
-                {/* error-presentation-exempt: 资金流水分区失败单行提示 + 重试(既有钱包页口径,待统一迁移) */}
-                <Text style={styles.flowErrorText}>{flows.error}</Text>
-                {retryFlows ? (
-                  <Tappable
-                    style={styles.retryBtn}
-                    onPress={retryFlows}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('wallet.flowsRetry')}
-                  >
-                    <Text style={styles.retryText}>{t('wallet.flowsRetry')}</Text>
-                  </Tappable>
-                ) : null}
-              </View>
+              <ErrorState
+                message={flows.error}
+                onRetry={retryFlows}
+                retryLabel={t('wallet.flowsRetry')}
+                colorScheme={colorScheme}
+                dense
+              />
             ) : flows.items.length === 0 ? (
               <EmptyState bare title={t('wallet.flowsEmpty')} colorScheme={colorScheme} />
             ) : (
@@ -317,34 +276,25 @@ interface FlowRowProps {
 
 /** 窄屏卡片行:类型 + 金额(正负色) / 备注 / 时间 / 变动后余额 */
 function FlowRow({ item, t, styles }: FlowRowProps) {
-  const meta = resolveWalletFlowMeta(item.opType, item.quantity)
-  const tone =
-    meta.sign === 'positive'
-      ? styles.flowIn
-      : meta.sign === 'negative'
-        ? styles.flowOut
-        : styles.flowNeutral
+  const positive = item.amountCents >= 0
+  const tone = positive ? styles.flowIn : styles.flowOut
   return (
     <View style={styles.flowRow}>
       <View style={styles.flowTop}>
-        <Text style={styles.flowType}>{t('wallet.' + meta.labelKey)}</Text>
+        <Text style={styles.flowType}>{item.sourceLabel}</Text>
         <Text style={[styles.flowAmount, tone]}>
-          {meta.isMoney ? (
-            <>
-              {meta.sign === 'positive' ? '+' : meta.sign === 'negative' ? '-' : ''}¥
-              {fenToYuan(Math.abs(item.quantity))}
-            </>
-          ) : (
-            <>{Math.abs(item.quantity)}</>
-          )}
+          {positive ? '+' : '-'}
+          {fenToYuan(Math.abs(item.amountCents))} 智汇值
         </Text>
       </View>
       <Text style={styles.flowMeta} numberOfLines={1}>
-        {item.remark && item.remark.length > 0 ? item.remark : t('wallet.flowRemarkEmpty')}
+        {item.description && item.description.length > 0
+          ? item.description
+          : t('wallet.flowRemarkEmpty')}
       </Text>
       <Text style={styles.flowMeta}>{item.createdAtText}</Text>
       <Text style={styles.flowMeta}>
-        {t('wallet.flowBalance')}: ¥{fenToYuan(item.balanceAfter)}
+        {t('wallet.balanceAfter')}: {fenToYuan(item.balanceAfterCents)} 智汇值
       </Text>
     </View>
   )
@@ -353,12 +303,6 @@ function FlowRow({ item, t, styles }: FlowRowProps) {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    // error-presentation-exempt: 钱包余额加载失败单行文案样式(既有钱包页口径,待统一迁移)
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: {
@@ -369,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
     heroCard: { marginBottom: rnSpacing.md },
     overviewSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     sectionHeader: { marginBottom: rnSpacing.sm },
@@ -398,52 +342,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
-    convertSection: {
-      ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
-      padding: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    convertHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    convertTitle: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    convertRule: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    convertInput: {
-      flex: 1,
-      minHeight: rnControlHeight.touch,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-    },
-    convertBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
-    convertHint: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    convertMessage: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.brandAccent.deep,
-    },
     actions: {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
@@ -483,19 +381,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
-    // error-presentation-exempt: 资金流水加载失败单行文案样式(既有钱包页口径,待统一迁移)
-    flowErrorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-    },
-    retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-    retryText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     loginBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

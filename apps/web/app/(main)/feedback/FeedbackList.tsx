@@ -11,15 +11,19 @@ import { Loader2, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TYPE_ICON, TYPE_BADGE, STATUS_BADGE, STATUS_KEY, TYPE_KEY } from '@/lib/feedback'
 import type { FeedbackItem } from './types'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: FeedbackItem[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
 }
 
-export function FeedbackList({ list, isLoading, error }: Props) {
+export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
   const t = useTranslations('feedback')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -39,16 +43,17 @@ export function FeedbackList({ list, isLoading, error }: Props) {
   }
 
   if (error) {
-    return <div className="form-error-box">{error.message}</div>
+    return (
+      <ErrorState
+        message={error.message || tc('loadFailed')}
+        onRetry={onRetry}
+        retryLabel={tc('retry')}
+      />
+    )
   }
 
   if (list.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-        <MessageSquare className="h-8 w-8 text-muted-foreground/40" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
-      </div>
-    )
+    return <Empty icon={MessageSquare} title={t('empty')} />
   }
 
   return (

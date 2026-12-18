@@ -13,10 +13,11 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
-import { Button, Input } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import {
   controlMasterRun,
   describeRunControlResult,
@@ -26,15 +27,17 @@ import {
 
 type Action = Exclude<RunControlAction, 'talk'>
 
-const ACTION_LABELS: Record<Action, string> = {
-  pause: '暂停',
-  resume: '继续',
-  stop: '停止',
+const ACTION_LABEL_KEYS: Record<Action, string> = {
+  pause: 'actionPause',
+  resume: 'actionResume',
+  stop: 'actionStop',
 }
 
 const ACTION_STYLES: Record<Action, string> = {
-  pause: 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
-  resume: 'bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  pause:
+    'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+  resume:
+    'bg-master-green-soft text-master-green hover:bg-master-green-soft',
   stop: 'bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
@@ -47,10 +50,11 @@ interface MasterRunControlPanelProps {
 }
 
 export function MasterRunControlPanel({
-  masterName = '总管',
+  masterName,
   compact = false,
   initialRunId = '',
 }: MasterRunControlPanelProps) {
+  const t = useTranslations('masterRunControl')
   const [runId, setRunId] = useState(initialRunId)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<Action | 'talk' | null>(null)
@@ -71,11 +75,11 @@ export function MasterRunControlPanel({
     setError('')
     setResult(null)
     try {
-      const data = await controlMasterRun(id, action, body)
+      const data = await controlMasterRun(id, action, body, t)
       setResult(data)
     } catch (err) {
       // 这是运维面板：排查要看得见错误码，不做「人话化」（用户面才翻成人话）。
-      setError(err instanceof Error ? err.message : '控制请求失败')
+      setError(err instanceof Error ? err.message : t('requestFailed'))
     } finally {
       setBusy(null)
     }
@@ -107,7 +111,7 @@ export function MasterRunControlPanel({
                   : 'text-size-headline font-semibold leading-8 text-master-ink'
               }
             >
-              {compact ? '精确控制某条任务' : '任务运行'}
+              {compact ? t('compactTitle') : t('title')}
             </h2>
             <p
               className={
@@ -116,11 +120,11 @@ export function MasterRunControlPanel({
                   : 'mt-1 max-w-[760px] text-size-body-sm leading-6 text-master-ink-subtle'
               }
             >
-              {`卡住的任务，可以让${masterName}暂停、继续，或者补一句话。`}
+              {t('subtitle', { masterName: masterName ?? t('defaultMasterName') })}
             </p>
           </div>
           <span className="rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-subtle">
-            只影响当前这条任务
+            {t('scopeBadge')}
           </span>
         </div>
       </header>
@@ -131,18 +135,18 @@ export function MasterRunControlPanel({
             htmlFor="master-run-id"
             className="mb-1.5 block text-size-label text-master-ink-subtle"
           >
-            任务编号
+            {t('runIdLabel')}
           </label>
           <div className="flex flex-wrap gap-2">
-            <Input
+            <input
               value={runId}
               onChange={(event) => setRunId(event.target.value)}
-              placeholder="粘贴任务编号"
+              placeholder={t('runIdPlaceholder')}
               id="master-run-id"
-              aria-label="runId"
-              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
+              aria-label={t('runIdAria')}
+              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
             />
-            {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
+            {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
               <Button
                 variant="bare"
                 key={action}
@@ -151,7 +155,7 @@ export function MasterRunControlPanel({
                 onClick={() => void call(action)}
                 className={`h-auto rounded-md border border-line-container px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
-                {busy === action ? '处理中' : ACTION_LABELS[action]}
+                {busy === action ? t('processing') : t(ACTION_LABEL_KEYS[action])}
               </Button>
             ))}
           </div>
@@ -161,17 +165,17 @@ export function MasterRunControlPanel({
               htmlFor="master-run-talk"
               className="mb-1.5 block text-size-label text-master-ink-subtle"
             >
-              给它补一句话
+              {t('talkLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
-              <Input
+              <input
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="例如：先别改样式，把接口接上"
+                placeholder={t('talkPlaceholder')}
                 id="master-run-talk"
-                aria-label="中途提示"
+                aria-label={t('talkAria')}
                 maxLength={8000}
-                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
+                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
               <MasterButton
                 size="label"
@@ -179,7 +183,7 @@ export function MasterRunControlPanel({
                 disabled={!runId.trim() || !message.trim() || busy !== null}
                 className="py-2.5 font-medium disabled:opacity-25"
               >
-                {busy === 'talk' ? '发送中' : '发送'}
+                {busy === 'talk' ? t('sending') : t('send')}
               </MasterButton>
             </div>
           </form>
@@ -192,7 +196,7 @@ export function MasterRunControlPanel({
           {result && (
             <MasterInlineNotice tone="success" className="mt-5">
               <p data-testid="run-control-result" className="font-medium">
-                {describeRunControlResult(result)}
+                {describeRunControlResult(result, t)}
               </p>
             </MasterInlineNotice>
           )}
@@ -200,7 +204,7 @@ export function MasterRunControlPanel({
           <p
             className={`${compact ? 'mt-5' : 'mt-7'} pt-3 text-size-label leading-5 text-master-ink-faint`}
           >
-            任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
+            {t('footnote')}
           </p>
         </div>
       </div>

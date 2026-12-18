@@ -184,11 +184,6 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    errorLine: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
-    },
     steps: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
