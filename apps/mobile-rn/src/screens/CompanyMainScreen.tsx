@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
@@ -54,12 +54,6 @@ export function CompanyMainScreen(): React.JSX.Element {
   // 统一走 TabBar.styles 的唯一出口,按机型安全区 + 字身比例现算。
   const insets = useSafeAreaInsets()
 
-  // 顶/底栏真背景模糊(2026-12-18):正文取样 ref 交给 PageShell 共用(顶栏 halo),
-  // PageFrame 内部会把正文包进取样容器挂这个 ref;同一个 ref 再给底栏 TabBar。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
-
   const handleTabChange = useCallback(
     (key: TabBarKey) => {
       navigateTabBar(navigation, key, 'company')
@@ -73,13 +67,7 @@ export function CompanyMainScreen(): React.JSX.Element {
           而取样层里放任何内容都会有被整层吞掉的风险（历史三种白/黑屏都是这么来的）。 */}
       <View style={StyleSheet.absoluteFill} />
 
-      <PageShell
-        style={styles.page}
-        title="我的公司"
-        colorScheme={resolvedTheme}
-        haloBlurRef={blurRef}
-        onHaloBlurReady={onBlurReady}
-      >
+      <PageShell style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
         <ScrollView
           contentContainerStyle={[
             styles.content,
@@ -149,13 +137,7 @@ export function CompanyMainScreen(): React.JSX.Element {
         </ScrollView>
       </PageShell>
 
-      <TabBar
-        activeTab="company"
-        onChange={handleTabChange}
-        docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
-      />
+      <TabBar activeTab="company" onChange={handleTabChange} docked />
     </View>
   )
 }

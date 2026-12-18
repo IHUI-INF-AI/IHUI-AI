@@ -39,36 +39,6 @@ export const CAPSULE_FADE_MID_AT = 0.55
 /** 旧形态 55% 停点的不透明度 */
 export const CAPSULE_FADE_MID_OPACITY = 0.7
 
-/**
- * 透明悬浮栏四周柔光遮罩(2026-12-18 李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」)。
- *
- * 顶栏/底栏的胶囊仍保持原样,遮罩只铺在胶囊四周:不再用 1.0 页底色把内容盖死,
- * 而是把页底色封顶在一档半透明浓度,内容滚到栏下仍看得见,只被柔化过渡。
- * 几何与旧胶囊遮罩完全同源(同一套 22% / 55% / 100% 停点),仅把不透明度从实底降为透明。
- *
- * 2026-12-18 晚李总「你这图哪来的遮罩啊 根本就没生效啊」:首版 0.42 浓度在浅色页底
- * (#F5F5F5)与白卡上只差几个灰阶,实拍几乎看不出来;上调到 0.68(仍保留约三成正文透出,
- * 不回到 1.0 实底盖死),并锁死可见度下限(≥0.6),避免再调回看不见的浓度。
- */
-export const BAR_HALO_MAX_OPACITY = 0.68
-export const BAR_HALO_MID_OPACITY = 0.42
-
-/**
- * 顶/底悬浮栏「真背景模糊」参数(2026-12-18 李总「模糊呢?没模糊效果吗」)。
- *
- * 渐变遮罩只把内容"变淡",不会把内容"糊开"——李总要的是后者。Android 侧改用
- * `expo-blur` 的 BlurView 采样正文真的做高斯模糊,顶栏与底栏共用这两个数:
- *   · `intensity`:expo-blur 的强度(0~100)。Android 实现里它同时就是采样半径(px),
- *     dimezis 库上限 25,取 25 = 该库能做到的最强模糊,背景内容被真正糊开;
- *   · `reductionFactor`:半径缩减系数(radius = intensity / factor)。取 1 表示不做缩减,
- *     让顶栏与底栏完全同档,不存在"一边更糊"。
- *
- * 有真模糊之后页底色浓度保持 0.68 不变(李总上一轮已认定这一档"看得见"),两者叠加的
- * 观感 = 毛玻璃:模糊负责把背后内容涂抹开,底色负责让栏下文字仍然读得清。
- */
-export const BAR_HALO_BLUR_INTENSITY = 25
-export const BAR_HALO_BLUR_REDUCTION = 1
-
 /** 一个渐变停点:百分比位置 + 不透明度(0~1) */
 export interface FadeStop {
   /** 沿渐变方向的百分比位置(0~100) */
@@ -85,6 +55,10 @@ function round4(n: number): number {
 /**
  * 边缘渐变(两停点、无平台):edge 一侧 100% 实底 → 内侧 0% 完全透明。
  * 与 Web `ScrollEdgeFades` 同规格;`edge='top'` 时方向反过来。
+ *
+ * 2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」:顶栏 / 底栏四周的遮罩
+ * 一律回到这条现成的边缘渐变(`EDGE_FADE_HEIGHT_PX` + 本函数),与左侧侧边栏
+ * (`ChatScrollFades` / `BottomFadeMask edge`)同一份停点;不再另画柔光停点或真模糊层。
  */
 export function buildEdgeFadeStops(edge: 'top' | 'bottom'): FadeStop[] {
   return edge === 'top'
@@ -117,49 +91,4 @@ export function buildCapsuleFadeStops(heightPx: number, offsetFromBottom: number
   ]
 }
 
-/**
- * 透明底栏四周柔光遮罩的五停点(与旧胶囊形态同几何,最大不透明度封顶在
- * `BAR_HALO_MAX_OPACITY`,内容从遮罩下经过仍可见)。
- *
- * 从屏幕上方往下:前 22% 完全透明 → 55% 处 0.42 → 胶囊顶沿 0.68 → 一路保持 0.68
- * 到屏幕底(覆盖胶囊两侧与悬浮间距,不再有实底把内容盖死)。
- */
-export function buildSoftCapsuleFadeStops(heightPx: number, offsetFromBottom: number): FadeStop[] {
-  const total = heightPx + offsetFromBottom
-  if (total <= 0) return [{ offsetPct: 0, opacity: 0 }]
-  const pct = (px: number) => round4((px / total) * 100)
-  return [
-    { offsetPct: 0, opacity: 0 },
-    { offsetPct: pct(heightPx * CAPSULE_FADE_CLEAR_UNTIL), opacity: 0 },
-    { offsetPct: pct(heightPx * CAPSULE_FADE_MID_AT), opacity: BAR_HALO_MID_OPACITY },
-    { offsetPct: pct(heightPx), opacity: BAR_HALO_MAX_OPACITY },
-    { offsetPct: 100, opacity: BAR_HALO_MAX_OPACITY },
-  ]
-}
-
-/**
- * 透明顶栏四周柔光遮罩(从屏幕顶端往下):页头胶囊高度内维持最大浓度,壳底往下
- * 以与底栏镜像对称的 55% / 22% 停点溶到 0,余下 22% 全透明;两侧与底部都透出正文。
- */
-export function buildSoftTopBarFadeStops(
-  barHeightPx: number,
-  fadePx: number = CAPSULE_FADE_HEIGHT_PX,
-): FadeStop[] {
-  const total = barHeightPx + fadePx
-  if (total <= 0) return [{ offsetPct: 0, opacity: 0 }]
-  const pct = (px: number) => round4((px / total) * 100)
-  return [
-    { offsetPct: 0, opacity: BAR_HALO_MAX_OPACITY },
-    { offsetPct: pct(barHeightPx), opacity: BAR_HALO_MAX_OPACITY },
-    {
-      offsetPct: pct(barHeightPx + fadePx * (1 - CAPSULE_FADE_MID_AT)),
-      opacity: BAR_HALO_MID_OPACITY,
-    },
-    {
-      offsetPct: pct(barHeightPx + fadePx * (1 - CAPSULE_FADE_CLEAR_UNTIL)),
-      opacity: 0,
-    },
-    { offsetPct: 100, opacity: 0 },
-  ]
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -32,21 +32,13 @@ export type { PageShellProps } from './PageShell'
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './PageHeader'
 export type { PageHeaderProps, HeaderSurfaceProps } from './PageHeader'
 
-/** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
+/** 现成的边缘渐变遮罩:与左侧侧边栏 ChatScrollFades / BottomFadeMask edge 同一份停点(bottom-fade-spec) */
+export { EdgeFadeMask } from './EdgeFadeMask'
+export type { EdgeFadeMaskProps } from './EdgeFadeMask'
+
+/** 顶栏(PageFrame / NavChrome)与底栏(TabBar)四周遮罩:实底托住栏体 + EdgeFadeMask 24px 边缘渐隐 */
 export { BarHaloMask } from './BarHaloMask'
 export type { BarHaloMaskProps } from './BarHaloMask'
-
-/**
- * 悬浮栏真背景模糊的取样容器(2026-12-18 李总「模糊呢?没模糊效果吗」)。
- * 自绘页(不走 PageFrame 的主 tab 屏)用 `BarHaloBlurTarget` 包住滚动内容,再把同一个
- * ref 交给 `BarHaloMask` / `NavChrome` / `TabBar` 即可让顶底栏真正糊起来。
- */
-export { BarHaloBlurTarget, BarHaloBlurLayer } from './bar-halo-blur'
-export type {
-  BarHaloBlurLayerProps,
-  BarHaloBlurTargetProps,
-  BarHaloBlurTargetRef,
-} from './bar-halo-blur'
 
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'

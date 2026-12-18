@@ -6,51 +6,53 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import {
-  BAR_HALO_MAX_OPACITY,
-  BAR_HALO_MID_OPACITY,
-  CAPSULE_FADE_HEIGHT_PX,
-} from '@ihui/shared/ui/bottom-fade-spec'
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 import { NavChrome } from '../NavChrome'
 
 /**
- * NavChrome overlay 顶栏四周透明柔光遮罩回归锁(2026-12-18 李总
- * 「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」)。
+ * NavChrome overlay 顶栏四周遮罩回归锁(2026-12-18 李总「那怎么不透明呢 还有顶部标题栏
+ * 上下左右也得是啊」→「现成的左侧侧边栏上下都有渐变遮罩啊」)。
  *
- * 历史:2026-12-16 挂过实底页头渐隐;2026-12-18 第 15 批改透明悬浮并移除;
- * 同日按最新口径恢复为半透明柔光遮罩(页底色封顶 0.68),与底栏共用 `BarHaloMask`。
+ * 历史:2026-12-16 挂过实底页头渐隐;2026-12-18 第 15 批改透明悬浮并移除;同日先恢复
+ * 半透明柔光停点、再上 expo-blur 真模糊——都被李总否掉。终态:顶栏四周遮罩直接复用左侧
+ * 侧边栏那套现成的边缘渐变(`BarHaloMask` + `EdgeFadeMask`,共享 bottom-fade-spec 的
+ * EDGE_FADE_HEIGHT_PX / buildEdgeFadeStops):页底色实底托住顶栏整块 + 壳底往下 24px 渐隐。
  */
 const SRC = readFileSync(join(import.meta.dirname, '..', 'NavChrome.tsx'), 'utf8')
 const MOCK_HEADER_HEIGHT = 56
 
 afterEach(cleanup)
 
-describe('NavChrome 透明悬浮顶栏四周柔光遮罩', () => {
-  it('overlay 档挂顶栏四周柔光遮罩:五停点均为半透明、高度 = 页头高 + 90px', () => {
+describe('NavChrome overlay 顶栏四周遮罩(现成 EdgeFadeMask 24px 边缘渐变)', () => {
+  it('overlay 档挂顶栏四周遮罩:高度 = 页头高 + 24px 渐隐,渐变为 100%→0 两停点', () => {
     const { container } = render(
       <NavChrome overlay colorScheme="light">
         <span>标题</span>
       </NavChrome>,
     )
     const halo = container.querySelector('[data-testid="nav-chrome-halo"]') as HTMLElement | null
-    expect(halo, 'overlay 档顶栏四周柔光遮罩缺失').not.toBeNull()
-    expect(halo!.style.height).toBe(`${MOCK_HEADER_HEIGHT + CAPSULE_FADE_HEIGHT_PX}px`)
+    expect(halo, 'overlay 档顶栏四周遮罩缺失').not.toBeNull()
+    expect(halo!.style.height).toBe(`${MOCK_HEADER_HEIGHT + EDGE_FADE_HEIGHT_PX}px`)
     expect(halo!.style.pointerEvents).toBe('none')
 
-    const gradient = container.querySelector('linearGradient#ihuiTopBarHalo')
+    // 上半:页底色实底托住顶栏整块(含左右留白);下半:现成的 24px 边缘渐隐
+    const plate = halo!.children[0] as HTMLElement
+    expect(plate.style.height).toBe(`${MOCK_HEADER_HEIGHT}px`)
+    expect(plate.style.backgroundColor).toBeTruthy()
+    const fade = halo!.children[1] as HTMLElement
+    expect(fade.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
+
+    const gradient = halo!.querySelector('linearGradient#ihuiEdgeFadeMask-top')
     expect(gradient, '顶栏遮罩渐变缺失').not.toBeNull()
     const stops = Array.from(gradient!.querySelectorAll('stop'))
-    expect(stops).toHaveLength(5)
-    // 胶囊高度内保持封顶浓度,往下按镜像停点溶到 0,不允许再出现 1.0 实底
-    expect(stops[0]!.getAttribute('stop-opacity')).toBe(String(BAR_HALO_MAX_OPACITY))
-    expect(stops[2]!.getAttribute('stop-opacity')).toBe(String(BAR_HALO_MID_OPACITY))
-    expect(stops[3]!.getAttribute('stop-opacity')).toBe('0')
-    expect(stops[4]!.getAttribute('stop-opacity')).toBe('0')
-    expect(stops.every((stop) => Number(stop.getAttribute('stop-opacity')) < 1)).toBe(true)
+    expect(stops).toHaveLength(2)
+    expect(stops[0]!.getAttribute('stop-opacity')).toBe('1')
+    expect(stops[1]!.getAttribute('stop-opacity')).toBe('0')
 
     expect(SRC).toMatch(/<HeaderSurface/)
     expect(SRC, 'NavChrome 未复用共享 BarHaloMask').toMatch(/<BarHaloMask[\s\S]*?anchor="top"/)
     expect(SRC, 'NavChrome 又挂回旧 BottomFadeMask').not.toMatch(/BottomFadeMask/)
+    expect(SRC, 'NavChrome 又接回被否掉的模糊取样').not.toMatch(/blurTarget|BarHaloBlur/)
   })
 
   it('普通流内顶栏不挂遮罩(正文不穿过它),且不自铺不透明底色', () => {

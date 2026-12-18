@@ -661,16 +661,12 @@ export { PageShell } from './components'
 export type { PageShellProps } from './components'
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './components'
 export type { PageHeaderProps, HeaderSurfaceProps } from './components'
-/** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
+/** 现成的边缘渐变遮罩(bottom-fade-spec 24px 停点),与左侧侧边栏同一份 */
+export { EdgeFadeMask } from './components'
+export type { EdgeFadeMaskProps } from './components'
+/** 顶栏(PageFrame / NavChrome)与底栏(TabBar)四周遮罩:实底托住栏体 + EdgeFadeMask 24px 边缘渐隐 */
 export { BarHaloMask } from './components'
 export type { BarHaloMaskProps } from './components'
-/** 悬浮栏真背景模糊的取样容器(2026-12-18):自绘页包一层,再把 ref 交给顶/底栏 */
-export { BarHaloBlurTarget, BarHaloBlurLayer } from './components'
-export type {
-  BarHaloBlurLayerProps,
-  BarHaloBlurTargetProps,
-  BarHaloBlurTargetRef,
-} from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'
