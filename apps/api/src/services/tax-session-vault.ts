@@ -404,21 +404,36 @@ export interface ProbeResult {
   status?: number
 }
 
-export async function probeTaxSession(
-  accountKey: string = DEFAULT_ACCOUNT_KEY,
-): Promise<ProbeResult> {
-  // 时间基准在函数入口取一次：下面的 WAF 分支（412/403）要算「距上次成功多少小时」，
-  // 提到开头后，同一次探针内 lastProbeAt 与 ageHours 共享同一个时间点。
+export interface TaxProbeOutcome {
+  result: ProbeResult
+  /** 是否由税局真实业务接口/门户确认（412/403 网关近似判断不算）。 */
+  gatewayConfirmedOk: boolean
+  /** 税局 Set-Cookie 轮换后的新凭据；没有轮换时为 null。 */
+  updatedCreds: TaxCredentials | null
+}
+
+/**
+ * 用给定凭据执行一次真实税局探活（不读写数据库，供数据库/独立进程复用）。
+ * 只读调用税种核定接口并合并 Set-Cookie，不修改任何持久化状态。
+ */
+export async function probeTaxCredentials(
+  creds: TaxCredentials,
+  opts: { lastOkAt?: Date | string | null } = {},
+): Promise<TaxProbeOutcome> {
   const now = new Date()
-  const { row, creds } = await readTaxSession(accountKey)
-  if (!row || !creds) return { ok: false, state: 'reauth_required', reason: '未托管任何税局会话' }
   const cookies = creds.cookies ?? []
-  if (!cookies.length) return { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' }
+  if (!cookies.length) {
+    return {
+      result: { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' },
+      gatewayConfirmedOk: false,
+      updatedCreds: null,
+    }
+  }
 
   let result: ProbeResult
   // 只有「税局真回了 200 且响应看得出已登录」才置真；412/403 网关近似判断不算真确认。
   let gatewayConfirmedOk = false
-  let mergedCredsEnc: string | null = null
+  let updatedCreds: TaxCredentials | null = null
 
   // 每轮先打真实业务接口（税种核定 initView）。它只认号池里的 tpass_* 业务令牌，
   // 拿到有效核定列表 = 税局侧真正认可这组会话，并且本次请求会触发税局侧滑动续期。
@@ -445,8 +460,7 @@ export async function probeTaxSession(
         defaultPath: '/',
       })
       if (merged.changed) {
-        const nextCreds: TaxCredentials = { ...creds, cookies: merged.cookies }
-        mergedCredsEnc = JSON.stringify(encryptJSON(nextCreds))
+        updatedCreds = { ...creds, cookies: merged.cookies }
       }
     }
   } else if (biz.reason === 'session_invalid') {
@@ -514,7 +528,7 @@ export async function probeTaxSession(
   // 412/403 = 税局前置 WAF 拦截无浏览器特征的请求，与「会话是否失效」无关。
   // 此时退回「最近一次成功时间」本地判断，避免把 WAF 拦截误报成需要重新登录。
   if (result.status === 412 || result.status === 403) {
-    const lastOk = row.lastOkAt ? new Date(row.lastOkAt).getTime() : 0
+    const lastOk = opts.lastOkAt ? new Date(opts.lastOkAt).getTime() : 0
     const ageHours = lastOk ? (now.getTime() - lastOk) / 3_600_000 : Number.POSITIVE_INFINITY
     if (ageHours <= 6) {
       result = {
@@ -533,20 +547,40 @@ export async function probeTaxSession(
     }
   }
 
+  return { result, gatewayConfirmedOk, updatedCreds }
+}
+
+function nextProbeIntervalMinutes(
+  result: ProbeResult,
+  configuredInterval: number,
+): number {
+  const okIntervalMinutes = Math.max(3, Math.min(5, configuredInterval || 5))
+  return result.ok ? okIntervalMinutes : result.state === 'reauth_required' ? 60 : 1
+}
+
+export async function probeTaxSession(
+  accountKey: string = DEFAULT_ACCOUNT_KEY,
+): Promise<ProbeResult> {
+  // 时间基准在函数入口取一次：下面的 WAF 分支（412/403）要算「距上次成功多少小时」，
+  // 提到开头后，同一次探针内 lastProbeAt 与 ageHours 共享同一个时间点。
+  const now = new Date()
+  const { row, creds } = await readTaxSession(accountKey)
+  if (!row || !creds) return { ok: false, state: 'reauth_required', reason: '未托管任何税局会话' }
+  const cookies = creds.cookies ?? []
+  if (!cookies.length) return { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' }
+
+  const outcome = await probeTaxCredentials(creds, { lastOkAt: row.lastOkAt })
+  const result = outcome.result
+  const mergedCredsEnc = outcome.updatedCreds ? JSON.stringify(encryptJSON(outcome.updatedCreds)) : null
+
   // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
   // 以前配置了更长的 8/15 分钟间隔也强制收敛到 5 分钟上限）；网络/WAF 异常 1 分钟重试；
   // 已被税局连续两次明确判失效（reauth_required）才降频到 60 分钟，避免无意义地反复冲击税局接口。
-  const configuredInterval = row.probeIntervalMinutes || 5
-  const okIntervalMinutes = Math.max(3, Math.min(5, configuredInterval))
-  const intervalMinutes = result.ok
-    ? okIntervalMinutes
-    : result.state === 'reauth_required'
-      ? 60
-      : 1
+  const intervalMinutes = nextProbeIntervalMinutes(result, row.probeIntervalMinutes || 5)
   const next = new Date(now.getTime() + intervalMinutes * 60_000)
   // 是否真的被税局确认过一次成功：网关近似结论不能给 lastOkAt 续命，
   // 否则每次探针都把 6 小时窗口重新推满，会话状态会永远停在「健康」。
-  const reallyOk = Boolean(result.ok && gatewayConfirmedOk)
+  const reallyOk = Boolean(result.ok && outcome.gatewayConfirmedOk)
   const updateSet: Partial<typeof taxSessionVault.$inferInsert> = {
     sessionState: result.state,
     lastProbeAt: now,
@@ -562,6 +596,50 @@ export async function probeTaxSession(
     .set(updateSet)
     .where(eq(taxSessionVault.accountKey, accountKey))
   return result
+}
+
+/**
+ * 数据库恢复后，把独立保活进程在断库期间用本地备份探活得到的最新 Cookie 与状态回写号池。
+ * 若数据库里已有更新的探活结果（例如 API 进程刚探过），不覆盖，返回 applied=false。
+ */
+export async function syncTaxSessionBackupToDb(
+  accountKey: string,
+  backupCreds: TaxCredentials,
+  result: ProbeResult,
+  gatewayConfirmedOk: boolean,
+  probedAt: Date,
+): Promise<{ applied: boolean }> {
+  const now = new Date()
+  const { row, creds } = await readTaxSession(accountKey)
+  if (!row || !creds) return { applied: false }
+  const dbProbeMs = row.lastProbeAt ? new Date(row.lastProbeAt).getTime() : 0
+  if (dbProbeMs > probedAt.getTime() + 1000) return { applied: false }
+  const nextCreds: TaxCredentials = {
+    ...creds,
+    ...(backupCreds.nsrsbh ? { nsrsbh: backupCreds.nsrsbh } : {}),
+    ...(backupCreds.companyName ? { companyName: backupCreds.companyName } : {}),
+    ...(backupCreds.loginPerson ? { loginPerson: backupCreds.loginPerson } : {}),
+    ...(backupCreds.identityType ? { identityType: backupCreds.identityType } : {}),
+    ...(backupCreds.bureauName ? { bureauName: backupCreds.bureauName } : {}),
+    ...(backupCreds.cookies && backupCreds.cookies.length > 0 ? { cookies: backupCreds.cookies } : {}),
+  }
+  const intervalMinutes = nextProbeIntervalMinutes(result, row.probeIntervalMinutes || 5)
+  const reallyOk = Boolean(result.ok && gatewayConfirmedOk)
+  const updateSet: Partial<typeof taxSessionVault.$inferInsert> = {
+    credentialsEnc: JSON.stringify(encryptJSON(nextCreds)),
+    sessionState: result.state,
+    lastProbeAt: probedAt,
+    lastOkAt: reallyOk ? probedAt : row.lastOkAt,
+    nextProbeAt: new Date(now.getTime() + intervalMinutes * 60_000),
+    consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
+    lastError: reallyOk ? null : result.reason,
+    updatedAt: now,
+  }
+  await db
+    .update(taxSessionVault)
+    .set(updateSet)
+    .where(eq(taxSessionVault.accountKey, accountKey))
+  return { applied: true }
 }
 
 export async function listTaxSessions() {

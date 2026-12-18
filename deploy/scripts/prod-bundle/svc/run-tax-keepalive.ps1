@@ -45,7 +45,9 @@ $nodeArgs = @(
 )
 
 $heartbeatFile = 'C:\DevEnv\logs\tax-session-keepalive.heartbeat.json'
+$backupFile = 'C:\DevEnv\logs\tax-session-keepalive.session.enc'
 $env:TAX_KEEPALIVE_HEARTBEAT_FILE = $heartbeatFile
+$env:TAX_KEEPALIVE_BACKUP_FILE = $backupFile
 $heartbeatStaleSeconds = 180
 $restartDelaySeconds = 3
 
