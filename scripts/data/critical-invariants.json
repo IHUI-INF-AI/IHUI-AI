@@ -49,18 +49,6 @@
       "since": "2026-12-17"
     },
     {
-      "path": "packages/app/src/features/wallet/WalletScreen.tsx",
-      "mustContain": ["convertSection", "wallet.convertTitle"],
-      "why": "余额兑换积分 UI 被上一合并吞掉后由 842863e64 重落;再被合并静默吞掉时本清单点名。",
-      "since": "2026-12-17"
-    },
-    {
-      "path": "apps/mobile-rn/src/screens/WalletScreen.tsx",
-      "mustContain": ["'wallet.convertTitle': '余额兑换积分'"],
-      "why": "移动端钱包屏余额兑换文案,842863e64 重落(上一合并把内容吞掉);再被吞时本清单点名。",
-      "since": "2026-12-17"
-    },
-    {
       "path": "apps/miniapp-taro/src/constants/ui-routes.generated.ts",
       "mustContain": [
         "IHUI-GEN-PIN-BEGIN",

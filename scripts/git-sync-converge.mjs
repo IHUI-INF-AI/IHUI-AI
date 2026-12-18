@@ -742,6 +742,10 @@ export function readUnionExitCode(text) {
  * `--declare-side-loss`(人已判过的路径上逐行声明有意少带)。两者都是 union-converge
  * 2026-10-20/10-25 之后新增的声明出口,本表一直没跟上 ⇒ 台账"同题两版并存"这一格
  * 在收敛链上只能判红、人工裁定结果无处回灌(与本文件头注 §0.8 同一条病)。
+ *
+ * 2026-12-18 补 `--declare-ours-loss`(与 `--declare-side-loss` 对称的另一半):本侧独有行
+ * 被对侧改写取代时(实测:本侧线型改名 + 对侧 i18n 化落在同一元素),人工裁决只能经此回灌;
+ * 旗标单源 `scripts/lib/union-converge-flags.mjs` 的 DECLARATION_FLAGS 早已含它,本表漏跟。
  */
 export const DECLARATION_FLAGS = Object.freeze([
   '--take-theirs-doc',
@@ -752,6 +756,7 @@ export const DECLARATION_FLAGS = Object.freeze([
   '--supersede',
   '--fold-keep',
   '--declare-side-loss',
+  '--declare-ours-loss',
 ])
 
 /**
