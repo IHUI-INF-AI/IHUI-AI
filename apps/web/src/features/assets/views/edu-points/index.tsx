@@ -50,7 +50,7 @@ export default function EduPointsPage() {
       apiOrThrow<{ list: Channel[] }>(`/api/edu-points/channels`).then((d) => d.list ?? []),
   })
 
-  const { data: myPoints } = useQuery({
+  const { data: myPoints, isError: myPointsError } = useQuery({
     queryKey: ['edu-points', 'my-points'],
     queryFn: () =>
       apiOrThrow<{ points: number }>(`/api/edu-points/my-points`).then((d) => d.points ?? 0),
@@ -115,7 +115,7 @@ export default function EduPointsPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-display font-bold">{list.length}</div>
+            <div className="text-display font-bold">{error ? '—' : list.length}</div>
           </CardContent>
         </Card>
         {allow && (
@@ -125,7 +125,9 @@ export default function EduPointsPage() {
               <Coins className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-display font-bold">{myPoints ?? 0}</div>
+              <div className="text-display font-bold" title={myPointsError ? tc('loadFailed') : undefined}>
+                {myPointsError ? '—' : (myPoints ?? 0)}
+              </div>
             </CardContent>
           </Card>
         )}
@@ -174,7 +176,7 @@ export default function EduPointsPage() {
         {allow ? (
           <>
             {redeemMsg && (
-              <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600">
+              <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-600">
                 {redeemMsg}
               </div>
             )}
