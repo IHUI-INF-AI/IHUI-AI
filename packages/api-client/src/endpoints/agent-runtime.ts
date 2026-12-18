@@ -4,6 +4,7 @@
 
 import {
   appendResumeEventIdHeader,
+  deriveFailureFromBody,
   fetchApi,
   fetchAiServiceJson,
   fetchWithAuthRefresh,
@@ -813,7 +814,8 @@ export async function executeAgentStream(
 
     if (!resp.ok || !resp.body) {
       const text = await resp.text().catch(() => '')
-      callbacks.onError?.(text || `请求失败(${resp.status})`)
+      // 2026-12-18:非 2xx 正文统一走 deriveFailureFromBody —— 网关 HTML/CF 错误页不得原样上屏
+      callbacks.onError?.(deriveFailureFromBody(text, resp.status).message)
       return
     }
 
@@ -1026,7 +1028,8 @@ export async function executeAgentRuntimeStream(
 
     if (!resp.ok || !resp.body) {
       const text = await resp.text().catch(() => '')
-      callbacks.onError?.({ message: text || `请求失败(${resp.status})` })
+      // 2026-12-18:同 executeAgentStream —— 机器错误页不得当错误文案透给回调方
+      callbacks.onError?.({ message: deriveFailureFromBody(text, resp.status).message })
       return
     }
 

@@ -22,6 +22,8 @@ import {
   deriveFailureFromBody,
   fetchAiServiceJson,
   fetchApi,
+  fetchText,
+  listMyGoals,
   setBaseUrl,
   setStreamBaseUrl,
   streamChat,
@@ -63,13 +65,11 @@ describe('① 唯一出口的行为契约', () => {
     ).toEqual({ message: '名称重复' })
   })
 
-  it('errorCode 一并取出;非 JSON body 保留原文不抛错', () => {
+  it('errorCode 一并取出;非 JSON 普通文本保留原文不抛错', () => {
     expect(
       deriveFailureFromBody(JSON.stringify({ message: 'm', errorCode: 'RATE_LIMIT' }), 429),
     ).toEqual({ message: 'm', errorCode: 'RATE_LIMIT' })
-    expect(deriveFailureFromBody('<html>502 Bad Gateway</html>', 502).message).toBe(
-      '<html>502 Bad Gateway</html>',
-    )
+    expect(deriveFailureFromBody('Forbidden', 403).message).toBe('Forbidden')
   })
 
   // 2026-12-12(门 73):FastAPI 透传族的第三种写法是 `{detail:{code,message}}` —— 结论码住在
@@ -155,6 +155,113 @@ describe('② 三条腿必须给出同一个答案', () => {
       maxRetries: 0,
     } as unknown as Parameters<typeof streamChat>[0]).catch((e: unknown) => e)
     expect((err as Error).message).toBe('Invalid or expired token（401）')
+  })
+})
+
+describe('②-b 机器错误页绝不当用户文案(2026-12-18 www 530 整页 HTML 事故)', () => {
+  const CF_HTML_530 =
+    '<!doctype html><html lang="en"><head><title>Cloudflare Tunnel error | www.aizhs.top</title></head>' +
+    '<body><h1>Error 1033</h1><p>Argo Tunnel error</p></body></html>'
+
+  beforeEach(() => {
+    setBaseUrl('http://localhost:8803')
+    setStreamBaseUrl('http://localhost:8803')
+  })
+
+  afterEach(() => {
+    setTransport(undefined as unknown as Transport)
+    vi.unstubAllGlobals()
+  })
+
+  it('Cloudflare 530 整页 HTML ⇒ 友好文案,不含任何 HTML 源码', () => {
+    const r = deriveFailureFromBody(CF_HTML_530, 530)
+    expect(r.message).toBe('服务暂不可用,请稍后重试')
+    expect(r.message).not.toMatch(/<html|<!doctype|error code/i)
+  })
+
+  it('Cloudflare 纯文本 `error code: 1033` ⇒ 同样换成友好文案', () => {
+    expect(deriveFailureFromBody('error code: 1033', 530).message).toBe('服务暂不可用,请稍后重试')
+    expect(deriveFailureFromBody('error code: 1033', 502).message).toBe('网关异常,请稍后重试')
+  })
+
+  it('nginx/网关默认 HTML 错误页(502/503/504/500)⇒ 按状态码给对应中文提示', () => {
+    const page = (t: string) =>
+      `<!DOCTYPE html><html><head><title>${t}</title></head><body>${t}</body></html>`
+    expect(deriveFailureFromBody(page('502 Bad Gateway'), 502).message).toBe('网关异常,请稍后重试')
+    expect(deriveFailureFromBody(page('503 Service Temporarily Unavailable'), 503).message).toBe(
+      '服务暂不可用,请稍后重试',
+    )
+    expect(deriveFailureFromBody(page('504 Gateway Time-out'), 504).message).toBe(
+      '网关超时,请稍后重试',
+    )
+    expect(deriveFailureFromBody(page('500 Internal Server Error'), 500).message).toBe(
+      '服务器开小差了,请稍后重试',
+    )
+  })
+
+  it('结构化 JSON 的 message 本身是 HTML 文档 ⇒ 同样净化(不让包装层绕过)', () => {
+    const r = deriveFailureFromBody(JSON.stringify({ message: CF_HTML_530, code: 500 }), 500)
+    expect(r.message).toBe('服务器开小差了,请稍后重试')
+  })
+
+  it('阳性对照:普通纯文本 / 中文业务文案 / 正常 JSON message 逐字保留,不误伤', () => {
+    expect(deriveFailureFromBody('Not Found', 404).message).toBe('Not Found')
+    expect(
+      deriveFailureFromBody(JSON.stringify({ message: '库存不足,无法下单' }), 400).message,
+    ).toBe('库存不足,无法下单')
+    // 不是文档标记的尖括号文本(例如比较符号)不得误判成 HTML
+    expect(deriveFailureFromBody('a < b', 400).message).toBe('a < b')
+    // 带中文的 HTML 也照样净化(shared 的 isMostlyEnglish 原本会放它原样上屏)
+    expect(deriveFailureFromBody('<html><body>网关错误 530</body></html>', 503).message).toBe(
+      '服务暂不可用,请稍后重试',
+    )
+  })
+
+  it('fetchApi 收到 530 HTML ⇒ 失败分支是友好文案,status 仍保留', async () => {
+    setTransport(vi.fn(async () => respond(530, CF_HTML_530)) as unknown as Transport)
+    const r = await fetchApi('/api/news/articles')
+    expect(r.success).toBe(false)
+    if (!r.success) {
+      expect(r.error).toBe('服务暂不可用,请稍后重试')
+      expect(r.status).toBe(530)
+    }
+  })
+
+  it('fetchText 收到 530 HTML ⇒ Error.message 不含源码;普通文本 `404: not found` 原样', async () => {
+    setTransport(vi.fn(async () => respond(530, CF_HTML_530)) as unknown as Transport)
+    const err = await fetchText('/api/news/articles').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).toBe('530: 服务暂不可用,请稍后重试')
+    expect((err as Error).message).not.toContain('<html')
+
+    setTransport(vi.fn(async () => respond(404, 'not found')) as unknown as Transport)
+    const err2 = await fetchText('/api/news/articles').catch((e: unknown) => e)
+    expect((err2 as Error).message).toBe('404: not found')
+  })
+
+  it('streamChat 收到 530 HTML ⇒ SSEError 文案友好且仍带状态码后缀', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond(530, CF_HTML_530)),
+    )
+    const err = await streamChat({
+      model: 'test-model',
+      messages: [{ role: 'user', content: 'hi' }],
+      maxRetries: 0,
+    } as unknown as Parameters<typeof streamChat>[0]).catch((e: unknown) => e)
+    expect((err as Error).name).toBe('SSEError')
+    expect((err as Error).message).toBe('服务暂不可用,请稍后重试（530）')
+  })
+
+  it('裸 fetch 直连 ai-service 的失败详情(listMyGoals 族)同样不把 HTML 拼进 Error.message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond(530, CF_HTML_530)),
+    )
+    const err = await listMyGoals(10).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).toBe('listMyGoals failed: HTTP 530: 服务暂不可用,请稍后重试')
+    expect((err as Error).message).not.toContain('<html')
   })
 })
 

@@ -44,6 +44,21 @@ describe('apiFailureToText —— ApiResult 失败分支的可显示出口', () 
     expect(toUserFriendlyMessage('error code: 404')).toBe('操作失败,请稍后重试')
   })
 
+  it('⑤-3 机器错误页(HTML/XML 网关页、Cloudflare 1033)即使带中文也不得原样上屏', () => {
+    const html =
+      '<!doctype html><html><head><title>Cloudflare Tunnel error</title></head><body>网关错误 530</body></html>'
+    expect(toUserFriendlyMessage(html)).toBe('操作失败,请稍后重试')
+    expect(toUserFriendlyMessage({ error: html, status: 503 })).toBe('服务暂不可用,请稍后重试')
+    expect(toUserFriendlyMessage({ error: 'error code: 1033', status: 530 })).toBe(
+      '服务暂不可用,请稍后重试',
+    )
+    expect(toUserFriendlyMessage({ error: 'error code: 1033', status: 530 }, 'en')).toBe(
+      'Service unavailable, please try again later',
+    )
+    // 普通纯文本/中文业务文案保持不受影响
+    expect(toUserFriendlyMessage('库存不足,无法下单')).toBe('库存不足,无法下单')
+  })
+
   it('⑥ 与 apiFailureToError 严格同答(两出口不得各算一遍)', () => {
     const cases = [
       EXPIRED_SESSION,

@@ -15,6 +15,7 @@ import type {
   PlaygroundResponse,
 } from '@/components/playground/PlaygroundTypes'
 import { resolveStreamApiBaseUrl } from '@/lib/api-base-url'
+import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
 
 /**
  * 推导 API base URL(2026-09-21 收口):与 lib/api.ts 的 detectStreamBaseUrl 同源,
@@ -106,7 +107,9 @@ export async function callPlayground(
   const resp = await fetch(url, { method: 'POST', headers, body })
   if (!resp.ok) {
     const errText = await resp.text().catch(() => '')
-    throw new Error(`请求失败 (${resp.status}): ${errText.slice(0, 300) || resp.statusText}`)
+    // 2026-12-18:上游网关 HTML/Cloudflare 错误页换成友好文案,只对普通文本保留 300 字诊断
+    const safeErrText = sanitizeHttpErrorBodyForMessage(errText, resp.status).slice(0, 300)
+    throw new Error(`请求失败 (${resp.status}): ${safeErrText || resp.statusText}`)
   }
 
   if (params.stream && onStreamDelta && resp.body) {

@@ -70,6 +70,12 @@ import { stripClientCapabilityFields } from '@ihui/types'
 // 指向 src),判据 9 据此把本包钉成坏包。值出口搬到包内逐字移植(error-serialize.ts,类型仍从
 // @ihui/types 锚定,零重写),同 nullDeviceFingerprintCollector 的既有收口形态。
 import { serializeError } from './error-serialize.js'
+// 2026-12-18:网关机器错误页(HTML/XML、Cloudflare `error code: 1033`)判据与友好兜底文案
+import {
+  fallbackMessageForHttpStatus,
+  isRawErrorDocumentText,
+  sanitizeHttpErrorBodyForMessage,
+} from './raw-error-body.js'
 // 2026-11-05 立:OpenAI 兼容流式工具调用解析（逆向-复现-超越 Qoder/Trae 的 tool-call args 流式修复）。
 // 仅在 opts.openAiCompat === true 时启用,默认走既有 Vercel AI SDK 协议解析,零行为变化。
 import {
@@ -916,6 +922,11 @@ export function deriveFailureFromBody(
     else if (nestedErrorCode) errorCode = nestedErrorCode
     else if (nestedCode) errorCode = nestedCode
   }
+  // 2026-12-18:非 JSON 原文是 HTML/XML 网关错误页(Cloudflare 530/1033、nginx 50x 默认页)
+  // 时,绝不能把整页源码当 message 上屏(www /news 事故整屏显示 Cloudflare 报错 HTML);
+  // 结构化 JSON 里显式写的 message 若本身也是机器文档,同样按 status 换友好兜底文案。
+  // 普通纯文本(如 `404 Not Found`)与中文业务 message 不在此列,逐字保留。
+  if (isRawErrorDocumentText(message)) message = fallbackMessageForHttpStatus(status)
   // 429 人机验证挑战降级(2026-11-13 立,治「做不了的 CAPTCHA」死锁)。
   //
   // 后端 anti-automation 越过挑战阈值后回 `429 + errorCode:'challenge_required'`,
@@ -1651,7 +1662,8 @@ async function fetchTextOnce(
     })
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      throw attachHttpErrorMeta(new Error(`${response.status}: ${text}`), response.status, text)
+      const safeText = sanitizeHttpErrorBodyForMessage(text, response.status)
+      throw attachHttpErrorMeta(new Error(`${response.status}: ${safeText}`), response.status, text)
     }
     return response.text()
   } finally {
@@ -1841,7 +1853,8 @@ async function fetchRawOnce(
     })
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      throw attachHttpErrorMeta(new Error(`${response.status}: ${text}`), response.status, text)
+      const safeText = sanitizeHttpErrorBodyForMessage(text, response.status)
+      throw attachHttpErrorMeta(new Error(`${response.status}: ${safeText}`), response.status, text)
     }
     if (!response.blob) {
       throw new Error('当前 transport 不支持 blob 下载(小程序环境请用 native downloadFile)')
@@ -4881,7 +4894,7 @@ export async function postToolResult(
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -4949,7 +4962,7 @@ export async function postToolApprovalResponse(input: {
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -5036,7 +5049,7 @@ export async function postFormResponse(sessionId: string, event: FormResponseEve
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -5091,7 +5104,7 @@ export async function postTerminalInput(
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -5165,7 +5178,7 @@ export async function postSessionGoal(
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -5285,7 +5298,7 @@ export async function controlGoalState(
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,保留状态码
     }
@@ -5341,7 +5354,7 @@ export async function resumeSessionGoal(sessionId: string): Promise<SessionGoalR
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }
@@ -5469,7 +5482,7 @@ export async function listMyGoals(limit = 100): Promise<MyGoalRow[]> {
   if (!resp.ok) {
     let detail = ''
     try {
-      detail = (await resp.text()).slice(0, 200)
+      detail = sanitizeHttpErrorBodyForMessage(await resp.text(), resp.status).slice(0, 200)
     } catch {
       // 忽略 body 读取失败,只保留 status
     }

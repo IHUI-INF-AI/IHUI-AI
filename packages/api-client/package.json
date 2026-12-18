@@ -33,6 +33,11 @@
       "import": "./dist/model-context-capacity.js",
       "default": "./dist/model-context-capacity.js"
     },
+    "./raw-error-body": {
+      "types": "./dist/raw-error-body.d.ts",
+      "import": "./dist/raw-error-body.js",
+      "default": "./dist/raw-error-body.js"
+    },
     "./endpoints/*": {
       "types": "./dist/endpoints/*.d.ts",
       "import": "./dist/endpoints/*.js",

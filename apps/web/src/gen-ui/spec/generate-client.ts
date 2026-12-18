@@ -15,6 +15,7 @@
 'use client'
 
 import { apiOrThrow } from '@/lib/api'
+import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
 import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
 import type { SpecCompletionResult } from '../generator/ai-contract'
 
@@ -211,7 +212,11 @@ export function createRemoteStreamingCompletion(
     }
 
     if (!response.ok || !response.body) {
-      const detail = await response.text().catch(() => '')
+      // 2026-12-18:网关 HTML/Cloudflare 错误页换成友好文案,不得把源码拼进错误提示
+      const detail = sanitizeHttpErrorBodyForMessage(
+        await response.text().catch(() => ''),
+        response.status,
+      )
       throw new GenUiSseError(
         `HTTP ${response.status}${detail ? `：${detail.slice(0, 200)}` : ''}`,
         'http',

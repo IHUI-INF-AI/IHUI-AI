@@ -4,6 +4,8 @@
 
 import * as React from 'react'
 import { parseStreamLine, refreshAccessTokenOnce } from '@ihui/api-client'
+// 2026-12-18:网关 HTML/Cloudflare 错误页不得原样进 toast(走专用子路径,避免被测试里的根模块部分 mock 打穿)
+import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
 import { useChatStore } from '@/stores/chat'
 // 票60 片3(2026-10-21):store 化注入的类型口径与 stream-handlers 同一份出口
 // (chat-pane-context 的 ChatStore),不造第三套 store 类型。
@@ -340,7 +342,9 @@ async function runResumePendingMessage(
 
     if (!resp.ok || !resp.body) {
       const text = await resp.text().catch(() => '')
-      notifyResumeFailed(p, text || `HTTP ${resp.status}`, opts.labels, opts.paneId, chatStore)
+      // 2026-12-18:网关 HTML/Cloudflare 错误页不得原样进 toast;普通文本/空体维持原文案
+      const safeText = sanitizeHttpErrorBodyForMessage(text, resp.status)
+      notifyResumeFailed(p, safeText || `HTTP ${resp.status}`, opts.labels, opts.paneId, chatStore)
       persistPartial(p, chatStore)
       return
     }

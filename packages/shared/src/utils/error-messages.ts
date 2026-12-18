@@ -12,6 +12,8 @@
  * - 不依赖 i18n key 是否补齐,直接返回中文(适合所有端,包括未接入 i18n 的端)
  */
 
+import { isRawErrorDocumentText } from '@ihui/api-client/raw-error-body'
+
 const ERROR_CODE_TO_I18N_KEY: Record<string, string> = {
   VALIDATION_FAILED: 'errors.validationFailed',
   UNAUTHORIZED: 'errors.unauthorized',
@@ -256,6 +258,25 @@ export function toUserFriendlyMessage(error: unknown, locale?: string): string {
   }
 
   const trimmed = message.trim()
+
+  // 3.5 机器错误页(HTML/XML 网关页、Cloudflare `error code: 1033`)不是给人看的文案:
+  // 即使文档里碰巧带中文或没带 status,也绝不能原样上屏(2026-12-18 www 530 事故同族)。
+  // 判据与 api-client 共用同一份;有可映射 status 就给对应提示,否则回落通用兜底。
+  if (isRawErrorDocumentText(trimmed)) {
+    if (status) {
+      const statusText =
+        (isZh ? STATUS_TO_ZH[status] : STATUS_TO_EN[status]) ??
+        (status >= 520 && status <= 530
+          ? isZh
+            ? '服务暂不可用,请稍后重试'
+            : 'Service unavailable, please try again later'
+          : undefined)
+      if (statusText) return statusText
+    }
+    // 与既有 ENGLISH_PATTERNS 对 `error code: 5xx` 的口径保持一致(回归锁 ⑤-2)
+    if (isZh && /\berror code:\s*5\d{2}\b/i.test(trimmed)) return '服务暂不可用,请稍后重试'
+    return generic
+  }
 
   // 4. 已是中文 → 中文用户原样返回(保留业务方精心写的中文文案);非中文用户回落英文兜底
   if (!isMostlyEnglish(trimmed)) {

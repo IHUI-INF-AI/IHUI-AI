@@ -3,6 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { fetchApi, fetchText, fetchRaw, aiServiceBaseUrl, fetchWithAuthRefresh } from '../client.js'
+// 2026-12-18:错误体净化(网关 HTML/CF 错误页不得拼进 Error.message)
+import { sanitizeHttpErrorBodyForMessage } from '../raw-error-body.js'
 import { ACP_METHODS, acpMethodHeaders } from '../agent-protocol.js'
 
 export type ChatRole = 'user' | 'assistant' | 'system'
@@ -1077,7 +1079,7 @@ export async function listApprovalGrants(): Promise<ApprovalGrant[]> {
     credentials: 'include',
   })
   if (!resp.ok) {
-    const detail = await resp.text().catch(() => '')
+    const detail = sanitizeHttpErrorBodyForMessage(await resp.text().catch(() => ''), resp.status)
     throw new Error(
       `listApprovalGrants failed: HTTP ${resp.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`,
     )
@@ -1111,7 +1113,7 @@ export async function revokeApprovalGrant(cacheKey: string, kind = 'exec_prefix'
     },
   )
   if (!resp.ok) {
-    const detail = await resp.text().catch(() => '')
+    const detail = sanitizeHttpErrorBodyForMessage(await resp.text().catch(() => ''), resp.status)
     throw new Error(
       `revokeApprovalGrant failed: HTTP ${resp.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`,
     )
@@ -1207,7 +1209,7 @@ export async function listAgentTerminals(sessionId: string): Promise<AgentTermin
     { method: 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'include' },
   )
   if (!resp.ok) {
-    const detail = await resp.text().catch(() => '')
+    const detail = sanitizeHttpErrorBodyForMessage(await resp.text().catch(() => ''), resp.status)
     throw new Error(
       `listAgentTerminals failed: HTTP ${resp.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`,
     )
@@ -1251,7 +1253,7 @@ export async function getAgentTerminalFace(
     },
   )
   if (!resp.ok) {
-    const detail = await resp.text().catch(() => '')
+    const detail = sanitizeHttpErrorBodyForMessage(await resp.text().catch(() => ''), resp.status)
     throw new Error(
       `getAgentTerminalFace failed: HTTP ${resp.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`,
     )
