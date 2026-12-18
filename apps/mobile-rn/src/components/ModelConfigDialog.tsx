@@ -696,7 +696,7 @@ function BasicModelConfigDialog({
             {t('profile.cfgPromoteDefaults')}
           </Button>
         ) : null}
-        <Button variant="outline" size="sm" className="flex-1" onPress={onClose}>
+        <Button variant="tertiary" size="sm" className="flex-1" onPress={onClose}>
           {t('common.cancel')}
         </Button>
         <Button size="sm" className="flex-1" onPress={onClose}>

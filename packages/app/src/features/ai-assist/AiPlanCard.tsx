@@ -161,7 +161,7 @@ export function AiPlanCard({
           <Text style={styles.confirmTitle}>{labels.confirmTitle}</Text>
           <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
           <View style={styles.confirmRow}>
-            <Button variant="outline" size="sm" onPress={() => setConfirmOpen(false)}>
+            <Button variant="tertiary" size="sm" onPress={() => setConfirmOpen(false)}>
               <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
             </Button>
             <Button variant="default" size="sm" onPress={() => void execute()}>
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: buttonForeground(tk, 'outline'),
+      color: buttonForeground(tk, 'tertiary'),
     },
     primaryBtnText: {
       fontSize: rnType.label.size,

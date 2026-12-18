@@ -37,6 +37,8 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       ...SHARED_BUTTON_VARIANT_CLASSES,
       // 与 buttonAppearance 六变体同一张语义表:secondary=卡底+中性描边,tertiary=灰底;
       // primary/ghost/outline/danger 分别落到共享 default/ghost/outline/destructive 档。
+      // 层级铁律(R47):弹层 footer / 表单成对动作行的取消、关闭、次操作只走 tertiary(灰底无框)或 ghost,
+      // 禁走 outline/任何描边;outline 仅用于工具条和独立控件,见 AGENTS「弹层/表单动作按钮层级」。
       secondary: 'border border-line-container bg-card text-foreground',
       tertiary: 'bg-muted text-foreground',
       'destructive-outline': 'border border-line-danger bg-transparent text-destructive',

@@ -209,7 +209,7 @@ export function MemoryDetailScreen({
             {editing ? (
               <>
                 <Button
-                  variant="outline"
+                  variant="tertiary"
                   disabled={busy !== null}
                   onPress={() => {
                     setEditing(false)

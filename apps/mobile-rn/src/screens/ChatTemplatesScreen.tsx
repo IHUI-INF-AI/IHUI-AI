@@ -306,7 +306,7 @@ export default function ChatTemplatesScreen() {
               <Text style={styles.buttonText}>{t('chatTemplates.copy')}</Text>
             </Button>
             <Button
-              variant="outline"
+              variant="tertiary"
               size="touch"
               onPress={() => {
                 if (preview) void copyAndChat(preview)

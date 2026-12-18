@@ -441,7 +441,7 @@ export default function DataRightsScreen() {
                   {eraseError ? <ErrorToast message={eraseError} /> : null}
                   <View style={styles.buttonRow}>
                     <Button
-                      variant="outline"
+                      variant="tertiary"
                       size="touch"
                       style={styles.flex1}
                       onPress={() => {
