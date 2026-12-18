@@ -21,6 +21,8 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface DocDetail {
   id: number
@@ -45,15 +47,21 @@ export default function KnowledgeRagDetailPage() {
   const t = useTranslations('knowledgeRag.detail')
   const tSource = useTranslations('knowledgeRag.list.sourceType')
   const tList = useTranslations('knowledgeRag.list')
+  const tc = useTranslations('common')
   const locale = useLocale()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['knowledgeRag', 'doc', id],
     queryFn: () => apiOrThrow<DocDetail>(`/api/knowledge/docs/${id}`),
     enabled: Boolean(id),
   })
 
-  const { data: hits } = useQuery({
+  const {
+    data: hits,
+    isLoading: hitsLoading,
+    error: hitsError,
+    refetch: refetchHits,
+  } = useQuery({
     queryKey: ['knowledgeRag', 'related', id, data?.title],
     queryFn: () =>
       apiOrThrow<SearchHit[]>('/api/knowledge/search', {
@@ -93,7 +101,7 @@ export default function KnowledgeRagDetailPage() {
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/knowledge-rag"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -101,7 +109,15 @@ export default function KnowledgeRagDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{error ? (error as Error).message : t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={FileText} title={t('notFound')} />
+        )}
       </div>
     )
   }
@@ -147,7 +163,18 @@ export default function KnowledgeRagDetailPage() {
           <Search className="h-4 w-4" />
           {t('related')}
         </h2>
-        {hits && hits.length > 0 ? (
+        {hitsLoading ? (
+          <div className="flex justify-center py-3">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : hitsError ? (
+          <ErrorState
+            dense
+            message={(hitsError as Error).message || tc('loadFailed')}
+            onRetry={() => void refetchHits()}
+            retryLabel={tc('retry')}
+          />
+        ) : hits && hits.length > 0 ? (
           <div className="space-y-2">
             {hits.map((h: SearchHit) => (
               <Link
@@ -173,9 +200,7 @@ export default function KnowledgeRagDetailPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-md p-3 text-center text-body text-muted-foreground">
-            {t('relatedEmpty')}
-          </div>
+          <Empty variant="bare" title={t('relatedEmpty')} />
         )}
       </section>
     </div>
