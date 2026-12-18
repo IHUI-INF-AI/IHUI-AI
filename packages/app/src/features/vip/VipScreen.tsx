@@ -30,6 +30,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
+import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
@@ -236,9 +237,14 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <Button variant="vip" size="touch" style={styles.buyBtn} onPress={buyBar.onPress}>
-            {buyBar.label}
-          </Button>
+          <MoneyCtaButton
+            tone="gold"
+            title={buyBar.label}
+            icon={Crown}
+            onPress={buyBar.onPress}
+            accessibilityLabel={buyBar.label}
+            style={styles.buyBtn}
+          />
         </View>
       ) : null}
 
@@ -421,10 +427,10 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
-    // VIP 会员购买钮:金底走共享 Button vip 变体,这里只留最小宽度与左右内距
+    // VIP 会员购买钮:收编 MoneyCtaButton(gold),底栏行内铺满价格右侧余量
     buyBtn: {
-      minWidth: 140,
-      paddingHorizontal: rnSpacing.lg,
+      flex: 1,
+      marginLeft: rnSpacing.md,
     },
     overlay: {
       position: 'absolute',

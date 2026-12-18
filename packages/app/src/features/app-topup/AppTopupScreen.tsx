@@ -4,6 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { Coins } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
@@ -22,6 +23,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 
 import {
   cardSurface,
@@ -187,15 +189,15 @@ export function AppTopupScreen({
           </View>
         </View>
 
-        <Button
-          variant="default"
-          size="touch"
-          style={styles.submitBtn}
+        <MoneyCtaButton
+          tone="obsidian"
+          title={submitLabel}
+          icon={Coins}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
-        >
-          {submitLabel}
-        </Button>
+          accessibilityLabel={submitLabel}
+          style={styles.submitBtn}
+        />
       </ScrollView>
 
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}

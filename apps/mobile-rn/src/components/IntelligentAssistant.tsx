@@ -17,17 +17,19 @@ import { useI18n } from '../i18n'
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { Button, cardSurfaceRaised, AppImage } from '@ihui/ui-native'
+import { cardSurfaceRaised, AppImage } from '@ihui/ui-native'
+import { MoneyCtaButton } from '@ihui/rn-app'
+import { Coins } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnGeometry, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
+import { formatPrice } from '@ihui/shared/utils/format'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
   IA_HEADING_FONT_WEIGHT,
   IA_MARGIN_PX,
   IA_PADDING_PX,
-  IA_RECHARGE_GAP_PX,
   IA_ROBOT_DECOR_H_PX,
   IA_ROBOT_DECOR_RIGHT_PX,
   IA_ROBOT_DECOR_TOP_PX,
@@ -50,15 +52,12 @@ export interface IntelligentAssistantProps {
   robotImage?: string
 }
 
-function formatTokenValue(
-  value: number | undefined,
-  t: (k: string, v?: Record<string, string | number>) => string,
-): string {
+function formatTokenValue(value: number | undefined): string {
   // 2026-12-16 真机实拍:接口未回/失败时整卡显示「剩余智汇值 0」,用户会误以为余额被清零。
   // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0(那是有意义的余额)。
   if (value === undefined) return '—'
   // 账内整数「分」存储，对外统一两位小数（1 智汇值 = 100 分）
-  return (value / 100).toFixed(2)
+  return formatPrice(value)
 }
 
 export default function IntelligentAssistant({
@@ -93,22 +92,21 @@ export default function IntelligentAssistant({
                    *  (实拍)。冒号改由间距表达 —— 中/英/日/韩都不必迁就某一种标点形态;
                    *  间距走 rnSpacing 档(limitText.gap),不写字面量。 */}
                   <Text style={styles.limitLabel}>{t('ia.remainingPoints')}</Text>
-                  <Text style={styles.limitCount}>{formatTokenValue(tokenQuantity, t)}</Text>
+                  <Text style={styles.limitCount}>{formatTokenValue(tokenQuantity)}</Text>
                 </>
               ) : (
                 <Text style={styles.limitCount}>{t('ia.loginRequired')}</Text>
               )}
             </View>
             {isLoggedIn && onRecharge ? (
-              <Button
-                variant="default"
-                size="sm"
-                style={styles.rechargeAction}
+              <MoneyCtaButton
+                tone="obsidian"
+                title={t('ia.recharge')}
+                icon={Coins}
                 onPress={onRecharge}
                 accessibilityLabel={t('ia.recharge')}
-              >
-                {t('ia.recharge')}
-              </Button>
+                style={styles.rechargeAction}
+              />
             ) : null}
           </View>
         </View>
@@ -165,13 +163,11 @@ const styles = StyleSheet.create({
     marginTop: IA_TEXT_GAP_PX,
   },
   limitInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   limitContent: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     marginTop: IA_TOKEN_ROW_GAP_PX,
     // 与上方文本块同档(两行左缘必须对齐,裁决依据见 IA_TEXT_INDENT_PX)
     marginLeft: IA_TEXT_INDENT_PX,
@@ -193,10 +189,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   rechargeAction: {
-    // 命中块 ≥44 走全局触控最小边;字号/内衬/圆角全部走共享 Button(default/sm),
-    // 这里只留布局(高度命中通道 + 与值文本的间距)
-    minHeight: rnGeometry.touchTarget,
-    marginLeft: IA_RECHARGE_GAP_PX,
+    marginTop: rnSpacing.sm,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

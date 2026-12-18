@@ -16,7 +16,7 @@
  * - 权益列表(benefits):"✓ 权益" 逐条,最后一条高亮(brandAccent.deep 灰蓝,对齐原版 highlight)
  * - 支付方式(paymentMethods):单选 radio,微信支付默认选中,可切换(onPayMethodChange)
  * - 用户协议(agreementText):勾选框 + 文案,未勾选时禁用支付按钮(onAgreeChange)
- * - 按钮行:取消(描边) + 支付/确认(success.DEFAULT 底;会员模式文案 "立即支付 ¥X")
+ * - 按钮列:支付/确认主钮收编共享 MoneyCtaButton(obsidian 黑金),取消为下方次级钮
  * - 支付流程:微信支付(createPayOrder→微信支付→checkOrderStatus→updateUserVipStatus)
  *   依赖后端 + 微信支付 SDK,以 onPay 回调预留,待接后端/微信支付,不引入新原生依赖
  * - 浅色优雅风,无渐变无霓虹,系统字体
@@ -24,7 +24,7 @@
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
 import { useState } from 'react'
-import { Check, ShoppingCart } from 'lucide-react-native'
+import { Check, CreditCard, ShoppingCart } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 
@@ -39,6 +39,7 @@ import {
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
+import { MoneyCtaButton } from '@ihui/rn-app'
 import { PaymentMethodOption } from './common/PaymentMethodOption'
 import { DEFAULT_PAYMENT_METHODS } from './common/payment-method-defaults'
 import { CheckBenefitList } from './common/CheckBenefitList'
@@ -254,11 +255,18 @@ export function ConfirmPurchasePopUp({
             </View>
           ) : null}
 
-          <View style={styles.buttonRow}>
-            {/* 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
-                interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
-                (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
-                这一处的按压态是背景色,所以圆角必须与外框同档,否则按压底色会露出方角。 */}
+          <View style={styles.buttonColumn}>
+            {/* 支付主钮收编 MoneyCtaButton(obsidian),与钱包/支付页充值同一份资金主钮;
+                取消为次级钮下沉一档,不再与主钮抢视觉重心。 */}
+            <MoneyCtaButton
+              tone="obsidian"
+              title={payButtonLabel}
+              icon={CreditCard}
+              onPress={handlePay}
+              disabled={payDisabled}
+              loading={loading}
+              accessibilityLabel={payButtonLabel}
+            />
             <Button
               variant="secondary"
               size="md"
@@ -268,17 +276,6 @@ export function ConfirmPurchasePopUp({
               accessibilityLabel={cancelLabel}
             >
               <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
-            </Button>
-            <Button
-              variant="success"
-              size="md"
-              style={styles.confirmButton}
-              onPress={handlePay}
-              disabled={payDisabled}
-              loading={loading}
-              accessibilityLabel={payButtonLabel}
-            >
-              {payButtonLabel}
             </Button>
           </View>
 
@@ -426,15 +423,14 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   } as TextStyle,
-  buttonRow: {
-    flexDirection: 'row',
+  buttonColumn: {
     width: '100%',
     marginTop: rnSpacing.xl,
     gap: rnSpacing.md,
   } as ViewStyle,
   cancelButton: {
     // 外观收编 R26:取消钮走 secondary / medium(40)档,仅保留布局伸展。
-    flex: 1,
+    width: '100%',
   } as ViewStyle,
   cancelButtonText: {
     fontSize: BUTTON_FONT_SIZE,
@@ -442,9 +438,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
-  confirmButton: {
-    flex: 1,
-  } as ViewStyle,
 })
 
 export default ConfirmPurchasePopUp

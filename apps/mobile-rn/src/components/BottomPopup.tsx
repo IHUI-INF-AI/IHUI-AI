@@ -23,8 +23,10 @@ import { useState } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
+import { MoneyCtaButton } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
+import { Crown } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 export interface BottomPopupProps {
@@ -128,18 +130,16 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
         )}
       </View>
 
-      {/* 确认按钮:盒子(含禁用态)落在静态 style 数组上,按压态只把透明度落到子 View。 */}
+      {/* 确认按钮:收编 MoneyCtaButton(gold),与会员中心/个人中心「开通会员」同一份资金主钮 */}
       <View style={styles.actionRow}>
-        <Button
-          style={{ flex: 1 }}
-          variant="default"
-          size="touch"
+        <MoneyCtaButton
+          tone="gold"
+          title={t('vipScreen.subscribe')}
+          icon={Crown}
           onPress={handleConfirm}
           disabled={!selectedId}
           accessibilityLabel={t('vipScreen.subscribe')}
-        >
-          {t('vipScreen.subscribe')}
-        </Button>
+        />
       </View>
     </BottomPops>
   )
@@ -199,8 +199,6 @@ const styles = StyleSheet.create({
   } as TextStyle,
   actionRow: {
     marginTop: ACTION_MARGIN_TOP,
-    flexDirection: 'row',
-    gap: rnSpacing.md,
   } as ViewStyle,
 })
 

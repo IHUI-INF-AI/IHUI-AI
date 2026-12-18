@@ -19,6 +19,8 @@ import { useI18n } from '../i18n'
 
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
+import { MoneyCtaButton } from '@ihui/rn-app'
+import { CreditCard } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
@@ -84,16 +86,18 @@ export function PayButton({
     )
   }
 
+  // 支付主钮收编 MoneyCtaButton(obsidian 黑金),与充值/支付页资金按钮同一份外观
   return (
-    <Button
+    <MoneyCtaButton
+      tone="obsidian"
+      title={buttonText}
+      icon={CreditCard}
       onPress={onPress}
       disabled={isBlocked}
       loading={loading}
       accessibilityLabel={buttonText}
       style={styles.face}
-    >
-      {buttonText}
-    </Button>
+    />
   )
 }
 

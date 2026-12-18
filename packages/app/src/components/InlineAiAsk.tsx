@@ -9,19 +9,24 @@
  * 给一个紧凑的 AI 出口,不改变原布局几何。整屏空态优先用 EmptyState
  * (它自带「问 AI」槽且样式统一)。
  *
- * 外观只走共享 Button(outline / mini)与共享图标,不再自绘文字链接:
- * 与 ScreenStates 的「问 AI」、AiAssistButton 保持同一套 AI 动作按钮语言。
+ * 外观只走共享 Button(ghost / mini) + 暖纸底/金 Sparkles/深墨字,不再自绘文字链接:
+ * 与 ScreenStates 整屏「问 AI」同一套 AI 动作按钮语言。
  *
  * 未注册 opener 时渲染 null —— 不留死按钮(AGENTS §0b)。
  */
 
-import { StyleSheet } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnCssDark,
+  rnCssLight,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { Sparkles } from 'lucide-react-native'
-
-import { getTokens } from '../theme/tokens'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
 import { useAiAskAvailable } from './use-ai-ask'
 
@@ -47,18 +52,20 @@ export function InlineAiAsk({
 }: InlineAiAskProps) {
   const available = useAiAskAvailable()
   if (!available && !onPress) return null
-  const tk = getTokens(colorScheme)
+  // 2026-12-18 与 ScreenStates 整屏「问 AI」收口成同一套品牌语言:暖纸底 + 金 Sparkles + 深墨字
+  const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   return (
+    /* button-exempt: 「问 AI」暖纸底属品牌身份色,与 ScreenStates 整屏问 AI 同一套视觉语言 */
     <Button
-      variant="outline"
+      variant="ghost"
       size="mini"
       accessibilityLabel={label}
       testID={testID}
       onPress={onPress ?? (() => void openAiAsk(prompt))}
-      style={styles.wrap}
+      style={[styles.wrap, { backgroundColor: master.masterSoft }]}
     >
-      <Sparkles size={ICON_SIZES.sm} color={tk.text.primary} />
-      {label}
+      <Sparkles size={ICON_SIZES.sm} color={master.masterGold} />
+      <Text style={[styles.label, { color: master.masterInk }]}>{label}</Text>
     </Button>
   )
 }
@@ -67,6 +74,11 @@ const styles = StyleSheet.create({
   wrap: {
     alignSelf: 'flex-start',
     gap: rnSpacing.xs,
+  },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

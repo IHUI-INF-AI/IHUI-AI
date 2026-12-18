@@ -19,8 +19,10 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { MoneyCtaButton } from '../../components/MoneyCtaButton'
+import { CreditCard } from 'lucide-react-native'
 
-import { cardSurface, Button, buttonForeground, OptionChip, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, OptionChip, Refreshable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
@@ -213,16 +215,15 @@ export function PaymentScreen({
               ) : null}
               {isPending ? (
                 <View style={styles.actionWrap}>
-                  <Button
-                    variant="default"
-                    style={[isActioning && styles.btnDisabled]}
+                  <MoneyCtaButton
+                    tone="obsidian"
+                    title={isActioning ? t('common.loading') : t('payment.payNow')}
+                    icon={CreditCard}
                     onPress={() => onPay(item)}
                     disabled={isActioning}
-                  >
-                    <Text style={styles.primaryBtnText}>
-                      {isActioning ? t('common.loading') : t('payment.payNow')}
-                    </Text>
-                  </Button>
+                    loading={isActioning}
+                    accessibilityLabel={t('payment.payNow')}
+                  />
                   <View style={styles.secondaryActions}>
                     <Button
                       variant="success-outline"
@@ -345,15 +346,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     actionWrap: { marginTop: rnSpacing.md, gap: rnSpacing.sm },
-    primaryBtnText: {
-      color: buttonForeground(tk, 'primary'),
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
     secondaryActions: { flexDirection: 'row', gap: rnSpacing.sm },
     flexBtn: { flex: 1 },
-    btnDisabled: { opacity: 0.5 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

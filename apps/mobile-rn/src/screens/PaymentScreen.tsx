@@ -17,18 +17,21 @@ import {
 } from '@ihui/api-client'
 import { openAlipayPayment } from '../lib/alipay'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { PaymentScreen as SharedPaymentScreen, type PaymentOrderItem } from '@ihui/rn-app'
+import {
+  MoneyCtaButton,
+  PaymentScreen as SharedPaymentScreen,
+  type PaymentOrderItem,
+} from '@ihui/rn-app'
 import { openWeChatPayment } from '../lib/wechat-pay'
 import {
   ConfirmPurchasePopUp,
   type ConfirmPurchaseProduct,
 } from '../components/ConfirmPurchasePopUp'
-import { PayButton } from '../components/PayButton'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatDateByTemplate } from '../utils/date-utils'
 import { rnSpacingFor } from '@ihui/design-tokens'
-import { CreditCard } from 'lucide-react-native'
+import { Coins, CreditCard } from 'lucide-react-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -223,7 +226,13 @@ export function PaymentScreen() {
         colorScheme={resolvedTheme}
       />
       <View style={styles.rechargeWrap}>
-        <PayButton amount={0} label={t('payment.recharge')} onPress={handleRecharge} />
+        <MoneyCtaButton
+          tone="obsidian"
+          title={t('payment.recharge')}
+          icon={Coins}
+          onPress={handleRecharge}
+          accessibilityLabel={t('payment.recharge')}
+        />
       </View>
       {pendingProduct ? (
         <ConfirmPurchasePopUp
@@ -246,6 +255,9 @@ export function PaymentScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  rechargeWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom },
+  rechargeWrap: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

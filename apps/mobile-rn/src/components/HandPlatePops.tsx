@@ -9,7 +9,9 @@ import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
+import { Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:勾选/可点层
+import { MoneyCtaButton } from '@ihui/rn-app'
+import { CreditCard } from 'lucide-react-native'
 import { PaymentMethodOption } from './common/PaymentMethodOption'
 import { DEFAULT_PAYMENT_METHODS } from './common/payment-method-defaults'
 import { CheckBenefitList } from './common/CheckBenefitList'
@@ -176,14 +178,17 @@ export function HandPlatePops({
             </View>
           ) : null}
 
-          <Button
+          <MoneyCtaButton
+            tone="obsidian"
+            title={
+              purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuanAmount(purchase.price)}`
+            }
+            icon={CreditCard}
             onPress={handlePay}
             disabled={payDisabled}
             loading={purchase.loading}
             accessibilityLabel={purchase.payText ?? t('purchase.payNow')}
-          >
-            {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuanAmount(purchase.price)}`}
-          </Button>
+          />
         </View>
       ) : (
         children

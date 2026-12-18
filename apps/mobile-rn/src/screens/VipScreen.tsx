@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { QrCode } from 'lucide-react-native'
+import { Crown, QrCode } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
   checkPaymentStatus,
@@ -20,6 +20,7 @@ import {
 } from '@ihui/api-client'
 import {
   CategoryMenu,
+  MoneyCtaButton,
   VipScreen as SharedVipScreen,
   type VipLevelItem2,
   type VipMembershipInfo,
@@ -722,16 +723,15 @@ export function VipScreen() {
                   </Text>
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
-                    守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
-                <Button
-                  variant="default"
-                  size="regular"
+                    2026-12-18 统一资金/会员主操作:收编 MoneyCtaButton(gold),与个人中心「开通会员」同一组件。 */}
+                <MoneyCtaButton
+                  tone="gold"
+                  title={t('vipScreen.subscribe')}
+                  icon={Crown}
                   style={styles.subscribeButtonSlot}
                   onPress={() => pay(plan)}
                   accessibilityLabel={t('vipScreen.subscribe')}
-                >
-                  {t('vipScreen.subscribe')}
-                </Button>
+                />
               </View>
             )
           })}

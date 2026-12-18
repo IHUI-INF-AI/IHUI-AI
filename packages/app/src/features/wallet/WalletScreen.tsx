@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { Wallet as WalletIcon } from 'lucide-react-native'
+import { Coins, Wallet as WalletIcon } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
@@ -20,6 +20,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { BrandHero } from '../../components/BrandHero'
+import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -135,7 +136,9 @@ export function WalletScreen({
                   <View key={c.label} style={styles.secondaryCard}>
                     <Text style={styles.overviewLabel}>{c.label}</Text>
                     <Text style={styles.overviewValue}>
-                      {c.value !== null && c.value !== undefined ? `${fenToYuan(c.value)} 智汇值` : '—'}
+                      {c.value !== null && c.value !== undefined
+                        ? `${fenToYuan(c.value)} 智汇值`
+                        : '—'}
                     </Text>
                   </View>
                 ))}
@@ -178,33 +181,33 @@ export function WalletScreen({
 
         {onAction && balance ? (
           <View style={styles.actions}>
-            <Button
-              variant="default"
-              size="md"
-              accessibilityRole="button"
-              style={styles.actionBtn}
+            <MoneyCtaButton
+              tone="obsidian"
+              title={t('wallet.recharge')}
+              icon={Coins}
               onPress={() => onAction('recharge')}
-            >
-              {t('wallet.recharge')}
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              accessibilityRole="button"
-              style={styles.actionBtn}
-              onPress={() => onAction('withdraw')}
-            >
-              {t('wallet.withdraw')}
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              accessibilityRole="button"
-              style={styles.actionBtn}
-              onPress={() => onAction('income')}
-            >
-              {t('wallet.incomeDetail')}
-            </Button>
+              accessibilityLabel={t('wallet.recharge')}
+            />
+            <View style={styles.secondaryActions}>
+              <Button
+                variant="secondary"
+                size="md"
+                accessibilityRole="button"
+                style={styles.actionBtn}
+                onPress={() => onAction('withdraw')}
+              >
+                {t('wallet.withdraw')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                accessibilityRole="button"
+                style={styles.actionBtn}
+                onPress={() => onAction('income')}
+              >
+                {t('wallet.incomeDetail')}
+              </Button>
+            </View>
           </View>
         ) : null}
 
@@ -343,12 +346,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
     actions: {
-      flexDirection: 'row',
-      gap: rnSpacing.md,
+      gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
-    // 充值/提现/收支明细三钮同档:外观与字号全部走共享 Button(default|secondary / md),
-    // 本表只保留等宽布局 —— 三钮同高 40、同字号,不再各自写 title 字号与字重。
+    secondaryActions: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+    },
+    // 充值主钮已收编 MoneyCtaButton 独占一行;本表只保留提现/收益明细两枚次级按钮等宽布局。
     actionBtn: {
       flex: 1,
     },
