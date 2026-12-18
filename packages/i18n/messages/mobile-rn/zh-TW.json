@@ -1205,11 +1205,7 @@
     "coupon": "我的優惠券",
     "promotion": "優惠券中心",
     "sectionPoints": "積分",
-    "pointsRecord": "智匯值明細",
-    "pointRule": "積分規則",
-    "pointHistory": "積分紀錄",
     "taskCenter": "任務中心",
-    "checkIn": "每日簽到",
     "ranking": "排行榜",
     "sectionPromote": "推廣",
     "promote": "推廣中心",
@@ -1624,30 +1620,6 @@
     "priceUnit": "價格",
     "providerTotal": "供應商共 {count} 個模型",
     "title": "模型廣場"
-  },
-  "tokenValue": {
-    "balanceLabel": "智匯值餘額",
-    "bonus": "獎勵",
-    "empty": "暫無資料",
-    "frozen": "凍結",
-    "loadFailed": "載入失敗",
-    "packagesTitle": "儲值套餐",
-    "popular": "熱門",
-    "rechargeLabel": "儲值",
-    "recordsTitle": "交易紀錄",
-    "tab": {
-      "cost": "消費",
-      "recharge": "儲值"
-    },
-    "title": "智匯值",
-    "tokenUnit": "智匯值",
-    "totalCost": "總消費",
-    "range7d": "7天",
-    "rangeToday": "今天",
-    "range30d": "30天",
-    "rangeCustom": "自定義",
-    "fromDate": "開始日期",
-    "toDate": "結束日期"
   },
   "messageInput": {
     "document": "文件",
@@ -2395,18 +2367,6 @@
     "rate": "倍速",
     "seek": "跳轉"
   },
-  "pointsRecord": {
-    "title": "智匯值明細",
-    "tabAll": "全部",
-    "tabEarn": "取得",
-    "tabSpend": "消耗",
-    "balance": "目前餘額",
-    "empty": "暫無明細記錄",
-    "balanceAfter": "變動後餘額",
-    "loadFailed": "載入積分紀錄失敗",
-    "heroSubtitle": "收入與支出明細一目瞭然，積分去向清清楚楚",
-    "heroCountLabel": "筆記錄"
-  },
   "postCreate": {
     "title": "發布貼文",
     "titleLabel": "標題",
@@ -2936,43 +2896,6 @@
     "markSuccess": "已標記為掌握",
     "markFailed": "標記失敗",
     "loadMore": "載入更多"
-  },
-  "points": {
-    "title": "積分中心",
-    "subtitle": "查看積分、等級與簽到",
-    "dailyCreditHint": "每日贈送 {granted} 積分，今日剩餘 {remaining}；僅當日有效，次日清零",
-    "current": "目前積分",
-    "totalEarned": "累計獲得",
-    "totalSpent": "累計消費",
-    "nextLevel": "距離 {name} 尚需 {points} 積分",
-    "maxLevel": "已達最高等級",
-    "experience": "經驗值",
-    "signIn": {
-      "title": "每日簽到",
-      "signedIn": "今日已簽到",
-      "notSignedIn": "今日未簽到",
-      "todayReward": "今日獎勵",
-      "signInBtn": "立即簽到",
-      "signing": "簽到中...",
-      "signInSuccess": "簽到成功,獲得 {points} 積分",
-      "signInFailed": "簽到失敗",
-      "alreadySigned": "今日已簽到",
-      "historyLoadFailed": "簽到歷史載入失敗",
-      "historyConsecutive": "連續 {days} 天",
-      "consecutiveDays": "已連續簽到 {days} 天",
-      "history": "簽到歷史",
-      "empty": "暫無簽到記錄"
-    },
-    "ruleLink": "積分規則",
-    "txTitle": "積分流水",
-    "empty": "尚無積分紀錄",
-    "loadFailed": "積分載入失敗",
-    "balance": "餘額",
-    "loadMore": "載入更多",
-    "levelLabel": "等級",
-    "tasks": {
-      "title": "任務中心"
-    }
   },
   "groups": {
     "title": "我的群組",
@@ -4328,15 +4251,6 @@
     "paidLine1": "訂單已支付成功，請妥善保管憑證",
     "paidLine2": "如需退款請在 7 天內申請",
     "paidLine3": "專屬客服 24 小時在線服務"
-  },
-  "pointHistory": {
-    "balance": "積分餘額",
-    "empty": "暫無積分紀錄",
-    "loadFailed": "載入積分失敗",
-    "title": "積分紀錄",
-    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零",
-    "heroSubtitle": "每一筆積分增減都記錄在這裡，隨時對帳",
-    "heroCountLabel": "筆流水"
   },
   "pointRule": {
     "empty": "暫無積分規則",

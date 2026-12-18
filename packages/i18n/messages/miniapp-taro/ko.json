@@ -4028,39 +4028,6 @@
     "empty": "포인트 규칙 없음",
     "title": "포인트 규칙"
   },
-  "pointsRecord": {
-    "title": "포인트 내역",
-    "tabAll": "전체",
-    "tabEarn": "획득",
-    "tabSpend": "소비",
-    "balance": "현재 잔액",
-    "empty": "내역이 없습니다",
-    "balanceAfter": "변동 후 잔액"
-  },
-  "points": {
-    "title": "포인트 센터",
-    "subtitle": "포인트, 레벨, 출석을 확인하세요",
-    "current": "현재 포인트",
-    "totalEarned": "누적 획득",
-    "totalSpent": "누적 사용",
-    "nextLevel": "{name}까지 {points} 포인트 남음",
-    "maxLevel": "최고 레벨에 도달했습니다",
-    "experience": "경험치",
-    "signIn": {
-      "title": "매일 출석",
-      "signedIn": "오늘 출석 완료",
-      "notSignedIn": "오늘 미출석",
-      "todayReward": "오늘 보상",
-      "signInBtn": "출석하기",
-      "signing": "출석 중..."
-    },
-    "ruleLink": "포인트 규칙",
-    "txTitle": "포인트 내역",
-    "empty": "포인트 기록이 없습니다",
-    "loadFailed": "포인트를 불러오지 못했습니다",
-    "balance": "잔액",
-    "loadMore": "더 불러오기"
-  },
   "profileEdit": {
     "avatarTip": "탭하여 프로필 이미지 변경",
     "nicknamePlaceholder": "닉네임을 입력하세요",
@@ -5578,22 +5545,6 @@
       "overdue": "기한 초과",
       "paused": "일시 중지"
     }
-  },
-  "tokenValue": {
-    "balanceLabel": "토큰 잔액",
-    "bonus": "보너스",
-    "empty": "데이터 없음",
-    "frozen": "동결",
-    "packagesTitle": "충전 패키지",
-    "popular": "인기",
-    "recordsTitle": "거래 기록",
-    "tab": {
-      "cost": "소비",
-      "recharge": "충전"
-    },
-    "title": "토큰",
-    "tokenUnit": "토큰",
-    "totalCost": "총 소비"
   },
   "vipCompare": {
     "basic": "베이직",

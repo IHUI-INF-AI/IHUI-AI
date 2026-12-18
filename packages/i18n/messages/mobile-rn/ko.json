@@ -1205,11 +1205,7 @@
     "coupon": "내 쿠폰",
     "promotion": "쿠폰 센터",
     "sectionPoints": "포인트",
-    "pointsRecord": "포인트 내역",
-    "pointRule": "포인트 규칙",
-    "pointHistory": "포인트 기록",
     "taskCenter": "작업 센터",
-    "checkIn": "매일 출석",
     "ranking": "순위",
     "sectionPromote": "홍보",
     "promote": "홍보 센터",
@@ -1624,30 +1620,6 @@
     "priceUnit": "가격",
     "providerTotal": "공급사의 모델 {count}개",
     "title": "모델 플라자"
-  },
-  "tokenValue": {
-    "balanceLabel": "토큰 잔액",
-    "bonus": "보너스",
-    "empty": "데이터 없음",
-    "frozen": "동결",
-    "loadFailed": "불러오기 실패",
-    "packagesTitle": "충전 패키지",
-    "popular": "인기",
-    "rechargeLabel": "충전",
-    "recordsTitle": "거래 기록",
-    "tab": {
-      "cost": "소비",
-      "recharge": "충전"
-    },
-    "title": "토큰",
-    "tokenUnit": "토큰",
-    "totalCost": "총 소비",
-    "range7d": "7일",
-    "rangeToday": "오늘",
-    "range30d": "30일",
-    "rangeCustom": "사용자 지정",
-    "fromDate": "시작일",
-    "toDate": "종료일"
   },
   "messageInput": {
     "document": "문서",
@@ -2395,18 +2367,6 @@
     "rate": "재생 속도",
     "seek": "탐색"
   },
-  "pointsRecord": {
-    "title": "포인트 내역",
-    "tabAll": "전체",
-    "tabEarn": "획득",
-    "tabSpend": "소비",
-    "balance": "현재 잔액",
-    "empty": "내역이 없습니다",
-    "balanceAfter": "변동 후 잔액",
-    "loadFailed": "기록 불러오기 실패",
-    "heroSubtitle": "적립과 사용 내역을 한눈에 확인하세요",
-    "heroCountLabel": "개 기록"
-  },
   "postCreate": {
     "title": "게시글 작성",
     "titleLabel": "제목",
@@ -2936,43 +2896,6 @@
     "markSuccess": "습득 완료로 표시했습니다",
     "markFailed": "표시하지 못했습니다",
     "loadMore": "더 불러오기"
-  },
-  "points": {
-    "title": "포인트 센터",
-    "subtitle": "포인트, 레벨, 출석을 확인하세요",
-    "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 당일만 유효, 다음 날 초기화",
-    "current": "현재 포인트",
-    "totalEarned": "누적 획득",
-    "totalSpent": "누적 사용",
-    "nextLevel": "{name}까지 {points} 포인트 남음",
-    "maxLevel": "최고 레벨에 도달했습니다",
-    "experience": "경험치",
-    "signIn": {
-      "title": "매일 출석",
-      "signedIn": "오늘 출석 완료",
-      "notSignedIn": "오늘 미출석",
-      "todayReward": "오늘 보상",
-      "signInBtn": "출석하기",
-      "signing": "출석 중...",
-      "signInSuccess": "출석했습니다. {points} 포인트 획득",
-      "signInFailed": "출석에 실패했습니다",
-      "alreadySigned": "오늘은 이미 출석했습니다",
-      "historyLoadFailed": "출석 내역을 불러오지 못했습니다",
-      "historyConsecutive": "{days}일 연속",
-      "consecutiveDays": "{days}일 연속 체크인",
-      "history": "대화기이것은",
-      "empty": "콘텐츠가 없습니다"
-    },
-    "ruleLink": "포인트 규칙",
-    "txTitle": "포인트 내역",
-    "empty": "포인트 기록이 없습니다",
-    "loadFailed": "포인트를 불러오지 못했습니다",
-    "balance": "잔액",
-    "loadMore": "더 불러오기",
-    "levelLabel": "레벨",
-    "tasks": {
-      "title": "작업 센터"
-    }
   },
   "groups": {
     "title": "내 그룹",
@@ -4328,15 +4251,6 @@
     "paidLine1": "결제 완료, 증빙 보관",
     "paidLine2": "환불은 7일 내 신청",
     "paidLine3": "24시간 전담 상담"
-  },
-  "pointHistory": {
-    "balance": "잔액",
-    "empty": "포인트 기록 없음",
-    "loadFailed": "포인트 불러오기 실패",
-    "title": "포인트 기록",
-    "dailyGrantNote": "일일 증정 포인트는 내역에 표시되지 않습니다. 당일만 유효, 다음 날 초기화",
-    "heroSubtitle": "포인트 증감 내역을 모두 기록해 언제든 확인하세요",
-    "heroCountLabel": "개 내역"
   },
   "pointRule": {
     "empty": "포인트 규칙 없음",

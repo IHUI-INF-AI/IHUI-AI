@@ -1205,11 +1205,7 @@
     "coupon": "My Coupons",
     "promotion": "Coupon Center",
     "sectionPoints": "Points",
-    "pointsRecord": "Token Value Details",
-    "pointRule": "Points Rules",
-    "pointHistory": "Points History",
     "taskCenter": "Task Center",
-    "checkIn": "Daily Check-in",
     "ranking": "Ranking",
     "sectionPromote": "Promotion",
     "promote": "Promotion Center",
@@ -1624,30 +1620,6 @@
     "priceUnit": "Price",
     "providerTotal": "{count} models from providers",
     "title": "Model Plaza"
-  },
-  "tokenValue": {
-    "balanceLabel": "Token balance",
-    "bonus": "Bonus",
-    "empty": "No data",
-    "frozen": "Frozen",
-    "loadFailed": "Failed to load",
-    "packagesTitle": "Top-up packages",
-    "popular": "Popular",
-    "rechargeLabel": "Recharge",
-    "recordsTitle": "Records",
-    "tab": {
-      "cost": "Cost",
-      "recharge": "Recharge"
-    },
-    "title": "Token Value",
-    "tokenUnit": "tokens",
-    "totalCost": "Total cost",
-    "range7d": "7 days",
-    "rangeToday": "Today",
-    "range30d": "30 days",
-    "rangeCustom": "Custom",
-    "fromDate": "Start date",
-    "toDate": "End date"
   },
   "messageInput": {
     "document": "Document",
@@ -2395,18 +2367,6 @@
     "rate": "Speed",
     "seek": "Seek"
   },
-  "pointsRecord": {
-    "title": "Token Value Details",
-    "tabAll": "All",
-    "tabEarn": "Earned",
-    "tabSpend": "Spent",
-    "balance": "Current Balance",
-    "empty": "No records yet",
-    "balanceAfter": "Balance After",
-    "loadFailed": "Failed to load records",
-    "heroSubtitle": "See points earned and spent at a glance",
-    "heroCountLabel": "records"
-  },
   "postCreate": {
     "title": "New Post",
     "titleLabel": "Title",
@@ -2936,43 +2896,6 @@
     "markSuccess": "Marked as resolved",
     "markFailed": "Failed to mark",
     "loadMore": "Load more"
-  },
-  "points": {
-    "title": "Points center",
-    "subtitle": "Points, level and daily check-in",
-    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; valid today only, resets tomorrow",
-    "current": "Current points",
-    "totalEarned": "Total earned",
-    "totalSpent": "Total spent",
-    "nextLevel": "{points} points to {name}",
-    "maxLevel": "Highest level reached",
-    "experience": "Experience",
-    "signIn": {
-      "title": "Daily check-in",
-      "signedIn": "Checked in today",
-      "notSignedIn": "Not checked in today",
-      "todayReward": "Today's reward",
-      "signInBtn": "Check in",
-      "signing": "Checking in...",
-      "signInSuccess": "Checked in and earned {points} points",
-      "signInFailed": "Check-in failed",
-      "alreadySigned": "Already checked in today",
-      "historyLoadFailed": "Failed to load check-in history",
-      "historyConsecutive": "{days}-day streak",
-      "consecutiveDays": "{days} day streak",
-      "history": "Sign-in History",
-      "empty": "No sign-in records"
-    },
-    "ruleLink": "Points rules",
-    "txTitle": "Points history",
-    "empty": "No points records",
-    "loadFailed": "Failed to load points",
-    "balance": "Balance",
-    "loadMore": "Load more",
-    "levelLabel": "Level",
-    "tasks": {
-      "title": "Task Center"
-    }
   },
   "groups": {
     "title": "My groups",
@@ -4328,15 +4251,6 @@
     "paidLine1": "Order paid. Keep the receipt.",
     "paidLine2": "Refund within 7 days",
     "paidLine3": "24/7 dedicated support"
-  },
-  "pointHistory": {
-    "balance": "Balance",
-    "empty": "No points history",
-    "loadFailed": "Failed to load points",
-    "title": "Points History",
-    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow",
-    "heroSubtitle": "Every point change is recorded here for easy checking",
-    "heroCountLabel": "records"
   },
   "pointRule": {
     "empty": "No points rules",

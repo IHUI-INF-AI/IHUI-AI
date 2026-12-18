@@ -4028,39 +4028,6 @@
     "empty": "No points rules",
     "title": "Points Rules"
   },
-  "pointsRecord": {
-    "title": "Token Value Details",
-    "tabAll": "All",
-    "tabEarn": "Earned",
-    "tabSpend": "Spent",
-    "balance": "Current Balance",
-    "empty": "No records yet",
-    "balanceAfter": "Balance After"
-  },
-  "points": {
-    "title": "Points center",
-    "subtitle": "Points, level and daily check-in",
-    "current": "Current points",
-    "totalEarned": "Total earned",
-    "totalSpent": "Total spent",
-    "nextLevel": "{points} points to {name}",
-    "maxLevel": "Highest level reached",
-    "experience": "Experience",
-    "signIn": {
-      "title": "Daily check-in",
-      "signedIn": "Checked in today",
-      "notSignedIn": "Not checked in today",
-      "todayReward": "Today's reward",
-      "signInBtn": "Check in",
-      "signing": "Checking in..."
-    },
-    "ruleLink": "Points rules",
-    "txTitle": "Points history",
-    "empty": "No points records",
-    "loadFailed": "Failed to load points",
-    "balance": "Balance",
-    "loadMore": "Load more"
-  },
   "profileEdit": {
     "avatarTip": "Tap to change avatar",
     "nicknamePlaceholder": "Enter a nickname",
@@ -5578,22 +5545,6 @@
       "overdue": "Overdue",
       "paused": "Paused"
     }
-  },
-  "tokenValue": {
-    "balanceLabel": "Token balance",
-    "bonus": "Bonus",
-    "empty": "No data",
-    "frozen": "Frozen",
-    "packagesTitle": "Top-up packages",
-    "popular": "Popular",
-    "recordsTitle": "Records",
-    "tab": {
-      "cost": "Cost",
-      "recharge": "Recharge"
-    },
-    "title": "Token Value",
-    "tokenUnit": "tokens",
-    "totalCost": "Total cost"
   },
   "vipCompare": {
     "basic": "Basic",
