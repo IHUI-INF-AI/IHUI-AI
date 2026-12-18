@@ -428,11 +428,11 @@ const nextConfig: NextConfig = {
             .map((w) => (typeof w === 'string' ? w : String(w?.message ?? '')))
             .filter((m) => m.includes('__barrel_optimize__'))
             .slice(0, 3)
-            .map((m) => (m.length > 240 ? `${m.slice(0, 240)}…` : m))
+            .map((m) => (m.length > 600 ? `${m.slice(0, 600)}…` : m))
           for (const sample of rawSamples) {
-            console.error(`[LucideBarrelGuard] 原始告警：${sample}`)
+            console.log(`[LucideBarrelGuard] 原始告警：${sample}`)
           }
-          throw new Error(lucideBarrelGuardErrorMessage(unknown))
+          throw new Error(`${lucideBarrelGuardErrorMessage(unknown)} || RAW: ${rawSamples.join(' ## ')}`)
         })
       },
     })
