@@ -220,21 +220,9 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1 },
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    subtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.size * 1.6,
-      color: tk.text.secondary,
-    },
-    hint: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-      paddingVertical: rnSpacing.xs,
-    },
-
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

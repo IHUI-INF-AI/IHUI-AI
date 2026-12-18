@@ -1096,6 +1096,8 @@ async def run_memory_prereq(
     max_iterations: int = 8,
     turn_timeout: float = 180.0,
     abort_on_supply: int = 0,
+    supply_retries: int = 0,
+    supply_retry_wait: float = 0.0,
 ) -> dict[str, Any]:
     """先跑 prereq 对话(记忆写入阶段):每段对话结束后落盘快照。
 
@@ -1110,26 +1112,41 @@ async def run_memory_prereq(
     supply_failures = 0
     aborted = False
     for idx, entry in enumerate(entries):
-        try:
-            out = await run_agent_messages(
-                llm,
-                api.tools(),
-                entry.get("question") or [],
-                session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}",
-                max_iterations=max_iterations,
-                turn_timeout=turn_timeout,
-            )
-            calls.extend(out["calls"])
-            supply_failures = 0
-        except Exception as exc:  # noqa: BLE001
-            msg = f"{type(exc).__name__}: {exc}"
-            errors.append(msg)
-            if _is_supply_error(msg):
-                supply_failures += 1
-                if abort_on_supply > 0 and supply_failures >= abort_on_supply:
-                    aborted = True
-            else:
+        attempt = 0
+        while True:
+            try:
+                out = await run_agent_messages(
+                    llm,
+                    api.tools(),
+                    entry.get("question") or [],
+                    session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}",
+                    max_iterations=max_iterations,
+                    turn_timeout=turn_timeout,
+                )
+                if _is_supply_error(out.get("final_text") or ""):
+                    raise RuntimeError(str(out.get("final_text") or "")[:300])
+                calls.extend(out["calls"])
                 supply_failures = 0
+                break
+            except Exception as exc:  # noqa: BLE001
+                msg = f"{type(exc).__name__}: {exc}"
+                if _is_supply_error(msg) and attempt < max(0, supply_retries):
+                    attempt += 1
+                    print(
+                        f"[supply-retry] prereq/{scenario}#{idx} 供给失败,等待 "
+                        f"{supply_retry_wait:.0f}s 后第 {attempt}/{supply_retries} 次重试",
+                        flush=True,
+                    )
+                    await asyncio.sleep(max(0.0, supply_retry_wait))
+                    continue
+                errors.append(msg)
+                if _is_supply_error(msg):
+                    supply_failures += 1
+                    if abort_on_supply > 0 and supply_failures >= abort_on_supply:
+                        aborted = True
+                else:
+                    supply_failures = 0
+                break
         api.save(snap)
         if aborted:
             break
@@ -1205,6 +1222,16 @@ def _is_supply_error(text: str) -> bool:
         "quota",
         "429",
         "insufficient_quota",
+        # 2026-12-17:admin 号池限流/冷却时网关会回 422 MODEL_NOT_CONFIGURED,
+        # 单账号流式渠道会出现 pending stream canceled / 半包断流,都属供给失败。
+        "model_not_configured",
+        "upstream 422",
+        "upstream 429",
+        "pending stream",
+        "未给收尾帧",
+        "流中断",
+        "流异常",
+        "半包",
     )
     return any(n in low for n in needles)
 
@@ -1284,6 +1311,8 @@ async def run_web_search_suite(
     max_iterations: int = 8,
     turn_timeout: float = 180.0,
     abort_on_supply: int = 3,
+    supply_retries: int = 0,
+    supply_retry_wait: float = 0.0,
 ) -> dict[str, Any]:
     """按顺序跑 web_search 题;每跑一题刷新 partial 文件,连续供给失败达到阈值即中止。"""
     started = time.time()
@@ -1292,16 +1321,28 @@ async def run_web_search_suite(
     aborted = False
     out_path = str(results_out) if results_out else ""
     for index, case in enumerate(cases, 1):
-        res = await run_web_case(
-            case,
-            llm,
-            search_fn=search_fn,
-            fetch_fn=fetch_fn,
-            max_iterations=max_iterations,
-            turn_timeout=turn_timeout,
-        )
+        attempt = 0
+        while True:
+            res = await run_web_case(
+                case,
+                llm,
+                search_fn=search_fn,
+                fetch_fn=fetch_fn,
+                max_iterations=max_iterations,
+                turn_timeout=turn_timeout,
+            )
+            supply_text = _supply_error_of_result(res)
+            if supply_text and attempt < max(0, supply_retries):
+                attempt += 1
+                print(
+                    f"[supply-retry] {case.get('id')} 供给失败,等待 "
+                    f"{supply_retry_wait:.0f}s 后第 {attempt}/{supply_retries} 次重试",
+                    flush=True,
+                )
+                await asyncio.sleep(max(0.0, supply_retry_wait))
+                continue
+            break
         results.append(res)
-        supply_text = _supply_error_of_result(res)
         if supply_text:
             res["supply_error"] = supply_text
             supply_failures += 1
@@ -1347,6 +1388,8 @@ async def run_memory_suite(
     max_iterations: int = 8,
     turn_timeout: float = 180.0,
     abort_on_supply: int = 3,
+    supply_retries: int = 0,
+    supply_retry_wait: float = 0.0,
 ) -> dict[str, Any]:
     """先按 scenario 跑 prereq 写入快照,再逐题跑 memory 提问并记分。"""
     started = time.time()
@@ -1371,6 +1414,8 @@ async def run_memory_suite(
             max_iterations=max_iterations,
             turn_timeout=turn_timeout,
             abort_on_supply=abort_on_supply,
+            supply_retries=supply_retries,
+            supply_retry_wait=supply_retry_wait,
         )
         prereqs[scenario] = prereq
         print(
@@ -1384,14 +1429,27 @@ async def run_memory_suite(
             break
         scenario_cases = [c for c in cases if str(c.get("scenario") or "") == scenario]
         for index, case in enumerate(scenario_cases, 1):
-            res = await run_memory_case(
-                case,
-                backend,
-                llm,
-                result_path,
-                max_iterations=max_iterations,
-                turn_timeout=turn_timeout,
-            )
+            attempt = 0
+            while True:
+                res = await run_memory_case(
+                    case,
+                    backend,
+                    llm,
+                    result_path,
+                    max_iterations=max_iterations,
+                    turn_timeout=turn_timeout,
+                )
+                supply_text = _supply_error_of_result(res)
+                if supply_text and attempt < max(0, supply_retries):
+                    attempt += 1
+                    print(
+                        f"[supply-retry] {case.get('id')} 供给失败,等待 "
+                        f"{supply_retry_wait:.0f}s 后第 {attempt}/{supply_retries} 次重试",
+                        flush=True,
+                    )
+                    await asyncio.sleep(max(0.0, supply_retry_wait))
+                    continue
+                break
             results.append(res)
             supply_text = _supply_error_of_result(res)
             if supply_text:
@@ -1444,6 +1502,14 @@ def _write_out(path: str, payload: dict[str, Any]) -> None:
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _filter_by_case_ids(cases: list[dict[str, Any]], raw: str) -> list[dict[str, Any]]:
+    """按逗号分隔的用例 id 过滤,保持原顺序;空串原样返回。"""
+    wanted = {x.strip() for x in str(raw or "").split(",") if x.strip()}
+    if not wanted:
+        return cases
+    return [c for c in cases if str(c.get("id") or "") in wanted]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="BFCL v4 Agentic 评测适配器(web_search / memory / format_sensitivity)")
     ap.add_argument("--suite", required=True, choices=("web_search", "memory", "format_sensitivity"))
@@ -1451,6 +1517,11 @@ def main() -> int:
     ap.add_argument("--memory-backend", default="kv", choices=MEMORY_BACKENDS)
     ap.add_argument("--scenario", default="", help="memory 限定单个 scenario(customer/finance/healthcare/notetaker/student)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument(
+        "--case-ids",
+        default="",
+        help="逗号分隔,只跑指定用例 id(用于多模型分片/断点补跑;空=全部)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="只枚举题目/矩阵,不调模型")
     ap.add_argument("--out", default="")
     ap.add_argument("--result-dir", default="")
@@ -1468,10 +1539,22 @@ def main() -> int:
         default=3,
         help="连续多少条供给失败后中止套件(默认 3;0=不中止,跑全量)",
     )
+    ap.add_argument(
+        "--supply-retries",
+        type=int,
+        default=0,
+        help="单条/单段 prereq 遇供给失败原地等待重试次数(默认 0)",
+    )
+    ap.add_argument(
+        "--supply-retry-wait",
+        type=float,
+        default=65.0,
+        help="供给失败重试等待秒数(默认 65,覆盖号池 60s 冷却)",
+    )
     args = ap.parse_args()
 
     if args.suite == "web_search":
-        cases = load_web_search_cases(args.variant, args.limit)
+        cases = _filter_by_case_ids(load_web_search_cases(args.variant, args.limit), args.case_ids)
         if args.dry_run:
             summary = {
                 "suite": f"web_search_{args.variant}",
@@ -1501,6 +1584,8 @@ def main() -> int:
                 max_iterations=args.max_iterations,
                 turn_timeout=args.turn_timeout,
                 abort_on_supply=args.abort_on_supply,
+                supply_retries=args.supply_retries,
+                supply_retry_wait=args.supply_retry_wait,
             )
         )
         payload.update(
@@ -1524,7 +1609,9 @@ def main() -> int:
         print("->", out_path)
         return 3 if payload.get("aborted_due_to_supply") else 0
     if args.suite == "memory":
-        cases = load_memory_cases(args.memory_backend, args.scenario, args.limit)
+        cases = _filter_by_case_ids(
+            load_memory_cases(args.memory_backend, args.scenario, args.limit), args.case_ids
+        )
         if args.dry_run:
             scenarios: dict[str, int] = {}
             for c in cases:
@@ -1563,6 +1650,8 @@ def main() -> int:
                 max_iterations=args.max_iterations,
                 turn_timeout=args.turn_timeout,
                 abort_on_supply=args.abort_on_supply,
+                supply_retries=args.supply_retries,
+                supply_retry_wait=args.supply_retry_wait,
             )
         )
         payload.update(

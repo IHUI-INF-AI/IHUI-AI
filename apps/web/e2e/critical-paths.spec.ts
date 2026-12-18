@@ -48,14 +48,15 @@ async function smokeTest(page: Page, path: string) {
 }
 
 test.describe('社区模块冒烟', () => {
-  test('/community/circles 圆子列表', async ({ page }) => smokeTest(page, '/community/circles'))
-  test('/community/asks 问答列表', async ({ page }) => smokeTest(page, '/community/asks'))
+  test('/circles 圆子列表', async ({ page }) => smokeTest(page, '/circles'))
+  test('/asks 问答列表', async ({ page }) => smokeTest(page, '/asks'))
 })
 
 test.describe('教育模块冒烟', () => {
   test('/learn 学习列表', async ({ page }) => smokeTest(page, '/learn'))
   test('/learn/topic 学习专题列表', async ({ page }) => smokeTest(page, '/learn/topic'))
   test('/exam 考试列表', async ({ page }) => smokeTest(page, '/exam'))
+  test('/edu-points 积分页', async ({ page }) => smokeTest(page, '/assets?tab=edu-points'))
 })
 
 test.describe('工作流模块冒烟', () => {

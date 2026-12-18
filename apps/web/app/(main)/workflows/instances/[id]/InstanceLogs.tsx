@@ -10,8 +10,6 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@
 import { cn } from '@/lib/utils'
 import { LEVEL_COLOR, LEVELS } from './helpers'
 import type { Log, LogLevel } from './types'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   logs: Log[]
@@ -19,21 +17,10 @@ interface Props {
   logLevel: 'all' | LogLevel
   setLogLevel: (v: 'all' | LogLevel) => void
   fmt: (v?: string) => string
-  error?: string | null
-  onRetry?: () => void
 }
 
-export function InstanceLogs({
-  logs,
-  isLoading,
-  logLevel,
-  setLogLevel,
-  fmt,
-  error,
-  onRetry,
-}: Props) {
+export function InstanceLogs({ logs, isLoading, logLevel, setLogLevel, fmt }: Props) {
   const t = useTranslations('workflows')
-  const tc = useTranslations('common')
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -60,15 +47,10 @@ export function InstanceLogs({
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
-      ) : error ? (
-        <ErrorState
-          dense
-          message={error || tc('loadFailed')}
-          onRetry={onRetry}
-          retryLabel={tc('retry')}
-        />
       ) : logs.length === 0 ? (
-        <Empty icon={ScrollText} title={t('instanceDetail.noLogs')} />
+        <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
+          {t('instanceDetail.noLogs')}
+        </div>
       ) : (
         <div className="max-h-96 overflow-auto rounded-lg bg-card">
           {logs.map((l) => (

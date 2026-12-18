@@ -19,7 +19,7 @@ import {
 
 import type { WechatAutoReplyRuleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function AutoReplyPreview({
   accountId,
@@ -71,10 +71,13 @@ export default function AutoReplyPreview({
           </span>
         </div>
         {previewMutation.isError ? (
-          <ErrorState
-            message="生成失败"
-            hint={previewMutation.error instanceof Error ? previewMutation.error.message : '未知错误'}
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="生成失败"
+            description={
+              previewMutation.error instanceof Error ? previewMutation.error.message : '未知错误'
+            }
           />
         ) : null}
         {previewMutation.data ? (

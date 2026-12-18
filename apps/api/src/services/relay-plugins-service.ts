@@ -8,7 +8,7 @@ import { db } from '../db/index.js'
 import { relayPlugins, type RelayPlugin } from '@ihui/database'
 
 /**
- * 网关插件服务(2026-09-17 立,补强 59,对齐竞品 /plugins)。
+ * 中转站插件服务(2026-09-17 立,补强 59,对齐竞品 /plugins)。
  *
  * 设计:声明式插件,零任意代码执行——每个 plugin_type 对应一个服务层内置
  * 解释器,配置为纯 JSON(以下 zod schema 强约束),从结构上杜绝竞品代码级

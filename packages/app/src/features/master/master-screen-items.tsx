@@ -53,7 +53,7 @@ export function MasterMessageRow({
             style={
               isUser
                 ? styles.bubbleUserText
-                : [styles.bubbleAssistantText, item.error ? styles.bubbleNoticeText : null]
+                : [styles.bubbleAssistantText, item.error ? styles.bubbleErrorText : null]
             }
           >
             {item.content}

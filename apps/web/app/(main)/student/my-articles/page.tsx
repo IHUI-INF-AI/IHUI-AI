@@ -15,8 +15,7 @@ import { Newspaper, Loader2, Trash2, Eye, Edit } from 'lucide-react'
 import { deleteArticle, listMyArticles } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyArticle {
@@ -48,7 +47,6 @@ const STATUS_STYLE: Record<number, string> = {
 
 export default function MyArticlesPage() {
   const t = useTranslations('student')
-  const tc = useTranslations('common')
   const ta = useTranslations('myArticles')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -56,7 +54,7 @@ export default function MyArticlesPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['student', 'my-articles', page],
     queryFn: async () => {
       const r = await listMyArticles<ArticlesData>({ page, pageSize: PAGE_SIZE })
@@ -98,7 +96,7 @@ export default function MyArticlesPage() {
           <p className="text-label text-muted-foreground">{ta('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
-          <Link href="/news/articles/edit">
+          <Link href="/articles/edit">
             <Edit className="h-4 w-4" />
             {ta('create')}
           </Link>
@@ -106,20 +104,19 @@ export default function MyArticlesPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message={tc('loginRequired')} />
+        <AuthGatePrompt message="请先登录后查看我的文章" />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : list.length === 0 ? (
-        <Empty icon={Newspaper} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+          <Newspaper className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+        </div>
       ) : (
         <>
           <div className="space-y-3">
@@ -151,12 +148,12 @@ export default function MyArticlesPage() {
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-2">
-                        <Link href={`/news/articles/${article.id}`} className="min-w-0 flex-1">
+                        <Link href={`/articles/${article.id}`} className="min-w-0 flex-1">
                           <h3 className="font-medium hover:text-primary">{article.title}</h3>
                         </Link>
                         <div className="flex shrink-0 gap-1">
                           <Button size="sm" variant="ghost" asChild>
-                            <Link href={`/news/articles/edit?id=${article.id}`}>
+                            <Link href={`/articles/edit?id=${article.id}`}>
                               <Edit className="h-4 w-4" />
                               {ta('edit')}
                             </Link>

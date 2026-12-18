@@ -32,7 +32,7 @@ import {
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 // 未显式配置 ai-service 地址时走同源 /api/forge，由 next.config.ts 白名单反代到 8803；
@@ -360,7 +360,13 @@ export default function ForgePage() {
         </Button>
       </div>
 
-      {error ? <ErrorState message="工坊数据加载失败" hint={error} dense /> : null}
+      {error ? (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.forge.error' }}
+          variant="danger"
+          description={error}
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard

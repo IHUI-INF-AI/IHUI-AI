@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -224,14 +224,29 @@ export function PlaygroundScreen() {
           {busy ? '请求中…' : '发送请求'}
         </Button>
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
+          </View>
+        ) : null}
 
         {content ? (
           <View
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.line.container,
               },
             ]}
           >

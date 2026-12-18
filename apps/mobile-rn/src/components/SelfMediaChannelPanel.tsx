@@ -14,15 +14,8 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, ErrorToast, FieldError } from '@ihui/rn-app'
-import {
-  rnSpacingFor,
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { getTokens } from '@ihui/rn-app'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 
@@ -49,7 +42,6 @@ export function SelfMediaChannelPanel({
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [running, setRunning] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [validationError, setValidationError] = useState('')
   const [result, setResult] = useState<RunResult | null>(null)
 
   const [title, setTitle] = useState('')
@@ -64,6 +56,8 @@ export function SelfMediaChannelPanel({
 
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.line.container,
+    borderWidth: STROKE_WIDTH.base,
   }
   const inputStyle = [
     styles.input,
@@ -90,14 +84,13 @@ export function SelfMediaChannelPanel({
   const runWechat = async (op: 'generate' | 'validate' | 'publish' | 'all') => {
     if (running) return
     if ((op === 'generate' || op === 'all') && !title.trim()) {
-      setValidationError('请先填写文章标题')
+      setError('请先填写文章标题')
       return
     }
     if ((op === 'validate' || op === 'publish') && !mdPath.trim()) {
-      setValidationError('请先填写或生成 Markdown 路径')
+      setError('请先填写或生成 Markdown 路径')
       return
     }
-    setValidationError('')
     setRunning(op)
     setError(null)
     setResult(null)
@@ -166,14 +159,13 @@ export function SelfMediaChannelPanel({
   const runKoubo = async (op: 'generate' | 'validate' | 'all') => {
     if (running) return
     if ((op === 'generate' || op === 'all') && !/^\d{4}$/.test(date.trim())) {
-      setValidationError('请先填写 4 位日期（如 1216）')
+      setError('请先填写 4 位日期（如 1216）')
       return
     }
     if (op === 'validate' && !filePath.trim()) {
-      setValidationError('请先填写或生成文件路径')
+      setError('请先填写或生成文件路径')
       return
     }
-    setValidationError('')
     setRunning(op)
     setError(null)
     setResult(null)
@@ -248,10 +240,7 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={title}
-              onChangeText={(v) => {
-                if (validationError) setValidationError('')
-                setTitle(v)
-              }}
+              onChangeText={setTitle}
               placeholder="文章标题"
               placeholderTextColor={tk.text.tertiary}
               style={inputStyle}
@@ -267,10 +256,7 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={mdPath}
-              onChangeText={(v) => {
-                if (validationError) setValidationError('')
-                setMdPath(v)
-              }}
+              onChangeText={setMdPath}
               placeholder="已有 Markdown 路径（可选）"
               placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
@@ -295,7 +281,6 @@ export function SelfMediaChannelPanel({
               textAlignVertical="top"
               style={[...inputStyle, styles.multiline]}
             />
-            <FieldError message={validationError} />
             <View style={styles.actions}>
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成校验发布'}
@@ -325,10 +310,7 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={date}
-              onChangeText={(v) => {
-                if (validationError) setValidationError('')
-                setDate(v)
-              }}
+              onChangeText={setDate}
               placeholder="日期（4 位，如 1216）"
               placeholderTextColor={tk.text.tertiary}
               keyboardType="number-pad"
@@ -345,16 +327,12 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={filePath}
-              onChangeText={(v) => {
-                if (validationError) setValidationError('')
-                setFilePath(v)
-              }}
+              onChangeText={setFilePath}
               placeholder="已有口播文件路径（校验用，可选）"
               placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
               style={inputStyle}
             />
-            <FieldError message={validationError} />
             <View style={styles.actions}>
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成并校验'}
@@ -380,13 +358,21 @@ export function SelfMediaChannelPanel({
         </Text>
       </View>
 
-      <ErrorToast message={error} />
+      {error ? (
+        <View style={[styles.card, card, { borderColor: tk.line.danger }]}>
+          <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
+        </View>
+      ) : null}
       {result ? (
         <View style={[styles.card, card]}>
           <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
             执行结果：{result.ok ? '成功' : '失败'}
           </Text>
-          <ErrorToast message={result.error} />
+          {result.error ? (
+            <Text selectable style={{ ...body, color: tk.danger.deepText }}>
+              {result.error}
+            </Text>
+          ) : null}
           {result.mdPath || result.outputPath ? (
             <Text selectable style={body}>
               产物路径：{result.mdPath || result.outputPath}
@@ -411,7 +397,7 @@ export function SelfMediaChannelPanel({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: rnSpacingFor.cardGap },
+  stack: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   input: {
     borderRadius: rnRadiusFor.control,

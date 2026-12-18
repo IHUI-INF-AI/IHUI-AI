@@ -26,7 +26,7 @@
  *   - 页面没有服务端用户态(不读 cookies / headers / session / 鉴权);
  *   - 用户相关数据都在客户端 hydrate 后填充 ⇒ 共享 HTML 外壳不串号。
  * 明确排除(不得加进来):/login、/sso/*、OAuth 回调、/admin/*、/edu/edu-management/*、
- * /user/*、/member/*、/messages/*、/chat/*、/assets/*、/orders/*、/settings/*、
+ * /user/*、/member/*、/messages/*、/chat/*、/wallet/*、/orders/*、/settings/*、
  * /developer/*、/publish/*、/distribution/*、/h5/share/*、一次性 code / 授权流。
  * 已知限制:根 layout 用 cookies() 读 locale,共享缓存只影响 <html lang> 首帧;
  * 正文由客户端 i18n 渲染。要按语种分缓存需在 EO 配 Cookie: locale。
@@ -41,14 +41,14 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   // 状态页:Next 数据缓存 60s;边缘只留 60s,故障态最多多活 1 分钟。
   { source: '/status', value: 'public, s-maxage=60, stale-while-revalidate=60' },
   // 新闻/博客:正文变化快,边缘 5 分钟 + 回退 1 小时。
-  { source: '/news/ai-news', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
-  { source: '/news/blog/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/ai-news', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/blog/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   { source: '/news/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   {
-    source: '/news/announcements/:path*',
+    source: '/announcements/:path*',
     value: 'public, s-maxage=300, stale-while-revalidate=3600',
   },
-  { source: '/news/articles/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/articles/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   // 静态营销/文档/协议/对比页:内容低频变化,5 分钟 + 回退 1 天。
   { source: '/agreement/:path*', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/legal/:path*', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
@@ -84,9 +84,9 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   // 市场列表壳:内容更新较频繁,2 分钟 + 回退 1 小时。
   { source: '/agents', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/models', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
-  { source: '/community/plaza', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
+  { source: '/plaza', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/community', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
-  { source: '/news/ai-world', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
+  { source: '/ai-world', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/skills/market', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/mcp-store', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/capability-market', value: 'public, s-maxage=120, stale-while-revalidate=3600' },

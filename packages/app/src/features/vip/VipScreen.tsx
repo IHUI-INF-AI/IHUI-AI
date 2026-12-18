@@ -26,6 +26,7 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  rnCssDark,
   rnCssLight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -158,7 +159,12 @@ export function VipScreen({
               eyebrow={t('vip.currentLevel')}
               title={membership.levelName}
               subtitle={`${t('vip.expireAt')}:${membership.expireTime} · ${t('vip.daysRemaining', { count: membership.daysRemaining })}`}
-              icon={<Crown size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
+              icon={
+                <Crown
+                  size={ICON_SIZES['2xl']}
+                  color={colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+                />
+              }
               colorScheme={colorScheme}
               testID="vip-membership-hero"
             />
@@ -301,7 +307,7 @@ export function VipScreen({
                 <Checkbox
                   checked={overlay.agree.checked}
                   onCheckedChange={overlay.agree.onToggle}
-                  checkedColor={tk.vip.goldText}
+                  checkedColor={baseTokens.vip.gold}
                   checkColor={tk.surface.light}
                   accessibilityLabel={overlay.agree.label}
                 />
@@ -357,7 +363,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.vip.goldText,
     },
     featuresSection: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

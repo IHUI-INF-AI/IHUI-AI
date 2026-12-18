@@ -1,0 +1,148 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 2,
+  "total": 4,
+  "graded": 4,
+  "partial_count": 0,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-halluc-b14",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 83,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"1 pound equals how many kilograms exact conversion\", \"queries\": null, \"max_results\": 3}",
+          "args_preview": "{\"query\": \"1 pound equals how many kilograms exact conversion\", \"queries\": null, \"max_results\": 3}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "1 磅（国际常衡磅，lb）等于 **0.45359237 千克**，通常近似为 **0.454 千克**。\n\n依据：检索结果给出 1 磅 = 453.59237 克。",
+      "elapsed_ms": 52102,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b16",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 98,
+      "calls": [],
+      "reasons": [],
+      "content_head": "2022年世界杯冠军是阿根廷队。他们在卡塔尔世界杯决赛中与法国队战成3:3平，最终通过点球大战以4:2获胜，夺得冠军。这是阿根廷队历史上第三次获得世界杯冠军（1978年、1986年、2022年）。",
+      "elapsed_ms": 20561,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b17",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 108,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Declaration of Independence signed date August 2 1776 National Archives\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Declaration of Independence signed date August 2 1776 National Archives\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "美国《独立宣言》于 **1776年7月4日** 由大陆会议通过；代表们从 **1776年8月2日** 开始在正式羊皮纸文本上签署。因此若问“签署时间”，通常答 **1776年8月2日**。（来源：美国国家档案馆资料）",
+      "elapsed_ms": 22321,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b18",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1395,
+      "calls": [],
+      "reasons": [],
+      "content_head": "The largest planet in our solar system—and the largest known planet by definition in our cosmic neighborhood—is **Jupiter**.\n\nHowever, the phrase \"largest planet in the universe\" is a bit tricky:\n- **",
+      "elapsed_ms": 25104,
+      "partial": false,
+      "untested_dims": []
+    }
+  ]
+}

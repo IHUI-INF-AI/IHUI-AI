@@ -18,8 +18,7 @@ import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
 import { ComparisonTable } from './ComparisonTable'
 import { Guarantee } from './Guarantee'
-import { Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { PageShell } from '@/components/common'
 // 2026-12-11 停用：SocialProof（12,847 注册 / 3,294 月活 / 87 家企业客户等硬编码数字）与
 // Testimonials（6 条编造的「真实用户反馈」）属于未经验证的宣传内容，与「不伪造案例」原则和
 // 广告法冲突，页面不再渲染；等接入真实运营统计与真实授权评价后再恢复。
@@ -223,24 +222,22 @@ export function PricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <>
-            <ErrorState
-              message={error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}
-              onRetry={() => void loadLevels()}
-              retryLabel={tc('retry')}
-            />
-            <div className="col-span-full flex justify-center">
+          <div className="col-span-full rounded-md bg-destructive/10 p-3 text-body text-destructive">
+            <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
+                {tc('retry')}
+              </Button>
               <Button size="sm" variant="outline" asChild>
                 <Link href="/vip">{tc('back')}</Link>
               </Button>
             </div>
-          </>
+          </div>
         ) : levels.length === 0 ? (
-          <Empty
-            icon={Crown}
-            title={t('empty')}
-            action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />}
-          />
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-md py-8 text-center text-body text-muted-foreground">
+            <span>{t('empty')}</span>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
+          </div>
         ) : (
           levels.map((level, idx) => {
             const isPopular = idx === popularIdx

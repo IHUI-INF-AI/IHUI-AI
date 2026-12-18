@@ -23,7 +23,11 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 
-import { freeTokenCandidates, freeTokenSources, type FreeTokenCandidate } from '@ihui/database'
+import {
+  freeTokenCandidates,
+  freeTokenSources,
+  type FreeTokenCandidate,
+} from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -180,7 +184,7 @@ export function buildJudgePrompt(input: {
     '算羊毛的定义：普通人（不是付费用户、不先充值、不做返利推广）能真实领到，且对使用 AI 有实际价值。',
     '',
     '不算羊毛的判定代码（命中就填对应代码，并写一句为什么不算）：',
-    '- relay_station：第三方 API 聚合站、接口转发站',
+    '- relay_station：API 中转站、接口站',
     '- referral：返利、邀请码、拉人头',
     '- resale：二手积分、共享账号、拼车、接码、多开',
     '- paid_only：只给付费用户、会员、订阅者',

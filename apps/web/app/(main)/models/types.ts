@@ -132,14 +132,14 @@ export interface Model {
   releasedAt?: string
   /** 是否首页"推荐位"展示(顶部精选) */
   highlight?: boolean
-  // --- P0-5 网关字段(2026-07-29 立)---
-  /** 是否在网关公开上架(/v1/models 返回此模型,用户可用 API Key 调用) */
+  // --- P0-5 中转站字段(2026-07-29 立)---
+  /** 是否在中转站公开上架(/v1/models 返回此模型,用户可用 API Key 调用) */
   relayPublic?: boolean
-  /** 网关定价倍率(1.0 = 按上游原价,1.2 = 加价 20%) */
+  /** 中转站定价倍率(1.0 = 按上游原价,1.2 = 加价 20%) */
   relayPriceMultiplier?: number
-  /** 网关展示名(为空时用 name/id) */
+  /** 中转站展示名(为空时用 name/id) */
   relayDisplayName?: string
-  /** 网关计费模式(2026-11-27):token 之外的媒体/动态成本不能按 token 价展示 */
+  /** 中转站计费模式(2026-11-27):token 之外的媒体/动态成本不能按 token 价展示 */
   relayBillingMode?: 'token' | 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
   /** 媒体单位售价(分):per_image=分/张,per_video=分/次或分/秒 */
   relayPerUnitPriceCents?: number
@@ -147,14 +147,14 @@ export interface Model {
   relayVideoUnit?: 'call' | 'second' | null
   /** per_call 三档售价(分/次,已乘倍率) */
   relayTieredCallPricesCents?: { le256k: number; mid: number; gt512k: number } | null
-  // --- 价格对比字段(2026-09-16 立,对齐同类网关的官方价/实付价对照) ---
+  // --- 价格对比字段(2026-09-16 立,对齐同类中转站的官方价/实付价对照) ---
   /** 官方/上游参考输入价(分/千 token) */
   relayOfficialInputPricePer1k?: number
   /** 官方/上游参考输出价(分/千 token) */
   relayOfficialOutputPricePer1k?: number
-  /** 网关实付输入价(分/千 token,= 官价 × 倍率) */
+  /** 中转站实付输入价(分/千 token,= 官价 × 倍率) */
   relayInputPricePer1k?: number
-  /** 网关实付输出价(分/千 token) */
+  /** 中转站实付输出价(分/千 token) */
   relayOutputPricePer1k?: number
   /** 缓存读实付价(分/千 token,= 官价 × 0.1 × 倍率) */
   relayCacheReadPricePer1k?: number
@@ -183,8 +183,8 @@ export interface Model {
 
 /**
  * 快捷筛选能力 key(与 translations models.quickFilters 对应)
- * - free: 见 helpers/models-format.ts 的 isFreeModel(单一判据:未上网关看官方价,
- *   上了网关看用户实付价,限流免费渠道也算免费)
+ * - free: 见 helpers/models-format.ts 的 isFreeModel(单一判据:未上中转站看官方价,
+ *   上了中转站看用户实付价,限流免费渠道也算免费)
  * - longContext: contextLength >= 200000
  * - reasoning: features 含 Reasoning
  * - vision: features 含 Vision 或 Multimodal

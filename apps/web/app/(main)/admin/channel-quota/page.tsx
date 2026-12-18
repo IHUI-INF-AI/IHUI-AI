@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { RefreshCw, Save, Loader2, Settings2 } from 'lucide-react'
+import { RefreshCw, Save, Loader2, Settings2, AlertCircle } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Card,
@@ -26,7 +26,6 @@ import {
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface ChannelQuota {
   id: string
@@ -167,12 +166,18 @@ export default function AdminChannelQuotaPage() {
             <h1 className="text-heading font-semibold">渠道配额管理</h1>
             <p className="text-body text-muted-foreground">管理各渠道的调用与 Token 配额上限</p>
           </div>
+          <Button size="sm" variant="outline" onClick={() => refetch()}>
+            <RefreshCw className="h-3 w-3" /> 重试
+          </Button>
         </div>
-        <ErrorState
-          message="渠道配额加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+            <AlertCircle className="h-8 w-8 text-destructive" />
+            <div className="text-body text-muted-foreground">
+              {(error as Error).message || '加载渠道配额失败'}
+            </div>
+          </CardContent>
+        </Card>
       </AdminPageContainer>
     )
   }

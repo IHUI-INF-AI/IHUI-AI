@@ -11,7 +11,7 @@
  * AGENTS.md §4:rounded-md / 无分割线 / 无渐变遮罩 / SVG 用 currentColor
  */
 
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { Card, CardContent, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -20,8 +20,22 @@ import type { ContentPerformance } from '@/lib/publish/top-content'
 
 export type AnalyticsPeriod = '7d' | '30d' | '90d'
 
-function platformDisplayName(key: string, translate: (key: string) => string): string {
-  return translate(key)
+const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
+  csdn: 'CSDN',
+  juejin: '掘金',
+  weibo: '微博',
+  xiaohongshu: '小红书',
+  bilibili: 'B站',
+  zhihu: '知乎',
+  douyin: '抖音',
+  wechat: '公众号',
+  baijiahao: '百家号',
+  netease: '网易号',
+  shipinhao: '视频号',
+}
+
+function platformDisplayName(key: string): string {
+  return PLATFORM_DISPLAY_NAMES[key] ?? key
 }
 
 export interface AnalyticsMetricsSummary {
@@ -84,23 +98,17 @@ export interface AnalyticsDashboardProps {
 
 const PERIODS: readonly AnalyticsPeriod[] = ['7d', '30d', '90d']
 
-const RISK_BADGE: Record<AccountHealth['riskStatus'], { labelKey: string; class: string }> = {
+const RISK_BADGE: Record<AccountHealth['riskStatus'], { label: string; class: string }> = {
   safe: {
-    labelKey: 'analytics.riskSafe',
+    label: '安全',
     class: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
   },
-  low: {
-    labelKey: 'analytics.riskLow',
-    class: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',
-  },
+  low: { label: '低风险', class: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400' },
   medium: {
-    labelKey: 'analytics.riskMedium',
+    label: '中风险',
     class: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
   },
-  high: {
-    labelKey: 'analytics.riskHigh',
-    class: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
-  },
+  high: { label: '高风险', class: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400' },
 }
 
 function formatDuration(ms: number): string {
@@ -117,8 +125,6 @@ export function AnalyticsDashboard({
   topContent = [],
 }: AnalyticsDashboardProps) {
   const t = useTranslations('publish')
-  const tp = useTranslations('publish.platforms') as unknown as (key: string) => string
-  const locale = useLocale()
 
   return (
     <div className="space-y-4">
@@ -171,29 +177,29 @@ export function AnalyticsDashboard({
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-label font-medium text-muted-foreground">
-                {t('analytics.interactionTitle')}
+                互动数据（来自已发布内容最新快照）
               </h3>
               <span className="text-label text-muted-foreground">
-                {t('analytics.platformCount', { count: overview.metrics.platforms.length })}
+                {overview.metrics.platforms.length} 个平台有采集
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-              <StatCard label={t('analytics.metricsViews')} value={String(overview.metrics.totals.views)} />
-              <StatCard label={t('analytics.metricsLikes')} value={String(overview.metrics.totals.likes)} />
-              <StatCard label={t('analytics.metricsComments')} value={String(overview.metrics.totals.comments)} />
-              <StatCard label={t('analytics.metricsShares')} value={String(overview.metrics.totals.shares)} />
+              <StatCard label="阅读 / 播放" value={String(overview.metrics.totals.views)} />
+              <StatCard label="点赞" value={String(overview.metrics.totals.likes)} />
+              <StatCard label="评论" value={String(overview.metrics.totals.comments)} />
+              <StatCard label="转发" value={String(overview.metrics.totals.shares)} />
             </div>
             {overview.metrics.platforms.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {overview.metrics.platforms.map((p) => (
                   <Badge key={p.platform} variant="secondary" className="text-label">
-                    {t('analytics.platformLine', { platform: platformDisplayName(p.platform, tp), views: p.views, likes: p.likes, comments: p.comments })}
+                    {p.platform} · {p.views} 阅读 / {p.likes} 赞 / {p.comments} 评
                   </Badge>
                 ))}
               </div>
             ) : (
               <p className="mt-3 text-label text-muted-foreground">
-                {t('analytics.noMetrics')}
+                还没有指标快照，去「发布监测」页对已发布内容点一次刷新指标。
               </p>
             )}
           </CardContent>
@@ -206,9 +212,9 @@ export function AnalyticsDashboard({
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-label font-medium text-muted-foreground">
-                {t('analytics.topTitle')}
+                内容复盘（按阅读 / 播放排序）
               </h3>
-              <span className="text-label text-muted-foreground">{t('analytics.topCount', { count: topContent.length })}</span>
+              <span className="text-label text-muted-foreground">前 {topContent.length} 篇</span>
             </div>
             <div className="space-y-1.5">
               {topContent.map((item, index) => (
@@ -239,11 +245,11 @@ export function AnalyticsDashboard({
                                 rel="noreferrer"
                                 className="hover:text-primary"
                               >
-                                {platformDisplayName(platform.platform, tp)} {platform.views}
+                                {platformDisplayName(platform.platform)} {platform.views}
                               </a>
                             ) : (
                               <>
-                                {platformDisplayName(platform.platform, tp)} {platform.views}
+                                {platformDisplayName(platform.platform)} {platform.views}
                               </>
                             )}
                           </span>
@@ -253,14 +259,14 @@ export function AnalyticsDashboard({
                   </div>
                   <div className="shrink-0 text-right text-label tabular-nums">
                     <div>
-                      {t('analytics.countViews', { count: item.views.toLocaleString(locale) })}
+                      {item.views.toLocaleString('zh-CN')} 阅读
                       <span className="ml-2 text-muted-foreground">
-                        {t('analytics.countLikes', { count: item.likes.toLocaleString(locale) })}
+                        {item.likes.toLocaleString('zh-CN')} 赞
                       </span>
                     </div>
                     <div className="text-badge text-muted-foreground">
-                      {t('analytics.countComments', { count: item.comments.toLocaleString(locale) })} ·{' '}
-                      {t('analytics.countShares', { count: item.shares.toLocaleString(locale) })}
+                      {item.comments.toLocaleString('zh-CN')} 评 ·{' '}
+                      {item.shares.toLocaleString('zh-CN')} 转
                     </div>
                   </div>
                   {item.publishedUrl ? (
@@ -269,7 +275,7 @@ export function AnalyticsDashboard({
                       target="_blank"
                       rel="noreferrer"
                       className="shrink-0 text-muted-foreground hover:text-primary"
-                      aria-label={t('analytics.openItem', { title: item.title })}
+                      aria-label={`打开 ${item.title}`}
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                     </a>
@@ -278,7 +284,7 @@ export function AnalyticsDashboard({
               ))}
             </div>
             <p className="mt-2 text-label text-muted-foreground">
-              {t('analytics.topHint')}
+              只看周期内已采集到快照的内容；没有数据的篇目去「发布监测」页刷新指标。
             </p>
           </CardContent>
         </Card>
@@ -365,12 +371,12 @@ export function AnalyticsDashboard({
                         </td>
                         <td className="px-3 text-muted-foreground">
                           {a.lastPublishedAt
-                            ? new Date(a.lastPublishedAt).toLocaleDateString(locale)
+                            ? new Date(a.lastPublishedAt).toLocaleDateString('zh-CN')
                             : '-'}
                         </td>
                         <td className="px-3">
                           <Badge variant="secondary" className={cn('text-size-badge', risk.class)}>
-                            {t(risk.labelKey)}
+                            {risk.label}
                           </Badge>
                         </td>
                       </tr>

@@ -25,7 +25,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { badgeTextStyle, badgeBox, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { FieldError } from '../../components/FieldError'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
 /**
@@ -224,7 +223,9 @@ export function CourseHomeworkScreen({
                       editable={!submitting}
                     />
                     {submitError ? (
-                      <FieldError colorScheme={colorScheme} message={submitError} />
+                      <Text style={styles.error} accessibilityRole="text">
+                        {submitError}
+                      </Text>
                     ) : null}
                     <View style={styles.answerActions}>
                       <Button
@@ -274,26 +275,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     headerSpacer: {
       width: 32,
     },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     /* 空态 */
     emptyCard: {
@@ -405,6 +392,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
+    },
+    error: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.error.onBg,
     },
     answerActions: {
       flexDirection: 'row',

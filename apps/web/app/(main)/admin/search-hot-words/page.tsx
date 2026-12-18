@@ -12,8 +12,7 @@ import { toast } from 'sonner'
 import { Search } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface HotWord {
@@ -144,14 +143,17 @@ export default function AdminSearchHotWordsPage() {
         loading={isLoading}
         emptyState={
           isError ? (
-            <ErrorState
-              dense
-              message={tc('loadFailed')}
-              onRetry={() => void refetch()}
-              retryLabel={tc('retry')}
-            />
+            <div className="py-3">
+              <div className="mb-2 text-muted-foreground">{tc('loadFailed')}</div>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                {tc('retry')}
+              </Button>
+            </div>
           ) : (
-            <Empty icon={Search} title={t('noData')} variant="dense" />
+            <div className="py-3">
+              <Search className="empty-state-icon" />
+              {t('noData')}
+            </div>
           )
         }
       />

@@ -11,7 +11,6 @@ import type { TopupFailScreenProps } from '../../types'
 import {
   DISPLAY_GLYPH_SIZES,
   FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -91,7 +90,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
-    icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
     titleText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,

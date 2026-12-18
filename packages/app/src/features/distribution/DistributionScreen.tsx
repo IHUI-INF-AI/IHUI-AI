@@ -20,7 +20,6 @@ import type {
 } from '../../types'
 
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
@@ -48,7 +47,6 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ErrorToast } from '../../components/ErrorToast'
 export type {
   DistributionProduct,
   DistributionInfo,
@@ -192,7 +190,7 @@ export function DistributionScreen({
           {overviewCard ? (
             <View style={styles.overviewCard}>
               <Avatar
-                size={48}
+                size={'lg'}
                 name={overviewCard.nickname || 'U'}
                 source={overviewCard.avatar ? { uri: overviewCard.avatar } : undefined}
                 backgroundColor={tk.brand.cta}
@@ -344,7 +342,7 @@ export function DistributionScreen({
             )}
           </View>
 
-          {error ? <ErrorToast message={error} /> : null}
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
         </ScrollView>
       )}
 
@@ -501,7 +499,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
     qrBody: { gap: rnSpacing.sm },
-    qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
     qrImage: {
       width: 180,
@@ -582,11 +579,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     earningsTabsCard: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-
-      backgroundColor: tk.surface.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
     },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
@@ -632,6 +629,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+      textAlign: 'center',
+      marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.display.size,
@@ -757,7 +760,7 @@ function createStyles(tk: AppThemeTokens) {
     productCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
     },
     productTitle: {
       fontSize: rnType.title.size,

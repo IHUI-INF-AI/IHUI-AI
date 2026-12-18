@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button, buttonForeground, Switch } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
 
@@ -95,7 +94,7 @@ export function AgentSettingScreen({
             <Text style={styles.label}>{t('agentSetting.enabled')}</Text>
             <Switch checked={setting.enabled} onCheckedChange={(v) => onChange({ enabled: v })} />
           </View>
-          {error ? <ErrorToast message={error} /> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
           <Button
             variant="default"
@@ -149,6 +148,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
+    error: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
     toast: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -170,12 +175,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
-    },
-    muted: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      marginTop: rnSpacing.sm,
     },
   })
 }

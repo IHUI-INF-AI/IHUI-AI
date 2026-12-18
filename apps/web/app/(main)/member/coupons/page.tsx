@@ -12,11 +12,10 @@ import { Ticket, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { TapTarget } from '@ihui/ui-react'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
@@ -53,10 +52,12 @@ export default function MemberCouponsPage() {
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['member', 'coupons', tab],
     queryFn: () =>
-      apiOrThrow<{ list: Coupon[] }>(`/api/coupons?status=${tab}`).then((d) => d.list ?? []),
+      apiOrThrow<{ list: Coupon[] }>(`/api/coupons?status=${tab}`)
+        .then((d) => d.list ?? [])
+        .catch(() => [] as Coupon[]),
     enabled: allow,
   })
 
@@ -99,11 +100,10 @@ export default function MemberCouponsPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message="优惠券加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.coupons.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 
@@ -115,12 +115,11 @@ export default function MemberCouponsPage() {
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : coupons.length === 0 ? (
-        <Empty
-          icon={Ticket}
-          title={t('empty')}
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />}
-          variant="dense"
-        />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+          <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {coupons.map((c) => (

@@ -12,6 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight, RotateCw } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -185,7 +186,6 @@ export function AiDiagnosisCard({
   if (state === 'failed' || !diagnosis) {
     return (
       <View style={styles.card} testID={testID}>
-        {/* error-presentation-exempt: AI 诊断卡片整块失败占位状态（卡内含重试与转交 AI 动作），不是请求错误提示条 */}
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (
@@ -278,6 +278,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.containerStrong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,

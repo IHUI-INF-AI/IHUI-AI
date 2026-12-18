@@ -27,7 +27,13 @@
  * 消费方式只能是子路径 `@ihui/shared/ui/scroll-jump-spec`(禁挂根桶:根桶 main 指向
  * src/index.ts,消费端 tsc 会沿桶把整棵 src/chat 拉进被检程序)。
  */
-import { GEOMETRY_PX, ICON_SIZES, STROKE_WIDTH, TARO_RPX_PER_PX, rnRadius } from '@ihui/design-tokens'
+import {
+  GEOMETRY_PX,
+  ICON_SIZES,
+  STROKE_WIDTH,
+  TARO_RPX_PER_PX,
+  rnRadius,
+} from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type ScrollJumpUnit<U extends string | number> = (px: number) => U

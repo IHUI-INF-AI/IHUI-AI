@@ -12,9 +12,8 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Empty } from '@/components/common/Empty'
 
 interface Benefit {
@@ -27,12 +26,12 @@ interface Benefit {
 
 export default function MemberBenefitsPage() {
   const { allow } = useAuthGate()
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['member', 'benefits'],
     queryFn: () =>
-      apiOrThrow<{ items: Benefit[] } | Benefit[]>('/api/member/benefits').then((d) =>
-        'items' in d ? d.items : d,
-      ),
+      apiOrThrow<{ items: Benefit[] } | Benefit[]>('/api/member/benefits')
+        .then((d) => ('items' in d ? d.items : d))
+        .catch(() => [] as Benefit[]),
     enabled: allow,
   })
 
@@ -49,11 +48,10 @@ export default function MemberBenefitsPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message="会员权益加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.benefits.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 

@@ -4,7 +4,6 @@
 
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
 import type { ChatMessage } from '@/stores/chat'
 import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
 
@@ -14,7 +13,6 @@ import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
  * 点一下只广播定义 id,由总管智能体库的只读抽屉就地接管。
  */
 function MasterDefinitionLinkImpl({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
-  const t = useTranslations('masterChat')
   const target = React.useMemo(() => {
     for (const call of toolCalls ?? []) {
       const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
@@ -39,7 +37,7 @@ function MasterDefinitionLinkImpl({ toolCalls }: { toolCalls: ChatMessage['toolC
           window.location.assign(`/master?edit=${encodeURIComponent(target.id)}`)
         }}
       >
-        {t('openFullConfig')}
+        打开完整配置
       </Button>
     </div>
   )

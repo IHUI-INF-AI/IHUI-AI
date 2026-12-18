@@ -56,11 +56,18 @@ const adminPaths = [
   '/admin/orders',
   '/admin/refund',
   '/admin/point',
+  '/admin/roles',
+  '/admin/permissions',
   '/admin/workflows',
   '/admin/logs',
+  '/admin/events',
   '/admin/monitor/alerts',
+  '/admin/shop/products',
   '/admin/oauth/apps',
+  '/admin/edu/organization',
+  '/admin/edu/course/audit',
   '/admin/system/login-logs',
+  '/admin/exam-marking',
 ]
 
 describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
@@ -103,7 +110,7 @@ describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
 
   it('④ 抽样断言:关键 admin 路由显示中文而非英文', () => {
     expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/users')!.key]).toBe('用户')
-    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/orders')!.key]).toBe('订单')
+    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/exam-marking')!.key]).toBe('阅卷')
     expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/system/login-logs')!.key]).toBe('系统登录日志')
   })
 })

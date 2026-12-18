@@ -64,7 +64,6 @@ const TYPE_KEY: Record<number, string> = {
   0: 'commissionType0',
   1: 'commissionType1',
   2: 'commissionType2',
-  3: 'commissionType3',
 }
 
 const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
@@ -160,7 +159,7 @@ export default function MyCommissionPage() {
 
           <div className="space-y-3">
             <h2 className="section-title">{t('commissionFlows')}</h2>
-            <div className="overflow-hidden rounded-lg">
+            <div className="overflow-hidden rounded-lg border border-line-container">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50">
@@ -197,7 +196,7 @@ export default function MyCommissionPage() {
                     items.map((it) => (
                       <TableRow key={it.id}>
                         <TableCell className="px-4 py-2.5 font-medium">
-                          {t(TYPE_KEY[it.type] ?? 'commissionTypeUnknown')}
+                          {t(TYPE_KEY[it.type] ?? 'commissionType0')}
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-right font-medium text-emerald-600 dark:text-emerald-400">
                           {fmtYuan(it.amount)}

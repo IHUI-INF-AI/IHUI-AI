@@ -124,7 +124,7 @@ export function AiInputBar({
             </div>
           ))}
           {uploading && (
-            <div className="flex h-20 w-20 items-center justify-center rounded-md text-muted-foreground">
+            <div className="flex h-20 w-20 items-center justify-center rounded-md border border-dashed border-line-container text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           )}

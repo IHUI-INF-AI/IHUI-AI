@@ -4,7 +4,7 @@
 
 // 侧边栏简洁模式回归锁(2026-10-20)
 // 立因:这套开关的价值全落在「到底收掉了多少项」上。没有任何东西把这个数字钉住的话,
-// 半年后有人往 NAV_GROUPS 里加十个网关后台入口,简洁模式会静默退化成摆设
+// 半年后有人往 NAV_GROUPS 里加十个中转站后台入口,简洁模式会静默退化成摆设
 // —— 而现在没有任何守门会为此变红。这里把「普通用户可见总数」「四档全开后剩多少」
 // 两个数实跑钉死。
 //
@@ -59,7 +59,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
   })
 
   it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
-    // 31 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
+    // 31 = 中转站后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
     //      + 实验性 10(agent-workbench/agent-canvas/web-tools/figma-import/voices/checkin

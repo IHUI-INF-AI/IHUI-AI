@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -23,7 +23,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -133,13 +132,13 @@ export function InvitationsScreen({
             )}
             <Text style={styles.generateText}>{t('invitationsPage.generate')}</Text>
           </Button>
-          {generateError ? <ErrorToast message={generateError} /> : null}
+          {generateError ? <Text style={styles.error}>{generateError}</Text> : null}
 
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
           {codesLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : codesError ? (
-            <ErrorToast message={codesError} />
+            <Text style={styles.error}>{codesError}</Text>
           ) : codes.length === 0 ? (
             <EmptyBlock
               icon={<Gift size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -195,7 +194,7 @@ export function InvitationsScreen({
           {inviteesLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : inviteesError ? (
-            <ErrorToast message={inviteesError} />
+            <Text style={styles.error}>{inviteesError}</Text>
           ) : invitees.length === 0 ? (
             <EmptyBlock
               icon={<Users size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -277,6 +276,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
+    error: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
@@ -284,19 +289,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    centerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.xl,
-      justifyContent: 'center',
-    },
     muted: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    codeGrid: { gap: rnSpacingFor.cardGap },
+    codeGrid: { gap: rnSpacing.md },
     codeCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
@@ -381,13 +379,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
-    },
-    emptyBlock: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-      borderRadius: rnRadiusFor.card,
     },
   })
 }

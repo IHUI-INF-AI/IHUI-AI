@@ -54,7 +54,7 @@ import {
 } from 'lucide-react'
 
 import type { ModelSyncResult, ModelSyncHistoryRecord, SyncStatsResult } from './types'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // 筛选项的**取值**是状态机(与后端 ProviderHealthStatus 对齐),**文案**走 i18n。
 // 2026-10-26:此前这里硬编码英文 All/OK/Invalid Key/Unreachable/Not Configured ——
@@ -209,7 +209,7 @@ export function ProvidersHealthTab() {
       {data?.checked_at && (
         <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Clock className="h-3 w-3" />
-          <span>{t('lastChecked', { time: timeFmt.format(new Date(data.checked_at)) })}</span>
+          <span>最后检测:{timeFmt.format(new Date(data.checked_at))}</span>
         </div>
       )}
 
@@ -351,12 +351,11 @@ export function ProvidersHealthTab() {
 
       {/* Error */}
       {error && (
-        <ErrorState
-          message={t('loadFailed')}
-          hint={error instanceof Error ? error.message : t('retryHint')}
-          onRetry={() => void refetch()}
-          retryLabel={t('retry')}
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error instanceof Error ? error.message : '请稍后重试'}
         />
       )}
 

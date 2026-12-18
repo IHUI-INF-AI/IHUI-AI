@@ -11,7 +11,7 @@ import type { NavAdvancedTier } from '@/components/sidebar/types'
 /**
  * 侧边栏简洁模式 store(2026-10-20 立)
  *
- * 立因:侧边栏里「开发者 / 网关运营后台 / Agent 框架内部 / 实验性」这四类入口,
+ * 立因:侧边栏里「开发者 / 中转站运营后台 / Agent 框架内部 / 实验性」这四类入口,
  * 权限上用户能进、产品上他不该看见 —— roleId / permission 两层硬过滤挡不住这种,
  * 缺的正是这个**用户自选层**。
  * 计量口径(勿手改数字,按 `__tests__/nav-tier-visibility.test.ts` 现读同步):

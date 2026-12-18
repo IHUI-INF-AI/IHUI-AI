@@ -15,14 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  BrandHero,
-  CategoryMenu,
-  PageShell,
-  SearchInput,
-  getTokens,
-  ErrorState,
-} from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -416,6 +409,8 @@ export function AdminConsoleScreen() {
   // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.line.container,
+    borderWidth: STROKE_WIDTH.base,
   }
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
 
@@ -697,15 +692,12 @@ export function AdminConsoleScreen() {
         ) : null}
 
         {error ? (
-          <>
-            <ErrorState
-              colorScheme={resolvedTheme}
-              dense
-              message={friendlyErrorOf(error)}
-              onRetry={() => void load()}
-            />
+          <View style={[styles.card, card, { borderColor: tk.line.danger }]}>
+            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
+              {friendlyErrorOf(error)}
+            </Text>
             {adminErrorRemedyOf(error) === 'security-center' ? (
-              <View style={[styles.card, card]}>
+              <>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                   未绑定 TOTP 前管理数据接口一律拒绝；绑定后回到本页下拉刷新即可看到数据。
                 </Text>
@@ -717,15 +709,13 @@ export function AdminConsoleScreen() {
                 >
                   去安全中心绑定 TOTP
                 </Button>
-              </View>
+              </>
             ) : adminErrorRemedyOf(error) === 'none' ? (
-              <View style={[styles.card, card]}>
-                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-                  管理接口需要管理员账号；权限不足会被后端拒绝。
-                </Text>
-              </View>
+              <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                管理接口需要管理员账号；权限不足会被后端拒绝。
+              </Text>
             ) : null}
-          </>
+          </View>
         ) : null}
 
         {active === 'ops' && ops.length > 0 ? (
@@ -977,7 +967,7 @@ export function AdminConsoleScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

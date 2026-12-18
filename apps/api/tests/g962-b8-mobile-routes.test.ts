@@ -64,7 +64,7 @@ vi.mock('../src/db/index.js', () => {
   return { db: makeDb(), dbRead: makeDb() }
 })
 
-import walletRoutes from '../src/routes/zhihui-value.js'
+import walletRoutes from '../src/routes/wallet.js'
 import { certificateRoutes } from '../src/routes/certificate.js'
 import { customerServiceRoutes } from '../src/routes/customer-service.js'
 import { orderRoutes } from '../src/routes/order.js'
@@ -88,7 +88,7 @@ describe('G-962 批 B8 补后端注册的路由形状', () => {
 
   beforeAll(async () => {
     // 与 apps/api/src/routes/index.ts 同款前缀
-    await server.register(walletRoutes, { prefix: '/api/zhihui-value' })
+    await server.register(walletRoutes, { prefix: '/api/wallet' })
     await server.register(certificateRoutes, { prefix: '/api' })
     await server.register(customerServiceRoutes, { prefix: '/api/customer-service' })
     await server.register(orderRoutes, { prefix: '/api' })
@@ -106,10 +106,10 @@ describe('G-962 批 B8 补后端注册的路由形状', () => {
   const AUTHED: Array<[string, 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH', string]> = [
     ['agent-setting 读', 'GET', '/api/agent-setting'],
     ['agent-setting 写', 'PUT', '/api/agent-setting'],
-    ['bank-cards 列表', 'GET', '/api/zhihui-value/bank-cards'],
-    ['bank-cards 新增', 'POST', '/api/zhihui-value/bank-cards'],
-    ['bank-cards 删除', 'DELETE', '/api/zhihui-value/bank-cards/card-1'],
-    ['bank-cards 设默认', 'PATCH', '/api/zhihui-value/bank-cards/card-1/default'],
+    ['bank-cards 列表', 'GET', '/api/wallet/bank-cards'],
+    ['bank-cards 新增', 'POST', '/api/wallet/bank-cards'],
+    ['bank-cards 删除', 'DELETE', '/api/wallet/bank-cards/card-1'],
+    ['bank-cards 设默认', 'PATCH', '/api/wallet/bank-cards/card-1/default'],
     ['证书申请', 'POST', '/api/certificates'],
     ['客服信息', 'GET', '/api/customer-service/info'],
     ['订单日志', 'GET', '/api/order-log'],

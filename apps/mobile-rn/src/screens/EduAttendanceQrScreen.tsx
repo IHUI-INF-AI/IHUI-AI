@@ -47,7 +47,6 @@ import {
   rnCssLight,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { appAlert } from '../components/BottomPops'
 import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -209,7 +208,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
+            <QrCode size={ICON_SIZES['4xl']} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>
@@ -446,15 +445,6 @@ export function EduAttendanceScanScreen() {
 function createQrStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     shell: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.md,
-    },
-    backText: { padding: rnSpacing.xs },
-    backTextInner: { color: tk.text.primary, fontSize: rnType.body.size },
     title: {
       color: tk.text.primary,
       fontSize: rnType.subtitle.size,
@@ -514,7 +504,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
       lineHeight: rnType.caption.lineHeight,
     },
-    pressed: { opacity: 0.6 },
     plainSafe: {
       flex: 1,
       alignItems: 'center',
@@ -534,11 +523,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       textAlign: 'center',
-    },
-    ctaBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     camRoot: { flex: 1, backgroundColor: tk.gray.black },
     camOverlay: {

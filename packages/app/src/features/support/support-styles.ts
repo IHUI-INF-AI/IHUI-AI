@@ -119,6 +119,9 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
     emptyBox: {
+      borderWidth: STROKE_WIDTH.hairline,
+      borderStyle: 'dashed',
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',
@@ -150,6 +153,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
     replyInput: { minHeight: 56, textAlignVertical: 'top' },
+    formErr: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
     /* Button sm 档:ui-react 实测 h-8 px-3 text-xs(12px) + rounded-md,字重 medium */
@@ -209,12 +217,13 @@ export function createSupportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     commentsBox: {
+      borderWidth: STROKE_WIDTH.hairline,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       padding: rnSpacing.sm,
       gap: rnSpacing.sm,
       maxHeight: 220,
-    
-backgroundColor: tk.surface.inputBg,},
+    },
     commentRow: {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
@@ -239,11 +248,17 @@ backgroundColor: tk.surface.inputBg,},
       lineHeight: rnType.bodySm.lineHeight,
     },
     ratingBox: {
+      borderWidth: STROKE_WIDTH.hairline,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
-    
-backgroundColor: tk.surface.inputBg,},
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

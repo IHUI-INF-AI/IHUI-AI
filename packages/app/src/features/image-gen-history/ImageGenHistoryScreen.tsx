@@ -233,14 +233,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     title: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -267,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       flex: 1,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       overflow: 'hidden',
     },
     cover: {

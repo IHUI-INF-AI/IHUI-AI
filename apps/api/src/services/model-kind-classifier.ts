@@ -8,7 +8,7 @@
  * 为什么需要:模型同步腿把上游 /v1/models 的整份清单写进 ai_model_config_models,
  * 但其中混着 embedding / rerank / ASR / TTS / 图像 / 视频 / 翻译 / 内容审核等
  * 非聊天模型。LLM 计费面按 token 成本 fail-closed,这些模型永远补不出 token 成本,
- * 于是长期挂在「缺成本」清单里;更糟的是个别被 is_relay_public=true 放到了网关,
+ * 于是长期挂在「缺成本」清单里;更糟的是个别被 is_relay_public=true 放到了中转站,
  * 用户点开就是 503。
  *
  * 本模块只做「按名字 + 已知别名」的保守分类,不替代上游 metadata.modality。

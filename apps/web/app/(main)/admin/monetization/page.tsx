@@ -9,7 +9,6 @@ import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -40,7 +39,7 @@ interface MarginData {
 const percent = (bps: number) => `${(bps / 100).toFixed(1)}%`
 
 export default function AdminMonetizationMarginPage() {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'monetization', 'margin'],
     queryFn: () => apiOrThrow<MarginData>('/api/admin/monetization/margin'),
   })
@@ -89,11 +88,7 @@ export default function AdminMonetizationMarginPage() {
           加载中
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || '加载失败'}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">

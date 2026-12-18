@@ -2,72 +2,67 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { BOTTOM_BAR_BLUR_RADIUS_DP } from '@ihui/shared/ui/bottom-fade-spec'
+
 /**
  * 底栏透明区「真背景模糊」回归锁(2026-12-19 李总「底部透内容要有模糊啊」)。
  *
  * 顶栏与胶囊上方 24px 仍走现成 `EdgeFadeMask` 边缘渐变,不接模糊;只有底栏透明区
- * (胶囊顶沿到屏幕底)垫真背景模糊。真模糊必须由 Android 的 `BlurTargetView` +
- * `BlurView` 组成,且 BlurView 拿不到取样目标时会**静默**退化成纯透明(不报错、不红屏),
- * 所以只能靠结构断言把这条链钉死:
+ * (胶囊顶沿到屏幕底)垫真背景模糊。
  *
- *   1. 取样容器与模糊层都有 Android 变体,且变体里确实接了 expo-blur;
- *   2. 非 Android 变体不得把 expo-blur 拉进 Web / 小程序打包链;
+ * 2026-12-19 真机取证:expo-blur(BlurView + BlurTargetView)在本机 RN 0.86 / Android 16
+ * 上采不到滚动列表内容,只剩固定底色 + 蓝噪声(1.34.8 / 1.34.13 截图与像素统计证实),
+ * 因此改为自研本地 Expo 原生视图 `IHUIGlassBlur/GlassBlurView`:每帧 OnPreDraw 把宿主
+ * 根视图软件绘制到 1/4 缩小位图(跳过自身),裁本视图矩形做两遍盒式模糊后放大回绘。
+ * 结构断言把这条链钉死:
+ *
+ *   1. Android 模糊层接本地原生视图并取共享半径,不得回潮到 expo-blur;
+ *   2. 非 Android 变体不得把原生模块拉进 Web / 小程序打包链;
  *   3. 底栏 `BottomFadeMask` 把 blurTarget / blurVersion 透传给模糊层,并保留现成渐变;
- *   4. 强度取自共享表且不超过 dimezis 的 25 上限;
+ *   4. 原生模块经 expo autolinking(`nativeModulesDir: ./modules`)接入;
  *   5. 所有挂 TabBar 的屏都把本屏正文取样 ref 交给底栏(漏一个该屏底栏就只剩透明无模糊)。
  */
-import { readdirSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import {
-  BOTTOM_BAR_BLUR_INTENSITY,
-  BOTTOM_BAR_BLUR_REDUCTION,
-} from '@ihui/shared/ui/bottom-fade-spec'
-
 /** 仓库根:本文件在 apps/mobile-rn/src/components/__tests__,向上五级 */
 const root = resolve(__dirname, '../../../../..')
 const read = (p: string): string => readFileSync(resolve(root, p), 'utf8')
 
 const COMP_DIR = 'packages/app/src/components/bar-halo-blur'
+const NATIVE_DIR = 'apps/mobile-rn/modules/glass-blur'
 
-describe('底栏透明区真背景模糊', () => {
-  it('Android 变体用 BlurTargetView 建立取样目标', () => {
-    const src = read(`${COMP_DIR}/BarHaloBlurTarget.android.tsx`)
-    expect(src, '正文取样容器又退回普通 View,Android 上将采不到任何像素').toMatch(
-      /import \{ BlurTargetView \} from 'expo-blur'/,
-    )
-    expect(src, '正文取样容器没把 ref 挂到 BlurTargetView').toMatch(
-      /<BlurTargetView[\s\S]*?ref=\{targetRef\}/,
-    )
-    expect(src, '取样容器首帧就绪后没有回报,模糊层永远绑不上宿主').toMatch(
-      /onLayout=\{\(\) => readyRef\.current\?\.\(\)\}/,
-    )
-  })
-
-  it('Android 变体渲染真实 BlurView 并指向取样目标', () => {
+describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
+  it('Android 模糊层接本地 Expo 原生视图,不再依赖 expo-blur', () => {
     const src = read(`${COMP_DIR}/BarHaloBlurLayer.android.tsx`)
-    expect(src, '模糊层又变成空实现,顶底栏只剩渐变').toMatch(/import \{ BlurView \} from 'expo-blur'/)
-    expect(src, 'BlurView 没接取样目标(Android 会静默退化为纯半透明)').toMatch(
-      /blurTarget=\{target\}/,
+    expect(src, '模糊层又变成空实现,底栏只剩渐变').toMatch(
+      /requireNativeViewManager<NativeGlassBlurProps>\(\s*'IHUIGlassBlur',\s*'GlassBlurView'/,
     )
-    expect(src, '模糊层没用 Android 12+ 原生 RenderEffect 通道').toMatch(
-      /blurMethod="dimezisBlurViewSdk31Plus"/,
-    )
-    expect(src, '模糊层按代次重建的能力丢失(目标晚就绪时永远绑不上)').toMatch(/key=\{version\}/)
+    expect(src, '模糊半径没取自共享表').toMatch(/blurRadius=\{BOTTOM_BAR_BLUR_RADIUS_DP\}/)
+    expect(src, '不得回潮到 expo-blur(真机实测采不到滚动内容)').not.toMatch(/from 'expo-blur'/)
+    expect(src, 'JS 侧不得叠半透明白(会被拍进采样源造成双重泛白)').not.toMatch(/backgroundColor/)
   })
 
-  it('非 Android 变体不得把 expo-blur 拉进 Web / 小程序打包链', () => {
+  it('取样容器退回普通 View,不再有 Android 专用 expo-blur 变体', () => {
+    expect(
+      existsSync(resolve(root, `${COMP_DIR}/BarHaloBlurTarget.android.tsx`)),
+      'Android 专用 BlurTargetView 宿主应已删除',
+    ).toBe(false)
+    const src = read(`${COMP_DIR}/BarHaloBlurTarget.tsx`)
+    expect(src, '取样容器又引入了 expo-blur').not.toMatch(/from 'expo-blur'/)
+    expect(src, '取样容器没把 ref 挂到普通 View').toMatch(/<View[\s\S]*?ref=\{targetRef\}/)
+    expect(src, '取样容器首帧就绪后没有回报').toMatch(/onLayout=\{\(\) => readyRef\.current\?\.\(\)\}/)
+  })
+
+  it('非 Android 变体不得把原生模块拉进 Web / 小程序打包链', () => {
     expect(
       read(`${COMP_DIR}/BarHaloBlurLayer.tsx`),
       '默认模糊层引入了原生模块',
-    ).not.toMatch(/from 'expo-blur'/)
-    expect(
-      read(`${COMP_DIR}/BarHaloBlurTarget.tsx`),
-      '默认取样容器引入了原生模块',
-    ).not.toMatch(/from 'expo-blur'/)
+    ).not.toMatch(/expo-modules-core|requireNativeViewManager|from 'expo-blur'/)
   })
 
-  it('底栏遮罩把取样目标与代次透传给模糊层,并保留现成 24px 边缘渐变', () => {
+  it('底栏遮罩把取样开关透传给模糊层,并保留现成 24px 边缘渐变', () => {
     const src = read('apps/mobile-rn/src/components/BottomFadeMask.tsx')
     expect(src, 'BottomFadeMask 没接 blurTarget,底栏透出的内容仍是清晰的').toMatch(
       /blurTarget\?: BarHaloBlurTargetRef \| null/,
@@ -97,15 +92,38 @@ describe('底栏透明区真背景模糊', () => {
     }
   })
 
-  it('模糊强度取自共享表且在库上限内', () => {
-    expect(BOTTOM_BAR_BLUR_INTENSITY, '强度必须落在 expo-blur 的 1~100 区间').toBeGreaterThan(0)
-    expect(BOTTOM_BAR_BLUR_INTENSITY, '强度必须落在 expo-blur 的 1~100 区间').toBeLessThanOrEqual(
-      100,
+  it('模糊半径取自共享表且落在可辨认模糊区间', () => {
+    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径太小,肉眼看不到糊开的效果').toBeGreaterThanOrEqual(6)
+    // 过大在 2x 真机屏上会把正文糊成一片灰雾(看不到透出内容),须收窄到可辨认轮廓区间
+    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径过大会化成一片灰雾').toBeLessThanOrEqual(12)
+  })
+
+  it('原生模块经 expo autolinking 接入,视图每帧采样根视图并盒式模糊', () => {
+    expect(JSON.parse(read(`${NATIVE_DIR}/package.json`)).name).toBe('ihui-glass-blur')
+    const cfg = JSON.parse(read(`${NATIVE_DIR}/expo-module.config.json`)) as {
+      platforms: string[]
+      android: { modules: string[] }
+    }
+    expect(cfg.platforms).toContain('android')
+    expect(cfg.android.modules).toContain('zh.ai.sq.glassblur.GlassBlurModule')
+    const appPkg = JSON.parse(read('apps/mobile-rn/package.json')) as {
+      expo?: { autolinking?: { nativeModulesDir?: string } }
+    }
+    expect(appPkg.expo?.autolinking?.nativeModulesDir, 'autolinking 没指向本地 modules 目录').toBe(
+      './modules',
     )
-    // dimezis 库把半径钳到 25;超出只会被截断
-    const radius = BOTTOM_BAR_BLUR_INTENSITY / BOTTOM_BAR_BLUR_REDUCTION
-    expect(radius, '实际模糊半径超过库上限 25').toBeLessThanOrEqual(25)
-    expect(radius, '实际模糊半径太小,肉眼看不到糊开的效果').toBeGreaterThanOrEqual(12)
+    const ktDir = `${NATIVE_DIR}/android/src/main/java/zh/ai/sq/glassblur`
+    const moduleKt = read(`${ktDir}/GlassBlurModule.kt`)
+    expect(moduleKt).toMatch(/Name\("IHUIGlassBlur"\)/)
+    expect(moduleKt).toMatch(/Name\("GlassBlurView"\)/)
+    expect(moduleKt).toMatch(/Prop\("blurRadius"\)/)
+    const viewKt = read(`${ktDir}/GlassBlurView.kt`)
+    expect(viewKt, '必须注册 OnPreDrawListener 逐帧采样').toMatch(/OnPreDrawListener/)
+    expect(viewKt, '必须从根视图软件绘制采样').toMatch(/root\.draw\(/)
+    expect(viewKt, '必须两遍可分离盒式模糊').toMatch(/boxPassH[\s\S]*boxPassV/)
+    expect(viewKt, '采样期间必须跳过自身 draw 避免反馈').toMatch(/if \(capturing\) return/)
+    expect(viewKt, '必须用 FILTER_BITMAP_FLAG 放大贴回').toMatch(/FILTER_BITMAP_FLAG/)
+    expect(viewKt, '静态内容不得无限 invalidate').toMatch(/hash == lastHash/)
   })
 
   it('所有挂 TabBar 的屏都把本屏正文取样 ref 交给底栏(漏一个该屏底栏就只剩透明无模糊)', () => {
@@ -123,22 +141,18 @@ describe('底栏透明区真背景模糊', () => {
       expect(tabAt, `${f} 的 TabBar 没传 blurTarget(底栏模糊静默失效)`).toContain(
         'blurTarget={blurRef}',
       )
-      expect(tabAt, `${f} 的 TabBar 没传 blurVersion(目标晚就绪时绑不上)`).toContain(
-        'blurVersion={blurVersion}',
-      )
+      expect(tabAt, `${f} 的 TabBar 没传 blurVersion`).toContain('blurVersion={blurVersion}')
       // 用 PageShell 的屏(顶栏在骨架里)必须把同一个 ref 交给骨架包正文取样宿主
       if (src.includes('<PageShell')) {
         const shellAt = windowNear(src, '<PageShell')
-        expect(shellAt, `${f} 的 PageShell 没接 contentBlurRef(底栏取不到正文)`).toContain(
+        expect(shellAt, `${f} 的 PageShell 没接 contentBlurRef`).toContain(
           'contentBlurRef={blurRef}',
         )
         expect(shellAt, `${f} 的 PageShell 没接 onContentBlurReady`).toContain(
           'onContentBlurReady={onBlurReady}',
         )
       } else {
-        expect(src, `${f} 正文没包 BarHaloBlurTarget 取样宿主(底栏模糊静默失效)`).toContain(
-          '<BarHaloBlurTarget',
-        )
+        expect(src, `${f} 正文没包 BarHaloBlurTarget 取样宿主`).toContain('<BarHaloBlurTarget')
       }
     }
   })

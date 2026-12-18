@@ -15,7 +15,6 @@
  */
 
 import { createPortal } from 'react-dom'
-import { useTranslations } from 'next-intl'
 import { Shield, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -59,7 +58,6 @@ export function RemoteTuneupPanel({
   onRefresh,
   onApply,
 }: Props) {
-  const t = useTranslations('remote')
   if (!open || typeof document === 'undefined') return null
 
   const hasFixable = Boolean(state?.items.some((i) => i.fixable && i.level !== 'ok'))
@@ -71,7 +69,7 @@ export function RemoteTuneupPanel({
         <div className="mb-1.5 flex items-center justify-between">
           <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">
             <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
-            {t('tuneupTitle')}
+            被控端体检
             {hostname ? (
               <span className="font-[weight:inherit] truncate text-label text-muted-foreground">
                 {hostname}
@@ -82,13 +80,13 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onClose}
             className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-            aria-label={t('closeTuneupAria')}
+            aria-label="关闭被控端体检"
           >
             <X className="h-3.5 w-3.5" />
           </TapTarget>
         </div>
         <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
-          {t('tuneupDesc')}
+          检查被连的那台机器是否顺手:编码、提示符、快速编辑、长路径、时间同步、磁盘余量。只读取设置,不改任何东西。
         </p>
 
         {error && (
@@ -99,7 +97,7 @@ export function RemoteTuneupPanel({
 
         {loading && !state && (
           <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
-            {t('tuneupLoading')}
+            正在连过去取设置…
           </p>
         )}
 
@@ -125,7 +123,7 @@ export function RemoteTuneupPanel({
                     {it.label}
                     {it.fixable && it.level !== 'ok' && (
                       <span className="rounded bg-amber-500/10 px-1 text-[10px] text-amber-600">
-                        {t('fixable')}
+                        可一键修
                       </span>
                     )}
                   </div>
@@ -143,7 +141,7 @@ export function RemoteTuneupPanel({
             disabled={loading}
             className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
           >
-            {loading ? t('checking') : t('recheck')}
+            {loading ? '检查中…' : '重新检查'}
           </Button>
           <Button
             type="button"
@@ -151,11 +149,12 @@ export function RemoteTuneupPanel({
             disabled={applying || !hasFixable}
             className="flex-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {applying ? t('applying') : t('optimize')}
+            {applying ? '正在写入…' : '一键优化编码 / 提示符 / 快速编辑'}
           </Button>
         </div>
         <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
-          {t('tuneupFootnote')}
+          只改这三项用户级设置,随时能改回;长路径、时间服务、SSH
+          保活属于系统级,需要管理员加重启,不自动改。
         </p>
       </div>
     </>,

@@ -9,18 +9,24 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
-    Check,
+  Boxes,
+  Check,
+  ChevronDown,
+  ExternalLink,
   Gift,
-    Pin,
+  Layers,
+  Library,
+  Pin,
   Plus,
   Power,
   Search,
   Shield,
-    Zap,
+  Sparkles,
+  Store,
+  Zap,
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import { Card, SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { usePlugins } from '@/hooks/use-plugins'
@@ -85,9 +91,13 @@ const CATEGORY_LABEL_KEYS: Record<PluginCategory, string> = {
   creation: 'catCreation',
 }
 
-
-const SORT_OPTIONS_ALL: readonly Sort[] = ['default', 'name', 'installed']
-const SORT_OPTIONS_GUEST: readonly Sort[] = ['default', 'name']
+const RELATED_MARKETS = [
+  { href: '/ai-skills', labelKey: 'marketAiSkills', icon: Sparkles },
+  { href: '/mcp-store', labelKey: 'marketMcpStore', icon: Store },
+  { href: '/capability-market', labelKey: 'marketCapabilityMarket', icon: Boxes },
+  { href: '/skills/market', labelKey: 'marketSkillsMarket', icon: Layers },
+  { href: '/connectors', labelKey: 'marketConnectors', icon: Library },
+] as const
 
 /** 旧版 localStorage 曾把来源/状态/分类混在单一 filter 字段；统一归一成三组独立筛选。 */
 function normalizePluginPrefs(raw: unknown): PluginUIPrefs {
@@ -143,11 +153,6 @@ export function PluginMarketplace() {
    *  - 其他:走通用模板 */
   const handleInvokePlugin = React.useCallback(
     (plugin: MarketPlugin) => {
-      const store = useChatStore.getState()
-      // 直接调用前先把插件加入已选工具，发送链路才会携带对应工具，避免只发一句空指令。
-      if (!store.selectedTools.includes(plugin.id)) {
-        store.addSelectedTool(plugin.id)
-      }
       openAiPanel()
       // 按 category 选择精准 prompt 模板(找不到则 fallback 到通用模板)
       const promptKeyMap: Partial<Record<PluginCategory, string>> = {
@@ -170,7 +175,13 @@ export function PluginMarketplace() {
     [openAiPanel, sendMessage, t, toast],
   )
 
-  /** 添加到对话:仅真实接入的插件展示此按钮,避免未接入插件被误认为 AI 能直接调用。 */
+  /** 添加到对话(2026-07-22 新增,用户需求:加号按钮添加到 AI 输入框)
+   *  与 handleInvokePlugin 区别:
+   *   - invoke:点击卡片立即发送 prompt 调用插件
+   *   - addToChat:点击"+"按钮把插件作为"已选工具"加入 chat store,
+   *     在 AI 输入框上方显示 chip,用户可继续编辑输入后主动发送
+   *  真集成插件:对应 MCP 工具会合并到 agentTools,LLM 真能调用
+   *  仅 prompt 意图插件:只作 UI 标记,sendMessage 时 prompt 文本仍会注入 */
   const handleAddToChat = React.useCallback(
     (plugin: MarketPlugin) => {
       const store = useChatStore.getState()
@@ -182,7 +193,14 @@ export function PluginMarketplace() {
       }
       store.addSelectedTool(plugin.id)
       openAiPanel()
-      toast.success(t('addedToChatReal', { name: plugin.name }))
+      const integration = getPluginIntegration(plugin.id)
+      if (integration === true) {
+        toast.success(t('addedToChatReal', { name: plugin.name }))
+      } else if (integration === 'model') {
+        toast.success(t('addedToChatModel', { name: plugin.name }))
+      } else {
+        toast.info(t('addedToChatPrompt', { name: plugin.name }))
+      }
     },
     [openAiPanel, t, toast],
   )
@@ -196,8 +214,6 @@ export function PluginMarketplace() {
   const { source, status, category, sort } = uiPrefs
   // 未登录时服务端必然没有启用/置顶数据,隐藏的状态筛选不能继续生效,避免残留筛选把列表锁成空。
   const effectiveStatus: StatusFilter = plugins.isAuthenticated ? status : 'all'
-  const effectiveSort: Sort = !plugins.isAuthenticated && sort === 'installed' ? 'default' : sort
-  const sortOptions = plugins.isAuthenticated ? SORT_OPTIONS_ALL : SORT_OPTIONS_GUEST
   const updatePrefs = React.useCallback(
     (patch: Partial<PluginUIPrefs>) => {
       setStoredPrefs((prev) => ({ ...normalizePluginPrefs(prev), ...patch }))
@@ -216,18 +232,13 @@ export function PluginMarketplace() {
     return [...project, ...market]
   }, [])
 
-  // 当前来源下的插件,状态筛选计数与用途选项都基于这个子集,避免切到某一来源后仍看到大量空分类
-  const sourcePlugins = React.useMemo(() => {
-    if (source === 'builtin') return allPlugins.filter((p) => p.source === 'project')
-    if (source === 'market') return allPlugins.filter((p) => p.source === 'market')
-    return allPlugins
-  }, [allPlugins, source])
-
   // 计数:来源 tab、状态筛选、用途下拉共用一套统计
   const counts = React.useMemo(() => {
+    const byCategory: Partial<Record<PluginCategory, number>> = {}
     let installed = 0
     let pinned = 0
-    for (const p of sourcePlugins) {
+    for (const p of allPlugins) {
+      byCategory[p.category] = (byCategory[p.category] ?? 0) + 1
       if (plugins.isInstalled(p.id)) installed += 1
       if (plugins.isPinned(p.id)) pinned += 1
     }
@@ -237,8 +248,9 @@ export function PluginMarketplace() {
       market: MARKET_PLUGINS.length,
       installed,
       pinned,
+      byCategory,
     }
-  }, [allPlugins, sourcePlugins, plugins])
+  }, [allPlugins, plugins])
 
   const sourceTabs = React.useMemo(
     () =>
@@ -250,39 +262,20 @@ export function PluginMarketplace() {
     [counts, t],
   )
 
-  const categoryBase = React.useMemo(() => {
-    if (effectiveStatus === 'installed') {
-      return sourcePlugins.filter((p) => plugins.isInstalled(p.id))
-    }
-    if (effectiveStatus === 'pinned') {
-      return sourcePlugins.filter((p) => plugins.isPinned(p.id))
-    }
-    return sourcePlugins
-  }, [sourcePlugins, effectiveStatus, plugins])
-
-  const categoryOptions = React.useMemo(() => {
-    const byCategory = new Map<PluginCategory, number>()
-    for (const p of categoryBase) {
-      byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + 1)
-    }
-    return (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
-      .filter((key) => (byCategory.get(key) ?? 0) > 0)
-      .sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b))
-      .map((key) => ({
-        key,
-        label: t(CATEGORY_LABEL_KEYS[key]),
-        count: byCategory.get(key) ?? 0,
-      }))
-  }, [categoryBase, t])
-
-  // 切换来源/状态后,已选用途若在当前子集不存在则立即按全部用途展示并回写,避免空闪与下拉不一致
-  const effectiveCategory: CategoryFilter =
-    category === 'all' || categoryOptions.some((opt) => opt.key === category) ? category : 'all'
-  React.useEffect(() => {
-    if (category !== effectiveCategory) {
-      updatePrefs({ category: effectiveCategory })
-    }
-  }, [category, effectiveCategory, updatePrefs])
+  const categoryOptions = React.useMemo(
+    () =>
+      (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
+        .filter((key) => (counts.byCategory[key] ?? 0) > 0)
+        .sort(
+          (a, b) => (counts.byCategory[b] ?? 0) - (counts.byCategory[a] ?? 0) || a.localeCompare(b),
+        )
+        .map((key) => ({
+          key,
+          label: t(CATEGORY_LABEL_KEYS[key]),
+          count: counts.byCategory[key] ?? 0,
+        })),
+    [counts, t],
+  )
 
   // 过滤 + 排序
   const filtered = React.useMemo(() => {
@@ -297,8 +290,8 @@ export function PluginMarketplace() {
     } else if (effectiveStatus === 'pinned') {
       list = list.filter((p) => plugins.isPinned(p.id))
     }
-    if (effectiveCategory !== 'all') {
-      list = list.filter((p) => p.category === effectiveCategory)
+    if (category !== 'all') {
+      list = list.filter((p) => p.category === category)
     }
 
     const q = query.trim().toLowerCase()
@@ -311,9 +304,9 @@ export function PluginMarketplace() {
       )
     }
 
-    if (effectiveSort === 'name') {
+    if (sort === 'name') {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-    } else if (effectiveSort === 'installed') {
+    } else if (sort === 'installed') {
       // pinned 优先,然后按 installedAt desc,未安装排最后
       list = [...list].sort((a, b) => {
         const sa = plugins.getState(a.id)
@@ -329,7 +322,7 @@ export function PluginMarketplace() {
     }
 
     return list
-  }, [allPlugins, source, effectiveStatus, effectiveCategory, query, effectiveSort, plugins])
+  }, [allPlugins, source, effectiveStatus, category, query, sort, plugins])
 
   // 按来源分组渲染;市场插件首屏只渲染前 24 个,避免 200+ 卡片一次铺满页面
   const projectList = filtered.filter((p) => p.source === 'project')
@@ -337,7 +330,7 @@ export function PluginMarketplace() {
   const [marketLimit, setMarketLimit] = React.useState(MARKET_PAGE_SIZE)
   React.useEffect(() => {
     setMarketLimit(MARKET_PAGE_SIZE)
-  }, [source, effectiveStatus, effectiveCategory, query, effectiveSort])
+  }, [source, effectiveStatus, category, query, sort])
   const marketList = marketListAll.slice(0, marketLimit)
   const remainingMarketCount = marketListAll.length - marketList.length
 
@@ -378,6 +371,23 @@ export function PluginMarketplace() {
 
   return (
     <div className="space-y-4">
+      {/* 相关市场直达:原生态市场的 5 个真实市场入口收敛到插件市场顶部 */}
+      <div className="flex flex-wrap items-center gap-1.5 text-label">
+        <span className="mr-1 text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <span>{t('relatedMarkets')}</span>
+        </span>
+        {RELATED_MARKETS.map(({ href, labelKey, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line-divider bg-background px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-line-container-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t(labelKey)}</span>
+          </Link>
+        ))}
+      </div>
+
       {/* 工具栏:搜索 + 排序 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
         <SearchInput
@@ -389,15 +399,14 @@ export function PluginMarketplace() {
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">
-            {sortOptions.map((s) => (
+            {(['default', 'name', 'installed'] as const).map((s) => (
               <TapTarget
                 key={s}
                 type="button"
-                aria-pressed={effectiveSort === s}
                 onClick={() => updatePrefs({ sort: s })}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                  effectiveSort === s
+                  sort === s
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
@@ -471,7 +480,7 @@ export function PluginMarketplace() {
           <span className="sr-only">{t('filterCategory')}</span>
           <select
             aria-label={t('filterCategory')}
-            value={effectiveCategory}
+            value={category}
             onChange={(e) => updatePrefs({ category: e.target.value as CategoryFilter })}
             className="h-8 appearance-none rounded-md bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
           >
@@ -487,6 +496,11 @@ export function PluginMarketplace() {
             aria-hidden="true"
           />
         </label>
+      </div>
+
+      {/* 统计行 */}
+      <div className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <span>{t('resultCount', { count: filtered.length })}</span>
       </div>
 
       {/* 空状态 */}
@@ -556,6 +570,7 @@ export function PluginMarketplace() {
                 visitLabel={t('visit')}
                 openLabel={t('open')}
                 invokeLabel={t('invoke')}
+                officialLabel={t('official')}
                 freeLabel={t('free')}
                 isAuthenticated={plugins.isAuthenticated}
                 isInstalled={plugins.isInstalled(p.id)}
@@ -637,31 +652,31 @@ function PluginCardActions({
   if (!isAuthenticated) return null
   return (
     <div className="flex items-center gap-1">
-      {isInstalled && (
-        <Tooltip content={isPinned ? unpinLabel : pinLabel}>
-          <TapTarget
-            type="button"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              onTogglePinned()
-            }}
-            aria-label={isPinned ? unpinLabel : pinLabel}
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-              isPinned
-                ? 'text-amber-500 hover:bg-amber-500/10'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
-          >
-            {isPinned ? (
-              <Pin className="h-3.5 w-3.5 fill-current" />
-            ) : (
-              <Pin className="h-3.5 w-3.5" />
-            )}
-          </TapTarget>
-        </Tooltip>
-      )}
+      <Tooltip content={isPinned ? unpinLabel : pinLabel}>
+        <TapTarget
+          type="button"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onTogglePinned()
+          }}
+          disabled={!isInstalled}
+          aria-label={isPinned ? unpinLabel : pinLabel}
+          className={cn(
+            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            isPinned
+              ? 'text-amber-500 hover:bg-amber-500/10'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+            !isInstalled && 'cursor-not-allowed opacity-40',
+          )}
+        >
+          {isPinned ? (
+            <Pin className="h-3.5 w-3.5 fill-current" />
+          ) : (
+            <Pin className="h-3.5 w-3.5" />
+          )}
+        </TapTarget>
+      </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
         <TapTarget
           type="button"
@@ -672,7 +687,7 @@ function PluginCardActions({
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
           className={cn(
-            'flex h-7 w-7 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -724,19 +739,18 @@ function ProjectPluginCard({
   unpinLabel: string
 }) {
   const Icon = plugin.icon
-  const focusClass =
-    'rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
   return (
-    <div className="group h-full">
+    <Link
+      href={plugin.href}
+      className="group block focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus focus-visible:rounded-lg"
+    >
       <Card className="flex h-full flex-col gap-3 p-3 transition-all hover:bg-accent/40">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
             <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <Link href={plugin.href} className={cn('block', focusClass)}>
-              <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
-            </Link>
+            <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">
                 <Shield className="mr-0.5 h-3 w-3" />
@@ -757,33 +771,25 @@ function ProjectPluginCard({
             unpinLabel={unpinLabel}
           />
         </div>
-        <Link href={plugin.href} className={cn('flex flex-1 flex-col gap-3', focusClass)}>
-          <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
-            {plugin.description}
-          </p>
-          <div className="mt-auto flex flex-wrap gap-1">
-            {plugin.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </Link>
-        <Link
-          href={plugin.href}
-          className={cn(
-            'flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]',
-            focusClass,
-          )}
-        >
+        <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
+          {plugin.description}
+        </p>
+        <div className="mt-auto flex flex-wrap gap-1">
+          {plugin.tags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span>{openLabel}</span>
           <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        </div>
       </Card>
-    </div>
+    </Link>
   )
 }
 
@@ -792,6 +798,7 @@ function MarketPluginCard({
   visitLabel,
   openLabel,
   invokeLabel,
+  officialLabel,
   freeLabel,
   isAuthenticated,
   isInstalled,
@@ -817,6 +824,7 @@ function MarketPluginCard({
   visitLabel: string
   openLabel: string
   invokeLabel: string
+  officialLabel: string
   freeLabel: string
   isAuthenticated: boolean
   isInstalled: boolean
@@ -844,8 +852,6 @@ function MarketPluginCard({
   const FallbackIcon = plugin.fallbackIcon
   // dialog 模式:通过底部的真实「调用」按钮触发,避免整卡点击误触发送
   const isDialogMode = invokeMode === 'dialog' && !isInternal
-  // 只有后端真实接入的插件才提供「添加到对话 / 调用」,其余统一引导前往官网
-  const isCallable = integrationLevel === true
 
   // 集成度徽章只保留有行动意义的两档;未集成的不展示灰色徽章,避免噪音
   const integrationBadge = (() => {
@@ -878,6 +884,12 @@ function MarketPluginCard({
           <div className="min-w-0 flex-1">
             <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
+              {plugin.official && (
+                <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">
+                  <Shield className="mr-0.5 h-3 w-3" />
+                  {officialLabel}
+                </span>
+              )}
               {plugin.free && (
                 <span className="inline-flex items-center text-amber-600 dark:text-amber-400">
                   <Gift className="mr-0.5 h-3 w-3" />
@@ -922,82 +934,52 @@ function MarketPluginCard({
             </span>
           ))}
         </div>
-        {/* 底部行动条:真实接入才可添加/调用;未接入只保留前往官网的一条出口 */}
+        {/* 底部行动条:添加对话 + 真实操作按钮(调用 / 进入 / 访问) */}
         <div className="flex items-center gap-2">
-          {isCallable ? (
-            <>
-              <Button
-                variant="bare"
-                size="sm"
-                type="button"
-                aria-pressed={isAddedToChat}
-                onClick={onAddToChat}
-                className={cn(
-                  'flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                  isAddedToChat
-                    ? 'bg-cta/10 text-primary'
-                    : 'border-line-divider bg-background text-foreground hover:bg-accent',
-                )}
-              >
-                {isAddedToChat ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Plus className="h-3.5 w-3.5" />
-                )}
-                <span>{isAddedToChat ? addedToChatLabel : addToChatLabel}</span>
-              </Button>
-              {isInternal ? (
-                <Link
-                  href={plugin.url}
-                  onClick={onRecordClick}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
-                >
-                  <span>{openLabel}</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              ) : isDialogMode ? (
-                <Button
-                  variant="bare"
-                  size="sm"
-                  type="button"
-                  onClick={() => {
-                    onRecordClick()
-                    onInvoke()
-                  }}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>{invokeLabel}</span>
-                </Button>
-              ) : (
-                <a
-                  href={plugin.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={onRecordClick}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
-                >
-                  <span>{visitLabel}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </>
-          ) : isInternal ? (
+          <Button
+            variant="bare"
+            type="button"
+            aria-pressed={isAddedToChat}
+            onClick={onAddToChat}
+            className={cn(
+              'h-8 flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+              isAddedToChat
+                ? 'bg-cta/10 text-primary'
+                : 'border-line-divider bg-background text-foreground hover:bg-accent',
+            )}
+          >
+            {isAddedToChat ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <span>{isAddedToChat ? addedToChatLabel : addToChatLabel}</span>
+          </Button>
+          {isInternal ? (
             <Link
               href={plugin.url}
               onClick={onRecordClick}
-              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-line-divider bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{openLabel}</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
+          ) : isDialogMode ? (
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => {
+                onRecordClick()
+                onInvoke()
+              }}
+              className="h-8 shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span>{invokeLabel}</span>
+            </Button>
           ) : (
             <a
               href={plugin.url}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onRecordClick}
-              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-line-divider bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{visitLabel}</span>
               <ExternalLink className="h-3 w-3" />

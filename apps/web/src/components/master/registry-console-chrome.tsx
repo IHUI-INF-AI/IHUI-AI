@@ -9,7 +9,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import { FileText, Menu, PanelLeft, Plus, Search, Sparkles } from 'lucide-react'
 
 import { MasterConsoleNav } from './MasterConsoleNav'
@@ -17,37 +16,36 @@ import type { RegistryConsoleData } from './registry-console-data'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
-  const t = useTranslations('registryConsole')
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-size-body text-master-ink-muted">
       <Link
         href="/workspace"
-        aria-label={t('backWorkspaceAria')}
+        aria-label="返回工作空间"
         className="mr-1 flex h-8 w-8 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
       >
         <PanelLeft className="h-4 w-4" />
       </Link>
       <TapTarget
         type="button"
-        aria-label={t('menuAria')}
+        aria-label="菜单"
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Menu className="h-4 w-4" />
       </TapTarget>
       <TapTarget
         type="button"
-        aria-label={t('searchAria')}
+        aria-label="搜索"
         onClick={() => ctx.setView('registry')}
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Search className="h-4 w-4" />
       </TapTarget>
-      {(['menuFile', 'menuEdit', 'menuView', 'menuHelp'] as const).map((key) => (
+      {['文件', '编辑', '查看', '帮助'].map((label) => (
         <span
-          key={key}
+          key={label}
           className="cursor-default rounded-md px-2 py-1 text-size-body text-master-ink-subtle"
         >
-          {t(key)}
+          {label}
         </span>
       ))}
       <div className="ml-auto flex items-center gap-3 pr-1 text-size-caption text-master-ink-subtle">
@@ -59,7 +57,6 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
 
 /** 左侧栏：新建任务 + 主导航 + 最近智能体。 */
 export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
-  const t = useTranslations('registryConsole')
   return (
     <aside className="flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px]">
       <TapTarget
@@ -68,7 +65,7 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
         className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-size-strong text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Plus className="h-[18px] w-[18px] text-master-ink-muted" />
-        {t('newTask')}
+        新建任务
       </TapTarget>
 
       <MasterConsoleNav
@@ -81,7 +78,7 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
       />
 
       <div className="mt-6 px-1">
-        <p className="px-2 pb-1 text-size-body-sm text-master-ink-subtle">{t('recentAgents')}</p>
+        <p className="px-2 pb-1 text-size-body-sm text-master-ink-subtle">最近智能体</p>
         <div className="space-y-0.5">
           {ctx.projectItems.map((item) => (
             <TapTarget
@@ -94,14 +91,14 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-body-sm text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
             >
               <FileText className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" />
-              <span className="min-w-0 flex-1 truncate">{item.displayName || t('untitledAgent')}</span>
+              <span className="min-w-0 flex-1 truncate">{item.displayName || '未命名智能体'}</span>
               {item.status === 'active' && (
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-info" />
               )}
             </TapTarget>
           ))}
           {ctx.projectItems.length === 0 && (
-            <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">{t('noAgents')}</p>
+            <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">还没有智能体</p>
           )}
         </div>
       </div>
@@ -119,7 +116,6 @@ export function RegistryConsoleTabs({
   keepPanelOpen: boolean
   onCloseWorkspace?: () => void
 }) {
-  const t = useTranslations('registryConsole')
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 px-3">
       <MasterConsoleNav
@@ -137,7 +133,7 @@ export function RegistryConsoleTabs({
           onClick={onCloseWorkspace}
           className="h-auto ml-auto inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
         >
-          {t('closeWorkspace')}
+          关闭工作区
         </Button>
       )}
     </div>

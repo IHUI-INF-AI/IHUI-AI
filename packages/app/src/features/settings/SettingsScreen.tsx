@@ -163,7 +163,7 @@ export function SettingsScreen({
   return (
     <View style={styles.container}>
       {/* 必须可滚动:整页有 语言/主题/通知/账号 四个分区 + 退出登录 + 版本号,
-          此前是裸 View,在手机上「账号」分区及其下全部内容被裁掉且滚不到(实测滚动手势零响应)。 */}
+          此前是裸 View,在手机上"账号"分区及其下全部内容被裁掉且滚不到(实测滚动手势零响应)。 */}
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard
@@ -523,7 +523,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       // 2026-12-15 真机 v136-settings:整张资料卡铺 surface.muted,亮档比页底还暗、
-      // 看上去像「禁用态」,而它明明可点(右侧箭头)。卡片底面走 surface.card(按 L2 分层不加描边)。
+      // 看上去像"禁用态",而它明明可点(右侧箭头)。卡片底面走 surface.card(按 L2 分层不加描边)。
       backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
     },

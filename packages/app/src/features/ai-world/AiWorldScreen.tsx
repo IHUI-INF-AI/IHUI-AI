@@ -550,21 +550,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     /* 顶栏 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-      flexShrink: 1,
-      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 页头栏内返回键与标题之间的局部间距(非页面级区块)
-    },
     headerActions: {
       flexDirection: 'row',
       gap: rnSpacing.md,
@@ -575,10 +560,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     /* Tab 行 */
-    tabScroll: {
-      flexGrow: 0,
-      marginBottom: rnSpacing.sm,
-    },
     /** 塞进玻璃头里的页签条(2026-12-14):头壳自己收口,这里只留一点点底距。 */
     tabScrollInHeader: {
       flexGrow: 0,
@@ -632,7 +613,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 条目卡片 */
     entryCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
     },
     entryRow: {
@@ -689,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },
@@ -756,7 +737,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     benchmarkCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      margin: rnSpacing.lg,
       padding: rnSpacing.lg,
     },
     benchmarkTitle: {

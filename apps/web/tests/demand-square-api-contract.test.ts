@@ -14,11 +14,13 @@ function read(rel: string): string {
 }
 
 describe('需求广场审核页面只对接 demand-square 后端', () => {
+  const page = read('../app/(main)/admin/demand-square/page.tsx')
   const detail = read('../app/(main)/admin/demand-square/[id]/PageClient.tsx')
   const helpers = read('../app/(main)/admin/demand-square/helpers.ts')
 
-  it('列表接口走真实 /api/admin/demand-square,不再误用智能体审核接口', () => {
+  it('列表走真实 /api/admin/demand-square,不再误用智能体审核接口', () => {
     expect(helpers).toContain('/api/admin/demand-square?')
+    expect(page).not.toContain('/api/examine')
     expect(helpers).not.toContain('/api/examine')
   })
 
@@ -31,7 +33,9 @@ describe('需求广场审核页面只对接 demand-square 后端', () => {
     expect(detail).not.toContain('useChatWs')
   })
 
-  it('需求审核详情页不再展示智能体字段', () => {
+  it('需求审核页不再展示智能体字段', () => {
+    expect(page).not.toContain('agentId')
+    expect(page).not.toContain('colAgent')
     expect(detail).not.toContain('agentId')
   })
 })

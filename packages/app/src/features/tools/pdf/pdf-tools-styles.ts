@@ -84,6 +84,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
+      borderWidth: STROKE_WIDTH.hairline,
     },
     chipText: {
       fontSize: rnType.bodySm.size,
@@ -107,6 +108,9 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     hintBox: {
+      borderWidth: STROKE_WIDTH.hairline,
+      borderStyle: 'dashed',
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.popover,
       padding: rnSpacing.md,
     },

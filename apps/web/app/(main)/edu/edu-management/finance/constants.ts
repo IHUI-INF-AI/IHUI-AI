@@ -4,21 +4,21 @@
 
 /** 收退费共用的支付方式字典：页面统计、缴费弹窗、退费弹窗必须同源，避免三处各写一份。 */
 export const PAYMENT_METHODS = [
-  { value: 'cash', labelKey: 'methodCash' },
-  { value: 'transfer', labelKey: 'methodTransfer' },
-  { value: 'wechat', labelKey: 'methodWechat' },
-  { value: 'alipay', labelKey: 'methodAlipay' },
+  { value: 'cash', label: '现金' },
+  { value: 'transfer', label: '转账' },
+  { value: 'wechat', label: '微信' },
+  { value: 'alipay', label: '支付宝' },
 ] as const
 
 /** 支付方式回显：字典只留一份，页表与弹窗都走这里，避免“未知方式”三处各写一套兜底。 */
-export function paymentMethodLabelKey(value: string): string | null {
-  return PAYMENT_METHODS.find((m) => m.value === value)?.labelKey ?? null
+export function paymentMethodLabel(value: string): string {
+  return PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value
 }
 
 /** 学费标准的计费周期：弹窗下拉与列表回显必须同源。 */
 export const BILLING_CYCLES = [
-  { value: 'term', labelKey: 'billingTerm' },
-  { value: 'monthly', labelKey: 'billingMonthly' },
-  { value: 'yearly', labelKey: 'billingYearly' },
+  { value: 'term', label: '按学期' },
+  { value: 'monthly', label: '按月' },
+  { value: 'yearly', label: '按年' },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

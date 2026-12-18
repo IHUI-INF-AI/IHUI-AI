@@ -30,7 +30,7 @@ export interface SidebarRailAction {
   /** 二级菜单;与头像菜单同源 */
   items?: DropdownItem[]
   onSelect?: () => void
-  /** 图标右上角的角标(站内消息未读红点) */
+  /** 图标右上角的角标(站内消息未读数字徽标) */
   badge?: React.ReactNode
 }
 
@@ -58,7 +58,7 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
           >
             <Icon className="h-5 w-5" />
             {action.badge ? (
-              <span className="pointer-events-none absolute right-1 top-1 flex items-center">
+              <span className="pointer-events-none absolute -right-1 -top-1 flex items-center">
                 {action.badge}
               </span>
             ) : null}

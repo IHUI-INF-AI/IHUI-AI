@@ -10,12 +10,11 @@ import { Cpu, Loader2 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { listOpenclawModels, type OpenclawModelItem } from '@/lib/openclaw-api'
-import { ErrorState } from '@/components/common/ErrorState'
 
 export function ModelsPanel() {
   const t = useTranslations('floatingChat.openclaw')
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['openclaw', 'models'],
     queryFn: listOpenclawModels,
   })
@@ -36,13 +35,6 @@ export function ModelsPanel() {
             <div className="flex items-center justify-center py-6 text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             </div>
-          ) : error ? (
-            <ErrorState
-              dense
-              message="模型列表加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
           ) : models.length === 0 ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
               {t('noModels')}

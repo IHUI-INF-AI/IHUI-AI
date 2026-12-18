@@ -109,9 +109,9 @@ function AddServerDialog({ open, onOpenChange, onSubmit, submitting }: AddServer
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="stdio">{t('transportLocal')}</SelectItem>
-                <SelectItem value="sse">{t('transportSse')}</SelectItem>
-                <SelectItem value="http">{t('transportHttp')}</SelectItem>
+                <SelectItem value="stdio">stdio</SelectItem>
+                <SelectItem value="sse">SSE</SelectItem>
+                <SelectItem value="http">HTTP</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -257,12 +257,7 @@ export function McpManager() {
                     </span>
                   </div>
                   <div className="mb-3 text-label text-muted-foreground">
-                    {t('transport')}:{' '}
-                    {server.transport === 'stdio'
-                      ? t('transportLocal')
-                      : server.transport === 'sse'
-                        ? t('transportSse')
-                        : t('transportHttp')}
+                    {t('transport')}: {server.transport}
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -282,7 +277,7 @@ export function McpManager() {
                       {connected ? t('disconnect') : t('connect')}
                     </Button>
                     <Button
-                      aria-label={t('delete')}
+                      aria-label="删除"
                       size="icon-sm"
                       variant="ghost"
                       className="text-destructive hover:text-destructive"

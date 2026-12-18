@@ -17,7 +17,7 @@ import QrLoginDialog from './QrLoginDialog'
 import SettingsDialog from './SettingsDialog'
 import { BACKEND_LABELS, WechatStatusBadge } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string | null): string {
   if (!value) return '从未'
@@ -81,7 +81,12 @@ export default function AccountsPanel({
       </div>
 
       {error ? (
-        <ErrorState message="操作失败" hint={error} dense />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="操作失败"
+          description={error}
+        />
       ) : null}
 
       {accounts.length === 0 ? (

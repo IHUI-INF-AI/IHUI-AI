@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -144,7 +145,9 @@ export function WithdrawalRecordsScreen() {
                   style={[
                     styles.summaryCard,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -157,7 +160,9 @@ export function WithdrawalRecordsScreen() {
                   style={[
                     styles.summaryCard,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -172,7 +177,9 @@ export function WithdrawalRecordsScreen() {
                   style={[
                     styles.summaryCard,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -190,13 +197,14 @@ export function WithdrawalRecordsScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
               <View style={styles.row}>
                 <Text style={[styles.amount, { color: tk.text.primary }]}>{yuan(item.amount)}</Text>
-                {/* error-presentation-exempt: 提现记录的成功/失败状态词，属于历史记录状态数据 */}
                 <Text
                   style={[
                     styles.status,
@@ -223,7 +231,6 @@ export function WithdrawalRecordsScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -232,7 +239,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
   summaryCard: {

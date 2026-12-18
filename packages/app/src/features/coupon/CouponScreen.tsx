@@ -162,18 +162,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     heroWrap: { marginBottom: rnSpacing.sm },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
     },
     listBody: {
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

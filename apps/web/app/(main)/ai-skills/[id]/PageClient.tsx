@@ -38,9 +38,6 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { fetchApi } from '@ihui/api-client'
 import { Badge } from '@/components/data'
-import { AuthGatePrompt, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import {
   getLabelKey,
@@ -94,18 +91,15 @@ export default function AiSkillDetailPage() {
   const id = params.id
   const t = useTranslations('aiSkillDetail')
   const tp = useTranslations('aiSkillsPage')
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
 
   const {
     data: skill,
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ['ai-skills', 'detail', id],
     queryFn: () => fetchSkill(id),
-    enabled: allow && !!id,
+    enabled: !!id,
   })
 
   // 变量输入态(键为变量名)
@@ -134,15 +128,6 @@ export default function AiSkillDetailPage() {
     [router],
   )
 
-  if (!allow) {
-    return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
-        <BackLink />
-        <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
-    )
-  }
-
   if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-3xl py-8">
@@ -154,24 +139,13 @@ export default function AiSkillDetailPage() {
     )
   }
 
-  if (error) {
+  if (error || !skill) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <BackLink />
-        <ErrorState
-          message={t('notFound')}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
-      </div>
-    )
-  }
-
-  if (!skill) {
-    return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
-        <BackLink />
-        <Empty icon={Bot} title={t('notFound')} />
+        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+          {t('notFound')}
+        </div>
       </div>
     )
   }
@@ -245,6 +219,8 @@ export default function AiSkillDetailPage() {
             {tp(
               `category${skill.category === 'ai-top' ? 'AiTop' : skill.category === 'code' ? 'Code' : 'Media'}` as 'categoryCode',
             )}
+            <span className="mx-1.5">·</span>
+            <span className="font-mono">{skill.id}</span>
           </div>
         </div>
       </header>
@@ -473,13 +449,12 @@ export default function AiSkillDetailPage() {
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
               {t('result')}
             </div>
-            {typeof result.duration_ms === 'number' && result.duration_ms > 0 && (
-              <span className="rounded-md bg-muted px-1.5 py-0.5">
-                {result.duration_ms >= 1000
-                  ? t('durationSeconds', { seconds: (result.duration_ms / 1000).toFixed(1) })
-                  : t('durationMs', { ms: Math.round(result.duration_ms) })}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
+              {result.model && (
+                <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono">{result.model}</span>
+              )}
+              <span className="rounded-md bg-muted px-1.5 py-0.5">{result.duration_ms}ms</span>
+            </div>
           </div>
           <ResultContent result={result} />
           <div className="flex items-center justify-end gap-2 pt-1">
@@ -609,7 +584,7 @@ function FeedbackSection({
           {/* 评分 */}
           <div className="space-y-1">
             <span className="text-label font-medium text-foreground">{t('feedbackRating')}</span>
-            <div className="flex items-center gap-0.5" role="group" aria-label={t('feedbackRating')}>
+            <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -617,9 +592,8 @@ function FeedbackSection({
                   onClick={() => setRating(star)}
                   onMouseEnter={() => setHoverRating(star)}
                   onMouseLeave={() => setHoverRating(0)}
-                  aria-pressed={rating === star}
-                  className="rounded-sm p-0.5 transition-colors hover:text-amber-400"
-                  aria-label={`${t('feedbackRating')} ${star}`}
+                  className="transition-colors hover:text-amber-400"
+                  aria-label={`${star} star`}
                 >
                   <Star
                     className={cn(
@@ -635,11 +609,8 @@ function FeedbackSection({
           </div>
           {/* 评价 */}
           <div className="space-y-1">
-            <label htmlFor="skill-feedback-comment" className="text-label font-medium text-foreground">
-              {t('feedbackComment')}
-            </label>
+            <label className="text-label font-medium text-foreground">{t('feedbackComment')}</label>
             <input
-              id="skill-feedback-comment"
               type="text"
               value={comment}
               onChange={(e) => setComment(e.target.value)}

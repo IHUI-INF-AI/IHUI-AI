@@ -23,8 +23,7 @@ import { toast } from 'sonner'
 import { Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 import {
@@ -167,11 +166,7 @@ export default function RelayAuthSessionsPage() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              void pollAll().catch((e: unknown) =>
-                toast.error(e instanceof Error ? e.message : '轮询失败'),
-              )
-            }
+            onClick={() => void pollAll()}
             disabled={listQuery.isFetching}
           >
             {listQuery.isFetching ? (
@@ -192,29 +187,16 @@ export default function RelayAuthSessionsPage() {
           <ShieldAlert aria-hidden="true" />
           能力声明
         </h2>
-        {capsQuery.isError ? (
-          <ErrorState
-            message="能力声明加载失败"
-            hint={(capsQuery.error as Error).message}
-            onRetry={() => void capsQuery.refetch()}
-            retryLabel="重试"
-            dense
-          />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {(capsQuery.data?.items ?? []).map((c) => (
-              <Badge
-                key={`${c.providerCode}-${c.kind}`}
-                variant={c.verified ? 'default' : 'outline'}
-              >
-                {c.providerCode} · {c.kind}
-              </Badge>
-            ))}
-            <p className="w-full text-label text-muted-foreground">
-              灰底档位 = 上游端点尚未本机取证,发起会被拒绝并给出出路(不建会话、不让人白扫)。
-            </p>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {(capsQuery.data?.items ?? []).map((c) => (
+            <Badge key={`${c.providerCode}-${c.kind}`} variant={c.verified ? 'default' : 'outline'}>
+              {c.providerCode} · {c.kind}
+            </Badge>
+          ))}
+          <p className="w-full text-label text-muted-foreground">
+            灰底档位 = 上游端点尚未本机取证,发起会被拒绝并给出出路(不建会话、不让人白扫)。
+          </p>
+        </div>
       </section>
 
       {qrOf &&
@@ -257,22 +239,7 @@ export default function RelayAuthSessionsPage() {
 
       <section className="space-y-2">
         <h2 className="text-subtitle font-semibold">会话列表</h2>
-        {listQuery.isError ? (
-          <ErrorState
-            message="授权会话加载失败"
-            hint={(listQuery.error as Error).message}
-            onRetry={() => void listQuery.refetch()}
-            retryLabel="重试"
-            dense
-          />
-        ) : listQuery.isLoading ? (
-          <div className="flex items-center gap-2 py-4 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            加载会话…
-          </div>
-        ) : sessions.length === 0 ? (
-          <Empty title="还没有会话。" variant="dense" />
-        ) : (
+        {sessions.length === 0 && <p className="text-body text-muted-foreground">还没有会话。</p>}
         <ul className="space-y-2">
           {sessions.map((s) => (
             <li key={s.id} className="rounded-lg border border-line-container p-3">
@@ -346,7 +313,6 @@ export default function RelayAuthSessionsPage() {
             </li>
           ))}
         </ul>
-        )}
       </section>
 
       <RelayAuthSessionCreateDialog

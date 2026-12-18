@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * API 订阅 service(P0-6 网关产品化,2026-07-31 立)。
+ * API 订阅 service(P0-6 中转站产品化,2026-07-31 立)。
  *
  * 职责:
  * 1. activateApiSubscription: 订单激活时把 plan 的 token 配额写入用户当前活跃 Key
@@ -26,7 +26,7 @@ import {
   plans,
   orders,
   developerApiKeys,
-  apiQuotaGrants,
+  tokenFlows,
   userBillingGroups,
   apiSubscriptions,
   outboxEvents,
@@ -56,7 +56,7 @@ export interface PlanInfo {
   interval: string
   features: string[]
   billingPeriod: string
-  // ── 结构化商品字段(2026-09-16 立,对齐同类网关的套餐卡片) ──
+  // ── 结构化商品字段(2026-09-16 立,对齐同类中转站的套餐卡片) ──
   /** 划线原价(分);0 = 不展示原价 */
   originalPrice: number
   /** 有效期(天);0 = 不过期 */
@@ -787,9 +787,9 @@ export async function activateApiSubscription(
   //    (op_type=6 = API 订阅配额发放;token_flows (related_order_no, op_type) 唯一索引兜底)
   if (orderNo) {
     const [existingFlow] = await dbRead
-      .select({ id: apiQuotaGrants.id })
-      .from(apiQuotaGrants)
-      .where(and(eq(apiQuotaGrants.orderNo, orderNo), eq(apiQuotaGrants.kind, 'grant')))
+      .select({ id: tokenFlows.id })
+      .from(tokenFlows)
+      .where(and(eq(tokenFlows.relatedOrderNo, orderNo), eq(tokenFlows.opType, 6)))
       .limit(1)
     if (existingFlow) {
       return { success: false, reason: 'already_activated' }
@@ -801,9 +801,9 @@ export async function activateApiSubscription(
     // 4.1 事务内二次幂等检查(防 TOCTOU:查无流水 → 并发回调重复发放)
     if (orderNo) {
       const [existingFlow] = await tx
-        .select({ id: apiQuotaGrants.id })
-        .from(apiQuotaGrants)
-        .where(and(eq(apiQuotaGrants.orderNo, orderNo), eq(apiQuotaGrants.kind, 'grant')))
+        .select({ id: tokenFlows.id })
+        .from(tokenFlows)
+        .where(and(eq(tokenFlows.relatedOrderNo, orderNo), eq(tokenFlows.opType, 6)))
         .limit(1)
       if (existingFlow) return { success: false, reason: 'already_activated' }
     }
@@ -899,17 +899,14 @@ export async function activateApiSubscription(
     //     op_type=6(API 订阅配额)避免与佣金 4 冲突,(related_order_no, op_type)
     //     唯一索引兜底并发重复回调。
     if (orderNo) {
-      await tx
-        .insert(apiQuotaGrants)
-        .values({
-          userId,
-          orderNo,
-          kind: 'grant',
-          amount: appliedQuota,
-          balanceAfter,
-          description: `API 订阅配额发放:${planRow.name}`,
-        })
-        .onConflictDoNothing({ target: [apiQuotaGrants.orderNo, apiQuotaGrants.kind] })
+      await tx.insert(tokenFlows).values({
+        userId,
+        opType: 6,
+        quantity: appliedQuota,
+        balanceAfter,
+        remark: `API 订阅配额发放:${planRow.name}`,
+        relatedOrderNo: orderNo,
+      })
     }
 
     return { success: true, keyId, tokenQuota }

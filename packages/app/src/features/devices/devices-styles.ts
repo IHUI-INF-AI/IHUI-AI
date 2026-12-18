@@ -150,7 +150,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.danger.deepText,
     },
     panel: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
@@ -196,12 +196,12 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     // —— G4 改动审查(与 RN 端逐值同形) ——
     reviewPanel: {
-      marginTop: rnSpacing['2xs'], // spacing-role-exempt: 设备卡片内部复检清单块,非功能卡
+      marginTop: rnSpacing['2xs'],
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.line.container,
       gap: rnSpacing.xs,
-
-      backgroundColor: tokens.surface.card,
     },
     checkRow: {
       flexDirection: 'row',

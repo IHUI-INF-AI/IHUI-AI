@@ -16,14 +16,11 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
 import type { Agent } from './types'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   agents: Agent[]
   isLoading: boolean
   error: unknown
-  onRetry?: () => void
 }
 
 function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
@@ -50,9 +47,8 @@ function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
   )
 }
 
-export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
+export function AgentGrid({ agents, isLoading, error }: Props) {
   const t = useTranslations('agent')
-  const tc = useTranslations('common')
   const locale = useLocale()
   const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
 
@@ -79,17 +75,16 @@ export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
         </div>
       )
     }
-    return (
-      <ErrorState
-        message={(error as Error).message || tc('loadFailed')}
-        onRetry={onRetry}
-        retryLabel={tc('retry')}
-      />
-    )
+    return <div className="form-error-box">{(error as Error).message}</div>
   }
 
   if (agents.length === 0) {
-    return <Empty icon={Bot} title={t('empty')} />
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
+        <Bot className="h-10 w-10 text-muted-foreground/40" />
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
+      </div>
+    )
   }
 
   return (

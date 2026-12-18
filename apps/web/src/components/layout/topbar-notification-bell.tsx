@@ -32,34 +32,26 @@ export function TopBarNotificationBell() {
     retry: false,
   })
   const total = unreadQ.data?.total ?? 0
-  const label = unreadQ.isError ? t('notificationsLoadFailed') : t('notifications')
 
   if (!isAuthenticated) return null
 
   return (
-    <Tooltip content={label}>
+    <Tooltip content={t('notifications')}>
       <Link
         href="/notifications"
-        aria-label={label}
+        aria-label={t('notifications')}
         data-testid="topbar-notification-bell"
         className={`${TOPBAR_BTN_BASE} ${TOPBAR_BTN_W9} relative max-[639px]:hidden`}
       >
         <Bell />
-        {unreadQ.isError ? (
-          <span
-            aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500 px-1 text-size-badge font-semibold leading-none text-white"
-          >
-            !
-          </span>
-        ) : total > 0 ? (
+        {total > 0 && (
           <span
             aria-hidden="true"
             className="bg-destructive text-destructive-foreground absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums"
           >
             {total > 99 ? '99+' : total}
           </span>
-        ) : null}
+        )}
       </Link>
     </Tooltip>
   )

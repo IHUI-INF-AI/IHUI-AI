@@ -92,12 +92,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
   },
-  close: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   body: {
     flex: 1,
   },

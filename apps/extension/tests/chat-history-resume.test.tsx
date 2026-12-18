@@ -91,7 +91,7 @@ describe('ChatHistoryPage 续聊', () => {
     await act(async () => {
       webBtn?.click()
     })
-    expect(openInWebSpy).toHaveBeenCalledWith('/chat?conversationId=conv-1')
+    expect(openInWebSpy).toHaveBeenCalledWith('/chat/conv-1')
     expect(navigateSpy).not.toHaveBeenCalled()
   })
 })

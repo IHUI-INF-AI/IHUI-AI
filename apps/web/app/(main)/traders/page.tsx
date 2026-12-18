@@ -37,8 +37,8 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { ErrorState } from '@/components/common/ErrorState'
-import { Empty, PageShell } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 interface Trader {
   id: string
@@ -116,7 +116,7 @@ export default function TradersPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [detailOpen, setDetailOpen] = React.useState(false)
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['traders'],
     queryFn: () => apiOrThrow<TraderListData>('/api/trader'),
   })
@@ -254,10 +254,11 @@ export default function TradersPage() {
               (isDuplicate ? (
                 <Alert variant="warning" title={t('applyDuplicate')} />
               ) : (
-                <ErrorState
-                  message={t('error')}
-                  hint={applyError?.message ?? ''}
-                  dense
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
+                  variant="danger"
+                  title={t('error')}
+                  description={applyError?.message ?? ''}
                 />
               ))}
 
@@ -286,15 +287,16 @@ export default function TradersPage() {
             {tc('loading')}
           </div>
         ) : isError ? (
-          <ErrorState
-            message={t('error')}
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
+            variant="danger"
+            description={(error as Error).message}
           />
         ) : traders.length === 0 ? (
-          <Empty icon={UserRound} title={t('noTraders')} variant="dense" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
+            <UserRound className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('noTraders')}</p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {traders.map((trader) => (
@@ -367,12 +369,10 @@ export default function TradersPage() {
               {tc('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <ErrorState
-              message={t('error')}
-              hint={(detailQuery.error as Error).message}
-              onRetry={() => void detailQuery.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
+              variant="danger"
+              description={(detailQuery.error as Error).message}
             />
           ) : detail ? (
             <div className="space-y-4 text-body">

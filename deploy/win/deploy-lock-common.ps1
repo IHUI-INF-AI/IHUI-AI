@@ -120,25 +120,18 @@ function Normalize-IhuiBootId {
 # 落在桶边界(约 1ms 宽)才会不同形;宁可因取整判不出(C3 记未判定,不判陈旧),
 # 也不要把两次读取的正常抖动读成"机器重启过"而去抢活锁。
 function Get-IhuiDeployLockBootId {
-    # 2026-12-18 计时:每轮开机静默 ~20s 归因用(只记两枚脚本内变量,不改判定)。
-    $__bidSw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        try {
-            $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop
-            if ($null -ne $os -and $null -ne $os.LastBootUpTime) {
-                $t = ConvertTo-IhuiLockUtc $os.LastBootUpTime
-                if ($null -ne $t) { $script:IhuiLockBootIdSrc = 'cim'; return $t.ToString('o') }
-            }
-        } catch { /* CIM 不可用 → 走下面退回源,不静默返回空 */ }
-        try {
-            $boot = [DateTime]::UtcNow.AddMilliseconds(-[Environment]::TickCount64)
-            $floor = [datetime]::new($boot.Ticks - ($boot.Ticks % ([TimeSpan]::TicksPerSecond * 10)), [DateTimeKind]::Utc)
-            $script:IhuiLockBootIdSrc = 'tick'
-            return $floor.ToString('o')
-        } catch { return '' }
-    } finally {
-        $script:IhuiLockBootIdLastMs = [int]$__bidSw.ElapsedMilliseconds
-    }
+        $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop
+        if ($null -ne $os -and $null -ne $os.LastBootUpTime) {
+            $t = ConvertTo-IhuiLockUtc $os.LastBootUpTime
+            if ($null -ne $t) { return $t.ToString('o') }
+        }
+    } catch { /* CIM 不可用 → 走下面退回源,不静默返回空 */ }
+    try {
+        $boot = [DateTime]::UtcNow.AddMilliseconds(-[Environment]::TickCount64)
+        $floor = [datetime]::new($boot.Ticks - ($boot.Ticks % ([TimeSpan]::TicksPerSecond * 10)), [DateTimeKind]::Utc)
+        return $floor.ToString('o')
+    } catch { return '' }
 }
 
 # ── 进程事实:存在性 + 启动时刻(两个数据源,任一可读即用) ────────────────

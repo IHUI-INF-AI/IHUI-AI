@@ -28,8 +28,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Empty, AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 /** 单次分析结果（与后端 StockAnalysisResult 对应；createdAt 经 JSON 序列化为 ISO 字符串） */
@@ -182,12 +181,10 @@ export default function StockAnalysePage() {
           {!allow ? (
             <AuthGatePrompt message="请先登录后查看 AI 积分余额" />
           ) : balanceQuery.isError ? (
-            <ErrorState
-              message="积分余额加载失败"
-              hint={(balanceQuery.error as Error).message}
-              onRetry={() => void balanceQuery.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.stock.error' }}
+              variant="danger"
+              description={(balanceQuery.error as Error).message}
             />
           ) : (
             <>
@@ -330,12 +327,10 @@ export default function StockAnalysePage() {
               {tc('loading')}
             </div>
           ) : historyQuery.isError ? (
-            <ErrorState
-              message="分析历史加载失败"
-              hint={(historyQuery.error as Error).message}
-              onRetry={() => void historyQuery.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.stock.error' }}
+              variant="danger"
+              description={(historyQuery.error as Error).message}
             />
           ) : historyList.length === 0 ? (
             <Empty

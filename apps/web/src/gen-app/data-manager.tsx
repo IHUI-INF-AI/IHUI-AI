@@ -7,7 +7,6 @@
 'use client'
 
 import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -25,7 +24,7 @@ import type { GenAppApiRecord, GenAppDetail } from './types'
 import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
-import { fieldLabel, statusTone } from './spec'
+import { fieldLabel, statusLabel, statusTone } from './spec'
 import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
 
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
@@ -65,16 +64,6 @@ function parseCsv(text: string): { headers: string[]; rows: Array<Record<string,
   return { headers, rows }
 }
 
-function statusKey(
-  status: string,
-  translate: (key: 'statusPending' | 'statusApproved' | 'statusRejected' | 'statusCancelled') => string,
-): string {
-  if (status === 'approved') return translate('statusApproved')
-  if (status === 'rejected') return translate('statusRejected')
-  if (status === 'cancelled') return translate('statusCancelled')
-  return translate('statusPending')
-}
-
 export function AppDataManager({
   app,
   collectionKey,
@@ -84,8 +73,6 @@ export function AppDataManager({
   collectionKey: string
   onBack: () => void
 }) {
-  const t = useTranslations('genAppData')
-  const locale = useLocale()
   const collection = app.spec.collections.find((item) => item.key === collectionKey)
   const [records, setRecords] = React.useState<GenAppApiRecord[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -110,7 +97,7 @@ export function AppDataManager({
       })
       setRecords(result.items)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('loadFailed'))
+      setError(err instanceof Error ? err.message : '加载失败')
     } finally {
       setLoading(false)
     }
@@ -123,7 +110,7 @@ export function AppDataManager({
   if (!collection) {
     return (
       <div className="font-[weight:inherit] p-8 text-body text-slate-500">
-        {t('collectionMissing')}
+        数据集合不存在。
         {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
         <button
           type="button"
@@ -131,7 +118,7 @@ export function AppDataManager({
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
           <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
-          <span>{t('back')}</span>
+          <span>返回</span>
         </button>
       </div>
     )
@@ -141,10 +128,10 @@ export function AppDataManager({
     let reason: string | undefined
     if (next === 'rejected') {
       const input = await prompt({
-        title: t('rejectTitle'),
-        description: t('rejectDesc'),
-        placeholder: t('rejectPlaceholder'),
-        confirmText: t('rejectConfirm'),
+        title: '驳回记录',
+        description: '请输入驳回原因，访客可见。',
+        placeholder: '例如：信息不完整，请补充联系方式',
+        confirmText: '确认驳回',
       })
       if (input === null) return
       reason = input
@@ -155,9 +142,9 @@ export function AppDataManager({
     try {
       const updated = await reviewRecord(app.id, record.id, { status: next, reason })
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)))
-      setNotice(next === 'approved' ? t('approved') : t('rejected'))
+      setNotice(next === 'approved' ? '已通过' : '已驳回')
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('reviewFailed'))
+      setError(err instanceof Error ? err.message : '审核失败')
     } finally {
       setBusy(null)
     }
@@ -170,7 +157,7 @@ export function AppDataManager({
     try {
       const text = await file.text()
       const { headers, rows } = parseCsv(text)
-      if (!headers.length) throw new Error(t('csvNoHeader'))
+      if (!headers.length) throw new Error('CSV 没有表头')
       const allowed = new Set(collection.fields.map((field) => field.key))
       const keyedRows = rows.map((row) => {
         const next: Record<string, unknown> = {}
@@ -179,16 +166,16 @@ export function AppDataManager({
         }
         return next
       })
-      if (keyedRows.length === 0) throw new Error(t('csvNoRows'))
+      if (keyedRows.length === 0) throw new Error('CSV 没有数据行')
       const result = await importRecords(app.id, {
         collection: collection.key,
         rows: keyedRows,
         idempotencyKey: `${Date.now()}-${file.name}`,
       })
-      setNotice(t('importDone', { imported: result.imported, skipped: result.skipped }))
+      setNotice(`导入完成：成功 ${result.imported} 条，跳过 ${result.skipped} 条`)
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('importFailed'))
+      setError(err instanceof Error ? err.message : '导入失败')
     } finally {
       setImporting(false)
     }
@@ -207,15 +194,15 @@ export function AppDataManager({
             className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            {t('backApp')}
+            返回应用
           </button>
           <div className="mt-2 flex items-center gap-2 text-label font-medium text-[var(--gen-primary,#0f766e)]">
             <Database className="h-4 w-4" />
-            {t('title')}
+            数据管理
           </div>
           <h1 className="mt-1 page-title text-slate-900">{collection.name}</h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
-            {t('summary', { count: records.length })}
+            {records.length} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -225,7 +212,7 @@ export function AppDataManager({
             ) : (
               <FileUp className="h-4 w-4" />
             )}
-            {t('importCsv')}
+            导入 CSV
             <input
               type="file"
               accept=".csv,text/csv"
@@ -245,7 +232,7 @@ export function AppDataManager({
             className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-            {t('refresh')}
+            刷新
           </Button>
         </div>
       </header>
@@ -268,7 +255,7 @@ export function AppDataManager({
         <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('searchPlaceholder')}
+          placeholder="搜索记录内容"
           wrapperClassName="min-w-[220px] flex-1"
         />
         <NativeSelect
@@ -276,15 +263,15 @@ export function AppDataManager({
           onChange={(event) => setStatus(event.target.value)}
           className="font-[weight:inherit] rounded-md border border-line-container px-3 py-2 text-body"
         >
-          <option value="">{t('allStatus')}</option>
-          <option value="pending">{t('statusPending')}</option>
-          <option value="approved">{t('statusApproved')}</option>
-          <option value="rejected">{t('statusRejected')}</option>
-          <option value="cancelled">{t('statusCancelled')}</option>
+          <option value="">全部状态</option>
+          <option value="pending">待审核</option>
+          <option value="approved">已通过</option>
+          <option value="rejected">已驳回</option>
+          <option value="cancelled">已取消</option>
         </NativeSelect>
         <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
-          {t('noExport')}
+          普通用户不可导出
         </span>
       </div>
 
@@ -292,24 +279,24 @@ export function AppDataManager({
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('loading')}
+            加载中…
           </div>
         ) : records.length === 0 ? (
           <div className="font-[weight:inherit] py-16 text-center text-body text-slate-500">
-            {t('empty')}
+            暂无记录
           </div>
         ) : (
           <table className="font-[weight:inherit] w-full min-w-[1000px] border-collapse text-body">
             <thead className="font-[weight:inherit] bg-slate-50 text-left text-label uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium">{t('colStatus')}</th>
+                <th className="px-4 py-3 font-medium">状态</th>
                 {visibleFields.map((field) => (
                   <th key={field.key} className="whitespace-nowrap px-4 py-3 font-medium">
                     {fieldLabel(field)}
                   </th>
                 ))}
-                <th className="px-4 py-3 font-medium">{t('colSubmittedAt')}</th>
-                <th className="px-4 py-3 font-medium">{t('colReview')}</th>
+                <th className="px-4 py-3 font-medium">提交时间</th>
+                <th className="px-4 py-3 font-medium">审核</th>
               </tr>
             </thead>
             <tbody>
@@ -322,7 +309,7 @@ export function AppDataManager({
                         statusTone(record.status),
                       )}
                     >
-                      {statusKey(record.status, t)}
+                      {statusLabel(record.status)}
                     </span>
                     {record.reviewReason && (
                       <p className="mt-1 max-w-[160px] text-caption text-rose-600">
@@ -333,12 +320,12 @@ export function AppDataManager({
                   {visibleFields.map((field) => (
                     <td key={field.key} className="max-w-[240px] px-4 py-3 text-slate-700">
                       {Array.isArray(record.data?.[field.key])
-                        ? (record.data[field.key] as unknown[]).join(', ')
+                        ? (record.data[field.key] as unknown[]).join('、')
                         : String(record.data?.[field.key] ?? '—')}
                     </td>
                   ))}
                   <td className="font-[weight:inherit] whitespace-nowrap px-4 py-3 text-label text-slate-400">
-                    {new Date(record.createdAt).toLocaleString(locale)}
+                    {new Date(record.createdAt).toLocaleString('zh-CN')}
                   </td>
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (
@@ -351,7 +338,7 @@ export function AppDataManager({
                           className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          {t('approve')}
+                          通过
                         </Button>
                         <Button
                           variant="bare"
@@ -361,12 +348,12 @@ export function AppDataManager({
                           className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          {t('reject')}
+                          驳回
                         </Button>
                       </div>
                     ) : (
                       <span className="font-[weight:inherit] text-label text-slate-400">
-                        {t('processed')}
+                        已处理
                       </span>
                     )}
                   </td>

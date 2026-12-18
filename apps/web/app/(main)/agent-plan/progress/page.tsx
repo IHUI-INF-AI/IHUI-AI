@@ -14,11 +14,11 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Button, TapTarget } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
+  CircleX,
   FileText,
   Layers,
   Loader2,
@@ -36,8 +36,6 @@ import {
   type PlanVersionsResult,
 } from '@/api/agent-plan-api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 const RECENT_KEY = 'agentPlan.recent.v1'
 
@@ -50,20 +48,20 @@ interface RecentPlan {
   at: string
 }
 
-const STATUS_KEY: Record<string, string> = {
-  draft: 'draft',
-  pending_approval: 'pendingApproval',
-  approved: 'approved',
-  rejected: 'rejected',
-  executing: 'executing',
-  done: 'done',
-  failed: 'failed',
+const STATUS_LABEL: Record<string, string> = {
+  draft: '草稿',
+  pending_approval: '待审批',
+  approved: '已批准',
+  rejected: '已拒绝',
+  executing: '执行中',
+  done: '已完成',
+  failed: '失败',
 }
 
-const TASK_STATUS_KEY: Record<string, string> = {
-  pending: 'taskPending',
-  done: 'taskDone',
-  blocked: 'taskBlocked',
+const TASK_STATUS_LABEL: Record<string, string> = {
+  pending: '待办',
+  done: '已完成',
+  blocked: '阻塞',
 }
 
 function loadRecent(): RecentPlan[] {
@@ -77,15 +75,6 @@ function loadRecent(): RecentPlan[] {
 }
 
 export default function AgentPlanProgressPage() {
-  const t = useTranslations('planProgress')
-  const statusLabel = (status: string) => {
-    const key = STATUS_KEY[status]
-    return key ? t(key) : status
-  }
-  const taskStatusLabel = (status: string) => {
-    const key = TASK_STATUS_KEY[status]
-    return key ? t(key) : status
-  }
   const [planId, setPlanId] = React.useState('')
   const [recent, setRecent] = React.useState<RecentPlan[]>([])
   const [loading, setLoading] = React.useState(false)
@@ -133,21 +122,21 @@ export default function AgentPlanProgressPage() {
     setDiffError('')
     const pid = id.trim()
     try {
-      const [d, tasks, v] = await Promise.all([
+      const [d, t, v] = await Promise.all([
         fetchPlanDetail(pid),
         fetchPlanTasks(pid),
         fetchPlanVersions(pid),
       ])
       setDetail(d)
-      setTasksData(tasks)
+      setTasksData(t)
       setVersionsData(v)
       setSelectedVersion(v.current_version ?? 1)
-      updateRecent(d, tasks)
+      updateRecent(d, t)
     } catch (e) {
       setDetail(null)
       setTasksData(null)
       setVersionsData(null)
-      setError(e instanceof Error ? e.message : t('loadFailed'))
+      setError(e instanceof Error ? e.message : '加载计划失败')
     } finally {
       setLoading(false)
     }
@@ -166,10 +155,10 @@ export default function AgentPlanProgressPage() {
     setDiffLoading(true)
     try {
       const d = await fetchPlanVersionDiff(detail.plan_id, 1, v)
-      setDiff(d.diff || t('versionsSame'))
+      setDiff(d.diff || '(两版本内容一致)')
     } catch (e) {
       setDiff('')
-      setDiffError(e instanceof Error ? e.message : t('diffFailed'))
+      setDiffError(e instanceof Error ? e.message : '加载版本差异失败')
     } finally {
       setDiffLoading(false)
     }
@@ -197,20 +186,17 @@ export default function AgentPlanProgressPage() {
           onClick={backToList}
           className="mb-4 inline-flex items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
         >
-          <ChevronLeft className="h-4 w-4" /> {t('backList')}
+          <ChevronLeft className="h-4 w-4" /> 返回列表
         </button>
         <div className="mb-6 flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
-          <h1 className="text-display font-bold">{t('title')}</h1>
+          <h1 className="text-display font-bold">Plan 任务进度</h1>
         </div>
 
         {error && (
-          <ErrorState
-            className="mb-4"
-            message={error}
-            onRetry={planId ? () => void loadPlan(planId) : undefined}
-            retryLabel={t('retry')}
-          />
+          <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+            <CircleX className="h-4 w-4" /> {error}
+          </p>
         )}
 
         {/* 计划元信息 */}
@@ -229,7 +215,7 @@ export default function AgentPlanProgressPage() {
                         : 'bg-muted-foreground'
                 }`}
               />
-              {statusLabel(detail.status)}
+              {STATUS_LABEL[detail.status] || detail.status}
             </span>
           </div>
           <dl className="space-y-2 text-body">
@@ -240,22 +226,22 @@ export default function AgentPlanProgressPage() {
               </dd>
             </div>
             <div className="flex gap-3">
-              <dt className="w-24 shrink-0 text-muted-foreground">{t('currentVersion')}</dt>
+              <dt className="w-24 shrink-0 text-muted-foreground">当前版本</dt>
               <dd>v{detail.version}</dd>
             </div>
             <div className="flex gap-3">
-              <dt className="w-24 shrink-0 text-muted-foreground">{t('createdAt')}</dt>
+              <dt className="w-24 shrink-0 text-muted-foreground">创建时间</dt>
               <dd>{detail.created_at || '-'}</dd>
             </div>
             {detail.updated_at && (
               <div className="flex gap-3">
-                <dt className="w-24 shrink-0 text-muted-foreground">{t('updatedAt')}</dt>
+                <dt className="w-24 shrink-0 text-muted-foreground">更新时间</dt>
                 <dd>{detail.updated_at}</dd>
               </div>
             )}
             {detail.result && (
               <div className="flex gap-3">
-                <dt className="w-24 shrink-0 text-muted-foreground">{t('execResult')}</dt>
+                <dt className="w-24 shrink-0 text-muted-foreground">执行结果</dt>
                 <dd className="whitespace-pre-wrap break-all text-muted-foreground">
                   {JSON.stringify(detail.result, null, 2)}
                 </dd>
@@ -267,7 +253,7 @@ export default function AgentPlanProgressPage() {
         {/* 任务进度 */}
         <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
-            <ListChecks className="h-4 w-4" /> {t('taskProgress')}
+            <ListChecks className="h-4 w-4" /> 任务进度
           </h2>
           <div className="mb-3 flex items-center gap-3 text-body">
             <span className="font-medium">
@@ -282,44 +268,44 @@ export default function AgentPlanProgressPage() {
             <span className="text-label text-muted-foreground">{pct}%</span>
           </div>
           {total > 0 && blocked > 0 && (
-            <p className="mb-2 text-label text-muted-foreground">{t('blockedCount', { count: blocked })}</p>
+            <p className="mb-2 text-label text-muted-foreground">其中阻塞 {blocked}</p>
           )}
           {tasksData && tasksData.tasks.length === 0 ? (
             <div className="flex flex-col items-start gap-2">
               <p className="text-body text-muted-foreground">
-                {t('noTasks')}
+                暂无任务,可稍后在“计划工作台”生成任务后刷新查看。
               </p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'agent_plan.no_tasks' }} />
             </div>
           ) : (
             <ul className="space-y-1.5">
-              {tasksData?.tasks.map((task) => (
+              {tasksData?.tasks.map((t) => (
                 <li
-                  key={task.task_id}
+                  key={t.task_id}
                   className="flex items-center gap-2.5 rounded-lg border border-line-container px-3 py-2 text-body"
                 >
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line-container ${
-                      task.status === 'done'
+                      t.status === 'done'
                         ? 'bg-emerald-500 text-white'
                         : 'border-line-container-strong text-transparent'
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   </span>
-                  <span className={task.status === 'done' ? 'text-muted-foreground line-through' : ''}>
-                    {task.order}. {task.title}
+                  <span className={t.status === 'done' ? 'text-muted-foreground line-through' : ''}>
+                    {t.order}. {t.title}
                   </span>
                   <span
                     className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-label ${
-                      task.status === 'done'
+                      t.status === 'done'
                         ? 'bg-emerald-500/10 text-emerald-600'
-                        : task.status === 'blocked'
+                        : t.status === 'blocked'
                           ? 'bg-destructive/10 text-destructive'
                           : 'bg-muted text-muted-foreground'
                     }`}
                   >
-                    {taskStatusLabel(task.status)}
+                    {TASK_STATUS_LABEL[t.status] || t.status}
                   </span>
                 </li>
               ))}
@@ -330,10 +316,10 @@ export default function AgentPlanProgressPage() {
         {/* 版本历史 */}
         <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
-            <Layers className="h-4 w-4" /> {t('versionHistory')}
+            <Layers className="h-4 w-4" /> 版本历史(点击切换查看差异)
           </h2>
           {versionsData && versionsData.versions.length === 0 ? (
-            <p className="text-body text-muted-foreground">{t('noVersions')}</p>
+            <p className="text-body text-muted-foreground">暂无版本记录</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {versionsData?.versions.map((v) => (
@@ -348,7 +334,7 @@ export default function AgentPlanProgressPage() {
                   v{v.version}
                   {v.version === versionsData.current_version && (
                     <span className="rounded bg-primary/10 px-1 text-size-badge text-primary">
-                      {t('current')}
+                      当前
                     </span>
                   )}
                 </Button>
@@ -358,14 +344,12 @@ export default function AgentPlanProgressPage() {
           {versionsData && versionsData.versions.length > 0 && (
             <div className="mt-3 pt-2 text-label">
               <p className="mb-1 text-muted-foreground">
-                {t('diffHeading', {
-                  version: selectedVersion,
-                  self: selectedVersion === 1 ? t('diffNoDiff') : '',
-                })}
+                当前查看 v{selectedVersion} 与 v1 的差异
+                {selectedVersion === 1 ? '(与自身比较, 无差异)' : ''}:
               </p>
               {diffLoading ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingDiff')}
+                  <Loader2 className="h-4 w-4 animate-spin" /> 加载差异…
                 </div>
               ) : diffError ? (
                 <p className="text-destructive">{diffError}</p>
@@ -374,7 +358,7 @@ export default function AgentPlanProgressPage() {
                   {diff}
                 </pre>
               ) : (
-                <p className="text-muted-foreground">{t('selectOtherVersion')}</p>
+                <p className="text-muted-foreground">选择非当前版本查看差异。</p>
               )}
             </div>
           )}
@@ -397,10 +381,10 @@ export default function AgentPlanProgressPage() {
     <div className="mx-auto max-w-4xl px-4 py-4">
       <div className="mb-4 flex items-center gap-2">
         <FileText className="h-5 w-5 text-primary" />
-        <h1 className="text-display font-bold">{t('title')}</h1>
+        <h1 className="text-display font-bold">Plan 任务进度</h1>
       </div>
       <p className="mb-4 text-body text-muted-foreground">
-        {t('subtitle')}
+        查看计划任务勾选态与版本演进。输入 plan_id 打开某份计划,或点击下方最近查看。
       </p>
 
       <div className="mb-6 flex items-center gap-2">
@@ -408,7 +392,7 @@ export default function AgentPlanProgressPage() {
           value={planId}
           onChange={(e) => setPlanId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void loadPlan(planId)}
-          placeholder={t('placeholder')}
+          placeholder="输入 plan_id 打开计划"
           className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <Button
@@ -417,29 +401,24 @@ export default function AgentPlanProgressPage() {
           className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          {t('open')}
+          打开
         </Button>
       </div>
 
       {error && (
-        <ErrorState
-          className="mb-4"
-          message={error}
-          onRetry={planId ? () => void loadPlan(planId) : undefined}
-          retryLabel={t('retry')}
-        />
+        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+          <CircleX className="h-4 w-4" /> {error}
+        </p>
       )}
 
       <div className="rounded-xl p-3">
         <h2 className="mb-3 flex items-center gap-2 section-title-sm">
-          <ListChecks className="h-4 w-4" /> {t('recent', { count: recent.length })}
+          <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
         {recent.length === 0 ? (
-          <Empty
-            icon={FileText}
-            title={t('noRecentTitle')}
-            description={t('noRecentDesc')}
-          />
+          <p className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+            <FileText className="h-5 w-5" /> 尚无记录,输入 plan_id 打开后会自动保存到这里
+          </p>
         ) : (
           <ul className="space-y-2">
             {recent.map((p) => (
@@ -456,14 +435,14 @@ export default function AgentPlanProgressPage() {
                       <span
                         className={`h-2 w-2 rounded-full ${p.status === 'done' ? 'bg-emerald-500' : p.status === 'executing' ? 'animate-pulse bg-primary' : 'bg-muted-foreground'}`}
                       />
-                      {statusLabel(p.status)}
+                      {STATUS_LABEL[p.status] || p.status}
                     </span>
                   </div>
-                  <p className="line-clamp-1 text-body font-medium">{p.goal || t('noGoal')}</p>
+                  <p className="line-clamp-1 text-body font-medium">{p.goal || '(无目标描述)'}</p>
                   <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
                     {p.total > 0 && (
                       <span>
-                        {t('tasksProgress', { done: p.done, total: p.total })}
+                        任务 {p.done}/{p.total}
                       </span>
                     )}
                     <span>{p.at}</span>

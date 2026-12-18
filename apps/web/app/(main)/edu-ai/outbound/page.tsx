@@ -42,8 +42,8 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { ErrorState } from '@/components/common/ErrorState'
-import { Empty, PageShell } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 type CampaignStatus = 'created' | 'running' | 'paused' | 'stopped' | 'completed'
 interface Campaign {
@@ -104,7 +104,7 @@ export default function OutboundPage() {
   const [statsId, setStatsId] = React.useState<string | null>(null)
   const [statsOpen, setStatsOpen] = React.useState(false)
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['outbound-campaigns'],
     queryFn: () => apiOrThrow<CampaignListData>('/api/outbound/campaign'),
   })
@@ -224,10 +224,11 @@ export default function OutboundPage() {
               <p className="text-label text-muted-foreground">{t('phoneNumbersHint')}</p>
             </div>
             {createMutation.isError && (
-              <ErrorState
-                message={t('error')}
-                hint={(createMutation.error as Error).message}
-                dense
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
+                variant="danger"
+                title={t('error')}
+                description={(createMutation.error as Error).message}
               />
             )}
             {formError && <Alert variant="warning" title={formError} />}
@@ -251,15 +252,16 @@ export default function OutboundPage() {
             {tc('loading')}
           </div>
         ) : isError ? (
-          <ErrorState
-            message={t('error')}
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
+            variant="danger"
+            description={(error as Error).message}
           />
         ) : campaigns.length === 0 ? (
-          <Empty icon={PhoneOutgoing} title={t('noCampaigns')} variant="dense" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
+            <PhoneOutgoing className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('noCampaigns')}</p>
+          </div>
         ) : (
           <div className="rounded-lg">
             <Table>
@@ -343,12 +345,10 @@ export default function OutboundPage() {
               {tc('loading')}
             </div>
           ) : statsQuery.isError ? (
-            <ErrorState
-              message={t('error')}
-              hint={(statsQuery.error as Error).message}
-              onRetry={() => void statsQuery.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
+              variant="danger"
+              description={(statsQuery.error as Error).message}
             />
           ) : stats ? (
             <div className="grid grid-cols-2 gap-3">

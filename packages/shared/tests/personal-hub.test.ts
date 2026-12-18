@@ -29,12 +29,13 @@ import {
  *  5. 同一条不得既做资产卡又做列表行 —— 那正是用户抱怨的"重复菜单"。
  */
 describe('PERSONAL_ASSET_CARDS', () => {
-  it('恰好 3 张,且覆盖订单/智汇值/公司', () => {
-    expect(PERSONAL_ASSET_CARDS).toHaveLength(3)
+  it('恰好 4 张,且覆盖订单/钱包/公司/智汇值', () => {
+    expect(PERSONAL_ASSET_CARDS).toHaveLength(4)
     expect(PERSONAL_ASSET_CARDS.map((entry) => entry.key)).toEqual([
       'order',
       'wallet',
       'company',
+      'token',
     ])
   })
 
@@ -56,15 +57,15 @@ describe('PERSONAL_MENU_SECTIONS', () => {
     }
   })
 
-  it('首组是「权益与会员」:会员不再进资产卡,避免同一入口两处出现', () => {
+  it('首组是「权益与积分」:积分与会员不再进资产卡,避免同一入口两处出现', () => {
     const first = PERSONAL_MENU_SECTIONS[0]
     expect(first.titleKey).toBe('personalHub.sections.points')
-    expect(first.items.map((entry) => entry.key)).toEqual(['vip'])
+    expect(first.items.map((entry) => entry.key)).toEqual(['points', 'vip'])
   })
 
-  it('移动端 21 条:不含资产卡、不含 webOnly(3 条 web 历史项)', () => {
+  it('移动端 22 条:不含资产卡、不含 webOnly(4 条 web 历史项)', () => {
     const total = PERSONAL_MENU_SECTIONS.reduce((sum, section) => sum + section.items.length, 0)
-    expect(total).toBe(21)
+    expect(total).toBe(22)
     for (const section of PERSONAL_MENU_SECTIONS) {
       expect(section.id).not.toBe('assets')
       for (const entry of section.items) expect(entry.webOnly).toBeFalsy()
@@ -73,8 +74,8 @@ describe('PERSONAL_MENU_SECTIONS', () => {
 })
 
 describe('PERSONAL_HUB_ALL_ENTRIES', () => {
-  it('汇总 27 条(3 卡 + 24 行;web 域页全集)', () => {
-    expect(PERSONAL_HUB_ALL_ENTRIES).toHaveLength(27)
+  it('汇总 30 条(4 卡 + 26 行;web 域页全集)', () => {
+    expect(PERSONAL_HUB_ALL_ENTRIES).toHaveLength(30)
   })
 
   it('key 唯一', () => {
@@ -138,7 +139,7 @@ describe('PERSONAL_HUB_ALL_ENTRIES', () => {
 })
 
 /**
- * web 侧栏派生锁(2026-11-24):web `PERSONAL_HUB_ITEMS` 由本清单派生,18 条 href
+ * web 侧栏派生锁(2026-11-24):web `PERSONAL_HUB_ITEMS` 由本清单派生,19 条 href
  * 必须与 web 历史清单逐条相等 —— 少一条 = 侧栏丢入口,多一条 = 与其它域重复
  * (门 128「重复 web 键」)。
  */
@@ -151,6 +152,7 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     '/settings/login-security',
     '/notifications',
     '/user/realname',
+    '/user/subscription',
     '/student/my-lessons',
     '/comments',
     '/following?tab=followers',
@@ -169,15 +171,15 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     ...PERSONAL_WEB_SIDEBAR_FLAT,
   ]
 
-  it('learning 父项 3 条 / account 父项 12 条 / 一级平铺 3 条', () => {
+  it('learning 父项 3 条 / account 父项 13 条 / 一级平铺 3 条', () => {
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[0].parentKey).toBe('myLearning')
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[0].entries).toHaveLength(3)
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].parentKey).toBe('user')
-    expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].entries).toHaveLength(12)
+    expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].entries).toHaveLength(13)
     expect(PERSONAL_WEB_SIDEBAR_FLAT).toHaveLength(3)
   })
 
-  it('18 条 href 与 web 历史清单逐条相等,且没有 omit 项混入', () => {
+  it('19 条 href 与 web 历史清单逐条相等,且没有 omit 项混入', () => {
     expect([...all.map((entry) => entry.webHref)].sort()).toEqual([...WEB_HREF].sort())
     for (const entry of all) expect(entry.webSidebar).not.toBe('omit')
   })
@@ -227,7 +229,7 @@ describe('三端同键(personalHub 只在 shared 五语言)', () => {
     }
   })
 
-  it('五语言 personalHub 子树键集完全一致(43 键 = 标题 2 + 分组 6 + 条目 31 + 卡片副标题 4)', () => {
+  it('五语言 personalHub 子树键集完全一致(44 键 = 标题 2 + 分组 6 + 条目 32 + 卡片副标题 4)', () => {
     const leaves = (obj: Record<string, unknown>, prefix = ''): string[] =>
       Object.keys(obj).flatMap((key) => {
         const value = obj[key]
@@ -237,7 +239,7 @@ describe('三端同键(personalHub 只在 shared 五语言)', () => {
         return `${prefix}${key}`
       })
     const base = leaves(readPack('shared', 'zh-CN').personalHub as Record<string, unknown>).sort()
-    expect(base).toHaveLength(43)
+    expect(base).toHaveLength(44)
     for (const locale of LOCALES) {
       const set = leaves(readPack('shared', locale).personalHub as Record<string, unknown>).sort()
       expect(set, `${locale} personalHub 键集与 zh-CN 不一致`).toEqual(base)

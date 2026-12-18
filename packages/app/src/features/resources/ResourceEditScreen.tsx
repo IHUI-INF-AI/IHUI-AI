@@ -37,7 +37,6 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 平台文件选择结果（端壳把 expo 的 asset 收敛成这三项） */
 export interface PickedResourceFile {
@@ -408,7 +407,7 @@ export function ResourceEditScreen({
           </View>
         ) : null}
 
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
           <Button
@@ -461,6 +460,7 @@ const createStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.body.size,
     },
     hint: { color: tk.text.tertiary, fontSize: rnType.caption.size },
+    error: { color: tk.line.danger, fontSize: rnType.bodySm.size },
     fileRow: {
       flexDirection: 'row',
       alignItems: 'center',

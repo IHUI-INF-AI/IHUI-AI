@@ -119,7 +119,7 @@ test('H01 判据:三型结构件各一例放过(交互式手柄 / 导引轨 / �
 
 test('H02 判据:真分隔线判红,横向撑满的 absolute 不享受轨出口(反向锁)', () => {
   const hit = gate.scanSource(
-    'apps/web/app/(main)/news/blog/[slug]/page.tsx',
+    'apps/web/app/(main)/blog/[slug]/page.tsx',
     '<div className="h-px bg-line-container" />\n',
   )
   assert.equal(gate.countDividers(hit), 1, JSON.stringify(hit.hits))
@@ -133,10 +133,7 @@ test('H02 判据:真分隔线判红,横向撑满的 absolute 不享受轨出口(
 })
 
 test('H03 判据:量不出物理像素 ⇒ 未判定(不记绿也不冒红)', () => {
-  const scan = gate.scanSource(
-    'apps/web/a.tsx',
-    '<span className="w-[0.125rem] bg-line-container" />\n',
-  )
+  const scan = gate.scanSource('apps/web/a.tsx', '<span className="w-[0.125rem] bg-line-container" />\n')
   assert.equal(scan.hits.length, 1, JSON.stringify(scan.hits))
   assert.equal(scan.hits[0].kind, 'undetermined')
   assert.equal(scan.undetermined.length, 1)
@@ -151,8 +148,7 @@ test('H04 判据:形状收窄与射程边界(彩色底放过 / 粗于发丝不�
 
   // 粗于发丝的尺寸是"尺寸块"不是线 ⇒ 连候选都不进(否则报告被缩略图/骨架块淹掉)
   assert.equal(
-    gate.scanSource('apps/web/a.tsx', '<span className="h-[4px] bg-line-container" />\n').hits
-      .length,
+    gate.scanSource('apps/web/a.tsx', '<span className="h-[4px] bg-line-container" />\n').hits.length,
     0,
   )
   assert.equal(
@@ -504,10 +500,8 @@ test('H18 顺序即判据:≥3px 彩色块不落 accent 桶(粗尺寸过滤在�
   }
 
   // ④ 反向锁:真发丝 + 彩色底仍留 accent 桶(收窄不许把这一族一起吞掉)
-  const hairAccent = gate.scanSource(
-    'apps/web/a.tsx',
-    '<span className="h-px w-8 bg-primary/60" />',
-  ).hits[0]
+  const hairAccent = gate.scanSource('apps/web/a.tsx', '<span className="h-px w-8 bg-primary/60" />')
+    .hits[0]
   assert.equal(hairAccent?.type, 'accent-background', JSON.stringify(hairAccent))
   assert.equal(gate.excuseCounts([hairAccent])['accent-background'], 1)
 

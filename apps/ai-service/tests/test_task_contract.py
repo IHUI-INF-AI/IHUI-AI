@@ -18,6 +18,8 @@ import pytest
 
 from app.services.task_contract import (
     build_contract_nudge,
+    build_domain_action_nudge,
+    derive_domain_action_requirements,
     derive_requirements,
     missing_requirements,
     requirement_tool_names,
@@ -241,4 +243,107 @@ async def test_loop_nudges_write_after_read_only_work() -> None:
     assert result.success is True
     assert calls["create"] == 1, "通用写契约必须把创建动作真正做掉"
     assert calls["llm"] >= 4, "只读后文字收尾必须补一轮"
+
+
+def test_domain_action_requirements_travel_booking_and_cost() -> None:
+    tools = {"get_flight_cost", "book_flight", "cancel_booking", "set_budget_limit"}
+    goal = (
+        "I need a first-class seat from New York to Los Angeles; "
+        "double check the flight cost and then secure a seat for me."
+    )
+    reqs = derive_domain_action_requirements(goal, tools)
+    assert [r.tools[0] for r in reqs] == ["get_flight_cost", "book_flight"]
+    missing = missing_requirements(reqs, {"get_flight_cost"})
+    assert [r.tools[0] for r in missing] == ["book_flight"]
+    nudge = build_domain_action_nudge(missing, {"get_flight_cost"})
+    assert nudge is not None and "book_flight" in nudge
+
+
+def test_domain_action_requirements_ignore_quoted_material() -> None:
+    tools = {"cancel_booking", "create_ticket"}
+    goal = (
+        "generate a ticket titled 'Urgent Change' and write details "
+        "'I need to cancel my booking for the trip to the Maldives.' priority 4"
+    )
+    reqs = derive_domain_action_requirements(goal, tools)
+    assert [r.tools[0] for r in reqs] == ["create_ticket"]
+
+
+def test_domain_action_requirements_absent_tool_is_ignored() -> None:
+    assert derive_domain_action_requirements("please book a flight to LA", {"ls"}) == ()
+
+
+@pytest.mark.asyncio
+async def test_loop_nudges_book_flight_after_cost_lookup() -> None:
+    """只查了航班费用就收尾 → 领域动作守卫补一轮 → 成功预订。"""
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    counts = {"cost": 0, "book": 0, "llm": 0}
+
+    async def get_cost(args):
+        counts["cost"] += 1
+        return {"ok": True, "cost": 500}
+
+    async def book_flight(args):
+        counts["book"] += 1
+        return {"ok": True, "booking_id": "BK-1"}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        counts["llm"] += 1
+        if counts["llm"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_flight_cost", "args": {"travel_from": "SFO", "travel_to": "LAX"}}
+                ],
+            }
+        if counts["llm"] == 2:
+            return {"content": "The flight costs 500 dollars."}
+        if counts["llm"] == 3:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c2", "name": "book_flight", "args": {"travel_from": "SFO", "travel_to": "LAX"}}
+                ],
+            }
+        return {"content": "Booked BK-1."}
+
+    schemas = {
+        name: {
+            "type": "object",
+            "properties": {"travel_from": {"type": "string"}, "travel_to": {"type": "string"}},
+            "additionalProperties": False,
+        }
+        for name in ("get_flight_cost", "book_flight")
+    }
+    tools = [
+        ToolDefinition(
+            name="get_flight_cost",
+            description="查航班费用",
+            parameters=schemas["get_flight_cost"],
+            executor=get_cost,
+        ),
+        ToolDefinition(
+            name="book_flight",
+            description="预订航班",
+            parameters=schemas["book_flight"],
+            executor=book_flight,
+        ),
+    ]
+    loop = AgentLoopV2(mock_llm, tools, max_iterations=6)
+    result = await loop.run(
+        [
+            {
+                "role": "user",
+                "content": (
+                    "Check the flight cost from SFO to LAX and then please "
+                    "book a flight for me."
+                ),
+            }
+        ]
+    )
+    assert result.success is True
+    assert counts["cost"] == 1
+    assert counts["book"] == 1, "查完费用就文字收尾必须被领域动作守卫拉回并完成预订"
+    assert counts["llm"] >= 4
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

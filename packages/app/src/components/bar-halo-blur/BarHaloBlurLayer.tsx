@@ -5,10 +5,11 @@
 import type { BarHaloBlurLayerProps } from './types'
 
 /**
- * 悬浮栏背景模糊层(默认变体:iOS 暂不启用、Web / 小程序无原生模糊)。
+ * 悬浮栏背景模糊层(默认变体:iOS / Web / 小程序不启用)。
  *
  * 只留空实现并保持 props 形状,让 `BarHaloMask` 三端写法一致;Android 变体才真正渲染
- * `BlurView`。这样做也保证默认变体不会把 `expo-blur` 拉进 Web / 小程序打包链。
+ * 自研原生模糊视图(`IHUIGlassBlur/GlassBlurView`),默认变体不得把原生模块拉进
+ * Web / 小程序打包链。
  */
 export function BarHaloBlurLayer(_props: BarHaloBlurLayerProps) {
   return null

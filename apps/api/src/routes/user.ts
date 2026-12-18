@@ -6,12 +6,68 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, eq, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userThirdPartyAccounts, users, auditLogs } from '@ihui/database'
+import { signInRecords, userThirdPartyAccounts, users, auditLogs } from '@ihui/database'
 import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { revokeRefreshToken } from '../db/queries.js'
+import { ensureDailyCreditRow } from '../db/gamification-queries.js'
+import { availableOf } from '../services/daily-credits.js'
+import { calcSignInReward, todayString, shiftDate } from '../utils/checkin-helpers.js'
 
 export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
+  server.post('/user/check-in', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const userId = request.userId!
+    const today = todayString()
+    const [existing] = await db
+      .select()
+      .from(signInRecords)
+      .where(and(eq(signInRecords.userId, userId), eq(signInRecords.signInDate, today)))
+      .limit(1)
+    if (existing) {
+      return reply.status(409).send(error(409, '今日已签到'))
+    }
+    const yesterday = shiftDate(today, -1)
+    const [yesterdayRecord] = await db
+      .select()
+      .from(signInRecords)
+      .where(and(eq(signInRecords.userId, userId), eq(signInRecords.signInDate, yesterday)))
+      .limit(1)
+    const consecutiveDays = (yesterdayRecord?.consecutiveDays ?? 0) + 1
+    const rewardPoints = calcSignInReward(consecutiveDays)
+    const [record] = await db
+      .insert(signInRecords)
+      .values({ userId, signInDate: today, consecutiveDays, rewardPoints })
+      .returning()
+    return reply.status(201).send(success({ record, rewardPoints, consecutiveDays }))
+  })
+
+  server.get('/user/check-in/status', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const userId = request.userId!
+    const today = todayString()
+    const [record] = await db
+      .select()
+      .from(signInRecords)
+      .where(and(eq(signInRecords.userId, userId), eq(signInRecords.signInDate, today)))
+      .limit(1)
+    const signedIn = !!record
+    let consecutiveDays = 0
+    if (record) {
+      consecutiveDays = record.consecutiveDays
+    } else {
+      const yesterday = shiftDate(today, -1)
+      const [yesterdayRecord] = await db
+        .select()
+        .from(signInRecords)
+        .where(and(eq(signInRecords.userId, userId), eq(signInRecords.signInDate, yesterday)))
+        .limit(1)
+      consecutiveDays = yesterdayRecord?.consecutiveDays ?? 0
+    }
+    const todayReward = signedIn ? record!.rewardPoints : calcSignInReward(consecutiveDays + 1)
+    return reply.send(success({ signedIn, consecutiveDays, todayReward }))
+  })
+
   // 用户设置页：设备管理 / IP 白名单 / 会话管理
   server.delete('/user/devices/:deviceId', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
@@ -24,6 +80,25 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
     const { sessionId } = z.object({ sessionId: z.string() }).parse(request.params)
     await revokeRefreshToken(sessionId)
     return reply.send(success({ ended: sessionId }))
+  })
+
+  // GET /user/integral - 用户积分余额(迁移自 D 盘 /user/integral)
+  // integral = 永久余额 + 今日赠送剩余(消费口径);points 单独保留永久余额供财务/兼容读取。
+  server.get('/user/integral', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const points = await ensureDailyCreditRow(request.userId!)
+    return reply.send(
+      success({
+        integral: availableOf(points),
+        points: points.points,
+        dailyPoints: points.dailyPoints,
+        dailyPointsDate: points.dailyPointsDate,
+        totalEarned: points.totalEarned,
+        totalSpent: points.totalSpent,
+        level: points.level,
+        experience: points.experience,
+      }),
+    )
   })
 
   // GET /user/login-history - 登录历史(查 audit_logs 中 action='auth.login' 的记录)

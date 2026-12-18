@@ -8,10 +8,15 @@
 import type { AppTopupRateTier, AppTopupScreenTexts, AppTopupUserInfo } from '@ihui/types'
 
 /**
- * 统一智汇值充值比例：1 元 = 1 智汇值（对外两位小数，账内整数分存储）。
- * 旧三档 20000/40000/80000 文案已永久废弃。
+ * 三档充值比例(每 1 元对应的智汇值,硬编码沿用原项目 top-up/index.vue
+ * data 初始值:denomination 20000 / denominationVip 40000 / denominationOperate 80000,
+ * 不做后台配置)。
  */
-export const TOPUP_TIERS: AppTopupRateTier[] = [{ key: 'normal', label: '', tokens: 1 }]
+export const TOPUP_TIERS: AppTopupRateTier[] = [
+  { key: 'normal', label: '普通用户', tokens: 20000 },
+  { key: 'vip', label: '会员', tokens: 40000 },
+  { key: 'trader', label: '操盘手', tokens: 80000 },
+]
 
 export interface AppTopupSegmentInput {
   user?: AppTopupUserInfo

@@ -66,30 +66,23 @@ export function matchesUnifiedFilter(
 }
 
 /**
- * 定义状态文案键的唯一源（2026-12-16 收敛，2026-12-18 改走五语言词条）。
+ * 定义状态的中文名唯一源（2026-12-16 收敛）。
  *
  * 三套体系的 status 词汇互不相同（注册表 active/disabled/draft，工作台 published/disabled/deleted，
  * 角色 active/archived），此前履历抽屉直接印英文 `item.status`、组织视图另抄一份映射 ——
- * 两处各写一份必然漂移。认不出的状态也不把英文键名甩给用户，统一落到 unknown。
+ * 两处各写一份必然漂移。认不出的状态也不把英文键名甩给用户，统一说「状态未知」。
  */
-const DEFINITION_STATUS_KEYS: Record<string, string> = {
-  active: 'active',
-  disabled: 'disabled',
-  draft: 'draft',
-  published: 'published',
-  deleted: 'deleted',
-  archived: 'archived',
+const DEFINITION_STATUS_TEXT: Record<string, string> = {
+  active: '在用',
+  disabled: '未启用',
+  draft: '草稿',
+  published: '已上架',
+  deleted: '已删除',
+  archived: '已归档',
 }
 
-export function unifiedStatusKey(status?: string | null): string {
+export function unifiedStatusText(status?: string | null): string {
   const key = (status ?? '').trim().toLowerCase()
-  return DEFINITION_STATUS_KEYS[key] ?? 'unknown'
-}
-
-export function unifiedStatusText(
-  status: string | null | undefined,
-  translate: (key: string) => string,
-): string {
-  return translate(unifiedStatusKey(status))
+  return DEFINITION_STATUS_TEXT[key] ?? '状态未知'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

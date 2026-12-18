@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -246,7 +246,20 @@ export function ComputerUseScreen() {
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{status}</Text>
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
+          </View>
+        ) : null}
 
         {opened ? (
           <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
@@ -259,7 +272,9 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.line.container,
               },
             ]}
           >
@@ -275,7 +290,9 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.line.container,
               },
             ]}
           >
@@ -321,7 +338,9 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.line.container,
               },
             ]}
           >
@@ -354,7 +373,7 @@ export function ComputerUseScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

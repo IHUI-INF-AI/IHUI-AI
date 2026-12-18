@@ -15,7 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { Refreshable, Tappable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
+import { Refreshable, Tappable, badgeBox, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -190,20 +190,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg, // px-4
-      paddingBottom: rnSpacing.sm, // pb-2
-      paddingTop: rnSpacing.md, // pt-3
-    },
-    headerTitle: {
-      fontSize: rnType.title.size, // text-base
-      fontWeight: FONT_WEIGHTS.medium, // font-medium
-      color: tk.text.primary,
-      maxWidth: '60%',
-    },
     headerSidePlaceholder: {
       width: 40, // w-10
     },
@@ -232,8 +218,8 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
-      marginBottom: rnSpacingFor.cardGap, // mb-3
+      ...cardSurface(tk),
+      marginBottom: rnSpacing.md, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
       padding: rnSpacing.lg, // p-4
     },

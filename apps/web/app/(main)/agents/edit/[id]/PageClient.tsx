@@ -12,7 +12,6 @@ import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { ErrorState } from '@/components/common/ErrorState'
 import { AgentCreateForm } from '../../create/AgentCreateForm'
 import { api } from '../../create/helpers'
 import type { AgentForm, CategoriesData } from '../../create/types'
@@ -57,12 +56,7 @@ export default function EditAgentPage() {
   const [form, setForm] = React.useState<AgentForm | null>(null)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const {
-    data: agent,
-    isLoading,
-    isError: detailFailed,
-    refetch: refetchDetail,
-  } = useQuery({
+  const { data: agent, isLoading } = useQuery({
     queryKey: ['agents', 'detail', id],
     queryFn: () => api<Agent>(`/api/agents/${id}`),
     enabled: !!id,
@@ -118,18 +112,6 @@ export default function EditAgentPage() {
       return
     }
     updateMut.mutate()
-  }
-
-  if (detailFailed) {
-    return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-4">
-        <ErrorState
-          message={tc('loadFailed')}
-          hint="为避免用空表单覆盖原配置，已停止加载编辑表单"
-          onRetry={() => void refetchDetail()}
-        />
-      </div>
-    )
   }
 
   if (isLoading || !form) {

@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, RefreshCw, Workflow } from 'lucide-react'
 
@@ -27,15 +27,6 @@ const STATUS_VARIANT: Record<AccountStatus, 'success' | 'warning' | 'default'> =
   disconnected: 'default',
 }
 
-const STATUS_LABEL_KEY: Record<AccountStatus, string> = {
-  online: 'wechatHubStatusOnline',
-  connecting: 'wechatHubStatusConnecting',
-  awaiting_scan: 'wechatHubStatusAwaitingScan',
-  expired: 'wechatHubStatusExpired',
-  error: 'wechatHubStatusError',
-  disconnected: 'wechatHubStatusDisconnected',
-}
-
 /**
  * 微信自动化(微信智联 wechat-hub)入口卡片。
  *
@@ -47,8 +38,6 @@ const STATUS_LABEL_KEY: Record<AccountStatus, string> = {
  */
 export function WechatHubSection() {
   const t = useTranslations('connectors')
-  const tRef = useRef(t)
-  tRef.current = t
   const [accounts, setAccounts] = useState<WechatAccountView[]>([])
   const [backends, setBackends] = useState<WechatBackendCapability[]>([])
   const [loading, setLoading] = useState(true)
@@ -62,17 +51,15 @@ export function WechatHubSection() {
       setAccounts(acc)
       setBackends(caps)
     } catch {
-        setError(tRef.current('wechatHubLoadFailed'))
-      } finally {
-        setLoading(false)
-      }
-  }, [])
+      setError(t('wechatHubLoadFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
 
   useEffect(() => {
     void refresh()
   }, [refresh])
-
-  const backendLabels = new Map(backends.map((b) => [b.backend, b.label]))
 
   return (
     <section className="space-y-2.5 rounded-lg bg-card p-4">
@@ -81,10 +68,11 @@ export function WechatHubSection() {
         <div className="flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <p className="section-title-sm">{t('wechatHubTitle')}</p>
+            <Badge variant="default">{t('wechatHubBadge')}</Badge>
           </div>
           <p className="text-label text-muted-foreground">{t('wechatHubHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refresh')}>
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -118,12 +106,10 @@ export function WechatHubSection() {
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-label font-medium">{a.label}</p>
                     <p className="break-words text-size-caption text-muted-foreground">
-                      {backendLabels.get(a.backend) ?? a.label}
+                      {a.backend}
                     </p>
                   </div>
-                  <Badge variant={STATUS_VARIANT[a.status] ?? 'default'}>
-                    {t(STATUS_LABEL_KEY[a.status] ?? 'wechatHubStatusDisconnected')}
-                  </Badge>
+                  <Badge variant={STATUS_VARIANT[a.status] ?? 'default'}>{a.status}</Badge>
                 </li>
               ))}
             </ul>

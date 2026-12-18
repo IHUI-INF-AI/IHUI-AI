@@ -20,7 +20,7 @@ import { redactCredentialText } from './log-sanitizer.js'
  * API 日志中间件：记录请求到 api_logs 表。
  *
  * 覆盖范围(O5 修正 2026-09-21):此前只匹配 `/api/` 前缀,对外开放面
- * (/v1/、/v1beta/)整段落在表外 —— 网关的流量/耗时/错误在 api_logs 里完全不可见。
+ * (/v1/、/v1beta/)整段落在表外 —— 中转站的流量/耗时/错误在 api_logs 里完全不可见。
  * 现同时覆盖 `/api/` + `/v1/` + `/v1beta/`。
  *
  * 采样策略：

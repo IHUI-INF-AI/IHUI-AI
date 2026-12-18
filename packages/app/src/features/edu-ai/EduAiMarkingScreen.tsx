@@ -323,7 +323,6 @@ export function EduAiMarkingScreen({
                         </Text>
                       ) : null}
                       {item.errorType ? (
-                        /* error-presentation-exempt: 批改明细中的错因分类标签（errorType 是题目错因枚举），属于批改数据展示而非请求提示 */
                         <Text style={styles.itemLabel}>
                           {`${t('eduMarking.itemErrorType')}: ${item.errorType}`}
                         </Text>

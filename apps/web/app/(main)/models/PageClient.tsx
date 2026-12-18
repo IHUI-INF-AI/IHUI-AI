@@ -7,6 +7,7 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
+import { Button } from '@ihui/ui-react'
 import { ModelsHeader } from './ModelsHeader'
 import { ModelsNav } from './ModelsNav'
 import { ModelsMarketplace } from './ModelsMarketplace'
@@ -14,7 +15,6 @@ import { AiNewsStrip } from './AiNewsStrip'
 import { PROVIDERS, fetchModels, fetchRelayPeakWindows, isFreeModel } from './helpers'
 import type { Provider } from './types'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * A 套壳:output:export 不支持 searchParams: Promise + await fetchModels() SSR
@@ -61,7 +61,10 @@ export default function ModelsPageClient() {
     // 2026-12-16 修:上游目录里会冒出没登记在 PROVIDERS 的新 provider_code(gemini/llm7/
     // pollinations/swiftapi_image 等),旧判据只认 PROVIDERS,导致 ?provider= 这类模型
     // 回退成「全部」且导航里没有入口。现在只要目录里真有这个 provider 也认。
-    const inCatalog = providerParam != null && MODELS.some((m) => m.provider === providerParam)
+    const inCatalog =
+      providerParam !== null &&
+      providerParam !== undefined &&
+      MODELS.some((m) => m.provider === providerParam)
     const active: Provider | 'all' =
       providerParam && ((PROVIDERS as string[]).includes(providerParam) || inCatalog)
         ? (providerParam as Provider)
@@ -98,12 +101,15 @@ export default function ModelsPageClient() {
   return (
     <PageShell className="space-y-4">
       {error && (
-        <ErrorState
-          message="模型列表加载失败，请稍后重试"
-          hint={errText.length > 0 ? errText.slice(0, 120) : undefined}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="flex flex-wrap items-center gap-2 rounded-md bg-destructive/5 p-3 text-body text-destructive">
+          <span>模型列表加载失败,请稍后重试</span>
+          {errText.length > 0 && (
+            <span className="text-caption text-destructive/80">{errText.slice(0, 120)}</span>
+          )}
+          <Button size="2xs" variant="outline" onClick={() => void refetch()}>
+            重试
+          </Button>
+        </div>
       )}
       <ModelsHeader
         total={total}

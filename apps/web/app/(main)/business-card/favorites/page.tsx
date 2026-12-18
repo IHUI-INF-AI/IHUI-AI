@@ -6,14 +6,13 @@
 
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Star, Loader2, ArrowLeft, Trash2, Share2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AuthGatePrompt, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Avatar } from '@/components/data/Avatar'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -44,13 +43,12 @@ interface FavListData {
 
 export default function CardFavoritesPage() {
   const locale = useLocale()
-  const tc = useTranslations('common')
   const qc = useQueryClient()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['business-card', 'favorites', 'list'],
     queryFn: () =>
       apiOrThrow<FavListData>(`/api/business-card/favorites`).then((d) => d.list ?? []),
@@ -91,24 +89,20 @@ export default function CardFavoritesPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message={tc('loginRequired')} />
+        <AuthGatePrompt message="请先登录后查看收藏的名片" />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {tc('loading')}
+          加载中...
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <Empty
-          icon={Star}
-          title="暂无收藏名片"
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />}
-        />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+          <Star className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">暂无收藏名片</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {items.map((entry) => {

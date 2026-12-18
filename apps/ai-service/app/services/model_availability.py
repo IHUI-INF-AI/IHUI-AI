@@ -118,7 +118,7 @@ _MODEL_PREFIX_TO_PROVIDER: list[tuple[str, str]] = [
     # (2026-10-24 移除)ihui/ → ihui_relay 映射随 SwiftAPI 弃用删除:ihui_relay
     # (极速API)已停止运营,registry 条目与 default_models.json
     # 中的 ihui/ 模型均已移除,再无 ihui/ 前缀模型需要健康检查覆盖。
-    # WorkBuddy 账号池(项目自有网关):模型 id 以 workbuddy/ 前缀暴露
+    # WorkBuddy 账号池(项目自有中转站):模型 id 以 workbuddy/ 前缀暴露
     ("workbuddy/", "workbuddy_relay"),
     # SwiftAPI(极速API)两条腿:国模按量走 api.x6m6x、GPT 福利走 fr-api。
     # 模型 id 由目录构建时加前缀暴露,健康判定按前缀归到各自的 provider,

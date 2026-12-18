@@ -41,7 +41,7 @@ test('设计 token 提供紫辉光单源三档,并登记到 token-registry', () 
 
 test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
-  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
+  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.line\.container/)
   assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?boxShadow: AI_INPUT_GLOW_SHADOW/)
   const glow = read('apps/mobile-rn/src/theme/ai-input-glow.ts')
   assert.match(glow, /blurRadius: 8,?[\s\S]*?color: tokens\.aiInputGlow\.soft/)
@@ -51,7 +51,7 @@ test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
   )
   assert.doesNotMatch(
     cssBlock(src, 'fieldShellFocused'),
-    /tokens\.stroke\.focus/,
+    /tokens\.line\.focus/,
     '聚焦态不得回取墨档描边',
   )
   assert.doesNotMatch(

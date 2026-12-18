@@ -21,7 +21,6 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
 import { createPortal } from 'react-dom'
@@ -29,22 +28,22 @@ import { AudioLines, Mic, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { cn } from '@/lib/utils'
 
-const STATE_TEXT_KEYS: Record<RealtimeVoiceState, string> = {
-  idle: 'stateIdle',
-  connecting: 'stateConnecting',
-  listening: 'stateListening',
-  thinking: 'stateThinking',
-  speaking: 'stateSpeaking',
-  error: 'stateError',
+const STATE_TEXT: Record<RealtimeVoiceState, string> = {
+  idle: '准备好了就按一下',
+  connecting: '正在接通',
+  listening: '我在听',
+  thinking: '我想想',
+  speaking: '我来说',
+  error: '出了点问题',
 }
 
-const STATE_HINT_KEYS: Record<RealtimeVoiceState, string> = {
-  idle: 'hintIdle',
-  connecting: 'hintConnecting',
-  listening: 'hintListening',
-  thinking: 'hintThinking',
-  speaking: 'hintSpeaking',
-  error: 'hintError',
+const STATE_HINT: Record<RealtimeVoiceState, string> = {
+  idle: '按下面的按钮，直接张嘴说话',
+  connecting: '正在把声音接上…',
+  listening: '我在听，你说',
+  thinking: '听到了，让我组织一下',
+  speaking: '我在说，你随时能打断',
+  error: '检查一下麦克风或网络',
 }
 
 /**
@@ -102,7 +101,6 @@ export interface RealtimeVoiceDialogProps {
 }
 
 export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps) {
-  const t = useTranslations('realtimeVoice')
   const voice = useRealtimeVoice()
   const fileRef = React.useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -160,7 +158,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <AudioLines className="h-4 w-4 text-foreground" aria-hidden />
           </span>
           <span className="text-size-body-sm font-semibold tracking-wide text-foreground">
-            {t('title')}
+            实时对话
           </span>
         </div>
         {/* 40px 圆形容器刻意配 16px 图标 —— 与左侧 h-8 w-8 圆标里的 AudioLines(16px)同高,
@@ -168,7 +166,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         <Button
           size="icon-xl"
           variant="icon-muted"
-          aria-label={t('closeAria')}
+          aria-label="关闭实时语音"
           className="rounded-md border border-line-divider bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
           onClick={() => {
             voice.stop()
@@ -190,7 +188,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             )}
           />
           <span className="text-size-label font-medium tracking-wide text-foreground/80">
-            {t(STATE_TEXT_KEYS[voice.state])}
+            {STATE_TEXT[voice.state]}
           </span>
         </div>
       </div>
@@ -293,7 +291,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         {heardText ? (
           <div className="mx-auto max-w-md rounded-2xl bg-card px-4 py-3">
             <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
-              {t('youSaid')}
+              你说
             </p>
             <p className="mt-1 line-clamp-2 text-size-body leading-relaxed text-muted-foreground">
               {heardText}
@@ -304,7 +302,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         {saidText ? (
           <div className="mx-auto max-w-md rounded-2xl bg-card px-5 py-4 shadow-elevation-md">
             <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
-              {t('reply')}
+              回复
             </p>
             <p className="mt-1.5 line-clamp-5 whitespace-pre-wrap text-size-title-lg font-medium leading-[1.65] text-foreground">
               {saidText}
@@ -312,7 +310,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           </div>
         ) : (
           <p className="pt-1 text-center text-size-body leading-relaxed text-muted-foreground">
-            {t(STATE_HINT_KEYS[voice.state])}
+            {STATE_HINT[voice.state]}
           </p>
         )}
 
@@ -337,7 +335,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           {/* button-exempt: 72px 圆角语音主钮，非标准按钮档，走原生 button（门 361 对原生自绘豁免） */}
           <button
             type="button"
-            aria-label={active ? t('endAria') : t('startAria')}
+            aria-label={active ? '结束对话' : '开始对话'}
             disabled={voice.state === 'connecting'}
             className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-xl transition-transform active:scale-95 disabled:opacity-40"
             onClick={() => {
@@ -360,18 +358,14 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             className="rounded-md border border-line-container bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}
           >
-            {t('interrupt')}
+            打断
           </Button>
         ) : null}
 
         {voice.metrics ? (
           <p className="text-size-caption tabular-nums tracking-wide text-muted-foreground/80">
-            {t('firstAudioLabel')}{' '}
-            {firstAudio === null || firstAudio === undefined
-              ? t('noAudio')
-              : t('msValue', { ms: firstAudio })}{' '}
-            · {t('audioSegments', { count: voice.metrics.segments })} ·{' '}
-            {t('totalDuration', { ms: voice.metrics.totalMs })}
+            首响 {firstAudio === null || firstAudio === undefined ? '无音频' : `${firstAudio} 毫秒`}{' '}
+            · 音频 {voice.metrics.segments} 段 · 全程 {voice.metrics.totalMs} 毫秒
           </p>
         ) : null}
 
@@ -381,7 +375,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           disabled={!active || busy}
           onClick={() => fileRef.current?.click()}
         >
-          {t('testWithAudio')}
+          用音频文件测试
         </button>
         <input
           ref={fileRef}

@@ -22,7 +22,6 @@ import { TextField } from '../../components/TextField'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -243,8 +242,7 @@ export function SelfMediaScreen({
                         >
                           {invoking ? t('selfMedia.invoking') : t('selfMedia.invoke')}
                         </Button>
-                        <ErrorToast message={result?.error} />
-                        {result && (result.output || !result.error) ? (
+                        {result ? (
                           <View style={styles.resultCard}>
                             <View style={styles.resultHeadRow}>
                               <Text style={styles.resultDuration}>
@@ -254,11 +252,9 @@ export function SelfMediaScreen({
                                 <Text style={styles.resultShare}>{t('selfMedia.share')}</Text>
                               </Tappable>
                             </View>
-                            {result.output ? (
-                              <Text selectable style={styles.resultOutput}>
-                                {result.output}
-                              </Text>
-                            ) : null}
+                            <Text selectable style={styles.resultOutput}>
+                              {result.output || result.error}
+                            </Text>
                           </View>
                         ) : null}
                       </View>
@@ -331,7 +327,6 @@ export function SelfMediaScreen({
                         },
                       ]}
                     >
-                      {/* error-presentation-exempt: 自媒体记录卡片的状态徽标词（成功/失败），属于记录状态数据 */}
                       <Text
                         style={[
                           styles.categoryBadgeText,
@@ -374,12 +369,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
     /* tab 切换:外观全由 SegmentedTabs 自带,水平留白由 PageFrame 统一给 */
     /* 滚动区 */
     scrollContent: {
@@ -387,10 +376,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
-      gap: rnSpacingFor.cardGap, // gap-3
+      gap: rnSpacing.md, // gap-3
     },
     stackGapMd: {
-      gap: rnSpacingFor.cardGap, // gap-2.5
+      gap: rnSpacing['sm-loose'], // gap-2.5
     },
     /* 卡片(技能/记录通用) */
     card: {
@@ -441,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 结果卡 */
     resultCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap, // mt-2
+      marginTop: rnSpacing.sm, // mt-2
       borderRadius: rnRadiusFor.card, // rounded-md
       padding: rnSpacing['sm-loose'], // p-2.5
     },

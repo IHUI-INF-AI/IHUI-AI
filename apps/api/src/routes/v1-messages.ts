@@ -6,7 +6,7 @@
  * POST /v1/anthropic/messages — Anthropic Messages 原生格式端点(2026-07-31 立,P0-6)。
  *
  * 让 Claude SDK(anthropic-sdk-python / @anthropic-ai/sdk)用户设
- * 外部用户设 ANTHROPIC_BASE_URL 指向 IHUI 网关即可接入。
+ * 外部用户设 ANTHROPIC_BASE_URL 指向 IHUI 中转站即可接入。
  * 内部走现有 relay 调用链(ai-service /api/llm/complete[/stream])+
  * relay-billing-service 计费,与 /v1/chat/completions 共享同一上游与计费逻辑。
  *
@@ -182,7 +182,7 @@ async function streamAnthropicMessages(
     /** 格②(2026-09-26):由 handler 起表后传入的单调钟(替代原墙钟 epoch startTime) */
     sw: Stopwatch
     mode: 'relay' | 'byok'
-    /** P0 网关造血能力批次(2026-08-01):审计字段透传 */
+    /** P0 中转站造血能力批次(2026-08-01):审计字段透传 */
     providerCode?: string
     clientIp?: string
   },
@@ -224,7 +224,7 @@ async function streamAnthropicMessages(
     prompt_tokens_details?: { cached_tokens?: number }
     cache_creation_input_tokens?: number
   } = {}
-  /** P0 网关造血能力批次(2026-08-01):TTFT + 上游 HTTP 状态码 */
+  /** P0 中转站造血能力批次(2026-08-01):TTFT + 上游 HTTP 状态码 */
   /** 格②(2026-09-26):首 token 时刻再取一次样本(不再拿两个墙钟读数相减) */
   let ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
@@ -239,7 +239,7 @@ async function streamAnthropicMessages(
       raw.write(serializeAnthropicSSEEvent(ev))
       // 累计 text_delta 文本用于计费估算
       if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') {
-        // P0 网关造血能力批次(2026-08-01):记录首 token 时间用于 TTFT
+        // P0 中转站造血能力批次(2026-08-01):记录首 token 时间用于 TTFT
         // 格②(2026-09-26):改为在首 token 处 stop 一次,与总耗时各自独立成样本
         if (ttftSample === null) ttftSample = opts.sw.stop()
         responseText += ev.delta.text
@@ -367,7 +367,7 @@ async function streamAnthropicMessages(
     request.raw.off('close', onClose)
     raw.end()
 
-    // P0-5 网关计费:流式结束后聚合 token 用量写入计费
+    // P0-5 中转站计费:流式结束后聚合 token 用量写入计费
     if (opts.apiKeyId && opts.userId) {
       // F-726(2026-11-15):优先用上游真 usage(prompt/completion),缺失字段才回退"字符 ÷ 4"估算。
       // 与非流式分支(`:633 safeInt(usage.x, chars)`)同一口径 —— 有真值用真值。旧代码无条件估算,
@@ -501,7 +501,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
       }
       const body = parsed.data as AnthropicMessagesRequest
 
-      // P0-5 网关计费:调用前检查 API Key 余额
+      // P0-5 中转站计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
@@ -751,7 +751,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
         const anthropicResp = openAIResponseToAnthropic(openaiResp, body.model)
 
-        // P0-5 网关计费:调用成功,记录流水 + 扣减余额
+        // P0-5 中转站计费:调用成功,记录流水 + 扣减余额
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
           recordCall({

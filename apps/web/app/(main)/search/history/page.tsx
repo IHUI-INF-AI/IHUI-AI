@@ -12,7 +12,7 @@ import { HistoryScreen } from '@ihui/rn-app/pilot'
 import type { HistoryItem } from '@ihui/types'
 
 import { fetchApi } from '@/lib/api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -103,12 +103,10 @@ export default function SearchHistoryPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
       {error && (
-        <ErrorState
-          message="搜索历史加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.search.history.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
       <HistoryScreen

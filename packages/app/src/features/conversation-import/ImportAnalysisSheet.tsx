@@ -346,12 +346,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    stateRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.md,
-    },
     scroll: { maxHeight: 460 },
     scrollBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.sm },
     sectionTitle: {
@@ -385,8 +379,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-    
-backgroundColor: tk.surface.inputBg,},
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+    },
     categoryRow: {
       paddingVertical: rnSpacing.xs,
     },

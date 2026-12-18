@@ -17,7 +17,6 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -199,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     plansCard: {
       ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
     },
     plansHeader: {

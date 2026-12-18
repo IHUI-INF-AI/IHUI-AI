@@ -33,7 +33,6 @@ import { RegistryDefinitionDrawer } from './registry-definition-drawer'
 import { RegistryDefinitionList } from './registry-definition-list'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
-import { useTranslations } from 'next-intl'
 
 export type { ConsoleView }
 
@@ -68,7 +67,6 @@ export function MasterRegistryConsole({
   /** 当前页签变化（含运营四屏与工作区视图互切）：宿主拿它记住上次停留的运营页签。 */
   onViewChange?: (view: ConsoleView) => void
 } = {}) {
-  const t = useTranslations('registryConsole')
   const ctx = useRegistryConsole({ initialView, embedded })
   // 2026-12-18：运营四屏并入同一抽屉后，宿主换 initialView（深链/页头入口）时
   // 组件不会卸载重挂，得把 prop 同步进内部 view，否则点了入口还是停在旧页签。
@@ -145,7 +143,8 @@ export function MasterRegistryConsole({
               // 这里原本是第三个对话框(前两个是 /master 页左栏与全局面板),现在收敛成引导卡。
               <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
                 <p className="max-w-sm text-size-body-sm text-master-ink-muted">
-                  {t('chatHint')}
+                  总管对话只有一个入口：全局 AI
+                  面板。工作区这里不再单独开第二个对话框，免得两边各聊一半。
                 </p>
                 <MasterButton
                   tone="inkSolid"
@@ -153,7 +152,7 @@ export function MasterRegistryConsole({
                   onClick={() => useAiPanelStore.getState().openMaster()}
                   className="h-8"
                 >
-                  {t('openMasterChat')}
+                  打开总管对话
                 </MasterButton>
               </div>
             )}

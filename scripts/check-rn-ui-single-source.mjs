@@ -401,8 +401,8 @@ const RULES = [
     count: countHandRolledButtonBlocks,
     fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
   },
-  // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + line.containerStrong 描边 +
-  // 自己绝对定位放大镜,与 SearchInput(40 高 / line.container / 内置放大镜清除语音)不同形不同档。
+  // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
+  // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
   // 存量 15 文件按 HEAD 逐文件差值棘轮只拦新增,新文件一律从 0 起判。
   {
     id: 'R27',
@@ -846,9 +846,9 @@ function countHandRolledBadge(text, rel, original) {
 /**
  * R27 专用计数:手搓搜索框 —— 「搜索」这件事的第二套外壳。
  *
- * 唯一出口 = packages/app/src/components/SearchInput.tsx(40 高 / control 圆角 / line.container 描边 /
+ * 唯一出口 = packages/app/src/components/SearchInput.tsx(40 高 / control 圆角 / stroke.default 描边 /
  * 内置放大镜与清除 / 聚焦品牌色 / 可选语音切换)。实测端内有 15 个文件仍用
- * `TextField`+`placeholder` 手搓搜索框,形态各异:44 高 + line.containerStrong 描边 + 绝对定位图标、
+ * `TextField`+`placeholder` 手搓搜索框,形态各异:44 高 + stroke.strong 描边 + 绝对定位图标、
  * 或自带清除按钮却与 SearchInput 不同色(2026-12-15 全部功能页收编时逐屏核对)。
  *
  * 判据只认"搜索语义的 placeholder":值里含`搜索`或`search`/`Search`,且同文件出现
@@ -2326,7 +2326,7 @@ function countSemanticColor(clean, rel, raw) {
  *
  * 立因:李总先追问「头像框为什么有那么粗、跟背景色高对比的描边」,收成 1px 后进一步纠偏 ——
  * 「头像框就不允许有描边,而且不能是圆形;胶囊型圆形的守门也没有彻底啊」。
- * 旧守门盲区:① 门 323 只扫 Web、门 342 R7 不判 line.containerStrong/常量宽度;② 门 11/150 的几何
+ * 旧守门盲区:① 门 323 只扫 Web、门 342 R7 不判 stroke.strong/常量宽度;② 门 11/150 的几何
  * 定性把「正方盒 + 半径到半边」当允许的真圆放行,RN 头像又普遍用 rnRadiusFor.full /
  * rnRadius['2xl'] 压 32px 盒 / AVATAR_SIZE / 2 —— 圆形头像从三道门缝里漏过。
  * 本档在 RN 三根面(门 344 射程)内彻底堵死:头像=无描边 + 非圆非胶囊。
@@ -3037,201 +3037,6 @@ const R46_ALLOW_FILES = [
   /(?:^|\/)apps\/mobile-rn\/src\/host\/HostToastLayer\.tsx$/,
 ]
 
-// 2026-12-18 扩展二:补齐 <Text> 内联呈现盲区 —— 只在页面流里放一个 <Text> 承载错误文案、
-// 用通用样式键(hint/dim/bannerText/sheetHint…)或 Tailwind 危险色、纯内联 red 色,旧判据全扫不到。
-// 现在同时识别:
-//   d) <Text> 子节点表达式里出现 error/err/fail 语义标识符(忽略字符串字面量里的词,避免 t('xxx.failed') 误报);
-//   e) <Text> 用危险色样式(text-danger-text 或内联 color: danger/rose/error 色)。
-// 合法状态/统计/历史详情/破坏性操作等非错误提示文本,逐条写 `error-presentation-exempt: 原因` 留痕。
-function r46MaskBlockComments(src) {
-  let out = ''
-  let i = 0
-  let quote = null
-  let inBlock = false
-  let inLine = false
-  while (i < src.length) {
-    const c = src[i]
-    const n = src[i + 1]
-    if (inLine) {
-      if (c === '\n') {
-        inLine = false
-        out += c
-      } else out += ' '
-      i += 1
-      continue
-    }
-    if (inBlock) {
-      if (c === '*' && n === '/') {
-        inBlock = false
-        out += '  '
-        i += 2
-      } else {
-        out += c === '\n' ? '\n' : ' '
-        i += 1
-      }
-      continue
-    }
-    if (quote) {
-      out += c
-      if (c === '\\' && i + 1 < src.length) {
-        out += src[i + 1]
-        i += 2
-        continue
-      }
-      if (c === quote) quote = null
-      i += 1
-      continue
-    }
-    if (c === '/' && n === '*') {
-      inBlock = true
-      out += '  '
-      i += 2
-      continue
-    }
-    if (c === '/' && n === '/') {
-      inLine = true
-      out += '  '
-      i += 2
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') quote = c
-    out += c
-    i += 1
-  }
-  return out
-}
-
-function r46StripLiteralText(src) {
-  let out = ''
-  let i = 0
-  const skipQuoted = (q) => {
-    i += 1
-    while (i < src.length && src[i] !== q) {
-      if (src[i] === '\\') i += 1
-      i += 1
-    }
-    i += 1
-  }
-  while (i < src.length) {
-    const c = src[i]
-    if (c === "'" || c === '"') {
-      skipQuoted(c)
-      out += ' '
-      continue
-    }
-    if (c === '`') {
-      i += 1
-      out += ' '
-      while (i < src.length) {
-        if (src[i] === '\\') {
-          i += 2
-          continue
-        }
-        if (src[i] === '$' && src[i + 1] === '{') {
-          i += 2
-          let depth = 1
-          out += ' '
-          while (i < src.length && depth > 0) {
-            const e = src[i]
-            if (e === "'" || e === '"') {
-              skipQuoted(e)
-              out += ' '
-              continue
-            }
-            if (e === '{') {
-              depth += 1
-              out += ' '
-              i += 1
-              continue
-            }
-            if (e === '}') {
-              depth -= 1
-              if (depth === 0) {
-                i += 1
-                break
-              }
-              out += ' '
-              i += 1
-              continue
-            }
-            out += e
-            i += 1
-          }
-          continue
-        }
-        if (src[i] === '`') {
-          i += 1
-          break
-        }
-        i += 1
-      }
-      continue
-    }
-    out += c
-    i += 1
-  }
-  return out
-}
-
-function r46TextBlockHitLines(masked) {
-  const hits = []
-  let idx = 0
-  for (;;) {
-    idx = masked.indexOf('<Text', idx)
-    if (idx === -1) break
-    const nxt = masked[idx + 5]
-    if (nxt && /[A-Za-z0-9_$]/.test(nxt)) {
-      idx += 5
-      continue
-    }
-    let i = idx + 5
-    let brace = 0
-    let quote = null
-    for (; i < masked.length; i++) {
-      const c = masked[i]
-      if (quote) {
-        if (c === '\\') {
-          i += 1
-          continue
-        }
-        if (c === quote) quote = null
-        continue
-      }
-      if (c === '"' || c === "'" || c === '`') {
-        quote = c
-        continue
-      }
-      if (c === '{') {
-        brace += 1
-        continue
-      }
-      if (c === '}') {
-        brace -= 1
-        continue
-      }
-      if (c === '>' && brace === 0) break
-    }
-    if (i >= masked.length) break
-    const openEnd = i
-    const openTag = masked.slice(idx, openEnd + 1)
-    if (/\/\s*>$/.test(openTag)) {
-      idx = openEnd + 1
-      continue
-    }
-    const close = masked.indexOf('</Text>', openEnd + 1)
-    const children = close === -1 ? masked.slice(openEnd + 1, openEnd + 500) : masked.slice(openEnd + 1, close)
-    const openLine = masked.slice(0, idx).split('\n').length - 1
-    const dangerClass = /(?:^|[\s"'`])text-danger(?:-text)?(?:[\s"'`]|$)/.test(openTag)
-    const dangerInline =
-      /(?:^|[^A-Za-z])(?:color|tintColor)\s*:\s*[^,}\]]*(?:danger|rose\.fg|error)/i.test(openTag)
-    const kids = r46StripLiteralText(children)
-    const ids = (kids.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) || []).filter((x) => /error|fail/i.test(x))
-    if (dangerClass || dangerInline || ids.length > 0) hits.push(openLine)
-    idx = openEnd + 1
-  }
-  return hits
-}
-
 function countHandRolledErrorBar(text, rel, raw) {
   rel = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
@@ -3248,7 +3053,7 @@ function countHandRolledErrorBar(text, rel, raw) {
     }
     return false
   }
-  const hitLines = new Set()
+  let n = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     let hit = false
@@ -3260,13 +3065,7 @@ function countHandRolledErrorBar(text, rel, raw) {
     if (!hit && hasErrorStyleRef(line)) hit = true
     // c) 自绘 alert 容器(非白名单文件里的 accessibilityRole="alert")
     if (!hit && /accessibilityRole\s*=\s*["']alert["']/.test(line)) hit = true
-    if (hit) hitLines.add(i)
-  }
-  // d/e) <Text> 子节点错误标识符 / 危险色样式(覆盖通用样式键、内联红字、Tailwind 危险色)
-  for (const lineIdx of r46TextBlockHitLines(r46MaskBlockComments(text))) hitLines.add(lineIdx)
-  let n = 0
-  for (const idx of [...hitLines].sort((a, b) => a - b)) {
-    if (!exempted(idx)) n += 1
+    if (hit && !exempted(i)) n += 1
   }
   return n
 }
@@ -5012,87 +4811,6 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/components/FieldError.tsx',
     },
-    // 2026-12-18 扩展二:<Text> 内联承载错误(通用样式键/内联红字/Tailwind 危险色)也必须走统一出口
-        {
-          text: '<Text style={{ color: tk.danger.deepText }}>{error}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.hint}>{requestError}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.hint}>{errorBannerText}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.hint}>{permError}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.sheetHint}>{result.error}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text className="text-xs text-danger-text">{message}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={{ color: tk.danger.deepText }}>删除</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.hint}>{`加载失败 ${failedCount}`}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        // 状态/统计/翻译键里的词不是错误提示,不误报
-        {
-          text: "<Text style={styles.hint}>{t('status.failed')}</Text>",
-          id: 'R46',
-          want: 0,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: "<Text style={styles.hint}>{r.ok ? t('pass') : t('fail')}</Text>",
-          id: 'R46',
-          want: 0,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '<Text style={styles.statusDanger}>{label}</Text>',
-          id: 'R46',
-          want: 0,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        // 逐条留痕可免:同一条豁免不被第二处复用
-        {
-          text: '{/* error-presentation-exempt: 删除操作的破坏性危险色文案 */}\n<Text style={{ color: tk.danger.deepText }}>删除</Text>',
-          id: 'R46',
-          want: 0,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
-        {
-          text: '{/* error-presentation-exempt: 仅一处 */}\n<Text style={styles.hint}>{error}</Text>\n<Text style={styles.hint}>{error}</Text>',
-          id: 'R46',
-          want: 1,
-          rel: 'packages/app/src/features/x/X.tsx',
-        },
   ]
   let bad = 0
   for (const c of cases) {

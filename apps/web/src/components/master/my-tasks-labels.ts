@@ -1,0 +1,68 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 「我的任务」的文案与编号（2026-12-10 O76 拆分，口径不变） */
+'use client'
+
+import { agentDisplayName, masterStatusLabel, stripInternalIds } from '@ihui/shared'
+
+/**
+ * 角色表已上收到 `@ihui/shared`（2026-12-15）：三端同一条运行不能三种叫法。
+ * 这里只保留 Web 的兜底称呼「执行者」，其余原样委托。
+ */
+
+export { MODE_LABELS, modeLabel } from '@ihui/shared/master'
+
+export function statusLabel(status?: string | null): string {
+  return masterStatusLabel(status)
+}
+
+export function agentLabel(name?: string | null): string {
+  return agentDisplayName(name, '执行者')
+}
+
+export const TASK_NUMBERS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+
+/** 任务是按顺序排的，给用户一个自然的序号，不再用“对话任务 01”这种内部叫法。 */
+export function taskIndexLabel(index: number): string {
+  if (!Number.isFinite(index) || index <= 0) return '任务'
+  if (index <= 10) return `任务${TASK_NUMBERS[index]}`
+  return `任务 ${index}`
+}
+
+/** 账本里的“对话任务”是内部拆分名；给用户看的描述统一说“任务”。 */
+export function humanGoal(goal: string): string {
+  return stripInternalIds(goal.replace(/对话任务/g, '任务'))
+}
+
+/** 从真实 task goal 推一个短任务名；不改写 goal 本身，卡片仍保留原始目标。 */
+export function taskName(goal: string): string {
+  const cleanGoal = humanGoal(goal)
+  const rules: Array<[RegExp, string]> = [
+    [/产物接口|前端入口/, '产物接口与前端入口'],
+    [/登录态|页面可达/, '登录态与页面可达'],
+    [/运行账本|任务列表/, '运行账本与任务列表'],
+    [/文案|内容创作/, '内容创作'],
+    [/代码|实现/, '代码实现'],
+    [/测试|验收/, '测试验收'],
+  ]
+  for (const [pattern, title] of rules) {
+    if (pattern.test(cleanGoal)) return title
+  }
+  const firstClause = cleanGoal
+    .split(/[：:；;。]/)
+    .map((part) => part.trim())
+    .filter(Boolean)[0]
+  const candidate = (firstClause || cleanGoal).replace(/^[\s:：;；,，.\-]+|[\s:：;；,，.\-]+$/g, '')
+  // goal 里没有中文时宁可用“一条任务”，也不把英文 slug/测试编号甩给用户。
+  if (!/[\u3400-\u9fff]/u.test(candidate)) return '一条任务'
+  return candidate.slice(0, 18)
+}
+
+export function stringHash(value: string): number {
+  let hash = 0
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) >>> 0
+  }
+  return hash
+}

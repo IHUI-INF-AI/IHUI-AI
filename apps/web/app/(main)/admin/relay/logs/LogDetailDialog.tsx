@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Check, Copy, Loader2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -69,13 +69,14 @@ interface LogDetail {
   sanitized: boolean
 }
 
-const RAW_STATE_KEYS: Record<RawTextReadout['state'], string> = {
-  present: 'rawPresent',
-  empty: 'rawEmpty',
-  absent: 'rawAbsent',
-  purged: 'rawPurged',
-  'never-written': 'rawNeverWritten',
-  unjudged: 'rawUnjudged',
+/** 正文列状态的如实文案:六种状态互斥,尤其不得把「未判定」与「无正文」混成一句话 */
+const RAW_STATE_LABEL: Record<RawTextReadout['state'], string> = {
+  present: '正文可读',
+  empty: '正文为空串',
+  absent: '无正文(本次调用未产出文本)',
+  purged: '原文已按留存策略到期清除',
+  'never-written': '本行未落原文(写入侧已关闭留存)',
+  unjudged: '未判定:后端未取到该列',
 }
 
 const RAW_STATE_CLASS: Record<RawTextReadout['state'], string> = {
@@ -98,7 +99,6 @@ function Readout({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function RawTextBlock({ title, readout }: { title: string; readout: RawTextReadout }) {
-  const t = useTranslations('relayLogs')
   const { copy, copied } = useClipboard()
   const locale = useLocale()
   const numFmt = new Intl.NumberFormat(locale)
@@ -109,21 +109,22 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
         <span
           className={`whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge ${RAW_STATE_CLASS[readout.state]}`}
         >
-          {t(RAW_STATE_KEYS[readout.state] as 'rawPresent')}
+          {RAW_STATE_LABEL[readout.state]}
         </span>
         {readout.storedChars !== null && (
           <span className="whitespace-nowrap text-size-badge text-muted-foreground tabular-nums">
+            库中 {numFmt.format(readout.storedChars)} 字符
             {readout.returnedChars !== null
-              ? t('charsStoredReturned', { stored: numFmt.format(readout.storedChars), returned: numFmt.format(readout.returnedChars) })
-              : t('charsStored', { stored: numFmt.format(readout.storedChars) })}
+              ? ` / 回显 ${numFmt.format(readout.returnedChars)}`
+              : ''}
           </span>
         )}
         {readout.text !== null && (
-          <Tooltip content={copied ? t('copied') : t('copyBody')}>
+          <Tooltip content={copied ? '已复制' : '复制正文'}>
             <span className="inline-flex">
               <Button size="icon-2xs" variant="ghost" onClick={() => void copy(readout.text ?? '')}>
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                <span className="sr-only">{t('copyTitle', { title })}</span>
+                <span className="sr-only">复制 {title}</span>
               </Button>
             </span>
           </Tooltip>
@@ -132,12 +133,12 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
       {/* 两处截断是两件不同的事,必须分开说:库里的正文本身就不是全文 / 面板这一屏没显示全 */}
       {readout.writerTruncated && (
         <p className="text-size-badge text-amber-600 dark:text-amber-400">
-          {t('writerTruncated')}
+          写入侧已截断:库中原文尾部带截断标记,这份正文入库时就不是全文。
         </p>
       )}
       {readout.readSideCapped && (
         <p className="text-size-badge text-amber-600 dark:text-amber-400">
-          {t('readerCapped', { cap: numFmt.format(readout.readerCap) })}
+          读取侧已截断:脱敏出口单次封顶 {numFmt.format(readout.readerCap)} 字符,超出部分不显示。
         </p>
       )}
       {readout.text !== null ? (
@@ -146,7 +147,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
         </pre>
       ) : (
         <p className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
-          {t('noBody')}
+          无可显示正文
         </p>
       )}
     </div>
@@ -160,7 +161,6 @@ export function LogDetailDialog({
   logId: string | null
   onOpenChange: (open: boolean) => void
 }) {
-  const t = useTranslations('relayLogs')
   const locale = useLocale()
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['admin', 'relay', 'logs', 'detail', logId],
@@ -179,7 +179,7 @@ export function LogDetailDialog({
     <Dialog open={!!logId} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{t('detailTitle')}</DialogTitle>
+          <DialogTitle>单条请求详情</DialogTitle>
           <DialogDescription className="truncate font-mono text-label">
             {logId ?? ''}
           </DialogDescription>
@@ -188,104 +188,104 @@ export function LogDetailDialog({
         {isLoading ? (
           <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('loadingDetail')}
+            正在读取详情…
           </div>
         ) : isError ? (
           // 取不到输入就明说"未判定",不渲染一份看起来完整的空详情
           <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
-            {t('detailFailed', { error: error instanceof Error ? error.message : t('unknownError') })}
+            详情未判定:读取失败 —— {error instanceof Error ? error.message : '未知错误'}
           </div>
         ) : data ? (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-3">
-              <Readout label={t('labelTime')} value={fmt.format(new Date(data.createdAt))} />
-              <Readout label={t('labelUser')} value={data.username ?? data.userId.slice(0, 8)} />
-              <Readout label={t('labelModel')} value={data.model} />
-              <Readout label={t('labelStatus')} value={data.status} />
+              <Readout label="时间" value={fmt.format(new Date(data.createdAt))} />
+              <Readout label="用户" value={data.username ?? data.userId.slice(0, 8)} />
+              <Readout label="模型" value={data.model} />
+              <Readout label="状态" value={data.status} />
               <Readout
                 label="HTTP"
-                value={data.httpStatus === null ? t('notRecorded') : numFmt.format(data.httpStatus)}
+                value={data.httpStatus === null ? '未记录' : numFmt.format(data.httpStatus)}
               />
-              <Readout label={t('labelProvider')} value={data.providerCode ?? t('notRecorded')} />
-              <Readout label={t('labelLatency')} value={numFmt.format(data.latencyMs)} />
+              <Readout label="厂商" value={data.providerCode ?? '未记录'} />
+              <Readout label="延迟(ms)" value={numFmt.format(data.latencyMs)} />
               <Readout
-                label={t('labelTtft')}
-                value={data.ttftMs === null ? t('none') : numFmt.format(data.ttftMs)}
+                label="首字(ms)"
+                value={data.ttftMs === null ? '无' : numFmt.format(data.ttftMs)}
               />
               <Readout
-                label={t('labelCost')}
-                value={data.costCents === null ? t('notRecorded') : (data.costCents / 100).toFixed(4)}
+                label="成本(¥)"
+                value={data.costCents === null ? '未记录' : (data.costCents / 100).toFixed(4)}
               />
-              <Readout label={t('labelUsage')} value={numFmt.format(data.usage.total)} />
+              <Readout label="计量" value={numFmt.format(data.usage.total)} />
               <Readout
-                label={t('labelInOut')}
+                label="入 / 出"
                 value={`${numFmt.format(data.usage.prompt)}/${numFmt.format(data.usage.completion)}`}
               />
               <Readout
-                label={t('labelCacheReadWrite')}
+                label="缓存读 / 写"
                 value={`${numFmt.format(data.usage.cacheRead)}/${numFmt.format(data.usage.cacheCreation)}`}
               />
               <Readout
-                label={t('labelRetryTier')}
+                label="可重试档"
                 value={
                   data.status === 'success'
-                    ? t('notApplicable')
+                    ? '不适用'
                     : data.retryable === 1
-                      ? t('retryable')
-                      : t('notRetryable')
+                      ? '可重试'
+                      : '不可重试'
                 }
               />
-              <Readout label={t('labelCallType')} value={data.callType} />
-              <Readout label={t('labelRefunded')} value={data.refunded ? t('yes') : t('no')} />
+              <Readout label="调用类型" value={data.callType} />
+              <Readout label="已退款" value={data.refunded ? '是' : '否'} />
               <Readout
-                label={t('labelRawRetention')}
+                label="原文留存"
                 value={
                   data.rawRetention.retained
-                    ? t('retainedDays', { days: data.rawRetention.retentionDays ?? t('default') })
-                    : t('disabled')
+                    ? `在存 ${data.rawRetention.retentionDays ?? '默认'} 天`
+                    : '已关闭'
                 }
               />
               <Readout
-                label={t('labelPurgedAt')}
+                label="清除时刻"
                 value={
                   data.rawRetention.purgedAt
                     ? fmt.format(new Date(data.rawRetention.purgedAt))
-                    : t('neverPurged')
+                    : '从未清除'
                 }
               />
-              <Readout label={t('labelClientIp')} value={data.clientIp ?? t('notRecorded')} />
+              <Readout label="客户端 IP" value={data.clientIp ?? '未记录'} />
             </div>
 
             {data.errorMessage && (
               <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
-                <span className="font-medium">{t('errorInfo')}</span>
+                <span className="font-medium">错误信息:</span>
                 <span className="break-words">{data.errorMessage}</span>
               </div>
             )}
 
-            <RawTextBlock title={t('promptBody')} readout={data.prompt} />
-            <RawTextBlock title={t('responseBody')} readout={data.response} />
+            <RawTextBlock title="Prompt 正文" readout={data.prompt} />
+            <RawTextBlock title="Response 正文" readout={data.response} />
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-label font-medium">
                 metadata
                 {data.metadataState === 'unjudged' && (
                   <span className="whitespace-nowrap rounded-md bg-red-500/10 px-2 py-0.5 text-size-badge text-red-600 dark:text-red-400">
-                    {t('rawUnjudged')}
+                    未判定:后端未取到该列
                   </span>
                 )}
                 <span className="whitespace-nowrap text-size-badge text-muted-foreground">
-                  {t('credentialsStripped')}
+                  凭据类键已整值剥除
                 </span>
               </div>
               <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 font-mono text-label">
-                {data.metadata === null ? t('noMetadata') : JSON.stringify(data.metadata, null, 2)}
+                {data.metadata === null ? '(无 metadata)' : JSON.stringify(data.metadata, null, 2)}
               </pre>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <Readout label={t('labelConversationId')} value={data.conversationId ?? t('none')} />
-              <Readout label="Trace id" value={data.traceId ?? t('notRecorded')} />
+              <Readout label="会话 id" value={data.conversationId ?? '无'} />
+              <Readout label="Trace id" value={data.traceId ?? '未记录'} />
             </div>
           </div>
         ) : null}

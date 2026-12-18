@@ -34,7 +34,6 @@ import {
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -341,7 +340,7 @@ export function MessageInput({
         </View>
       </View>
 
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   )
 }
@@ -430,12 +429,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing.xs,
     },
-    fileVideoBadge: {
-      color: tk.text.secondary,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      marginBottom: rnSpacing['2xs'],
-    },
     fileVideoText: {
       color: tk.text.secondary,
       fontSize: rnType.badge.size,
@@ -448,11 +441,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing.xs,
-    },
-    fileDocIcon: {
-      fontSize: ICON_SIZES.xl,
-      lineHeight: rnType.heading.lineHeight,
-      marginBottom: rnSpacing['2xs'],
     },
     fileDocText: {
       fontSize: rnType.badge.size,
@@ -478,11 +466,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 聚焦描边取墨档走 WRAP 唯一实现(与 SearchInput / TextField 同一出口),不在这里另挑一档
     inputRowFocused: { borderColor: wrapFocusInk(tk) },
-    iconBtnText: {
-      fontSize: ICON_SIZES.xl,
-      lineHeight: rnType.heading.lineHeight,
-      color: tk.text.secondary,
-    },
     input: {
       flex: 1,
       paddingHorizontal: rnSpacing.sm,
@@ -520,6 +503,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
+    },
+    errorText: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
   })
 }

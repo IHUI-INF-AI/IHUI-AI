@@ -6,9 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
-
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -114,11 +114,7 @@ export function StockAnalysisScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -129,7 +125,9 @@ export function StockAnalysisScreen() {
           style={[
             styles.card,
             {
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
+              borderColor: tk.line.container,
             },
           ]}
         >
@@ -161,7 +159,9 @@ export function StockAnalysisScreen() {
           >
             {submitting ? t('stockScreen.analysing') : t('stockScreen.analyse')}
           </Button>
-          {submitError ? <ErrorToast message={submitError} /> : null}
+          {submitError ? (
+            <Text style={[styles.formError, { color: tk.text.secondary }]}>{submitError}</Text>
+          ) : null}
           {result ? (
             <View style={styles.resultBlock}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{result.symbol}</Text>
@@ -183,7 +183,9 @@ export function StockAnalysisScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.container,
                   },
                 ]}
               >
@@ -218,7 +220,9 @@ export function StockAnalysisScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.container,
                     },
                   ]}
                 >
@@ -254,11 +258,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
   },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardTitle: {
     fontSize: rnType.body.size,
@@ -288,6 +287,7 @@ const styles = StyleSheet.create({
   input: { marginTop: rnSpacing.xs },
   questionInput: { minHeight: 96, textAlignVertical: 'top' },
   submit: { marginTop: rnSpacing.xs },
+  formError: { fontSize: rnType.caption.size },
   resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

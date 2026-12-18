@@ -11,7 +11,7 @@ import { Upload, Trash2, Loader2, Type } from 'lucide-react'
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface FontItem {
   id: string
@@ -88,12 +88,10 @@ export default function FontsPage() {
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (
-        <ErrorState
-          message="字体列表加载失败"
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.fonts.error' }}
+          variant="danger"
+          description={error}
         />
       )}
 

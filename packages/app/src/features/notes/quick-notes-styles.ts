@@ -9,7 +9,6 @@
 
 import { StyleSheet, type TextStyle } from 'react-native'
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
@@ -91,7 +90,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardTitle: {

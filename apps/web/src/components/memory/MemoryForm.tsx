@@ -5,7 +5,6 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { useTranslations } from 'next-intl'
 import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Loader2 } from 'lucide-react'
 import { MEMORY_SCOPE_OPTIONS, MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
@@ -27,29 +26,7 @@ const textareaCls =
 
 const labelCls = 'text-xs font-medium text-muted-foreground'
 
-export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) {
-  const t = useTranslations('memory')
-  const scopeLabels: Record<MemoryScope, string> = {
-    global: t('scope.global'),
-    project: t('scope.project'),
-    session: t('scope.session'),
-    user: t('scope.user'),
-  }
-  const scopeDescs: Record<MemoryScope, string> = {
-    global: t('scopeDesc.global'),
-    project: t('scopeDesc.project'),
-    session: t('scopeDesc.session'),
-    user: t('scopeDesc.user'),
-  }
-  const typeLabels: Record<MemoryEntryType, string> = {
-    preference: t('type.preference'),
-    convention: t('type.convention'),
-    decision: t('type.decision'),
-    fact: t('type.fact'),
-    feedback: t('type.feedback'),
-    skill_ref: t('type.skill_ref'),
-  }
-  const submitText = submitLabel ?? t('form.save')
+export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: MemoryFormProps) {
   const fid = useId()
   const [scope, setScope] = useState<MemoryScope>(initial?.scope ?? 'session')
   const [type, setType] = useState<MemoryEntryType>(initial?.type ?? 'fact')
@@ -63,7 +40,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!text.trim()) {
-      setError(t('form.requiredText'))
+      setError('记忆内容不能为空')
       return
     }
     setSubmitting(true)
@@ -72,14 +49,14 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
       await onSubmit({
         scope,
         type,
-        category: category.trim() || t('form.uncategorized'),
+        category: category.trim() || '未分类',
         text: text.trim(),
         source: 'web',
         sessionId: sessionId.trim() || undefined,
         projectKey: projectKey.trim() || undefined,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('form.saveFailed'))
+      setError(err instanceof Error ? err.message : '保存失败')
     } finally {
       setSubmitting(false)
     }
@@ -90,7 +67,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-scope`} className={labelCls}>
-            {t('form.scope')}
+            作用域
           </label>
           <NativeSelect
             id={`${fid}-scope`}
@@ -100,14 +77,14 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
           >
             {MEMORY_SCOPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {scopeLabels[o.value]} · {scopeDescs[o.value]}
+                {o.label} · {o.desc}
               </option>
             ))}
           </NativeSelect>
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-type`} className={labelCls}>
-            {t('form.type')}
+            类型
           </label>
           <NativeSelect
             id={`${fid}-type`}
@@ -117,7 +94,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
           >
             {MEMORY_TYPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {typeLabels[o.value]}
+                {o.label}
               </option>
             ))}
           </NativeSelect>
@@ -126,25 +103,25 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
 
       <div className="space-y-1.5">
         <label htmlFor={`${fid}-category`} className={labelCls}>
-          {t('form.category')}
+          分类
         </label>
         <Input
           id={`${fid}-category`}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder={t('form.categoryPlaceholder')}
+          placeholder="如:UI 偏好 / API 约定"
         />
       </div>
 
       <div className="space-y-1.5">
         <label htmlFor={`${fid}-text`} className={cn(labelCls, 'flex items-center gap-1')}>
-          {t('form.textLabel')} <span className="text-destructive">*</span>
+          记忆内容 <span className="text-destructive">*</span>
         </label>
         <Textarea
           id={`${fid}-text`}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t('form.textPlaceholder')}
+          placeholder="详细描述这条记忆..."
           rows={5}
           className={textareaCls}
         />
@@ -153,24 +130,24 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-session`} className={labelCls}>
-            {t('form.sessionLabel')}
+            会话 ID(可选)
           </label>
           <Input
             id={`${fid}-session`}
             value={sessionId}
             onChange={(e) => setSessionId(e.target.value)}
-            placeholder={t('form.sessionPlaceholder')}
+            placeholder="scope=session 时填写"
           />
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-project`} className={labelCls}>
-            {t('form.projectLabel')}
+            项目标识(可选)
           </label>
           <Input
             id={`${fid}-project`}
             value={projectKey}
             onChange={(e) => setProjectKey(e.target.value)}
-            placeholder={t('form.projectPlaceholder')}
+            placeholder="scope=project 时填写"
           />
         </div>
       </div>
@@ -180,7 +157,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
       <div className="flex justify-end">
         <Button type="submit" disabled={submitting}>
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {submitText}
+          {submitLabel}
         </Button>
       </div>
     </form>

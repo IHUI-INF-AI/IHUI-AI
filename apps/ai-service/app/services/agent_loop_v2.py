@@ -220,6 +220,7 @@ from .multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_misc_arg_fidelity,
     normalize_social_content,
     normalize_sort_intent,
     normalize_target_name_fidelity,
@@ -231,6 +232,8 @@ from .multi_action_guard import (
 from .precondition_repair import build_precondition_nudge, error_text_of
 from .task_contract import (
     build_contract_nudge,
+    build_domain_action_nudge,
+    derive_domain_action_requirements,
     derive_requirements,
     missing_requirements,
 )
@@ -3543,6 +3546,10 @@ class AgentLoopV2:
         # 多动作目标完整性守卫(2026-12-04):按“工具名 + 参数指纹”记成功动作,
         # 同一工具同一参数重复调用不算两步;完成分支据此判断是否只做了一步。
         self._executed_tool_signatures: list[tuple[str, str]] = []
+        # 仅本轮 run 成功执行过的工具名(小写)。领域任务契约用它判断“这一轮
+        # 用户点名的动作是否真的落地”;跨轮保留的 _executed_tool_signatures
+        # 适合防重复前置(上一轮锁过门),但会让“本轮再订一张票/再建一张工单”误判已完成。
+        self._run_tool_names: set[str] = set()
         # 业务回执账本(2026-12-14):按工具名保存最近一次成功输出,供“读结果→
         # 写参数回填”的确定性尾步使用(轮胎店地址、排序后文本等)。
         self._tool_outputs: dict[str, Any] = {}
@@ -3557,6 +3564,7 @@ class AgentLoopV2:
         # 模型做完了前半段却没有对应动作就收尾时补步。上限一次,避免把正常短答
         # 拖成循环;判据与工具面识别在 services.task_contract 单一真相源。
         self._contract_nudges: int = 0
+        self._domain_action_nudges: int = 0
         # 无进展收敛守卫(2026-12-09):同一工具同一组参数连续返回完全相同的结果,
         # 判为"原地打转"——第 N+1 次不再执行,直接回一条替代路径提示。
         # 立因:企业多轮集 mt-approval-02 里模型连续 6 轮重复 list_pending_approvals,
@@ -4157,6 +4165,7 @@ class AgentLoopV2:
         # 成功动作账本是“会话状态”,跨用户轮保留:上一轮已经锁过车门,本轮
         # 再启动引擎时不应重复 lockDoors;每个新 run 只清失败尝试账。
         self._attempted_tool_signatures = []
+        self._run_tool_names = set()
         # 文件焦点跨用户轮保留:上一轮 mv 的目标文件/目录就是本轮“那个文件”
         # 的所指;判分逐条比对,不能让模型每轮重新 ls 猜一遍。
         self._focus_file = getattr(self, "_focus_file", "")
@@ -4179,6 +4188,7 @@ class AgentLoopV2:
             self, "_configured_max_iterations", self.max_iterations
         )
         self._contract_nudges = 0
+        self._domain_action_nudges = 0
         self._verification_nudges = 0
         self._verify_events: list[tuple[int, str, str, str, str]] = []
         self._verify_event_seq = 0
@@ -4519,6 +4529,7 @@ class AgentLoopV2:
                         (name, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
                     )
                     self._tool_outputs[name.lower()] = tr.result
+                    self._run_tool_names.add(name.lower())
                     self._remember_file_focus(name, args_by_id.get(tr.tool_call_id, {}))
                 continue
             if not succeeded:
@@ -4531,6 +4542,7 @@ class AgentLoopV2:
                     if isinstance(item, dict) and item.get("ok"):
                         inner = str(item.get("tool") or "").strip()
                         if inner:
+                            self._run_tool_names.add(inner.lower())
                             # 计划器内层步骤没有独立 ToolResult,用步骤序号做身份,
                             # 保证同一内层工具的不同步骤仍算多步。
                             self._executed_tool_signatures.append(
@@ -4541,6 +4553,7 @@ class AgentLoopV2:
                 result.get("invoked_tool") or result.get("tool") or ""
             ).strip()
             if inner:
+                self._run_tool_names.add(inner.lower())
                 self._executed_tool_signatures.append(
                     (inner, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
                 )
@@ -5618,6 +5631,58 @@ class AgentLoopV2:
             + (f"（{hints}）" if hints else "")
             + ";如果确实无法完成,直接说明卡点,不要宣称已经完成。"
         )
+
+    def _maybe_domain_action_nudge(
+        self, iteration: int, tools_schema: list[dict[str, Any]] | None
+    ) -> str | None:
+        """领域动作完整性守卫(2026-12-19):用户明确点名的业务动作必须真正落地。
+
+        只认当前工具面确实提供的精确工具("book_flight/get_flight_cost/
+        cancel_booking/set_budget_limit/purchase_insurance/retrieve_invoice/
+        get_ticket/create_ticket/send_message/view_messages_sent/sort/grep/wc/du"),
+        且只按**本轮 run** 的成功执行记录判断,避免跨轮"上次做过了"把本轮真实
+        需求吞掉;模型只做了前置查询就说完成时点名缺口并催其继续,不再二次确认。
+        最多两次,受 max_iterations 约束;开关 ``AGENT_DOMAIN_ACTION_GUARD=off``。
+        """
+        if self._domain_action_nudges >= 2:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_DOMAIN_ACTION_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        names = tool_names_of(tools_schema)
+        if not names:
+            return None
+        requirements = derive_domain_action_requirements(goal, names)
+        if not requirements:
+            return None
+        executed = set(self._run_tool_names)
+        missing = tuple(
+            req
+            for req in requirements
+            if not any(tool.lower() in executed for tool in req.tools)
+        )
+        if not missing:
+            return None
+        nudge = build_domain_action_nudge(missing, executed)
+        if not nudge:
+            return None
+        logger.info(
+            "领域动作缺口: missing=%s, executed=%s, iteration=%d",
+            ",".join(req.tools[0] for req in missing if req.tools),
+            ",".join(sorted(executed)[:8]),
+            iteration,
+        )
+        return nudge
 
     def _maybe_contract_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
@@ -9978,6 +10043,16 @@ class AgentLoopV2:
                         )
                         continue
 
+                    # 领域动作完整性守卫(2026-12-19):用户点名的业务动作(订票/取消/设预算/
+                    # 买保险/查工单/发消息/排序/关键词检索等)尚未落地就收尾时补一轮。
+                    _domain_nudge = self._maybe_domain_action_nudge(i, tools_schema)
+                    if _domain_nudge is not None:
+                        messages.append({"role": "user", "content": _domain_nudge})
+                        self._domain_action_nudges += 1
+                        if self._domain_action_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        continue
+
                     # 交付契约守卫(2026-12-11):目标明确要求"发出去/排日程/审批掉/
                     # 导出成文件",模型做完了前半段却没有对应外部动作就收尾时补一轮。
                     # 放在写意图之后:写文件已由上一道管住,本道只补"写完之后还要
@@ -10066,6 +10141,7 @@ class AgentLoopV2:
                     self._run_goal,
                     getattr(self, "_tool_outputs", {}),
                 )
+                tool_calls = normalize_misc_arg_fidelity(tool_calls, self._run_goal)
                 tool_calls = _normalize_tool_args(tool_calls, tools_schema)
                 tool_calls = _normalize_file_path_args(tool_calls, tools_schema)
                 tool_calls = _trim_unrequested_calls(
@@ -10082,7 +10158,36 @@ class AgentLoopV2:
                 tool_calls = self._repair_copy_rename_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_domain_login_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_vehicle_calls(tool_calls, tools_schema)
+                _before_redundant_trim = len(tool_calls)
                 tool_calls = _trim_redundant_calls(tool_calls, self._run_goal)
+                # 2026-12-19:车控冗余过滤允许整批删空——模型常在启动后的下一轮
+                # 单独发 releaseBrakePedal()/activateParkingBrake();旧逻辑“删空保留
+                # 原批”会把它原样执行,导致刹车状态与真值不符。这里不执行任何工具,
+                # 关闭工具面并让模型用纯文本收尾,避免空工具轮或重复破坏性调用。
+                if _before_redundant_trim > 0 and not tool_calls:
+                    logger.info(
+                        "冗余调用整批移除:原 %d 条 → 0 条,转纯文本收尾(iteration=%d)",
+                        _before_redundant_trim,
+                        i,
+                    )
+                    iteration.tool_calls = []
+                    iteration.end_time = datetime.now(UTC).isoformat()
+                    iteration.duration_ms = (
+                        (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                    )
+                    iterations.append(iteration)
+                    self._suppress_tools_for_turn = True
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "系统已移除本轮冗余调用（该动作未被用户要求或会破坏"
+                                "已完成的状态）。请不要再调用任何工具，直接用文本向"
+                                "用户给出最终答复。"
+                            ),
+                        }
+                    )
+                    continue
                 tool_calls = self._prepend_read_before_analysis(
                     tool_calls, tools_schema
                 )

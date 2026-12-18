@@ -25,7 +25,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Refreshable, OptionChip } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
   id: string
@@ -135,7 +134,7 @@ export function OrderRefundScreen({
         data={orders}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
-          gap: rnSpacingFor.cardGap,
+          gap: rnSpacing['sm-loose'],
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
@@ -197,9 +196,7 @@ export function OrderRefundScreen({
                     placeholderTextColor={tk.text.secondary}
                     multiline
                   />
-                  {submitError ? (
-                    <FieldError colorScheme={colorScheme} message={submitError} />
-                  ) : null}
+                  {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
                     <Button
                       style={{ flex: 1 }}
@@ -242,6 +239,11 @@ export function OrderRefundScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     successWrap: { paddingVertical: rnSpacing.sm },
     successText: {
       fontSize: rnType.body.size,

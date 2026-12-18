@@ -4,8 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Ban, Play, Loader2 } from 'lucide-react'
@@ -40,19 +38,27 @@ const STATUS_BADGE: Record<string, string> = {
   quota_exceeded: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
 }
 const STATUS_BADGE_FALLBACK = 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300'
-const ROLE_KEY: Record<AgentRole, string> = {
-  researcher: 'roleResearcher',
-  coder: 'roleCoder',
-  reviewer: 'roleReviewer',
-  architect: 'roleArchitect',
-  debugger: 'roleDebugger',
+const ROLE_LABEL: Record<AgentRole, string> = {
+  researcher: '研究员',
+  coder: '编码员',
+  reviewer: '评审员',
+  architect: '架构师',
+  debugger: '调试员',
 }
-const PRIORITY_KEY: Record<DispatchPriority, string> = {
-  low: 'priorityLow',
-  normal: 'priorityNormal',
-  high: 'priorityHigh',
-  urgent: 'priorityUrgent',
+const PRIORITY_LABEL: Record<DispatchPriority, string> = {
+  low: '低',
+  normal: '普通',
+  high: '高',
+  urgent: '紧急',
 }
+
+const dateFmt = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
 function QuotaBar({
   label,
@@ -69,19 +75,6 @@ function QuotaBar({
 }
 
 export default function SubagentDetailClient() {
-  const t = useTranslations('subagentDetail')
-  const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
   const router = useRouter()
@@ -126,7 +119,7 @@ export default function SubagentDetailClient() {
   })
 
   if (!id) {
-    return <div className="py-10 text-center text-body text-muted-foreground">{t('missingId')}</div>
+    return <div className="py-10 text-center text-body text-muted-foreground">缺少派单 ID 参数</div>
   }
 
   return (
@@ -137,15 +130,15 @@ export default function SubagentDetailClient() {
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        {t('backList')}
+        返回列表
       </button>
 
       <Card>
         <CardHeader className="p-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <CardTitle className="truncate text-base" title={dispatch?.goal ?? t('dispatchTitle', { id })}>
-                {dispatch?.goal ?? t('dispatchTitle', { id })}
+              <CardTitle className="truncate text-base" title={dispatch?.goal ?? `派单 ${id}`}>
+                {dispatch?.goal ?? `派单 ${id}`}
               </CardTitle>
               <p className="text-label text-muted-foreground">ID: {id}</p>
             </div>
@@ -163,7 +156,7 @@ export default function SubagentDetailClient() {
                     ) : (
                       <Play className="h-3.5 w-3.5" />
                     )}
-                    {t('resume')}
+                    恢复
                   </Button>
                 )}
                 {(dispatch.status === 'pending' ||
@@ -180,7 +173,7 @@ export default function SubagentDetailClient() {
                     ) : (
                       <Ban className="h-3.5 w-3.5" />
                     )}
-                    {t('cancel')}
+                    取消
                   </Button>
                 )}
               </div>
@@ -190,12 +183,12 @@ export default function SubagentDetailClient() {
         <CardContent className="min-[640px]:p-3 p-3 pt-0">
           {!dispatch ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {allQ.isLoading ? t('loading') : t('notFound')}
+              {allQ.isLoading ? '加载中...' : '派单不存在'}
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-4">
               <div>
-                <p className="text-label text-muted-foreground">{t('status')}</p>
+                <p className="text-label text-muted-foreground">状态</p>
                 <span
                   className={`mt-1 inline-block rounded px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE[dispatch.status] ?? STATUS_BADGE_FALLBACK}`}
                 >
@@ -204,7 +197,7 @@ export default function SubagentDetailClient() {
               </div>
               {dispatch.metrics && (
                 <div>
-                  <p className="text-label text-muted-foreground">{t('toolCalls')}</p>
+                  <p className="text-label text-muted-foreground">工具调用</p>
                   <p
                     className={`mt-1 text-body tabular-nums ${
                       typeof dispatch.metrics.toolCalls === 'number' &&
@@ -214,25 +207,25 @@ export default function SubagentDetailClient() {
                     }`}
                   >
                     {typeof dispatch.metrics.toolCalls === 'number'
-                      ? t('toolCallsCount', { count: dispatch.metrics.toolCalls })
-                      : t('undetermined')}
+                      ? `${dispatch.metrics.toolCalls} 次`
+                      : '未判定'}
                   </p>
                 </div>
               )}
               {dispatch.agentRole && (
                 <div>
-                  <p className="text-label text-muted-foreground">{t('role')}</p>
-                  <p className="mt-1 text-body">{t(ROLE_KEY[dispatch.agentRole])}</p>
+                  <p className="text-label text-muted-foreground">角色</p>
+                  <p className="mt-1 text-body">{ROLE_LABEL[dispatch.agentRole]}</p>
                 </div>
               )}
               {dispatch.priority && (
                 <div>
-                  <p className="text-label text-muted-foreground">{t('priority')}</p>
-                  <p className="mt-1 text-body">{t(PRIORITY_KEY[dispatch.priority])}</p>
+                  <p className="text-label text-muted-foreground">优先级</p>
+                  <p className="mt-1 text-body">{PRIORITY_LABEL[dispatch.priority]}</p>
                 </div>
               )}
               <div>
-                <p className="text-label text-muted-foreground">{t('createdAt')}</p>
+                <p className="text-label text-muted-foreground">创建时间</p>
                 <p className="mt-1 text-body tabular-nums">
                   {dateFmt.format(new Date(dispatch.createdAt))}
                 </p>
@@ -245,7 +238,7 @@ export default function SubagentDetailClient() {
       {dispatch && (dispatch.result || dispatch.errorMessage) && (
         <Card>
           <CardHeader className="p-3">
-            <CardTitle className="text-body">{t('execResult')}</CardTitle>
+            <CardTitle className="text-body">执行结果</CardTitle>
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {dispatch.result ? (
@@ -262,13 +255,13 @@ export default function SubagentDetailClient() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader className="p-3">
-            <CardTitle className="text-body">{t('dag')}</CardTitle>
+            <CardTitle className="text-body">DAG 可视化</CardTitle>
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {dagQ.isLoading ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('loading')}
+                加载中...
               </div>
             ) : (
               <DagGraph dag={dagQ.data} />
@@ -278,17 +271,17 @@ export default function SubagentDetailClient() {
 
         <Card>
           <CardHeader className="p-3">
-            <CardTitle className="text-body">{t('quotas')}</CardTitle>
+            <CardTitle className="text-body">资源配额</CardTitle>
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {quotasQ.isLoading || !quotasQ.data ? (
               <p className="py-6 text-center text-body text-muted-foreground">
-                {quotasQ.isLoading ? t('loading') : t('noQuota')}
+                {quotasQ.isLoading ? '加载中...' : '无配额数据'}
               </p>
             ) : (
               <div className="space-y-3">
                 <QuotaBar
-                  label={t('quotaTime')}
+                  label="时间"
                   used={quotasQ.data.used.elapsedMs}
                   total={quotasQ.data.quota.timeoutMs}
                   unit="ms"
@@ -300,14 +293,14 @@ export default function SubagentDetailClient() {
                   unit=""
                 />
                 <QuotaBar
-                  label={t('quotaRetry')}
+                  label="重试"
                   used={quotasQ.data.used.retriesUsed}
                   total={quotasQ.data.quota.maxRetries}
-                  unit={t('quotaUnitTimes')}
+                  unit="次"
                 />
                 {quotasQ.data.exceeded && (
                   <p className="text-label font-medium text-rose-600 dark:text-rose-400">
-                    {t('quotaExceeded')}
+                    配额已超限
                   </p>
                 )}
               </div>

@@ -98,10 +98,7 @@ import {
 } from './jobs/ops-retention-cleanup.js'
 import { startImageTaskWorker, stopImageTaskWorker } from './workers/image-task-worker.js'
 import { startFinInvoiceInboxWorker } from './workers/fin-invoice-inbox-worker.js'
-import {
-  startFinTaxAutomationWorker,
-  stopFinTaxAutomationWorker,
-} from './workers/fin-tax-automation-worker.js'
+import { startFinTaxAutomationWorker, stopFinTaxAutomationWorker } from './workers/fin-tax-automation-worker.js'
 import { startFinEtaxSyncWorker } from './workers/fin-etax-sync-worker.js'
 import { startBackupCronScheduler, stopBackupCronScheduler } from './jobs/backup-jobs-cron.js'
 import { startHrJobsScheduler, stopHrJobsScheduler } from './jobs/hr-jobs-cron.js'
@@ -402,7 +399,7 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startOpsRetentionScheduler()
   }
 
-  // 启动网关告警规则评估(每 5 分钟,2026-09-16 立;ENABLE_RELAY_ALERT_EVALUATION=false 禁用)
+  // 启动中转站告警规则评估(每 5 分钟,2026-09-16 立;ENABLE_RELAY_ALERT_EVALUATION=false 禁用)
   if (process.env.ENABLE_RELAY_ALERT_EVALUATION !== 'false') {
     startRelayAlertEvaluationScheduler()
   }
@@ -540,8 +537,8 @@ async function start() {
   // Google 回调地址 / 出站代理自检(只告警不阻塞,见函数头注)
   checkOAuthEgressConfig()
 
-  // 机主铁律：先装浏览器禁令，再起服务（任何自起 Chromium 的路径在此被掐断）
-  installBrowserBan()
+// 机主铁律：先装浏览器禁令，再起服务（任何自起 Chromium 的路径在此被掐断）
+installBrowserBan()
 
   const server = await buildServer()
 

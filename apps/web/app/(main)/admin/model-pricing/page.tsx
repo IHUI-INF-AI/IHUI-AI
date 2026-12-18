@@ -12,12 +12,12 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BadgeCheck, Boxes, Coins, Layers, Loader2 } from 'lucide-react'
+import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface PriceEntry {
@@ -112,11 +112,18 @@ export default function ModelPricingPage() {
         )}
 
         {isError && (
-          <ErrorState
-            message={`${tc('loadFailed')}，价目暂不可用`}
-            onRetry={() => void refetch()}
-            retryLabel={tc('retry')}
-          />
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-body text-muted-foreground">
+            <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => refetch()}
+              className="h-auto inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {tc('retry')}
+            </Button>
+          </div>
         )}
 
         {!isError && data && (

@@ -281,13 +281,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerTitle: {
-      flexShrink: 1,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     headerSpacer: {
       width: 32,
     },

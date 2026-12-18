@@ -314,7 +314,7 @@ export async function deleteCategory(
 // ===================== monitor（监控） =====================
 
 // 2026-10-22 G-962 #110 摘除:GET /api/monitor/status 从未注册(在册近邻
-// GET /api/relay/monitor/status 是网关专用形状),全仓零消费方。
+// GET /api/relay/monitor/status 是中转站专用形状),全仓零消费方。
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getMonitorMetrics —— GET /api/monitor/metrics
 // 两引擎零注册,全仓零消费方。

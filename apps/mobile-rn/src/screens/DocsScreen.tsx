@@ -304,7 +304,7 @@ export function DocsScreen() {
           const items = visible.filter((e) => e.group === group)
           if (items.length === 0) return null
           return (
-            <View key={group} style={{ gap: rnSpacingFor.cardGap }}>
+            <View key={group} style={{ gap: rnSpacing['2xs'] }}>
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                 {group}
               </Text>
@@ -337,7 +337,7 @@ export function DocsScreen() {
         })}
 
         {visiblePosts.length > 0 ? (
-          <View style={{ gap: rnSpacingFor.cardGap }}>
+          <View style={{ gap: rnSpacing['2xs'] }}>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>博客</Text>
             {visiblePosts.map((post) => (
               <Tappable
@@ -373,7 +373,7 @@ export function DocsScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

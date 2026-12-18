@@ -7,9 +7,8 @@
 /**
  * 账单与用量页(G4 计费弹性 · 账单/定价透明化改造,2026-10-30)
  *
- * 页面职责收敛为账单透明页(入口沿用 helpers.ts 既有 `/settings/billing` 一枚):
- *   0. 发票申请区:/invoices/applications(原「订单」页签与独立 /orders 页重复,已删除;
- *      订单查询与筛选统一走 /orders,本页不再重复拉取用户订单)。
+ * 在原「订单 / 发票申请」两页签之上补两块透明面(入口沿用 helpers.ts 既有
+ * `/settings/billing` 一枚,不新建重复入口):
  *   1. 计费规则区:listPricingRules(GET /api/pricing-rules,登录可见)渲染当前生效规则
  *      —— mode 徽标 / 基础价 / 档位系数表 / 错峰窗口人话说明(timeOfDayDescriptions,
  *      服务端拼好直接展示,前端不再各自解析 jsonb) / 生效版本与区间;
@@ -26,7 +25,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { BarChart3, Receipt, ScrollText } from 'lucide-react'
+import { BarChart3, Receipt, ScrollText, ShoppingCart } from 'lucide-react'
 
 import {
   Badge,
@@ -40,6 +39,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
 } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
@@ -48,16 +51,18 @@ import { buildQs, type PageData } from '@/lib/edu'
 import {
   getDailyCreditsUsage,
   listPricingRules,
+  type Order,
   type PricingRuleMode,
   type PricingRuleUserView,
 } from '@ihui/api-client'
 import { CreditsHeatmapCard } from '@/components/billing/credits-heatmap-card'
 
+import { OrdersTab } from './OrdersTab'
 import { InvoicesTab } from './InvoicesTab'
 import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
 const BILLING_MODE_KEY: Record<PricingRuleMode, string> = {
@@ -102,6 +107,8 @@ export default function BillingPage() {
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
   const locale = useLocale()
+  const [tab, setTab] = React.useState<'orders' | 'invoices'>('orders')
+  const [orderPage, setOrderPage] = React.useState(1)
   const [invoicePage, setInvoicePage] = React.useState(1)
 
   const currencyFmt = React.useMemo(
@@ -129,6 +136,18 @@ export default function BillingPage() {
     [locale],
   )
 
+  const ordersQuery = useQuery({
+    queryKey: ['settings', 'billing', 'orders', orderPage],
+    queryFn: async () => {
+      const res = await fetchApi<PageData<Order>>(
+        `/orders/me${buildQs({ page: orderPage, pageSize: PAGE_SIZE })}`,
+      )
+      if (!res.success) throw new Error(res.error)
+      return res.data
+    },
+    enabled: allow && tab === 'orders',
+  })
+
   const invoicesQuery = useQuery({
     queryKey: ['settings', 'billing', 'invoices', invoicePage],
     queryFn: async () => {
@@ -138,7 +157,7 @@ export default function BillingPage() {
       if (!res.success) throw new Error(res.error)
       return res.data
     },
-    enabled: allow,
+    enabled: allow && tab === 'invoices',
   })
 
   // 按日积分消耗热力图(§D64 卡不取数,数据面 = GET /api/credits/usage/daily,UTC 分桶缺日补零)
@@ -224,17 +243,18 @@ export default function BillingPage() {
           >
             {t('billing.formula')}
           </p>
+          {rulesQuery.error ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
+              variant="danger"
+              title={t('billing.loadFailed')}
+              closable
+            />
+          ) : null}
           {rulesQuery.isLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
               {t('billingLoading')}
             </p>
-          ) : rulesQuery.error ? (
-            <ErrorState
-              message={t('billing.loadFailed')}
-              hint={rulesQuery.error instanceof Error ? rulesQuery.error.message : undefined}
-              onRetry={() => void rulesQuery.refetch()}
-              retryLabel="重试"
-            />
           ) : (rulesQuery.data?.length ?? 0) === 0 ? (
             /* 空态 = 存量默认口径提示(没有自定义规则不代表不计费) */
             <div
@@ -250,7 +270,7 @@ export default function BillingPage() {
                 <div
                   key={rule.id}
                   data-testid={`pricing-rule-${rule.id}`}
-                  className="space-y-2 rounded-lg bg-muted/30 p-3"
+                  className="space-y-2 rounded-lg p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-body font-medium">{rule.displayName}</span>
@@ -347,12 +367,11 @@ export default function BillingPage() {
         <CardContent className="space-y-4">
           <p className="text-label text-muted-foreground">{t('billing.usageDesc')}</p>
           {aiUsageQuery.error ? (
-            <ErrorState
-              dense
-              message={t('billing.usageLoadFailed')}
-              hint={aiUsageQuery.error instanceof Error ? aiUsageQuery.error.message : undefined}
-              onRetry={() => void aiUsageQuery.refetch()}
-              retryLabel="重试"
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
+              variant="danger"
+              title={t('billing.usageLoadFailed')}
+              closable
             />
           ) : null}
 
@@ -382,9 +401,7 @@ export default function BillingPage() {
                       <TableRow key={b.date} data-testid={`usage-daily-row-${b.date}`}>
                         <TableCell className="text-label">{b.date}</TableCell>
                         <TableCell className="text-label">{b.count}</TableCell>
-                        <TableCell className="text-label">
-                          {(b.points / 100).toFixed(2)}
-                        </TableCell>
+                        <TableCell className="text-label">{b.points}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -396,7 +413,7 @@ export default function BillingPage() {
                 data-testid="billing-credits-total"
                 className="mt-2 text-label text-muted-foreground"
               >
-                {t('billing.dailyTotal', { points: (last30Points / 100).toFixed(2) })}
+                {t('billing.dailyTotal', { points: last30Points })}
               </p>
             ) : null}
           </div>
@@ -452,28 +469,62 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Receipt className="h-4 w-4" />
-            {t('billingInvoices')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <InvoicesTab
-            t={t}
-            list={invoicesQuery.data?.list ?? []}
-            isLoading={invoicesQuery.isLoading}
-            error={invoicesQuery.error as Error | null}
-            page={invoicePage}
-            total={invoicesQuery.data?.total ?? 0}
-            pageSize={PAGE_SIZE}
-            currencyFmt={currencyFmt}
-            dateFmt={dateFmt}
-            onPageChange={setInvoicePage}
-          />
-        </CardContent>
-      </Card>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'orders' | 'invoices')}>
+        <TabsList>
+          <TabsTrigger value="orders">{t('billingOrders')}</TabsTrigger>
+          <TabsTrigger value="invoices">{t('billingInvoices')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="orders" className="space-y-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ShoppingCart className="h-4 w-4" />
+                {t('billingOrders')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OrdersTab
+                t={t}
+                list={ordersQuery.data?.list ?? []}
+                isLoading={ordersQuery.isLoading}
+                error={ordersQuery.error as Error | null}
+                page={orderPage}
+                total={ordersQuery.data?.total ?? 0}
+                pageSize={PAGE_SIZE}
+                currencyFmt={currencyFmt}
+                dateFmt={dateFmt}
+                onPageChange={setOrderPage}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="invoices" className="space-y-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Receipt className="h-4 w-4" />
+                {t('billingInvoices')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <InvoicesTab
+                t={t}
+                list={invoicesQuery.data?.list ?? []}
+                isLoading={invoicesQuery.isLoading}
+                error={invoicesQuery.error as Error | null}
+                page={invoicePage}
+                total={invoicesQuery.data?.total ?? 0}
+                pageSize={PAGE_SIZE}
+                currencyFmt={currencyFmt}
+                dateFmt={dateFmt}
+                onPageChange={setInvoicePage}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </PageShell>
   )
 }

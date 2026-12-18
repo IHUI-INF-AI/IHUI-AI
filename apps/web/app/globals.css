@@ -1405,7 +1405,7 @@ html.dark[data-high-contrast='true'] {
 
 /* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----
  * 总管区不再使用独立的 border-master-* 描边 API;暖纸区只需在容器作用域内覆盖
- * 核心 --color-stroke-* 角色值,所有子组件照常写 border-stroke-* 即可自动呈现暖纸边界。
+ * 核心 --color-line-* 线型值,所有子组件照常写 border-line-* 即可自动呈现暖纸边界。
  * bg-master-* 是总管根/抽屉的既有面类,覆盖所有入口(含浮层)且随 .dark 自动解析暖色值。 */
 [class*='bg-master-'] {
   --color-line-container: var(--color-master-line);
@@ -2272,7 +2272,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   border-color: var(--color-line-container);
 }
 /* AI 输入卡聚焦反馈(2026-11-23 用户定档,回到 web 旧档「灰描边 + 紫色辉光」):
- * - 常态与聚焦都保留 1px field 灰描边(--color-line-container,与 RN stroke-default 同值),不做变色;
+ * - 常态与聚焦都保留 1px field 灰描边(--color-line-container,与 RN line.container 同值),不做变色;
  * - 聚焦只加对称双层紫光:近层 8px / 10%,远层 22px -2px / 18%;
  * - 紫取 --color-ai-input-glow-soft / --color-ai-input-glow-strong 单源 token,
  *   三端共用同一组值,端内不得另写 rgba 或回取 --chart-5。 */

@@ -12,13 +12,12 @@
  * **先流式，流不动就回落，回落也失败才报错** —— 绝不让"新通道故障"变成"完全不能用"。
  */
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { useTranslations } from 'next-intl'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
-import { MASTER_STAGE_LABEL_KEYS } from './master-run-label-keys'
+import { formatMasterWait, masterStageText } from './master-utils'
 import {
   MAX_ATTACHMENTS_PER_TURN,
   buildMasterChatBody,
@@ -62,31 +61,6 @@ export function useMasterChatSend({
   abortRef,
   onMemoryDistilled,
 }: UseMasterChatSendOptions) {
-  const t = useTranslations('masterChatSend')
-  const stageT = useTranslations('masterRunLabels')
-  const formatWait = (seconds: number): string => {
-    const total = Math.floor(seconds)
-    if (total < 60) return t('waitSec', { n: total })
-    const minutes = Math.floor(total / 60)
-    const rest = total % 60
-    return rest === 0
-      ? t('waitMin', { n: minutes })
-      : t('waitMinSec', { m: minutes, s: rest })
-  }
-  const stageText = (tools?: readonly string[] | null): string => {
-    const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
-    if (names.length === 0) return stageT('stageProcessing')
-    const labels = Array.from(
-      new Set(
-        names.map((name) => {
-          const key = MASTER_STAGE_LABEL_KEYS[name]
-          return key ? stageT(key) : stageT('stageCalling', { name })
-        }),
-      ),
-    )
-    const slow = names.includes('agent_ops') ? stageT('stageSlow') : ''
-    return `${labels.join(stageT('stageJoin'))}${slow}…`
-  }
   return useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) => {
       const message = content.trim()
@@ -146,8 +120,8 @@ export function useMasterChatSend({
           waitBase = line.replace(/…$/, '')
           waitStart = Date.now()
           waitTimer = setInterval(() => {
-            const span = formatWait(Math.round((Date.now() - waitStart) / 1000))
-            if (span) upsertBubble(t('waiting', { base: waitBase, span }))
+            const span = formatMasterWait(Math.round((Date.now() - waitStart) / 1000))
+            if (span) upsertBubble(`${waitBase}（已等 ${span}）…`)
           }, 5000)
         }
 
@@ -163,13 +137,11 @@ export function useMasterChatSend({
         // 不拼进 message —— message 上限 8000 字，一份 PDF 动辄数万字，拼进去只会被截掉。
         let attachmentContext = ''
         if (files.length > 0) {
-          const block = await readAttachmentContext(files, t)
+          const block = await readAttachmentContext(files)
           attachmentContext = block.context
           if (block.failures.length > 0) {
             appendSystem(
-              t('attachmentFailures', {
-                failures: block.failures.map((item) => `- ${item}`).join('\n'),
-              }),
+              `有些附件没能读成正文:\n${block.failures.map((item) => `- ${item}`).join('\n')}`,
             )
           }
         }
@@ -206,7 +178,7 @@ export function useMasterChatSend({
                   // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
                   // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
                   phase = 'tool'
-                  const stageLine = stageText(tools)
+                  const stageLine = masterStageText(tools)
                   startWaitTimer(stageLine)
                   upsertBubble(stageLine)
                 } else if (stage === 'tool_result') {
@@ -217,16 +189,16 @@ export function useMasterChatSend({
                   if (answer) {
                     upsertBubble(answer)
                   } else {
-                    startWaitTimer(t('toolDone'))
-                    upsertBubble(t('toolDone'))
+                    startWaitTimer('工具跑完了，正在整理结果…')
+                    upsertBubble('工具跑完了，正在整理结果…')
                   }
                 } else if (stage === 'summarize') {
                   stopWaitTimer()
                   if (answer) {
                     upsertBubble(answer)
                   } else {
-                    startWaitTimer(t('summarizing'))
-                    upsertBubble(t('summarizing'))
+                    startWaitTimer('正在整理结果…')
+                    upsertBubble('正在整理结果…')
                   }
                 }
               },
@@ -239,7 +211,7 @@ export function useMasterChatSend({
                   onSessionIdChange?.(data.session_id)
                 }
                 const toolCalls = toMasterToolCalls(data.tool_calls)
-                upsertBubble(data.final_response || t('noText', { name: masterName }), {
+                upsertBubble(data.final_response || `（${masterName}没有返回文本）`, {
                   model: data.model,
                   ...(toolCalls.length > 0 ? { toolCalls } : {}),
                 })
@@ -248,11 +220,11 @@ export function useMasterChatSend({
           })
 
           if (!finalArrived) {
-            throw new Error(t('streamInterrupted'))
+            throw new Error('流式连接意外中断，请重试')
           }
         } catch (err) {
           if (err instanceof Error && err.name === 'AbortError') {
-            appendSystem(t('stopped'))
+            appendSystem('已停止本次回答。')
             return
           }
 
@@ -266,14 +238,14 @@ export function useMasterChatSend({
                 onSessionIdChange?.(data.session_id)
               }
               const toolCalls = toMasterToolCalls(data.tool_calls)
-              upsertBubble(data.final_response || t('noText', { name: masterName }), {
+              upsertBubble(data.final_response || `（${masterName}没有返回文本）`, {
                 model: data.model,
                 ...(toolCalls.length > 0 ? { toolCalls } : {}),
               })
               return
             } catch (fallbackErr) {
               if (fallbackErr instanceof Error && fallbackErr.name === 'AbortError') {
-                appendSystem(t('stopped'))
+                appendSystem('已停止本次回答。')
                 return
               }
               // 两条通道都失败：以**回落通道**的原因为准。
@@ -281,15 +253,15 @@ export function useMasterChatSend({
               // 等于让人去看实现细节；回落这一步才是真正让这次发送失败的地方。
               // 文案同样要过 describeMasterError：裸 err.message 会把
               // "Failed to fetch"、"Cannot read properties of null" 这类英文原文甩给用户。
-              upsertBubble(t('callFailed', { error: describeMasterError(fallbackErr, t('sendFailed')) }), {
+              upsertBubble(`调用失败：${describeMasterError(fallbackErr, '发送失败')}`, {
                 error: true,
               })
               return
             }
           }
 
-          const text = describeMasterError(err, t('sendFailed'))
-          upsertBubble(t('callFailed', { error: text }), { error: true })
+          const text = describeMasterError(err, '发送失败')
+          upsertBubble(`调用失败：${text}`, { error: true })
         } finally {
           stopWaitTimer()
           sendingRef.current = false
@@ -316,7 +288,6 @@ export function useMasterChatSend({
       setMessages,
       setSending,
       setSessionId,
-      t,
     ],
   )
 }

@@ -72,7 +72,7 @@ describe('充值扫码凭据会话暂存(W-07)', () => {
   // 不接受 URL query 里的 amount / codeUrl / payUrl / method(否则可构造链接做支付钓鱼)。
   it('成功页不读取 URL 里的金额/二维码/支付方式参数,只读 orderNo', () => {
     const success = readFileSync(
-      resolve(__dirname, '../../../app/(main)/assets/recharge/success/PageClient.tsx'),
+      resolve(__dirname, '../../../app/(main)/wallet/recharge/success/PageClient.tsx'),
       'utf8',
     )
     expect(success).toContain("searchParams.get('orderNo')")
@@ -84,7 +84,7 @@ describe('充值扫码凭据会话暂存(W-07)', () => {
 
   it('URL 伪造的金额与二维码不被采信:展示金额与二维码只来自服务端/同源数据', () => {
     const success = readFileSync(
-      resolve(__dirname, '../../../app/(main)/assets/recharge/success/PageClient.tsx'),
+      resolve(__dirname, '../../../app/(main)/wallet/recharge/success/PageClient.tsx'),
       'utf8',
     )
     // 展示金额 = 服务端订单金额(分→元),不接受 URL 传入的明文 amount 字符串
@@ -107,7 +107,7 @@ describe('充值扫码凭据会话暂存(W-07)', () => {
       expect(src).not.toContain("params.set('codeUrl'")
       expect(src).not.toContain("params.set('payUrl'")
       expect(src).not.toContain("params.set('amount'")
-      expect(src).toMatch(/assets\/recharge\/success\?orderNo=/)
+      expect(src).toMatch(/wallet\/recharge\/success\?orderNo=/)
     }
   })
 })

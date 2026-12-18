@@ -407,6 +407,13 @@ export interface DeveloperSubscriptionInfo {
   orderId: string | null
 }
 
+/** 我的开发者订阅(有效订阅含到期时间 endTime;无订阅返回 subscription=null) */
+export async function getDeveloperSubscription(): Promise<
+  ApiResult<{ subscription: DeveloperSubscriptionInfo | null }>
+> {
+  return fetchApi<{ subscription: DeveloperSubscriptionInfo | null }>('/developer/subscription')
+}
+
 /**
  * 我的开发者 API 密钥列表项(对齐后端 GET /developer/api-keys 返回的 SafeApiKey 子集)。
  * 注:secret 在 DB 中仅存哈希,列表永不返回;明文只在创建/轮换接口一次性返回。

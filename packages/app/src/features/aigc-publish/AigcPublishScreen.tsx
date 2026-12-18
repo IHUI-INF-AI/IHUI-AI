@@ -26,7 +26,6 @@ import { assertRequiredPort } from '../../host/ports'
 import { AppImage, Button, Loading, OptionChip, ProgressBar } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import { ErrorToast } from '../../components/ErrorToast'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
 
@@ -109,7 +108,7 @@ export function AigcPublishScreen({
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
 
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
         <View style={styles.typeRow}>
@@ -328,6 +327,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+      marginTop: rnSpacing.sm,
     },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {

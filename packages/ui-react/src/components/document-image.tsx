@@ -29,7 +29,6 @@ export function DocumentImage({
   loading = 'lazy',
 }: DocumentImageProps) {
   return (
-    // stroke-exempt: 白底证照/票据白纸边界只走共享最轻边框
     <div
       className={cn('overflow-hidden rounded-md border border-line-divider bg-white', className)}
     >

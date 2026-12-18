@@ -40,7 +40,7 @@ const CARD_STYLE = {
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
   gap: rnSpacing['sm-loose'],
-  marginBottom: rnSpacingFor.cardGap,
+  marginBottom: rnSpacing.md,
   padding: rnSpacing.md,
   ...cardSurface(tokens),
 }

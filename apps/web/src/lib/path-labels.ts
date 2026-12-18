@@ -127,12 +127,12 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
     dynamicLabel: '待你确认',
   },
   { href: '/about', spec: { ns: 'nav', key: 'about' } },
-  { href: '/news/articles', spec: { ns: 'articles', key: 'title' } },
+  { href: '/articles', spec: { ns: 'articles', key: 'title' } },
   { href: '/business-card', spec: { ns: 'nav', key: 'businessCard' } },
   { href: '/pricing', spec: { ns: 'nav', key: 'pricing' } },
   { href: '/support', spec: { ns: 'nav', key: 'support' } },
   { href: '/ai-generation', spec: { ns: 'nav', key: 'aiGeneration' } },
-  { href: '/community/asks', spec: { ns: 'nav', key: 'ask' } },
+  { href: '/asks', spec: { ns: 'nav', key: 'ask' } },
   { href: '/comments', spec: { ns: 'nav', key: 'comments' } },
   { href: '/developer', spec: { ns: 'nav', key: 'developer' } },
   { href: '/drama', spec: { ns: 'nav', key: 'drama' } },
@@ -143,7 +143,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/mcp-projects', spec: { ns: 'nav', key: 'mcpProjects' } },
   { href: '/memory', spec: { ns: 'nav', key: 'memory' } },
   { href: '/recruitment', spec: { ns: 'nav', key: 'recruitment' } },
-  { href: '/news/blog', spec: { ns: 'blog', key: 'title' } },
+  { href: '/blog', spec: { ns: 'blog', key: 'title' } },
   // 2026-08-01 立:AI 生涯指导页(家长填表 → AI 生成孩子学情分析报告)
   // 之前未注册,TagsView 走 deriveTitle 把 /ai-career 转 "Ai Career",i18n 缺失
   { href: '/ai-career', spec: { ns: 'aiCareerPage', key: 'title' } },
@@ -188,6 +188,11 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
     spec: { ns: 'admin', key: 'members.title' },
     dynamicLabel: '班级成员',
   },
+  {
+    href: '/admin/edu/learn/live',
+    spec: { ns: 'admin', key: 'live.title' },
+    dynamicLabel: '直播学习',
+  },
   { href: '/admin/exchange-rates', spec: { ns: 'admin', key: 'exchangeRates.title' } },
   { href: '/admin/edu/learn', spec: { ns: 'admin', key: 'learn.title' } },
   { href: '/admin/menu', spec: { ns: 'admin', key: 'menu.title' } },
@@ -210,19 +215,20 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/signin-rule', spec: { ns: 'admin', key: 'signinRule.title' } },
   { href: '/admin/video-logs', spec: { ns: 'admin', key: 'videoLogs.title' } },
   // 其他独立页面
-  { href: '/news/ai-world/[id]', spec: { ns: 'nav', key: 'aiWorld' } },
-  { href: '/news/ai-world/favorites', spec: { ns: 'nav', key: 'favorites' } },
-  { href: '/news/articles/[id]', spec: { ns: 'articles', key: 'title' } },
-  { href: '/news/articles/edit', spec: { ns: 'articles', key: 'title' } },
-  { href: '/news/articles/hot', spec: { ns: 'articles', key: 'title' } },
-  { href: '/news/blog/[slug]', spec: { ns: 'blog', key: 'title' } },
+  { href: '/ai-world/[id]', spec: { ns: 'nav', key: 'aiWorld' } },
+  { href: '/ai-world/favorites', spec: { ns: 'nav', key: 'favorites' } },
+  { href: '/articles/[id]', spec: { ns: 'articles', key: 'title' } },
+  { href: '/articles/edit', spec: { ns: 'articles', key: 'title' } },
+  { href: '/articles/hot', spec: { ns: 'articles', key: 'title' } },
+  { href: '/blog/[slug]', spec: { ns: 'blog', key: 'title' } },
   { href: '/business-card/favorites', spec: { ns: 'nav', key: 'favorites' } },
   { href: '/certificate/download', spec: { ns: 'certificate', key: 'download.title' } },
-  { href: '/community/circles/post', spec: { ns: 'circles', key: 'post.title' } },
+  { href: '/circles/post', spec: { ns: 'circles', key: 'post.title' } },
   { href: '/commission/plan', spec: { ns: 'nav', key: 'plan' } },
   { href: '/distribution/commission', spec: { ns: 'distribution', key: 'commissionTitle' } },
   { href: '/distribution/team', spec: { ns: 'distribution', key: 'teamTitle' } },
   { href: '/distribution/team/[id]', spec: { ns: 'distribution', key: 'teamTitle' } },
+  { href: '/distribution/token', spec: { ns: 'distribution', key: 'tokenTitle' } },
   { href: '/docs', spec: { ns: 'nav', key: 'docs' } },
   { href: '/exam/wrong-questions', spec: { ns: 'exam', key: 'wrongQuestions.title' } },
   { href: '/feature-center/agents', spec: { ns: 'nav', key: 'agents' } },
@@ -252,11 +258,12 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/sso/register', spec: { ns: 'sso', key: 'registerTitle' } },
   { href: '/student/certificates', spec: { ns: 'student', key: 'certificates' } },
   { href: '/student/my-lessons', spec: { ns: 'student', key: 'myLessonsTitle' } },
+  { href: '/student/wrong-book', spec: { ns: 'student', key: 'wrongBookTitle' } },
   { href: '/vip/details', spec: { ns: 'vip', key: 'details' } },
-  { href: '/purchase', spec: { ns: 'purchase', key: 'title' } },
-  { href: '/assets/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
+  { href: '/wallet/recharge', spec: { ns: 'wallet', key: 'recharge' } },
+  { href: '/wallet/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
   { href: '/workspace/permissions', spec: { ns: 'workspace', key: 'permissionsPage.title' } },
-    {
+  {
     href: '/activities/[slug]',
     spec: { ns: 'activities', key: 'viewDetail' },
     dynamicLabel: '活动详情',
@@ -278,6 +285,11 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
     href: '/admin/distribution/settlements',
     spec: { ns: 'admin', key: 'title' },
     dynamicLabel: '结算记录',
+  },
+  {
+    href: '/admin/distribution/withdrawals',
+    spec: { ns: 'admin', key: 'title' },
+    dynamicLabel: '提现申请',
   },
   { href: '/admin/edu/exam', spec: { ns: 'admin', key: 'title' } },
   {
@@ -356,38 +368,35 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/agent-plan', spec: { ns: 'agentPlan', key: 'title' } },
   { href: '/agent-plan/progress', spec: { ns: 'agentPlan', key: 'progress' } },
   { href: '/agent-runtime', spec: { ns: 'agentRuntime', key: 'title' } },
-  { href: '/agents/[id]', spec: { ns: 'nav', key: 'agents' } },
-  { href: '/agents/categories', spec: { ns: 'nav', key: 'agentCategories' } },
-  { href: '/agents/categories/[id]', spec: { ns: 'agentsCategoriesPage', key: 'agentsTitle' } },
-  { href: '/agents/create', spec: { ns: 'agent', key: 'createTitle' } },
-  { href: '/agents/edit/[id]', spec: { ns: 'agent', key: 'editTitle' } },
-  { href: '/agents/featured', spec: { ns: 'nav', key: 'agentFeatured' } },
-  { href: '/agents/my', spec: { ns: 'agentsMyPage', key: 'title' } },
-  { href: '/agents/stats', spec: { ns: 'nav', key: 'agentStats' } },
+  { href: '/agents/[id]', spec: { ns: 'agent', key: 'dispatchSubagent' } },
+  { href: '/agents/categories', spec: { ns: 'admin.agents.categories', key: 'editTitle' } },
+  { href: '/agents/categories/[id]', spec: { ns: 'agentsCategoriesPage', key: 'loading' } },
+  { href: '/agents/create', spec: { ns: 'agent', key: 'fieldName' } },
+  { href: '/agents/edit/[id]', spec: { ns: 'agent', key: 'updateSuccess' } },
+  { href: '/agents/featured', spec: { ns: 'agentsMyPage', key: 'title' } },
+  { href: '/agents/my', spec: { ns: 'agentsMyPage', key: 'back' } },
+  { href: '/agents/stats', spec: { ns: 'agentsStatsPage', key: 'back' } },
+  { href: '/agreement', spec: { ns: 'agreement', key: 'title' } },
   { href: '/agreement/[type]', spec: { ns: 'agreement', key: 'title' } },
-  { href: '/news/ai-news', spec: { ns: 'aiNews', key: 'title' } },
+  { href: '/ai-news', spec: { ns: 'aiNews', key: 'title' } },
   { href: '/ai-skills', spec: { ns: 'aiSkills', key: 'title' } },
   { href: '/ai-skills/[id]', spec: { ns: 'aiSkills', key: 'detail' } },
-  { href: '/news/ai-world/create', spec: { ns: 'aiWorldCreatePage', key: 'toastCreated' } },
-  { href: '/news/ai-world/edit/[id]', spec: { ns: 'aiWorldEditPage', key: 'toastUpdated' } },
-  { href: '/news/ai-world/share/[id]', spec: { ns: 'aiWorldSharePage', key: 'linkCopied' } },
-  {
-    href: '/news/announcements/[id]',
-    spec: { ns: 'announcements', key: 'title' },
-    dynamicLabel: '公告详情',
-  },
+  { href: '/ai-world/create', spec: { ns: 'aiWorldCreatePage', key: 'toastCreated' } },
+  { href: '/ai-world/edit/[id]', spec: { ns: 'aiWorldEditPage', key: 'toastUpdated' } },
+  { href: '/ai-world/share/[id]', spec: { ns: 'aiWorldSharePage', key: 'linkCopied' } },
+  { href: '/announcements/[id]', spec: { ns: 'announcements', key: 'loading' } },
   { href: '/app-permissions', spec: { ns: 'appPermission', key: 'title' } },
   { href: '/apple/callback', spec: { ns: 'apple', key: 'callback' } },
-  { href: '/community/asks/[id]', spec: { ns: 'asks', key: 'detail' } },
-  { href: '/community/asks/edit', spec: { ns: 'asks', key: 'edit' } },
-  { href: '/community/asks/edit/[id]', spec: { ns: 'asks', key: 'edit' } },
+  { href: '/asks/[id]', spec: { ns: 'asks', key: 'detail' } },
+  { href: '/asks/edit', spec: { ns: 'asks', key: 'edit' } },
+  { href: '/asks/edit/[id]', spec: { ns: 'asks', key: 'edit' } },
   { href: '/business-license', spec: { ns: 'businessLicense', key: 'title' } },
   { href: '/callback', spec: { ns: 'common', key: 'callback' } },
   { href: '/carte', spec: { ns: 'carte', key: 'title' } },
   { href: '/certificate/verify', spec: { ns: 'common', key: 'title' } },
   { href: '/certificate/[id]', spec: { ns: 'certificate.detail', key: 'downloadError' } },
   { href: '/certificate/verify', spec: { ns: 'certVerify', key: 'notfound' } },
-  { href: '/community/circles/[id]', spec: { ns: 'circles', key: 'detail' } },
+  { href: '/circles/[id]', spec: { ns: 'circles', key: 'detail' } },
   { href: '/compare', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-autogen', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-bolt-new', spec: { ns: 'compare', key: 'title' } },
@@ -432,7 +441,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/distribution/company', spec: { ns: 'distributionCompany', key: 'dayEarnings' } },
   { href: '/distribution/orders', spec: { ns: 'distribution', key: 'commissionOrders' } },
   { href: '/distribution/referrer', spec: { ns: 'referrer', key: 'bindSuccess' } },
-  { href: '/download/[platform]', spec: { ns: 'download', key: 'title' } },
+  { href: '/download/[platform]', spec: { ns: 'download', key: 'id' } },
   { href: '/edu-ai/certification', spec: { ns: 'edu', key: 'ai' } },
   { href: '/enterprise/inquiry', spec: { ns: 'enterprise', key: 'inquiry' } },
   { href: '/exam/[id]', spec: { ns: 'exam', key: 'submit' } },
@@ -445,17 +454,17 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/forbidden', spec: { ns: 'common', key: 'forbidden' } },
   { href: '/forgot-password', spec: { ns: 'common', key: 'forgotPassword' } },
   { href: '/google/callback', spec: { ns: 'google', key: 'callback' } },
-  { href: '/help/[slug]', spec: { ns: 'help', key: 'title' }, dynamicLabel: '帮助详情' },
+  { href: '/help/[slug]', spec: { ns: 'help', key: 'loading' } },
   { href: '/hooks', spec: { ns: 'hooks', key: 'title' } },
   { href: '/knowledge-base/[id]', spec: { ns: 'knowledgeRag', key: 'detail.title' } },
   { href: '/knowledge-base/edit', spec: { ns: 'knowledgeRag', key: 'edit' } },
   { href: '/knowledge-base/edit/[id]', spec: { ns: 'knowledgeRag', key: 'edit' } },
   { href: '/knowledge-base/search', spec: { ns: 'knowledgeRag', key: 'search' } },
   { href: '/knowledge-planet', spec: { ns: 'knowledgePlanet', key: 'title' } },
-  { href: '/knowledge-rag/[id]', spec: { ns: 'knowledgeRag.detail', key: 'title' } },
-  { href: '/learn/[id]', spec: { ns: 'learn', key: 'title' }, dynamicLabel: '课程详情' },
-  { href: '/learn/[id]/homework', spec: { ns: 'learnHomeworkPage', key: 'title' } },
-  { href: '/learn/[id]/rate', spec: { ns: 'learnRatePage', key: 'title' } },
+  { href: '/knowledge-rag/[id]', spec: { ns: 'knowledgeRag.detail', key: 'loading' } },
+  { href: '/learn/[id]', spec: { ns: 'learn', key: 'loading' } },
+  { href: '/learn/[id]/homework', spec: { ns: 'learnHomeworkPage', key: 'loading' } },
+  { href: '/learn/[id]/rate', spec: { ns: 'learnRatePage', key: 'loading' } },
   { href: '/learn/buyconfirm', spec: { ns: 'learn', key: 'buyConfirm' } },
   { href: '/learn/payment/confirm', spec: { ns: 'learn', key: 'paymentConfirm' } },
   { href: '/learn/review', spec: { ns: 'learn', key: 'review' } },
@@ -475,27 +484,28 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/memory/[id]', spec: { ns: 'memory', key: 'title' } },
   { href: '/memory/new', spec: { ns: 'memory', key: 'new' } },
   { href: '/memory/scope/[scope]', spec: { ns: 'memory', key: 'title' } },
+  { href: '/messages/[type]', spec: { ns: 'messages', key: 'title' } },
   { href: '/models-pricing', spec: { ns: 'models', key: 'pricing' } },
-  { href: '/news/[id]', spec: { ns: 'news', key: 'detail' }, dynamicLabel: '资讯详情' },
+  { href: '/news/[id]', spec: { ns: 'news', key: 'loading' } },
   { href: '/news/category/[id]', spec: { ns: 'news', key: 'page' } },
   { href: '/newsletter', spec: { ns: 'newsletter', key: 'title' } },
-  { href: '/orders/[id]', spec: { ns: 'orders', key: 'title' }, dynamicLabel: '订单详情' },
+  { href: '/orders/[id]', spec: { ns: 'orders', key: 'loading' } },
   { href: '/plan/[id]', spec: { ns: 'plan', key: 'detail' } },
   { href: '/plan/new', spec: { ns: 'plan', key: 'new' } },
-  { href: '/community/plaza/new', spec: { ns: 'plazaNew', key: 'success' } },
+  { href: '/plaza/new', spec: { ns: 'plazaNew', key: 'success' } },
   { href: '/products', spec: { ns: 'products', key: 'title' } },
   // 2026-12-13 删除:旧 /share 根页与 /publish 根页均已被真实页面替代,不再留标签项。
   { href: '/ranking', spec: { ns: 'ranking', key: 'title' } },
   { href: '/refund/[id]', spec: { ns: 'refundDetailPage', key: 'notFound' } },
-  { href: '/resources/[id]', spec: { ns: 'resources', key: 'detailContent' } },
+  { href: '/resources/[id]', spec: { ns: 'resources', key: 'loading' } },
   { href: '/resources/affiliates', spec: { ns: 'resources', key: 'affiliates' } },
   { href: '/resources/edit', spec: { ns: 'resources', key: 'edit' } },
-  { href: '/rules', spec: { ns: 'rules', key: 'pageTitle' } },
+  { href: '/rules', spec: { ns: 'rules', key: 'title' } },
   { href: '/search', spec: { ns: 'search', key: 'q' } },
   { href: '/services', spec: { ns: 'services', key: 'title' } },
   { href: '/settings/account-deletion', spec: { ns: 'settings', key: 'accountDeletionCodeSent' } },
   { href: '/settings/api-keys', spec: { ns: 'common', key: 'title' } },
-  { href: '/settings/billing', spec: { ns: 'settings', key: 'billingTitle' } },
+  { href: '/settings/billing', spec: { ns: 'settings', key: 'billingOrders' } },
   {
     href: '/settings/connected-accounts',
     spec: { ns: 'settings', key: 'connectedAccountsUnbindSuccess' },
@@ -507,7 +517,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/settings/preferences', spec: { ns: 'settings', key: 'cacheCleanSuccess' } },
   { href: '/settings/privacy', spec: { ns: 'settings', key: 'privacyLoadFailed' } },
   // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不再保留标签项。
-  // 2026-12-17 删除:/share/[code] 重复分享页已合并到 /h5/share/[code]（旧地址 404）。
+  { href: '/share/[code]', spec: { ns: 'share', key: 'detail' } },
   { href: '/skills/market', spec: { ns: 'admin.skills', key: 'title' } },
   { href: '/spec/[id]', spec: { ns: 'spec', key: 'detail' } },
   { href: '/spec/generate', spec: { ns: 'spec', key: 'generate' } },
@@ -520,7 +530,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/sso/mobile-auth', spec: { ns: 'sso.mobileAuth', key: 'sso_code' } },
   { href: '/sso/wecom', spec: { ns: 'sso', key: 'title' } },
   { href: '/status', spec: { ns: 'common', key: 'status' } },
-  { href: '/student/my-articles', spec: { ns: 'student', key: 'title' }, dynamicLabel: '我的文章' },
+  { href: '/student/my-articles', spec: { ns: 'student', key: 'loading' } },
   { href: '/student/my-asks', spec: { ns: 'student', key: 'loading' } },
   { href: '/student/my-circles', spec: { ns: 'student', key: 'loading' } },
   { href: '/student/my-resources', spec: { ns: 'student', key: 'loading' } },
@@ -572,21 +582,6 @@ const ALL_PATH_LABEL_MAP: PathLabelEntry[] = [
 /** 按 href 长度降序排列,用于最长前缀匹配(长的优先) */
 const SORTED_PATH_LABELS = [...ALL_PATH_LABEL_MAP].sort((a, b) => b.href.length - a.href.length)
 
-/** 动态路由模板段 `[id]` 转成实际路径匹配:模板按最长前缀语义命中整个段。 */
-function pathEntryMatches(entryHref: string, normalized: string): boolean {
-  if (normalized === entryHref) return true
-  if (!entryHref.includes('[')) {
-    return normalized.startsWith(`${entryHref}/`)
-  }
-  const pattern = entryHref
-    .split('/')
-    .map((segment) =>
-      /^\[[^/]+\]$/.test(segment) ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    )
-    .join('/')
-  return new RegExp(`^${pattern}(?:/|$)`).test(normalized)
-}
-
 /**
  * 解析 pathname → 标签规格。
  *
@@ -614,7 +609,7 @@ export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
 
   // 最长前缀匹配(已按 href 长度降序)
   for (const entry of SORTED_PATH_LABELS) {
-    if (pathEntryMatches(entry.href, normalized)) return entry.spec
+    if (normalized.startsWith(`${entry.href}/`)) return entry.spec
   }
 
   return null
@@ -637,7 +632,7 @@ export function resolvePathDynamicLabel(pathname: string): string | null {
   const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)
   if (exact?.dynamicLabel) return exact.dynamicLabel
   for (const entry of SORTED_PATH_LABELS) {
-    if (pathEntryMatches(entry.href, normalized)) return entry.dynamicLabel ?? null
+    if (normalized.startsWith(`${entry.href}/`)) return entry.dynamicLabel ?? null
   }
   return null
 }

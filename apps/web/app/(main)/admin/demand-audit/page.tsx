@@ -16,7 +16,6 @@ import { DemandAuditApprovalDialog } from './DemandAuditApprovalDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { DemandRow, ListData } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 export default function DemandAuditPage() {
   const t = useTranslations('admin.demandAudit')
@@ -29,7 +28,7 @@ export default function DemandAuditPage() {
   const [approvalOpen, setApprovalOpen] = React.useState(false)
   const [approvalRow, setApprovalRow] = React.useState<DemandRow | null>(null)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'demand-audit', search, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: '20' })
@@ -92,24 +91,16 @@ export default function DemandAuditPage() {
         }}
       />
 
-      {error ? (
-        <ErrorState
-          message="需求审核列表加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
-      ) : (
-        <DemandAuditTable
-          list={data?.list ?? []}
-          isLoading={isLoading}
-          page={page}
-          total={data?.total ?? 0}
-          onPageChange={setPage}
-          onApproval={openApproval}
-          onEdit={openEdit}
-          onDelete={(id) => delMut.mutate(id)}
-        />
-      )}
+      <DemandAuditTable
+        list={data?.list ?? []}
+        isLoading={isLoading}
+        page={page}
+        total={data?.total ?? 0}
+        onPageChange={setPage}
+        onApproval={openApproval}
+        onEdit={openEdit}
+        onDelete={(id) => delMut.mutate(id)}
+      />
 
       <DemandAuditEditDialog
         open={editOpen}

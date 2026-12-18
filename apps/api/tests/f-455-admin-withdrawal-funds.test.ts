@@ -27,7 +27,7 @@ vi.hoisted(() => {
 const H = vi.hoisted(() => ({
   userId: '11111111-1111-4111-8111-111111111111',
   adminId: '22222222-2222-4222-8222-222222222222',
-  account: { balanceCents: 0, frozenCents: 0 },
+  margin: { tokenQuantity: 0, frozenQuantity: 0 },
   flows: [] as Array<Record<string, unknown>>,
   tokenFlows: [] as Array<Record<string, unknown>>,
   seq: 0,
@@ -70,7 +70,7 @@ vi.mock('../src/db/index.js', async () => {
   }
 
   function selectRows(table: string): unknown[] {
-    if (table === 'zhihui_value_accounts') return [{ userId: H.userId, ...H.account, updatedAt: new Date() }]
+    if (table === 'user_margins') return [{ userId: H.userId, ...H.margin, updatedAt: new Date() }]
     if (table === 'withdrawal_flows') return H.flows.map((f) => ({ ...f }))
     return []
   }
@@ -94,20 +94,20 @@ vi.mock('../src/db/index.js', async () => {
     const cond = compile(condition)
     const threshold = numbersIn(condition)[0] ?? 0
     // DB 级 WHERE:守卫列余额不足 ⇒ 0 行(防超发)
-    if (/balance_cents/.test(cond.sql) && H.account.balanceCents < threshold) return []
-    if (/frozen_cents/.test(cond.sql) && H.account.frozenCents < threshold) return []
+    if (/token_quantity/.test(cond.sql) && H.margin.tokenQuantity < threshold) return []
+    if (/frozen_quantity/.test(cond.sql) && H.margin.frozenQuantity < threshold) return []
     const nextToken =
-      values.balanceCents === undefined
-        ? H.account.balanceCents
-        : applyExpr(values.balanceCents, H.account.balanceCents)
+      values.tokenQuantity === undefined
+        ? H.margin.tokenQuantity
+        : applyExpr(values.tokenQuantity, H.margin.tokenQuantity)
     const nextFrozen =
-      values.frozenCents === undefined
-        ? H.account.frozenCents
-        : applyExpr(values.frozenCents, H.account.frozenCents)
+      values.frozenQuantity === undefined
+        ? H.margin.frozenQuantity
+        : applyExpr(values.frozenQuantity, H.margin.frozenQuantity)
     if (nextToken < 0 || nextFrozen < 0) return []
-    H.account.balanceCents = nextToken
-    H.account.frozenCents = nextFrozen
-    return [{ userId: H.userId, balanceCents: nextToken, frozenCents: nextFrozen }]
+    H.margin.tokenQuantity = nextToken
+    H.margin.frozenQuantity = nextFrozen
+    return [{ userId: H.userId, tokenQuantity: nextToken, frozenQuantity: nextFrozen }]
   }
 
   const db = {
@@ -117,7 +117,7 @@ vi.mock('../src/db/index.js', async () => {
         where: (condition: unknown) => {
           const name = tableName(table)
           let rows: unknown[] = []
-          if (name === 'zhihui_value_accounts') rows = applyMarginUpdate(values, condition)
+          if (name === 'user_margins') rows = applyMarginUpdate(values, condition)
           if (name === 'withdrawal_flows') {
             const ids = stringsIn(condition)
             const nums = numbersIn(condition)
@@ -133,9 +133,9 @@ vi.mock('../src/db/index.js', async () => {
             returning: (selector?: unknown) => Promise<unknown[]>
           }
           pending.returning = async (selector?: unknown) => {
-            if (name !== 'zhihui_value_accounts' || !selector) return rows
+            if (name !== 'user_margins' || !selector) return rows
             return rows.map((r) => ({
-              balanceCents: (r as { balanceCents: number }).balanceCents,
+              tokenQuantity: (r as { tokenQuantity: number }).tokenQuantity,
             }))
           }
           return pending
@@ -150,7 +150,7 @@ vi.mock('../src/db/index.js', async () => {
           const row = { id: `flow-${++H.seq}`, createdAt: new Date(), ...values }
           H.flows.push(row)
           rows.push(row)
-        } else if (name === 'zhihui_value_transactions') {
+        } else if (name === 'token_flows') {
           H.tokenFlows.push(values)
         }
         const pending = Promise.resolve(rows) as Promise<unknown[]> & {
@@ -192,7 +192,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
   })
 
   beforeEach(() => {
-    H.account = { balanceCents: 0, frozenCents: 0 }
+    H.margin = { tokenQuantity: 0, frozenQuantity: 0 }
     H.flows = []
     H.tokenFlows = []
     H.seq = 0
@@ -214,7 +214,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     })
 
   it('① 新增:可用余额扣减、等额冻结,并写 CONSUME 负向流水', async () => {
-    H.account = { balanceCents: 1000, frozenCents: 0 }
+    H.margin = { tokenQuantity: 1000, frozenQuantity: 0 }
 
     const res = await post({
       user: H.userId,
@@ -224,7 +224,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     })
 
     expect(res.statusCode).toBe(201)
-    expect(H.account).toEqual({ balanceCents: 700, frozenCents: 300 })
+    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
     expect(H.flows).toHaveLength(1)
     expect(H.flows[0]).toMatchObject({
       userId: H.userId,
@@ -234,12 +234,12 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       method: 'alipay',
     })
     expect(String(H.flows[0]!.partnerTradeNo)).toMatch(/^ADMWD\d+-/)
-    const ledger = H.tokenFlows.find((f) => f.description === '管理端提现申请')
-    expect(ledger).toMatchObject({ type: 'transfer', source: 'withdraw', amountCents: -300, balanceAfterCents: 700 })
+    const ledger = H.tokenFlows.find((f) => f.remark === '管理端提现申请')
+    expect(ledger).toMatchObject({ quantity: -300, balanceAfter: 700 })
   })
 
   it('② 余额不足:409,且零写库(不建单、不扣款)', async () => {
-    H.account = { balanceCents: 200, frozenCents: 0 }
+    H.margin = { tokenQuantity: 200, frozenQuantity: 0 }
 
     const res = await post({
       user: H.userId,
@@ -250,13 +250,13 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
 
     expect(res.statusCode).toBe(409)
     expect(res.json().code).toBe(409)
-    expect(H.account).toEqual({ balanceCents: 200, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 200, frozenQuantity: 0 })
     expect(H.flows).toHaveLength(0)
     expect(H.tokenFlows).toHaveLength(0)
   })
 
   it('③ 新增时指定非 pending 状态:400,零写库', async () => {
-    H.account = { balanceCents: 1000, frozenCents: 0 }
+    H.margin = { tokenQuantity: 1000, frozenQuantity: 0 }
 
     const res = await post({
       user: H.userId,
@@ -267,12 +267,12 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     })
 
     expect(res.statusCode).toBe(400)
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows).toHaveLength(0)
   })
 
   it('④ 删除 pending:退回可用余额并释放冻结', async () => {
-    H.account = { balanceCents: 700, frozenCents: 300 }
+    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
     H.flows = [
       {
         id: '33333333-3333-4333-8333-333333333333',
@@ -288,12 +288,12 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
 
     expect(res.statusCode).toBe(200)
     expect(res.json().data).toEqual({ id: '33333333-3333-4333-8333-333333333333', deleted: true })
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows).toHaveLength(0)
   })
 
   it('⑤ 重复删除幂等:第二次 deleted=false,不再重复退款', async () => {
-    H.account = { balanceCents: 700, frozenCents: 300 }
+    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
     H.flows = [
       {
         id: '44444444-4444-4444-8444-444444444444',
@@ -308,16 +308,16 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     const first = await del('44444444-4444-4444-8444-444444444444')
     expect(first.statusCode).toBe(200)
     expect(first.json().data.deleted).toBe(true)
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
 
     const second = await del('44444444-4444-4444-8444-444444444444')
     expect(second.statusCode).toBe(200)
     expect(second.json().data.deleted).toBe(false)
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
   })
 
   it('⑥ 已完成的提现单:409,不删除也不退款', async () => {
-    H.account = { balanceCents: 700, frozenCents: 300 }
+    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
     H.flows = [
       {
         id: '55555555-5555-4555-8555-555555555555',
@@ -333,13 +333,13 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
 
     expect(res.statusCode).toBe(409)
     expect(res.json().code).toBe(409)
-    expect(H.account).toEqual({ balanceCents: 700, frozenCents: 300 })
+    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
     expect(H.flows).toHaveLength(1)
   })
 
   it('⑦ 驳回 pending:按毛额(到账额+手续费)退款,手续费不蒸发', async () => {
     // 申请 306：可用扣 306，冻结 300，手续费 6；驳回必须退 306，而不是只退 300。
-    H.account = { balanceCents: 694, frozenCents: 300 }
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
     H.flows = [
       {
         id: '66666666-6666-4666-8666-666666666666',
@@ -360,7 +360,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
 
     expect(res.statusCode).toBe(200)
     expect(res.json().data).toMatchObject({ status: 'rejected' })
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
     expect(H.flows[0]!.rejectReason).toBe('账户异常')
     expect(H.flows[0]!.failureKind).toBe('rejected')
@@ -370,7 +370,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
 
   it('⑧ 已审批登记失败:按毛额退回可用余额,不再动已释放的冻结', async () => {
     // 审批后 frozen 已释放：可用 694、冻结 0；失败应退回 306，而不是只退 300。
-    H.account = { balanceCents: 694, frozenCents: 0 }
+    H.margin = { tokenQuantity: 694, frozenQuantity: 0 }
     H.flows = [
       {
         id: '77777777-7777-4777-8777-777777777777',
@@ -396,7 +396,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       failureReason: '银行退回',
       returnReference: 'BANK-RET-20261129-001',
     })
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
     expect(H.flows[0]!.rejectReason).toBeNull()
     expect(H.flows[0]!.failureReason).toBe('银行退回')
@@ -407,7 +407,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
   })
 
   it('⑨ 失败登记幂等,不重复退款;已完成单 409', async () => {
-    H.account = { balanceCents: 694, frozenCents: 0 }
+    H.margin = { tokenQuantity: 694, frozenQuantity: 0 }
     H.flows = [
       {
         id: '88888888-8888-4888-8888-888888888888',
@@ -428,7 +428,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
         })
       ).statusCode,
     ).toBe(200)
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
 
     const again = await app.inject({
       method: 'POST',
@@ -442,9 +442,9 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       status: 'failed',
       returnReference: 'CH-RET-20261129-001',
     })
-    expect(H.account).toEqual({ balanceCents: 1000, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
 
-    H.account = { balanceCents: 700, frozenCents: 0 }
+    H.margin = { tokenQuantity: 700, frozenQuantity: 0 }
     H.flows = [
       {
         id: '99999999-9999-4999-8999-999999999999',
@@ -462,12 +462,12 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       payload: { reason: '银行退回' },
     })
     expect(completed.statusCode).toBe(409)
-    expect(H.account).toEqual({ balanceCents: 700, frozenCents: 0 })
+    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(2)
   })
 
   it('⑩ 失败原因过短、额外字段或待审核单均拒绝,零退款', async () => {
-    H.account = { balanceCents: 694, frozenCents: 300 }
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
     H.flows = [
       {
         id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -507,7 +507,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       payload: { reason: '银行退回' },
     })
     expect(pending.statusCode).toBe(409)
-    expect(H.account).toEqual({ balanceCents: 694, frozenCents: 300 })
+    expect(H.margin).toEqual({ tokenQuantity: 694, frozenQuantity: 300 })
     expect(H.flows[0]!.status).toBe(0)
   })
 

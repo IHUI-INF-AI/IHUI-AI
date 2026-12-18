@@ -12,7 +12,7 @@
  * 五处（判定依据：同一 schema 的**其它字段都已校验**，只漏了落 uuid 列的那一个）：
  *   ① `POST /invoices/titles`            `userId`  → `edu_invoice_titles.user_id`
  *   ② `POST /auth-find-info`            `userUuid` → `user_auth_info.user_uuid`
- *   ③ `POST /auth-user-margin`          `userUuid` → `zhihui_value_accounts.user_id`（还是主键）
+ *   ③ `POST /auth-user-margin`          `userUuid` → `user_margins.user_id`（还是主键）
  *   ④ `POST /edu/classes/schedules`     `classId`  → `lesson_chapters.lesson_id`
  *   ⑤ `POST /agents/charge`             `agentId`  → `zhs_agent_buy.agent_id`（uuid NOT NULL）
  *
@@ -317,10 +317,10 @@ describe('③ 前置对账 —— 五个目标列现读必须仍是 uuid 类型'
       label: 'user_auth_info.user_uuid',
     },
     {
-      file: 'packages/database/src/schema/zhihui-value.ts',
-      sym: 'zhihuiValueAccounts',
+      file: 'packages/database/src/schema/wallet.ts',
+      sym: 'userMargins',
       col: 'userId',
-      label: 'zhihui_value_accounts.user_id',
+      label: 'user_margins.user_id',
     },
     {
       file: 'packages/database/src/schema/learn.ts',

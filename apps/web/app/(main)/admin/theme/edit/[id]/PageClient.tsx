@@ -22,7 +22,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface ThemeForm {
@@ -90,25 +90,15 @@ export default function EditThemePage() {
   const [err, setErr] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
-  // 详情取不到就不能给空色板:管理员一保存会把线上主题色洗成默认值
-  const [loadError, setLoadError] = React.useState<string | null>(null)
-  const [reloadKey, setReloadKey] = React.useState(0)
 
   const set = <K extends keyof ThemeForm>(k: K, v: ThemeForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }))
 
   React.useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setLoadError(null)
-    void (async () => {
-      try {
-        const r = await fetchApi<Theme>(`/api/admin/themes/${id}`)
-        if (cancelled) return
-        if (!r.success || !r.data) {
-          setLoadError(r.error ?? '加载失败')
-          return
-        }
+    fetchApi<Theme>(`/api/admin/themes/${id}`).then((r) => {
+      if (!r.success) {
+        setErr(r.error ?? '加载失败')
+      } else {
         const d = r.data
         setForm({
           name: d.name,
@@ -121,16 +111,10 @@ export default function EditThemePage() {
           radius: String(d.radius ?? ''),
           font: d.font ?? 'system-ui',
         })
-      } catch (e) {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : '加载失败')
-      } finally {
-        if (!cancelled) setLoading(false)
       }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [id, reloadKey])
+      setLoading(false)
+    })
+  }, [id])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -172,18 +156,6 @@ export default function EditThemePage() {
   }
 
   if (loading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-
-  if (loadError)
-    return (
-      <PageShell adminSurface className="space-y-4">
-        <AdminPageTitle>编辑主题</AdminPageTitle>
-        <ErrorState
-          message="主题加载失败"
-          hint={`${loadError}（为避免用默认色板覆盖原主题，已停止加载编辑表单）`}
-          onRetry={() => setReloadKey((k) => k + 1)}
-        />
-      </PageShell>
-    )
 
   return (
     <PageShell adminSurface className="space-y-4">
@@ -282,7 +254,12 @@ export default function EditThemePage() {
             </div>
 
             {err && (
-              <ErrorState message="主题保存失败" hint={err} dense className="mt-3" />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edit.[id].error' }}
+                variant="danger"
+                description={err}
+                className="mt-3"
+              />
             )}
 
             <div className="mt-4 flex flex-wrap justify-end gap-2">

@@ -13,7 +13,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { ExternalLink, ChevronDown, HelpCircle, KeyRound, ShieldCheck, Cookie } from 'lucide-react'
 import { Badge, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -47,21 +46,32 @@ const AUTH_ICON: Readonly<Record<CredentialAuthType, React.ComponentType<{ class
     none: HelpCircle,
   } as const
 
-const FAQ_ITEM_KEYS = [
-  { qKey: 'q1', aKey: 'a1' },
-  { qKey: 'q2', aKey: 'a2' },
-  { qKey: 'q3', aKey: 'a3' },
-  { qKey: 'q4', aKey: 'a4' },
+const FAQ_ITEMS: readonly { q: string; a: string }[] = [
+  {
+    q: 'Cookie 过期了怎么办?',
+    a: 'Cookie 有效期 7-30 天,过期后重新登录平台官网,按 4 步教程复制新 Cookie,然后回到这里编辑账号、替换字段值并保存即可。',
+  },
+  {
+    q: '账号被平台封禁怎么办?',
+    a: '凭据验证会失败,但保存的账号不会自动删除。建议先在平台官网申诉解封,解封后凭据通常仍可使用;若账号已注销,请删除本账号配置。',
+  },
+  {
+    q: '发布失败如何排查?',
+    a: '在「发布历史」页面查看本次发布任务的错误信息。常见原因:Cookie 过期(重新获取)、内容格式不支持(检查平台支持的内容类型)、触发风控(降低发布频率,间隔 30 分钟以上)。',
+  },
+  {
+    q: '多个账号能配同一平台吗?',
+    a: '可以,每个账号用不同的昵称区分。系统支持同一平台配置多个账号,发布任务时可选择具体账号。',
+  },
 ] as const
 
 export function CredentialGuide({ platformId, value, onChange, disabled }: CredentialGuideProps) {
-  const t = useTranslations('publish.credentialGuide')
   const schema = getPlatformSchema(platformId)
 
   if (!schema) {
     return (
       <p className="font-[weight:inherit] text-label text-muted-foreground">
-        {t('unsupported')}
+        暂不支持该平台的可视化配置,请使用 JSON 模式。
       </p>
     )
   }
@@ -106,22 +116,22 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
         className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground hover:bg-accent"
       >
         <ExternalLink className="h-3 w-3" />
-        {t('tutorial')}
+        详细教程(官网)
       </a>
 
       {/* 折叠常见问题 */}
       <Collapsible>
         <CollapsibleTrigger className="font-[weight:inherit] flex items-center gap-1 text-label text-muted-foreground hover:text-foreground">
           <HelpCircle className="h-3 w-3" />
-          {t('faq')}
+          常见问题
           <ChevronDown className="h-3 w-3" />
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-2 pt-2">
-          {FAQ_ITEM_KEYS.map((item) => (
-            <div key={item.qKey} className="rounded-md bg-muted/50 p-2">
-              <div className="text-label font-medium text-foreground">{t(item.qKey)}</div>
+          {FAQ_ITEMS.map((item) => (
+            <div key={item.q} className="rounded-md bg-muted/50 p-2">
+              <div className="text-label font-medium text-foreground">{item.q}</div>
               <div className="mt-0.5 text-size-caption leading-relaxed text-muted-foreground">
-                {t(item.aKey)}
+                {item.a}
               </div>
             </div>
           ))}

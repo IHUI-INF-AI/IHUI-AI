@@ -265,11 +265,6 @@ const createStyles = (tk: RnThemeTokens) =>
     searchWrap: {
       marginBottom: rnSpacing['sm-loose'],
     },
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      marginBottom: rnSpacing['sm-loose'],
-    },
     // 守门 131 改型:行槽位档(margin 数值逐字从 card 搬来,未改动任何数字),card 余档进内层。
     cardSlot: {
       marginBottom: rnSpacing.sm,

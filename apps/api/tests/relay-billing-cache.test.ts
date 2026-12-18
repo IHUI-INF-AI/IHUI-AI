@@ -479,7 +479,7 @@ describe('relay-billing-service — prompt cache 折扣计费', () => {
     })
 
     it('recordCall 总成本 = 普通 input + cache read + cache creation + output', async () => {
-      // inputPrice=10, outputPrice=30, multiplier=2.0(网关加价 100%)
+      // inputPrice=10, outputPrice=30, multiplier=2.0(中转站加价 100%)
       // promptTokens=1000, completion=500, cacheRead=400, cacheCreation=300, normal=300
       // 普通 input = 10*300/1000 × 2 = 6 分
       // cache read = 10*400*0.1/1000 × 2 = 0.8 → round = 1 分

@@ -319,13 +319,7 @@ function hasAnyEvidence(e: EvidenceMeta | null): boolean {
   )
 }
 
-type ProgressTranslator = ReturnType<typeof useTranslations<'aiProgress'>>
-
-function formatRelativeTime(
-  timestamp: string,
-  now: number | null,
-  translate: ProgressTranslator,
-): string {
+function formatRelativeTime(timestamp: string, now: number | null): string {
   const ms = Date.parse(timestamp)
   if (Number.isNaN(ms)) return ''
   // Phase 24(2026-07-29):SSR 安全 — 传入 now=null(SSR)时返回空字符串,
@@ -333,12 +327,12 @@ function formatRelativeTime(
   // 调用方在 useEffect 内 setNow(Date.now()) 后,会触发重渲染并填入相对时间。
   if (now === null) return ''
   const diff = now - ms
-  if (diff < 0) return translate('justNow')
-  if (diff < 10_000) return translate('justNow')
-  if (diff < 60_000) return translate('secondsAgo', { count: Math.floor(diff / 1000) })
-  if (diff < 3_600_000) return translate('minutesAgo', { count: Math.floor(diff / 60_000) })
-  if (diff < 86_400_000) return translate('hoursAgo', { count: Math.floor(diff / 3_600_000) })
-  return translate('daysAgo', { count: Math.floor(diff / 86_400_000) })
+  if (diff < 0) return '刚刚'
+  if (diff < 10_000) return '刚刚'
+  if (diff < 60_000) return `${Math.floor(diff / 1000)}s 前`
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m 前`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h 前`
+  return `${Math.floor(diff / 86_400_000)}d 前`
 }
 
 /**
@@ -377,7 +371,6 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
 
   // Phase 22 i18n(2026-07-29):meta.i18nKey 存在时用 t() 翻译,失败 fallback 到 description
   const t = useTranslations('ai.pane')
-  const progressT = useTranslations('aiProgress')
   const description = React.useMemo(
     () => translateWithFallback(t, event.meta, event.description),
     [t, event.meta, event.description],
@@ -537,7 +530,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           aria-hidden
         />
         <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/50">
-          {formatRelativeTime(event.timestamp, nowMs, progressT)}
+          {formatRelativeTime(event.timestamp, nowMs)}
         </span>
       </TapTarget>
       {isExpandable && isExpanded && (
@@ -595,7 +588,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.diff && (
                 <div
-                  className="overflow-hidden rounded-md"
+                  className="overflow-hidden rounded-md border border-line-divider"
                   data-testid="timeline-evidence-diff"
                 >
                   <div className="truncate bg-muted/30 px-1.5 py-0.5 text-size-badge text-muted-foreground/60">
@@ -646,7 +639,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       className="text-size-badge text-emerald-600 dark:text-emerald-400"
                       data-testid="timeline-evidence-rollback"
                     >
-                      {progressT('rollbackDone')}
+                      已回滚
                     </span>
                   ) : (
                     <Button
@@ -662,11 +655,11 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       ) : (
                         <RotateCcw className="h-2.5 w-2.5" aria-hidden />
                       )}
-                      {progressT('rollbackAction')}
+                      回滚
                     </Button>
                   )}
                   {rollbackState === 'failed' && (
-                    <span className="text-size-badge text-destructive">{progressT('rollbackFailed')}</span>
+                    <span className="text-size-badge text-destructive">回滚失败</span>
                   )}
                 </div>
               )}
@@ -677,7 +670,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                 >
                   <div className="font-medium text-destructive">
                     {evidence!.conflict.code}
-                    {evidence!.conflict.rejected && <span> · {progressT('conflictRejected')}</span>}
+                    {evidence!.conflict.rejected && <span> · 已拒绝覆盖</span>}
                   </div>
                   {evidence!.conflict.path && (
                     <div className="truncate text-muted-foreground/60">

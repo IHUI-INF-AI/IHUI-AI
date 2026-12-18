@@ -26,7 +26,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -51,7 +51,7 @@ const STATUS_KEYS: Record<string, string> = {
 }
 
 /**
- * 发票管理 —— 对齐 web `/settings/billing`(账单透明页内发票申请区)。
+ * 发票管理 —— 对齐 web `/invoices`。
  *
  * 端点按 apps/api/src/routes/order.ts 现读(前缀 /api,登录态):
  *  - GET  /api/invoices/applications?page&pageSize ⇒ { list, total, page, pageSize }
@@ -273,7 +273,7 @@ export default function InvoicesScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <ErrorToast message={t('invoices.loadFailed')} />
+            <Text style={styles.errorText}>{t('invoices.loadFailed')}</Text>
             <Button variant="ghost" size="sm" onPress={() => void load(page)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -346,7 +346,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     headerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -409,6 +409,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
+    errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -438,9 +439,6 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['sm-loose'],
-    },
-    pageBtn: {
-      gap: rnSpacing['2xs'],
     },
     pageBtnDisabled: { opacity: 0.4 },
     pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },

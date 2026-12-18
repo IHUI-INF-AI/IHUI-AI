@@ -41,7 +41,7 @@ import { Button } from '@ihui/ui-react'
 /**
  * 手机底栏五项(2026-12-09 三端统一):AI应用 / 社区 / 公司 / 资讯 / 我的。
  * 与 nav-data.ts 的 NAV_GROUPS.mainNav 同源语义(桌面四格 + 账户行「我的」;
- * 手机把「我的」放回底栏第五格),广场保留页面与 /community/plaza 深链,不占底栏槽位。
+ * 手机把「我的」放回底栏第五格),广场保留页面与 /plaza 深链,不占底栏槽位。
  */
 const MOBILE_MAIN_TABS = [
   { href: '/agents', labelKey: 'market', shortKey: 'market', icon: ShoppingBag },
@@ -52,9 +52,9 @@ const MOBILE_MAIN_TABS = [
 ] as const
 
 function isTabActive(pathname: string, href: string) {
-  // 广场/问答/圈子已是社区频道内的二级页签(统一挂在 /community 之下),手机底栏不单列槽位;
-  // 停留在这三个页签时由 /community 前缀自然点亮「社区」。
-  const roots = href === '/community' ? ['/community'] : [href]
+  // 广场是社区内二级页签(页面与 /plaza 深链保留),手机底栏不单列槽位;
+  // 停留在广场时把「社区」点亮,避免出现五个标签全灰的错觉。
+  const roots = href === '/community' ? ['/community', '/plaza'] : [href]
   return roots.some((root) => pathname === root || pathname.startsWith(`${root}/`))
 }
 
@@ -104,7 +104,7 @@ function MobileMainTabBar() {
     <nav
       aria-label={t('mainNav')}
       data-testid="mobile-tab-bar"
-      className="bg-shell-panel mt-2 grid shrink-0 grid-cols-6 gap-0.5 rounded-xl p-0.5 min-[640px]:hidden"
+      className=" bg-shell-panel mt-2 grid shrink-0 grid-cols-6 gap-0.5 rounded-xl p-0.5 min-[640px]:hidden"
     >
       {items.map((item, index) => (
         <React.Fragment key={item.href}>
@@ -120,7 +120,7 @@ function MobileMainTabBar() {
               variant="bare"
               type="button"
               onClick={() => useAiPanelStore.getState().openPanel()}
-              aria-label="AI 助手"
+              aria-label="AI"
               data-testid="mobile-ai-button"
               className="h-auto text-primary hover:bg-secondary/60 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-label transition-colors"
             >

@@ -4,18 +4,14 @@
 
 import { and, eq, inArray, lt, sql } from 'drizzle-orm'
 import {
-  zhihuiValueTransactions,
-  zhihuiValueHolds,
-  zhihuiValueAccounts,
+  pointTransactions,
+  pointHolds,
+  userPoints,
+  type UserPoints,
+  type PointTransaction,
 } from '@ihui/database'
 import { db } from '../db/index.js'
-import {
-  ensureDailyCreditRow,
-  adjustPoints,
-  type DbTx,
-  type UserPointsRow,
-  type ZhihuiValueTransactionRow,
-} from '../db/gamification-queries.js'
+import { ensureDailyCreditRow, adjustPoints, type DbTx } from '../db/gamification-queries.js'
 import { availableOf } from './daily-credits.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
@@ -31,8 +27,8 @@ export const POINTS_HOLD_TTL_MS = 60 * 60 * 1000
 export const POINTS_SETTLE_PENDING_TTL_MS = 6 * 60 * 60 * 1000
 
 export interface PointsResult {
-  points: UserPointsRow
-  transaction: ZhihuiValueTransactionRow
+  points: UserPoints
+  transaction: PointTransaction
 }
 
 /**
@@ -146,21 +142,21 @@ export async function reservePointsUsage(
   return db.transaction(async (tx) => {
     const [account] = await tx
       .select()
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, input.userId))
+      .from(userPoints)
+      .where(eq(userPoints.userId, input.userId))
       .limit(1)
       .for('update')
     if (!account) throw new Error('积分账户不存在')
 
     const [existingHold] = await tx
-      .select({ id: zhihuiValueHolds.id, amount: zhihuiValueHolds.amountCents })
-      .from(zhihuiValueHolds)
+      .select({ id: pointHolds.id, amount: pointHolds.amount })
+      .from(pointHolds)
       .where(
         and(
-          eq(zhihuiValueHolds.userId, input.userId),
-          eq(zhihuiValueHolds.source, input.source),
-          eq(zhihuiValueHolds.referenceId, input.referenceId),
-          inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+          eq(pointHolds.userId, input.userId),
+          eq(pointHolds.source, input.source),
+          eq(pointHolds.referenceId, input.referenceId),
+          inArray(pointHolds.status, ['held', 'settle_pending']),
         ),
       )
       .limit(1)
@@ -176,14 +172,14 @@ export async function reservePointsUsage(
     }
 
     const [existingSpend] = await tx
-      .select({ amount: zhihuiValueTransactions.amountCents })
-      .from(zhihuiValueTransactions)
+      .select({ amount: pointTransactions.amount })
+      .from(pointTransactions)
       .where(
         and(
-          eq(zhihuiValueTransactions.userId, input.userId),
-          eq(zhihuiValueTransactions.type, 'spend'),
-          eq(zhihuiValueTransactions.source, input.source),
-          eq(zhihuiValueTransactions.referenceId, input.referenceId),
+          eq(pointTransactions.userId, input.userId),
+          eq(pointTransactions.type, 'spend'),
+          eq(pointTransactions.source, input.source),
+          eq(pointTransactions.referenceId, input.referenceId),
         ),
       )
       .limit(1)
@@ -211,29 +207,29 @@ export async function reservePointsUsage(
     }
 
     const [updated] = await tx
-      .update(zhihuiValueAccounts)
+      .update(userPoints)
       .set({
-        reservedCents: sql`${zhihuiValueAccounts.reservedCents} + ${amount}`,
+        reservedPoints: sql`${userPoints.reservedPoints} + ${amount}`,
         updatedAt: new Date(),
       })
-      .where(eq(zhihuiValueAccounts.userId, input.userId))
+      .where(eq(userPoints.userId, input.userId))
       .returning()
     if (!updated) throw new Error('积分冻结失败')
 
     const expiresAt = new Date(Date.now() + (input.ttlMs ?? POINTS_HOLD_TTL_MS))
     const [hold] = await tx
-      .insert(zhihuiValueHolds)
+      .insert(pointHolds)
       .values({
         userId: input.userId,
         source: input.source,
         referenceId: input.referenceId,
         modelId: input.modelId ?? null,
-        amountCents: amount,
+        amount,
         pricingSnapshot: input.pricingSnapshot ?? null,
         status: 'held',
         expiresAt,
       })
-      .returning({ id: zhihuiValueHolds.id })
+      .returning({ id: pointHolds.id })
     if (!hold) throw new Error('积分冻结流水创建失败')
 
     return {
@@ -255,16 +251,16 @@ export async function getActivePointsHold(input: {
 }): Promise<{ amount: number; pricingSnapshot: Record<string, unknown> | null } | null> {
   const [hold] = await db
     .select({
-      amount: zhihuiValueHolds.amountCents,
-      pricingSnapshot: zhihuiValueHolds.pricingSnapshot,
+      amount: pointHolds.amount,
+      pricingSnapshot: pointHolds.pricingSnapshot,
     })
-    .from(zhihuiValueHolds)
+    .from(pointHolds)
     .where(
       and(
-        eq(zhihuiValueHolds.userId, input.userId),
-        eq(zhihuiValueHolds.source, input.source),
-        eq(zhihuiValueHolds.referenceId, input.referenceId),
-        inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+        eq(pointHolds.userId, input.userId),
+        eq(pointHolds.source, input.source),
+        eq(pointHolds.referenceId, input.referenceId),
+        inArray(pointHolds.status, ['held', 'settle_pending']),
       ),
     )
     .limit(1)
@@ -285,16 +281,16 @@ export async function getPointsHoldPricingSnapshot(input: {
   referenceId: string
 }): Promise<Record<string, unknown> | null> {
   const [hold] = await db
-    .select({ pricingSnapshot: zhihuiValueHolds.pricingSnapshot })
-    .from(zhihuiValueHolds)
+    .select({ pricingSnapshot: pointHolds.pricingSnapshot })
+    .from(pointHolds)
     .where(
       and(
-        eq(zhihuiValueHolds.userId, input.userId),
-        eq(zhihuiValueHolds.source, input.source),
-        eq(zhihuiValueHolds.referenceId, input.referenceId),
+        eq(pointHolds.userId, input.userId),
+        eq(pointHolds.source, input.source),
+        eq(pointHolds.referenceId, input.referenceId),
       ),
     )
-    .orderBy(sql`${zhihuiValueHolds.createdAt} desc`)
+    .orderBy(sql`${pointHolds.createdAt} desc`)
     .limit(1)
   if (!hold || typeof hold.pricingSnapshot !== 'object' || hold.pricingSnapshot === null) {
     return null
@@ -309,14 +305,14 @@ export async function getActivePointsHoldAmount(input: {
   referenceId: string
 }): Promise<number | null> {
   const [hold] = await db
-    .select({ amount: zhihuiValueHolds.amountCents })
-    .from(zhihuiValueHolds)
+    .select({ amount: pointHolds.amount })
+    .from(pointHolds)
     .where(
       and(
-        eq(zhihuiValueHolds.userId, input.userId),
-        eq(zhihuiValueHolds.source, input.source),
-        eq(zhihuiValueHolds.referenceId, input.referenceId),
-        inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+        eq(pointHolds.userId, input.userId),
+        eq(pointHolds.source, input.source),
+        eq(pointHolds.referenceId, input.referenceId),
+        inArray(pointHolds.status, ['held', 'settle_pending']),
       ),
     )
     .limit(1)
@@ -333,37 +329,37 @@ export async function releasePointsHold(input: {
   return db.transaction(async (tx) => {
     const [account] = await tx
       .select()
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, input.userId))
+      .from(userPoints)
+      .where(eq(userPoints.userId, input.userId))
       .limit(1)
       .for('update')
     if (!account) return false
 
     const [hold] = await tx
-      .select({ id: zhihuiValueHolds.id, amount: zhihuiValueHolds.amountCents })
-      .from(zhihuiValueHolds)
+      .select({ id: pointHolds.id, amount: pointHolds.amount })
+      .from(pointHolds)
       .where(
         and(
-          eq(zhihuiValueHolds.userId, input.userId),
-          eq(zhihuiValueHolds.source, input.source),
-          eq(zhihuiValueHolds.referenceId, input.referenceId),
-          inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+          eq(pointHolds.userId, input.userId),
+          eq(pointHolds.source, input.source),
+          eq(pointHolds.referenceId, input.referenceId),
+          inArray(pointHolds.status, ['held', 'settle_pending']),
         ),
       )
       .limit(1)
     if (!hold) return false
 
     await tx
-      .update(zhihuiValueHolds)
+      .update(pointHolds)
       .set({ status: input.status ?? 'released', settledAt: new Date() })
-      .where(eq(zhihuiValueHolds.id, hold.id))
+      .where(eq(pointHolds.id, hold.id))
     await tx
-      .update(zhihuiValueAccounts)
+      .update(userPoints)
       .set({
-        reservedCents: sql`GREATEST(${zhihuiValueAccounts.reservedCents} - ${hold.amount}, 0)`,
+        reservedPoints: sql`GREATEST(${userPoints.reservedPoints} - ${hold.amount}, 0)`,
         updatedAt: new Date(),
       })
-      .where(eq(zhihuiValueAccounts.userId, input.userId))
+      .where(eq(userPoints.userId, input.userId))
     return true
   })
 }
@@ -374,35 +370,35 @@ export async function releaseExpiredPointHolds(userId: string): Promise<number> 
     // 与 reserve/release/settle 统一先锁 user_points 行,避免过期释放和新增冻结并发时
     // 把「刚冻结进来」的额度误当成过期额度扣掉。
     const [account] = await tx
-      .select({ id: zhihuiValueAccounts.id })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, userId))
+      .select({ id: userPoints.id })
+      .from(userPoints)
+      .where(eq(userPoints.userId, userId))
       .limit(1)
       .for('update')
     if (!account) return 0
 
     const expired = await tx
-      .update(zhihuiValueHolds)
+      .update(pointHolds)
       .set({ status: 'expired', settledAt: new Date() })
       .where(
         and(
-          eq(zhihuiValueHolds.userId, userId),
-          eq(zhihuiValueHolds.status, 'held'),
-          lt(zhihuiValueHolds.expiresAt, new Date()),
+          eq(pointHolds.userId, userId),
+          eq(pointHolds.status, 'held'),
+          lt(pointHolds.expiresAt, new Date()),
         ),
       )
-      .returning({ amount: zhihuiValueHolds.amountCents })
+      .returning({ amount: pointHolds.amount })
     if (expired.length === 0) return 0
 
     const total = expired.reduce((sum, row) => sum + row.amount, 0)
     if (total > 0) {
       await tx
-        .update(zhihuiValueAccounts)
+        .update(userPoints)
         .set({
-          reservedCents: sql`GREATEST(${zhihuiValueAccounts.reservedCents} - ${total}, 0)`,
+          reservedPoints: sql`GREATEST(${userPoints.reservedPoints} - ${total}, 0)`,
           updatedAt: new Date(),
         })
-        .where(eq(zhihuiValueAccounts.userId, userId))
+        .where(eq(userPoints.userId, userId))
     }
     return total
   })
@@ -465,8 +461,8 @@ export async function settlePointsUsage(
       return await db.transaction(async (tx) => {
         let [account] = await tx
           .select()
-          .from(zhihuiValueAccounts)
-          .where(eq(zhihuiValueAccounts.userId, input.userId))
+          .from(userPoints)
+          .where(eq(userPoints.userId, input.userId))
           .limit(1)
           .for('update')
         if (!account) throw new Error('积分账户不存在')
@@ -474,16 +470,16 @@ export async function settlePointsUsage(
         let hold: { id: string; amount: number } | null = null
         if (holdReferenceId) {
           const [activeHold] = await tx
-            .select({ id: zhihuiValueHolds.id, amount: zhihuiValueHolds.amountCents })
-            .from(zhihuiValueHolds)
+            .select({ id: pointHolds.id, amount: pointHolds.amount })
+            .from(pointHolds)
             .where(
               and(
-                eq(zhihuiValueHolds.userId, input.userId),
-                eq(zhihuiValueHolds.source, holdSource),
-                eq(zhihuiValueHolds.referenceId, holdReferenceId),
+                eq(pointHolds.userId, input.userId),
+                eq(pointHolds.source, holdSource),
+                eq(pointHolds.referenceId, holdReferenceId),
                 // 不先跑过期回收:在途请求即使越过 expires_at,也必须先把这笔 hold
                 // 结算掉;否则会先被置 expired、再按“找不到 hold”结算,形成短收。
-                inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+                inArray(pointHolds.status, ['held', 'settle_pending']),
               ),
             )
             .limit(1)
@@ -492,30 +488,30 @@ export async function settlePointsUsage(
 
         if (input.referenceId) {
           const [existing] = await tx
-            .select({ amount: zhihuiValueTransactions.amountCents })
-            .from(zhihuiValueTransactions)
+            .select({ amount: pointTransactions.amount })
+            .from(pointTransactions)
             .where(
               and(
-                eq(zhihuiValueTransactions.userId, input.userId),
-                eq(zhihuiValueTransactions.type, 'spend'),
-                eq(zhihuiValueTransactions.source, input.source),
-                eq(zhihuiValueTransactions.referenceId, input.referenceId),
+                eq(pointTransactions.userId, input.userId),
+                eq(pointTransactions.type, 'spend'),
+                eq(pointTransactions.source, input.source),
+                eq(pointTransactions.referenceId, input.referenceId),
               ),
             )
             .limit(1)
           if (existing) {
             if (hold) {
               await tx
-                .update(zhihuiValueHolds)
+                .update(pointHolds)
                 .set({ status: 'released', settledAt: new Date() })
-                .where(eq(zhihuiValueHolds.id, hold.id))
+                .where(eq(pointHolds.id, hold.id))
               const [released] = await tx
-                .update(zhihuiValueAccounts)
+                .update(userPoints)
                 .set({
-                  reservedCents: sql`GREATEST(${zhihuiValueAccounts.reservedCents} - ${hold.amount}, 0)`,
+                  reservedPoints: sql`GREATEST(${userPoints.reservedPoints} - ${hold.amount}, 0)`,
                   updatedAt: new Date(),
                 })
-                .where(eq(zhihuiValueAccounts.userId, input.userId))
+                .where(eq(userPoints.userId, input.userId))
                 .returning()
               if (released) account = released
             }
@@ -530,16 +526,16 @@ export async function settlePointsUsage(
 
         if (hold) {
           await tx
-            .update(zhihuiValueHolds)
+            .update(pointHolds)
             .set({ status: 'settled', settledAt: new Date() })
-            .where(eq(zhihuiValueHolds.id, hold.id))
+            .where(eq(pointHolds.id, hold.id))
           const [released] = await tx
-            .update(zhihuiValueAccounts)
+            .update(userPoints)
             .set({
-              reservedCents: sql`GREATEST(${zhihuiValueAccounts.reservedCents} - ${hold.amount}, 0)`,
+              reservedPoints: sql`GREATEST(${userPoints.reservedPoints} - ${hold.amount}, 0)`,
               updatedAt: new Date(),
             })
-            .where(eq(zhihuiValueAccounts.userId, input.userId))
+            .where(eq(userPoints.userId, input.userId))
             .returning()
           if (released) account = released
         }
@@ -555,33 +551,33 @@ export async function settlePointsUsage(
         // 跨日未刷新的昨日赠送不属于今日可用余额;只允许扣「今天」的赠送额,
         // 否则会把昨天残留的 daily_points 扣掉、永久余额不动,等于白送一次调用。
         const todayDaily =
-          account.dailyDate === bizDayKey() ? Math.max(0, account.dailyCents) : 0
+          account.dailyPointsDate === bizDayKey() ? Math.max(0, account.dailyPoints) : 0
         // 欠费先用今日赠送补平:points 为负时,今天这份赠送先对冲欠费本金,
         // 剩余才是可用于本次消费的额度。否则赠送跨日作废后欠费永远留在 points 上,
         // available 虽然算得对,但欠费本金会被高估。
-        const debtOffset = Math.min(todayDaily, Math.max(0, -account.balanceCents))
+        const debtOffset = Math.min(todayDaily, Math.max(0, -account.points))
         const dailyDeduct = Math.min(todayDaily - debtOffset, deducted)
         const permanentDeduct = deducted - dailyDeduct
 
         const [updated] = await tx
-          .update(zhihuiValueAccounts)
+          .update(userPoints)
           .set({
-            dailyCents: sql`${zhihuiValueAccounts.dailyCents} - ${debtOffset + dailyDeduct}`,
+            dailyPoints: sql`${userPoints.dailyPoints} - ${debtOffset + dailyDeduct}`,
             // 欠费部分记为负 points,而不是只扣到 0 后把短收丢掉。
-            balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${debtOffset} - ${permanentDeduct} - ${shortfall}`,
-            totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${permanentDeduct} + ${shortfall}`,
+            points: sql`${userPoints.points} + ${debtOffset} - ${permanentDeduct} - ${shortfall}`,
+            totalSpent: sql`${userPoints.totalSpent} + ${permanentDeduct} + ${shortfall}`,
             updatedAt: new Date(),
           })
-          .where(eq(zhihuiValueAccounts.userId, input.userId))
+          .where(eq(userPoints.userId, input.userId))
           .returning()
         if (!updated) throw new Error('积分扣减失败')
 
-        await tx.insert(zhihuiValueTransactions).values({
+        await tx.insert(pointTransactions).values({
           userId: input.userId,
           type: 'spend',
           // 流水按“本次应扣”全额记,余额可能为负;短收因此不会从账上消失。
-          amountCents: -amount,
-          balanceAfterCents: availableOf(updated),
+          amount: -amount,
+          balanceAfter: availableOf(updated),
           source: input.source,
           description: input.description ?? null,
           referenceId: input.referenceId ?? null,
@@ -642,22 +638,22 @@ export async function markPointHoldPendingSettlement(input: {
   const amount = Math.max(0, Math.floor(input.amount))
   return db.transaction(async (tx) => {
     const [account] = await tx
-      .select({ id: zhihuiValueAccounts.id })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, input.userId))
+      .select({ id: userPoints.id })
+      .from(userPoints)
+      .where(eq(userPoints.userId, input.userId))
       .limit(1)
       .for('update')
     if (!account) return false
 
     const [hold] = await tx
-      .select({ id: zhihuiValueHolds.id })
-      .from(zhihuiValueHolds)
+      .select({ id: pointHolds.id })
+      .from(pointHolds)
       .where(
         and(
-          eq(zhihuiValueHolds.userId, input.userId),
-          eq(zhihuiValueHolds.source, input.source),
-          eq(zhihuiValueHolds.referenceId, input.referenceId),
-          inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
+          eq(pointHolds.userId, input.userId),
+          eq(pointHolds.source, input.source),
+          eq(pointHolds.referenceId, input.referenceId),
+          inArray(pointHolds.status, ['held', 'settle_pending']),
         ),
       )
       .limit(1)
@@ -675,12 +671,12 @@ export async function markPointHoldPendingSettlement(input: {
       // 异步回调等“调用后才结算”的链路没有预扣 hold;仍要落一条 0 冻结的
       // settle_pending 行作为重试队列,否则结算失败后没有任何账可追。
       if (amount <= 0) return false
-      await tx.insert(zhihuiValueHolds).values({
+      await tx.insert(pointHolds).values({
         userId: input.userId,
         source: input.source,
         referenceId: input.referenceId,
         modelId: input.modelId ?? null,
-        amountCents: 0,
+        amount: 0,
         pricingSnapshot: sql`${patch}::jsonb`,
         status: 'settle_pending',
         expiresAt: new Date(Date.now() + POINTS_SETTLE_PENDING_TTL_MS),
@@ -689,13 +685,13 @@ export async function markPointHoldPendingSettlement(input: {
     }
 
     await tx
-      .update(zhihuiValueHolds)
+      .update(pointHolds)
       .set({
         status: 'settle_pending',
         expiresAt: new Date(Date.now() + POINTS_SETTLE_PENDING_TTL_MS),
-        pricingSnapshot: sql`coalesce(${zhihuiValueHolds.pricingSnapshot}, '{}'::jsonb) || ${patch}::jsonb`,
+        pricingSnapshot: sql`coalesce(${pointHolds.pricingSnapshot}, '{}'::jsonb) || ${patch}::jsonb`,
       })
-      .where(eq(zhihuiValueHolds.id, hold.id))
+      .where(eq(pointHolds.id, hold.id))
     return true
   })
 }
@@ -709,16 +705,16 @@ export async function retryPendingPointHolds(
 ): Promise<{ scanned: number; settled: number; failed: number }> {
   const rows = await db
     .select({
-      id: zhihuiValueHolds.id,
-      userId: zhihuiValueHolds.userId,
-      source: zhihuiValueHolds.source,
-      referenceId: zhihuiValueHolds.referenceId,
-      amount: zhihuiValueHolds.amountCents,
-      pricingSnapshot: zhihuiValueHolds.pricingSnapshot,
+      id: pointHolds.id,
+      userId: pointHolds.userId,
+      source: pointHolds.source,
+      referenceId: pointHolds.referenceId,
+      amount: pointHolds.amount,
+      pricingSnapshot: pointHolds.pricingSnapshot,
     })
-    .from(zhihuiValueHolds)
-    .where(eq(zhihuiValueHolds.status, 'settle_pending'))
-    .orderBy(zhihuiValueHolds.createdAt)
+    .from(pointHolds)
+    .where(eq(pointHolds.status, 'settle_pending'))
+    .orderBy(pointHolds.createdAt)
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 500))
 
   let settled = 0
@@ -770,18 +766,18 @@ export async function cleanupPointHolds(options?: {
   const retentionDays = Math.min(Math.max(Math.trunc(options?.retentionDays ?? 90), 7), 365)
   const expiredRes = await db.execute(sql`
     with expired as (
-      update zhihui_value_holds
+      update point_holds
       set status = 'expired', settled_at = now()
       where status = 'held' and expires_at < now()
-      returning user_id, amount_cents
+      returning user_id, amount
     ),
     agg as (
-      select user_id, count(*)::int as holds, sum(amount_cents)::int as total
+      select user_id, count(*)::int as holds, sum(amount)::int as total
       from expired
       group by user_id
     )
-    update zhihui_value_accounts p
-    set reserved_cents = greatest(p.reserved_cents - agg.total, 0),
+    update user_points p
+    set reserved_points = greatest(p.reserved_points - agg.total, 0),
         updated_at = now()
     from agg
     where p.user_id = agg.user_id
@@ -796,7 +792,7 @@ export async function cleanupPointHolds(options?: {
   const expired = expiredRows.reduce((sum, r) => sum + Number(r.holds ?? 0), 0)
 
   const deleteRes = await db.execute(sql`
-    delete from zhihui_value_holds
+    delete from point_holds
     where status <> 'held'
       and settled_at is not null
       and settled_at < now() - (${retentionDays}::int * interval '1 day')
@@ -830,7 +826,7 @@ export interface PointHoldHealth {
   }
   /** 近 24 小时按 source 拆分,定位哪个业务口冻结最多 */
   bySource: Array<{ source: string; status: string; count: number; points: number }>
-  /** zhihui_value_accounts.reserved_cents 与 zhihui_value_holds held 汇总不一致的账户 */
+  /** user_points.reserved_points 与 point_holds held 汇总不一致的账户 */
   reservedMismatch: { users: number; points: number }
 }
 
@@ -838,14 +834,14 @@ export interface PointHoldHealth {
  * 积分冻结健康大盘(2026-11-26 立)。
  *
  * 只看日志无法回答"现在压了多少积分、有没有过期没释放、账面 reserved 是否漂移",
- * 这里把 zhihui_value_holds 的实时状态聚合成一屏可观测指标;只读,不修改任何数据。
+ * 这里把 point_holds 的实时状态聚合成一屏可观测指标;只读,不修改任何数据。
  */
 export async function getPointHoldHealth(): Promise<PointHoldHealth> {
   const heldRes = await db.execute(sql`
     select count(*)::int as count,
-           coalesce(sum(amount_cents), 0)::bigint as points,
+           coalesce(sum(amount), 0)::bigint as points,
            min(created_at) as oldest
-    from zhihui_value_holds
+    from point_holds
     where status = 'held'
   `)
   const heldRow = holdRows<{
@@ -861,8 +857,8 @@ export async function getPointHoldHealth(): Promise<PointHoldHealth> {
     : 0
 
   const staleRes = await db.execute(sql`
-    select count(*)::int as count, coalesce(sum(amount_cents), 0)::bigint as points
-    from zhihui_value_holds
+    select count(*)::int as count, coalesce(sum(amount), 0)::bigint as points
+    from point_holds
     where status = 'held' and expires_at < now()
   `)
   const staleRow = holdRows<{ count: number; points: number | string }>(staleRes)[0]
@@ -872,8 +868,8 @@ export async function getPointHoldHealth(): Promise<PointHoldHealth> {
   }
 
   const pendingRes = await db.execute(sql`
-    select count(*)::int as count, coalesce(sum(amount_cents), 0)::bigint as points
-    from zhihui_value_holds
+    select count(*)::int as count, coalesce(sum(amount), 0)::bigint as points
+    from point_holds
     where status = 'settle_pending'
   `)
   const pendingRow = holdRows<{ count: number; points: number | string }>(pendingRes)[0]
@@ -883,8 +879,8 @@ export async function getPointHoldHealth(): Promise<PointHoldHealth> {
   }
 
   const last24Res = await db.execute(sql`
-    select status, count(*)::int as count, coalesce(sum(amount_cents), 0)::bigint as points
-    from zhihui_value_holds
+    select status, count(*)::int as count, coalesce(sum(amount), 0)::bigint as points
+    from point_holds
     where status in ('expired', 'settled', 'released')
       and settled_at >= now() - interval '24 hours'
     group by status
@@ -903,8 +899,8 @@ export async function getPointHoldHealth(): Promise<PointHoldHealth> {
   }
 
   const bySourceRes = await db.execute(sql`
-    select source, status, count(*)::int as count, coalesce(sum(amount_cents), 0)::bigint as points
-    from zhihui_value_holds
+    select source, status, count(*)::int as count, coalesce(sum(amount), 0)::bigint as points
+    from point_holds
     where status in ('held', 'settle_pending')
        or (status in ('expired', 'settled', 'released')
            and settled_at >= now() - interval '24 hours')
@@ -926,16 +922,16 @@ export async function getPointHoldHealth(): Promise<PointHoldHealth> {
 
   const mismatchRes = await db.execute(sql`
     with held as (
-      select user_id, sum(amount_cents)::bigint as points
-      from zhihui_value_holds
+      select user_id, sum(amount)::bigint as points
+      from point_holds
       where status in ('held', 'settle_pending')
       group by user_id
     )
     select count(*)::int as users,
-           coalesce(sum(abs(p.reserved_cents - coalesce(h.points, 0))), 0)::bigint as points
-    from zhihui_value_accounts p
+           coalesce(sum(abs(p.reserved_points - coalesce(h.points, 0))), 0)::bigint as points
+    from user_points p
     left join held h on h.user_id = p.user_id
-    where p.reserved_cents <> coalesce(h.points, 0)
+    where p.reserved_points <> coalesce(h.points, 0)
   `)
   const mismatchRow = holdRows<{ users: number; points: number | string }>(mismatchRes)[0]
   const reservedMismatch = {

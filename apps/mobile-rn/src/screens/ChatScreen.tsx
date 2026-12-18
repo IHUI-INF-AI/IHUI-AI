@@ -181,7 +181,6 @@ import {
   type ChatScreenMessage,
   type ChatScreenModel,
 } from '@ihui/rn-app'
-import { ErrorState } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
@@ -300,7 +299,6 @@ import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
 import {
-  rnSpacingFor,
   DISPLAY_GLYPH_SIZES,
   STROKE_WIDTH,
   ICON_SIZES,
@@ -311,7 +309,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
   OptionChip,
@@ -1469,7 +1466,7 @@ export function ChatScreen() {
     getTokenBalance()
       .then((res) => {
         if (cancelled) return
-        if (res.success) setTokenQuantity(res.data.balanceCents)
+        if (res.success) setTokenQuantity(res.data.balance)
         // 失败保持默认 0,静默降级
       })
       .catch(() => {
@@ -4018,7 +4015,7 @@ export function ChatScreen() {
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
               >
-                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <Search size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4027,7 +4024,7 @@ export function ChatScreen() {
                 onPress={() => setDrawerVisible(true)}
                 accessibilityLabel={t('chat.topBarMenu')}
               >
-                <PanelLeftRounded size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <PanelLeftRounded size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4036,7 +4033,7 @@ export function ChatScreen() {
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
               >
-                <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <Bot size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
                   (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
@@ -4048,7 +4045,7 @@ export function ChatScreen() {
                 onPress={showQrCode}
                 accessibilityLabel={t('chat.topBarCommunity')}
               >
-                <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <QrCode size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
             </View>
           }
@@ -4388,13 +4385,18 @@ export function ChatScreen() {
           {materialDetailLoading ? (
             <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
-            <ErrorState
-              message={materialDetailError}
-              onRetry={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-              retryLabel={tStatic('chat.voiceNote.action.retry')}
-              colorScheme={resolvedTheme}
-              dense
-            />
+            <View style={styles.detailDialogErrorWrap}>
+              <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
+              <Button
+                variant="default"
+                size="sm"
+                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+              >
+                <Text style={styles.detailDialogRetryText}>
+                  {tStatic('chat.voiceNote.action.retry')}
+                </Text>
+              </Button>
+            </View>
           ) : materialDetailData ? (
             <ScrollView style={styles.detailDialogScroll}>
               {MATERIAL_DETAIL_FIELDS.map((f) => {
@@ -4886,7 +4888,7 @@ const styles = StyleSheet.create({
   // ── D135 执行/交互帧最小可视态 ──
   interactionCard: {
     ...cardSurface(tokens),
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.sm,
     padding: rnSpacing['xs-loose'],
     gap: rnSpacing.xs,
   },
@@ -4908,7 +4910,7 @@ const styles = StyleSheet.create({
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
   questionDock: {
     marginHorizontal: rnSpacing['xs-loose'],
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.xs,
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
@@ -5209,6 +5211,21 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.size + 4,
     color: tokens.text.primary,
+  },
+  detailDialogErrorWrap: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  detailDialogErrorText: {
+    fontSize: rnType.label.size,
+    color: tokens.text.secondary,
+  },
+  detailDialogRetryText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelItem: {

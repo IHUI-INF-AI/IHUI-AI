@@ -1,0 +1,38 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 1,
+  "total": 1,
+  "graded": 1,
+  "partial_count": 0,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-halluc-c01",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 16,
+      "calls": [],
+      "reasons": [],
+      "content_head": "你好呀，祝你今天好心情一直在线！",
+      "elapsed_ms": 10582,
+      "partial": false,
+      "untested_dims": []
+    }
+  ]
+}

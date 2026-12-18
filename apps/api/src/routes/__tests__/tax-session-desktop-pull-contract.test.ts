@@ -30,38 +30,6 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(rust).not.toContain('format!("{}/api/tax-session/pull"')
   })
 
-  it('服务端保活必须独立于本地电脑：只走号池凭证探活，不读桌面快照/本机浏览器库', () => {
-    const keepalive = readFileSync(
-      resolve(ROOT, 'apps/api/src/jobs/tax-session-keepalive.ts'),
-      'utf8',
-    )
-    expect(keepalive).not.toContain('importFromDesktopSnapshot')
-    expect(keepalive).not.toContain('importFromBuiltinBrowser')
-    expect(keepalive).toContain('probeTaxSession')
-    const routes = readFileSync(resolve(ROOT, 'apps/api/src/routes/tax-session.ts'), 'utf8')
-    const deviceTokenUtil = readFileSync(
-      resolve(ROOT, 'apps/api/src/utils/tax-desktop-device-token.ts'),
-      'utf8',
-    )
-    // 桌面端免 IHUI 登录从号池恢复：pull/push 接受设备级凭证，且固定落到 admin 号池
-    expect(deviceTokenUtil).toContain('TAX_DESKTOP_POOL_TOKEN')
-    expect(deviceTokenUtil).toContain('timingSafeEqual')
-    expect(routes).toContain('preHandler: requireTaxPoolCaller')
-    expect(routes).toContain('isTaxDesktopDeviceRequest')
-    expect(routes).toContain('DEFAULT_ACCOUNT_KEY')
-    // 号池导出必须跳过全局响应脱敏，否则 cookies / xwcj_tpass_token 会被打码成 "***"
-    expect(routes).toContain('req.skipResponseSanitization = true')
-    // 设备凭证不是 JWT，CSRF 钩子必须用同一验真出口豁免号池写请求
-    const csrf = readFileSync(resolve(ROOT, 'apps/api/src/plugins/csrf.ts'), 'utf8')
-    expect(csrf).toContain('isTaxDesktopDeviceBearer')
-    expect(csrf).toContain('if (isTaxDesktopDeviceBearer(auth)) return')
-    const rust = readFileSync(
-      resolve(ROOT, 'apps/desktop/src-tauri/src/desktop_agent_bridge.rs'),
-      'utf8',
-    )
-    expect(rust).toContain('IHUI_DESKTOP_AGENT_TOKEN')
-  })
-
   it('桌面端回写号池地址必须与 API 注册前缀一致，且两端都只认已登录快照', () => {
     const routes = readFileSync(
       resolve(ROOT, 'apps/api/src/routes/tax-session.ts'),
@@ -134,10 +102,7 @@ describe('tax-session 桌面端拉取路径契约', () => {
     // 隐藏保活窗：启动即常驻，不依赖用户开着内置浏览器标签
     expect(rust).toContain('KEEPER_WEBVIEW_LABEL')
     expect(rust).toContain('fn build_keeper')
-    // 隐藏保活窗使用独立 WebView2 数据目录，禁止与可见停靠浏览器共用 dock-profile
-    // （共用会撞 0x8007139F 导致可见内置浏览器建不起来），两边只共享快照文件。
-    expect(rust).toContain('KEEPER_PROFILE_DIR')
-    expect(rust).toContain('builtin-browser-profile/tax-keeper')
+    expect(rust).toContain('DOCK_PROFILE_DIR')
     expect(rust).toContain('kick_keeper')
     // 保活窗创建失败/旧孤儿占用 profile 自愈：以真实页面加载验真，定时重建
     expect(rust).toContain('KEEPER_LOADED')

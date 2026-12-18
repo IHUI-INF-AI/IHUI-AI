@@ -12,8 +12,8 @@ import { Card, CardContent, Button, Input } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { ErrorState } from '@/components/common/ErrorState'
-import { Empty, PageShell } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 interface TierInfo {
   fromTokens: number
@@ -158,16 +158,14 @@ export default function RelayBenefitsPage() {
             </div>
           )}
           {tierQ.error && (
-            <ErrorState
-              message="阶梯计价进度加载失败"
-              hint={(tierQ.error as Error).message}
-              onRetry={() => void tierQ.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.relay.benefits.error' }}
+              variant="danger"
+              description={(tierQ.error as Error).message}
             />
           )}
           {tier && tier.tiers.length === 0 && (
-            <Empty title={t('tierEmpty')} variant="dense" />
+            <p className="py-2 text-body text-muted-foreground">{t('tierEmpty')}</p>
           )}
           {tier && tier.tiers.length > 0 && (
             <div className="space-y-3">
@@ -241,10 +239,10 @@ export default function RelayBenefitsPage() {
             </Button>
           </div>
           {claimM.isError && (
-            <ErrorState
-              message="优惠券领取失败"
-              hint={(claimM.error as Error).message}
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.relay.benefits.error' }}
+              variant="danger"
+              description={(claimM.error as Error).message}
             />
           )}
           <p className="text-label font-medium text-muted-foreground">{t('couponList')}</p>
@@ -253,16 +251,8 @@ export default function RelayBenefitsPage() {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               {t('loading')}
             </div>
-          ) : couponsQ.error ? (
-            <ErrorState
-              message="优惠券列表加载失败"
-              hint={(couponsQ.error as Error).message}
-              onRetry={() => void couponsQ.refetch()}
-              retryLabel="重试"
-              dense
-            />
           ) : (couponsQ.data?.list ?? []).length === 0 ? (
-            <Empty title={t('couponEmpty')} variant="dense" />
+            <p className="py-3 text-body text-muted-foreground">{t('couponEmpty')}</p>
           ) : (
             <ul className="space-y-2">
               {(couponsQ.data?.list ?? []).map((c) => {

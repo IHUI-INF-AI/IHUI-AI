@@ -621,7 +621,7 @@ describe('O4-P4 能力判定无需逐路由接线(登记表自洽)', () => {
   })
 
   it('未登记的 /api 路径 → undefined(默认拒绝,不猜能力)', () => {
-    expect(findOpenCapability('GET', '/api/zhihui-value/balance')).toBeUndefined()
+    expect(findOpenCapability('GET', '/api/wallet/balance')).toBeUndefined()
     expect(findOpenCapability('DELETE', '/api/skills')).toBeUndefined()
   })
 

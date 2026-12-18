@@ -324,9 +324,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  headerClosePressed: {
-    opacity: 0.6,
-  },
   headerTitle: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,
@@ -342,7 +339,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.md,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.sm,
   },
   rowWithThumb: {
     flexDirection: 'row',

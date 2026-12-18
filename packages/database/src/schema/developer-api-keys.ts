@@ -37,7 +37,7 @@ export const developerApiKeys = pgTable(
     status: varchar('status', { length: 20 }).default('active').notNull(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     rateLimit: integer('rate_limit').default(60).notNull(),
-    // --- P0-5 网关计费字段(2026-07-29 立) ---
+    // --- P0-5 中转站计费字段(2026-07-29 立) ---
     /** Token 余额(-1 = 无限额度,0 = 余额耗尽,>0 = 可用 token 数) */
     tokenBalance: bigint('token_balance', { mode: 'number' }).default(-1).notNull(),
     /** 成本余额(分,-1 = 无限额度,0 = 余额耗尽,>0 = 可用分) */

@@ -218,9 +218,7 @@ export function NewsletterScreen({
                 </Text>
               </View>
 
-              {status === 'error' ? (
-                <FieldError colorScheme={colorScheme} message={errorMsg} />
-              ) : null}
+              {status === 'error' ? <FieldError message={errorMsg} /> : null}
 
               <Button
                 variant="default"
@@ -258,7 +256,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
 
     hero: {
@@ -374,8 +372,9 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 44,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-    
-backgroundColor: tk.surface.card,},
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.divider,
+    },
     articleTitle: {
       flex: 1,
       fontSize: rnType.label.size,

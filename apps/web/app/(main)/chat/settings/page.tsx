@@ -19,7 +19,7 @@ import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from 
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ChatSettings {
   model: string
@@ -184,7 +184,13 @@ export default function ChatSettingsPage() {
             </CardContent>
           </Card>
 
-          {err && <ErrorState message="聊天设置保存失败" hint={err} dense />}
+          {err && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.chat.settings.error' }}
+              variant="danger"
+              description={err}
+            />
+          )}
 
           <div className="flex justify-end gap-2">
             <Button

@@ -12,19 +12,14 @@ import { STATUS_BADGE } from './helpers'
 import { INSTANCE_STATUS_KEYS } from '../../helpers'
 import type { Task } from './types'
 import { TapTarget } from '@ihui/ui-react'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   tasks: Task[]
   isLoading: boolean
-  error?: string | null
-  onRetry?: () => void
 }
 
-export function InstanceTasks({ tasks, isLoading, error, onRetry }: Props) {
+export function InstanceTasks({ tasks, isLoading }: Props) {
   const t = useTranslations('workflows')
-  const tc = useTranslations('common')
   return (
     <div className="space-y-2">
       <h2 className="flex items-center gap-2 section-title-sm">
@@ -36,15 +31,10 @@ export function InstanceTasks({ tasks, isLoading, error, onRetry }: Props) {
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
-      ) : error ? (
-        <ErrorState
-          dense
-          message={error || tc('loadFailed')}
-          onRetry={onRetry}
-          retryLabel={tc('retry')}
-        />
       ) : tasks.length === 0 ? (
-        <Empty icon={ListChecks} title={t('instanceDetail.noTasks')} />
+        <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
+          {t('instanceDetail.noTasks')}
+        </div>
       ) : (
         <div className="space-y-2">
           {tasks.map((task) => (

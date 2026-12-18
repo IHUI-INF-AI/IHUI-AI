@@ -50,9 +50,8 @@ const emptyDraft: StepDraft = {
   priority: 'medium',
 }
 
-export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormProps) {
+export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }: PlanFormProps) {
   const t = useTranslations('plan')
-  const submitText = submitLabel ?? t('form.save')
   const [title, setTitle] = React.useState(initial?.title ?? '')
   const [goal, setGoal] = React.useState(initial?.goal ?? '')
   const [scope, setScope] = React.useState(initial?.scope ?? '')
@@ -73,11 +72,11 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
     e.preventDefault()
     setError(null)
     if (!title.trim()) {
-      setError(t('form.requiredTitle'))
+      setError('请填写计划标题')
       return
     }
     if (!goal.trim()) {
-      setError(t('form.requiredGoal'))
+      setError('请填写计划目标')
       return
     }
     const cleanSteps = steps
@@ -106,68 +105,68 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="plan-title">{t('form.titleLabel')}</Label>
+        <Label htmlFor="plan-title">计划标题 *</Label>
         <Input
           id="plan-title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={t('form.titlePlaceholder')}
+          placeholder="例如:优化登录流程"
           maxLength={128}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="plan-goal">{t('form.goalLabel')}</Label>
+        <Label htmlFor="plan-goal">计划目标 *</Label>
         <Textarea
           id="plan-goal"
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
-          placeholder={t('form.goalPlaceholder')}
+          placeholder="本次计划要达成的可量化目标,例如:登录接口响应时间 < 200ms"
           rows={3}
           className={textareaClass}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="plan-scope">{t('form.scopeLabel')}</Label>
+        <Label htmlFor="plan-scope">修改范围</Label>
         <Textarea
           id="plan-scope"
           value={scope}
           onChange={(e) => setScope(e.target.value)}
-          placeholder={t('form.scopePlaceholder')}
+          placeholder="本次计划涉及的文件/模块/接口范围"
           rows={3}
           className={textareaClass}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="plan-constraints">{t('form.constraintsLabel')}</Label>
+        <Label htmlFor="plan-constraints">约束边界</Label>
         <Textarea
           id="plan-constraints"
           value={constraints}
           onChange={(e) => setConstraints(e.target.value)}
-          placeholder={t('form.constraintsPlaceholder')}
+          placeholder="不可破坏的兼容性/性能/安全约束,例如:不得改用户表结构"
           rows={2}
           className={textareaClass}
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="plan-tags">{t('form.tagsLabel')}</Label>
+        <Label htmlFor="plan-tags">标签(逗号分隔)</Label>
         <Input
           id="plan-tags"
           value={tagsInput}
           onChange={(e) => setTagsInput(e.target.value)}
-          placeholder={t('form.tagsPlaceholder')}
+          placeholder="例如:性能, 登录, P1"
         />
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label>{t('form.stepsLabel')}</Label>
+          <Label>步骤清单</Label>
           <Button type="button" size="sm" variant="outline" onClick={addStep}>
             <Plus className="h-3.5 w-3.5" />
-            {t('form.addStep')}
+            添加步骤
           </Button>
         </div>
         <div className="space-y-2">
@@ -180,7 +179,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                 <Input
                   value={step.title}
                   onChange={(e) => updateStep(i, { title: e.target.value })}
-                  placeholder={t('form.stepTitlePlaceholder')}
+                  placeholder="步骤标题,例如:添加 Zod 校验"
                   className="h-8 flex-1"
                 />
                 <div className="flex items-center gap-0.5">
@@ -190,7 +189,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                     variant="ghost"
                     onClick={() => moveStep(i, -1)}
                     disabled={i === 0}
-                    aria-label={t('form.moveUp')}
+                    aria-label="上移"
                   >
                     <ChevronUp className="h-3.5 w-3.5" />
                   </Button>
@@ -200,7 +199,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                     variant="ghost"
                     onClick={() => moveStep(i, 1)}
                     disabled={i === steps.length - 1}
-                    aria-label={t('form.moveDown')}
+                    aria-label="下移"
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
                   </Button>
@@ -210,7 +209,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                     variant="ghost"
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() => removeStep(i)}
-                    aria-label={t('form.removeStep')}
+                    aria-label="删除步骤"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -219,13 +218,13 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
               <Textarea
                 value={step.description}
                 onChange={(e) => updateStep(i, { description: e.target.value })}
-                placeholder={t('form.stepDescPlaceholder')}
+                placeholder="步骤描述(可选)"
                 rows={2}
                 className={cn(textareaClass, 'text-label')}
               />
               <div className="flex flex-wrap items-center gap-3 text-label">
                 <label className="inline-flex items-center gap-1.5">
-                  <span className="text-muted-foreground">{t('form.status')}</span>
+                  <span className="text-muted-foreground">状态</span>
                   <NativeSelect
                     value={step.status}
                     onChange={(e) => updateStep(i, { status: e.target.value as PlanStepStatus })}
@@ -239,7 +238,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                   </NativeSelect>
                 </label>
                 <label className="inline-flex items-center gap-1.5">
-                  <span className="text-muted-foreground">{t('form.priority')}</span>
+                  <span className="text-muted-foreground">优先级</span>
                   <NativeSelect
                     value={step.priority}
                     onChange={(e) => updateStep(i, { priority: e.target.value as PlanPriority })}
@@ -257,7 +256,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
           ))}
           {steps.length === 0 && (
             <div className="rounded-md py-6 text-center text-body text-muted-foreground">
-              {t('form.emptySteps')}
+              暂无步骤,点击"添加步骤"开始规划
             </div>
           )}
         </div>
@@ -266,10 +265,10 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
-            {t('form.cancel')}
+            取消
           </Button>
         )}
-        <Button type="submit">{submitText}</Button>
+        <Button type="submit">{submitLabel}</Button>
       </div>
     </form>
   )

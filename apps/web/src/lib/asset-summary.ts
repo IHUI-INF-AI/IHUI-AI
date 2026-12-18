@@ -50,8 +50,6 @@ export interface AssetCard {
 /** 不可用占位符。用全角破折号,与「0」在视觉上一眼可分。 */
 export const ASSET_UNKNOWN = '—'
 
-export type AssetTranslate = (key: string, values?: Record<string, string | number>) => string
-
 function countValue(n: number | null | undefined): { value: string; tone: AssetTone } {
   if (n === null || n === undefined || Number.isNaN(n)) {
     return { value: ASSET_UNKNOWN, tone: 'unknown' }
@@ -59,15 +57,15 @@ function countValue(n: number | null | undefined): { value: string; tone: AssetT
   return { value: n.toLocaleString('en-US'), tone: n > 0 ? 'ok' : 'empty' }
 }
 
-function money(n: number, t: AssetTranslate): string {
-  return t('valueZhihui', { value: n.toFixed(2) })
+function money(n: number): string {
+  return `¥${n.toFixed(2)}`
 }
 
 /**
  * 生成资产中心六张卡。顺序固定:账号 → 发布 → 素材 → 知识 → 记忆 → 收益。
  * 入参允许整块缺失;函数不抛错,保证页面在任一接口 5xx 时仍能渲染其余五张。
  */
-export function buildAssetCards(s: AssetSnapshot, t: AssetTranslate): AssetCard[] {
+export function buildAssetCards(s: AssetSnapshot): AssetCard[] {
   const accounts = s.accounts
   const accountCount = countValue(accounts?.total)
   const publish = s.publish
@@ -79,59 +77,57 @@ export function buildAssetCards(s: AssetSnapshot, t: AssetTranslate): AssetCard[
   return [
     {
       id: 'accounts',
-      title: t('cardAccounts'),
+      title: '发布账号',
       href: '/publish/accounts',
       value: accountCount.value,
       hint:
         accounts && accounts.total > 0
-          ? t('hintAccountsActive', { active: accounts.active })
+          ? `可用 ${accounts.active} 个 · 掉线就续期`
           : accounts
-            ? t('hintAccountsEmpty')
-            : t('hintUnavailable'),
+            ? '还没接账号 · 点这里接入'
+            : '接口暂不可用 · 点这里查看',
       tone: accountCount.tone,
     },
     {
       id: 'publish',
-      title: t('cardPublish'),
+      title: '发布任务',
       href: '/publish/history',
       value: publishCount.value,
       hint: publish
-        ? t('hintPublishActive', { inFlight: inFlight ?? 0, draft: publish.draft, failed: publish.failed })
-        : t('hintUnavailable'),
+        ? `在途 ${inFlight} · 草稿 ${publish.draft} · 失败 ${publish.failed}`
+        : '接口暂不可用 · 点这里查看',
       tone: publishCount.tone,
     },
     {
       id: 'artifacts',
-      title: t('cardArtifacts'),
+      title: '素材',
       href: '/image-gen',
       value: countValue(s.artifacts).value,
-      hint: t('hintArtifacts'),
+      hint: '图片/视频/文档 · 生成与复用',
       tone: countValue(s.artifacts).tone,
     },
     {
       id: 'knowledge',
-      title: t('cardKnowledge'),
+      title: '知识库',
       href: '/knowledge-base',
       value: countValue(s.knowledge).value,
-      hint: t('hintKnowledge'),
+      hint: '条目总数 · 喂给 AI 的资料底稿',
       tone: countValue(s.knowledge).tone,
     },
     {
       id: 'memory',
-      title: t('cardMemory'),
+      title: '记忆',
       href: '/memory',
       value: countValue(s.memory).value,
-      hint: t('hintMemory'),
+      hint: 'AI 记住的偏好与事实 · 可逐条删',
       tone: countValue(s.memory).tone,
     },
     {
       id: 'earnings',
-      title: t('cardEarnings'),
-      href: '/assets?tab=zhihui-value',
-      value: earnings ? money(earnings.balance, t) : ASSET_UNKNOWN,
-      hint: earnings
-        ? t('hintEarningsFrozen', { frozen: money(earnings.frozen, t) })
-        : t('hintUnavailable'),
+      title: '收益',
+      href: '/assets?tab=wallet',
+      value: earnings ? money(earnings.balance) : ASSET_UNKNOWN,
+      hint: earnings ? `冻结 ${money(earnings.frozen)} · 可提现口径` : '接口暂不可用 · 点这里查看',
       tone: earningsTone,
     },
   ]

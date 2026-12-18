@@ -10,6 +10,7 @@ import {
   ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
 } from '@ihui/design-tokens'
+import { InputShellProvider } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -457,23 +458,25 @@ function MessageInputImpl(props: MessageInputProps) {
               </div>
             )}
             {/* 共享层 WebInputCore(textarea + 字符计数 + 清除 + 发送/停止),契约对齐 packages/types MessageInputProps */}
-            <WebInputCore
-              ref={inputCoreRef}
-              text={value}
-              placeholder={effectivePlaceholder}
-              isStreaming={isStreaming}
-              onTextChange={setValue}
-              onSend={submitAndDismissLinkPreview}
-              onStop={onStop}
-              onClear={() => setValue('')}
-              t={t}
-              sendLabel={sendLabel}
-              stopLabel={stopLabel}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onRemoveLastAttachment={handleRemoveLastAttachment}
-              onPaste={handlePasteWithReferencePreview}
-            />
+            <InputShellProvider>
+              <WebInputCore
+                ref={inputCoreRef}
+                text={value}
+                placeholder={effectivePlaceholder}
+                isStreaming={isStreaming}
+                onTextChange={setValue}
+                onSend={submitAndDismissLinkPreview}
+                onStop={onStop}
+                onClear={() => setValue('')}
+                t={t}
+                sendLabel={sendLabel}
+                stopLabel={stopLabel}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onRemoveLastAttachment={handleRemoveLastAttachment}
+                onPaste={handlePasteWithReferencePreview}
+              />
+            </InputShellProvider>
             {/* 语音常驻宿主(2026-11-04):引擎 / Ctrl+Alt+V·B·H 监听 / 播报字幕条不能住在
                 「+ → 更多工具」抽屉里 —— 菜单条件挂载,关了菜单录音即断、字幕即失、快捷键即哑。 */}
             <VoiceCompanion
@@ -579,7 +582,7 @@ function MessageInputImpl(props: MessageInputProps) {
                     setAddMenuMode('menu')
                     // 连接器能力(2026-11-25,同日扩写):toggle 虚拟 pluginId,mergeAgentTools
                     // 会映射成 2 只读 + 2 写共四枚工具;写工具执行前弹审批。
-                    // 授权管理仍在 /connectors 页(插件市场顶部「相关市场」可直达),不在此处跳转。
+                    // 授权管理仍在 /connectors 页(顶栏生态市场入口),不在此处跳转。
                     const store = chatStore.getState()
                     if (store.selectedTools.includes(CONNECTORS_TOOL_ID)) {
                       store.removeSelectedTool(CONNECTORS_TOOL_ID)

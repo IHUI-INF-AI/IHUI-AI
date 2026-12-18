@@ -14,7 +14,6 @@ import {
   rnRadiusFor,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -23,7 +22,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
  * 平台无关:GET/DELETE /api/search/history 与时间 Intl 格式化由薄壳注入。
@@ -80,7 +78,7 @@ export function SearchHistoryScreen({
           />
           <View style={styles.titleBox}>
             <View style={styles.titleRow}>
-              <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} />
+              <History size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
               <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
@@ -96,7 +94,7 @@ export function SearchHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+              <Trash2 size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>
@@ -115,7 +113,7 @@ export function SearchHistoryScreen({
         ) : loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
-          <ErrorToast message={error} />
+          <Text style={styles.error}>{error}</Text>
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Search}
@@ -188,17 +186,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-    },
-    muted: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
+    error: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     listCard: {
       marginTop: rnSpacing.lg,

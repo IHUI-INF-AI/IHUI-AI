@@ -16,14 +16,13 @@
  */
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Building2, Check, Loader2, Sparkles, Zap } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   fetchApiSubscriptionPlans,
@@ -34,6 +33,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { formatCents, formatCountdown, formatDate, formatTokens, windowPercent } from './helpers'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type WindowType = SubscriptionWindowStatus['windowType']
 
@@ -70,7 +70,7 @@ function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
         </div>
       )}
       <p className="text-size-caption text-muted-foreground">
-        {t('resetsIn')} {formatCountdown(w.resetsInSeconds, t)}
+        {t('resetsIn')} {formatCountdown(w.resetsInSeconds)}
       </p>
     </div>
   )
@@ -166,14 +166,13 @@ function PlanCard({
 
 export function SubscribeTab() {
   const t = useTranslations('purchase')
-  const locale = useLocale()
   const router = useRouter()
   const toast = useToast()
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['purchase', 'subscriptions'],
     enabled: allow,
     queryFn: async () => {
@@ -218,12 +217,10 @@ export function SubscribeTab() {
   return (
     <div className="space-y-4">
       {error && (
-        <ErrorState
-          message={t('loadPlansFailed')}
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel={t('retry')}
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.purchase.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 
@@ -238,7 +235,7 @@ export function SubscribeTab() {
                 <span className="text-body font-medium">{subscription.planName}</span>
               </div>
               <span className="text-label text-muted-foreground">
-                {t('expiresAt')} {formatDate(subscription.endAt, locale)}
+                {t('expiresAt')} {formatDate(subscription.endAt)}
               </span>
             </div>
             <p className="text-label text-muted-foreground">

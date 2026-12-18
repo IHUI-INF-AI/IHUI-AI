@@ -174,7 +174,7 @@ export function QoderCaptureDialog({
                       })
                     }}
                   />
-                  <span className="font-mono">{item.nickname || item.uid || t('localSession')}</span>
+                  <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
                   <span className="truncate text-label text-muted-foreground">
                     {item.edition}
                     {item.version ? ` · v${item.version}` : ''}
@@ -357,7 +357,7 @@ export function WorkbuddyCaptureDialog({
                         })
                       }}
                     />
-                    <span className="font-mono">{item.nickname || item.uid || t('localSession')}</span>
+                    <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
                     <span className="truncate text-label text-muted-foreground">
                       {item.domain}
                       {item.expires_at > 0

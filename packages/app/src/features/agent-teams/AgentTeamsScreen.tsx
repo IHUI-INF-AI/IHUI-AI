@@ -36,7 +36,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, buttonForeground, cardSurface, Input, Loading, Tappable } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -333,7 +332,7 @@ export function AgentTeamsScreen({
                 key={entry.id}
                 style={[
                   styles.entryRow,
-                  entry.failed && styles.entryDangerTint,
+                  entry.failed && styles.entryFailed,
                   entry.unread && styles.entryUnread,
                 ]}
               >
@@ -342,10 +341,7 @@ export function AgentTeamsScreen({
                     {entry.fromLabel}
                   </Text>
                   {entry.failed ? (
-                    <FieldError
-                      colorScheme={colorScheme}
-                      message={t('agentTeamBoard.dispatchFailed')}
-                    />
+                    <Text style={styles.failedTag}>{t('agentTeamBoard.dispatchFailed')}</Text>
                   ) : null}
                   <Text style={styles.metaText}>{entry.timeText}</Text>
                 </View>
@@ -547,10 +543,10 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollBody: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     },
     noticeBar: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
@@ -589,13 +585,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.card },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     memberRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -613,7 +607,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    iconBtn: { padding: rnSpacing.xs },
     entryRow: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
@@ -621,7 +614,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
-    entryDangerTint: { backgroundColor: tk.danger.light },
+    entryFailed: { backgroundColor: tk.danger.light },
     entryUnread: { borderLeftWidth: STROKE_WIDTH.emphasis, borderLeftColor: tk.line.selected },
     entryHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     entryFrom: {
@@ -630,6 +623,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
+    },
+    failedTag: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
     },
     entryText: {
       fontSize: rnType.bodySm.size,
@@ -670,7 +668,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: 0.5 },
     teamCard: {
-      // 2026-12-18 区域容器去描边:改用无边框 cardSurface
+      // 2026-12-14 收编:原 line.divider 描边保留观感,走 raised 的 subtle 档
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.xs,
@@ -691,7 +689,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      marginTop: 0,
+      marginTop: rnSpacing.sm,
     },
     dispatchInput: {
       minHeight: rnControlHeight.touch * 1.4,

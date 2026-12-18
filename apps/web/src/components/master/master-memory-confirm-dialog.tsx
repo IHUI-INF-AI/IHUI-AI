@@ -10,7 +10,6 @@
  */
 
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
 
 import { TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -21,8 +20,8 @@ export function MasterMemoryConfirmDialog({
   title,
   width = 'max-w-sm',
   confirmBusy,
-  busyText,
-  confirmText,
+  busyText = '清理中…',
+  confirmText = '确认清掉',
   error,
   onCancel,
   onConfirm,
@@ -39,7 +38,6 @@ export function MasterMemoryConfirmDialog({
   onConfirm: () => void
   children: ReactNode
 }) {
-  const t = useTranslations('masterMemory')
   return (
     <div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/35 p-4"
@@ -69,7 +67,7 @@ export function MasterMemoryConfirmDialog({
             disabled={confirmBusy}
             onClick={onCancel}
           >
-            {t('cancelBtn')}
+            算了
           </TapTarget>
           <TapTarget
             type="button"
@@ -77,7 +75,7 @@ export function MasterMemoryConfirmDialog({
             disabled={confirmBusy}
             onClick={onConfirm}
           >
-            {confirmBusy ? (busyText ?? t('cleaning')) : (confirmText ?? t('confirmClear'))}
+            {confirmBusy ? busyText : confirmText}
           </TapTarget>
         </div>
       </div>

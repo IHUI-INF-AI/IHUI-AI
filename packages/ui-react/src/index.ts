@@ -32,8 +32,8 @@ export type { PasswordInputProps } from './components/password-input'
 // SearchInput 全项目唯一搜索框(2026-12-18 收口):唯一实现与唯一样式在
 // packages/app/src/components/SearchInput.tsx,Web/扩展经 react-native-web 适配壳渲染;
 // 这里只做转出,不再保留第二套 DOM 实现。
-export { SearchInput } from './components/search-input'
-export type { SearchInputProps } from './components/search-input'
+export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'
+export type { SearchInputProps } from '@ihui/rn-app/components/SearchInputWeb'
 export { ContextInjectionList } from './components/context-injection-list'
 export type {
   ContextInjectionItem,

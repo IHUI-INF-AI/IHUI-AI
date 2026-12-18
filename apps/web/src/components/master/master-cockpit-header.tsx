@@ -16,11 +16,10 @@
  *
  * 2026-12-19：顶栏从「一排描边小方框」收成三层——左品牌 / 中页签 / 右文字动作 + 唯一实底主钮。
  * 四个次级动作改无框文字按钮（悬停才出浅灰底），页签选中态改浮起的白 / 黑胶囊，
- * 全行只留「总管对话」一个实底按钮；仍守纯白 / 纯黑底，页头整块零描边、零分隔线。
+ * 全行只留「总管对话」一个实底按钮；仍守纯白 / 纯黑底、仍只有底部一根发丝线。
  * 各档显隐阈值按实测宽度重排（动作文字 @[600px]、副标题 @[840px]），
  * 避免 1280 停靠档或窄桌面下顶栏被 overflow-hidden 裁掉。
  */
-import { useTranslations } from 'next-intl'
 import {
   Bot,
   Brain,
@@ -38,9 +37,9 @@ import { MasterButton } from '@/components/master/master-button'
 
 export type CockpitPane = 'agents' | 'pulse'
 
-const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSquare }> = [
-  { key: 'agents', labelKey: 'paneAgents', icon: LayoutGrid },
-  { key: 'pulse', labelKey: 'panePulse', icon: PanelRightOpen },
+const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare }> = [
+  { key: 'agents', label: '智能体', icon: LayoutGrid },
+  { key: 'pulse', label: '动态', icon: PanelRightOpen },
 ]
 
 /**
@@ -48,11 +47,10 @@ const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSqu
  *
  * 历史：2026-12-14 曾把这一条收成「墨色实底条」（亮档深棕墨底 + 金色方牌 + 金底对话钮），
  * 2026-12-18 李总否决，明确要求工作区纯白（亮）/ 纯黑（暗）——顶栏不再反色、不再压金，
- * 与页身同一张纯白 / 纯黑底，识别度靠墨底白字的方牌与「总管对话」主按钮承接，
- * 两档自动随 ink / ink-foreground 反转，不写裸色。
- * 2026-12-19 李总追问「那边界就一根线合理吗」「那不还有根底部描边吗」：把压在线上方的
- * 四枚描边小方框收成无框文字按钮、页签选中态改浮起的白 / 黑胶囊，并把页头底部那根
- * 分隔线也彻底去掉——整条页头零描边，只靠 48px 自身高度与内容区 p-3 的 12px 留白分层。
+ * 与页身同一张纯白 / 纯黑底，只留底部一条发丝分隔线与正文分开；识别度靠墨底白字的方牌
+ * 与墨底白字的「总管对话」主按钮承接，两档自动随 ink / ink-foreground 反转，不写裸色。
+ * 2026-12-19 李总追问「那边界就一根线合理吗」：线保留，但把压在线上方的四枚描边小方框
+ * 收成无框文字按钮、页签选中态改浮起的白 / 黑胶囊（不再与主钮争黑），让一根线独自完成分层。
  */
 const BAR_BG = 'bg-master-canvas text-master-ink'
 
@@ -91,7 +89,6 @@ export function MasterCockpitHeader({
   onOpenOps,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
-  const t = useTranslations('masterCockpit')
   return (
     <header
       className={cn(
@@ -109,15 +106,15 @@ export function MasterCockpitHeader({
       >
         <Bot className="h-3.5 w-3.5" />
       </span>
-      <span className="shrink-0 whitespace-nowrap section-title-sm">{t('brand')}</span>
+      <span className="shrink-0 whitespace-nowrap section-title-sm">AI 总管</span>
       {!compactDock && (
         <span className="hidden min-w-0 truncate text-size-caption text-master-ink-subtle @[840px]:inline">
-          {t('tagline')}
+          一个入口，调度、对话、增删、操控全部智能体
         </span>
       )}
 
       <nav
-        aria-label={t('navAria')}
+        aria-label="总管工作面"
         className={cn(
           'ml-auto flex shrink-0 items-center gap-0.5 rounded-lg bg-master-soft p-0.5',
           !compactDock && 'lg:hidden',
@@ -133,7 +130,7 @@ export function MasterCockpitHeader({
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
-              aria-label={t(item.labelKey)}
+              aria-label={item.label}
               className={cn(
                 'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-size-label transition',
@@ -143,7 +140,7 @@ export function MasterCockpitHeader({
               )}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden @[440px]:inline">{t(item.labelKey)}</span>
+              <span className="hidden @[440px]:inline">{item.label}</span>
             </Button>
           )
         })}
@@ -157,46 +154,31 @@ export function MasterCockpitHeader({
 
       {/* 四枚次级动作收成一组无框文字按钮：组内 2–4px 紧贴，把「总管对话」这个唯一实底主钮衬出来。 */}
       <div className="flex shrink-0 items-center gap-0.5 @[520px]:gap-1">
-        <Button
-          variant="bare"
-          onClick={onOpenMemory}
-          aria-label={t('actionMemory')}
-          className={ACTION_SHAPE}
-        >
+        <Button variant="bare" onClick={onOpenMemory} aria-label="记忆" className={ACTION_SHAPE}>
           <Brain className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">{t('actionMemory')}</span>
+          <span className="hidden @[600px]:inline">记忆</span>
         </Button>
 
-        <Button
-          variant="bare"
-          onClick={onOpenPersona}
-          aria-label={t('actionPersona')}
-          className={ACTION_SHAPE}
-        >
+        <Button variant="bare" onClick={onOpenPersona} aria-label="偏好" className={ACTION_SHAPE}>
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">{t('actionPersona')}</span>
+          <span className="hidden @[600px]:inline">偏好</span>
         </Button>
 
         <Button
           variant="bare"
           onClick={onOpenWorkspace}
-          aria-label={t('actionWorkspace')}
+          aria-label="工作台"
           className={ACTION_SHAPE}
         >
           <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">{t('actionWorkspace')}</span>
+          <span className="hidden @[600px]:inline">工作台</span>
         </Button>
 
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
             页头这一棵直达入口打开同一个抽屉（抽屉内页签原地切换），入口不再藏在二级。 */}
-        <Button
-          variant="bare"
-          onClick={onOpenOps}
-          aria-label={t('actionOps')}
-          className={ACTION_SHAPE}
-        >
+        <Button variant="bare" onClick={onOpenOps} aria-label="运营" className={ACTION_SHAPE}>
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">{t('actionOps')}</span>
+          <span className="hidden @[600px]:inline">运营</span>
         </Button>
       </div>
 
@@ -204,12 +186,12 @@ export function MasterCockpitHeader({
         tone="inkSolid"
         size="label"
         onClick={onOpenChat}
-        aria-label={t('openChatAria')}
+        aria-label="打开总管对话（右侧 AI 面板）"
         // 纯白 / 纯黑顶栏上的唯一实底主操作：墨底白字（暗档白底黑字），不再压金。
         className="h-8 shrink-0 gap-1 px-2.5 @[600px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[600px]:inline">{t('openChat')}</span>
+        <span className="hidden @[600px]:inline">总管对话</span>
       </MasterButton>
     </header>
   )

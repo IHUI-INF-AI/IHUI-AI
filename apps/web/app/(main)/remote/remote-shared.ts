@@ -51,22 +51,20 @@ export type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
 
 export interface QualityPreset {
   label: string
-  labelKey: string
   fps: number
   bitrateMbps: number
   width: number
   hint: string
-  hintKey: string
 }
 
 export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
   // 2026-12-13 生产实测：公网经 Cloudflare Tunnel 的 WS 单连接实际吞吐约 0.7~1.2Mbps，
   // 旧默认「超清 20Mbps / 原画 1440p」实测只有 1fps，用户看到的是冻屏。默认改走
   // 960x540/1.2Mbps（同一台 2560x1440 被控端实测 25.9fps、1.04Mbps），局域网再手动升档。
-  smooth: { label: '流畅', labelKey: 'qualitySmooth', fps: 30, bitrateMbps: 1.2, width: 960, hint: '弱网 / 手机流量', hintKey: 'qualitySmoothHint' },
-  hd: { label: '高清', labelKey: 'qualityHd', fps: 30, bitrateMbps: 3, width: 1280, hint: '日常办公', hintKey: 'qualityHdHint' },
-  uhd: { label: '超清', labelKey: 'qualityUhd', fps: 30, bitrateMbps: 8, width: 1920, hint: '局域网 / 看代码', hintKey: 'qualityUhdHint' },
-  origin: { label: '原画', labelKey: 'qualityOrigin', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏', hintKey: 'qualityOriginHint' },
+  smooth: { label: '流畅', fps: 30, bitrateMbps: 1.2, width: 960, hint: '弱网 / 手机流量' },
+  hd: { label: '高清', fps: 30, bitrateMbps: 3, width: 1280, hint: '日常办公' },
+  uhd: { label: '超清', fps: 30, bitrateMbps: 8, width: 1920, hint: '局域网 / 看代码' },
+  origin: { label: '原画', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏' },
 }
 
 export interface MonitorInfo {
@@ -81,10 +79,10 @@ export interface MonitorInfo {
 export type TouchMode = 'direct' | 'trackpad' | 'vpointer'
 
 /** 两处入口（PC 底栏、手机悬浮面板）共用同一套文案，避免同一功能两种叫法。 */
-export const TOUCH_MODE_OPTIONS: ReadonlyArray<{ value: TouchMode; label: string; labelKey: string }> = [
-  { value: 'direct', label: '触控', labelKey: 'touchDirect' },
-  { value: 'trackpad', label: '触控板', labelKey: 'touchTrackpad' },
-  { value: 'vpointer', label: '虚拟鼠标', labelKey: 'touchVpointer' },
+export const TOUCH_MODE_OPTIONS: ReadonlyArray<{ value: TouchMode; label: string }> = [
+  { value: 'direct', label: '触控' },
+  { value: 'trackpad', label: '触控板' },
+  { value: 'vpointer', label: '虚拟鼠标' },
 ]
 
 export const DEVICE_ID_KEY = 'ihui.remote.deviceId'

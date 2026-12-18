@@ -10,7 +10,6 @@
  */
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -39,7 +38,6 @@ export function useMasterReportBatch({
   requestingId: string | null
   refetch: () => Promise<unknown>
 }) {
-  const t = useTranslations('masterReport')
   const queryClient = useQueryClient()
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
@@ -85,9 +83,9 @@ export function useMasterReportBatch({
       })
       if (!quiet) {
         if (result.queued > 0) {
-          toast.success(t('toastBatchDoneTitle'), { description: summary })
+          toast.success('已批量交给总管', { description: summary })
         } else {
-          toast.info(t('toastBatchNoneTitle'), { description: summary })
+          toast.info('这次没有新交给总管', { description: summary })
         }
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
@@ -95,8 +93,8 @@ export function useMasterReportBatch({
       return result
     } catch (err) {
       if (!quiet) {
-        toast.error(t('toastExecFailedTitle'), {
-          description: describeMasterError(err, t('retryLater')),
+        toast.error('没交给总管执行', {
+          description: describeMasterError(err, '稍后再试一次'),
         })
       }
       return null
@@ -134,9 +132,9 @@ export function useMasterReportBatch({
       })
       if (!quiet) {
         if (result.queued > 0) {
-          toast.success(t('toastBatchFollowupDoneTitle'), { description: summary })
+          toast.success('已请总管批量支招', { description: summary })
         } else {
-          toast.info(t('toastBatchFollowupNoneTitle'), { description: summary })
+          toast.info('这次没有新请总管支招', { description: summary })
         }
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
@@ -144,8 +142,8 @@ export function useMasterReportBatch({
       return result
     } catch (err) {
       if (!quiet) {
-        toast.error(t('toastSuggestFailedTitle'), {
-          description: describeMasterError(err, t('retryLater')),
+        toast.error('没请到总管支招', {
+          description: describeMasterError(err, '稍后再试一次'),
         })
       }
       return null
@@ -176,9 +174,9 @@ export function useMasterReportBatch({
       setHandleAllSummary(summary)
       const queued = (execResult?.queued ?? 0) + (followResult?.queued ?? 0)
       if (queued > 0) {
-        toast.success(t('toastHandleAllDoneTitle'), { description: summary })
+        toast.success('已一键处理待办', { description: summary })
       } else {
-        toast.info(t('toastHandleAllNoneTitle'), { description: summary })
+        toast.info('这次没有新排队的待办', { description: summary })
       }
     } finally {
       setAutoHandling(false)

@@ -12,7 +12,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, FileText, type LucideIcon } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { ErrorState } from '@/components/common/ErrorState'
 
 export interface HomeItem {
   id: string
@@ -44,7 +43,7 @@ export function ModuleSection({
 }: ModuleSectionProps) {
   const t = useTranslations('home.moduleSection')
   const tc = useTranslations('common')
-  const { data: items = [], isLoading, error, refetch } = useQuery({
+  const { data: items = [], isLoading } = useQuery({
     queryKey,
     queryFn,
     retry: false,
@@ -68,13 +67,6 @@ export function ModuleSection({
           <div className="flex h-32 items-center justify-center text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
-        ) : error ? (
-          <ErrorState
-            dense
-            message={`${title}加载失败`}
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-          />
         ) : items.length === 0 ? (
           <div className="flex h-32 items-center justify-center text-body text-muted-foreground">
             {t('noData')}

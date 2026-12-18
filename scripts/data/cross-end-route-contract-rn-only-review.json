@@ -1,10 +1,10 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 471,
-  "totalScreens": 135,
+  "totalRoutes": 566,
+  "totalScreens": 139,
   "decidedNotApplicable": 135,
   "decidedPlatformDifference": 125,
-  "needsReview": 0,
+  "needsReview": 4,
   "screens": [
     {
       "rn": "apps/mobile-rn/src/screens/A2AConsoleScreen.tsx",
@@ -24,22 +24,40 @@
       "rn": "apps/mobile-rn/src/screens/AdminConsoleScreen.tsx",
       "routes": [
         "admin",
+        "admin/about-us",
+        "admin/advertise",
         "admin/agent-rules",
+        "admin/agent-task",
         "admin/agents",
         "admin/agents/categories",
         "admin/agents/examine",
+        "admin/agents/settlement",
         "admin/agreements",
         "admin/ai-cost",
         "admin/ai-feed",
+        "admin/ai-gc",
         "admin/ai-metrics",
         "admin/ai-models",
         "admin/ai-pricing",
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
+        "admin/api-debug",
+        "admin/api-groups",
+        "admin/api-logs",
+        "admin/api-platform/apps",
+        "admin/api-platform/billing",
+        "admin/api-platform/packages",
+        "admin/api-platform/usage",
+        "admin/api-usage",
         "admin/articles",
         "admin/asks",
+        "admin/auth-accounts",
+        "admin/auth-dept",
+        "admin/auth-find-info",
+        "admin/auth-role",
         "admin/auth-user-vip",
+        "admin/auth-veri-codes",
         "admin/backend-health",
         "admin/backup-jobs",
         "admin/behavior",
@@ -52,15 +70,25 @@
         "admin/comment-logs",
         "admin/comments",
         "admin/configs",
+        "admin/contact",
+        "admin/crew",
         "admin/crew/[id]",
         "admin/customer-service",
+        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/[id]",
+        "admin/demand-square",
         "admin/demand-square/[id]",
+        "admin/deploy-diagnosis",
+        "admin/developer",
+        "admin/developer-link",
+        "admin/dict",
         "admin/distribution",
         "admin/distribution/orders",
         "admin/distribution/rules",
         "admin/distribution/settlements",
+        "admin/distribution/withdrawals",
+        "admin/docs",
         "admin/downloads",
         "admin/edu",
         "admin/edu-settings",
@@ -74,14 +102,19 @@
         "admin/edu/class/members",
         "admin/edu/class/schedule",
         "admin/edu/course",
+        "admin/edu/course/audit",
         "admin/edu/course/categories",
         "admin/edu/course/chapters",
         "admin/edu/course/pay",
+        "admin/edu/course/platform-log",
         "admin/edu/course/trash",
         "admin/edu/exam",
         "admin/edu/exam/arrangements",
         "admin/edu/exam/categories",
         "admin/edu/exam/grades",
+        "admin/edu/exam/papers-manual",
+        "admin/edu/exam/papers-random",
+        "admin/edu/exam/papers-template",
         "admin/edu/exam/questions",
         "admin/edu/exam/ranking",
         "admin/edu/exam/records",
@@ -91,6 +124,7 @@
         "admin/edu/learn",
         "admin/edu/learn/community",
         "admin/edu/learn/homework",
+        "admin/edu/learn/live",
         "admin/edu/learn/maps",
         "admin/edu/learn/materials",
         "admin/edu/learn/plan",
@@ -100,6 +134,8 @@
         "admin/edu/learn/signup-batch",
         "admin/edu/learn/signup-batchlesson",
         "admin/edu/learn/topics",
+        "admin/edu/organization",
+        "admin/edu/platform",
         "admin/edu/reports/companystudy",
         "admin/edu/reports/lessonstudy",
         "admin/edu/reports/memberstudy",
@@ -110,8 +146,15 @@
         "admin/edu/teacher",
         "admin/edu/teacher/detail",
         "admin/edu/teacher/review",
+        "admin/edu/user-platform",
+        "admin/edu/zhs-identity",
+        "admin/error-dashboard",
+        "admin/event-bus-monitor",
+        "admin/events",
+        "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
+        "admin/fin-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",
@@ -119,6 +162,10 @@
         "admin/gen-ui/drift",
         "admin/gen-ui/preview",
         "admin/gen/[specId]",
+        "admin/github-app",
+        "admin/gray-release",
+        "admin/help",
+        "admin/home-schema",
         "admin/hr-approval",
         "admin/hr-attendance",
         "admin/hr-data",
@@ -126,9 +173,12 @@
         "admin/i18n-dashboard",
         "admin/i18n-dashboard/compare",
         "admin/i18n-dashboard/missing",
+        "admin/identity-proportion",
         "admin/im-channels",
+        "admin/integrations",
         "admin/invoices/applications",
         "admin/invoices/titles",
+        "admin/knowledge-rag",
         "admin/live",
         "admin/live/categories",
         "admin/live/lecturers",
@@ -145,30 +195,48 @@
         "admin/members/levels",
         "admin/menu",
         "admin/menu-permission",
+        "admin/message-overview",
         "admin/meta-learner",
+        "admin/mobile-adapter",
         "admin/model-pricing",
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
+        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",
         "admin/news/categories",
+        "admin/notification-channels",
+        "admin/notification-dispatch",
+        "admin/notification-logs",
+        "admin/notification-preferences",
+        "admin/oauth-audit-dashboard",
         "admin/oauth/apps",
         "admin/oauth/audit",
         "admin/oauth/tokens",
         "admin/online-users",
         "admin/orders",
+        "admin/org-governance",
         "admin/oss",
         "admin/oss-config",
+        "admin/oss/files",
+        "admin/performance-dashboard",
+        "admin/permissions",
+        "admin/plugins-stats",
         "admin/point",
         "admin/point/records",
         "admin/point/rules",
         "admin/points-mall",
         "admin/post",
         "admin/private-letters",
+        "admin/product-identity",
+        "admin/projects",
         "admin/promotion-rule",
         "admin/providers-health",
+        "admin/realname-audit",
+        "admin/recommendation-config",
+        "admin/redis-monitor",
         "admin/refund",
         "admin/refund/[id]",
         "admin/relay",
@@ -199,6 +267,9 @@
         "admin/resources/products",
         "admin/resources/tags",
         "admin/revenue-stat",
+        "admin/roles",
+        "admin/roles/auth-user",
+        "admin/roles/select-user",
         "admin/saas",
         "admin/saas/[slug]",
         "admin/saas/[slug]/backups",
@@ -211,17 +282,30 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
+        "admin/server-recovery",
+        "admin/shop/funds",
+        "admin/shop/products",
         "admin/shop/withdrawals",
         "admin/signin-rule",
         "admin/site-map",
+        "admin/skill-batch",
+        "admin/skill-categories",
+        "admin/skill-market",
+        "admin/skill-stats",
+        "admin/skill-versions",
+        "admin/skills",
         "admin/sms",
         "admin/sms-receive",
         "admin/sms/operations",
         "admin/social-insurance",
         "admin/statistics",
         "admin/system/login-logs",
+        "admin/system/monitor",
         "admin/system/operation-logs",
+        "admin/system/tasks",
+        "admin/system/tasks/log",
         "admin/tags",
+        "admin/task-developer",
         "admin/tax",
         "admin/tax-session",
         "admin/theme",
@@ -238,6 +322,10 @@
         "admin/tool/gen",
         "admin/topup-config",
         "admin/unauthorized",
+        "admin/user-agent-assets",
+        "admin/user-agent-audio",
+        "admin/user-agent-context",
+        "admin/user-agent-image",
         "admin/user-margin",
         "admin/user-stat",
         "admin/users",
@@ -246,15 +334,17 @@
         "admin/vip-funnel",
         "admin/visit-tracking",
         "admin/visit-trend",
+        "admin/wallet",
         "admin/wechat-hub",
+        "admin/withdrawal",
         "admin/workflows",
-        "finance-accounting",
+        "admin/zhs",
         "mobile-dashboard"
       ],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 admin、admin/agent-rules、admin/agents、admin/agents/categories、admin/agents/examine、admin/agreements、admin/ai-cost、admin/ai-feed、admin/ai-metrics、admin/ai-models、admin/ai-pricing、admin/ai-skills、admin/ai-world/sites、admin/announcements、admin/articles、admin/asks、admin/auth-user-vip、admin/backend-health、admin/backup-jobs、admin/behavior、admin/behavior-analytics、admin/bi-dashboard、admin/carousel、admin/channel-quota、admin/circles、admin/circles/dynamics、admin/comment-logs、admin/comments、admin/configs、admin/customer-service、admin/demand-audit、admin/demand-audit/[id]、admin/demand-square/[id]、admin/downloads、admin/edu、admin/edu-settings、admin/edu/certificate、admin/edu/certificate/issued、admin/edu/certificate/templates、admin/edu/class、admin/edu/class/schedule、admin/edu/course、admin/edu/course/categories、admin/edu/course/trash、admin/edu/exam、admin/edu/exam/arrangements、admin/edu/exam/categories、admin/edu/exam/grades、admin/edu/exam/questions、admin/edu/exam/ranking、admin/edu/exam/records、admin/edu/finance、admin/edu/finance/invoices、admin/edu/finance/statistics、admin/edu/learn、admin/edu/learn/community、admin/edu/learn/homework、admin/edu/learn/maps、admin/edu/learn/materials、admin/edu/learn/plan、admin/edu/learn/recorded、admin/edu/learn/records、admin/edu/learn/remind、admin/edu/learn/signup-batch、admin/edu/learn/signup-batchlesson、admin/edu/learn/topics、admin/edu/reports/companystudy、admin/edu/reports/lessonstudy、admin/edu/reports/memberstudy、admin/edu/reports/signup、admin/edu/student、admin/edu/student/levels、admin/edu/teacher、admin/exchange-rates、admin/feedbacks、admin/fin-accounting、admin/gen-apps/reports、admin/gen-ui、admin/gen-ui/audit-ledger、admin/gen-ui/drift、admin/hr-approval、admin/hr-attendance、admin/hr-data、admin/hr-lifecycle、admin/i18n-dashboard、admin/i18n-dashboard/compare、admin/i18n-dashboard/missing、admin/invoices/applications、admin/invoices/titles、admin/live、admin/live/categories、admin/live/lecturers、admin/logs、admin/lottery、admin/member-groups、admin/member/blacklist、admin/member/companies、admin/member/company-types、admin/member/departments、admin/member/logs、admin/members、admin/members/levels、admin/menu、admin/meta-learner、admin/model-pricing、admin/model-pricing-console、admin/monetization、admin/monitor/alerts、admin/monitor/funnel、admin/monitor/panels、admin/news、admin/news/categories、admin/oauth/apps、admin/oauth/audit、admin/oauth/tokens、admin/online-users、admin/orders、admin/oss、admin/oss-config、admin/point、admin/point/records、admin/point/rules、admin/points-mall、admin/post、admin/private-letters、admin/promotion-rule、admin/providers-health、admin/refund、admin/refund/[id]、admin/relay、admin/relay-param-ops、admin/relay/account-pool、admin/relay/alert-rules、admin/relay/auth-sessions、admin/relay/capacity、admin/relay/channels、admin/relay/data-management、admin/relay/discovery、admin/relay/enterprise、admin/relay/error-rules、admin/relay/insights、admin/relay/key-pool、admin/relay/key-scheduling、admin/relay/logs、admin/relay/models、admin/relay/overview、admin/relay/peak-pricing、admin/relay/plugins、admin/relay/prompt-audit、admin/relay/tasks、admin/relay/user-attributes、admin/resources、admin/resources/categories、admin/resources/product-categories、admin/resources/products、admin/resources/tags、admin/revenue-stat、admin/saas、admin/saas/certificates、admin/saas/metrics、admin/schedule、admin/schedule/logs、admin/search-hot-words、admin/security/anomalies、admin/security/threat-dashboard、admin/sensitive-word、admin/shop/withdrawals、admin/signin-rule、admin/sms、admin/sms-receive、admin/sms/operations、admin/social-insurance、admin/statistics、admin/system/operation-logs、admin/tags、admin/tax、admin/theme、admin/theme/assets、admin/theme/colors、admin/theme/create、admin/theme/dark-mode、admin/theme/edit/[id]、admin/theme/export、admin/theme/fonts、admin/theme/presets、admin/ticket、admin/ticket-reply、admin/topup-config、admin/user-margin、admin/user-stat、admin/users、admin/video-logs、admin/vip-enterprise-leads、admin/vip-funnel、admin/visit-tracking、admin/visit-trend、admin/wallet、admin/wechat-hub、admin/withdrawal、admin/workflows、mobile-dashboard 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 admin、admin/about-us、admin/advertise、admin/agent-rules、admin/agent-task、admin/agents、admin/agents/categories、admin/agents/examine、admin/agents/settlement、admin/agreements、admin/ai-cost、admin/ai-feed、admin/ai-gc、admin/ai-metrics、admin/ai-models、admin/ai-pricing、admin/ai-skills、admin/ai-world/sites、admin/announcements、admin/api-groups、admin/api-platform/apps、admin/api-platform/billing、admin/api-platform/packages、admin/api-platform/usage、admin/api-usage、admin/articles、admin/asks、admin/auth-accounts、admin/auth-dept、admin/auth-find-info、admin/auth-role、admin/auth-user-vip、admin/auth-veri-codes、admin/backend-health、admin/backup-jobs、admin/behavior、admin/behavior-analytics、admin/bi-dashboard、admin/carousel、admin/channel-quota、admin/circles、admin/circles/dynamics、admin/comment-logs、admin/comments、admin/configs、admin/contact、admin/crew、admin/customer-service、admin/database-optimization、admin/demand-audit、admin/demand-square、admin/developer、admin/developer-link、admin/dict、admin/docs、admin/downloads、admin/edu、admin/edu-settings、admin/edu/certificate、admin/edu/certificate/issued、admin/edu/certificate/templates、admin/edu/class、admin/edu/class/schedule、admin/edu/course、admin/edu/course/audit、admin/edu/course/categories、admin/edu/course/platform-log、admin/edu/course/trash、admin/edu/exam、admin/edu/exam/arrangements、admin/edu/exam/categories、admin/edu/exam/grades、admin/edu/exam/papers-manual、admin/edu/exam/papers-random、admin/edu/exam/papers-template、admin/edu/exam/questions、admin/edu/exam/ranking、admin/edu/exam/records、admin/edu/finance、admin/edu/finance/invoices、admin/edu/finance/statistics、admin/edu/learn、admin/edu/learn/community、admin/edu/learn/homework、admin/edu/learn/live、admin/edu/learn/maps、admin/edu/learn/materials、admin/edu/learn/plan、admin/edu/learn/recorded、admin/edu/learn/records、admin/edu/learn/remind、admin/edu/learn/signup-batch、admin/edu/learn/signup-batchlesson、admin/edu/learn/topics、admin/edu/organization、admin/edu/platform、admin/edu/reports/companystudy、admin/edu/reports/lessonstudy、admin/edu/reports/memberstudy、admin/edu/reports/signup、admin/edu/student、admin/edu/student/levels、admin/edu/teacher、admin/edu/user-platform、admin/edu/zhs-identity、admin/event-bus-monitor、admin/events、admin/exam-marking、admin/exchange-rates、admin/feedbacks、admin/fin-accounting、admin/gen-apps/reports、admin/gen-ui、admin/gen-ui/audit-ledger、admin/gen-ui/drift、admin/github-app、admin/help、admin/home-schema、admin/hr-approval、admin/hr-attendance、admin/hr-data、admin/hr-lifecycle、admin/i18n-dashboard、admin/i18n-dashboard/compare、admin/i18n-dashboard/missing、admin/identity-proportion、admin/integrations、admin/invoices/applications、admin/invoices/titles、admin/knowledge-rag、admin/live、admin/live/categories、admin/live/lecturers、admin/logs、admin/lottery、admin/member-groups、admin/member/blacklist、admin/member/companies、admin/member/company-types、admin/member/departments、admin/member/logs、admin/members、admin/members/levels、admin/menu、admin/message-overview、admin/meta-learner、admin/model-pricing、admin/model-pricing-console、admin/monetization、admin/monitor/alerts、admin/monitor/funnel、admin/monitor/panels、admin/news、admin/news/categories、admin/notification-channels、admin/notification-logs、admin/notification-preferences、admin/oauth-audit-dashboard、admin/oauth/apps、admin/oauth/audit、admin/oauth/tokens、admin/online-users、admin/orders、admin/org-governance、admin/oss、admin/oss-config、admin/oss/files、admin/permissions、admin/plugins-stats、admin/point、admin/point/records、admin/point/rules、admin/points-mall、admin/post、admin/private-letters、admin/product-identity、admin/projects、admin/promotion-rule、admin/providers-health、admin/realname-audit、admin/recommendation-config、admin/refund、admin/relay、admin/relay-param-ops、admin/relay/account-pool、admin/relay/alert-rules、admin/relay/auth-sessions、admin/relay/capacity、admin/relay/channels、admin/relay/data-management、admin/relay/discovery、admin/relay/enterprise、admin/relay/error-rules、admin/relay/insights、admin/relay/key-pool、admin/relay/key-scheduling、admin/relay/logs、admin/relay/models、admin/relay/overview、admin/relay/peak-pricing、admin/relay/plugins、admin/relay/prompt-audit、admin/relay/tasks、admin/relay/user-attributes、admin/resources、admin/resources/categories、admin/resources/product-categories、admin/resources/products、admin/resources/tags、admin/revenue-stat、admin/roles、admin/saas、admin/saas/certificates、admin/saas/metrics、admin/schedule、admin/schedule/logs、admin/search-hot-words、admin/security/anomalies、admin/security/threat-dashboard、admin/sensitive-word、admin/shop/funds、admin/shop/products、admin/shop/withdrawals、admin/signin-rule、admin/skill-batch、admin/skill-categories、admin/skill-stats、admin/skill-versions、admin/skills、admin/sms、admin/sms-receive、admin/sms/operations、admin/social-insurance、admin/statistics、admin/system/monitor、admin/system/operation-logs、admin/system/tasks、admin/system/tasks/log、admin/tags、admin/task-developer、admin/tax、admin/theme、admin/theme/assets、admin/theme/colors、admin/theme/create、admin/theme/dark-mode、admin/theme/edit/[id]、admin/theme/export、admin/theme/fonts、admin/theme/presets、admin/ticket、admin/ticket-reply、admin/topup-config、admin/user-agent-assets、admin/user-margin、admin/user-stat、admin/users、admin/video-logs、admin/vip-enterprise-leads、admin/vip-funnel、admin/visit-tracking、admin/visit-trend、admin/wallet、admin/wechat-hub、admin/withdrawal、admin/workflows、admin/zhs、mobile-dashboard 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },
@@ -420,7 +510,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx",
       "routes": [
-        "news/ai-world/create"
+        "ai-world/create"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -463,7 +553,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/ArticleEditScreen.tsx",
       "routes": [
-        "news/articles/edit"
+        "articles/edit"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -477,7 +567,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx",
       "routes": [
-        "news/articles/hot"
+        "articles/hot"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -520,7 +610,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/AskEditScreen.tsx",
       "routes": [
-        "community/asks/edit/[id]"
+        "asks/edit/[id]"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -626,20 +716,6 @@
         "evidence": "2026-12-15 小程序维度复核：Web 路由 chat/settings 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
-      },
-      "disposition": "decided-not-applicable"
-    },
-    {
-      "rn": "apps/mobile-rn/src/screens/ChatShareScreen.tsx",
-      "routes": [
-        "chat/share/[id]"
-      ],
-      "priorVerdicts": [],
-      "decision": {
-        "verdict": "not-applicable",
-        "evidence": "2026-12-17 复核：Web 会话分享外链 /chat/share/[id] 由本 RN 原生屏按 16 位 token 调 /api/chat/conversations/share/:id 承载；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载（小程序端自 2026-12 起停维护），⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
-        "at": "2026-12-17",
-        "source": "page-governance-share-2026-12-17"
       },
       "disposition": "decided-not-applicable"
     },
@@ -986,6 +1062,15 @@
       "disposition": "decided-not-applicable"
     },
     {
+      "rn": "apps/mobile-rn/src/screens/EcosystemHubScreen.tsx",
+      "routes": [
+        "ecosystem"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
+    },
+    {
       "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
       "routes": [
         "edu-ai/marking"
@@ -1195,6 +1280,24 @@
         "source": "web-rn-parity-2026-12-15"
       },
       "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/ExpertPackDetailScreen.tsx",
+      "routes": [
+        "ecosystem/expert-packs/[slug]"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/ExpertPacksScreen.tsx",
+      "routes": [
+        "ecosystem/expert-packs"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
     },
     {
       "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx",
@@ -1703,7 +1806,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx",
       "routes": [
-        "community/plaza/new"
+        "plaza/new"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -1830,7 +1933,8 @@
       "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
       "routes": [
         "learn/buyconfirm",
-        "purchase"
+        "purchase",
+        "wallet/recharge"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -1951,6 +2055,20 @@
       "decision": {
         "verdict": "not-applicable",
         "evidence": "2026-12-15 小程序维度复核：Web 路由 services 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/SettingsActivityScreen.tsx",
+      "routes": [
+        "settings/activity"
+      ],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 settings/activity 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },
@@ -2085,6 +2203,15 @@
       "disposition": "decided-not-applicable"
     },
     {
+      "rn": "apps/mobile-rn/src/screens/TopicListScreen.tsx",
+      "routes": [
+        "topics"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
+    },
+    {
       "rn": "apps/mobile-rn/src/screens/TradersScreen.tsx",
       "routes": [
         "traders"
@@ -2216,7 +2343,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/WithdrawalRecordsScreen.tsx",
       "routes": [
-        "assets/withdraw/records"
+        "wallet/withdraw/records"
       ],
       "priorVerdicts": [],
       "decision": {

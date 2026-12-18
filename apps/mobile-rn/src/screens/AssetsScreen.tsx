@@ -24,6 +24,7 @@ import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -136,13 +137,13 @@ export function AssetsScreen() {
       }
 
       if (wallet.status === 'fulfilled' && wallet.value.success) {
-        const balance = wallet.value.data.availableCents ?? 0
-        const frozen = wallet.value.data.frozenCents ?? 0
+        const balance = wallet.value.data.balance ?? 0
+        const frozen = wallet.value.data.frozenBalance ?? 0
         next.push({
           key: 'earnings',
-          title: '智汇值',
-          value: `${(balance / 100).toFixed(2)} 智汇值`,
-          hint: `提现冻结 ${(frozen / 100).toFixed(2)} 智汇值`,
+          title: '收益余额',
+          value: formatPriceCny(balance),
+          hint: `冻结 ${formatPriceCny(frozen)}`,
           target: 'Wallet',
         })
       }
@@ -185,7 +186,9 @@ export function AssetsScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
@@ -211,21 +214,15 @@ async function fetchApiJson<T>(path: string): Promise<T> {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing.sm,
-    gap: rnSpacing['xs-loose'],
-  },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
   },
-  subtitle: { fontSize: rnType.bodySm.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },

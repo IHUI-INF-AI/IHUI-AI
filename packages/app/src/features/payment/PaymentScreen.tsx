@@ -159,7 +159,7 @@ export function PaymentScreen({
         data={orders}
         keyExtractor={(item) => item.orderNo}
         contentContainerStyle={{
-          gap: rnSpacingFor.cardGap,
+          gap: rnSpacing['sm-loose'],
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

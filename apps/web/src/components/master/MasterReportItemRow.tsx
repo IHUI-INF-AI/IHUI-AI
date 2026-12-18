@@ -9,7 +9,6 @@
  */
 
 import { Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import {
   canRequestReportFollowup,
@@ -60,7 +59,6 @@ export function ReportItemRow({
   onRequestFollowup?: (item: MasterReportItem) => void
   onCopyReport?: (item: MasterReportItem) => void
 }) {
-  const t = useTranslations('masterReport')
   const liveRunning = Boolean(liveExecuting) && !executed
   const running = executing || liveRunning
   const elapsed = liveRunning ? executionElapsedLabel(liveExecuting?.startedAt) : ''
@@ -91,7 +89,7 @@ export function ReportItemRow({
         </p>
         {resolved ? (
           <p className="mt-0.5 text-size-caption leading-5 text-master-green">
-            {t('resolvedNote')}
+            总管跟进建议已执行成功，这条已跟进解决。
           </p>
         ) : null}
         {showsReportDetail(item) && item.detail ? (
@@ -110,26 +108,24 @@ export function ReportItemRow({
           >
             {running ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
             {executing
-              ? t('execRequesting')
+              ? '正在交给总管…'
               : liveRunning
-                ? t('execRunning')
+                ? '总管执行中…'
                 : executed
-                  ? t('execDone')
+                  ? '总管已执行'
                   : failedExecution
-                    ? t('execRetry')
-                    : t('execDo')}
+                    ? '再让总管试一次'
+                    : '交给总管执行'}
           </Button>
         ) : null}
         {isExecutableReport(item) && liveRunning ? (
           <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
-            {elapsed
-              ? t('execBackgroundElapsed', { elapsed })
-              : t('execBackground')}
+            {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
           </p>
         ) : null}
         {isExecutableReport(item) && failedReason ? (
           <p className="mt-1 break-words text-size-caption leading-5 text-master-red">
-            {t('lastFailed', { reason: failedReason })}
+            {`上次执行没跑成：${failedReason}`}
           </p>
         ) : null}
         {isExecutableReport(item) && attempts.length > 0 ? (
@@ -143,10 +139,8 @@ export function ReportItemRow({
                 >
                   <span
                     className={attempt.ok ? 'text-master-ink-muted' : 'text-master-red'}
-                  >
-                    {t('attemptLabel', { n: index + 1, status: reportStatusLabel(attempt.ok) })}
-                  </span>
-                  {duration ? t('attemptDuration', { duration }) : ''}
+                  >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</span>
+                  {duration ? ` · 用时 ${duration}` : ''}
                   {attempt.createdAt
                     ? ` · ${formatSessionTime(attempt.createdAt ?? undefined)}`
                     : ''}
@@ -168,14 +162,12 @@ export function ReportItemRow({
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {followupRunning ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-            {followupRunning ? t('suggestRunning') : suggested ? t('suggestDone') : t('suggestAsk')}
+            {followupRunning ? '总管支招中…' : suggested ? '总管已支招' : '请总管支招'}
           </Button>
         ) : null}
         {canRequestReportFollowup(item) && liveSuggestingRunning ? (
           <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
-            {suggestionElapsed
-              ? t('suggestBackgroundElapsed', { elapsed: suggestionElapsed })
-              : t('suggestBackground')}
+            {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
           </p>
         ) : null}
         {onCopyReport ? (
@@ -186,7 +178,7 @@ export function ReportItemRow({
             onClick={() => onCopyReport(item)}
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
-            {t('copyThis')}
+            复制这条
           </Button>
         ) : null}
       </div>

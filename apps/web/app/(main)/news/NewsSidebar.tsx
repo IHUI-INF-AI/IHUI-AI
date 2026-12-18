@@ -17,27 +17,74 @@ interface Props {
   categoryId: string
   onCategoryChange: (id: string) => void
   pinned: NewsArticle[]
+  className?: string
 }
 
-export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }: Props) {
+function categoryItemClass(active: boolean) {
+  return cn(
+    'block w-full rounded-lg px-3 py-2 text-left text-body transition-colors',
+    active
+      ? 'bg-primary/10 font-medium text-primary'
+      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+  )
+}
+
+/** 窄容器下的横向分类条：超过 960px 容器宽度时由右侧分类栏接管 */
+export function NewsCategoryBar({ categories, categoryId, onCategoryChange }: Omit<Props, 'pinned' | 'className'>) {
   const t = useTranslations('news')
 
   return (
-    <aside className="w-full shrink-0 space-y-4 min-[1024px]:w-72">
+    <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[960px]:hidden">
+      <TapTarget
+        type="button"
+        aria-pressed={categoryId === 'all'}
+        onClick={() => onCategoryChange('all')}
+        className={cn(
+          'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
+          categoryId === 'all'
+            ? 'bg-primary/10 font-medium text-primary'
+            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        )}
+      >
+        {t('allCategories')}
+      </TapTarget>
+      {categories.map((c) => (
+        <TapTarget
+          key={c.id}
+          type="button"
+          aria-pressed={categoryId === c.id}
+          onClick={() => onCategoryChange(c.id)}
+          className={cn(
+            'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
+            categoryId === c.id
+              ? 'bg-primary/10 font-medium text-primary'
+              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          )}
+        >
+          {c.name}
+        </TapTarget>
+      ))}
+    </div>
+  )
+}
+
+export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned, className }: Props) {
+  const t = useTranslations('news')
+
+  return (
+    <aside className={cn('min-w-0 space-y-3', className)}>
       <Card>
-        <CardHeader className="p-3 pb-2">
-          <CardTitle className="text-body">{t('categories')}</CardTitle>
+        <CardHeader className="p-4 pb-2 min-[640px]:p-4 min-[640px]:pb-2">
+          <CardTitle className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+            {t('categories')}
+          </CardTitle>
         </CardHeader>
-        <CardContent className="min-[640px]:p-3 space-y-1 p-3 pt-0">
+        <CardContent className="space-y-0.5 p-2 pt-0 min-[640px]:p-2 min-[640px]:pt-0">
           <TapTarget
             type="button"
+            aria-pressed={categoryId === 'all'}
             onClick={() => onCategoryChange('all')}
-            className={cn(
-              'block w-full rounded-md px-3 py-1.5 text-left text-body transition-colors',
-              categoryId === 'all'
-                ? 'bg-primary/10 font-medium text-primary'
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            )}
+            className={categoryItemClass(categoryId === 'all')}
           >
             {t('allCategories')}
           </TapTarget>
@@ -45,13 +92,9 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
             <TapTarget
               key={c.id}
               type="button"
+              aria-pressed={categoryId === c.id}
               onClick={() => onCategoryChange(c.id)}
-              className={cn(
-                'block w-full rounded-md px-3 py-1.5 text-left text-body transition-colors',
-                categoryId === c.id
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
+              className={categoryItemClass(categoryId === c.id)}
             >
               {c.name}
             </TapTarget>
@@ -61,21 +104,21 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
 
       {pinned.length > 0 && (
         <Card>
-          <CardHeader className="p-3 pb-2">
-            <CardTitle className="flex items-center gap-1.5 text-body">
-              <Pin className="h-4 w-4 text-primary" />
+          <CardHeader className="p-4 pb-2 min-[640px]:p-4 min-[640px]:pb-2">
+            <CardTitle className="flex items-center gap-1.5 text-label font-medium uppercase tracking-wide text-muted-foreground">
+              <Pin className="h-3.5 w-3.5 text-primary" />
               {t('pinned')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="min-[640px]:p-3 space-y-2 p-3 pt-0">
+          <CardContent className="space-y-0.5 p-2 pt-0 min-[640px]:p-2 min-[640px]:pt-0">
             {pinned.map((item) => (
               <Link
                 key={item.id}
                 href={`/news/${item.id}`}
-                className="block rounded-md p-1.5 transition-colors hover:bg-accent"
+                className="block rounded-lg px-3 py-2 transition-colors hover:bg-accent"
               >
-                <p className="text-body font-medium leading-snug">{item.title}</p>
-                <p className="mt-1 text-label text-muted-foreground">
+                <p className="line-clamp-2 text-body-sm font-medium">{item.title}</p>
+                <p className="mt-1 text-caption text-muted-foreground">
                   {t('publishedAt', { date: fmtDate(item.publishedAt) })}
                 </p>
               </Link>

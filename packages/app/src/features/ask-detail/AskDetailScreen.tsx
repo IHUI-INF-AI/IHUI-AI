@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 问答详情共享屏 — props 注入式跨端组件 */
 export type { AskDetailScreenProps }
@@ -45,7 +44,7 @@ export function AskDetailScreen({
   if (error || !item) {
     return (
       <View style={styles.center}>
-        <ErrorToast message={error || t('askDetail.loadFailed')} />
+        <Text style={styles.error}>{error || t('askDetail.loadFailed')}</Text>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -126,11 +125,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: {
-      marginTop: rnSpacing.sm,
+    error: {
       fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
+      textAlign: 'center',
     },
     btn: { marginTop: rnSpacing.md },
     title: {
@@ -173,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     accepted: { backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

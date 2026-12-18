@@ -15,14 +15,12 @@ import { useState } from 'react'
 import { useTheme } from 'next-themes'
 import { MasterTierPicker as SharedMasterTierPicker } from '@ihui/rn-app/components/MasterTierPicker'
 
-import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { describeMasterError } from './master-error-text'
 import { modelTierLabel, type MasterModelTier } from './master-persona-options'
 
 export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
-  const t = useTranslations('masterTierPicker')
   const { persona, save } = useMasterPersona()
   const { resolvedTheme } = useTheme()
   const [saving, setSaving] = useState(false)
@@ -32,11 +30,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     setSaving(true)
     try {
       await save({ ...persona, modelTier: next === 'auto' ? null : next })
-      toast.success(t('switched', { label: modelTierLabel(next) }), {
-        description: t('switchedDesc'),
+      toast.success(`模型档位已切到${modelTierLabel(next)}`, {
+        description: '总管和它派出去的智能体都按这一档跑，下一句就生效',
       })
     } catch (err) {
-      toast.error(t('failed'), { description: describeMasterError(err, t('retryLater')) })
+      toast.error('档位没切成', { description: describeMasterError(err, '稍后再试') })
     } finally {
       setSaving(false)
     }

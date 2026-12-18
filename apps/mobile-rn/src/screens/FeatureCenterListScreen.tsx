@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -137,7 +138,9 @@ export function FeatureCenterListScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.divider,
                   },
                 ]}
               >
@@ -198,7 +201,6 @@ export function FeatureCenterListScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: {
     borderRadius: rnRadiusFor.card,

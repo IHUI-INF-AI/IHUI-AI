@@ -164,8 +164,8 @@ export default function PayIndex() {
         // （充值回调 rechargeToken(order.amount) 落的是订单分金额、赠送按分入账，
         //  见 services/order-service.ts 的 rechargeIfTokenOrder / creditTopupBonus），
         // 与本页订单金额同尺度，直接比较，不要再乘 100。
-        if (wallet && typeof wallet.availableCents === 'number') {
-          setBalance(wallet.availableCents)
+        if (wallet && typeof wallet.balance === 'number') {
+          setBalance(wallet.balance)
         }
         const order = orderRes?.order
         if (order) {

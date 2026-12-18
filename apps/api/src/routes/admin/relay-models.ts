@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * /api/admin/relay/models 网关模型管理(P0-5b,2026-07-29 立)。
+ * /api/admin/relay/models 中转站模型管理(P0-5b,2026-07-29 立)。
  *
  * 端点清单:
- * 1. GET    /admin/relay/models         — 网关模型列表(分页 + 筛选上架/厂商/搜索)
- * 2. POST   /admin/relay/models         — 添加模型到网关(关联 aiModelConfigModels)
+ * 1. GET    /admin/relay/models         — 中转站模型列表(分页 + 筛选上架/厂商/搜索)
+ * 2. POST   /admin/relay/models         — 添加模型到中转站(关联 aiModelConfigModels)
  * 3. PUT    /admin/relay/models/:id     — 更新定价倍率/上下架/可见性/排序
  * 4. DELETE /admin/relay/models/:id     — 下架模型(isRelayPublic=false,不删行)
  * 5. POST   /admin/relay/models/:id/toggle — 快速上下架切换
@@ -40,13 +40,13 @@ const listQuerySchema = paginationSchema.extend({
 })
 
 const createBodySchema = z.object({
-  /** 关联 aiModelConfigModels.id(将现有模型上架到网关) */
+  /** 关联 aiModelConfigModels.id(将现有模型上架到中转站) */
   modelRowId: z.number().int().positive(),
-  /** 网关定价倍率(1.0=原价,1.2=加价 20%) */
+  /** 中转站定价倍率(1.0=原价,1.2=加价 20%) */
   relayPriceMultiplier: z.string().max(20).optional(),
-  /** 网关展示排序(越小越靠前) */
+  /** 中转站展示排序(越小越靠前) */
   relaySortOrder: z.number().int().optional(),
-  /** 网关展示名(为空用 displayName/modelId) */
+  /** 中转站展示名(为空用 displayName/modelId) */
   relayDisplayName: z.string().max(256).optional(),
 })
 
@@ -102,7 +102,7 @@ interface CommissionRow {
 const relayModelsRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
-  // ===== 1. GET /admin/relay/models — 网关模型列表 =====
+  // ===== 1. GET /admin/relay/models — 中转站模型列表 =====
   server.get('/admin/relay/models', async (request, reply) => {
     const q = listQuerySchema.safeParse(request.query)
     if (!q.success)
@@ -167,7 +167,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ list, total: totalRows[0]?.c ?? 0, page, pageSize }))
     } catch (e) {
       request.log.error(e)
-      return reply.status(500).send(error(500, '查询网关模型列表失败'))
+      return reply.status(500).send(error(500, '查询中转站模型列表失败'))
     }
   })
 
@@ -216,11 +216,11 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       )
     } catch (e) {
       _request.log.error(e)
-      return reply.status(500).send(error(500, '查询网关统计失败'))
+      return reply.status(500).send(error(500, '查询中转站统计失败'))
     }
   })
 
-  // ===== 2. POST /admin/relay/models — 添加模型到网关(上架现有 modelRowId) =====
+  // ===== 2. POST /admin/relay/models — 添加模型到中转站(上架现有 modelRowId) =====
   server.post('/admin/relay/models', async (request, reply) => {
     const parsed = createBodySchema.safeParse(request.body)
     if (!parsed.success)
@@ -250,7 +250,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(201).send(success(updated))
     } catch (e) {
       request.log.error(e)
-      return reply.status(500).send(error(500, '添加网关模型失败'))
+      return reply.status(500).send(error(500, '添加中转站模型失败'))
     }
   })
 
@@ -291,7 +291,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success(updated))
     } catch (e) {
       request.log.error(e)
-      return reply.status(500).send(error(500, '更新网关模型失败'))
+      return reply.status(500).send(error(500, '更新中转站模型失败'))
     }
   })
 
@@ -309,7 +309,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ id: updated.id, unpublished: true }))
     } catch (e) {
       request.log.error(e)
-      return reply.status(500).send(error(500, '下架网关模型失败'))
+      return reply.status(500).send(error(500, '下架中转站模型失败'))
     }
   })
 

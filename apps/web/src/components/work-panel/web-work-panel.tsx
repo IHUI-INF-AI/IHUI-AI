@@ -16,13 +16,15 @@ import {
   Plus,
   X,
   ChevronUp,
+  ChevronDown,
   Download,
   Printer,
   ShieldCheck,
   FolderOpen,
   FileText,
+  ExternalLink,
 } from 'lucide-react'
-import { ChevronDown, ExternalLink, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -130,6 +132,15 @@ function dockTabLabel(t: { title?: string; url: string }): string {
 }
 
 const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
+const PERMISSION_LABELS: Record<string, string> = {
+  camera: '摄像头',
+  microphone: '麦克风',
+  geolocation: '位置',
+  notifications: '通知',
+  clipboard: '剪贴板',
+  files: '文件读写',
+  other: '其他权限',
+}
 
 /**
  * 2026-12-17 对标 Chrome（输入不再拖累整块工作面板）：
@@ -207,27 +218,6 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
-  const twRef = React.useRef(tw)
-  twRef.current = tw
-  const permissionLabel = React.useCallback((kind: string): string => {
-    const translate = twRef.current
-    switch (kind) {
-      case 'camera':
-        return translate('permissionName.camera')
-      case 'microphone':
-        return translate('permissionName.microphone')
-      case 'geolocation':
-        return translate('permissionName.geolocation')
-      case 'notifications':
-        return translate('permissionName.notifications')
-      case 'clipboard':
-        return translate('permissionName.clipboard')
-      case 'files':
-        return translate('permissionName.files')
-      default:
-        return translate('permissionName.other')
-    }
-  }, [])
   // 桌面端判据(IPC 异步注入 ⇒ 必须用就绪钩子,否则首帧误判成 web 端)
   const desktop = useTauriIpcReady()
   // 不注入 labels 时 @ihui/ui-react 回退 DEFAULT_LABELS(简体)⇒ 英/日/韩界面整条内置浏览器
@@ -378,7 +368,7 @@ export function WebWorkPanel() {
       .then(({ listen }) =>
         listen<string>('browser-pip://failed', (event) => {
           if (disposed) return
-          toast.error(event.payload || twRef.current('pipOpenFailed'))
+          toast.error(event.payload || '画中画窗口打开失败')
         }),
       )
       .then((off) => {
@@ -607,7 +597,7 @@ export function WebWorkPanel() {
   const findInputRef = React.useRef<HTMLInputElement>(null)
   const openFind = React.useCallback(() => {
     if (!isDockedMode) {
-      toast.info(twRef.current('findDockedOnly'))
+      toast.info('页内查找仅支持桌面端停靠浏览器')
       return
     }
     setFindOpen(true)
@@ -639,7 +629,7 @@ export function WebWorkPanel() {
     const factor = await dockedBrowserZoom(action)
     if (factor !== null && factor !== undefined) {
       setZoomPct(Math.round(factor * 100))
-      toast.success(twRef.current('zoomed', { percent: Math.round(factor * 100) }))
+      toast.success(`页面缩放 ${Math.round(factor * 100)}%`)
     }
   }, [])
   React.useEffect(() => {
@@ -727,9 +717,9 @@ export function WebWorkPanel() {
       const key = `${p.origin}|${p.kind}`
       if (lastPermissionHintRef.current === key) return
       lastPermissionHintRef.current = key
-      const permission = permissionLabel(p.kind)
-      setPermissionHint(twRef.current('permissionDefaultBlocked', { origin: p.origin, permission }))
-      toast.warning(twRef.current('permissionBlockedToast', { origin: p.origin, permission }))
+      const label = PERMISSION_LABELS[p.kind] || p.kind
+      setPermissionHint(`${p.origin} 请求${label}，已按默认策略阻止`)
+      toast.warning(`${p.origin} 请求${label}，已阻止；可在地址栏盾牌里放行`)
     }).then((un) => {
       if (alive) off = un
       else un()
@@ -738,7 +728,7 @@ export function WebWorkPanel() {
       alive = false
       off?.()
     }
-  }, [isDockedMode, permissionLabel])
+  }, [isDockedMode])
 
   React.useEffect(() => {
     if (!isDockedMode) return
@@ -1247,10 +1237,10 @@ export function WebWorkPanel() {
         <Plus className="h-3.5 w-3.5" />
       </TapTarget>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
-        <Tooltip content={tw('sitePermissions')}>
+        <Tooltip content="站点权限">
           <Button
             size="icon-3xs"
-            aria-label={tw('sitePermissions')}
+            aria-label="站点权限"
             onClick={openPermissions}
             className={
               permissionHint
@@ -1265,10 +1255,10 @@ export function WebWorkPanel() {
             ) : null}
           </Button>
         </Tooltip>
-        <Tooltip content={downloadingCount ? tw('downloadsInProgress', { count: downloadingCount }) : tw('download')}>
+        <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
           <TapTarget
             type="button"
-            aria-label={tw('download')}
+            aria-label="下载"
             onClick={openDownloads}
             className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
           >
@@ -1280,61 +1270,61 @@ export function WebWorkPanel() {
             ) : null}
           </TapTarget>
         </Tooltip>
-        <Tooltip content={tw('printSavePdf')}>
+        <Tooltip content="打印 / 另存为 PDF">
           <TapTarget
             type="button"
-            aria-label={tw('printOrSavePdfAria')}
+            aria-label="打印或另存为 PDF"
             onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
           >
             <Printer className="h-3.5 w-3.5" />
           </TapTarget>
         </Tooltip>
-        <Tooltip content={tw('zoomOutTip')}>
+        <Tooltip content="缩小页面（Ctrl+-）">
           <TapTarget
             type="button"
-            aria-label={tw('zoomOutAria')}
+            aria-label="缩小页面"
             onClick={() => void applyZoom('out')}
             className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             −
           </TapTarget>
         </Tooltip>
-        <Tooltip content={tw('zoomResetTip')}>
+        <Tooltip content="重置为 100%（Ctrl+0）">
           <Button
             variant="bare"
             type="button"
-            aria-label={tw('zoomResetAria', { percent: zoomPct })}
+            aria-label={`当前页面缩放 ${zoomPct}%，点击重置`}
             onClick={() => void applyZoom('reset')}
             className="h-auto inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
           >
             {zoomPct}%
           </Button>
         </Tooltip>
-        <Tooltip content={tw('zoomInTip')}>
+        <Tooltip content="放大页面（Ctrl++）">
           <TapTarget
             type="button"
-            aria-label={tw('zoomInAria')}
+            aria-label="放大页面"
             onClick={() => void applyZoom('in')}
             className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             +
           </TapTarget>
         </Tooltip>
-        <Tooltip content={tw('popoutTip')}>
+        <Tooltip content="弹出为独立窗口（用户主动）">
           <TapTarget
             type="button"
-            aria-label={tw('popoutAria')}
+            aria-label="弹出为独立窗口"
             onClick={handlePopout}
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
           >
             <ExternalLink className="h-3.5 w-3.5" />
           </TapTarget>
         </Tooltip>
-        <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
+        <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
           <Button
             size="icon-3xs"
-            aria-label={panelLayout === 'float' ? tw('unfloat') : tw('float')}
+            aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
             aria-pressed={panelLayout === 'float'}
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
             className={
@@ -1347,10 +1337,10 @@ export function WebWorkPanel() {
             <PictureInPicture2 />
           </Button>
         </Tooltip>
-        <Tooltip content={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}>
+        <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
           <Button
             size="icon-3xs"
-            aria-label={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}
+            aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
             aria-pressed={panelLayout === 'full'}
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
             className={
@@ -1383,17 +1373,15 @@ export function WebWorkPanel() {
     let unlisten: (() => void) | undefined
     void onEmbeddedBrowserElementPicked((payload) => {
       try {
-        setPicking(false) // Exit picking immediately after selection (the script also switches off)
+        setPicking(false) // 点完即退出点选态(脚本自己也已 off)
         const info = JSON.parse(payload) as {
           selector?: string
           text?: string
           tag?: string
           url?: string
         }
-        const label = info.selector || info.tag || twRef.current('elementFallback')
-        const text = `${twRef.current('elementReference', { label })}${
-          info.text ? ` — ${info.text}` : ''
-        }`
+        const label = info.selector || info.tag || '元素'
+        const text = `[浏览器元素] ${label}${info.text ? ` — ${info.text}` : ''}`
         window.dispatchEvent(new CustomEvent(ADD_TEXT_REFERENCE_EVENT, { detail: { text } }))
       } catch {
         /* 负载非 JSON:忽略 */
@@ -1655,8 +1643,8 @@ export function WebWorkPanel() {
               setFindText(e.target.value)
               setFindResult({ count: 0, index: 0 })
             }}
-            placeholder={tw('findPlaceholder')}
-            aria-label={tw('findAria')}
+            placeholder="在页面中查找"
+            aria-label="在页面中查找"
             wrapperClassName="w-44 shrink-0"
           />
           <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
@@ -1664,7 +1652,7 @@ export function WebWorkPanel() {
           </span>
           <TapTarget
             type="button"
-            aria-label={tw('findPrevious')}
+            aria-label="上一个"
             onClick={() => runFind(true)}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
@@ -1672,7 +1660,7 @@ export function WebWorkPanel() {
           </TapTarget>
           <TapTarget
             type="button"
-            aria-label={tw('findNext')}
+            aria-label="下一个"
             onClick={() => runFind(false)}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
@@ -1680,7 +1668,7 @@ export function WebWorkPanel() {
           </TapTarget>
           <TapTarget
             type="button"
-            aria-label={tw('findClose')}
+            aria-label="关闭查找"
             onClick={closeFind}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
@@ -1696,21 +1684,20 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setDownloadsOpen(false)
           }}
         >
-          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <Download className="h-4 w-4" />
-                {tw('downloadsTitle')}
+                下载
                 {downloadingCount ? (
                   <span className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
-                    {tw('downloadsInProgressShort', { count: downloadingCount })}
+                    {downloadingCount} 个进行中
                   </span>
                 ) : null}
               </div>
               <TapTarget
                 type="button"
-                aria-label={tw('downloadsClose')}
+                aria-label="关闭下载面板"
                 onClick={() => setDownloadsOpen(false)}
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -1722,7 +1709,7 @@ export function WebWorkPanel() {
                 <Empty
                   variant="dense"
                   icon={Download}
-                  title={tw('downloadsEmpty')}
+                  title="还没有下载记录"
                   className="px-4 py-6"
                 />
               ) : (
@@ -1778,17 +1765,17 @@ export function WebWorkPanel() {
                                 : 'mt-1 text-[10px] text-red-500'
                             }
                           >
-                            {d.state === 'completed' ? tw('downloadCompleted') : tw('downloadInterrupted')}
+                            {d.state === 'completed' ? '已完成' : '下载中断'}
                           </div>
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-0.5">
                         {d.state === 'completed' ? (
                           <>
-                            <Tooltip content={tw('openFile')}>
+                            <Tooltip content="打开文件">
                               <TapTarget
                                 type="button"
-                                aria-label={tw('openDownloadedFileAria')}
+                                aria-label="打开下载文件"
                                 onClick={() =>
                                   void openDockedBrowserDownload(d.path).then(
                                     (err) => err && toast.error(err),
@@ -1799,10 +1786,10 @@ export function WebWorkPanel() {
                                 <FileText className="h-3.5 w-3.5" />
                               </TapTarget>
                             </Tooltip>
-                            <Tooltip content={tw('openFolder')}>
+                            <Tooltip content="打开所在文件夹">
                               <TapTarget
                                 type="button"
-                                aria-label={tw('openDownloadedFolderAria')}
+                                aria-label="打开下载所在文件夹"
                                 onClick={() =>
                                   void revealDockedBrowserDownload(d.path).then(
                                     (err) => err && toast.error(err),
@@ -1832,16 +1819,15 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setPermissionsOpen(false)
           }}
         >
-          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4" />
-                {tw('sitePermissions')}
+                站点权限
               </div>
               <TapTarget
                 type="button"
-                aria-label={tw('permissionsClose')}
+                aria-label="关闭权限面板"
                 onClick={() => setPermissionsOpen(false)}
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -1853,7 +1839,7 @@ export function WebWorkPanel() {
                 className="mb-3 truncate text-label text-muted-foreground"
                 title={permissionData?.origin}
               >
-                {permissionData?.origin || tw('currentPage')}
+                {permissionData?.origin || '当前页面'}
               </div>
               {permissionData ? (
                 <div className="space-y-1">
@@ -1866,7 +1852,7 @@ export function WebWorkPanel() {
                           className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50"
                         >
                           <span className="text-label text-foreground">
-                            {permissionLabel(kind)}
+                            {PERMISSION_LABELS[kind] || kind}
                           </span>
                           <Button
                             variant="bare"
@@ -1895,7 +1881,7 @@ export function WebWorkPanel() {
                                 : 'rounded-md bg-muted px-2.5 py-1 text-[10px] text-muted-foreground',
                             )}
                           >
-                            {allowed ? tw('permissionAllow') : tw('permissionBlock')}
+                            {allowed ? '允许' : '阻止'}
                           </Button>
                         </div>
                       )
@@ -1904,11 +1890,11 @@ export function WebWorkPanel() {
                 </div>
               ) : (
                 <div className="py-8 text-center text-label text-muted-foreground">
-                  {tw('permissionsLoading')}
+                  正在读取站点权限…
                 </div>
               )}
               <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
-                {tw('permissionsTip')}
+                默认阻止摄像头、麦克风、位置、通知和剪贴板读取。放行后页面重新请求即可生效；只对当前站点生效。
               </p>
             </div>
           </div>
@@ -1979,10 +1965,10 @@ export function WebWorkPanel() {
             sandbox={{
               tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
               reason:
-                'The proxy-mode iframe loads arbitrary third-party sites (same-origin backend proxy with XFO/CSP stripped). ' +
-                'Without allow-scripts the site scripts do not run and the page stays blank, breaking the feature; ' +
-                'allow-forms is needed for sign-in/search forms and allow-popups for site-initiated downloads. ' +
-                'allow-same-origin is intentionally omitted so the frame is an opaque origin and cannot read this site’s cookies or storage.',
+                '代理模式 iframe 加载的是任意第三方站点(后端同源代理 + 剥 XFO/CSP),' +
+                '不给 allow-scripts 站点脚本不执行、整页空白,该功能即失效;' +
+                'allow-forms 供登录/搜索表单,allow-popups 供站点开窗下载。' +
+                '刻意不含 allow-same-origin ⇒ 帧内是 opaque origin,读不到本站 Cookie/存储。',
             }}
             onLoad={onLoaded}
             onError={onFailed}
@@ -2066,9 +2052,9 @@ export function WebWorkPanel() {
             sandbox={{
               tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
               reason:
-                'Direct iframe embed mode loads an arbitrary user-specified third-party URL. Without allow-scripts the site scripts do not run and the page is not interactive, breaking the embedded browser; ' +
-                'allow-forms and allow-popups are required for browsing (form submission and site-initiated windows). ' +
-                'allow-same-origin is intentionally omitted so the frame is an opaque origin, isolated from this site’s DOM and storage.',
+                '直接 iframe 嵌入模式加载用户指定的任意第三方 URL,不给 allow-scripts 则站点脚本不执行、' +
+                '整页不可交互,内嵌浏览器功能即失效;allow-forms/allow-popups 为浏览必需(表单提交、站点开窗)。' +
+                '刻意不含 allow-same-origin ⇒ 帧内为 opaque origin,与本站 DOM/存储隔离。',
             }}
             onLoad={onLoaded}
             onError={onFailed}

@@ -189,7 +189,7 @@ export default function UserAttributesPage() {
           用户自定义属性
         </AdminPageTitle>
         <p className="page-subtitle">
-          给网关用户挂 KV 标签,供分组 / 风控 /
+          给中转站用户挂 KV 标签,供分组 / 风控 /
           运营筛选使用。同一用户同键只保留一个值,重复保存即覆盖。
         </p>
       </div>

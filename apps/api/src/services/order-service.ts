@@ -43,9 +43,10 @@ import { eq, and, sql } from 'drizzle-orm'
 import {
   orders,
   outboxEvents,
-  zhihuiValueTransactions,
+  pointTransactions,
   eduEnrollment,
   eduPaymentRecord,
+  tokenFlows,
   commissionFlows,
 } from '@ihui/database'
 import { isNull } from 'drizzle-orm'
@@ -406,9 +407,9 @@ async function lockOrderRow(tx: DbTx, orderNo: string): Promise<void> {
 /** 锁内查重:该订单是否已发放过消费奖励(判据与工单唯一索引 (reference_id,type) 等价) */
 async function hasEarnedPoints(tx: DbTx, orderNo: string): Promise<boolean> {
   const rows = await tx
-    .select({ id: zhihuiValueTransactions.id })
-    .from(zhihuiValueTransactions)
-    .where(and(eq(zhihuiValueTransactions.referenceId, orderNo), eq(zhihuiValueTransactions.type, 'earn')))
+    .select({ id: pointTransactions.id })
+    .from(pointTransactions)
+    .where(and(eq(pointTransactions.referenceId, orderNo), eq(pointTransactions.type, 'earn')))
     .limit(1)
   return rows.length > 0
 }
@@ -759,7 +760,7 @@ export async function completeOrderWithSaga(
           amountYuan: String(order.amount),
           payType: order.paymentMethod ?? '',
           paidAt: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }),
-          subscriptionUrl: `${config.CORS_ORIGIN?.split(',')[0]?.trim() ?? 'https://aizhs.top'}/vip`,
+          subscriptionUrl: `${config.CORS_ORIGIN?.split(',')[0]?.trim() ?? 'https://aizhs.top'}/user/subscription`,
         })
         void sendEmail({
           to: user.email,
@@ -917,16 +918,11 @@ export async function abortRefund(orderNo: string): Promise<boolean> {
 async function reclaimTopupBonus(order: Order): Promise<void> {
   if (order.orderType !== 2 || !order.userId || order.productId) return
   const rows = await db
-    .select({ amountCents: zhihuiValueTransactions.amountCents })
-    .from(zhihuiValueTransactions)
-    .where(
-      and(
-        eq(zhihuiValueTransactions.relatedOrderNo, `bonus:${order.orderNo}`),
-        eq(zhihuiValueTransactions.source, 'recharge'),
-      ),
-    )
+    .select({ quantity: tokenFlows.quantity })
+    .from(tokenFlows)
+    .where(and(eq(tokenFlows.relatedOrderNo, `bonus:${order.orderNo}`), eq(tokenFlows.opType, 0)))
     .limit(1)
-  const issued = rows[0]?.amountCents ?? 0
+  const issued = rows[0]?.quantity ?? 0
   if (!Number.isFinite(issued) || issued <= 0) return
   await refundTokenDeduct(order.userId, issued, `bonus:${order.orderNo}`, '退款扣回赠送')
 }

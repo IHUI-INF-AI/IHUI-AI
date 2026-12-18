@@ -10,7 +10,6 @@
  */
 
 import { ChevronRight, CircleCheck, RefreshCw, Sparkles } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -30,7 +29,6 @@ export function ExpandBoardFooter({
   onAskMaster: (text: string) => void
   onStartAlwaysOn: () => void
 }) {
-  const t = useTranslations('masterExpand')
   return (
     <div className="shrink-0 bg-master-soft px-2 py-2">
       {createdAll.length > 0 ? (
@@ -39,11 +37,11 @@ export function ExpandBoardFooter({
           size="xs"
           onClick={() => onAskMaster(firstOrderPrompt(createdAll))}
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-green hover:bg-master-soft hover:text-master-ink"
-          aria-label={t('firstOrderAria')}
+          aria-label="让总管给刚扩编的新岗位派第一单活"
         >
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" aria-hidden />
-            {t('firstOrderBtn', { count: createdAll.length })}
+            让总管给刚建好的 {createdAll.length} 个新岗位派第一单
           </span>
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>
@@ -61,10 +59,7 @@ export function ExpandBoardFooter({
                 ? 'text-master-green'
                 : 'text-master-ink-muted hover:text-master-ink',
             )}
-            aria-label={t('alwaysOnAria', {
-              name: lastBatch.teamName,
-              count: lastBatch.members.length,
-            })}
+            aria-label={`让「${lastBatch.teamName}」刚建好的 ${lastBatch.members.length} 个岗位 7×24 常驻开工`}
           >
             <span className="inline-flex items-center gap-1.5">
               {alwaysOnState.status === 'saving' ? (
@@ -75,10 +70,10 @@ export function ExpandBoardFooter({
                 <Sparkles className="h-3 w-3" aria-hidden />
               )}
               {alwaysOnState.status === 'saving'
-                ? t('alwaysOnSaving')
+                ? '正在开启 7×24 常驻运转…'
                 : alwaysOnState.status === 'ok'
-                  ? t('alwaysOnOn')
-                  : t('alwaysOnBtn', { count: lastBatch.members.length })}
+                  ? '7×24 常驻运转已开启'
+                  : `7×24 常驻开工（${lastBatch.members.length} 个新岗位）`}
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
@@ -100,11 +95,11 @@ export function ExpandBoardFooter({
         size="xs"
         onClick={() => onAskMaster(EXPAND_PROMPT)}
         className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-        aria-label={t('customAria')}
+        aria-label="让总管按我的目标定制班子（不用现成套件）"
       >
         <span className="inline-flex items-center gap-1.5">
           <Sparkles className="h-3 w-3" aria-hidden />
-          {t('customBtn')}
+          不套模板：让总管按我的目标定制班子
         </span>
         <ChevronRight className="h-3 w-3" aria-hidden />
       </Button>

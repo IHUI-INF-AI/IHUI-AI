@@ -25,8 +25,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 
 type ComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
 type ComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -350,7 +349,16 @@ export default function EduAiVideoComposePage() {
             </Button>
           </div>
 
-          {createError && <ErrorState message={t('error')} hint={createError} dense />}
+          {createError && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
+              variant="danger"
+              title={t('error')}
+              description={createError}
+              closable
+              onClose={() => setCreateError(null)}
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -473,18 +481,22 @@ export default function EduAiVideoComposePage() {
             </ol>
 
             {regenerateError && (
-              <ErrorState
-                message={t('error')}
-                hint={regenerateError}
-                dense
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
+                variant="danger"
+                title={t('error')}
+                description={regenerateError}
+                closable
+                onClose={() => setRegenerateError(null)}
                 className="mt-3"
               />
             )}
             {viewTask.status === 'failed' && !regenerateError && (
-              <ErrorState
-                message={t('error')}
-                hint={failedStep?.error ?? t('error')}
-                dense
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
+                variant="danger"
+                title={t('error')}
+                description={failedStep?.error ?? t('error')}
                 className="mt-3"
               />
             )}

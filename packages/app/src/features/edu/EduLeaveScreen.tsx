@@ -67,7 +67,7 @@ export function EduLeaveScreen({
   return (
     <PageShell
       style={styles.container}
-      title={t('eduAttendance.leaveTitle')}
+      title={t('eduAttendance.leaveTitle') || '请假审批'}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -76,9 +76,9 @@ export function EduLeaveScreen({
           items={[
             {
               id: 'pending',
-              label: t('eduAttendance.leavePending'),
+              label: t('eduAttendance.leavePending') || '待审批',
             },
-            { id: 'all', label: t('eduAttendance.leaveAll') },
+            { id: 'all', label: t('eduAttendance.leaveAll') || '全部' },
           ]}
           selectedId={filter}
           onSelect={(v) => onFilterChange(v as 'pending' | 'all')}
@@ -90,7 +90,7 @@ export function EduLeaveScreen({
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
-        title={t('eduAttendance.leaveTitle')}
+        title={t('eduAttendance.leaveTitle') || '请假审批'}
         style={{ marginBottom: rnSpacing.sm }}
         testID="edu-hero"
       />
@@ -102,7 +102,7 @@ export function EduLeaveScreen({
         <>
           <EmptyState
             dense
-            title={t('eduAttendance.leaveEmpty')}
+            title={t('eduAttendance.leaveEmpty') || '暂无请假记录'}
             colorScheme={colorScheme}
             askAiLabel={false}
           />
@@ -125,25 +125,30 @@ export function EduLeaveScreen({
               </View>
               {item.className ? <Text style={styles.meta}>{item.className}</Text> : null}
               <Text style={styles.meta}>
-                {t('eduAttendance.leavePeriod')}: {item.startDate || '-'} ~ {item.endDate || '-'}
+                {t('eduAttendance.leavePeriod') || '时间'}: {item.startDate || '-'} ~{' '}
+                {item.endDate || '-'}
               </Text>
               {item.reason ? (
                 <Text style={styles.reason} numberOfLines={3}>
-                  {t('eduAttendance.leaveReason')}: {item.reason}
+                  {t('eduAttendance.leaveReason') || '事由'}: {item.reason}
                 </Text>
               ) : null}
               <View style={styles.actions}>
                 {item.status === 'pending' ? (
                   <>
                     <Button variant="default" onPress={() => onApprove(item.id, 'approved')}>
-                      <Text style={styles.approveText}>{t('eduAttendance.leaveApprove')}</Text>
+                      <Text style={styles.approveText}>
+                        {t('eduAttendance.leaveApprove') || '通过'}
+                      </Text>
                     </Button>
                     <Button
                       variant="outline"
                       style={styles.rejectBtn}
                       onPress={() => onApprove(item.id, 'rejected')}
                     >
-                      <Text style={styles.rejectText}>{t('eduAttendance.leaveReject')}</Text>
+                      <Text style={styles.rejectText}>
+                        {t('eduAttendance.leaveReject') || '驳回'}
+                      </Text>
                     </Button>
                   </>
                 ) : null}
@@ -152,7 +157,7 @@ export function EduLeaveScreen({
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}
                 >
-                  <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete')}</Text>
+                  <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete') || '删除'}</Text>
                 </Tappable>
               </View>
             </View>
@@ -166,22 +171,10 @@ export function EduLeaveScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
 
-    empty: {
-      paddingVertical: rnSpacing['3xl'],
-      textAlign: 'center',
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
     body: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     card: {
       ...cardSurface(tk),

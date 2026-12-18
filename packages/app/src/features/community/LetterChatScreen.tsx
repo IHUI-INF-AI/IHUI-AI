@@ -23,7 +23,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -83,7 +82,7 @@ export function LetterChatScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <Avatar size={36} name={memberName} backgroundColor={tk.surface.card} />
+          <Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />
           <Text style={styles.headerName} numberOfLines={1}>
             {memberName}
           </Text>
@@ -100,7 +99,7 @@ export function LetterChatScreen({
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
-        <ErrorToast message={error} />
+        <Text style={styles.error}>{error}</Text>
       ) : messages.length === 0 ? (
         <EmptyState icon={MessageSquare} title={t('lettersPage.empty')} colorScheme={colorScheme} />
       ) : (
@@ -145,7 +144,7 @@ export function LetterChatScreen({
         />
       )}
 
-      {sendError ? <ErrorToast message={sendError} /> : null}
+      {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
 
       <View style={styles.composer}>
         <TextField
@@ -177,17 +176,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-    },
     muted: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
+    },
+    error: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
     },
     listContent: { paddingTop: rnSpacingFor.pagePadTop },
     rowMine: {

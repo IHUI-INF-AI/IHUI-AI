@@ -12,7 +12,6 @@ import { MessageSquare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface CommentLog {
   id: string
@@ -26,7 +25,7 @@ interface CommentLog {
 export default function CommentLogsPage() {
   const t = useTranslations('admin.commentLogs')
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'comment-logs'],
     queryFn: () => apiOrThrow<{ list: CommentLog[] }>('/api/admin/comment-logs'),
   })
@@ -68,16 +67,6 @@ export default function CommentLogsPage() {
         data={list}
         rowKey={(item) => item.id}
         loading={isLoading}
-        errorState={
-          error ? (
-            <ErrorState
-              dense
-              message="评论记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
-          ) : undefined
-        }
         emptyState={
           <div className="py-3">
             <MessageSquare className="empty-state-icon" />

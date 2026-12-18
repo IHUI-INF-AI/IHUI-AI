@@ -6,7 +6,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -14,8 +14,7 @@ import { ArrowLeft, Clock, Users, PlayCircle, Play, Check, Loader2 } from 'lucid
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
-import { ProgressBar, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { ProgressBar } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
 
@@ -51,6 +50,7 @@ const formatCNY = (n: number) => formatCny(n, { digits: 2 })
 
 export default function CourseDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
   const t = useTranslations('learn')
   // G-921 ①:付费小节播放链接是服务端短时签名 URL;过期/被拒时 <video> 会触发 error,
   // 必须可见(不能静默黑屏)。复用 common.loadFailed 既有五语言键,不新增文案。
@@ -60,17 +60,13 @@ export default function CourseDetailPage() {
   const [playError, setPlayError] = useState(false)
 
   // 章节+小节在响应顶层(lesson 体内没有 chapters 字段),videoUrl 随小节一起下发
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['learn', 'lesson', id],
     queryFn: () =>
       apiOrThrow<{ lesson: LessonDetail; chapters: Chapter[] }>(`/api/learn/lessons/${id}`),
   })
 
-  const {
-    data: progressData,
-    error: progressError,
-    refetch: refetchProgress,
-  } = useQuery({
+  const { data: progressData } = useQuery({
     queryKey: ['learn', 'lesson', id, 'progress'],
     queryFn: () =>
       apiOrThrow<{ progress: number; sectionProgress: SectionProgress[] }>(
@@ -95,23 +91,17 @@ export default function CourseDetailPage() {
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-        <Link
-          href="/learn"
+      <div className="mx-auto w-full max-w-4xl space-y-4">
+        {/* back-label-exempt: 返回箭头已由同一按钮内的 <ArrowLeft /> 矢量图标承担,此处「返回」只是紧随其后的文案标签,不存在"箭头位放文字"的图标 affordance */}
+        <button
+          type="button"
+          onClick={() => router.push('/learn')}
           className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{t('detail.back')}</span>
-        </Link>
-        {error ? (
-          <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
-            onRetry={() => void refetch()}
-            retryLabel={tc('retry')}
-          />
-        ) : (
-          <Empty icon={PlayCircle} title={t('notFound')} />
-        )}
+        </button>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
   }
@@ -199,13 +189,13 @@ export default function CourseDetailPage() {
               <span className="body-muted">({totalSections})</span>
             </div>
             {chapters.length === 0 ? (
-              <Empty icon={PlayCircle} title={t('empty')} variant="bare" />
+              <p className="body-muted">{t('empty')}</p>
             ) : (
               <div className="space-y-2">
                 {chapters.map((chapter) => (
                   <details
                     key={chapter.id}
-                    className="group rounded-lg"
+                    className="group rounded-lg border border-line-container"
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-body font-medium transition-colors hover:bg-accent">
                       <span>{chapter.title}</span>
@@ -268,15 +258,6 @@ export default function CourseDetailPage() {
                   <span className="text-foreground">{lesson.students}</span>
                 </div>
               </div>
-
-              {lesson.signedUp && progressError && (
-                <ErrorState
-                  dense
-                  message={(progressError as Error).message || tc('loadFailed')}
-                  onRetry={() => void refetchProgress()}
-                  retryLabel={tc('retry')}
-                />
-              )}
 
               {lesson.signedUp && (
                 <ProgressBar value={progress} showLabel label={t('progress')} size="md" />

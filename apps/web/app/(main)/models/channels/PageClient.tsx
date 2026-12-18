@@ -33,9 +33,8 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Empty, ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { AuthGatePrompt } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -223,27 +222,24 @@ export default function PageClient() {
               <Skeleton variant="table-row" rows={5} />
             </div>
           ) : isError ? (
-            <ErrorState
-              message="渠道列表加载失败"
-              hint={error instanceof Error ? error.message : undefined}
-              onRetry={() => void refetch()}
-              retryLabel="重试"
-            />
+            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <p className="text-body text-destructive">
+                {error instanceof Error ? error.message : '加载失败'}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                重试
+              </Button>
+            </div>
           ) : list.length === 0 ? (
-            <Empty
-              icon={Cable}
-              title="暂无渠道"
-              description="点击右上角新建渠道"
-              action={
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.channels_empty' }} />
-                  <Button variant="outline" size="sm" onClick={openCreate}>
-                    <Plus className="mr-1 h-3.5 w-3.5" />
-                    {t('channels.create')}
-                  </Button>
-                </div>
-              }
-            />
+            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <Cable className="h-8 w-8 text-muted-foreground/40" />
+              <p className="text-body text-muted-foreground">暂无渠道,点击右上角新建</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.channels_empty' }} />
+              <Button variant="outline" size="sm" onClick={openCreate}>
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                {t('channels.create')}
+              </Button>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">

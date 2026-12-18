@@ -432,6 +432,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.containerStrong,
     } as ViewStyle,
     probeText: {
       fontSize: rnType.caption.size,
@@ -504,7 +506,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     } as TextStyle,
 
-    resultList: { gap: rnSpacingFor.cardGap } as ViewStyle,
+    resultList: { gap: rnSpacing.sm } as ViewStyle,
     resultCard: {
       ...cardSurface(tk),
       padding: rnSpacing.sm,
@@ -548,6 +550,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     citation: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,

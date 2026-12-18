@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { localizedMeta } from '@/lib/localized-meta'
-import { OFFICIAL_CONTACT } from '@/lib/contact-info'
 import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 import { ContactContent, type ContactItem } from './ContactContent'
@@ -23,20 +22,20 @@ export const FALLBACK_CONTACTS: ContactItem[] = [
   {
     icon: 'mail',
     label: '商务邮箱',
-    value: OFFICIAL_CONTACT.email,
-    href: `mailto:${OFFICIAL_CONTACT.email}`,
+    value: 'lizong@aizhs.top',
+    href: 'mailto:lizong@aizhs.top',
   },
   {
-    icon: 'phone',
-    label: '联系电话',
-    value: OFFICIAL_CONTACT.phone,
-    href: `tel:${OFFICIAL_CONTACT.phone}`,
+    icon: 'mail',
+    label: '客服邮箱',
+    value: 'support@aizhs.top',
+    href: 'mailto:support@aizhs.top',
   },
   {
     icon: 'globe',
-    label: '咨询 QQ',
-    value: OFFICIAL_CONTACT.qq,
-    href: `https://wpa.qq.com/msgrd?v=3&uin=${OFFICIAL_CONTACT.qq}&site=qq&menu=yes`,
+    label: '官方网站',
+    value: 'https://www.aizhs.top',
+    href: 'https://www.aizhs.top',
   },
 ]
 

@@ -11,8 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { CreditCard, Plus, Star, Share2, Loader2, Pencil, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -74,7 +73,6 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
 export default function BusinessCardPage() {
   const locale = useLocale()
   const t = useTranslations('businessCardPage')
-  const tc = useTranslations('common')
   const qc = useQueryClient()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
@@ -84,7 +82,6 @@ export default function BusinessCardPage() {
     data: mine,
     isLoading: mineLoading,
     error: mineErr,
-    refetch: refetchMine,
   } = useQuery({
     queryKey: ['business-card', 'mine'],
     // 2026-10-04:原先打 /api/business-card(后端无此空路径端点,恒 404),
@@ -98,7 +95,6 @@ export default function BusinessCardPage() {
     data: favs,
     isLoading: favLoading,
     error: favErr,
-    refetch: refetchFavs,
   } = useQuery({
     queryKey: ['business-card', 'favorites'],
     queryFn: () =>
@@ -144,20 +140,19 @@ export default function BusinessCardPage() {
         </h2>
         {!allow ? (
           // 2026-09-30 登录态门
-          <AuthGatePrompt message={tc('loginRequired')} />
+          <AuthGatePrompt message="请先登录后查看我的名片" />
         ) : mineLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
         ) : mineErr ? (
-          <ErrorState
-            message={(mineErr as Error).message || tc('loadFailed')}
-            onRetry={() => void refetchMine()}
-            retryLabel={tc('retry')}
-          />
+          <div className="form-error-box">{(mineErr as Error).message}</div>
         ) : (mine ?? []).length === 0 ? (
-          <Empty icon={CreditCard} title={t('emptyMine')} />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+            <CreditCard className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('emptyMine')}</p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
             {(mine ?? []).map((card) => (
@@ -219,20 +214,19 @@ export default function BusinessCardPage() {
         </div>
         {!allow ? (
           // 2026-09-30 登录态门
-          <AuthGatePrompt message={tc('loginRequired')} />
+          <AuthGatePrompt message="请先登录后查看收藏的名片" />
         ) : favLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
         ) : favErr ? (
-          <ErrorState
-            message={(favErr as Error).message || tc('loadFailed')}
-            onRetry={() => void refetchFavs()}
-            retryLabel={tc('retry')}
-          />
+          <div className="form-error-box">{(favErr as Error).message}</div>
         ) : (favs ?? []).length === 0 ? (
-          <Empty icon={Star} title={t('emptyFavorites')} />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+            <Star className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('emptyFavorites')}</p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
             {(favs ?? []).slice(0, 4).map((card) => (

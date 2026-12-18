@@ -47,7 +47,7 @@ import {
   type WbSweepTone,
 } from '@ihui/shared/utils/workbuddy-sweep-view'
 import { tokens } from '../theme/active-tokens'
-import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -370,7 +370,7 @@ export function WorkbuddyTaskSection({
             </Button>
           </View>
 
-          {error ? <ErrorToast message={error} /> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
           {tasks !== null ? (
             <View style={styles.list}>
@@ -459,6 +459,14 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,
   },
+  error: {
+    fontSize: rnType.label.size,
+    color: tokens.error.onBg,
+    backgroundColor: tokens.error.bg,
+    borderRadius: rnRadiusFor.popover,
+    paddingHorizontal: rnSpacing['xs-loose'],
+    paddingVertical: rnSpacing['2xs'],
+  },
   sweep: {
     borderRadius: rnRadiusFor.popover,
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -491,11 +499,12 @@ const styles = StyleSheet.create({
   },
   list: {
     borderRadius: rnRadiusFor.popover,
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.line.container,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
     gap: rnSpacing.xs,
-  
-backgroundColor: tokens.surface.inputBg,},
+  },
   taskRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -520,11 +529,12 @@ backgroundColor: tokens.surface.inputBg,},
   },
   result: {
     borderRadius: rnRadiusFor.popover,
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.line.container,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],
-  
-backgroundColor: tokens.surface.inputBg,},
+  },
   resultTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.semibold,

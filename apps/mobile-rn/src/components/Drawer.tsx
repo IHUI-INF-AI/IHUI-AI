@@ -39,9 +39,9 @@
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
+  ELEVATION_STEPS,
   rnGeometry,
   rnRadiusFor,
   rnSpacing,
@@ -120,14 +120,7 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
-import {
-  Avatar,
-  cardSurfaceRaised,
-  Button,
-  Checkbox,
-  KeyboardAware,
-  Tappable,
-} from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+import { Avatar, cardSurface, Button, Checkbox, KeyboardAware, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { SearchInput, TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
@@ -682,7 +675,6 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
         }}
         android_ripple={{ color: tokens.surface.muted }}
       >
-        {/* error-presentation-exempt: 导航分组标题（hot 分组用强调色标识热度），不是错误提示 */}
         <Text
           numberOfLines={1}
           className="flex-1 font-semibold tracking-wider"
@@ -1291,7 +1283,7 @@ export function Drawer(props: DrawerProps) {
                     />
                   </View>
 
-                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /automations) */}
+                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /self-media/automation) */}
                   <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow item={automationRow} />
                   </View>
@@ -1942,13 +1934,13 @@ const styles = StyleSheet.create({
   // web SidebarChatHistory: rounded-lg border border-line-container bg-card p-1.5,
   // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
   historyCard: {
-    ...cardSurfaceRaised(tokens),
+    ...cardSurface(tokens),
     // web 卡片是 w-full 无 mx-2(p-1.5 容器),宽度与上方「新建任务」按钮一致;
     // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
     // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
     // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
     marginTop: 0,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.xs,
     padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },
@@ -2044,32 +2036,21 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: tokens.surface.bg,
-  },
-  headerLogo: {
-    width: HEADER_LOGO_WIDTH,
-    height: HEADER_LOGO_HEIGHT,
-    maxWidth: '100%',
-  },
-  modelIcon: {
-    width: ICON_SIZES.md,
-    height: ICON_SIZES.md,
-    borderRadius: rnRadiusFor.control,
-  },
-  modelIconFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
+    // 投影:web 移动抽屉 shadow-elevation-xl → 同一档位
+    ...ELEVATION_STEPS.xl,
   },
   menuScrim: {
     ...StyleSheet.absoluteFill,
   },
   userMenu: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     position: 'absolute',
     left: 8,
     right: 8,
-    // 下拉菜单容器:浮层表面统一走 raised(实底 + 1px 描边,无投影)
+    // 下拉菜单容器:角色档 card(§3.1"下拉"定在 card,2026-09-27 用户定档卡片一律此档)
     paddingVertical: rnSpacing.xs,
+    // 投影:用户下拉菜单浮层 → 档位 lg(原 -4/.15/12 + elevation 12)
+    ...ELEVATION_STEPS.lg,
   },
 })
 

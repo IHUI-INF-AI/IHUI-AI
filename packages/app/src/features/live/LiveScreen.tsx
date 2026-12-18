@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, Loading, Refreshable, badgeTextStyle } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LiveScreenItem, LiveScreenProps }
 
@@ -82,7 +81,7 @@ export function LiveScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="live-hero"
       />
-      {showError ? <ErrorToast message={error} /> : null}
+      {showError ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -109,7 +108,6 @@ export function LiveScreen({
             const key = statusKey(item)
             return (
               <PressableCard
-                accessibilityRole="button"
                 style={[styles.card, { backgroundColor: 'transparent' }]}
                 onPress={() => onPressItem(item.id)}
                 colorScheme={colorScheme}
@@ -147,6 +145,11 @@ export function LiveScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing.lg,
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -155,8 +158,9 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
-    
-backgroundColor: tk.surface.card,},
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.divider,
+    },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',

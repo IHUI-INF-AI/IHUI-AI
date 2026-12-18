@@ -443,17 +443,6 @@ const styles = StyleSheet.create({
     // 这种非 borderColor 拼法留的口子);链接下划线一律走强调档,文字本身仍是墨色
     borderBottomColor: tokens.line.selected,
   },
-  payDetailArrow: {
-    fontSize: rnType.label.size,
-    color: tokens.brand.DEFAULT,
-    marginLeft: rnSpacing['2xs'],
-  },
-  buyBtnText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
   modelFooter: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

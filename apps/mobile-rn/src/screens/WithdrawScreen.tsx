@@ -65,7 +65,7 @@ export function WithdrawScreen() {
       .then((res) => {
         if (cancelled) return
         // XUI-014:getBalance 的 balance 单位是分,共享屏按元展示 ⇒ 这里先除 100。
-        if (res.success) setBalance(res.data.withdrawableCents / 100)
+        if (res.success) setBalance(res.data.balance / 100)
         else setToastError('余额加载失败，请检查网络后重试')
       })
       .catch(() => {
@@ -81,7 +81,7 @@ export function WithdrawScreen() {
   // 历史提现投影卡带 readOnly，不能作为 bankCardId 提交，故不进选择列表。
   useEffect(() => {
     let cancelled = false
-    void fetchApi<BankCardDto[]>('/api/zhihui-value/bank-cards')
+    void fetchApi<BankCardDto[]>('/api/wallet/bank-cards')
       .then((res) => {
         if (cancelled || !res.success || !Array.isArray(res.data)) return
         const usable = res.data.filter((card) => !card.readOnly)
@@ -112,7 +112,7 @@ export function WithdrawScreen() {
     const num = Number(amount)
     const usingBoundCard = selectedBankCardId.length > 0
     try {
-      const resp = await fetchApi<unknown>('/api/zhihui-value/withdraw', {
+      const resp = await fetchApi<unknown>('/api/wallet/withdraw', {
         method: 'POST',
         body: JSON.stringify({
           // XUI-014:输入是元,后端 /api/wallet/withdraw 的 amount 单位是分 —— 必须乘 100。
@@ -304,9 +304,7 @@ export function WithdrawScreen() {
             returnKeyType="done"
             onSubmitEditing={() => void submitStepUp()}
           />
-          {stepUpFieldError ? (
-            <FieldError colorScheme={resolvedTheme} message={stepUpFieldError} />
-          ) : null}
+          {stepUpFieldError ? <FieldError message={stepUpFieldError} /> : null}
           {stepUpToastError ? <ErrorToast message={stepUpToastError} /> : null}
           <View style={styles.btnRow}>
             <Button

@@ -11,7 +11,6 @@ import { useChatStore } from '@/stores/chat'
 import { cn } from '@/lib/utils'
 import { Modal } from '@/components/feedback/Modal'
 import { Tooltip } from '@/components/feedback/Tooltip'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   listCompactionArchives,
   getCompactionArchive,
@@ -140,7 +139,7 @@ export function CompactionStatusBar() {
         )}
 
         <span className="shrink-0 font-medium">
-          {isCompacting ? t('compaction.compacting') : t('compaction.compacted')}
+          {isCompacting ? '正在压缩上下文...' : '上下文已自动压缩'}
         </span>
 
         {/* 压缩详情(仅完成态显示)。
@@ -149,7 +148,7 @@ export function CompactionStatusBar() {
         {!isCompacting && (
           <span className="text-muted-foreground">
             {compactionStatus.tokensBefore} → {compactionStatus.tokensAfter} tokens
-            {omittedCount > 0 ? ` ${t('compaction.omittedHistory', { count: omittedCount })}` : ''}
+            {omittedCount > 0 ? ` (压缩 ${omittedCount} 条历史为摘要)` : ''}
           </span>
         )}
 
@@ -243,33 +242,20 @@ function ArchiveViewerDialog({
     null,
   )
   const [detailLoading, setDetailLoading] = React.useState(false)
-  const [listError, setListError] = React.useState<string | null>(null)
-  const [detailError, setDetailError] = React.useState<string | null>(null)
-  const [listReloadKey, setListReloadKey] = React.useState(0)
 
-  // 弹层打开时拉取归档列表(失败显式提示并可重试，不伪装成"暂无归档")
+  // 弹层打开时拉取归档列表(失败按空态降级,不打断交互)
   React.useEffect(() => {
     if (!open) return
     let cancelled = false
     setSelectedId(null)
     setDetailMessages(null)
-    setDetailError(null)
-    setListError(null)
     setListLoading(true)
     listCompactionArchives(conversationId)
       .then((res) => {
-        if (cancelled) return
-        if (res.success) {
-          setArchives(res.data.archives ?? [])
-        } else {
-          setArchives(null)
-          setListError(res.error || t('archiveLoadFailed'))
-        }
+        if (!cancelled) setArchives(res.success ? (res.data.archives ?? []) : [])
       })
       .catch(() => {
-        if (cancelled) return
-        setArchives(null)
-        setListError(t('archiveLoadFailed'))
+        if (!cancelled) setArchives([])
       })
       .finally(() => {
         if (!cancelled) setListLoading(false)
@@ -277,25 +263,14 @@ function ArchiveViewerDialog({
     return () => {
       cancelled = true
     }
-  }, [open, conversationId, listReloadKey, t])
+  }, [open, conversationId])
 
   const openDetail = (archiveId: string) => {
     setSelectedId(archiveId)
-    setDetailError(null)
     setDetailLoading(true)
     getCompactionArchive(conversationId, archiveId)
-      .then((res) => {
-        if (res.success) {
-          setDetailMessages(res.data.archive?.messages ?? [])
-        } else {
-          setDetailMessages(null)
-          setDetailError(res.error || t('archiveDetailLoadFailed'))
-        }
-      })
-      .catch(() => {
-        setDetailMessages(null)
-        setDetailError(t('archiveDetailLoadFailed'))
-      })
+      .then((res) => setDetailMessages(res.success ? (res.data.archive?.messages ?? []) : []))
+      .catch(() => setDetailMessages([]))
       .finally(() => setDetailLoading(false))
   }
 
@@ -318,13 +293,6 @@ function ArchiveViewerDialog({
             <p className="py-6 text-center text-body text-muted-foreground">
               {t('archiveLoading')}
             </p>
-          ) : detailError ? (
-            <ErrorState
-              dense
-              message={t('archiveDetailLoadFailed')}
-              hint={detailError}
-              onRetry={() => openDetail(selectedId)}
-            />
           ) : (
             <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
               {(detailMessages ?? []).map((m, i) => (
@@ -345,13 +313,6 @@ function ArchiveViewerDialog({
             </div>
           )}
         </div>
-      ) : listError ? (
-        <ErrorState
-          dense
-          message={t('archiveLoadFailed')}
-          hint={listError}
-          onRetry={() => setListReloadKey((k) => k + 1)}
-        />
       ) : listLoading ? (
         <p className="py-6 text-center text-body text-muted-foreground">{t('archiveLoading')}</p>
       ) : !archives || archives.length === 0 ? (

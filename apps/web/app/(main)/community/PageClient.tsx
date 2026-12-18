@@ -30,9 +30,7 @@ import { fetchAgents, fetchCategories } from '../agents/helpers'
 import { useAgent } from '@/hooks/use-agent'
 import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { useTheme } from '@/hooks/use-theme'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface BannerRow {
   id?: string | number
@@ -167,16 +165,13 @@ export default function CommunityPageClient() {
       (recentQuery.data ?? []).map((r, i) => ({
         id: String(r.agentId || r.id || i),
         name: r.name ?? t('unknownAgent'),
-        avatar: resolveAgentAvatarPath(r.avatar),
+        avatar: r.avatar ?? undefined,
       })),
     [recentQuery.data, t],
   )
 
   const myAgentItems = React.useMemo<CommunityHomeAgent[]>(
-    () =>
-      (myAgents ?? [])
-        .slice(0, 8)
-        .map((a) => ({ id: a.id, name: a.name, avatar: resolveAgentAvatarPath(a.avatar) })),
+    () => (myAgents ?? []).slice(0, 8).map((a) => ({ id: a.id, name: a.name })),
     [myAgents],
   )
 
@@ -186,7 +181,7 @@ export default function CommunityPageClient() {
         id: a.agentId,
         name: a.name,
         description: a.description ?? undefined,
-        avatar: resolveAgentAvatarPath(a.avatar),
+        avatar: a.avatar ?? undefined,
         cover: a.cover ?? undefined,
         isFree: a.isFree,
         price: a.price,
@@ -195,24 +190,9 @@ export default function CommunityPageClient() {
     [agentsQuery.data],
   )
 
-  const discoveryError = agentsQuery.error ?? categoriesQuery.error
-
   return (
     <div>
-      {/* 社区频道页签条(社区/广场/社区问答/学习圈)由 community/layout.tsx 统一承载。 */}
-      {discoveryError ? (
-        <div className="px-4 pt-4">
-          <ErrorState
-            dense
-            message="社区内容加载失败"
-            hint={(discoveryError as Error).message}
-            onRetry={() => {
-              void agentsQuery.refetch()
-              void categoriesQuery.refetch()
-            }}
-          />
-        </div>
-      ) : null}
+      {/* 「广场」页签由工作区顶部的族导航承担；/plaza 页面与 URL 原样不动。 */}
       <CommunityHomeScreen
         labels={labels}
         colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
@@ -237,7 +217,7 @@ export default function CommunityPageClient() {
         onPressRecent={(agent) => router.push(`/agents/${agent.id}`)}
         onPressMyAgent={(agent) => router.push(`/agents/${agent.id}`)}
         onPressRecommended={(agent) => router.push(`/agents/${agent.id}`)}
-        onPressPosts={() => router.push('/community/plaza/new')}
+        onPressPosts={() => router.push('/plaza/new')}
         onPressMore={() => router.push('/agents')}
         onPressMoreMyAgents={() => router.push('/agents/my')}
         onVoiceHint={() => toast.info(t('voiceHint'))}

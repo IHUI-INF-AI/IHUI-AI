@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Refreshable, badgeTextStyle } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 公告类型图标:对齐 Web 端 ANN_TYPE_ICON(info/warning/maintenance/update) */
 const TYPE_ICON = {
   info: Info,
@@ -92,7 +91,7 @@ export function AnnouncementScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="announcement-hero"
       />
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -166,10 +165,15 @@ export function AnnouncementScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     }, // §4 禁分割线:列表用间距 + 卡面底色对比分隔
     card: {
       ...cardSurface(tk),

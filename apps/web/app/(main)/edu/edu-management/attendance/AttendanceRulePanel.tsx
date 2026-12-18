@@ -22,7 +22,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { ClassSelect } from './ClassSelect'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /**
  * `GET/PUT /api/edu-ai-management/attendance/rule` 的出参投影(现读 edu-ai-management.ts
@@ -59,7 +59,6 @@ export function AttendanceRulePanel({
   onClassChange?: (v: string) => void
 } = {}) {
   const t = useTranslations('eduAttendance')
-  const tc = useTranslations('common')
   const qc = useQueryClient()
 
   const [innerClassId, setInnerClassId] = React.useState('')
@@ -137,12 +136,10 @@ export function AttendanceRulePanel({
         )}
 
         {ruleQuery.error ? (
-          <ErrorState
-            message={t('ruleLoadFailed')}
-            hint={String((ruleQuery.error as Error).message)}
-            onRetry={() => void ruleQuery.refetch()}
-            retryLabel={tc('retry')}
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+            variant="danger"
+            description={String((ruleQuery.error as Error).message)}
           />
         ) : rule === null && !ruleQuery.isLoading ? (
           <Alert variant="warning" description={t('ruleNotConfigured')} />
@@ -212,10 +209,11 @@ export function AttendanceRulePanel({
           </p>
         )}
         {saveMutation.error ? (
-          <ErrorState
-            message={t('ruleSaveFailed')}
-            hint={String((saveMutation.error as Error).message)}
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+            variant="danger"
+            description={String((saveMutation.error as Error).message)}
+            action={<p className="font-[weight:inherit] text-label">{t('ruleTimeHint')}</p>}
           />
         ) : null}
         {rule && !rule.qrSecretConfigured && (

@@ -8,7 +8,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 import { authenticate } from '../plugins/auth.js'
-import { users, zhihuiValueAccounts, userVips, agents } from '@ihui/database'
+import { users, userMargins, userVips, agents } from '@ihui/database'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 
 // =============================================================================
@@ -89,11 +89,11 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
       // token 余量
       const [margin] = await db
         .select({
-          balanceCents: zhihuiValueAccounts.balanceCents,
-          frozenCents: zhihuiValueAccounts.frozenCents,
+          tokenQuantity: userMargins.tokenQuantity,
+          frozenQuantity: userMargins.frozenQuantity,
         })
-        .from(zhihuiValueAccounts)
-        .where(eq(zhihuiValueAccounts.userId, userId))
+        .from(userMargins)
+        .where(eq(userMargins.userId, userId))
         .limit(1)
 
       // VIP 订阅状态（取最新一条生效记录）
@@ -114,8 +114,8 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
         success({
           ...user,
           token: {
-            quantity: margin?.balanceCents ?? 0,
-            frozen: margin?.frozenCents ?? 0,
+            quantity: margin?.tokenQuantity ?? 0,
+            frozen: margin?.frozenQuantity ?? 0,
           },
           vip: vip ?? null,
         }),
@@ -384,11 +384,11 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
       // token 余额
       const [margin] = await db
         .select({
-          balanceCents: zhihuiValueAccounts.balanceCents,
-          frozenCents: zhihuiValueAccounts.frozenCents,
+          tokenQuantity: userMargins.tokenQuantity,
+          frozenQuantity: userMargins.frozenQuantity,
         })
-        .from(zhihuiValueAccounts)
-        .where(eq(zhihuiValueAccounts.userId, userId))
+        .from(userMargins)
+        .where(eq(userMargins.userId, userId))
         .limit(1)
 
       // 收藏 Agent 数量
@@ -418,8 +418,8 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(
         success({
           token: {
-            quantity: margin?.balanceCents ?? 0,
-            frozen: margin?.frozenCents ?? 0,
+            quantity: margin?.tokenQuantity ?? 0,
+            frozen: margin?.frozenQuantity ?? 0,
           },
           favoriteCount,
           createdAgentCount: agentCount?.count ?? 0,

@@ -5,7 +5,7 @@
 /**
  * AI 世界 —— Web 侧共享承载器(2026-12-09 立)。
  *
- * 立因:此前 `apps/web/app/(main)/news/ai-world/` 整块自实现(NewsFeed 580 / RankingTable 277 /
+ * 立因:此前 `apps/web/app/(main)/ai-world/` 整块自实现(NewsFeed 580 / RankingTable 277 /
  * ItemList 222 / ItemCard 234 / CategorySidebar 87 / TrendingBadge 74 ≈ 1474 行),而与移动端
  * 已有的共享屏 `packages/app/src/features/ai-world/AiWorldScreen.tsx`(862 行)完全重复。
  *
@@ -40,10 +40,10 @@ import {
   fetchAiWorldItems,
   fetchAiWorldRankings,
   fetchLeaderboards,
-} from '../../app/(main)/news/ai-world/helpers'
-import type { ItemKind, LeaderboardId } from '../../app/(main)/news/ai-world/types'
-import { AuthoritativeBenchmark } from '../../app/(main)/news/ai-world/AuthoritativeBenchmark'
-import { HotAppsCard } from '../../app/(main)/news/ai-world/HotAppsCard'
+} from '../../app/(main)/ai-world/helpers'
+import type { ItemKind, LeaderboardId } from '../../app/(main)/ai-world/types'
+import { AuthoritativeBenchmark } from '../../app/(main)/ai-world/AuthoritativeBenchmark'
+import { HotAppsCard } from '../../app/(main)/ai-world/HotAppsCard'
 
 const TAB_KIND: Partial<Record<AiWorldTab, ItemKind>> = {
   tools: 'tool',
@@ -297,7 +297,7 @@ export function SharedAiWorldPage() {
       tab={tab}
       onSwitchTab={handleSwitchTab}
       onBack={() => router.back()}
-      onPressFavorites={() => router.push('/news/ai-world/favorites')}
+      onPressFavorites={() => router.push('/ai-world/favorites')}
       search={searchInput}
       onSearchChange={setSearchInput}
       filterActive={Boolean(search || category || region !== 'all')}
@@ -315,7 +315,7 @@ export function SharedAiWorldPage() {
         setRefreshing(true)
         void loadPage(0)
       }}
-      onPressItem={(item) => router.push(`/news/ai-world/${item.id}`)}
+      onPressItem={(item) => router.push(`/ai-world/${item.id}`)}
       showRegion={tab === 'apps' || tab === 'tools'}
       region={region}
       onSelectRegion={setRegion}

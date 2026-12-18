@@ -281,20 +281,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     headerSpacer: {
       width: 32,
     },
@@ -315,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -356,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     contentCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
     },
     content: {
@@ -371,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 目录 */
     tocCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

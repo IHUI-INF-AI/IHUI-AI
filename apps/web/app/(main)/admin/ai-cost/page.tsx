@@ -27,8 +27,7 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AdminPageTitle } from '@/components/common'
 import { DataTable } from '@/components/data/DataTable'
 
 interface AiCostSummary {
@@ -230,22 +229,18 @@ export default function AiCostPage() {
   )
   const endDateISO = React.useMemo(() => new Date().toISOString(), [])
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'ai-cost', days],
     queryFn: () =>
       apiOrThrow<AiCostDashboard>(
         `/api/admin/ai/cost/dashboard?startDate=${startDateISO}&endDate=${endDateISO}`,
-      ),
+      ).catch(() => EMPTY),
     retry: false,
   })
 
-  const {
-    data: budgets,
-    error: budgetsError,
-    refetch: refetchBudgets,
-  } = useQuery({
+  const { data: budgets } = useQuery({
     queryKey: ['admin', 'ai-cost', 'budgets'],
-    queryFn: () => apiOrThrow<Budget[]>('/api/admin/ai/cost/budgets'),
+    queryFn: () => apiOrThrow<Budget[]>('/api/admin/ai/cost/budgets').catch(() => [] as Budget[]),
     retry: false,
   })
 
@@ -357,15 +352,14 @@ export default function AiCostPage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      ) : isError ? (
-        <ErrorState
-          message="AI 成本数据加载失败"
-          hint={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
-      ) : !data ? (
-        <Empty icon={Database} title={t('empty')} description={t('emptyHint')} />
+      ) : isError || !data ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+            <Database className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
+            <p className="text-label text-muted-foreground/70">{t('emptyHint')}</p>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {/* 汇总卡片 */}
@@ -486,15 +480,6 @@ export default function AiCostPage() {
           </div>
 
           {/* 预算管理 */}
-          {budgetsError && (
-            <ErrorState
-              message="预算数据加载失败"
-              hint={(budgetsError as Error).message}
-              onRetry={() => void refetchBudgets()}
-              retryLabel="重试"
-              dense
-            />
-          )}
           {budgets && budgets.length > 0 && (
             <Card>
               <CardHeader className="pb-2">

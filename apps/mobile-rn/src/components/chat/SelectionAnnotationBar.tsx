@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   panel: {
-    marginTop: rnSpacing.xs, // spacing-role-exempt: 标注工具面板浮层,非功能卡列表
+    marginTop: rnSpacing.xs,
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,

@@ -84,10 +84,6 @@ function createStyles(tk: AppThemeTokens) {
     action: {
       flex: 1,
     },
-    actionPrimary: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.line.selected,
-    },
     label: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -20,7 +20,6 @@
  */
 
 import { CheckCheck, Inbox, Loader2, RefreshCw } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { REPORT_INBOX_TITLE, nextReportLimit } from '@ihui/shared/master'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -40,7 +39,6 @@ export function MasterReportInbox({
   onClose,
   onOpenSession,
 }: MasterReportInboxProps) {
-  const t = useTranslations('masterReport')
   const v = useMasterReportInbox({ open, onClose, onOpenSession })
   const b = useMasterReportBatch({
     open,
@@ -58,7 +56,7 @@ export function MasterReportInbox({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        aria-label={`${REPORT_INBOX_TITLE}${v.unread > 0 ? t('unreadSuffix', { count: v.unread }) : ''}${v.pendingCount > 0 ? t('pendingSuffix', { count: v.pendingCount }) : ''}`}
+        aria-label={`${REPORT_INBOX_TITLE}${v.unread > 0 ? `，${v.unread} 条未读` : ''}${v.pendingCount > 0 ? `，${v.pendingCount} 条待处理` : ''}`}
         className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Inbox className="h-3.5 w-3.5" aria-hidden />
@@ -69,7 +67,7 @@ export function MasterReportInbox({
           </span>
         ) : v.pendingCount > 0 ? (
           <span
-            title={t('pendingTitle', { count: v.pendingCount })}
+            title={`${v.pendingCount} 条待处理`}
             className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red"
           >
             {v.pendingCount > 99 ? '99+' : v.pendingCount}
@@ -98,7 +96,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {clip.copyingBriefing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-                {t('copyBriefing')}
+                复制简报
               </Button>
               <Button
                 variant="bare"
@@ -113,12 +111,12 @@ export function MasterReportInbox({
                 ) : (
                   <CheckCheck className="h-3 w-3" aria-hidden />
                 )}
-                {t('markAllRead')}
+                全部已读
               </Button>
               <TapTarget
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
-                aria-label={t('refreshAria')}
+                aria-label="刷新值班汇报"
                 className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <RefreshCw
@@ -130,45 +128,39 @@ export function MasterReportInbox({
           </div>
 
           {v.reportsQuery.isPending ? (
-            <p className="px-3 py-6 text-center text-label text-master-ink-muted">{t('loading')}</p>
+            <p className="px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
           ) : v.reportsQuery.isError ? (
             <div className="px-3 py-5 text-center">
-              <p className="text-label text-master-ink-muted">{t('loadFailed')}</p>
+              <p className="text-label text-master-ink-muted">值班汇报读取失败，稍后再试一次。</p>
               <Button
                 variant="bare"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
               >
-                {t('reload')}
+                重新读取
               </Button>
             </div>
           ) : v.fullDigest.total === 0 ? (
             <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-              {t('emptyInbox')}
+              还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。
             </p>
           ) : (
             <>
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-master-soft px-2.5 py-1.5 text-size-caption tabular-nums text-master-ink-subtle">
                 <span className="font-medium text-master-ink">
                   {v.hasMoreReports
-                    ? t('todayWithRecent', {
-                        shown: v.items.length,
-                        total: v.fullDigest.todayTotal,
-                      })
-                    : t('todayRounds', { total: v.fullDigest.todayTotal })}
+                    ? `最近 ${v.items.length} 条里今日 ${v.fullDigest.todayTotal} 轮`
+                    : `今日 ${v.fullDigest.todayTotal} 轮`}
                 </span>
-                <span>{t('todayOk', { ok: v.fullDigest.todayOk })}</span>
+                <span>成功 {v.fullDigest.todayOk}</span>
                 <span className={v.fullDigest.todayFailed > 0 ? 'text-master-red' : undefined}>
-                  {t('todayFailed', { failed: v.fullDigest.todayFailed })}
+                  没跑成 {v.fullDigest.todayFailed}
                 </span>
-                <span className="text-master-ink-faint">{t('totalRuns', { total: v.total })}</span>
+                <span className="text-master-ink-faint">累计 {v.total} 条</span>
                 {v.execution ? (
                   <span className="text-master-ink-faint">
-                    {t('execRemaining', {
-                      remaining: v.execution.remaining,
-                      limit: v.execution.dailyLimit,
-                    })}
+                    今日执行剩余 {v.execution.remaining}/{v.execution.dailyLimit}
                   </span>
                 ) : null}
               </div>
@@ -181,18 +173,11 @@ export function MasterReportInbox({
                 <span className="text-size-caption text-master-ink-faint">
                   {v.hasMoreReports
                     ? v.filter === 'all'
-                      ? t('shownMoreAll', { shown: v.items.length, total: v.total })
-                      : t('shownMoreFiltered', {
-                          filtered: v.filteredItems.length,
-                          shown: v.items.length,
-                          total: v.total,
-                        })
+                      ? `已展示最近 ${v.items.length} 条 / 共 ${v.total} 条`
+                      : `当前筛选 ${v.filteredItems.length} 条 · 已展示最近 ${v.items.length} 条 / 共 ${v.total} 条`
                     : v.filter === 'all'
-                      ? t('countAll', { shown: v.items.length })
-                      : t('countFiltered', {
-                          filtered: v.filteredItems.length,
-                          shown: v.items.length,
-                        })}
+                      ? `共 ${v.items.length} 条`
+                      : `当前筛选 ${v.filteredItems.length} 条 · 共最近 ${v.items.length} 条`}
                 </span>
                 <div className="flex shrink-0 items-center gap-1">
                   {v.hasMoreReports ? (
@@ -208,8 +193,8 @@ export function MasterReportInbox({
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                       ) : null}
                       {v.reportsQuery.isFetching
-                        ? t('loadingMore')
-                        : t('loadMore', { count: Math.max(0, v.total - v.items.length) })}
+                        ? '正在加载更早…'
+                        : `加载更早（还有 ${Math.max(0, v.total - v.items.length)} 条）`}
                     </Button>
                   ) : null}
                   <Button
@@ -219,7 +204,7 @@ export function MasterReportInbox({
                     onClick={v.openFullHistory}
                     className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
                   >
-                    {t('openFullHistory')}
+                    打开完整记录
                   </Button>
                 </div>
               </div>

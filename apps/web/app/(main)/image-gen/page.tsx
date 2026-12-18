@@ -25,7 +25,7 @@ import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
 import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 const SIZES = ['1024x1024', '1024x1792', '1792x1024']
@@ -140,7 +140,13 @@ export default function ImageGenPage() {
           </CardContent>
         </Card>
 
-        {err && <ErrorState message="图片生成失败" hint={err} dense />}
+        {err && (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.image-gen.error' }}
+            variant="danger"
+            description={err}
+          />
+        )}
 
         <div className="flex justify-end">
           <Button type="submit" disabled={genMut.isPending}>

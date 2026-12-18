@@ -11,7 +11,6 @@ import { Mail } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   Button,
   Dialog,
@@ -37,7 +36,7 @@ export default function PrivateLettersPage() {
   const tc = useTranslations('common')
   const [detail, setDetail] = React.useState<PrivateLetter | null>(null)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'private-letters'],
     queryFn: () => apiOrThrow<{ list: PrivateLetter[] }>('/api/admin/private-letters'),
   })
@@ -82,16 +81,6 @@ export default function PrivateLettersPage() {
         data={list}
         rowKey={(item) => item.id}
         loading={isLoading}
-        errorState={
-          error ? (
-            <ErrorState
-              dense
-              message="私信记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
-          ) : undefined
-        }
         emptyState={
           <div className="py-3">
             <Mail className="empty-state-icon" />

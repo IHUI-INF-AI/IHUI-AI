@@ -266,11 +266,7 @@ export function MemoryScreen({
           {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
         </Text>
         <View style={styles.miniTag}>
-          <RatingStars
-            value={Math.max(0, Math.min(5, item.importance))}
-            colorScheme={colorScheme}
-            size="xs"
-          />
+          <RatingStars value={Math.max(0, Math.min(5, item.importance))} colorScheme={colorScheme} size="xs" />
         </View>
       </View>
       <Text style={styles.entryText} numberOfLines={4}>
@@ -557,20 +553,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     /* 头部(返回/标题/新建) */
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg, // px-4
-      paddingTop: rnSpacing.md, // pt-3
-      paddingBottom: rnSpacing.sm, // pb-2
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     createText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -594,7 +576,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 记忆条目卡片 */
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
     },
     entryHeadRow: {

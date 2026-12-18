@@ -255,10 +255,6 @@ export default defineConfig({
       // Metro 侧经 exports './endpoints/*' 解析到真实端点文件;被父别名吞掉会改写成
       // <index.ts>/endpoints/… 而解析失败。
       '@ihui/api-client/endpoints': resolve(__dirname, '../../packages/api-client/src/endpoints'),
-      '@ihui/api-client/raw-error-body': resolve(
-        __dirname,
-        '../../packages/api-client/src/raw-error-body.ts',
-      ),
       '@ihui/api-client': resolve(__dirname, '../../packages/api-client/src/index.ts'),
       // Sub-path aliases must come BEFORE their parent/base alias (longest match first)
       // 2026-09-28 收口(G-364):sso-core 从"手写替身"改为直指真实源码 —— 与同文件

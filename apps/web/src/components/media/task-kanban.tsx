@@ -12,7 +12,6 @@ import { cn } from '@/lib/utils'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   COLUMN_RUNNING_STATUSES,
   COLUMN_WAITING_STATUSES,
@@ -75,7 +74,6 @@ interface TaskKanbanProps {
   deleting: string | null
   onCancel: (taskId: string) => void
   onDelete: (taskId: string) => void
-  onRetry?: () => void
 }
 
 export function TaskKanban({
@@ -86,7 +84,6 @@ export function TaskKanban({
   deleting,
   onCancel,
   onDelete,
-  onRetry,
 }: TaskKanbanProps) {
   const t = useTranslations('mediaTasksPage')
   const locale = useLocale()
@@ -128,11 +125,9 @@ export function TaskKanban({
   }
   if (error) {
     return (
-      <ErrorState
-        message={error.message}
-        onRetry={onRetry}
-        retryLabel={t('refresh')}
-      />
+      <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        {error.message}
+      </div>
     )
   }
 

@@ -15,7 +15,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
@@ -35,7 +34,6 @@ export interface MasterTodayBoardProps {
 }
 
 export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
-  const t = useTranslations('masterTodayBoard')
   const pulse = useMasterRunPulse()
   const pending = useMasterPendingCount()
   const [todaySchedule, setTodaySchedule] = React.useState<number | null>(null)
@@ -78,7 +76,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
   const tiles = [
     {
       key: 'active',
-      label: t('tileActive'),
+      label: '在跑',
       value: pulse.active,
       loading: pulseLoading,
       href: '/master?view=tasks',
@@ -87,7 +85,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
     },
     {
       key: 'pending',
-      label: t('tilePending'),
+      label: '待确认',
       value: pending,
       loading: pulseLoading,
       href: '/master/approvals',
@@ -96,7 +94,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
     },
     {
       key: 'schedule',
-      label: t('tileSchedule'),
+      label: '今日定时',
       value: todaySchedule,
       loading: scheduleLoading,
       href: '/master?view=schedule',
@@ -105,7 +103,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
     },
     {
       key: 'failed',
-      label: t('tileFailed'),
+      label: '近 24 小时失败',
       value: pulse.failed,
       loading: pulseLoading,
       href: '/master?view=tasks',
@@ -116,20 +114,20 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
 
   return (
     <section
-      aria-label={t('sectionAria')}
+      aria-label="今日总账"
       className={cn('rounded-xl bg-master-surface px-4 py-3 text-left', className)}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-size-label font-medium text-master-ink">{t('title')}</p>
+          <p className="text-size-label font-medium text-master-ink">今日总账</p>
           <p className="mt-0.5 text-size-caption leading-4 text-master-ink-subtle">
-            {t('subtitle')}
+            此刻从运行账本、待确认与定时任务现读的数，取不到就显示「—」。
           </p>
         </div>
         <TapTarget
           type="button"
           onClick={refresh}
-          aria-label={t('refreshAria')}
+          aria-label="刷新今日总账"
           aria-busy={refreshing}
           className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
         >
@@ -144,7 +142,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
               <Link
                 href={tile.href}
                 data-testid={`master-today-${tile.key}`}
-                aria-label={t('tileAria', { label: tile.label, value: valueText })}
+                aria-label={`${tile.label}：${valueText}，去查看`}
                 className={`group relative flex h-full flex-col rounded-lg bg-master-soft-2 px-2.5 py-1.5 transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`}
               >
                 <ArrowUpRight

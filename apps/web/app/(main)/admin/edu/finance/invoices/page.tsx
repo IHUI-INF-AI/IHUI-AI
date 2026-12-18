@@ -13,7 +13,6 @@ import { Check, ChevronLeft, Receipt } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   Button,
   SearchInput,
@@ -75,7 +74,7 @@ export default function EduFinanceInvoicesPage() {
     setPage(1)
   }, [status])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'finance', 'invoices', debounced, status, page],
     queryFn: () =>
       eduApi<PageData<Invoice>>(
@@ -207,12 +206,7 @@ export default function EduFinanceInvoicesPage() {
         // 报错与“没有申请”必须分开：取不到数据不能说成没人申请开票。
         emptyState={
           error ? (
-            <ErrorState
-              dense
-              message="发票申请加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <span className="text-destructive">{(error as Error).message}</span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <Receipt className="empty-state-icon" />

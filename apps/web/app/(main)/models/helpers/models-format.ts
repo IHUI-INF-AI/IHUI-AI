@@ -27,10 +27,10 @@ export function formatContextLength(n: number | null | undefined): string {
  * 「统计卡说 免费 0、列表里躺着一条写着免费」这种自己打自己的页面。
  *
  * 口径(用户视角 = 用起来要不要花钱,不是渠道形态):
- * - 未上网关(平台/号池直连):`inputPrice === 0` 即免费 —— 上游没标 token 价,
+ * - 未上中转站(平台/号池直连):`inputPrice === 0` 即免费 —— 上游没标 token 价,
  *   免费额度与限流渠道都走这条(Pollinations 这类「每 45 秒 1 次」是典型)。
- * - 已上网关(`relayPublic`):一律以**用户实付价**为准 —— `inputPrice` 的 0 只代表
- *   「上游没有 token 标价」,网关已经给出真实计价,不能拿它当免费。
+ * - 已上中转站(`relayPublic`):一律以**用户实付价**为准 —— `inputPrice` 的 0 只代表
+ *   「上游没有 token 标价」,中转站已经给出真实计价,不能拿它当免费。
  *   - token 档:实付 `relayEffectiveInputPricePer1k ?? relayInputPricePer1k === 0` ⇒ 免费
  *     (`openai-fast` 官方参考价 4.32 分/千、实付 0,就属这一族);
  *   - 按张/按秒(`per_image`/`per_video`):`relayPerUnitPriceCents === 0` ⇒ 免费,

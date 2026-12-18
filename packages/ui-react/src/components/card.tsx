@@ -28,7 +28,7 @@ const FOOTER_GAP_CLASS: Record<number, string> = { 8: 'gap-2' }
 
 // 静止不带 shadow(机主 2026-10-23 定档:全站容器"静止无影、hover 才有影"):
 // 原先这里的 Tailwind `shadow` 与 hover 的三层浮起影叠在一起,静止与悬停差值读不出来。
-// 2026-12-17 去描边:静息卡片不再画 `stroke-default`,靠 `bg-card` 与页底色差分层
+// 2026-12-17 去描边:静息卡片不再画 `line-container`,靠 `bg-card` 与页底色差分层
 // (与 RN cardSurface 定档一致);hover 抬升影仍由 ui-lift 提供。
 // 控件(button/input 的 shadow-sm)与浮层(dialog 的 shadow-lg)不在此列。
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(

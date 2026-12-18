@@ -23,12 +23,7 @@ export const MASTER_PROFILE_PY = resolve(REPO_ROOT, 'apps/ai-service/app/agents/
 export function parseMasterToolNames(source: string): string[] {
   const match = source.match(/MASTER_TOOL_NAMES[^=]*=\s*\(([\s\S]*?)\)/)
   if (!match) throw new Error('master_profile.py 缺少 MASTER_TOOL_NAMES 元组')
-  const body = match[1]
-  if (!body) throw new Error('master_profile.py 缺少 MASTER_TOOL_NAMES 元组')
-  const names: string[] = []
-  for (const item of body.matchAll(/["']([a-z_][a-z0-9_]*)["']/g)) {
-    if (item[1]) names.push(item[1])
-  }
+  const names = Array.from(match[1].matchAll(/["']([a-z_][a-z0-9_]*)["']/g)).map((item) => item[1])
   if (names.length === 0) throw new Error('MASTER_TOOL_NAMES 未解析出工具名')
   return names
 }

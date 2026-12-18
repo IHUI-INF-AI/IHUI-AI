@@ -352,6 +352,8 @@
   },
   "wallet": {
     "title": "ウォレット",
+    "balance": "利用可能残高",
+    "totalRecharge": "累計チャージ",
     "loadFailed": "読み込み失敗"
   },
   "contextMenu": {

@@ -17,7 +17,7 @@ import {
   type AttributionMessage,
 } from '@ihui/shared/utils'
 import type { SegmentLabelKey } from '@ihui/types'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 上下文占用归因面板(RN 消费端)— 消费共享引擎 computeContextAttribution,
@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     details: {
       marginLeft: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.xs, // spacing-role-exempt: 面板内展开详情块,非功能卡
+      marginBottom: rnSpacing.xs,
       padding: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,

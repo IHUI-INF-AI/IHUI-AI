@@ -14,9 +14,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label, Switch } from '@ihui/ui-react'
 
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 import {
   DEFAULT_DEV_PREFERENCES as DEFAULT_PREFS,
@@ -35,20 +35,17 @@ export default function SettingsPage() {
   const [info, setInfo] = React.useState<DevInfo>({ name: '', email: '', company: '', website: '' })
   const [prefs, setPrefs] = React.useState<DevPreferences>(DEFAULT_PREFS)
   const [loaded, setLoaded] = React.useState(false)
-  const [loadError, setLoadError] = React.useState<string | null>(null)
-  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!allow) return
-    setLoadError(null)
     apiOrThrow<DevSettings>('/api/developer/settings')
       .then((d) => {
         if (d.info) setInfo(d.info)
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch((e: Error) => setLoadError(e.message || '加载失败'))
+      .catch(() => {})
       .finally(() => setLoaded(true))
-  }, [allow, reloadKey])
+  }, [allow])
 
   const saveInfoMut = useMutation({
     mutationFn: () =>
@@ -80,22 +77,6 @@ export default function SettingsPage() {
     return (
       <div className="px-4 py-4">
         <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
-    )
-  }
-
-  if (loadError) {
-    return (
-      <div className="px-4 py-4">
-        <ErrorState
-          message="开发者设置加载失败"
-          hint={loadError}
-          onRetry={() => {
-            setLoaded(false)
-            setReloadKey((k) => k + 1)
-          }}
-          retryLabel="重试"
-        />
       </div>
     )
   }
@@ -252,9 +233,10 @@ export default function SettingsPage() {
       </Card>
 
       {(saveInfoMut.isError || savePrefsMut.isError || deleteMut.isError) && (
-        <ErrorState
-          message="设置保存失败"
-          hint={
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.settings.error' }}
+          variant="danger"
+          description={
             ((saveInfoMut.error || savePrefsMut.error || deleteMut.error) as Error).message
           }
         />

@@ -14,7 +14,7 @@ import {
 
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   getLabelKey,
@@ -30,8 +30,6 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -298,12 +296,9 @@ export function AiSkillDetailScreen({
                   )
                 })}
                 {missing.length > 0 && !invokeError ? (
-                  <FieldError
-                    colorScheme={colorScheme}
-                    message={t('aiSkillDetail.invokeRequired')}
-                  />
+                  <Text style={styles.errorText}>{t('aiSkillDetail.invokeRequired')}</Text>
                 ) : null}
-                {invokeError ? <ErrorToast message={invokeError} /> : null}
+                {invokeError ? <Text style={styles.errorText}>{invokeError}</Text> : null}
                 <View style={styles.actionRow}>
                   <Button disabled={invoking} onPress={handleInvoke}>
                     <Text style={styles.primaryBtnText}>
@@ -343,12 +338,7 @@ export function AiSkillDetailScreen({
                   ) : (
                     <>
                       <View style={styles.ratingRow}>
-                        <RatingStars
-                          value={rating}
-                          colorScheme={colorScheme}
-                          size="2xl"
-                          onChange={setRating}
-                        />
+                        <RatingStars value={rating} colorScheme={colorScheme} size="2xl" onChange={setRating} />
                       </View>
                       <TextField
                         colorScheme={colorScheme}
@@ -359,9 +349,7 @@ export function AiSkillDetailScreen({
                         maxLength={500}
                         style={styles.input}
                       />
-                      {ratingError ? (
-                        <FieldError colorScheme={colorScheme} message={ratingError} />
-                      ) : null}
+                      {ratingError ? <Text style={styles.errorText}>{ratingError}</Text> : null}
                       <View style={styles.actionRow}>
                         <Button
                           disabled={rating === 0}
@@ -409,20 +397,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg, // px-4
-      paddingBottom: rnSpacing.sm, // pb-2
-      paddingTop: rnSpacing.md, // pt-3
-    },
-    headerTitle: {
-      fontSize: rnType.title.size, // text-base
-      fontWeight: FONT_WEIGHTS.medium, // font-medium
-      color: tk.text.primary,
-      maxWidth: '60%', // max-w-[60%]
-    },
     headerSidePlaceholder: {
       width: 40, // w-10
     },
@@ -529,13 +503,18 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 结果 / 提示 */
     resultBox: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
     },
     resultText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.medium,
+    },
+    errorText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.label.size,
+      color: tk.error.onBg,
     },
     hintText: {
       fontSize: rnType.body.size,
@@ -564,7 +543,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     promptBox: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       borderRadius: rnRadiusFor.card, // rounded-lg
       borderWidth: STROKE_WIDTH.base, // border
       padding: rnSpacing.md, // p-3

@@ -6,7 +6,6 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
@@ -34,8 +33,7 @@ export function MasterAgentChatDrawer({
   /** 2026-12-18：列表那一侧传入的管理项（看履历/配置/停用启用/删除）；不传就不显示「管理」。 */
   manageItems?: AgentChatManageItem[]
 }) {
-  const t = useTranslations('agentChatDrawer')
-  const displayName = agent.displayName?.trim() || agent.name?.trim() || t('defaultAgentName')
+  const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionFilter, setSessionFilter] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -116,7 +114,7 @@ export function MasterAgentChatDrawer({
   const handleDelete = (sid: string) => {
     clearDeleteConfirm()
     void deleteSession(sid).then((ok) => {
-      if (!ok) toast.error(t('deleteFailed'), { description: t('retryLater') })
+      if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
     })
   }
 
@@ -130,7 +128,7 @@ export function MasterAgentChatDrawer({
         setRenamingId(null)
         setRenamingText('')
       } else {
-        toast.error(t('renameFailed'), { description: t('retryLater') })
+        toast.error('名称没改成', { description: '稍后再试一次' })
       }
     } finally {
       setRenameBusy(false)
@@ -147,7 +145,7 @@ export function MasterAgentChatDrawer({
         </p>
       )}
       <p className="mt-4 rounded-md border border-line-divider bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
-        {t('emptyTip')}
+        这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。
       </p>
     </div>
   )
@@ -156,7 +154,7 @@ export function MasterAgentChatDrawer({
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label={t('closeAria')}
+        aria-label="关闭对话"
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           abortRef.current?.abort()
@@ -167,7 +165,7 @@ export function MasterAgentChatDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('chatAria', { name: displayName })}
+        aria-label={`与${displayName}对话`}
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
@@ -178,7 +176,7 @@ export function MasterAgentChatDrawer({
               <AgentChatManageMenu items={manageItems ?? []} />
             </div>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              {t('badge')}
+              单独对话 · 能直接动手 · 治理与发布回总管
             </p>
           </div>
           {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
@@ -188,7 +186,7 @@ export function MasterAgentChatDrawer({
             tone="line3"
             size="caption"
             className="h-8 shrink-0 gap-1 px-2"
-            aria-label={t('handoffAria', { name: displayName })}
+            aria-label={`交给总管派活给${displayName}`}
             onClick={() => {
               abortRef.current?.abort()
               prefillMasterDispatch(displayName)
@@ -196,12 +194,12 @@ export function MasterAgentChatDrawer({
             }}
           >
             <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-            {t('handoff')}
+            交给总管
           </MasterButton>
           <TapTarget
             type="button"
             onClick={() => setHistoryOpen((value) => !value)}
-            aria-label={t('historyAria')}
+            aria-label="历史对话"
             aria-expanded={historyOpen}
             aria-pressed={historyOpen}
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
@@ -219,7 +217,7 @@ export function MasterAgentChatDrawer({
               startNewSession()
               setHistoryOpen(false)
             }}
-            aria-label={t('newChatAria')}
+            aria-label="新对话"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <MessageSquarePlus className="h-4 w-4" />
@@ -230,7 +228,7 @@ export function MasterAgentChatDrawer({
               abortRef.current?.abort()
               onClose()
             }}
-            aria-label={t('closeX')}
+            aria-label="关闭"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <X className="h-4 w-4" />
@@ -246,9 +244,7 @@ export function MasterAgentChatDrawer({
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-size-caption font-medium text-master-ink-muted">
-                {sessionsTotal
-                  ? t('historyWithCount', { count: sessionsTotal })
-                  : t('historyAria')}
+                历史对话{sessionsTotal ? `（${sessionsTotal}）` : ''}
               </p>
               {(sessionsLoading || historyLoading) && (
                 <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
@@ -259,16 +255,16 @@ export function MasterAgentChatDrawer({
                 tone="error"
                 action={
                   <MasterButton size="badge" type="button" onClick={() => void reloadSessions()}>
-                    {t('reload')}
+                    重新读取
                   </MasterButton>
                 }
               >
-                {t('historyFailed')}
+                历史对话没读出来
               </MasterInlineNotice>
             ) : null}
             {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
               <p className="px-1 py-2 text-size-caption text-master-ink-faint">
-                {t('historyEmpty')}
+                还没有历史对话，发第一句就会自动存下来。
               </p>
             ) : sessions.length === 0 ? null : (
               <>
@@ -281,9 +277,9 @@ export function MasterAgentChatDrawer({
                       setSessionFilter('')
                     }
                   }}
-                  placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchAria')}
-                  clearAriaLabel={t('clearSearch')}
+                  placeholder="搜索对话标题或内容"
+                  aria-label="搜索历史对话"
+                  clearAriaLabel="清空搜索"
                   wrapperClassName="mb-1.5 w-full"
                 />
                 <MasterSessionList
@@ -321,10 +317,10 @@ export function MasterAgentChatDrawer({
                       onClick={() => void loadMoreSessions()}
                       className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
                     >
-                      {sessionsLoading ? t('loadingMore') : t('loadMore')}
+                      {sessionsLoading ? '正在读取更早的对话…' : '加载更早的对话'}
                     </TapTarget>
                     <p className="text-size-badge text-master-ink-faint">
-                      {t('loadedCount', { loaded: sessions.length, total: sessionsTotal })}
+                      已加载 {sessions.length} / 共 {sessionsTotal} 条
                     </p>
                   </div>
                 ) : null}
@@ -340,7 +336,7 @@ export function MasterAgentChatDrawer({
             empty={empty}
             onSend={sendMessage}
             onStop={() => abortRef.current?.abort()}
-            placeholder={t('inputPlaceholder', { name: displayName })}
+            placeholder={`问${displayName}任何事，它按自己的专长回答`}
             model="auto"
             onModelChange={() => undefined}
           />

@@ -68,14 +68,14 @@ vi.mock('../src/db/index.js', () => {
   }
 })
 
-import { adminZhihuiValueRoutes, toCount } from '../src/routes/zhihui-value.js'
+import { adminWalletRoutes, toCount } from '../src/routes/wallet.js'
 
 const WALLET_SRC = readFileSync(
-  fileURLToPath(new URL('../src/routes/zhihui-value.ts', import.meta.url)),
+  fileURLToPath(new URL('../src/routes/wallet.ts', import.meta.url)),
   'utf8',
 )
 
-const PREFIX = '/api/admin/zhihui-value'
+const PREFIX = '/api/admin/wallet'
 const ADMIN_USER = '00000000-0000-4000-8000-000000000001'
 
 describe('F-700 钱包统计 bigint 溢出', () => {
@@ -117,7 +117,7 @@ describe('F-700 钱包统计 bigint 溢出', () => {
     const server = Fastify({ logger: false })
 
     beforeAll(async () => {
-      await server.register(adminZhihuiValueRoutes, { prefix: PREFIX })
+      await server.register(adminWalletRoutes, { prefix: PREFIX })
       await server.ready()
     })
 
@@ -155,33 +155,33 @@ describe('F-700 钱包统计 bigint 溢出', () => {
       expect(res.statusCode).toBe(200)
       const body = res.json()
       expect(body.code).toBe(0)
-      expect(body.data.totalRechargeCents).toBe(3_000_000_000)
-      expect(body.data.totalWithdrawCents).toBe(2_147_483_648)
-      expect(body.data.totalCommissionCents).toBe(4_000_000_000)
-      expect(body.data.totalAdminAdjustCents).toBe(5_000_000_000)
-      expect(body.data.todayRecharge).toEqual({ count: 2_147_483_649, amountCents: 3_000_000_000 })
-      expect(body.data.todayWithdraw).toEqual({ count: 12_345_678_901, amountCents: 3_000_000_001 })
+      expect(body.data.totalRecharge).toBe(3_000_000_000)
+      expect(body.data.totalWithdraw).toBe(2_147_483_648)
+      expect(body.data.totalCommission).toBe(4_000_000_000)
+      expect(body.data.totalAdminAdjust).toBe(5_000_000_000)
+      expect(body.data.todayRecharge).toEqual({ count: 2_147_483_649, amount: 3_000_000_000 })
+      expect(body.data.todayWithdraw).toEqual({ count: 12_345_678_901, amount: 3_000_000_001 })
       expect(body.data.daily).toEqual([
         {
           date: '2026-11-11',
-          rechargeCents: 3_000_000_000,
-          withdrawCents: 2_147_483_648,
-          commissionCents: 4_000_000_000,
+          recharge: 3_000_000_000,
+          withdraw: 2_147_483_648,
+          commission: 4_000_000_000,
         },
       ])
       expect(body.data.activeWallets).toBe(3_000_000_000)
       for (const v of [
-        body.data.totalRechargeCents,
-        body.data.totalWithdrawCents,
-        body.data.totalCommissionCents,
-        body.data.totalAdminAdjustCents,
+        body.data.totalRecharge,
+        body.data.totalWithdraw,
+        body.data.totalCommission,
+        body.data.totalAdminAdjust,
         body.data.todayRecharge.count,
-        body.data.todayRecharge.amountCents,
+        body.data.todayRecharge.amount,
         body.data.todayWithdraw.count,
-        body.data.todayWithdraw.amountCents,
-        body.data.daily[0].rechargeCents,
-        body.data.daily[0].withdrawCents,
-        body.data.daily[0].commissionCents,
+        body.data.todayWithdraw.amount,
+        body.data.daily[0].recharge,
+        body.data.daily[0].withdraw,
+        body.data.daily[0].commission,
         body.data.activeWallets,
       ]) {
         expect(typeof v).toBe('number')
@@ -192,9 +192,9 @@ describe('F-700 钱包统计 bigint 溢出', () => {
       const res = await server.inject({ method: 'GET', url: `${PREFIX}/stats` })
       expect(res.statusCode).toBe(200)
       const body = res.json()
-      expect(body.data.totalRechargeCents).toBe(0)
-      expect(body.data.todayRecharge).toEqual({ count: 0, amountCents: 0 })
-      expect(body.data.todayWithdraw).toEqual({ count: 0, amountCents: 0 })
+      expect(body.data.totalRecharge).toBe(0)
+      expect(body.data.todayRecharge).toEqual({ count: 0, amount: 0 })
+      expect(body.data.todayWithdraw).toEqual({ count: 0, amount: 0 })
       expect(body.data.daily).toEqual([])
       expect(body.data.activeWallets).toBe(0)
     })

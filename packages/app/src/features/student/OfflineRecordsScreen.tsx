@@ -10,14 +10,12 @@
  * 附件上传为 web 端对话框能力(RN 薄壳展示附件数并原样回传已有附件,不提供新增上传)。
  */
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { CalendarClock, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { FieldError } from '../../components/FieldError'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
@@ -113,7 +111,7 @@ export function OfflineRecordsScreen({
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
-          <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+          <Plus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </Button>
       </View>
@@ -205,7 +203,7 @@ export function OfflineRecordsScreen({
                 />
               </View>
             </View>
-            {formError ? <FieldError message={formError} colorScheme={colorScheme} /> : null}
+            {formError ? <Text style={styles.formErr}>{formError}</Text> : null}
             <View style={styles.formActions}>
               <Button
                 variant="default"

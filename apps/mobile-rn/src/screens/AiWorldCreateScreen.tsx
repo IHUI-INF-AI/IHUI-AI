@@ -226,7 +226,7 @@ export default function AiWorldCreateScreen() {
             />
           </View>
 
-          {error ? <FieldError colorScheme={resolvedTheme} message={error} /> : null}
+          {error ? <FieldError message={error} /> : null}
 
           <Button
             variant="default"

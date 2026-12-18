@@ -90,7 +90,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       'fin-accounting': '财务核算',
       edu: '教务管理',
       hr: '人事管理',
-      relay: '网关运营',
+      relay: '中转站运营',
       gen: '生成器',
       'gen-apps': '生成应用',
       'gen-ui': '界面生成',
@@ -196,11 +196,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div
-      className={
-        fullBleed
-          ? 'flex min-h-0 flex-1 flex-col'
-          : 'mx-auto w-full max-w-7xl px-4 py-4 has-[[data-page-shell]]:px-0 has-[[data-page-shell]]:py-0'
-      }
+      className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4 has-[[data-page-shell]]:px-0 has-[[data-page-shell]]:py-0'}
     >
       <AdminWorkspaceTabs />
       {children}

@@ -93,7 +93,7 @@ export function PayButton({
       title={buttonText}
       icon={CreditCard}
       onPress={onPress}
-      disabled={isBlocked}
+      disabled={disabled}
       loading={loading}
       accessibilityLabel={buttonText}
       style={styles.face}

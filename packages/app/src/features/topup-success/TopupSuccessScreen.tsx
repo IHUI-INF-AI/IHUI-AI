@@ -12,7 +12,6 @@ import {
   DISPLAY_GLYPH_SIZES,
   ICON_SIZES,
   FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -183,9 +182,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
-    icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
     titleText: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
@@ -221,7 +219,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     ...rowStyles,
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
-
     footer: {
       ...cardSurface(tk),
       width: '100%',

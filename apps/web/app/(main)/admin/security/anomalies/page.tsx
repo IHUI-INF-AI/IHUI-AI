@@ -21,7 +21,6 @@ import {
 } from './helpers'
 import type { AnomalyEvent } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 export default function AnomaliesPage() {
@@ -34,7 +33,7 @@ export default function AnomaliesPage() {
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
 
   const offset = (page - 1) * PAGE_SIZE
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'anomalies', ip, minScore, page],
     queryFn: () => fetchAnomalies({ limit: PAGE_SIZE, offset, ip: ip || undefined, minScore }),
   })
@@ -188,16 +187,6 @@ export default function AnomaliesPage() {
             data={list}
             rowKey={anomalyKey}
             loading={isLoading}
-            errorState={
-              error ? (
-                <ErrorState
-                  dense
-                  message="异常事件加载失败"
-                  hint={(error as Error).message}
-                  onRetry={() => void refetch()}
-                />
-              ) : undefined
-            }
             emptyState={
               <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
                 <ShieldAlert className="empty-state-icon" />

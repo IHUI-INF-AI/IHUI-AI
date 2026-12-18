@@ -36,8 +36,9 @@ import {
   SearchInput,
 } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BASE = '/api/admin/ai-pricing'
 

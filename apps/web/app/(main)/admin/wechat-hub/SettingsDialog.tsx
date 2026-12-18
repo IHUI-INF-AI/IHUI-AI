@@ -22,7 +22,7 @@ import {
 
 import type { WechatAccountView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function readList(value: unknown): string {
   if (!Array.isArray(value)) return ''
@@ -116,7 +116,12 @@ export default function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <ErrorState message="保存失败" hint={error} dense />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="保存失败"
+            description={error}
+          />
         ) : null}
         <div className="space-y-3">
           <div className="flex items-center gap-2">

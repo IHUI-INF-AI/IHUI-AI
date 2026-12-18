@@ -10,7 +10,6 @@
  */
 
 import { CircleCheck, RefreshCw, Sparkles, UserPlus } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { Button, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -47,36 +46,35 @@ export function ExpandBoardGoalTeam({
   onPropose: () => void
   onHireTeam: () => void
 }) {
-  const t = useTranslations('masterExpand')
   return (
     <section className="mb-2 rounded-lg bg-master-soft px-3 py-2.5">
       <h3 className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
         <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-        {t('goalTitle')}
+        一句话说目标：自动拆出一支新班子
       </h3>
       <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-        {t('goalDesc')}
+        写下你要做成的事，总管先替你拆成几个岗位给你过目；你点头才招进来，不会先建再问。
       </p>
       <Textarea
         value={goal}
         onChange={(e) => onGoalChange(e.target.value)}
         rows={2}
         maxLength={300}
-        placeholder={t('goalPlaceholder')}
-        aria-label={t('goalAria')}
+        placeholder="例如：把一个小众茶叶品牌的短视频账号做起来，每周更 3 条，能带货"
+        aria-label="说说你要做成的事"
         className="mt-2 resize-none text-size-label"
         disabled={teamBusy}
       />
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-faint">
-          {t('goalLimit', { max: TEAM_MAX_AGENTS })}
+          最多拆 {TEAM_MAX_AGENTS} 个岗位 · 约 15 秒
         </span>
         <Button
           variant="default"
           size="xs"
           disabled={!goal.trim() || teamBusy}
           onClick={() => void onPropose()}
-          aria-label={t('proposeAria')}
+          aria-label="按目标自动拆岗位"
           className="gap-1 px-2 text-size-caption"
         >
           {proposing ? (
@@ -84,7 +82,7 @@ export function ExpandBoardGoalTeam({
           ) : (
             <Sparkles className="h-3 w-3" aria-hidden />
           )}
-          {proposing ? t('proposing') : t('propose')}
+          {proposing ? '正在拆岗位…' : '自动拆岗位'}
         </Button>
       </div>
       {proposeError ? (
@@ -114,10 +112,10 @@ export function ExpandBoardGoalTeam({
                         onDuty ? 'text-master-green' : 'text-master-gold',
                       )}
                     >
-                      {onDuty ? t('onDuty') : t('newRole')}
+                      {onDuty ? '在位' : '新岗位'}
                     </span>
                     <p className="text-size-badge leading-4 text-master-ink-faint">
-                      {item.goal || t('noGoalFallback')}
+                      {item.goal || '模型没写职责说明，录用后可按岗位名补一句。'}
                     </p>
                   </div>
                 </li>
@@ -127,24 +125,18 @@ export function ExpandBoardGoalTeam({
           {teamResult ? (
             <p className="mt-1.5 text-size-badge leading-4 text-master-ink-subtle">
               {teamResult.created.length > 0
-                ? t('createdSummary', {
-                    count: teamResult.created.length,
-                    names: teamResult.created.join('、'),
-                  })
+                ? `已建 ${teamResult.created.length} 个岗位：${teamResult.created.join('、')}。`
                 : ''}
               {teamResult.failed.length > 0
-                ? t('failedSummary', {
-                    count: teamResult.failed.length,
-                    list: teamResult.failed
-                      .map((f) => t('failedItem', { name: f.name, reason: f.reason }))
-                      .join('；'),
-                  })
+                ? `没建成 ${teamResult.failed.length} 个：${teamResult.failed
+                    .map((f) => `${f.name}（${f.reason}）`)
+                    .join('；')}。`
                 : ''}
             </p>
           ) : null}
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-size-badge tabular-nums text-master-ink-subtle">
-              {t('countsSummary', { total: proposals.length, missing: teamMissing.length })}
+              共 {proposals.length} 个 · 缺 {teamMissing.length} 个
             </span>
             <Button
               variant={teamMissing.length > 0 ? 'default' : 'ghost'}
@@ -153,8 +145,8 @@ export function ExpandBoardGoalTeam({
               onClick={() => void onHireTeam()}
               aria-label={
                 teamMissing.length === 0
-                  ? t('allOnDutyAria')
-                  : t('hireTeamAria', { count: teamMissing.length })
+                  ? '拆出的岗位都已在位'
+                  : `全部录用拆出的 ${teamMissing.length} 个岗位`
               }
               className={cn(
                 'gap-1 px-2 text-size-caption',
@@ -170,10 +162,10 @@ export function ExpandBoardGoalTeam({
                 <UserPlus className="h-3 w-3" aria-hidden />
               )}
               {hiringTeam
-                ? t('hiring')
+                ? '正在招人…'
                 : teamMissing.length === 0
-                  ? t('allOnDutyBtn')
-                  : t('hireTeamBtn', { count: teamMissing.length })}
+                  ? '这些岗位都已在位'
+                  : `全部录用（建 ${teamMissing.length} 个岗）`}
             </Button>
           </div>
         </div>

@@ -7,7 +7,6 @@ import { FlatList, StyleSheet, Text, View, Platform } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { Play, Check } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   LiveDetailChatStatus,
@@ -241,7 +240,7 @@ export function LiveDetailScreen({
             )}
           />
         </View>
-        {chatError ? <ErrorToast message={chatError} /> : null}
+        {chatError ? <Text style={styles.chatErrorText}>{chatError}</Text> : null}
       </View>
 
       <View style={hideChat ? styles.hidden : styles.inputRow}>
@@ -320,11 +319,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    videoIcon: {
-      fontSize: ICON_SIZES['2xl'],
-      lineHeight: rnType.display.lineHeight,
-      color: rnCssLight.white95,
-    },
     videoHint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -349,7 +343,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     introSection: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacing.sm },
-    actionRow: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.sm },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -378,11 +371,12 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
-    
-backgroundColor: tk.surface.inputBg,},
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+    },
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -410,6 +404,11 @@ backgroundColor: tk.surface.inputBg,},
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
+    },
+    chatErrorText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.badge.size,
+      color: tk.danger.deepText,
     },
     inputRow: {
       flexDirection: 'row',

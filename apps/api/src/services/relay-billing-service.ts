@@ -3,17 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 网关计费核心 service(P0-5a,2026-07-29 立)。
+ * 中转站计费核心 service(P0-5a,2026-07-29 立)。
  *
  * 职责:
  * 1. checkQuota(apiKeyId, estimatedTokens): 调用前检查 API Key 余额,返回是否允许调用
  * 2. recordCall({...}): 调用后写入 llm_call_logs + 扣减 API Key 余额 + 累计已用统计
- * 3. calculateCost(model, promptTokens, completionTokens): 按模型定价 × 网关倍率计算成本(分)
+ * 3. calculateCost(model, promptTokens, completionTokens): 按模型定价 × 中转站倍率计算成本(分)
  *
  * 计费链路:
  *   上游定价(aiPricing.inputTokenPrice / outputTokenPrice,分/千 token)
- *   × 网关倍率(aiModelConfigModels.relayPriceMultiplier,1.0=原价,1.2=加价20%)
- *   = 网关成本(分)
+ *   × 中转站倍率(aiModelConfigModels.relayPriceMultiplier,1.0=原价,1.2=加价20%)
+ *   = 中转站成本(分)
  *
  * 余额规则(developerApiKeys.tokenBalance / costBalanceCents):
  *   -1 = 无限额度(admin 信任的 Key),0 = 余额耗尽,>0 = 可用余额
@@ -29,8 +29,8 @@ import {
   aiPricing,
   aiModelConfigModels,
   aiModelConfig,
-  zhihuiValueAccounts,
-  zhihuiValueTransactions,
+  userMargins,
+  tokenFlows,
 } from '@ihui/database'
 import { getCurrentTierMultiplier } from './tiered-pricing-service.js'
 // 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时作为倍率链最后一环叠加,无规则 = 1
@@ -72,33 +72,53 @@ import { currentPrincipalScope } from '../plugins/principal.js'
 import { incrementUsage } from './api-key-share-service.js'
 
 // =============================================================================
-// 智汇值统一流水的来源常量与汇总口径（2026-12-18 统一账本）
+// token_flows 口径单一来源(F-394)
 // =============================================================================
 
 /**
- * 智汇值统一流水的业务来源。金额一律有符号（入账为正、出账为负），
- * 不再用 opType 表达方向；配额类计数（原 API_QUOTA）已迁出到 api_quota_grants，不是钱。
+ * token_flows.op_type 的唯一来源。
+ * 数值与 wallet.ts / commission-queries.ts 既有约定一致,写点/读点禁止再写魔法数字。
+ *
+ * 口径(全仓统一):
+ *  - quantity 的绝对值是本笔变动数量,方向由 opType 表达(1/2/3 为流出,0/4 为入账);
+ *    opType=5(管理员调整)保留调用方给出的正负号;
+ *  - balance_after 恒为「这笔落账之后」的 user_margins.token_quantity,
+ *    不是 API Key 余额,也不是本笔增量。
  */
-export const ZHIHUI_VALUE_SOURCE = {
-  RECHARGE: 'recharge',
-  CONSUME: 'wallet_consume',
-  API_KEY_TOPUP: 'api_key_topup',
-  EXPIRE: 'wallet_expire',
-  REFUND: 'wallet_refund',
-  COMMISSION: 'commission',
-  ADMIN_ADJUST: 'admin_adjust',
-  WITHDRAW: 'withdraw',
-  ORDER_REBATE: 'order_rebate',
+export const TOKEN_FLOW_OP = {
+  RECHARGE: 0,
+  CONSUME: 1,
+  EXPIRE: 2,
+  REFUND: 3,
+  COMMISSION: 4,
+  ADMIN_ADJUST: 5,
+  API_QUOTA: 6,
 } as const
 
-export type ZhihuiValueSource = (typeof ZHIHUI_VALUE_SOURCE)[keyof typeof ZHIHUI_VALUE_SOURCE]
+export type TokenFlowOp = (typeof TOKEN_FLOW_OP)[keyof typeof TOKEN_FLOW_OP]
 
-export interface ZhihuiValueAmountRow {
-  source: string
-  amountCents: number
+/** 该 opType 是否让钱包余额减少。 */
+function isOutflowOp(opType: number): boolean {
+  return (
+    opType === TOKEN_FLOW_OP.CONSUME ||
+    opType === TOKEN_FLOW_OP.EXPIRE ||
+    opType === TOKEN_FLOW_OP.REFUND
+  )
 }
 
-export interface ZhihuiValueFlowSummary {
+/** 本笔流水对钱包余额的净影响:入账为正、流出为负、配额计数不计钱。 */
+export function tokenFlowDelta(opType: number, quantity: number): number {
+  if (opType === TOKEN_FLOW_OP.ADMIN_ADJUST) return quantity
+  if (opType === TOKEN_FLOW_OP.API_QUOTA) return 0
+  return isOutflowOp(opType) ? -Math.abs(quantity) : Math.abs(quantity)
+}
+
+export interface TokenFlowAmountRow {
+  opType: number
+  quantity: number
+}
+
+export interface TokenFlowSummary {
   totalRecharge: number
   totalConsume: number
   totalRefund: number
@@ -107,19 +127,13 @@ export interface ZhihuiValueFlowSummary {
   netChange: number
 }
 
-/** 本笔流水对智汇值账户余额的净影响：金额本身已带符号。 */
-export function zhihuiValueFlowDelta(flow: ZhihuiValueAmountRow): number {
-  return flow.amountCents
-}
-
 /**
- * 统计出口：按 source 聚合，与后台资金列表 / 开发者收入看板的聚合口径一致。
- * 入账类取正数累加，出账类取金额绝对值累加（金额统一有符号，出账为负）。
+ * 统计出口:按 opType 聚合,与后台资金列表 / 开发者收入看板的聚合口径一致。
+ * 同一张流水表既可能存正号(即时扣费)也可能存负号(提现等),这里按绝对值归一,
+ * 避免汇总被负号流水抵掉(F-394)。
  */
-export function summarizeZhihuiValueFlows(
-  flows: readonly ZhihuiValueAmountRow[],
-): ZhihuiValueFlowSummary {
-  const summary: ZhihuiValueFlowSummary = {
+export function summarizeTokenFlows(flows: readonly TokenFlowAmountRow[]): TokenFlowSummary {
+  const summary: TokenFlowSummary = {
     totalRecharge: 0,
     totalConsume: 0,
     totalRefund: 0,
@@ -128,28 +142,27 @@ export function summarizeZhihuiValueFlows(
     netChange: 0,
   }
   for (const flow of flows) {
-    const amount = flow.amountCents
-    switch (flow.source) {
-      case ZHIHUI_VALUE_SOURCE.RECHARGE:
-        summary.totalRecharge += Math.abs(amount)
+    const amount = Math.abs(flow.quantity)
+    switch (flow.opType) {
+      case TOKEN_FLOW_OP.RECHARGE:
+        summary.totalRecharge += amount
         break
-      case ZHIHUI_VALUE_SOURCE.CONSUME:
-      case ZHIHUI_VALUE_SOURCE.API_KEY_TOPUP:
-        summary.totalConsume += Math.abs(amount)
+      case TOKEN_FLOW_OP.CONSUME:
+        summary.totalConsume += amount
         break
-      case ZHIHUI_VALUE_SOURCE.REFUND:
-        summary.totalRefund += Math.abs(amount)
+      case TOKEN_FLOW_OP.REFUND:
+        summary.totalRefund += amount
         break
-      case ZHIHUI_VALUE_SOURCE.COMMISSION:
-        summary.totalCommission += Math.abs(amount)
+      case TOKEN_FLOW_OP.COMMISSION:
+        summary.totalCommission += amount
         break
-      case ZHIHUI_VALUE_SOURCE.ADMIN_ADJUST:
-        summary.totalAdminAdjust += amount
+      case TOKEN_FLOW_OP.ADMIN_ADJUST:
+        summary.totalAdminAdjust += flow.quantity
         break
       default:
         break
     }
-    summary.netChange += zhihuiValueFlowDelta(flow)
+    summary.netChange += tokenFlowDelta(flow.opType, flow.quantity)
   }
   return summary
 }
@@ -194,7 +207,7 @@ export interface RecordCallInput {
   conversationId?: string | null
   /** 额外 metadata(如 upstream_model / provider_code / key_pool_id) */
   metadata?: Record<string, unknown>
-  /** 计费模式:'relay'=网关(默认,平台扣全额含上游成本+加价) | 'byok'=BYOK(平台只收抽成,不碰大厂成本) */
+  /** 计费模式:'relay'=中转站(默认,平台扣全额含上游成本+加价) | 'byok'=BYOK(平台只收抽成,不碰大厂成本) */
   mode?: 'relay' | 'byok'
   /** BYOK 模式下的平台抽成率(0.10=10%),未传时由 getByokCommissionRate 兜底读取全局默认 */
   commissionRate?: number
@@ -202,7 +215,7 @@ export interface RecordCallInput {
   cacheReadTokens?: number
   /** prompt cache 创建写入的 token 数(按 input price × 1.25 计费) */
   cacheCreationTokens?: number
-  /** P0 网关造血能力批次(2026-08-01):8 个审计/统计字段,写入 llm_call_logs 对应列 */
+  /** P0 中转站造血能力批次(2026-08-01):8 个审计/统计字段,写入 llm_call_logs 对应列 */
   /** 调用所用 API Key id(已存在于接口,这里仅声明会写入 api_key_id 列) */
   // apiKeyId 已在上方声明(必填,用于 developerApiKeys 余额扣减)
   /** 上游 provider 代码(如 'openai'/'anthropic'/'stepfun'),未传则不写入 */
@@ -284,7 +297,7 @@ export interface CalculateCostResult {
   cacheReadCostCents: number
   /** prompt cache 创建写入成本(分,= cacheCreationTokens × inputPrice × 1.25 × multiplier) */
   cacheCreationCostCents: number
-  /** 网关定价倍率(1.0 = 原价) */
+  /** 中转站定价倍率(1.0 = 原价) */
   multiplier: number
   /** 基础输入单价(分/千 token,来自 aiPricing 或 aiModelConfigModels 兜底) */
   baseInputPricePer1k: number
@@ -301,7 +314,7 @@ export interface CalculateCostResult {
   callTier?: 'le256k' | 'mid' | 'gt512k'
   /**
    * 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时的倍率因子,未命中为 1。
-   * 注意 multiplier 字段是四段倍率连乘后的总值(网关 × 分组 × 阶梯 × 分时),
+   * 注意 multiplier 字段是四段倍率连乘后的总值(中转站 × 分组 × 阶梯 × 分时),
    * 本字段单独暴露分时段因子,便于日志与账单归因。
    */
   peakMultiplier?: number
@@ -718,7 +731,7 @@ export async function checkQuota(
 }
 
 // =============================================================================
-// 2. calculateCost — 按模型定价 × 网关倍率计算成本
+// 2. calculateCost — 按模型定价 × 中转站倍率计算成本
 // =============================================================================
 
 /**
@@ -759,7 +772,7 @@ export function resolveBillingModel(requestedModel: string, resolvedModel?: stri
  * 2. aiModelConfigModels 表(模型配置兜底,WHERE modelId = ? AND isRelayPublic = true)
  * 3. 默认(0 成本,免费模型)
  *
- * 网关倍率:从 aiModelConfigModels.relayPriceMultiplier 读取(默认 1.0)
+ * 中转站倍率:从 aiModelConfigModels.relayPriceMultiplier 读取(默认 1.0)
  */
 // ── 计费熔断(F,2026-09-16 立):定价查询缓存 + 降级标记,堵死免费敞口 ──
 // 背景:此前 calculateCost 的定价查询失败(如 DB 抖动)时异常上抛,部分调用方
@@ -896,7 +909,7 @@ export async function calculateCost(
     : 1
 
   // 用户计费分组倍率(2026-08-01 立):userId 传入时查分组倍率并叠加
-  // 网关倍率 × 用户分组倍率 = 实际计费倍率(如 svip 组 gpt-4o = 1.0 × 0.8 = 0.8)
+  // 中转站倍率 × 用户分组倍率 = 实际计费倍率(如 svip 组 gpt-4o = 1.0 × 0.8 = 0.8)
   if (userId) {
     // 2026-09-13 修复(回归复现):必须用归一后的 dbModelId 查询,与上方 aiPricing /
     // aiModelConfigModels 及 getCurrentTierMultiplier 同一键空间——否则客户端大小写
@@ -906,14 +919,14 @@ export async function calculateCost(
   }
 
   // 阶梯计价倍率(2026-08-01 立):userId 传入时查当月阶梯倍率并叠加
-  // 网关倍率 × 用户分组倍率 × 阶梯倍率 = 实际计费倍率(如 gpt-4o 月用 200 万 = 1.0 × 1.0 × 0.9 = 0.9)
+  // 中转站倍率 × 用户分组倍率 × 阶梯倍率 = 实际计费倍率(如 gpt-4o 月用 200 万 = 1.0 × 1.0 × 0.9 = 0.9)
   if (userId) {
     const tier = await getCurrentTierMultiplier(userId, dbModelId)
     multiplier *= tier.multiplier
   }
 
   // 分时(高峰/低谷)倍率(2026-09-16 立):按 UTC+8 星期 + 时段命中规则后叠加,命中即用不叠加。
-  // 作为倍率链最后一环(网关 × 分组 × 阶梯 × 分时),与对外公示的高峰倍率口径一致。
+  // 作为倍率链最后一环(中转站 × 分组 × 阶梯 × 分时),与对外公示的高峰倍率口径一致。
   // 无启用规则(或全部未命中)时恒为 1,既有账单金额完全不变;服务异常亦降级为 1。
   const peak = await resolvePeakMultiplier(dbModelId)
   const peakMultiplier = peak.multiplier
@@ -1251,7 +1264,7 @@ export interface ByokCostResult {
  * 计算 BYOK 调用成本(分)。
  *
  * 复用 calculateCost 的定价查询逻辑(aiPricing 优先 → aiModelConfigModels 兜底 → 默认 0),
- * 但**不乘网关倍率**(BYOK 模式用户用自己的 key,平台不参与上游定价)。
+ * 但**不乘中转站倍率**(BYOK 模式用户用自己的 key,平台不参与上游定价)。
  *
  * - upstreamCostCents = roundCents(baseInput × promptTokens/1000 + baseOutput × completionTokens/1000)
  * - isFree = isFreeProvider(model)
@@ -1325,7 +1338,7 @@ export async function calculateByokCost(
 /**
  * 判断指定用户对模型是否走 BYOK 模式。
  * 查 ai_model_config WHERE owner_uuid = userId AND provider_code = modelToProviderCode(model) AND enabled = true,
- * 返回是否有用户私有配置(有 = BYOK 模式,无 = 网关模式)。
+ * 返回是否有用户私有配置(有 = BYOK 模式,无 = 中转站模式)。
  */
 export async function isByokCall(userId: string, model: string): Promise<boolean> {
   const providerCode = modelToProviderCode(model)
@@ -1424,7 +1437,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
 }
 
 async function recordCallInternal(input: RecordCallInput): Promise<RecordCallResult> {
-  // 1. 计算成本(区分 mode:'relay' 网关 / 'byok' BYOK 平台模式)
+  // 1. 计算成本(区分 mode:'relay' 中转站 / 'byok' BYOK 平台模式)
   const mode = input.mode ?? 'relay'
 
   // P0 第二批次(2026-07-31 立):响应缓存命中时成本为 0(未调用上游,无大厂成本)
@@ -1444,7 +1457,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   const failureZeroed = input.status === 'error'
   const billableTokens = isCacheHit || failureZeroed ? 0 : input.totalTokens
 
-  // 网关模式:全额成本(上游 × 网关倍率),平台扣全额
+  // 中转站模式:全额成本(上游 × 中转站倍率),平台扣全额
   // BYOK 模式:平台只收 platformFeeCents(上游原价 × 抽成率),不碰大厂成本 upstreamCostCents
   let costCentsToDeduct: number
   let multiplier = 1
@@ -1474,7 +1487,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     platformFeeCents = byokCost.platformFeeCents
     commissionRate = rate
   } else {
-    // 网关(默认)
+    // 中转站(默认)
     const cost = await calculateCost(
       input.model,
       input.promptTokens,
@@ -1607,7 +1620,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     metadata.discountApplied = discount
   }
 
-  // P0 网关造血能力批次(2026-08-01):8 个审计/统计字段写入顶层列
+  // P0 中转站造血能力批次(2026-08-01):8 个审计/统计字段写入顶层列
   // apiKeyId/costCents 从 metadata 迁移到顶层列(支持索引聚合查询)
   // costCents:未传则用 calculateCost 的 totalCostCents(costCentsToDeduct)自动填充
   const [logRow] = await db
@@ -2030,31 +2043,28 @@ export async function rechargeApiKeyFromWallet(
     // ① 行锁用户钱包
     const [margin] = await tx
       .select()
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, userId))
+      .from(userMargins)
+      .where(eq(userMargins.userId, userId))
       .for('update')
       .limit(1)
-    if (!margin || margin.balanceCents < totalTokensNeeded) {
+    if (!margin || margin.tokenQuantity < totalTokensNeeded) {
       throw Object.assign(new Error('钱包余额不足'), { statusCode: 400 })
     }
-    const newWalletBalance = margin.balanceCents - totalTokensNeeded
+    const newWalletBalance = margin.tokenQuantity - totalTokensNeeded
     // ② 扣减钱包
     await tx
-      .update(zhihuiValueAccounts)
-      .set({
-        balanceCents: newWalletBalance,
-        totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${totalTokensNeeded}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(zhihuiValueAccounts.userId, userId))
+      .update(userMargins)
+      .set({ tokenQuantity: newWalletBalance, updatedAt: new Date() })
+      .where(eq(userMargins.userId, userId))
     if (totalTokensNeeded > 0) {
-      await tx.insert(zhihuiValueTransactions).values({
+      await tx.insert(tokenFlows).values({
         userId,
-        type: 'spend',
-        source: ZHIHUI_VALUE_SOURCE.API_KEY_TOPUP,
-        amountCents: -totalTokensNeeded,
-        balanceAfterCents: newWalletBalance,
-        description: `Relay API Key 充值:${apiKeyId}(token+${creditedTokenDelta}, cost+${creditedCostDeltaCents})`,
+        // F-394:钱包 → API Key 是资金流出,不是佣金(opType=4 会被开发者看板算成收入);
+        // 与提现同口径记负号,balanceAfter 仍是钱包落账后的余额。
+        opType: TOKEN_FLOW_OP.CONSUME,
+        quantity: -totalTokensNeeded,
+        balanceAfter: newWalletBalance,
+        remark: `Relay API Key 充值:${apiKeyId}(token+${creditedTokenDelta}, cost+${creditedCostDeltaCents})`,
       })
     }
     // ③ API Key 加余额(行锁;tokenBalance/costBalanceCents = -1 无限额度则不动)
@@ -2406,7 +2416,7 @@ export interface PreDeductInput {
 /**
  * 调用前预扣余额(两段式第一阶段)。
  *
- * - 预估成本 = calculateCost(model, estPrompt, estCompletion)(含网关/分组/阶梯倍率)
+ * - 预估成本 = calculateCost(model, estPrompt, estCompletion)(含中转站/分组/阶梯倍率)
  * - 预扣额封顶当前余额(余额不足按余额全额预扣,尽量覆盖敞口)
  * - tokenBalance 与 costBalanceCents 任一为 -1(无限额度)则该维度不预扣
  * - 两者均无需预扣(无限额度)或预扣额为 0 → 返回 null(调用方无需透传凭证)

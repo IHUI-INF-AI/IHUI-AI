@@ -17,15 +17,13 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, Button, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
+import { badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
@@ -107,9 +105,9 @@ export function SearchScreen({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {searchOpened ? (
-              <X size={NAVBAR_ACTION_GLYPH_PX} color={tk.brandAccent.deep} />
+              <X size={ICON_SIZES['4xl']} color={tk.brandAccent.deep} />
             ) : (
-              <Search size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
+              <Search size={ICON_SIZES['4xl']} color={tk.text.primary} />
             )}
           </Button>
         </PageShell.Header>
@@ -164,7 +162,7 @@ export function SearchScreen({
         ) : null}
 
         {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {!loading && searched && results.length === 0 ? (
           <EmptyState
@@ -235,9 +233,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     },
-    headerBlock: {
-      marginBottom: rnSpacing['2xl'],
-    },
     title: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
@@ -289,9 +284,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       textAlign: 'center',
     },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
+    },
     separator: { height: rnSpacingFor.cardGap },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
     },
     cardHead: { flexDirection: 'row', marginBottom: rnSpacing.sm },

@@ -58,13 +58,13 @@ import type { DeviceTaskDiffSummary, DeviceDiffFileStatus } from '@ihui/types'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth'
 
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { Alert, confirmDialog } from '@/components/feedback'
 import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 会话行(仅取委派选择器需要的字段;与侧栏 /api/chat/conversations 响应同形) */
 interface ConversationRow {
@@ -514,18 +514,21 @@ export default function DevicesPage() {
           {noOnlineDevice && (
             <Alert variant="warning" title={t('devices.noOnlineHint')} closable className="mb-3" />
           )}
-          {devicesError && !devices.length ? (
-            <ErrorState
-              message={devicesError}
-              onRetry={() => void loadDevices()}
-              retryLabel={t('devices.tasksRefresh')}
+          {devicesError && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={devicesError}
+              closable
+              className="mb-3"
             />
-          ) : devicesLoading ? (
+          )}
+          {devicesLoading ? (
             <p className="py-8 text-center text-body text-muted-foreground">
               {t('devices.loading')}
             </p>
           ) : devices.length === 0 ? (
-            <Empty icon={Monitor} title={t('devices.empty')} />
+            <p className="py-8 text-center text-body text-muted-foreground">{t('devices.empty')}</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -625,7 +628,13 @@ export default function DevicesPage() {
             />
           )}
           {pairError === 'failed' && (
-            <ErrorState message={t('devices.pairFailed')} dense className="mb-3" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={t('devices.pairFailed')}
+              closable
+              className="mb-3"
+            />
           )}
           {pairCode ? (
             <div className="space-y-3">
@@ -817,13 +826,11 @@ export default function DevicesPage() {
             </Button>
           </div>
           {tasksError && (
-            <ErrorState
-              message="任务列表加载失败"
-              hint={tasksError}
-              onRetry={() => {
-                if (tasksDeviceId) void loadTasks(tasksDeviceId)
-              }}
-              retryLabel={t('devices.tasksRefresh')}
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={tasksError}
+              closable
             />
           )}
           {tasksLoading ? (
@@ -918,7 +925,7 @@ export default function DevicesPage() {
             </div>
           ) : null}
           {approvalPanel ? (
-            <div className="mt-3 space-y-2 rounded-xl p-3" data-testid="approval-panel">
+            <div className="mt-3 space-y-2 rounded-lg p-3" data-testid="approval-panel">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-label font-medium text-foreground">
                   {approvalPanel.diff ? t('devices.diffTitle') : t('devices.approvalTitle')}

@@ -170,7 +170,7 @@ export default function DistributionCompanyPage() {
                   </span>
                 </div>
               </div>
-              <Link href="/assets/withdraw">
+              <Link href="/wallet/withdraw">
                 <Button>
                   <ArrowDownToLine className="h-4 w-4" />
                   {t('withdraw')}

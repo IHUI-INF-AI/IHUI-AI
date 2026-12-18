@@ -18,7 +18,7 @@ import { SITE_ORIGIN } from '@/lib/site-origin'
 // 同句里「ko/ja 仍无路由文件」这半句已失效(2026-11-01 现读:两种语言各 5 枚 use-cases
 // page.tsx 在 HEAD 面上)⇒ ja/ko 自本枚起进集群,见 zhRoutes 内 2026-11-01 更正注释。
 // - 优先级 + 更新频率按页面重要度分级
-// - 私有页(admin/user/assets/orders/sso-callback/auth/dashboard/favorites/
+// - 私有页(admin/user/wallet/orders/sso-callback/auth/dashboard/favorites/
 //   notifications/messages/following/search/task-receiver)不进 sitemap,
 //   由 robots.txt 配合 Disallow 防止被索引
 
@@ -64,20 +64,20 @@ const PAGES: Array<{
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 
   // 内容/社区
-  // 旧 /article 已删除,资讯统一收进 /news 频道,此处只收录规范页 /news/articles。
-  { path: '/news/articles', changeFrequency: 'daily', priority: 0.8 },
+  // 旧 /article 已删除,只收录规范页 /articles。
+  { path: '/articles', changeFrequency: 'daily', priority: 0.8 },
   { path: '/news', changeFrequency: 'daily', priority: 0.8 },
-  { path: '/news/ai-news', changeFrequency: 'daily', priority: 0.7 },
-  { path: '/news/ai-world', changeFrequency: 'daily', priority: 0.7 },
+  { path: '/ai-news', changeFrequency: 'daily', priority: 0.7 },
+  { path: '/ai-world', changeFrequency: 'daily', priority: 0.7 },
   { path: '/ai-career', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/news/announcements', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/community/plaza', changeFrequency: 'daily', priority: 0.7 },
+  { path: '/announcements', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/plaza', changeFrequency: 'daily', priority: 0.7 },
   { path: '/community', changeFrequency: 'daily', priority: 0.8 },
-  { path: '/community/asks', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/community/circles', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/asks', changeFrequency: 'daily', priority: 0.6 },
+  { path: '/circles', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/members', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/tags', changeFrequency: 'weekly', priority: 0.5 },
-  { path: '/news/blog', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/blog', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ranking', changeFrequency: 'daily', priority: 0.6 },
 
   // 资源/工具

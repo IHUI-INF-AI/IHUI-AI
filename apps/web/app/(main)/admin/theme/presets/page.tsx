@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Preset {
   id: string
@@ -136,23 +136,12 @@ export default function PresetsPage() {
   const [error, setError] = React.useState<string | null>(null)
   const [appliedId, setAppliedId] = React.useState<string | null>(null)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const r = await fetchApi<Preset[]>('/api/admin/themes/presets')
-      if (!r.success) throw new Error(r.error ?? '加载预设失败')
-      if (r.data && r.data.length) setPresets(r.data)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '加载预设失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   React.useEffect(() => {
-    void load()
-  }, [load])
+    fetchApi<Preset[]>('/api/admin/themes/presets').then((r) => {
+      if (r.success && r.data && r.data.length) setPresets(r.data)
+      setLoading(false)
+    })
+  }, [])
 
   async function apply(p: Preset) {
     setError(null)
@@ -189,12 +178,10 @@ export default function PresetsPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message="预设主题加载失败"
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel="刷新列表"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.presets.error' }}
+          variant="danger"
+          description={error}
         />
       )}
 

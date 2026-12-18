@@ -19,7 +19,7 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero, ErrorToast } from '@ihui/rn-app'
+import { BrandHero } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -342,7 +342,7 @@ export default function PublishAccountsScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <ErrorToast message={t('publishAccounts.loadFailed')} />
+            <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
             <Button variant="ghost" size="sm" onPress={() => void load()}>
               {t('common.retry')}
             </Button>
@@ -366,7 +366,7 @@ export default function PublishAccountsScreen() {
             >
               <View style={styles.itemHead}>
                 <Avatar
-                  size={36}
+                  size={'sm'}
                   name={platformNames[a.platform] ?? a.platform}
                   textColor={tokens.text.secondary}
                 />
@@ -421,7 +421,7 @@ export default function PublishAccountsScreen() {
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             )}
             <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
-            {scanError ? <ErrorToast message={scanError} /> : null}
+            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Button variant="outline" size="md" style={styles.outlineBtn} onPress={closePanel}>
               <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
             </Button>
@@ -456,7 +456,7 @@ export default function PublishAccountsScreen() {
                 {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
               </Text>
             </Button>
-            {scanError ? <ErrorToast message={scanError} /> : null}
+            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Button
               variant="ghost"
               size="md"
@@ -479,7 +479,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -522,6 +522,7 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
+    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     // ── 账号面板:容器/遮罩/标题栏已交 BottomPops ──
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },

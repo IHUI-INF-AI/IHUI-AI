@@ -17,8 +17,7 @@ import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
 import type { LetterListData, PrivateLetter } from './types'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { ErrorState } from '@/components/common/ErrorState'
-import { Empty } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ChatWindowProps {
   /** 聊天对象 userId */
@@ -43,7 +42,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
 
   const queryKey = ['private-letters', 'list', memberId] as const
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey,
     enabled: allow,
     queryFn: async () => {
@@ -137,17 +136,16 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
             {t('loading')}
           </div>
         ) : isError ? (
-          <div className="p-3">
-            <ErrorState
-              message="私信记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-              retryLabel="重试"
-              dense
-            />
-          </div>
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
         ) : messages.length === 0 ? (
-          <Empty icon={MessageSquare} title={t('empty')} variant="dense" />
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+            <MessageSquare className="h-8 w-8" />
+            <p className="text-body">{t('empty')}</p>
+          </div>
         ) : (
           messages.map((msg) => {
             const isMine = msg.senderId === currentUserId
@@ -205,7 +203,14 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       {/* 发送区 */}
       <div className="p-3">
         {sendError && (
-          <ErrorState message="私信发送失败" hint={sendError} dense className="mb-2" />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
+            variant="danger"
+            description={sendError}
+            className="mb-2"
+            closable
+            onClose={() => setSendError(null)}
+          />
         )}
         <div className="flex items-center gap-2">
           <Input

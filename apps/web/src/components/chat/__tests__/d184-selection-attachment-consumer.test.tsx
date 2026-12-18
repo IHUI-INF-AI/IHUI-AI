@@ -151,7 +151,7 @@ describe('D184 词包五语言直锁(chat.selectionActions)', () => {
       ariaLabel: '选中文本操作',
       addAsAttachment: '作为附件添加',
       attachmentName: '选中的文本',
-      attachmentLimitReached: '附件已达 {limit} 个，请先移除一个再添加选中文本。',
+      attachmentLimitReached: '附件已达 {limit} 个,请先移除一个再添加选中文本。',
     },
     'zh-TW': {
       ariaLabel: '選取文字操作',

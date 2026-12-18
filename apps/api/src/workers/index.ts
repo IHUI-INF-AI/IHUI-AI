@@ -30,7 +30,7 @@ import { startUsdtPaymentWorker, USDT_PAYMENT_QUEUE_NAME } from './usdt-payment-
  * - aiCallback: AI 回调处理（持久化 assistant 消息 + token + WebSocket 推送）
  * - notificationDispatch: 定向通知 email/sms 异步派发（send-targeted 端点入队）
  * - registrySync: 资源上游同步（MCP/Skill/Plugin 四源拉取 + upsert + 日志）
- * - relayHealthCheck: 网关 Key 池健康巡检（每 5 分钟 ping /v1/models + 熔断）
+ * - relayHealthCheck: 中转站 Key 池健康巡检（每 5 分钟 ping /v1/models + 熔断）
  * - relayAccountPool: 第三方 AI IDE 账号池巡检（每 5 分钟 token 临期刷新 + 健康定级 + 熔断自愈）
  * - batch: 批量 API 异步处理（OpenAI/Anthropic Batch 逐请求调用 LLM + 50% 折扣计费）
  * - usdtPayment: USDT 支付轮询（每 1 分钟扫描 pending 订单，检测到账后自动确认）

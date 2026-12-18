@@ -5,11 +5,5 @@
 
 https://:8444 {
     tls C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.crt C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.key
-    reverse_proxy https://192.168.1.252:8443 {
-        transport http {
-            tls
-            tls_server_name fast.aizhs.top
-            tls_insecure_skip_verify
-        }
-    }
+    reverse_proxy http://127.0.0.1:8445
 }

@@ -13,7 +13,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Avatar, Refreshable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 圈子成员列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleMemberItem, CircleMemberScreenProps }
 
@@ -59,7 +58,7 @@ export function CircleMemberScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="circle-member-hero"
       />
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -80,7 +79,7 @@ export function CircleMemberScreen({
               style={styles.card}
             >
               <Avatar
-                size={44}
+                size={'md'}
                 name={item.name}
                 backgroundColor={tk.brand.cta}
                 textColor={tk.brand.ctaForeground}
@@ -115,6 +114,11 @@ export function CircleMemberScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

@@ -66,7 +66,6 @@ import {
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
-  LOGIN_POPUP_PILL_HEIGHT_PX,
   LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_ROW_HEIGHT_PX,
   LOGIN_POPUP_ROW_PADDING_X_PX,
@@ -81,7 +80,7 @@ import { BadgeCheck, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
-import { ErrorToast, FieldError, PasswordField, TextField } from '@ihui/rn-app'
+import { PasswordField, TextField } from '@ihui/rn-app'
 import {
   CloseButton,
   Avatar,
@@ -209,8 +208,7 @@ export function LoginPopUp({
 }: LoginPopUpProps) {
   const { t } = useI18n()
   const [oneClickLoading, setOneClickLoading] = useState(false)
-  const [loginFieldError, setLoginFieldError] = useState('')
-  const [loginToastError, setLoginToastError] = useState('')
+  const [loginError, setLoginError] = useState('')
   const [pwdOpen, setPwdOpen] = useState(false)
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -221,12 +219,12 @@ export function LoginPopUp({
   const handleOneClickLogin = async () => {
     if (!onOneClickLogin || oneClickLoading) return
     setOneClickLoading(true)
-    setLoginToastError('')
+    setLoginError('')
     try {
       const res = await carrierLogin()
       await onOneClickLogin({ loginCode: res.accessToken ?? '', phoneCode: res.phone ?? '' })
     } catch {
-      setLoginToastError(t('lp.oneLoginFail'))
+      setLoginError(t('lp.oneLoginFail'))
     } finally {
       setOneClickLoading(false)
     }
@@ -236,16 +234,15 @@ export function LoginPopUp({
     if (!onPasswordLogin || pwdSubmitting) return
     const acc = account.trim()
     if (!acc || !password) {
-      setLoginFieldError(t('login.accountPlaceholder'))
+      setLoginError(t('login.accountPlaceholder'))
       return
     }
     setPwdSubmitting(true)
-    setLoginFieldError('')
-    setLoginToastError('')
+    setLoginError('')
     try {
       await onPasswordLogin(acc, password)
     } catch (err) {
-      setLoginToastError(toFriendlyOr(err, t('login.loginFailed')))
+      setLoginError(toFriendlyOr(err, t('login.loginFailed')))
     } finally {
       setPwdSubmitting(false)
     }
@@ -375,10 +372,7 @@ export function LoginPopUp({
                 )}
               </View>
             ) : null}
-            {loginFieldError ? (
-              <FieldError colorScheme={currentRnTheme()} message={loginFieldError} />
-            ) : null}
-            {loginToastError ? <ErrorToast message={loginToastError} /> : null}
+            {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
             {showAgreementRow ? (
               <View style={styles.agreementRow}>
                 <Checkbox
@@ -539,7 +533,7 @@ function ProfileForm({
         />
       </View>
       {nicknameError ? (
-        <FieldError colorScheme={currentRnTheme()} message={nicknameError} />
+        <Text style={styles.errorText}>{nicknameError}</Text>
       ) : (
         <Text style={styles.hintText}>{tStatic('uiText.nicknameLengthHint')}</Text>
       )}
@@ -596,7 +590,7 @@ function ProfileForm({
           </Button>
         ) : null}
       </View>
-      {phoneError ? <FieldError colorScheme={currentRnTheme()} message={phoneError} /> : null}
+      {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
@@ -689,9 +683,6 @@ const styles = StyleSheet.create({
     // 现在形状/底色/描边全取 buttonAppearance(touch=44 是档位上限),这里只留布局。
     marginBottom: LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
   },
-  secondaryButtonPressed: {
-    opacity: 0.6,
-  },
   secondaryButtonLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
     color: tokens.text.primary,
@@ -724,6 +715,12 @@ const styles = StyleSheet.create({
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
+  },
+  loginErrorText: {
+    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
+    color: tokens.danger.deepText,
+    textAlign: 'center',
+    marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
   agreementCheckbox: { marginRight: LOGIN_POPUP_AGREEMENT_GAP_PX },
   agreementText: {
@@ -792,11 +789,7 @@ const styles = StyleSheet.create({
   },
   // 会员升级金标:金底走共享 Button vip 变体,这里只留胶囊左右内距
   upgradeButton: {
-    height: LOGIN_POPUP_PILL_HEIGHT_PX,
     paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
-  },
-  upgradeButtonPressed: {
-    opacity: 0.6,
   },
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
@@ -811,6 +804,12 @@ const styles = StyleSheet.create({
   hintText: {
     fontSize: LOGIN_POPUP_NOTE_FONT_PX,
     color: tokens.text.medium,
+    marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
+    marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
+  },
+  errorText: {
+    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
+    color: tokens.danger.deepText,
     marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },

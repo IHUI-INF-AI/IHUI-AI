@@ -1508,11 +1508,6 @@
       "bytes": 996
     },
     {
-      "path": ".ihui/skills/archify/modules/code-analysis/vendor/.lintstagedrc.json",
-      "sha256": "5434de5fee32626dfa87fc206530c2771769aeb8e2797673d961ce37dc9c3d1e",
-      "bytes": 35
-    },
-    {
       "path": ".ihui/skills/archify/modules/code-analysis/vendor/LICENSES.txt",
       "sha256": "002f5dde457db23e555446b36bdbd8aae2fa85253cd9905a851bb884b9d257e3",
       "bytes": 131627
@@ -2253,5 +2248,5 @@
       "bytes": 6346
     }
   ],
-  "totalBytes": 22414311
+  "totalBytes": 22414276
 }

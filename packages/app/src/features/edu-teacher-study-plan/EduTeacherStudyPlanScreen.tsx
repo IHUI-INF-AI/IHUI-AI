@@ -47,7 +47,6 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
-import { FieldError } from '../../components/FieldError'
 export type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -732,12 +731,13 @@ export function EduTeacherStudyPlanScreen({
                     : t('eduTeacherStudyPlan.createPlanTitle')}
                 </Text>
 
-                {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
+                {error ? (
+                  <Text style={styles.error} accessibilityRole="text">
+                    {error}
+                  </Text>
+                ) : null}
                 {!canCreate ? (
-                  <FieldError
-                    colorScheme={colorScheme}
-                    message={t('eduTeacherStudyPlan.selectClassFirst')}
-                  />
+                  <Text style={styles.error}>{t('eduTeacherStudyPlan.selectClassFirst')}</Text>
                 ) : null}
 
                 {form ? (
@@ -858,18 +858,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { paddingBottom: rnSpacingFor.pageBottom },
     /* 顶栏 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     headerSpacer: { width: 32 },
     subtitle: {
       fontSize: rnType.label.size,
@@ -885,10 +873,16 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.success.deepText,
     },
+    error: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.error.onBg,
+    },
     /* 选择区 */
     filterCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -1053,7 +1047,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 详情 */
     detailCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
     },
     detailTitle: {

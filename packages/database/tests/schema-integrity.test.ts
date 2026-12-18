@@ -27,7 +27,7 @@ import { roles, permissions, rolePermissions } from '../src/schema/rbac.js'
 import { auditLogs, searchHistory } from '../src/schema/audit.js'
 import { agentTasks } from '../src/schema/agent-tasks.js'
 import { eduOrders } from '../src/schema/order.js'
-import { zhihuiValueAccounts, zhihuiValueTransactions } from '../src/schema/zhihui-value.js'
+import { userMargins, tokenFlows } from '../src/schema/wallet.js'
 import { lessons } from '../src/schema/learn.js'
 import { examPapers, examQuestions } from '../src/schema/exam.js'
 import { plans, orders, payments, aiPricing } from '../src/schema/billing.js'
@@ -289,38 +289,34 @@ describe('order schema', () => {
 })
 
 // =============================================================================
-// 8. zhihui-value schema (统一智汇值账本)
+// 8. wallet schema (用户额度 + Token 流水)
 // =============================================================================
 
-describe('zhihui-value schema', () => {
-  it('三张表名正确', () => {
-    expect(getTableName(zhihuiValueAccounts)).toBe('zhihui_value_accounts')
-    expect(getTableName(zhihuiValueTransactions)).toBe('zhihui_value_transactions')
+describe('wallet schema', () => {
+  it('两张表名正确', () => {
+    expect(getTableName(userMargins)).toBe('user_margins')
+    expect(getTableName(tokenFlows)).toBe('token_flows')
   })
 
-  it('zhihuiValueAccounts 关键字段 + 默认值', () => {
-    expect(zhihuiValueAccounts.userId).toBeDefined()
-    expect(zhihuiValueAccounts.balanceCents).toBeDefined()
-    expect(zhihuiValueAccounts.frozenCents).toBeDefined()
-    expect(zhihuiValueAccounts.dailyCents).toBeDefined()
-    expect(hasColumnDefault(zhihuiValueAccounts.balanceCents)).toBe(true)
-    expect(hasColumnDefault(zhihuiValueAccounts.frozenCents)).toBe(true)
+  it('userMargins 关键字段 + 默认值', () => {
+    expect(userMargins.userId).toBeDefined()
+    expect(userMargins.tokenQuantity).toBeDefined()
+    expect(userMargins.frozenQuantity).toBeDefined()
+    expect(hasColumnDefault(userMargins.tokenQuantity)).toBe(true)
+    expect(hasColumnDefault(userMargins.frozenQuantity)).toBe(true)
   })
 
-  it('zhihuiValueTransactions 关键字段', () => {
-    expect(zhihuiValueTransactions.id).toBeDefined()
-    expect(zhihuiValueTransactions.userId).toBeDefined()
-    expect(zhihuiValueTransactions.type).toBeDefined()
-    expect(zhihuiValueTransactions.source).toBeDefined()
-    expect(zhihuiValueTransactions.amountCents).toBeDefined()
-    expect(zhihuiValueTransactions.balanceAfterCents).toBeDefined()
+  it('tokenFlows 关键字段', () => {
+    expect(tokenFlows.id).toBeDefined()
+    expect(tokenFlows.userId).toBeDefined()
+    expect(tokenFlows.opType).toBeDefined()
+    expect(tokenFlows.quantity).toBeDefined()
+    expect(tokenFlows.balanceAfter).toBeDefined()
   })
 
-  it('type/source/amountCents/balanceAfterCents NOT NULL', () => {
-    expect(isColumnNotNull(zhihuiValueTransactions.type)).toBe(true)
-    expect(isColumnNotNull(zhihuiValueTransactions.source)).toBe(true)
-    expect(isColumnNotNull(zhihuiValueTransactions.amountCents)).toBe(true)
-    expect(isColumnNotNull(zhihuiValueTransactions.balanceAfterCents)).toBe(true)
+  it('tokenFlows opType + quantity NOT NULL', () => {
+    expect(isColumnNotNull(tokenFlows.opType)).toBe(true)
+    expect(isColumnNotNull(tokenFlows.quantity)).toBe(true)
   })
 })
 

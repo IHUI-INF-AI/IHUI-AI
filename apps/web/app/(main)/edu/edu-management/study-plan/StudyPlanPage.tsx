@@ -50,12 +50,11 @@ import { StudyPlanEditDialog } from './StudyPlanEditDialog'
 import { PlanItemEditDialog } from './PlanItemEditDialog'
 import { TermDialog } from './TermDialog'
 import { ClassDialog } from './ClassDialog'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 export default function StudyPlanPage() {
   const t = useTranslations('eduStudyPlan')
-  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -79,7 +78,6 @@ export default function StudyPlanPage() {
     data: termsData,
     isLoading: termsLoading,
     error: termsError,
-    refetch: refetchTerms,
   } = useQuery({
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
@@ -589,10 +587,10 @@ export default function StudyPlanPage() {
   if (termsError) {
     return (
       <PageShell className="space-y-4">
-        <ErrorState
-          message={t('loadTermsFailed')}
-          onRetry={() => void refetchTerms()}
-          retryLabel={tc('retry')}
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.study-plan.error' }}
+          variant="danger"
+          description={t('loadTermsFailed')}
         />
       </PageShell>
     )

@@ -73,7 +73,6 @@ export function CommandPalette({
   const setActiveTopTab = useIDEWorkspace((s) => s.setActiveTopTab)
   const toggleWorkPanel = useWorkPanelStore((s) => s.toggle)
   const t = useTranslations('commandPalette')
-  const statusT = useTranslations('agentStatus')
   const tNav = useTranslations('nav')
   const filterNav = useNavVisibilityFilter()
   const [query, setQuery] = React.useState('')
@@ -103,7 +102,7 @@ export function CommandPalette({
           const targetId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
           if (!targetId) continue
           const { title, description } = unifiedRowLabel(item)
-          const detail = [item.sourceLabel, unifiedStatusText(item.status, statusT), description]
+          const detail = [item.sourceLabel, unifiedStatusText(item.status), description]
             .filter(Boolean)
             .join(' · ')
           next.push({
@@ -122,7 +121,7 @@ export function CommandPalette({
         agentsInFlightRef.current = false
         agentsAtRef.current = Date.now()
       })
-  }, [open, statusT])
+  }, [open])
 
   const matchedAgents = React.useMemo(() => {
     const q = query.trim().toLowerCase()

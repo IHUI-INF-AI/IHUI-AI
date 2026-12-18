@@ -4,8 +4,7 @@
 
 'use client'
 
-import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, Calendar, Users, Check, X, Sparkles } from 'lucide-react'
@@ -14,8 +13,6 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 type Status = 'upcoming' | 'active' | 'ended'
 
@@ -58,12 +55,12 @@ const STATUS_KEY: Record<Status, string> = {
 
 export default function ActivityDetailPage() {
   const { slug } = useParams<{ slug: string }>()
+  const router = useRouter()
   const t = useTranslations('activities')
-  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['activities', slug],
     queryFn: () =>
       apiOrThrow<{ activity: Activity }>(`/api/activities/${slug}`).then((d) => d.activity),
@@ -103,23 +100,16 @@ export default function ActivityDetailPage() {
 
   if (error || !data)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-        <Link
-          href="/activities"
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4">
+        <button
+          type="button"
+          onClick={() => router.push('/activities')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
-        </Link>
-        {error ? (
-          <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
-            onRetry={() => void refetch()}
-            retryLabel={tc('retry')}
-          />
-        ) : (
-          <Empty icon={Sparkles} title={t('notFound')} />
-        )}
+        </button>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -130,13 +120,14 @@ export default function ActivityDetailPage() {
 
   return (
     <div className="py-4 mx-auto w-full max-w-4xl space-y-4 px-4">
-      <Link
-        href="/activities"
+      <button
+        type="button"
+        onClick={() => router.push('/activities')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
-      </Link>
+      </button>
 
       <div className="overflow-hidden rounded-lg bg-card">
         {a.banner ? (

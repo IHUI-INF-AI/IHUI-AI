@@ -51,13 +51,12 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   badgeBox,
-  cardSurfaceRaised,
+  cardSurface,
   buttonForeground,
   AppModal,
   Loading,
@@ -69,7 +68,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { formatPrice } from '@ihui/shared/utils/format'
-import { FieldError } from '../../components/FieldError'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
@@ -326,7 +324,7 @@ export function LlmSettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
+                <MagicIcon size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>
@@ -460,7 +458,9 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
-                      <FieldError colorScheme={colorScheme} message={p.lastTestError} />
+                      <Text style={styles.errLine} numberOfLines={3}>
+                        {p.lastTestError}
+                      </Text>
                     ) : null}
 
                     {/* 模型区 */}
@@ -823,11 +823,12 @@ export function LlmSettingsScreen({
                   </View>
                 ) : null}
                 {verifyState === 'failed' || verifyState === 'unavailable' ? (
-                  <ErrorState
-                    dense
-                    colorScheme={colorScheme}
-                    message={verifyMsg || t('byok.verifyFailed')}
-                  />
+                  <View style={styles.centerRow}>
+                    <X size={ICON_SIZES.md} color={tk.danger.deepText} />
+                    <Text style={[styles.label, { color: tk.danger.deepText }]}>
+                      {verifyMsg || t('byok.verifyFailed')}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
             ) : null}
@@ -933,7 +934,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       width: '100%',
       padding: rnSpacing.lg,
       gap: rnSpacing.xs,
@@ -986,6 +987,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
+    errLine: {
+      fontSize: rnType.label.size,
+      color: tk.danger.deepText,
+      backgroundColor: tk.danger.light,
+      borderRadius: rnRadiusFor.tiny,
+      padding: rnSpacing.xs,
+    },
 
     modelsHead: {
       flexDirection: 'row',
@@ -1005,6 +1013,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -1036,6 +1046,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
       borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderStyle: 'dashed',
+      borderColor: tk.line.container,
       paddingVertical: rnSpacing.md,
     },
     modelEmptyText: {

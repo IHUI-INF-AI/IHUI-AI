@@ -6,6 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import {
+  Input,
   Select,
   SelectTrigger,
   SelectContent,

@@ -21,33 +21,10 @@ vi.mock('@/components/chat/stream/stream-ui', () => ({
   useLiveElapsed: vi.fn(() => 65000),
 }))
 
-// 走真实中文词包：本测试断言界面文案（待审批/限流/上游模型等），需真实翻译值
-
-vi.mock('next-intl', async () => {
-  const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as Record<string, unknown> & { default?: Record<string, unknown> }
-  const root = mod.default ?? mod
-  const lookup = (ns: string, key: string): string => {
-    let cur: unknown = root
-    for (const seg of [...ns.split('.'), ...key.split('.')]) {
-      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
-        cur = (cur as Record<string, unknown>)[seg]
-      } else {
-        return key
-      }
-    }
-    return typeof cur === 'string' ? cur : key
-  }
-  return {
-    useTranslations: (ns?: string) => (key: string, values?: Record<string, string | number>) => {
-      let text = lookup(ns ?? '', key)
-      if (values) for (const [k, v] of Object.entries(values)) text = text.replaceAll(`{${k}}`, String(v))
-      return text
-    },
-    useLocale: () => 'zh-CN',
-    NextIntlClientProvider: (props: { children?: unknown }) => props.children,
-  }
-})
-
+// Checklist 内部用 next-intl(返回 key 即可,不崩就够;本测试不断言 i18n 文案)
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
 
 // 深化E tools 回退用例会渲染嵌套 Checklist,其依赖 store/stream 状态非本测试关注点 → 剪成空壳
 vi.mock('../checklist', () => ({

@@ -22,7 +22,7 @@ import {
 import { Card, CardContent, Label, NativeSelect } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { AiInputBar, type AiInputImage } from '@/components/ai/ai-input-bar'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -230,7 +230,7 @@ export default function EduAiMarkingPage() {
 
           {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
               学科/满分不填也能出结果(后端按整卷 100 分兜底),需要时再展开。 */}
-          <details className="group rounded-md">
+          <details className="group rounded-md border border-line-divider">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
               <span className="truncate">
                 {t('settingsSummary', {
@@ -276,7 +276,13 @@ export default function EduAiMarkingPage() {
             {t('photoHint', { count: MAX_IMAGES })}
           </p>
 
-          {error && <ErrorState message={error} dense />}
+          {error && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
+              variant="danger"
+              description={error}
+            />
+          )}
         </CardContent>
       </Card>
 

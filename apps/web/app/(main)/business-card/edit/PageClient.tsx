@@ -12,7 +12,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, CreditCard, Loader2, Save, User } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   Button,
   Card,
@@ -106,12 +105,7 @@ export default function BusinessCardEditPage() {
   const [err, setErr] = React.useState<string | null>(null)
   const [loaded, setLoaded] = React.useState(false)
 
-  const {
-    data,
-    isLoading,
-    isError: detailFailed,
-    refetch: refetchDetail,
-  } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['business-card', editId],
     queryFn: () => apiOrThrow<BusinessCard>(`/api/business-card/${editId}`),
     enabled: !!editId,
@@ -195,12 +189,6 @@ export default function BusinessCardEditPage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      ) : detailFailed ? (
-        <ErrorState
-          message={t('loadFailed')}
-          hint="为避免用空内容覆盖已有名片，已停止加载编辑表单"
-          onRetry={() => void refetchDetail()}
-        />
       ) : (
         <Card>
           <CardHeader>

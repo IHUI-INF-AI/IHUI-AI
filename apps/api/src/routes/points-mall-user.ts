@@ -45,7 +45,7 @@ class RedeemError extends Error {
 
 export const pointsMallUserRoutes: FastifyPluginAsync = async (server) => {
   // GET /points/mall/redeem — 仅 status='on' 且时间窗内商品(登录时附带 balance,查失败不 500)
-  server.get('/mall/redeem', async (request, reply) => {
+  server.get('/points/mall/redeem', async (request, reply) => {
     const rows = await dbRead
       .select({
         id: pointsMallProducts.id,
@@ -90,7 +90,7 @@ export const pointsMallUserRoutes: FastifyPluginAsync = async (server) => {
 
   // POST /points/mall/redeem/:id — 积分兑换商城商品(落单+扣积分+stock-1/sold+1)
   server.post<{ Params: z.infer<typeof redeemParamsSchema> }>(
-    '/mall/redeem/:id',
+    '/points/mall/redeem/:id',
     async (request, reply) => {
       try {
         await authenticate(request)

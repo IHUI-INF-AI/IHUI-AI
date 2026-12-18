@@ -9,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { eduApi } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   BarChart3,
   Button,
@@ -29,7 +28,7 @@ interface SignupSummary {
 }
 
 export default function EduReportsSignupPage() {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'reports', 'signup'],
     queryFn: () => eduApi<SignupSummary>('/api/admin/learn/reports/signup'),
     retry: false,
@@ -89,11 +88,9 @@ export default function EduReportsSignupPage() {
           报表接口未配置
         </div>
       ) : error ? (
-        <ErrorState
-          message="报名统计加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
+        <div className="rounded-lg bg-destructive/5 p-4 text-destructive">
+          {(error as Error).message}
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {cards.map((c) => (

@@ -31,8 +31,6 @@ import {
   X,
 } from 'lucide-react'
 
-import { useTranslations } from 'next-intl'
-
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import {
@@ -42,7 +40,6 @@ import {
   EMPLOYEE_LIMIT,
   idleLedgerEmployees,
   LEDGER_PROMPT,
-  modeLabel,
   percentText,
   tokenText,
 } from '@ihui/shared/master'
@@ -50,6 +47,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { modeLabel } from './my-tasks-labels'
 import { EXPAND_PROMPT } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
 
@@ -68,7 +66,6 @@ export function MasterLedgerBoard({
   onOpenMonetize?: () => void
   className?: string
 }) {
-  const t = useTranslations('masterLedger')
   const ledger = useMasterLedger()
   const loading = !ledger.settled
   const summary = ledger.summary
@@ -84,17 +81,17 @@ export function MasterLedgerBoard({
     (text: string) => {
       useAiPanelStore.getState().openMaster()
       useMasterFollowupStore.getState().enqueue(text)
-      toast.success(t('handedToMaster'), { description: t('handedDesc') })
+      toast.success('已递给总管', { description: '右下面板里它已经翻开账本了' })
       onClose()
     },
-    [onClose, t],
+    [onClose],
   )
 
   const showNumbers = ledger.settled && !ledger.unavailable && summary !== null
   const tiles = [
     {
       key: 'runs',
-      label: t('tileRuns'),
+      label: '派活',
       icon: Timer,
       tone: 'text-master-ink',
       bg: 'bg-master-soft',
@@ -102,7 +99,7 @@ export function MasterLedgerBoard({
     },
     {
       key: 'success',
-      label: t('tileSuccess'),
+      label: '成功率',
       icon: CircleCheck,
       tone: 'text-master-green',
       bg: 'bg-master-green-soft',
@@ -110,7 +107,7 @@ export function MasterLedgerBoard({
     },
     {
       key: 'cost',
-      label: t('tileCost'),
+      label: '消耗积分',
       icon: Coins,
       tone: 'text-master-gold',
       bg: 'bg-master-gold-soft',
@@ -118,7 +115,7 @@ export function MasterLedgerBoard({
     },
     {
       key: 'tokens',
-      label: t('tileTokens'),
+      label: 'Token 用量',
       icon: Gauge,
       tone: 'text-master-ink-subtle',
       bg: 'bg-master-soft',
@@ -131,12 +128,11 @@ export function MasterLedgerBoard({
       <div className="flex h-10 shrink-0 items-center justify-between px-3">
         <span className="inline-flex items-center gap-1.5 text-body font-medium">
           <BookOpen className="h-4 w-4 text-master-ink-muted" aria-hidden />
-          {t('title')}
+          经营账本
           {showNumbers ? (
             <span className="text-caption font-normal text-master-ink-subtle">
-              {t('windowNear', { days: summary.windowDays })}
-              {ledger.roster ? t('rosterSuffix', { count: ledger.roster.total }) : ''}
-              {ledger.schedule ? t('scheduleSuffix', { count: ledger.schedule.total }) : ''}
+              近 {summary.windowDays} 天{ledger.roster ? ` · 花名册 ${ledger.roster.total} 条` : ''}
+              {ledger.schedule ? ` · 排班 ${ledger.schedule.total} 条` : ''}
             </span>
           ) : null}
         </span>
@@ -145,16 +141,16 @@ export function MasterLedgerBoard({
             variant="ghost"
             size="2xs"
             onClick={ledger.refresh}
-            aria-label={t('refreshAria')}
+            aria-label="重新翻经营账本"
             className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
+            刷新
           </Button>
           <TapTarget
             type="button"
             onClick={onClose}
-            aria-label={t('closeAria')}
+            aria-label="关闭经营账本"
             className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -184,20 +180,20 @@ export function MasterLedgerBoard({
 
       <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
         <span className="text-size-badge leading-4 text-master-ink-faint">
-          {t('footnote')}
+          数字来自运行账本与员工战绩（近 7 天），不估算；Token 是模型读写文字的计量单位。
           {showNumbers && ledger.schedule?.nextRunAt
-            ? ` ${t('nextRun', { time: timeText(ledger.schedule.nextRunAt) })}`
+            ? ` 下次排班 ${timeText(ledger.schedule.nextRunAt)}。`
             : ''}
         </span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {loading ? (
-          <p className="mt-4 text-size-label text-master-ink-subtle">{t('loading')}</p>
+          <p className="mt-4 text-size-label text-master-ink-subtle">正在翻经营账本…</p>
         ) : ledger.unavailable ? (
           <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">
-              {t('unavailable')}
+              账本数据暂时读不到，这不是「没有花费」，只是没读到。
             </p>
             <Button
               variant="ghost"
@@ -206,19 +202,20 @@ export function MasterLedgerBoard({
               className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
-              {t('retry')}
+              再试一次
             </Button>
           </div>
         ) : !summary || summary.total === 0 ? (
           <p className="mt-4 text-size-label leading-5 text-master-ink-subtle">
-            {t('emptyBefore', { days: summary?.windowDays ?? 7 })}
+            这 {summary?.windowDays ?? 7}{' '}
+            天还没有派活记录。从左边挑一个智能体派一单，或者让总管来安排。
           </p>
         ) : (
           <>
             {summary.byMode.length > 0 ? (
               <section className="mb-3">
                 <h3 className="px-2 pb-1 text-size-caption font-medium text-master-ink-muted">
-                  {t('byModeTitle')}
+                  按活种看
                 </h3>
                 <ul className="space-y-0.5">
                   {summary.byMode.map((bucket) => (
@@ -227,7 +224,7 @@ export function MasterLedgerBoard({
                         {modeLabel(bucket.mode)}
                       </span>
                       <span className="ml-auto shrink-0 text-size-badge tabular-nums text-master-ink-subtle">
-                        {t('bucketLine', { total: bucket.total, rate: percentText(bucket.successRate) })}
+                        {bucket.total} 次 · 成功率 {percentText(bucket.successRate)}
                       </span>
                     </li>
                   ))}
@@ -237,16 +234,16 @@ export function MasterLedgerBoard({
 
             <section>
               <h3 className="px-2 pb-1 text-size-caption font-medium text-master-ink-muted">
-                {t('employeeTitle')}
-                <span className="ml-1 font-normal text-master-ink-faint">{t('employeeSort')}</span>
+                员工产出与成本
+                <span className="ml-1 font-normal text-master-ink-faint">按消耗从高到低</span>
               </h3>
               {ledger.employees.length === 0 ? (
                 <p className="px-2 text-size-label leading-5 text-master-ink-subtle">
-                  {t('rosterEmpty')}
+                  花名册还没读到员工战绩，这一块先空着。
                 </p>
               ) : activeEmployees.length === 0 ? (
                 <p className="px-2 text-size-label leading-5 text-master-ink-subtle">
-                  {t('noActive')}
+                  花名册上的员工近 7 天都还没派过活。
                 </p>
               ) : (
                 <ul className="space-y-0.5">
@@ -266,12 +263,12 @@ export function MasterLedgerBoard({
               )}
               {hiddenActive > 0 ? (
                 <p className="mt-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                  {t('hiddenActive', { count: hiddenActive })}
+                  另有 {hiddenActive} 人有派单，按消耗排在后面没列出来。
                 </p>
               ) : null}
               {idleCount > 0 ? (
                 <p className="mt-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                  {t('idleNote', { count: idleCount })}
+                  另有 {idleCount} 人在花名册里但近 7 天没派过活 —— 不代表它们坏了，也不代表它们好。
                 </p>
               ) : null}
             </section>
@@ -286,11 +283,11 @@ export function MasterLedgerBoard({
             size="xs"
             onClick={onOpenExpand}
             className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('expandAria')}
+            aria-label="打开扩编套件：按现成班组一键补齐缺的岗位"
           >
             <span className="inline-flex items-center gap-1.5">
               <UserPlus className="h-3 w-3" aria-hidden />
-              {t('expandLabel')}
+              一键补岗：现成班组套件（缺什么补什么）
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
@@ -301,11 +298,11 @@ export function MasterLedgerBoard({
             size="xs"
             onClick={onOpenMonetize}
             className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('monetizeAria')}
+            aria-label="打开变现路径：把手里的产出变成钱"
           >
             <span className="inline-flex items-center gap-1.5">
               <Coins className="h-3 w-3" aria-hidden />
-              {t('monetizeLabel')}
+              变现路径：把手里的产出变成钱（盘点 → 方案 → 落地）
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
@@ -316,11 +313,11 @@ export function MasterLedgerBoard({
             size="xs"
             onClick={() => askMaster(wakePrompt)}
             className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-gold hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('wakeAria', { count: idleCount })}
+            aria-label={`让总管叫醒 ${idleCount} 个空闲员工派第一单`}
           >
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3 w-3" aria-hidden />
-              {t('wakeLabel', { count: idleCount })}
+              叫醒空闲员工派第一单（{idleCount} 人）
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
@@ -330,11 +327,11 @@ export function MasterLedgerBoard({
           size="xs"
           onClick={() => askMaster(EXPAND_PROMPT)}
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-          aria-label={t('expandMasterAria')}
+          aria-label="让总管按目标扩编数字员工"
         >
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" aria-hidden />
-            {t('expandMasterLabel')}
+            让总管按目标给我配一套班子（扩编）
           </span>
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>
@@ -346,7 +343,7 @@ export function MasterLedgerBoard({
         >
           <span className="inline-flex items-center gap-1.5">
             <BookOpen className="h-3 w-3" aria-hidden />
-            {t('ledgerMasterLabel')}
+            让总管把账本读一遍并给下一步
           </span>
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>

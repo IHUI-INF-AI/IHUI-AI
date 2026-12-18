@@ -31,8 +31,10 @@ from .tool_approval_descriptor import is_mutating_tool
 __all__ = [
     "ContractRequirement",
     "derive_requirements",
+    "derive_domain_action_requirements",
     "missing_requirements",
     "build_contract_nudge",
+    "build_domain_action_nudge",
     "requirement_tool_names",
 ]
 
@@ -279,6 +281,250 @@ def missing_requirements(
             continue
         missing.append(requirement)
     return tuple(missing)
+
+
+_DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
+    (
+        "get_ticket",
+        "查询工单详情",
+        "get_ticket",
+        re.compile(
+            r"\b(?:track\s+down|fetch\s+the\s+details\s+of|access\s+and\s+relay|"
+            r"outline\s+a\s+resolution\s+(?:for|of)|look\s+up)\b[^.\n]{0,80}\bticket\b|"
+            r"\bsupport\s+ticket\s+id\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "get_flight_cost",
+        "查询航班费用",
+        "get_flight_cost",
+        re.compile(
+            r"\b(?:check|get|find|calculate|determine|look\s+up|tell\s+me|"
+            r"need\s+to\s+know)\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket)\b|"
+            r"\bhow\s+much\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket|ticket)\b|"
+            r"\b(?:need|want|require|get|give|provide)\b[^.\n]{0,40}"
+            r"\bestimate\b[^.\n]{0,40}\b(?:airfare|flight)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "book_flight",
+        "预订航班/机票",
+        "book_flight",
+        re.compile(
+            r"\b(?:book|reserve|arrange|secure|purchase)\b\s+"
+            r"(?:(?:a|an|the|my|me|that|this|your)\s+)?"
+            r"(?:[a-z0-9-]+\s+){0,3}(?:flight|seat|ticket|reservation)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "cancel_booking",
+        "取消航班预订",
+        "cancel_booking",
+        re.compile(
+            r"\b(?:cancel|canceling|cancelling)\s+(?:the\s+|my\s+|this\s+|that\s+)?"
+            r"(?:flight|booking|reservation|trip)\b|"
+            r"\bcancellation\s+of\s+(?:this|the|my|that)?\s*"
+            r"(?:booking|flight|reservation|trip)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "close_ticket",
+        "关闭工单",
+        "close_ticket",
+        re.compile(
+            r"\bticket\b[^.\n]{0,100}"
+            r"\b(?:no\s+longer\s+(?:find\s+)?necessary|close\s+it|cancel\s+it)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "resolve_ticket",
+        "解决并闭环工单",
+        "resolve_ticket",
+        re.compile(
+            r"\b(?:mark(?:ing)?\b[^.\n]{0,30}\bresolved|resolve\s+(?:this|the|it|concern)|"
+            r"bring\b[^.\n]{0,30}\bclosure|outline\s+a\s+resolution|finalize\s+this\s+ticket)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "set_budget_limit",
+        "设置/调整预算上限",
+        "set_budget_limit",
+        re.compile(
+            r"(?<!newly\s)(?<!already\s)(?<!previously\s)"
+            r"\b(?:set|establish|adjust|update|configure|cap)\b\s+"
+            r"(?:(?:a|an|the|my|it|your|new)\s+)?(?:[a-z]+\s+){0,3}"
+            r"(?:budget|spending\s+limit|limit|threshold|travel\s+expenses?|travel\s+funds?)\b|"
+            r"\bestablish\s+it\s+as\s+(?:my\s+)?(?:fiscal\s+)?threshold\b|"
+            r"\b(?:budget|travel\s+funds?|spending\s+limit|expenses?)\b[^.\n]{0,40}"
+            r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "purchase_insurance",
+        "购买旅行保险",
+        "purchase_insurance",
+        re.compile(
+            r"\b(?:purchase|buy|procure|get|obtain|register|set\s+up)\b[^.\n]{0,90}"
+            r"\b(?:insurance|travel\s+protection|coverage)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "retrieve_invoice",
+        "获取发票",
+        "retrieve_invoice",
+        re.compile(
+            r"\b(?:procure|retrieve|get|obtain|fetch|snag)\b[^.\n]{0,70}\binvoice\b|"
+            r"\b(?:proper|detailed|full)\s+invoice\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "create_ticket",
+        "创建工单",
+        "create_ticket",
+        re.compile(
+            r"\b(?:creat(?:e|ing)|fil(?:e|ing)|submit(?:ting)?|rais(?:e|ing)|"
+            r"lodg(?:e|ing)|generat(?:e|ing)|initiat(?:e|ing)|prepar(?:e|ing)|"
+            r"craft(?:e|ing)?)\b[^.\n]{0,70}"
+            r"\b(?:support\s+ticket|ticket|complaint|support\s+request)\b|"
+            r"\bopen\s+(?:a\s+|an\s+|new\s+)?(?:support\s+ticket|ticket)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "send_message",
+        "发送消息给指定对象",
+        "send_message",
+        re.compile(
+            r"\b(?:send|forward|deliver|transmit)\b[^.\n]{0,60}"
+            r"\b(?:message|note|text|email)\b|"
+            r"\bdraft\s+a\s+(?:quick\s+)?note\s+to\b|"
+            r"\b(?:make\s+sure|ensure)\b[^.\n]{0,70}\breceive\b[^.\n]{0,40}\bmessage\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "view_messages_sent",
+        "回看已发送消息确认送达",
+        "view_messages_sent",
+        re.compile(
+            r"\b(?:recent\s+messages|messages\s+i\s+have\s+sent|sent\s+messages|"
+            r"outbox|peruse\s+my\s+recent\s+messages|transmitted\s+without\s+a\s+hit)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "sort",
+        "按字母顺序排序文件内容",
+        "sort",
+        re.compile(
+            r"\b(?:sort|sorting|organize|reorder|arrange)\b[^.\n]{0,70}"
+            r"(?:\balphabetically?\b|\b(?:lines?|contents?)\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "grep",
+        "按关键词检索文件内容",
+        "grep",
+        re.compile(
+            r"\b(?:scan\s+through|search|look\s+for|find\s+(?:lines|all)|"
+            r"identify\s+lines|grep)\b[^.\n]{0,90}"
+            r"\b(?:mention|keyword|containing|contains|contain)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "wc",
+        "统计文件行数",
+        "wc",
+        re.compile(
+            r"\b(?:total\s+number\s+of\s+lines|line\s+count|number\s+of\s+lines|"
+            r"how\s+many\s+lines)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "du",
+        "统计目录/文件存储占用",
+        "du",
+        re.compile(
+            r"\b(?:storage\s+usage|disk\s+usage|human[-\s]?read(?:able|ible))\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
+_DOMAIN_ACTION_STRIP_QUOTES = re.compile(
+    r"\"[^\"\n]{1,400}\"|“[^”\n]{1,400}”|‘[^’\n]{1,400}’|「[^」\n]{1,400}」|"
+    r"『[^』\n]{1,400}』|(?<![A-Za-z0-9])'[^'\n]{1,400}'(?![A-Za-z0-9])"
+)
+
+
+def derive_domain_action_requirements(
+    goal: str,
+    available_tools: Iterable[str],
+) -> tuple[ContractRequirement, ...]:
+    """按明确英文业务意图派生精确工具要求(仅当前工具面确实提供该工具时)。
+
+    与 ``derive_requirements`` 的族级匹配互补:族级匹配认“发送/创建/导出”，
+    这里认“订机票/取消预订/设预算/买保险/查工单/排序/关键词检索”这类
+    一旦用户明确点名就必须真正落到具体工具的动作。判据只认强动词句式，
+    纯咨询/问句不会命中；工具面没有该工具时返回空，不逼模型调用不存在的能力。
+    """
+    text = (goal or "").strip()
+    if len(text) < 4:
+        return ()
+    # 引号里的内容是用户要写进工单/消息/文件的材料,不是给助手的指令:
+    # 必须先剔除再识别动作,否则 "ticket details: I need to cancel my booking"
+    # 会被误判成本轮也要取消预订。
+    text = _DOMAIN_ACTION_STRIP_QUOTES.sub(" ", text)
+    available: dict[str, str] = {}
+    for name in available_tools or ():
+        raw = str(name or "").strip()
+        if raw:
+            available.setdefault(raw.lower(), raw)
+    if not available:
+        return ()
+    requirements: list[ContractRequirement] = []
+    seen: set[str] = set()
+    for kind, label, tool_name, pattern in _DOMAIN_ACTIONS:
+        actual = available.get(tool_name.lower())
+        if not actual or actual.lower() in seen:
+            continue
+        if pattern.search(text):
+            seen.add(actual.lower())
+            requirements.append(ContractRequirement(kind, label, (actual,)))
+    return tuple(requirements)
+
+
+def build_domain_action_nudge(
+    missing: Iterable[ContractRequirement],
+    executed_success_tools: Iterable[str],
+) -> str | None:
+    """领域动作缺口提示:点明缺哪几个具体工具并催促继续做完,不再二次确认。"""
+    gaps = tuple(missing or ())
+    if not gaps:
+        return None
+    items = "、".join(f"{gap.label}({gap.tools[0]})" for gap in gaps if gap.tools)
+    executed = sorted({str(name) for name in executed_success_tools})
+    executed_text = "、".join(executed[:6]) if executed else "无"
+    return (
+        f"[编排层校验] 用户已经明确要求:{items}。"
+        f"本轮已成功执行:{executed_text}。"
+        "请直接基于对话上下文、用户已提供的参数和之前的工具回执继续调用上述工具完成,"
+        "不要停下来反问用户或等待确认;若需要前置查询,先完成前置再执行后续动作。"
+        "全部完成后用简洁文本说明结果。"
+    )
 
 
 def build_contract_nudge(

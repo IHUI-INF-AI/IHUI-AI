@@ -5,7 +5,7 @@
 /**
  * 充值扫码凭据的会话内暂存(W-07)。
  *
- * 2026-11-08 安全修复:此前 /assets/recharge/success 直接把 URL 里的
+ * 2026-11-08 安全修复:此前 /wallet/recharge/success 直接把 URL 里的
  * `amount` / `method` / `codeUrl` / `payUrl` 当可信输入渲染,攻击者可构造链接
  * 展示自己的收款码与任意金额(支付钓鱼)。现在 URL 只携带 `orderNo`,
  * 金额/支付方式一律以服务端订单详情为准;二维码凭据改由下单页写入本标签页

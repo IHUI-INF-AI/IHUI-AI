@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Radio, Switch, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -143,7 +142,7 @@ export function NotificationSettingsScreen({
             </View>
           </>
         ) : null}
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
         {success ? <Text style={styles.successText}>{success}</Text> : null}
         {extraLinks && extraLinks.length > 0 ? (
           <View>
@@ -192,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     desc: { ...rnType.body, color: tk.text.secondary },
     row: {
@@ -215,7 +214,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     ringtoneName: { flex: 1 },
-    previewBtn: { padding: rnSpacing.xs },
     linkRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -224,6 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     linkText: { flex: 1, marginRight: rnSpacing.md },
     linkDesc: { ...rnType.caption, color: tk.text.secondary, marginTop: rnSpacing.xs },
+    errorText: { ...rnType.body, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {
       marginTop: rnSpacing.sm,

@@ -26,7 +26,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatJobView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const WEEKDAYS = ['每天', '周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -160,7 +160,12 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {error ? (
-            <ErrorState message="操作失败" hint={error} dense />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="操作失败"
+              description={error}
+            />
           ) : null}
           {message ? <Alert variant="info" title="执行结果" description={message} /> : null}
 

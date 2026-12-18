@@ -22,8 +22,8 @@ import {
   commissionFlows,
   skillMarketPurchases,
   skillMarketRefundRequests,
-  zhihuiValueTransactions,
-  zhihuiValueAccounts,
+  tokenFlows,
+  userMargins,
   users,
   withdrawalFlows,
 } from '@ihui/database'
@@ -164,65 +164,61 @@ export async function purchasePaidSkill(input: {
 
     // 买家扣款：WHERE 余额 >= 价格，避免 check-then-act 竞态。
     const [debited] = await tx
-      .update(zhihuiValueAccounts)
+      .update(userMargins)
       .set({
-        balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${priceCents}`,
-        totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${priceCents}`,
+        tokenQuantity: sql`${userMargins.tokenQuantity} - ${priceCents}`,
         updatedAt: new Date(),
       })
       .where(
         and(
-          eq(zhihuiValueAccounts.userId, buyerUserId),
-          sql`${zhihuiValueAccounts.balanceCents} >= ${priceCents}`,
+          eq(userMargins.userId, buyerUserId),
+          sql`${userMargins.tokenQuantity} >= ${priceCents}`,
         ),
       )
-      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+      .returning({ tokenQuantity: userMargins.tokenQuantity })
 
     if (!debited) {
       const [row] = await tx
-        .select({ balanceCents: zhihuiValueAccounts.balanceCents })
-        .from(zhihuiValueAccounts)
-        .where(eq(zhihuiValueAccounts.userId, buyerUserId))
+        .select({ tokenQuantity: userMargins.tokenQuantity })
+        .from(userMargins)
+        .where(eq(userMargins.userId, buyerUserId))
         .limit(1)
-      throw new InsufficientSkillFundsError(priceCents, row?.balanceCents ?? 0)
+      throw new InsufficientSkillFundsError(priceCents, row?.tokenQuantity ?? 0)
     }
 
-    await tx.insert(zhihuiValueTransactions).values({
+    await tx.insert(tokenFlows).values({
       userId: buyerUserId,
-      type: 'spend',
-      source: 'skill_purchase',
-      amountCents: -priceCents,
-      balanceAfterCents: debited.balanceCents,
-      description: `skill_market_purchase:${entry.name}`.slice(0, 255),
+      opType: 1,
+      quantity: priceCents,
+      balanceAfter: debited.tokenQuantity,
+      remark: `skill_market_purchase:${entry.name}`.slice(0, 255),
       relatedOrderNo: inserted.id,
     })
 
     // 卖家入账：只在有归属且分成 > 0 时发生；与买家扣款同事务，避免平台吞作者收益。
     if (sellerUserId && authorShareCents > 0) {
       const [credited] = await tx
-        .insert(zhihuiValueAccounts)
+        .insert(userMargins)
         .values({
           userId: sellerUserId,
-          balanceCents: authorShareCents,
-          totalEarnedCents: authorShareCents,
+          tokenQuantity: authorShareCents,
+          frozenQuantity: 0,
         })
         .onConflictDoUpdate({
-          target: zhihuiValueAccounts.userId,
+          target: userMargins.userId,
           set: {
-            balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${authorShareCents}`,
-            totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${authorShareCents}`,
+            tokenQuantity: sql`${userMargins.tokenQuantity} + ${authorShareCents}`,
             updatedAt: new Date(),
           },
         })
-        .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+        .returning({ tokenQuantity: userMargins.tokenQuantity })
 
-      await tx.insert(zhihuiValueTransactions).values({
+      await tx.insert(tokenFlows).values({
         userId: sellerUserId,
-        type: 'earn',
-        source: 'skill_author_share',
-        amountCents: authorShareCents,
-        balanceAfterCents: credited?.balanceCents ?? authorShareCents,
-        description: `skill_market_author_share:${entry.name}`.slice(0, 255),
+        opType: 0,
+        quantity: authorShareCents,
+        balanceAfter: credited?.tokenQuantity ?? authorShareCents,
+        remark: `skill_market_author_share:${entry.name}`.slice(0, 255),
         relatedOrderNo: inserted.id,
       })
 
@@ -253,7 +249,7 @@ export async function purchasePaidSkill(input: {
       alreadyPurchased: false,
       authorShareCents,
       platformShareCents,
-      balanceAfter: debited.balanceCents,
+      balanceAfter: debited.tokenQuantity,
     }
   })
 }
@@ -1000,9 +996,9 @@ export async function getSkillMarketSellerAccounts(input?: {
 
   const [marginRows, commissionRows, withdrawalRows] = await Promise.all([
     db
-      .select({ userId: zhihuiValueAccounts.userId, balanceCents: zhihuiValueAccounts.balanceCents })
-      .from(zhihuiValueAccounts)
-      .where(inArray(zhihuiValueAccounts.userId, sellerIds)),
+      .select({ userId: userMargins.userId, tokenQuantity: userMargins.tokenQuantity })
+      .from(userMargins)
+      .where(inArray(userMargins.userId, sellerIds)),
     db
       .select({
         beneficiaryId: commissionFlows.beneficiaryId,
@@ -1029,7 +1025,7 @@ export async function getSkillMarketSellerAccounts(input?: {
   ])
 
   const walletBySeller = new Map<string, number>()
-  for (const row of marginRows) walletBySeller.set(row.userId, row.balanceCents)
+  for (const row of marginRows) walletBySeller.set(row.userId, row.tokenQuantity)
 
   const commissionBySeller = new Map<
     string,
@@ -1304,56 +1300,54 @@ async function refundSkillPurchaseTx(
   const priceCents = purchase.priceCents
   // 买家全额退回：即使 margin 行不存在也补建，保证退款不会因账号没余额行而失败。
   const [buyer] = await tx
-    .insert(zhihuiValueAccounts)
-    .values({ userId: purchase.buyerUserId, balanceCents: priceCents })
+    .insert(userMargins)
+    .values({ userId: purchase.buyerUserId, tokenQuantity: priceCents, frozenQuantity: 0 })
     .onConflictDoUpdate({
-      target: zhihuiValueAccounts.userId,
+      target: userMargins.userId,
       set: {
-        balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${priceCents}`,
+        tokenQuantity: sql`${userMargins.tokenQuantity} + ${priceCents}`,
         updatedAt: new Date(),
       },
     })
-    .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+    .returning({ tokenQuantity: userMargins.tokenQuantity })
 
-  await tx.insert(zhihuiValueTransactions).values({
+  await tx.insert(tokenFlows).values({
     userId: purchase.buyerUserId,
-    type: 'refund',
-    source: 'skill_refund',
-    amountCents: priceCents,
-    balanceAfterCents: buyer?.balanceCents ?? priceCents,
-    description: `skill_market_refund:${purchase.skillName}`.slice(0, 255),
+    opType: 0,
+    quantity: priceCents,
+    balanceAfter: buyer?.tokenQuantity ?? priceCents,
+    remark: `skill_market_refund:${purchase.skillName}`.slice(0, 255),
     relatedOrderNo: `skillrefund:${purchase.id}`,
   })
 
   let sellerClawbackCents = 0
   if (purchase.sellerUserId && purchase.authorShareCents > 0) {
     const [seller] = await tx
-      .select({ balanceCents: zhihuiValueAccounts.balanceCents })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, purchase.sellerUserId))
+      .select({ tokenQuantity: userMargins.tokenQuantity })
+      .from(userMargins)
+      .where(eq(userMargins.userId, purchase.sellerUserId))
       .for('update')
 
-    const before = seller?.balanceCents ?? 0
+    const before = seller?.tokenQuantity ?? 0
     sellerClawbackCents = Math.min(before, purchase.authorShareCents)
     let sellerBalanceAfter = before
     if (sellerClawbackCents > 0) {
       const [updated] = await tx
-        .update(zhihuiValueAccounts)
+        .update(userMargins)
         .set({
-          balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${sellerClawbackCents}`,
+          tokenQuantity: before - sellerClawbackCents,
           updatedAt: new Date(),
         })
-        .where(eq(zhihuiValueAccounts.userId, purchase.sellerUserId))
-        .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
-      sellerBalanceAfter = updated?.balanceCents ?? before - sellerClawbackCents
+        .where(eq(userMargins.userId, purchase.sellerUserId))
+        .returning({ tokenQuantity: userMargins.tokenQuantity })
+      sellerBalanceAfter = updated?.tokenQuantity ?? before - sellerClawbackCents
 
-      await tx.insert(zhihuiValueTransactions).values({
+      await tx.insert(tokenFlows).values({
         userId: purchase.sellerUserId,
-        type: 'refund',
-        source: 'skill_refund_clawback',
-        amountCents: -sellerClawbackCents,
-        balanceAfterCents: sellerBalanceAfter,
-        description: `skill_market_refund_clawback:${purchase.skillName}`.slice(0, 255),
+        opType: 3,
+        quantity: sellerClawbackCents,
+        balanceAfter: sellerBalanceAfter,
+        remark: `skill_market_refund_clawback:${purchase.skillName}`.slice(0, 255),
         relatedOrderNo: `skillrefund:${purchase.id}:seller`,
       })
     }
@@ -1395,7 +1389,7 @@ async function refundSkillPurchaseTx(
     buyerUserId: purchase.buyerUserId,
     refundedAmountCents: priceCents,
     sellerClawbackCents,
-    buyerBalanceAfter: buyer?.balanceCents ?? priceCents,
+    buyerBalanceAfter: buyer?.tokenQuantity ?? priceCents,
   }
 }
 

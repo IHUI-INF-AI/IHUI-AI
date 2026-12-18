@@ -6,7 +6,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 
 import { masterAgentSlug } from './master-utils'
 import { describeMasterError } from './master-error-text'
@@ -28,8 +27,7 @@ export interface BulkActionReceiptItem {
 
 /** 批量启停/恢复的逐项回执：哪只成了、哪只没成、为什么，全部点名，不再只报总数。 */
 export interface BulkActionReceipt {
-  /** 稳定动作码；界面按它取词条，不把中文当逻辑键。 */
-  action: 'disable' | 'enable' | 'restore'
+  label: '停用' | '启用' | '恢复'
   total: number
   succeeded: number
   failed: number
@@ -39,7 +37,6 @@ export interface BulkActionReceipt {
 }
 
 export function useCreatedAgentsSource() {
-  const t = useTranslations('createdAgentsSource')
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -210,12 +207,12 @@ export function useCreatedAgentsSource() {
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(describeMasterError(err, t('loadFailed')))
+        setError(describeMasterError(err, '稍后刷新再试'))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [t, view],
+    [view],
   )
 
   /**
@@ -279,14 +276,14 @@ export function useCreatedAgentsSource() {
           setUnifiedError('')
           setUnifiedStale(true)
         } else {
-          setUnifiedError(describeMasterError(err, t('loadUnifiedFailed')))
+          setUnifiedError(describeMasterError(err, '稍后刷新再试'))
         }
       } finally {
         unifiedAtRef.current = Date.now()
         if (!silent) setUnifiedLoading(false)
       }
     },
-    [hydrateUnifiedDetails, t],
+    [hydrateUnifiedDetails],
   )
 
   /**
@@ -330,12 +327,12 @@ export function useCreatedAgentsSource() {
         await load(true)
         await loadUnified(true)
       } catch (err) {
-        setCreateError(describeMasterError(err, t('createFailed')))
+        setCreateError(describeMasterError(err, '没建成，稍后再试'))
       } finally {
         setCreating(false)
       }
     },
-    [creating, load, loadUnified, t],
+    [creating, load, loadUnified],
   )
 
   // 对话里刚把某个智能体停用/启用/删除/改完，列表要当场跟着变；

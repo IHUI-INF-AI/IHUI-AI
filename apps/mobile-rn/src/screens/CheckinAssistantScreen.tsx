@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingBottom: rnSpacingFor.pageBottom,
   },
   card: {
@@ -368,9 +368,6 @@ const styles = StyleSheet.create({
   },
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },
-  submit: {
-    marginTop: rnSpacing.sm,
-  },
   submitOff: { opacity: 0.5 },
   submitText: {
     fontSize: rnType.body.size,

@@ -29,7 +29,6 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
 
@@ -53,7 +52,6 @@ export default function AuthorizationsPage() {
   const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [reloadKey, setReloadKey] = React.useState(0)
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
   const [revoking, setRevoking] = React.useState(false)
   const [logoutAllOpen, setLogoutAllOpen] = React.useState(false)
@@ -105,7 +103,7 @@ export default function AuthorizationsPage() {
     return () => {
       cancelled = true
     }
-  }, [page, t, allow, reloadKey])
+  }, [page, t, allow])
 
   // 当前会话:未过期会话中 createdAt 最新的一条(无后端 isCurrent 标记时的启发式)
   const currentSessionId = React.useMemo(() => {
@@ -196,12 +194,7 @@ export default function AuthorizationsPage() {
               {t('activityLoading')}
             </p>
           ) : error ? (
-            <ErrorState
-              message={t('activityLoadFailed')}
-              hint={error}
-              onRetry={() => setReloadKey((k) => k + 1)}
-              retryLabel="重试"
-            />
+            <p className="py-8 text-center text-body text-destructive">{error}</p>
           ) : sessions.length === 0 ? (
             <p className="py-8 text-center text-body text-muted-foreground">
               {t('noAuthorizations')}

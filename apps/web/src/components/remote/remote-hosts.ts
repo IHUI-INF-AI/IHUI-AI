@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 
 /**
@@ -186,9 +185,6 @@ export interface RemoteHostsApi {
 }
 
 export function useRemoteHosts(userId: string | null): RemoteHostsApi {
-  const t = useTranslations('remote')
-  const tRef = React.useRef(t)
-  tRef.current = t
   const [hosts, setHosts] = React.useState<RemoteHost[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -300,7 +296,7 @@ export function useRemoteHosts(userId: string | null): RemoteHostsApi {
         body: JSON.stringify(toWire(host)),
       })
       if (!result.success) {
-        setError(tRef.current('cloudSaveFailed', { error: result.error }))
+        setError(`保存到云端失败:${result.error}(本机仍可用)`)
       }
     },
     [userId],
@@ -315,7 +311,7 @@ export function useRemoteHosts(userId: string | null): RemoteHostsApi {
       }
       setHosts((prev) => prev.filter((h) => h.id !== id))
       const result = await fetchApi(`/remote/hosts/${encodeURIComponent(id)}`, { method: 'DELETE' })
-      if (!result.success) setError(tRef.current('cloudDeleteFailed', { error: result.error }))
+      if (!result.success) setError(`云端删除失败:${result.error}`)
     },
     [userId],
   )

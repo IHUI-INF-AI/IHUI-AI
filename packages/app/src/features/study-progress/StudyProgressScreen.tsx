@@ -15,7 +15,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
 export type { StudyProgressData, StudyProgressScreenProps }
@@ -38,7 +37,7 @@ export function StudyProgressScreen({
   if (error || !progress) {
     return (
       <View style={styles.center}>
-        <ErrorToast message={error || t('studyProgress.loadFailed')} />
+        <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -103,7 +102,7 @@ export function StudyProgressScreen({
               <ProgressBar
                 value={c.progress}
                 radius={rnRadiusFor.panel}
-                fillColor={tk.success.deepText}
+                fillColor={tk.success.DEFAULT}
                 style={styles.bar}
               />
               <Text style={styles.meta}>{c.progress}%</Text>
@@ -129,11 +128,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: {
-      marginTop: rnSpacing.sm,
+    error: {
       fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
+      textAlign: 'center',
     },
     title: {
       marginTop: rnSpacing.sm,
@@ -177,7 +176,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
     },
     cardTitle: {
       fontSize: rnType.title.size,

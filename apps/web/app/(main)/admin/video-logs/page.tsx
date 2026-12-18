@@ -10,7 +10,6 @@ import { Video } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 
 interface VideoLog {
@@ -24,7 +23,7 @@ interface VideoLog {
 export default function VideoLogsPage() {
   const t = useTranslations('admin.videoLogs')
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'video-logs'],
     queryFn: () => apiOrThrow<{ list: VideoLog[] }>('/api/admin/video-logs'),
   })
@@ -58,16 +57,6 @@ export default function VideoLogsPage() {
         data={list}
         rowKey={(item) => item.id}
         loading={isLoading}
-        errorState={
-          error ? (
-            <ErrorState
-              dense
-              message="观看记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
-          ) : undefined
-        }
         emptyState={
           <div className="py-3">
             <Video className="empty-state-icon" />

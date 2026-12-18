@@ -364,12 +364,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       flexShrink: 1,
     },
-    configBtn: {
-      width: rnGeometry.tapBox,
-      height: rnGeometry.tapBox,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     imageRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,

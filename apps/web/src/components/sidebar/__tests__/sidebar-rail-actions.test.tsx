@@ -78,5 +78,23 @@ describe('SidebarRailActions', () => {
     expect(src).not.toContain('items: appearanceItem.children')
     expect(src).toContain("{ ...appearanceItem, itemClassName: 'mt-1' }")
   })
+
+  it('⑤ 数字角标按传入内容渲染在按钮右上角', () => {
+    render(
+      <SidebarRailActions
+        actions={[{ key: 'messages', label: '站内消息', icon: Bell, badge: <span>14</span> }]}
+      />,
+    )
+    expect(screen.getByText('14')).toBeTruthy()
+  })
+
+  it('⑥ 站内消息角标使用服务端真未读数字并 99+ 封顶，不再用无数字小红点', () => {
+    const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+    expect(src).toContain('const unreadBadge =')
+    expect(src).toContain("unreadCount > 99 ? '99+' : unreadCount")
+    expect(src).toContain('trailing: unreadBadge')
+    expect(src).toContain('badge: unreadBadge')
+    expect(src).not.toContain('h-1.5 w-1.5 rounded-full bg-red-500')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

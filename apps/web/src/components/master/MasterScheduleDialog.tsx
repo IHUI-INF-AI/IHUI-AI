@@ -18,7 +18,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { ChevronRight, Clock, Loader2, Plus, ShieldCheck, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -43,7 +42,6 @@ export function MasterScheduleDialog({
   pendingCount,
   onOpenApprovals,
 }: MasterScheduleDialogProps) {
-  const t = useTranslations('masterSchedule')
   const s = useMasterSchedule(open)
 
   // 浮层层栈（2026-12-14）+ 捕获阶段截断（2026-12-18）：
@@ -59,16 +57,15 @@ export function MasterScheduleDialog({
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={t('todo')}
+      aria-label="待办"
     >
-      {/* stroke-exempt: 居中日程弹窗，压层弹窗按 L3 保留 1px 中性描边 */}
       <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg">
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-line-container px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
-            {t('todo')}
+            待办
             <span className="text-size-badge font-normal text-master-ink-faint">
-              {t('subtitle')}
+              定时任务与待你确认
             </span>
           </span>
           <div className="flex items-center gap-0.5">
@@ -85,17 +82,17 @@ export function MasterScheduleDialog({
                 s.setEditing(null)
                 s.setComposing(true)
               }}
-              aria-label={s.composing && !s.editing ? t('collapseComposeAria') : t('newTaskAria')}
+              aria-label={s.composing && !s.editing ? '收起新建表单' : '新建定时任务'}
               aria-expanded={s.composing}
               className=" inline-flex items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <Plus className="h-3 w-3" aria-hidden />
-              {t('newBtn')}
+              新建
             </Button>
             <TapTarget
               type="button"
               onClick={onClose}
-              aria-label={t('closeAria')}
+              aria-label="关闭待办"
               className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -109,14 +106,14 @@ export function MasterScheduleDialog({
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-container bg-master-gold-soft px-3 py-1.5">
             <span className="inline-flex items-center gap-1 text-size-badge text-master-gold">
               <ShieldCheck className="h-3 w-3" aria-hidden />
-              {t('pendingConfirm', { count: pendingCount })}
+              还有 {pendingCount} 件等你确认
             </span>
             <button
               type="button"
               onClick={onOpenApprovals}
               className="inline-flex items-center gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
             >
-              {t('goHandle')}
+              去处理
               <ChevronRight className="h-3 w-3" aria-hidden />
             </button>
           </div>
@@ -144,9 +141,9 @@ export function MasterScheduleDialog({
           <div className="flex shrink-0 items-center gap-1 border-b border-line-container px-3 py-1.5">
             {(
               [
-                { key: 'all', label: t('filterAll', { count: s.ordered.length }) },
-                { key: 'remind', label: t('filterRemind', { count: s.remindCount }) },
-                { key: 'dispatch', label: t('filterDispatch', { count: s.dispatchCount }) },
+                { key: 'all', label: `全部 ${s.ordered.length}` },
+                { key: 'remind', label: `提醒 ${s.remindCount}` },
+                { key: 'dispatch', label: `派活 ${s.dispatchCount}` },
               ] as const
             ).map((chip) => (
               <TapTarget
@@ -164,7 +161,7 @@ export function MasterScheduleDialog({
                 {chip.label}
               </TapTarget>
             ))}
-            <span className="ml-auto text-size-badge text-master-ink-subtle">{t('soonestFirst')}</span>
+            <span className="ml-auto text-size-badge text-master-ink-subtle">先响的在上</span>
           </div>
         ) : null}
 
@@ -172,12 +169,12 @@ export function MasterScheduleDialog({
           {s.items === null && !s.unavailable ? (
             <p className="inline-flex items-center gap-2 text-size-label text-master-ink-subtle">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              {t('loading')}
+              正在读…
             </p>
           ) : s.unavailable ? (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-size-label leading-5 text-master-ink-subtle">
-                {t('unavailable')}
+                定时任务面暂时读不到，稍后再看。建法照旧：在总管对话里说「每天九点提醒我……」，或点右上角「新建」。
               </p>
               <TapTarget
                 type="button"
@@ -188,16 +185,16 @@ export function MasterScheduleDialog({
                 }}
                 className="rounded-md border border-line-container px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
               >
-                {t('reload')}
+                重新读取
               </TapTarget>
             </div>
           ) : s.items && s.items.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              {t('emptyAll')}
+              还没有定时任务。点右上角「新建」一条条填，或在总管对话里说一句——比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。
             </p>
           ) : s.visible.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              {t('emptyFiltered')}
+              这个档位下还没有任务，切回「全部」看看。
             </p>
           ) : (
             <ul className="space-y-2">

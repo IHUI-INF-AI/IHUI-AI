@@ -500,7 +500,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               ) : null}
 
               {!loadError && loading ? (
-                <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-muted/10 text-label text-muted-foreground">
+                <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl border border-line-container bg-muted/10 text-label text-muted-foreground">
                   <Loader2 className="h-5 w-5 animate-spin" />
                   {t('loading')}
                 </div>

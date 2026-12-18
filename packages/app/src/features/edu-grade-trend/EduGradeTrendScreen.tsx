@@ -32,7 +32,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { badgeTextStyle, badgeBox, cardSurface, ProgressBar } from '@ihui/ui-native'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -40,6 +39,12 @@ export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem
 function rateOf(score: number, totalScore: number): number {
   if (!Number.isFinite(score) || !Number.isFinite(totalScore) || totalScore <= 0) return 0
   return clampPercent((score / totalScore) * 100)
+}
+
+/** 夹到 0..100;条宽 `${n}%` 越界在 RN 上会被裁掉,不夹反而看不出来 */
+function clampPercent(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(100, Math.max(0, value))
 }
 
 /** 分数字面量:整数原样,小数保留 1 位(后端 score 是 numeric,可能回 87.5) */
@@ -347,23 +352,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
-    headerSpacer: {
-      width: 32,
-    },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
     },
@@ -377,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 卡片 */
     card: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },

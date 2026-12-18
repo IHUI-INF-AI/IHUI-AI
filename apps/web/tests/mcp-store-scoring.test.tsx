@@ -10,6 +10,8 @@
  * - ScoringBadges:质量徽章(等级 + 数值分)+ 风险徽章文案,Tooltip 提示完整分数
  * - 回归:徽章不得使用原生 title 属性(规范要求 hover 提示必须走 Tooltip)
  * - ReviewBadge:三种审核状态文案
+ * - McpQualityDashboard:端点失败时静默降级(不渲染、不报错);
+ *   成功时渲染 server 行与指标
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest'

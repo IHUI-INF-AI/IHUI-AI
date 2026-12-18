@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { Shield, Plus, Trash2, Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { toast } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -28,7 +27,6 @@ export function IpWhitelist() {
   const [ips, setIps] = React.useState<string[]>([])
   const [newIp, setNewIp] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
-  const [loadError, setLoadError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [adding, setAdding] = React.useState(false)
   const [removing, setRemoving] = React.useState<string | null>(null)
@@ -36,20 +34,15 @@ export function IpWhitelist() {
 
   const load = React.useCallback(async () => {
     setLoading(true)
-    setLoadError(null)
     try {
       const res = await fetchApi<string[]>('/api/user/ip-whitelist')
-      if (!res.success || !res.data) {
-        setLoadError(res.error || t('ip.loadFailed'))
-        return
-      }
-      setIps(res.data)
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : t('ip.loadFailed'))
+      if (res.success && res.data) setIps(res.data)
+    } catch {
+      /* ignore */
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [])
 
   React.useEffect(() => {
     if (!allow) {
@@ -141,13 +134,6 @@ export function IpWhitelist() {
           <div className="flex justify-center py-4">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
-        ) : loadError ? (
-          <ErrorState
-            dense
-            message={t('ip.loadFailed')}
-            hint={loadError}
-            onRetry={() => void load()}
-          />
         ) : ips.length === 0 ? (
           <p className="font-[weight:inherit] py-4 text-center text-body text-muted-foreground">
             {t('ip.empty')}

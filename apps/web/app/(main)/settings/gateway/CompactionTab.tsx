@@ -28,7 +28,7 @@ import {
 import { Loader2, ChevronDown } from 'lucide-react'
 
 import type { CompactionDemoResult, CompactionStrategy } from './types'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const STRATEGIES: { value: CompactionStrategy; label: string }[] = [
   { value: 'rtk_caveman', label: 'RTK_CAVEMAN' },
@@ -36,12 +36,20 @@ const STRATEGIES: { value: CompactionStrategy; label: string }[] = [
   { value: 'caveman', label: 'CAVEMAN' },
 ]
 
+const DEFAULT_TEXT = `请在以下文本中提取关键信息并总结:
+
+人工智能(Artificial Intelligence,简称 AI)是计算机科学的一个分支,它致力于研究、开发用于模拟、延伸和扩展人类智能的理论、方法、技术及应用系统。人工智能的历史可以追溯到 20 世纪 50 年代,当时图灵提出了著名的图灵测试,用于判断机器是否具有智能。随后,逻辑理论家、通用问题求解器等早期程序相继问世,奠定了人工智能研究的基础。
+
+进入 21 世纪后,随着大数据、云计算和深度学习技术的突破,人工智能迎来了爆发式增长。深度学习模型如卷积神经网络(CNN)、循环神经网络(RNN)和 Transformer 架构极大地推动了图像识别、自然语言处理和语音识别等领域的进步。特别是 2017 年 Google 提出的 Transformer 架构,成为了 BERT、GPT 等大型语言模型(LLM)的基石。
+
+如今,大型语言模型如 GPT-4、Claude、Gemini 等已经能够完成文本生成、代码编写、数学推理、多语言翻译等复杂任务,并在教育、医疗、金融、法律等行业得到广泛应用。然而,人工智能的发展也带来了伦理、安全、隐私等方面的挑战,需要社会各界共同应对。`
+
 const PREVIEW_LIMIT = 500
 
 export function CompactionTab() {
   const t = useTranslations('settings.gateway.compaction')
 
-  const [text, setText] = React.useState(() => t.raw('sampleText') as string)
+  const [text, setText] = React.useState(DEFAULT_TEXT)
   const [strategy, setStrategy] = React.useState<CompactionStrategy>('rtk_caveman')
   const [keepRecent, setKeepRecent] = React.useState(6)
   const [result, setResult] = React.useState<CompactionDemoResult | null>(null)
@@ -139,7 +147,14 @@ export function CompactionTab() {
       {/* Result */}
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-          {error && <ErrorState message={t('failed')} hint={error} dense />}
+          {error && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
+              variant="danger"
+              title="Error"
+              description={error}
+            />
+          )}
 
           {!result && !error && !loading && (
             <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>

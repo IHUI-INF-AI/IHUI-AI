@@ -155,7 +155,7 @@ export interface LevelTier {
   minExperience: number
 }
 
-/** 积分账户行(`ensureUserPoints` 的 zhihuiValueAccounts 表投影)。 */
+/** 积分账户行(`ensureUserPoints` 的 userPoints 表投影)。 */
 export interface UserPointsAccount {
   points: number
   /** 今日赠送剩余（当日有效；旧回包可能没有这个字段） */
@@ -181,19 +181,11 @@ export interface CurrentLevelInfo {
   next: LevelTier | null
   experience: number
   progress: number
-  /** 统一智汇值账户摘要（单位：分；展示时 ÷100 保留两位小数） */
-  balanceCents?: number
-  dailyCents?: number
-  dailyDate?: string | null
-  reservedCents?: number
-  availableCents?: number
-  totalEarnedCents?: number
-  totalSpentCents?: number
-  level?: number
+  points?: UserPointsAccount
   dailyCredit?: DailyCreditInfo
 }
 
 export async function getCurrentLevel(): Promise<ApiResult<CurrentLevelInfo>> {
-  return fetchApi<CurrentLevelInfo>('/api/zhihui-value/levels/current')
+  return fetchApi<CurrentLevelInfo>('/api/levels/current')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

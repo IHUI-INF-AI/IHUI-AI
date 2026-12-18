@@ -21,7 +21,6 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
@@ -78,39 +77,28 @@ export default function DistributionHomePage() {
     enabled: allow,
   })
 
-  const loadError = teamQ.error ?? summaryQ.error ?? availableQ.error ?? inviteeQ.error
-  const retryAll = () => {
-    void teamQ.refetch()
-    void summaryQ.refetch()
-    void availableQ.refetch()
-    void inviteeQ.refetch()
-  }
-
   const stats = [
     {
       label: t('teamSize'),
-      value: teamQ.error ? '—' : (teamQ.data?.totalInvitees ?? 0),
+      value: teamQ.data?.totalInvitees ?? 0,
       icon: Users,
       tone: 'text-primary',
     },
     {
       label: t('totalCommission'),
-      value:
-        summaryQ.error && teamQ.error
-          ? '—'
-          : fmtYuan(summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
+      value: fmtYuan(summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       label: t('availableCommission'),
-      value: availableQ.error ? '—' : fmtYuan(availableQ.data?.available ?? 0),
+      value: fmtYuan(availableQ.data?.available ?? 0),
       icon: Wallet,
       tone: 'text-amber-600 dark:text-amber-400',
     },
     {
       label: t('withdrawnCommission'),
-      value: teamQ.error ? '—' : fmtYuan(teamQ.data?.withdrawalTotal ?? 0),
+      value: fmtYuan(teamQ.data?.withdrawalTotal ?? 0),
       icon: CheckCircle2,
       tone: 'text-purple-600 dark:text-purple-400',
     },
@@ -120,7 +108,8 @@ export default function DistributionHomePage() {
     { href: '/distribution/commission', label: t('myCommission'), icon: DollarSign },
     { href: '/distribution/orders', label: t('commissionOrders'), icon: TrendingUp },
     { href: '/distribution/team', label: t('distributionTeam'), icon: Users },
-    { href: '/assets/withdraw/records', label: t('withdrawRecords'), icon: Gift },
+    { href: '/wallet/withdraw/records', label: t('withdrawRecords'), icon: Gift },
+    { href: '/distribution/token', label: t('tokenWallet'), icon: Wallet },
   ]
 
   const loading = teamQ.isLoading || summaryQ.isLoading || availableQ.isLoading
@@ -154,13 +143,6 @@ export default function DistributionHomePage() {
         <AuthGatePrompt message="请先登录后查看分销中心" />
       ) : (
         <>
-          {loadError ? (
-            <ErrorState
-              message="分销数据加载失败"
-              hint={(loadError as Error).message}
-              onRetry={retryAll}
-            />
-          ) : null}
           <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
             {stats.map((s) => (
               <StatCard
@@ -211,7 +193,7 @@ export default function DistributionHomePage() {
                     <Loader2 className="mt-1 h-5 w-5 animate-spin text-muted-foreground" />
                   ) : (
                     <div className="mt-1 text-display font-bold">
-                      {inviteeQ.error ? '—' : (inviteeQ.data?.totalInvitees ?? 0)}
+                      {inviteeQ.data?.totalInvitees ?? 0}
                     </div>
                   )}
                 </div>
@@ -221,7 +203,7 @@ export default function DistributionHomePage() {
                     <Loader2 className="mt-1 h-5 w-5 animate-spin text-muted-foreground" />
                   ) : (
                     <div className="mt-1 text-display font-bold">
-                      {inviteeQ.error ? '—' : (inviteeQ.data?.vipInvitees ?? 0)}
+                      {inviteeQ.data?.vipInvitees ?? 0}
                     </div>
                   )}
                 </div>

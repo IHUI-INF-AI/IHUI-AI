@@ -13,7 +13,6 @@
  */
 import { runResumableSSEStream } from '@ihui/api-client'
 import type { MasterReply } from './master-chat-panel-types'
-import { masterErrorText } from './master-error-text'
 
 export interface MasterStreamHandlers {
   onToken: (text: string) => void
@@ -62,7 +61,7 @@ export function parseMasterFrame(
     return
   }
   if (name === 'error') {
-    onProtocolError(String(payload.message ?? masterErrorText('streamFailed')))
+    onProtocolError(String(payload.message ?? '流式调用失败'))
   }
 }
 
@@ -72,7 +71,7 @@ export function parseMasterFrame(
  */
 export async function readMasterStream(response: Response, handlers: MasterStreamHandlers) {
   if (!response.ok || !response.body) {
-    throw new Error(masterErrorText('streamUnavailable', undefined, { status: response.status }))
+    throw new Error(`流式通道不可用（HTTP ${response.status}）`)
   }
 
   const reader = response.body.getReader()

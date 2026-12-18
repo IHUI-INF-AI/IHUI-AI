@@ -130,7 +130,7 @@ export function ModelEditScreen({
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.baseCard}>
-          <Avatar size={48} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
+          <Avatar size={'lg'} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
           <View style={styles.baseMain}>
             <Text style={styles.baseName} numberOfLines={1}>
               {baseInfo.name}
@@ -456,6 +456,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.base,
     },
     chipDisabled: { opacity: 0.55 },
     chipText: {
@@ -464,7 +465,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     paidCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
     },
     priceRow: {

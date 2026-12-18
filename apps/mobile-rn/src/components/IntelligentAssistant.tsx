@@ -17,13 +17,12 @@ import { useI18n } from '../i18n'
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, AppImage } from '@ihui/ui-native'
+import { cardSurface, AppImage } from '@ihui/ui-native'
 import { MoneyCtaButton } from '@ihui/rn-app'
 import { Coins } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
 import { rnSpacing } from '@ihui/design-tokens'
-import { formatPrice } from '@ihui/shared/utils/format'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
@@ -52,12 +51,16 @@ export interface IntelligentAssistantProps {
   robotImage?: string
 }
 
-function formatTokenValue(value: number | undefined): string {
+function formatTokenValue(
+  value: number | undefined,
+  t: (k: string, v?: Record<string, string | number>) => string,
+): string {
   // 2026-12-16 真机实拍:接口未回/失败时整卡显示「剩余智汇值 0」,用户会误以为余额被清零。
   // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0(那是有意义的余额)。
   if (value === undefined) return '—'
-  // 账内整数「分」存储，对外统一两位小数（1 智汇值 = 100 分）
-  return formatPrice(value)
+  if (!value || value <= 0) return '0'
+  if (value >= 10000) return t('ranking.wanSuffix', { v: (value / 10000).toFixed(1) })
+  return String(value)
 }
 
 export default function IntelligentAssistant({
@@ -92,7 +95,7 @@ export default function IntelligentAssistant({
                    *  (实拍)。冒号改由间距表达 —— 中/英/日/韩都不必迁就某一种标点形态;
                    *  间距走 rnSpacing 档(limitText.gap),不写字面量。 */}
                   <Text style={styles.limitLabel}>{t('ia.remainingPoints')}</Text>
-                  <Text style={styles.limitCount}>{formatTokenValue(tokenQuantity)}</Text>
+                  <Text style={styles.limitCount}>{formatTokenValue(tokenQuantity, t)}</Text>
                 </>
               ) : (
                 <Text style={styles.limitCount}>{t('ia.loginRequired')}</Text>
@@ -136,7 +139,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   welcomeCard: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     // 卡片按 2026-09-27 角色表收 card 档 lg(8)(旧裁决取 2xl 与小程序同档,卡片类已由用户定档统一为 lg)
     padding: IA_PADDING_PX,
     overflow: 'hidden',

@@ -13,10 +13,10 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, SearchInput, Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface LogItem {
   id: string
@@ -71,12 +71,12 @@ export default function LogsPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['developer', 'logs', statusFilter, keyword],
     queryFn: () =>
       apiOrThrow<LogsData>(
         `/api/developer/logs?status=${statusFilter}&keyword=${encodeURIComponent(keyword)}`,
-      ),
+      ).catch(() => ({ list: [], total: 0 }) as LogsData),
     enabled: allow,
   })
 
@@ -94,7 +94,14 @@ export default function LogsPage() {
 
   return (
     <PageShell className="space-y-4">
-      
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.logs.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex shrink-0 flex-nowrap gap-1">
           {STATUS_FILTERS.map((f) => (
@@ -126,15 +133,8 @@ export default function LogsPage() {
                 <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
                 <span className="whitespace-nowrap">{t('loading')}</span>
               </div>
-            ) : error ? (
-              <ErrorState
-                message="调用日志加载失败"
-                hint={(error as Error).message}
-                onRetry={() => void refetch()}
-                retryLabel="重试"
-              />
             ) : list.length === 0 ? (
-              <Empty title={t('empty')} variant="dense" />
+              <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
             ) : (
               <div className="space-y-2">
                 {list.map((log) => (

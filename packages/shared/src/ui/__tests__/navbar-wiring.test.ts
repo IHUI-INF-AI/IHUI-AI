@@ -921,11 +921,11 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
   })
 
   it('⑥ 本锁有牙:块内混入同值裸字面量 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
-    // 形态 = 图标盒的宽仍走档、高退回同值裸字面量(当前档 24):同一块里"档"与"字面量"并存 ⇒ 一处尺寸两个来源。
-    // 2026-12-18 档回调到 ICON_SIZES['2xl'](24),变异字面量同步取 ICON_SIZES 现值,不写死旧数。
+    // 形态 = 图标盒的宽仍走档、高退回同值裸字面量(当前档 32):同一块里"档"与"字面量"并存 ⇒ 一处尺寸两个来源。
+    // 2026-12-17 档由 glyphMd(20) 抬到 ICON_SIZES['4xl'](32),变异字面量同步取 ICON_SIZES 现值,不写死旧数。
     const dirtyRn = LEG_SRC['mobile-rn'].replace(
       /height:\s*NAVBAR_ACTION_GLYPH_PX,/,
-      `height: ${ICON_SIZES['2xl']},`,
+      `height: ${ICON_SIZES['4xl']},`,
     )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)

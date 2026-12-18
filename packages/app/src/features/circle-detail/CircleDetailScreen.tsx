@@ -132,7 +132,7 @@ export function CircleDetailScreen({
               <Text style={styles.postsStateText}>{t('circle.index.loading')}</Text>
             </View>
           ) : postsError ? (
-            <ErrorState message={postsError} colorScheme={colorScheme} dense />
+            <Text style={styles.postsError}>{postsError}</Text>
           ) : posts.length === 0 ? (
             <Text style={styles.postsEmpty}>{t('circle.empty')}</Text>
           ) : (
@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsSection: {
       marginTop: rnSpacing['2xl'],
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     },
     postsTitle: {
       fontSize: rnType.title.size,
@@ -231,6 +231,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
+    },
+    postsError: {
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+      paddingVertical: rnSpacing.md,
     },
     postsEmpty: {
       fontSize: rnType.body.size,

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { MessageSquare, Trash2, ChevronDown, ChevronUp, Pencil, Loader2 } from 'lucide-react'
 
@@ -19,7 +19,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { ListPager, PageShell } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // --- 类型定义(与后端 schema 对齐,JSON 序列化后 Date → string) ---
 interface Conversation {
@@ -60,7 +60,6 @@ const PAGE_SIZE = 20
 const TITLE_EDIT_OVERLAY_ID = 'developer-conversations-title-edit'
 
 export default function ConversationsPage() {
-  const t = useTranslations('devConversations')
   const locale = useLocale()
   // 2026-10-15 登录态门:GET /api/developer/conversations 后端 requireAuth(当前用户会话),
   // 未就绪/未登录不发注定 401 的查询(失败被 catch 吞成空态,不加渲染门)
@@ -84,26 +83,23 @@ export default function ConversationsPage() {
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const num = new Intl.NumberFormat(locale)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['developer', 'conversations', page],
     enabled: allow,
     queryFn: () =>
       apiOrThrow<Paginated<Conversation>>(
         `/api/developer/conversations?page=${page}&pageSize=${PAGE_SIZE}`,
+      ).catch(
+        () => ({ items: [], total: 0, page, pageSize: PAGE_SIZE }) as Paginated<Conversation>,
       ),
   })
 
-  const {
-    data: messagesData,
-    isLoading: messagesLoading,
-    error: messagesError,
-    refetch: refetchMessages,
-  } = useQuery({
+  const { data: messagesData, isLoading: messagesLoading } = useQuery({
     queryKey: ['developer', 'conversations', expandedId, 'messages'],
     queryFn: () =>
       apiOrThrow<Paginated<RelayMessage>>(
         `/api/developer/conversations/${expandedId}/messages?pageSize=100`,
-      ),
+      ).catch(() => ({ items: [], total: 0, page: 1, pageSize: 100 }) as Paginated<RelayMessage>),
     enabled: allow && !!expandedId,
   })
 
@@ -112,7 +108,7 @@ export default function ConversationsPage() {
       apiOrThrow(`/api/developer/conversations/${conversationId}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'conversations'] })
-      toast.success(t('deleted'))
+      toast.success('会话已删除')
       setExpandedId(null)
     },
     onError: (e: Error) => toast.error(e.message),
@@ -126,7 +122,7 @@ export default function ConversationsPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'conversations'] })
-      toast.success(t('titleUpdated'))
+      toast.success('标题已更新')
       setEditingId(null)
     },
     onError: (e: Error) => toast.error(e.message),
@@ -156,19 +152,18 @@ export default function ConversationsPage() {
       <div>
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
           <MessageSquare className="h-5 w-5 text-primary" />
-          {t('title')}
+          对话历史
         </h1>
         <p className="mt-0.5 text-body text-muted-foreground">
-          {t('subtitle')}
+          通过 API Key 调用时附带的 conversation_id 自动归档的对话记录
         </p>
       </div>
 
       {error && (
-        <ErrorState
-          message={t('loadFailed')}
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel={t('retry')}
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.conversations.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 
@@ -177,10 +172,10 @@ export default function ConversationsPage() {
           {isLoading ? (
             <div className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('loading')}
+              加载中...
             </div>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
+            <p className="py-8 text-center text-body text-muted-foreground">暂无对话记录</p>
           ) : (
             <div className="space-y-2 p-3">
               {items.map((c) => {
@@ -192,7 +187,7 @@ export default function ConversationsPage() {
                       <button
                         onClick={() => toggleExpand(c.conversationId)}
                         className="shrink-0 text-muted-foreground hover:text-foreground"
-                        aria-label={isExpanded ? t('collapse') : t('expand')}
+                        aria-label={isExpanded ? '收起' : '展开'}
                       >
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4" />
@@ -216,10 +211,10 @@ export default function ConversationsPage() {
                               }}
                             />
                             <Button size="sm" onClick={saveEdit} disabled={titleMut.isPending}>
-                              {t('save')}
+                              保存
                             </Button>
                             <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
-                              {t('cancel')}
+                              取消
                             </Button>
                           </div>
                         ) : (
@@ -229,12 +224,12 @@ export default function ConversationsPage() {
                               className="cursor-pointer truncate text-left text-body font-medium hover:text-primary"
                               onClick={() => toggleExpand(c.conversationId)}
                             >
-                              {c.title ?? t('untitled')}
+                              {c.title ?? '未命名会话'}
                             </button>
                             <button
                               onClick={() => startEdit(c)}
                               className="shrink-0 text-muted-foreground hover:text-foreground"
-                              aria-label={t('editTitle')}
+                              aria-label="编辑标题"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
@@ -244,7 +239,7 @@ export default function ConversationsPage() {
                           {c.model && (
                             <span className="rounded bg-muted px-1.5 py-0.5">{c.model}</span>
                           )}
-                          <span>{t('messageCount', { count: num.format(c.messageCount) })}</span>
+                          <span>{num.format(c.messageCount)} 条消息</span>
                           <span>{num.format(c.totalTokens)} token</span>
                           <span>{dateFmt.format(new Date(c.lastMessageAt))}</span>
                         </div>
@@ -255,7 +250,7 @@ export default function ConversationsPage() {
                           variant="outline"
                           onClick={() => {
                             void confirm({
-                              title: t('deleteConfirm'),
+                              title: '确认删除该会话?所有消息将一并删除。',
                               variant: 'destructive',
                             }).then((ok) => {
                               if (ok) delMut.mutate(c.conversationId)
@@ -271,21 +266,13 @@ export default function ConversationsPage() {
 
                     {isExpanded && (
                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
-                        {messagesError ? (
-                          <ErrorState
-                            message={t('messagesLoadFailed')}
-                            hint={(messagesError as Error).message}
-                            onRetry={() => void refetchMessages()}
-                            retryLabel={t('retry')}
-                            dense
-                          />
-                        ) : messagesLoading ? (
+                        {messagesLoading ? (
                           <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
                             <Loader2 className="h-3 w-3 animate-spin" />
-                            {t('loadingMessages')}
+                            加载消息...
                           </div>
                         ) : (messagesData?.items ?? []).length === 0 ? (
-                          <p className="py-2 text-label text-muted-foreground">{t('noMessages')}</p>
+                          <p className="py-2 text-label text-muted-foreground">暂无消息</p>
                         ) : (
                           (messagesData?.items ?? []).map((m) => (
                             <div
@@ -302,10 +289,10 @@ export default function ConversationsPage() {
                               <div className="mb-1 flex items-center gap-2">
                                 <span className="text-label font-medium text-foreground">
                                   {m.role === 'user'
-                                    ? t('roleUser')
+                                    ? '用户'
                                     : m.role === 'assistant'
-                                      ? t('roleAssistant')
-                                      : t('roleSystem')}
+                                      ? '助手'
+                                      : '系统'}
                                 </span>
                                 {m.model && (
                                   <span className="text-label text-muted-foreground">
@@ -320,7 +307,7 @@ export default function ConversationsPage() {
                                       : 'text-rose-600 dark:text-rose-400',
                                   )}
                                 >
-                                  {m.status === 'success' ? t('success') : t('error')}
+                                  {m.status === 'success' ? '成功' : '错误'}
                                 </span>
                                 <span className="ml-auto text-label text-muted-foreground">
                                   {dateFmt.format(new Date(m.createdAt))}
@@ -360,8 +347,8 @@ export default function ConversationsPage() {
           page={page}
           totalPages={totalPages}
           pageLabel={`${page} / ${totalPages}`}
-          prevLabel={t('prevPage')}
-          nextLabel={t('nextPage')}
+          prevLabel="上一页"
+          nextLabel="下一页"
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
         />

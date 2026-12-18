@@ -23,7 +23,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -144,11 +143,26 @@ export function SkillMarketPurchasesScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="skills-market-hero"
       />
-      {notice && noticeTone === 'error' ? <ErrorToast message={notice} /> : null}
-      {notice && noticeTone !== 'error' ? (
-        <View style={[styles.notice, noticeTone === 'success' ? styles.noticeSuccess : null]}>
+      {notice ? (
+        <View
+          style={[
+            styles.notice,
+            noticeTone === 'success'
+              ? styles.noticeSuccess
+              : noticeTone === 'error'
+                ? styles.noticeError
+                : null,
+          ]}
+        >
           <Text
-            style={[styles.noticeText, noticeTone === 'success' ? styles.noticeTextSuccess : null]}
+            style={[
+              styles.noticeText,
+              noticeTone === 'success'
+                ? styles.noticeTextSuccess
+                : noticeTone === 'error'
+                  ? styles.noticeTextError
+                  : null,
+            ]}
           >
             {notice}
           </Text>
@@ -327,28 +341,22 @@ export function SkillMarketPurchasesScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     headerSpacer: { width: 32 },
     notice: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
     noticeSuccess: { backgroundColor: tk.success.lighter },
+    noticeError: { backgroundColor: tk.danger.light, borderColor: tk.line.danger },
     noticeText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
     noticeTextSuccess: { color: tk.success.deepText },
+    noticeTextError: { color: tk.danger.deepText },
     listContent: { paddingBottom: rnSpacingFor.pageBottom },
     summaryRow: {
       flexDirection: 'row',
@@ -363,7 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacingFor.cardPad,
     },
     cardHead: {

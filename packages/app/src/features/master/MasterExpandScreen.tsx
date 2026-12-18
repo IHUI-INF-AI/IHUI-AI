@@ -12,8 +12,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   ALWAYS_ON_INTERVAL_MINUTES,
@@ -40,8 +39,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 
 export interface MasterExpandScreenProps {
   colorScheme: 'light' | 'dark'
@@ -245,7 +242,7 @@ export function MasterExpandScreen({
             accessibilityLabel="刷新扩编清单"
             hitSlop={8}
           >
-            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
+            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
           </Button>
         ) : undefined
       }
@@ -259,9 +256,9 @@ export function MasterExpandScreen({
       />
       <View style={styles.body} testID={testID}>
         <ScrollView
-          keyboardShouldPersistTaps="handled"
           style={styles.scroll}
           contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
           }
@@ -281,10 +278,7 @@ export function MasterExpandScreen({
 
           {staffBlocked ? (
             <View style={styles.section}>
-              <FieldError
-                colorScheme={colorScheme}
-                message={'在编花名册暂时读不到，先别建岗，免得重复建。'}
-              />
+              <Text style={styles.errorText}>在编花名册暂时读不到，先别建岗，免得重复建。</Text>
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>
@@ -328,7 +322,7 @@ export function MasterExpandScreen({
                 总管正在按你的目标想岗位和职责，一般 15 秒左右，请稍等…
               </Text>
             ) : null}
-            {proposeError ? <ErrorToast message={proposeError} /> : null}
+            {proposeError ? <Text style={styles.errorText}>{proposeError}</Text> : null}
             {proposals.length > 0 ? (
               <View style={styles.mutedBox}>
                 <Text style={styles.sectionTitle}>
@@ -458,7 +452,9 @@ export function MasterExpandScreen({
               ) : null}
             </View>
             {alwaysOnMsg ? (
-              <FieldError colorScheme={colorScheme} message={alwaysOnMsg.text} />
+              <Text style={alwaysOnMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
+                {alwaysOnMsg.text}
+              </Text>
             ) : null}
           </View>
         </ScrollView>

@@ -35,7 +35,6 @@ import {
   Loading,
   Refreshable,
 } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
@@ -220,7 +219,7 @@ export function TeamWorkspaceScreen({
           testID="teams-hero"
         />
         <View style={styles.center}>
-          <ErrorToast message={error} />
+          <Text style={styles.errorText}>{error}</Text>
           <Button variant="default" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </Button>
@@ -279,7 +278,7 @@ export function TeamWorkspaceScreen({
             ) : (
               members.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
-                  <Avatar size={40} name={m.nickname} />
+                  <Avatar size={'md'} name={m.nickname} />
                   <View style={styles.rowMain}>
                     <View style={styles.nameRow}>
                       <Text style={styles.rowTitle} numberOfLines={1}>
@@ -320,7 +319,6 @@ export function TeamWorkspaceScreen({
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
                       >
-                        {/* error-presentation-exempt: 移除团队成员这一破坏性操作的危险色按钮文案，不是错误提示 */}
                         <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                           {t('teamsPage.removeMember')}
                         </Text>
@@ -337,7 +335,7 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.inviteCard}>
               <Text style={styles.formTitle}>{t('teamsPage.inviteMemberDesc')}</Text>
-              {inviteError ? <ErrorToast message={inviteError} /> : null}
+              {inviteError ? <Text style={styles.errorText}>{inviteError}</Text> : null}
               <View style={styles.inviteRow}>
                 <TextField
                   colorScheme={colorScheme}
@@ -404,7 +402,6 @@ export function TeamWorkspaceScreen({
                       style={styles.textBtn}
                       onPress={() => onCancelInvitation(inv.id)}
                     >
-                      {/* error-presentation-exempt: 取消邀请这一破坏性操作的危险色按钮文案，不是错误提示 */}
                       <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                         {t('teamsPage.cancelInvite')}
                       </Text>
@@ -420,7 +417,7 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.infoCard}>
               <Text style={styles.formTitle}>{t('teamsPage.editTeamDesc')}</Text>
-              {settingsError ? <ErrorToast message={settingsError} /> : null}
+              {settingsError ? <Text style={styles.errorText}>{settingsError}</Text> : null}
               <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
               <TextField
                 colorScheme={colorScheme}
@@ -512,7 +509,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    tabBody: { gap: rnSpacingFor.cardGap },
+    tabBody: { gap: rnSpacing.sm },
     rowCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -620,7 +617,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     deleteBtn: { alignSelf: 'flex-start' },
-    // emptyText 保留给「加载中」文案(loading 与空态是两种语义,只有空态进 EmptyState)
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
+    // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

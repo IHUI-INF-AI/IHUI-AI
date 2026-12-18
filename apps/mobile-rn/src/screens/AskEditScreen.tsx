@@ -20,7 +20,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, TextField, FieldError } from '@ihui/rn-app'
+import { BrandHero, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -240,7 +240,7 @@ export default function AskEditScreen() {
               <Text style={styles.hint}>{t('askEdit.tagsHint')}</Text>
             </View>
 
-            {error ? <FieldError colorScheme={resolvedTheme} message={error} /> : null}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <Button
               variant="default"
@@ -279,6 +279,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
+  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   card: {
     ...cardSurface(tokens),
     gap: rnSpacing.md,

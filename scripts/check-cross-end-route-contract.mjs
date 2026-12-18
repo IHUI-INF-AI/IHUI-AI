@@ -569,35 +569,7 @@ function main() {
   }
 
   if (writeMode) {
-    const contractPath = join(ROOT, CONTRACT_REL)
-    // 台账退休行不属于在册路由(不参与 contractText 与 contractHash),但 --write
-    // 重烘前必须原样保留旧文件中已登记的五标记退休行,否则旧路由的退休记录会被抹掉,
-    // 导致旧页真删真并的台账审计与回归断言失败。
-    const retiredTail = []
-    if (existsSync(contractPath)) {
-      for (const line of readFileSync(contractPath, 'utf8').split('\n')) {
-        if (!line.trim()) continue
-        try {
-          const rec = JSON.parse(line)
-          if (
-            rec &&
-            typeof rec === 'object' &&
-            !Array.isArray(rec) &&
-            'retiredAt' in rec &&
-            'retiredFromSha' in rec
-          ) {
-            retiredTail.push(line.trim())
-          }
-        } catch {
-          // 旧文件里的坏行不阻止重烘；--check 仍会因漂移判红。
-        }
-      }
-    }
-    writeFileSync(
-      contractPath,
-      retiredTail.length > 0 ? `${contractText}${retiredTail.join('\n')}\n` : contractText,
-      'utf8',
-    )
+    writeFileSync(join(ROOT, CONTRACT_REL), contractText, 'utf8')
     writeFileSync(join(ROOT, SUMMARY_REL), `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
     writeFileSync(join(ROOT, RN_ONLY_REVIEW_REL), `${JSON.stringify(rnOnlyReview, null, 2)}\n`, 'utf8')
   }

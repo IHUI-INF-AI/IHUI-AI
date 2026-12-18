@@ -19,7 +19,6 @@ import {
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminTablePage, DataTable, type Column } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface AuthRecord {
   id: string
@@ -50,7 +49,7 @@ export default function AdminOAuthAuditPage() {
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
 
-  const { data: list = [], isLoading, error, refetch } = useQuery({
+  const { data: list = [], isLoading } = useQuery({
     queryKey: ['admin', 'oauth', 'audit', search, status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -160,16 +159,6 @@ export default function AdminOAuthAuditPage() {
         data={list}
         rowKey={(r) => r.id}
         loading={isLoading}
-        errorState={
-          error ? (
-            <ErrorState
-              dense
-              message="授权记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
-          ) : undefined
-        }
         emptyState="暂无授权记录"
       />
     </AdminTablePage>

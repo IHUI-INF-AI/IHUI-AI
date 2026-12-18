@@ -22,7 +22,6 @@ import {
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 
@@ -54,7 +53,7 @@ export default function EduCourseTrashPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'course', 'trash', debounced, page],
     queryFn: () =>
       eduApi<PageData<Course>>(
@@ -194,12 +193,7 @@ export default function EduCourseTrashPage() {
         // 接口报错与"回收站为空"必须分开：报错说明取不到数据，不能让人以为课程已被清空。
         emptyState={
           error ? (
-            <ErrorState
-              dense
-              message="回收站课程加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <span className="text-destructive">{(error as Error).message}</span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <BookOpen className="empty-state-icon" />

@@ -21,7 +21,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageTitle } from '@/components/common'
 
@@ -225,7 +225,12 @@ export default function CreateThemePage() {
             </div>
 
             {err && (
-              <ErrorState message="主题创建失败" hint={err} dense className="mt-3" />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.theme.create.error' }}
+                variant="danger"
+                description={err}
+                className="mt-3"
+              />
             )}
 
             <div className="mt-4 flex justify-end gap-2">

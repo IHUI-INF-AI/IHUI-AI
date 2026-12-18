@@ -33,8 +33,8 @@ describe('三端一级导航单一源', () => {
   })
 
   it('广场只做社区页签，保留独立 URL，不占一级槽位', () => {
-    expect(PRIMARY_NAV_PLAZA.webPath).toBe('/community/plaza')
-    expect(PRIMARY_NAV_SLOTS.some((slot) => slot.webPath === '/community/plaza')).toBe(false)
+    expect(PRIMARY_NAV_PLAZA.webPath).toBe('/plaza')
+    expect(PRIMARY_NAV_SLOTS.some((slot) => slot.webPath === '/plaza')).toBe(false)
   })
 
   it('路由锚点唯一且无空值', () => {

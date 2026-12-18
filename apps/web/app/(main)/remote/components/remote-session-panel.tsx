@@ -13,7 +13,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Clipboard, FolderUp, MonitorSmartphone, Shield, ShieldOff } from 'lucide-react'
 
@@ -69,7 +68,6 @@ export function RemoteSessionPanel({
   onDownloadPathChange,
   onDownloadFile,
 }: RemoteSessionPanelProps) {
-  const t = useTranslations('remoteUi')
   if (!menu) return null
   // 老被控端不报 caps，一律放行（保持原来的"点了才知道"），新版按自报能力收窄
   const can = (key: string) => caps.length === 0 || caps.includes(key)
@@ -79,7 +77,7 @@ export function RemoteSessionPanel({
       {menu === 'quality' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">
-            {t('qualityTitle')}
+            画质档位（换档会重启编码管线，画面闪一下）
           </span>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => {
@@ -98,38 +96,38 @@ export function RemoteSessionPanel({
                       : 'border-line-inverse dark:border-line-container')
                   }
                 >
-                  <span className="font-medium">{t(preset.labelKey)}</span>
+                  <span className="font-medium">{preset.label}</span>
                   <span className="text-label text-white/65">
-                    {t('fpsBitrate', { fps: preset.fps, bitrate: preset.bitrateMbps })}
+                    {preset.fps} 帧 · {preset.bitrateMbps} Mbps
                   </span>
-                  <span className="text-label text-white/50">{t(preset.hintKey)}</span>
+                  <span className="text-label text-white/50">{preset.hint}</span>
                 </button>
               )
             })}
           </div>
           <span className="text-label text-white/55">
-            {t('currentQuality', { quality: QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>] ? t(QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>].labelKey) : t('qualityCustom') })}
-            {latency !== null ? ` · ${t('latencyValue', { latency })}` : ''}
+            当前 {QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>]?.label ?? '自定义'}
+            {latency !== null ? ` · 延迟 ${latency}ms` : ''}
           </span>
         </div>
       )}
 
       {menu === 'files' && (
         <div className="flex flex-col gap-2">
-          <span className="text-label text-white/70">{t('phonePcFiles')}</span>
+          <span className="text-label text-white/70">手机 ↔ 电脑文件</span>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
           >
             <FolderUp className="h-4 w-4" />
-            {t('chooseFileToPc')}
+            选文件传到电脑
           </button>
           <span className="text-label text-white/50">
-            {t('uploadHint')}
+            传到电脑的 ~/Downloads/IHUI-Remote，单个上限 200MB
           </span>
           <div className="flex flex-col gap-1.5">
-            <span className="text-label text-white/70">{t('retrieveFromPc')}</span>
+            <span className="text-label text-white/70">从电脑取回文件</span>
             <div className="flex gap-2">
               <input
                 value={downloadPath}
@@ -143,7 +141,7 @@ export function RemoteSessionPanel({
                 onClick={onDownloadFile}
                 className="inline-flex shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body hover:bg-white/10"
               >
-                {t('retrieve')}
+                取回
               </Button>
             </div>
           </div>
@@ -167,7 +165,7 @@ export function RemoteSessionPanel({
 
       {menu === 'more' && (
         <div className="flex flex-col gap-2">
-          <span className="text-label text-white/70">{t('sessionSettings')}</span>
+          <span className="text-label text-white/70">会话设置</span>
           <button
             type="button"
             onClick={onTogglePrivacy}
@@ -182,17 +180,17 @@ export function RemoteSessionPanel({
           >
             <span className="inline-flex items-center gap-2">
               {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-              {t('privacyScreen')}
+              隐私屏
             </span>
             <span className="text-label text-white/60">
-              {!can('privacy') ? t('phoneUnsupported') : privacyOn ? t('enabled') : t('disabled')}
+              {!can('privacy') ? '手机端不支持' : privacyOn ? '已开启' : '关闭'}
             </span>
           </button>
           <div className="flex flex-col gap-1.5">
-            <span className="text-label text-white/70">{t('monitorsTitle', { count: monitors.length || 1 })}</span>
+            <span className="text-label text-white/70">显示器（共 {monitors.length || 1} 块）</span>
             <div className="flex flex-wrap gap-1.5">
               {!can('monitors') ? (
-                <span className="text-label text-white/50">{t('monitorSwitchUnsupported')}</span>
+                <span className="text-label text-white/50">这台被控端不支持切换显示器（旧版）</span>
               ) : monitors.length > 0 ? (
                 monitors.map((m) => (
                   <button
@@ -208,12 +206,12 @@ export function RemoteSessionPanel({
                     }
                   >
                     <MonitorSmartphone className="h-3.5 w-3.5" />
-                    {t('monitorNumber', { index: m.index + 1, width: m.width, height: m.height })}
+                    {m.index + 1} 号 {m.width}×{m.height}
                   </button>
                 ))
               ) : (
                 <span className="text-label text-white/50">
-                  {t('monitorListUnavailable')}
+                  被控端还没回显示器列表（旧版被控端只有主屏）
                 </span>
               )}
             </div>
@@ -225,7 +223,7 @@ export function RemoteSessionPanel({
             className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-line-inverse dark:border-line-container text-body hover:bg-white/10 disabled:opacity-40"
           >
             <Clipboard className="h-4 w-4" />
-            {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}
+            {can('clipboard') ? '本机剪贴板发到电脑' : '这台被控端不支持剪贴板'}
           </button>
         </div>
       )}

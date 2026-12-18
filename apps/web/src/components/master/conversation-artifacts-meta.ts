@@ -33,12 +33,12 @@ interface ApiBody<T> {
   data?: T
 }
 
-export const KIND_LABEL_KEYS: Record<DeliverableKind, string> = {
-  html_report: 'kindHtmlReport',
-  slides: 'kindSlides',
-  sheet: 'kindSheet',
-  doc: 'kindDoc',
-  video_ref: 'kindVideoRef',
+export const KIND_LABELS: Record<DeliverableKind, string> = {
+  html_report: '网页报告',
+  slides: '演示稿',
+  sheet: '表格',
+  doc: '文档',
+  video_ref: '视频引用',
 }
 
 export const KIND_ICONS = {

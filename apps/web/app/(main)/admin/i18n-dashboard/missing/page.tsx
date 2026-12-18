@@ -13,8 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface MissingKey {
   key: string
@@ -46,7 +46,7 @@ export default function I18nMissingPage() {
   const [locale, setLocale] = React.useState<string>('all')
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
-  const { data, isLoading, error, refetch } = useQuery<MissingData>({
+  const { data, isLoading, error } = useQuery<MissingData>({
     queryKey: ['i18n', 'missing', locale],
     queryFn: async () => {
       const qs = new URLSearchParams({ pageSize: '200' })
@@ -115,13 +115,12 @@ export default function I18nMissingPage() {
             加载中...
           </div>
         ) : error ? (
-          <ErrorState
-            message={(error as Error).message || '加载失败'}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-          />
+          <div className="form-error-box">{(error as Error).message}</div>
         ) : groups.length === 0 ? (
-          <Empty icon={AlertCircle} title="该语言无缺失 Key" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+            <AlertCircle className="h-8 w-8 text-emerald-500" />
+            <p className="text-body text-muted-foreground">该语言无缺失 Key</p>
+          </div>
         ) : (
           <div className="space-y-3">
             {groups.map(([ns, keys]) => {

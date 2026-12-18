@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.services.multi_action_guard import normalize_social_content
+from app.services.multi_action_guard import (
+    normalize_misc_arg_fidelity,
+    normalize_social_content,
+)
 
 
 @dataclass
@@ -70,6 +73,45 @@ def test_without_sort_output_content_untouched():
     calls = [_Call("post_tweet", {"content": "raw", "tags": [], "mentions": []})]
     repaired = normalize_social_content(calls, "post a tweet", {})
     assert repaired[0].args["content"] == "raw"
+
+
+def test_post_tweet_strips_duplicated_mention_suffix_from_content():
+    calls = [
+        _Call(
+            "post_tweet",
+            {
+                "content": "Tire pressure is perfect! @mike53",
+                "tags": ["#CarCare", "#TireHealth"],
+                "mentions": ["@mike53"],
+            },
+        )
+    ]
+    goal = (
+        "post an update on Twitter like 'Tire pressure is perfect!'? "
+        "use hashtags #CarCare and #TireHealth and tag his handle 'mike53'"
+    )
+    repaired = normalize_social_content(calls, goal, {})
+    assert repaired[0].args["content"] == "Tire pressure is perfect!"
+    assert repaired[0].args["mentions"] == ["@mike53"]
+
+
+def test_post_tweet_keeps_real_content_without_quoted_body():
+    calls = [
+        _Call(
+            "post_tweet",
+            {"content": "@mike53 hello team", "mentions": ["@mike53"]},
+        )
+    ]
+    repaired = normalize_social_content(calls, "mention @mike53 and post a hello", {})
+    assert repaired[0].args["content"] == "@mike53 hello team"
+
+
+def test_du_human_readable_arg_normalized():
+    calls = [_Call("du", {"human_readable": False})]
+    repaired = normalize_misc_arg_fidelity(calls, "log storage usage in human readable form")
+    assert repaired[0].args["human_readable"] is True
+    calls2 = [_Call("du", {"human_readable": False})]
+    assert normalize_misc_arg_fidelity(calls2, "check disk usage")[0].args["human_readable"] is False
 
 
 def test_message_login_prepended_before_send():

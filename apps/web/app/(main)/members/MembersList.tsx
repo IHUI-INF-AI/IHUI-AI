@@ -8,8 +8,6 @@ import { Loader2, Users, ShieldCheck, ShieldAlert, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { MemberItem } from './types'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 function StatusBadge({ status, t }: { status: number; t: (k: string) => string }) {
   if (status === 1) {
@@ -41,12 +39,10 @@ interface Props {
   isLoading: boolean
   error: Error | null
   levelMap: Map<string, string>
-  onRetry?: () => void
 }
 
-export function MembersList({ members, isLoading, error, levelMap, onRetry }: Props) {
+export function MembersList({ members, isLoading, error, levelMap }: Props) {
   const t = useTranslations('members')
-  const tc = useTranslations('common')
 
   if (isLoading) {
     return (
@@ -57,16 +53,15 @@ export function MembersList({ members, isLoading, error, levelMap, onRetry }: Pr
     )
   }
   if (error) {
-    return (
-      <ErrorState
-        message={error.message || tc('loadFailed')}
-        onRetry={onRetry}
-        retryLabel={tc('retry')}
-      />
-    )
+    return <div className="form-error-box">{error.message}</div>
   }
   if (members.length === 0) {
-    return <Empty icon={Users} title={t('empty')} />
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+        <Users className="h-8 w-8 text-muted-foreground" />
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
+      </div>
+    )
   }
   return (
     <div className="grid grid-cols-1 gap-3">

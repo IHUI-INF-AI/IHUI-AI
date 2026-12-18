@@ -10,8 +10,8 @@ import {
   examRecords,
   userAuthInfo,
   users,
-  zhihuiValueTransactions,
-  zhihuiValueAccounts,
+  pointTransactions,
+  userPoints,
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
@@ -32,8 +32,8 @@ import { earnPoints } from '../services/points-service.js'
  * 背景:mobile-rn TaskCenterScreen 此前调 GET /tasks(异步任务列表)与
  * POST /tasks/:id/claim(不存在),数据形状不匹配、领取 404——任务中心实际不可用。
  * 本路由提供真实的任务中心接口:
- *   GET  /api/zhihui-value/tasks?type=daily|weekly|newbie — 任务列表(含实时进度与领取状态)
- *   POST /api/zhihui-value/tasks/:code/claim              — 领取任务奖励(幂等,已领 409,未完成 400)
+ *   GET  /api/points/tasks?type=daily|weekly|newbie — 任务列表(含实时进度与领取状态)
+ *   POST /api/points/tasks/:code/claim              — 领取任务奖励(幂等,已领 409,未完成 400)
  *
  * 任务进度实时计算(签到/分享/关注/考试/实名/资料),奖励走 user_points 体系
  * (earnPoints),领取查重用 point_transactions.source='task' + description 周期键。
@@ -293,13 +293,13 @@ function progressOf(def: TaskDef, ctx: TaskProgressCtx): number {
 async function loadClaimedKeys(userId: string, keys: string[]): Promise<Set<string>> {
   if (keys.length === 0) return new Set<string>()
   const rows = await db
-    .select({ description: zhihuiValueTransactions.description })
-    .from(zhihuiValueTransactions)
+    .select({ description: pointTransactions.description })
+    .from(pointTransactions)
     .where(
       and(
-        eq(zhihuiValueTransactions.userId, userId),
-        eq(zhihuiValueTransactions.source, 'task'),
-        inArray(zhihuiValueTransactions.description, keys),
+        eq(pointTransactions.userId, userId),
+        eq(pointTransactions.source, 'task'),
+        inArray(pointTransactions.description, keys),
       ),
     )
   return new Set(rows.map((r) => r.description).filter((d): d is string => !!d))
@@ -326,8 +326,8 @@ export const pointsTasksRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // GET /api/zhihui-value/tasks — 任务列表(含进度与领取状态)
-  server.get('/tasks', async (request, reply) => {
+  // GET /api/points/tasks — 任务列表(含进度与领取状态)
+  server.get('/points/tasks', async (request, reply) => {
     const userId = request.userId!
     const parsed = listQuerySchema.safeParse(request.query)
     if (!parsed.success) {
@@ -362,9 +362,9 @@ export const pointsTasksRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list }))
   })
 
-  // POST /api/zhihui-value/tasks/:code/claim — 领取任务奖励(幂等)
+  // POST /api/points/tasks/:code/claim — 领取任务奖励(幂等)
   server.post<{ Params: z.infer<typeof claimParamsSchema> }>(
-    '/tasks/:code/claim',
+    '/points/tasks/:code/claim',
     async (request, reply) => {
       const userId = request.userId!
       const parsed = claimParamsSchema.safeParse(request.params)
@@ -387,18 +387,18 @@ export const pointsTasksRoutes: FastifyPluginAsync = async (server) => {
       await ensureUserPoints(userId)
       const result = await db.transaction(async (tx) => {
         await tx
-          .select({ userId: zhihuiValueAccounts.userId })
-          .from(zhihuiValueAccounts)
-          .where(eq(zhihuiValueAccounts.userId, userId))
+          .select({ userId: userPoints.userId })
+          .from(userPoints)
+          .where(eq(userPoints.userId, userId))
           .for('update')
         const claimed = await tx
-          .select({ id: zhihuiValueTransactions.id })
-          .from(zhihuiValueTransactions)
+          .select({ id: pointTransactions.id })
+          .from(pointTransactions)
           .where(
             and(
-              eq(zhihuiValueTransactions.userId, userId),
-              eq(zhihuiValueTransactions.source, 'task'),
-              eq(zhihuiValueTransactions.description, key),
+              eq(pointTransactions.userId, userId),
+              eq(pointTransactions.source, 'task'),
+              eq(pointTransactions.description, key),
             ),
           )
           .limit(1)

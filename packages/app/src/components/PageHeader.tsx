@@ -23,7 +23,7 @@ import {
 } from 'react-native'
 import {
   FLOATING_BAR_ELEVATION,
-
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   TYPE_TRACKING,
   rnRadius,
@@ -146,6 +146,8 @@ export function HeaderSurface({
           {
             borderRadius: shellRadius,
             backgroundColor: tk.surface.card,
+            borderWidth: STROKE_WIDTH.base,
+            borderColor: tk.line.container,
           },
           style,
         ]}

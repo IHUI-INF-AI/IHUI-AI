@@ -9,7 +9,6 @@
  */
 
 import { ChevronRight, FileText } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import type { ArtifactSummary, LoadState } from '@ihui/shared/master'
 import { Button } from '@ihui/ui-react'
@@ -28,30 +27,31 @@ export function MasterMonetizeArtifactStep({
   onPin: (index: number) => void
   onOpenArtifacts: () => void
 }) {
-  const t = useTranslations('masterMonetize')
   return (
     <li className="rounded-lg border border-line-divider bg-master-surface px-3 py-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-size-label font-medium text-master-ink">{t('artifactTitle')}</h3>
+          <h3 className="text-size-label font-medium text-master-ink">① 挑一份卖得动的产出</h3>
           <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-            {t('artifactSubtitle')}
-            {artifactItems.length > 1 ? t('artifactSubtitleHint') : ''}
+            方案、表格、页面都在产物库里；自用是工具，挂出去就是商品。
+            {artifactItems.length > 1
+              ? '点一份设为「主推」，草案就围绕它写；不点默认最近一份。'
+              : ''}
           </p>
         </div>
         <Button
           variant="ghost"
           size="xs"
           onClick={onOpenArtifacts}
-          aria-label={t('openArtifactsAria')}
+          aria-label="打开产物库"
           className="shrink-0 gap-1 px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
-          {t('openArtifacts')}
+          打开产物库
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>
       </div>
       {artifacts.status === 'ok' && artifactItems.length > 0 ? (
-        <ul className="mt-1.5 space-y-1" aria-label={t('recentArtifactsAria')}>
+        <ul className="mt-1.5 space-y-1" aria-label="最近交付物">
           {artifactItems.map((item, index) => {
             const focused = index === focusIndex
             return (
@@ -62,7 +62,7 @@ export function MasterMonetizeArtifactStep({
                   type="button"
                   onClick={() => onPin(index)}
                   aria-pressed={focused}
-                  aria-label={t('pinAria', { name: item.name })}
+                  aria-label={`设为主推产物：${item.name}`}
                   className={cn(
                     'w-full justify-between gap-2 rounded-md px-2 py-1 hover:bg-master-surface',
                     focused ? 'bg-master-surface' : 'bg-master-soft',
@@ -73,7 +73,7 @@ export function MasterMonetizeArtifactStep({
                     <span className="truncate text-size-badge text-master-ink">{item.name}</span>
                     {focused ? (
                       <span className="inline-flex shrink-0 items-center rounded-md bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green">
-                        {t('pinnedBadge')}
+                        主推
                       </span>
                     ) : null}
                   </span>

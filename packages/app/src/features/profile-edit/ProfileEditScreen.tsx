@@ -61,7 +61,7 @@ export function AvatarEditor({
         accessibilityLabel={t('profileEdit.avatar')}
       >
         <Avatar
-          size={96}
+          size={'xl'}
           name={nickname}
           source={currentUrl ? { uri: currentUrl } : undefined}
           backgroundColor={tk.surface.card}
@@ -129,7 +129,7 @@ export function AvatarEditor({
           </Button>
         </View>
       ) : null}
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.avatarError}>{error}</Text> : null}
 
       {uploading ? (
         <View style={styles.avatarMask} testID="avatar-upload-mask">
@@ -187,6 +187,11 @@ function createAvatarStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       color: tk.text.primary,
+    },
+    avatarError: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.error.onBg,
     },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {
@@ -290,7 +295,7 @@ export function ProfileEditScreen({
         contentContainerStyle={{
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
-          gap: rnSpacingFor.cardGap,
+          gap: rnSpacing.md,
         }}
         keyboardShouldPersistTaps="handled"
       >

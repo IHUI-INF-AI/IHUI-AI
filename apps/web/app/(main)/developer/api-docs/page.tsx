@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
 import { SdkExamples } from '@/components/api-docs/SdkExamples'
 import { CurlPlayground } from '@/components/api-docs/CurlPlayground'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface ApiParam {
   name: string
@@ -135,7 +135,6 @@ function Section({
 
 export default function ApiDocsPage() {
   const t = useTranslations('developerApiDocsPage')
-  const tc = useTranslations('common')
   const [keyword, setKeyword] = React.useState('')
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
@@ -143,10 +142,10 @@ export default function ApiDocsPage() {
     data: groups = [],
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ['developer', 'api-docs'],
-    queryFn: () => apiOrThrow<ApiDocGroup[]>('/api/developer/docs'),
+    queryFn: () =>
+      apiOrThrow<ApiDocGroup[]>('/api/developer/docs').catch(() => [] as ApiDocGroup[]),
   })
 
   const filtered = React.useMemo(() => {
@@ -190,11 +189,10 @@ export default function ApiDocsPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message={t('loadFailed')}
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.api-docs.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 

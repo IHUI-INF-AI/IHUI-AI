@@ -35,22 +35,22 @@ describe('extractFailedAgentSummaries 深化Q:失败子代理折叠态归因', (
     expect(summaries.map((s) => s.id)).toEqual(['fail1', 'dead1'])
   })
 
-  it('已知失败桶用归因标签键(rate_limited→failureKind.rate_limited.label)', () => {
+  it('已知失败桶用归因标签(rate_limited→"限流")', () => {
     const list = [
       makeSa({ id: 'a', status: 'failed', failureKind: 'rate_limited', failureReason: 'HTTP 429' }),
     ]
     const [summary] = extractFailedAgentSummaries(list)
-    expect(summary?.kindKey).toBe('failureKind.rate_limited.label')
+    expect(summary?.kindLabel).toBe('限流')
     expect(summary?.handle).toBe('@a')
     expect(summary?.reason).toBe('HTTP 429')
   })
 
-  it('无已知桶(kindKey=null)时仍带原始原因', () => {
+  it('无已知桶(kindLabel=null)时仍带原始原因', () => {
     const list = [
       makeSa({ id: 'b', status: 'failed', failureKind: 'unknown_kind', failureReason: 'weird error' }),
     ]
     const [summary] = extractFailedAgentSummaries(list)
-    expect(summary?.kindKey).toBeNull()
+    expect(summary?.kindLabel).toBeNull()
     expect(summary?.reason).toBe('weird error')
   })
 
@@ -66,7 +66,7 @@ describe('extractFailedAgentSummaries 深化Q:失败子代理折叠态归因', (
   it('无 failureReason 时 reason=null,不造残标', () => {
     const list = [makeSa({ id: 'd', status: 'failed' })]
     const [summary] = extractFailedAgentSummaries(list)
-    expect(summary?.kindKey).toBeNull()
+    expect(summary?.kindLabel).toBeNull()
     expect(summary?.reason).toBeNull()
   })
 

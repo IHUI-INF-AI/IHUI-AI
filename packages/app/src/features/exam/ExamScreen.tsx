@@ -13,7 +13,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
 
@@ -178,7 +177,7 @@ export function ExamScreen({
         testID="exam-hero"
       />
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <ScrollView
         contentContainerStyle={styles.listBody}
@@ -204,6 +203,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
+    },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
     },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     listWrap: { gap: rnSpacing['sm-loose'] },

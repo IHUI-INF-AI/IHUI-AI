@@ -22,7 +22,6 @@ import {
 import type { SkillEarningsResponse } from '@ihui/shared/skills/market'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -152,11 +151,9 @@ export default function SkillEarningsPage() {
           {t('loading')}
         </div>
       ) : settlementQuery.error ? (
-        <ErrorState
-          message={(settlementQuery.error as Error).message || t('loadFailed')}
-          onRetry={() => void settlementQuery.refetch()}
-          retryLabel="重试"
-        />
+        <div className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+          {(settlementQuery.error as Error).message || t('loadFailed')}
+        </div>
       ) : !settlementRow ? (
         <div className="mt-4 rounded-md px-3 py-4 text-body text-muted-foreground">
           {t('settlementNoActivity')}
@@ -243,11 +240,9 @@ export default function SkillEarningsPage() {
           {t('loading')}
         </div>
       ) : query.error ? (
-        <ErrorState
-          message={(query.error as Error).message || t('loadFailed')}
-          onRetry={() => void query.refetch()}
-          retryLabel="重试"
-        />
+        <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
+          {(query.error as Error).message || t('loadFailed')}
+        </div>
       ) : !data || items.length === 0 ? (
         <>
           <div className="rounded-lg p-10 text-center">
@@ -303,13 +298,7 @@ export default function SkillEarningsPage() {
                   {availableQuery.isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : availableQuery.error ? (
-                    <button
-                      type="button"
-                      onClick={() => void availableQuery.refetch()}
-                      className="text-label text-destructive underline-offset-2 hover:underline"
-                    >
-                      重试
-                    </button>
+                    '—'
                   ) : (
                     formatPrice(availableCents)
                   )}
@@ -318,14 +307,14 @@ export default function SkillEarningsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link
-                href="/assets/withdraw"
+                href="/wallet/withdraw"
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90"
               >
                 {tWallet('withdrawBtn')}
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
               <Link
-                href="/assets/withdraw/records"
+                href="/wallet/withdraw/records"
                 className="inline-flex items-center gap-1 rounded-md border border-line-container px-4 py-2 text-label font-medium hover:bg-muted/40"
               >
                 {tWallet('withdrawRecords')}

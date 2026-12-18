@@ -14,8 +14,7 @@ import { getTokens } from '../../theme/tokens'
 import { MasterArtifactCard } from './master-artifacts-card'
 import type { MasterArtifactView } from './use-master-artifacts'
 import { createArtifactStyles } from './master-artifacts-styles'
-import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Refreshable } from '@ihui/ui-native'
 
 /**
@@ -96,7 +95,7 @@ export function MasterArtifactsScreen({
             accessibilityLabel={t('masterArtifacts.refresh')}
             hitSlop={8}
           >
-            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
+            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
           </Button>
         ) : undefined
       }

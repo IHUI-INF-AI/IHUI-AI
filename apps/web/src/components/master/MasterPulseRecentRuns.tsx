@@ -8,7 +8,6 @@
  * 总管动态栏 · 「最近运行」列表与空态（2026-12-18 从 MasterPulseRail.tsx 拆出）。
  */
 
-import { useTranslations } from 'next-intl'
 import { ChevronRight, Clock, RefreshCw } from 'lucide-react'
 
 import { refreshMasterRunPulse, type useMasterRunPulse } from '@/hooks/use-master-run-pulse'
@@ -32,17 +31,16 @@ export function MasterPulseRecentRuns({
   unavailable: boolean
   onOpen: MasterPulseRailProps['onOpen']
 }) {
-  const t = useTranslations('masterPulse')
   return (
     <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
       <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-master-ink-muted">{t('recentTitle')}</span>
+        <span className="text-label font-medium text-master-ink-muted">最近运行</span>
         <div className="flex items-center gap-0.5">
           {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。 */}
           <TapTarget
             type="button"
             onClick={refreshMasterRunPulse}
-            aria-label={t('refreshAria')}
+            aria-label="刷新运行账本"
             className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
           >
             <RefreshCw className="h-3 w-3" aria-hidden />
@@ -53,7 +51,7 @@ export function MasterPulseRecentRuns({
             onClick={() => onOpen?.('tasks')}
             className="h-auto gap-0.5 px-1 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
-            {t('all')}
+            全部
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
         </div>
@@ -63,12 +61,12 @@ export function MasterPulseRecentRuns({
         <div className="mt-3">
           <p className="text-size-label leading-5 text-master-ink-subtle">
             {loading
-              ? t('loading')
+              ? '正在读取运行账本…'
               : unavailable
-                ? t('unavailable')
+                ? '运行账本暂时读不到，稍后再看。'
                 : activeRunsCount > 0
-                  ? t('noEnded')
-                  : t('empty')}
+                  ? '还没有已结束的运行，上面是正在跑的。'
+                  : '还没有运行记录。跟总管说一句，第一件活跑完就会出现在这里。'}
           </p>
           {/* 空态必须能行动：只留一句话等于让人自己猜怎么跑第一件活。 */}
           {!loading && !unavailable && activeRunsCount === 0 ? (
@@ -78,7 +76,7 @@ export function MasterPulseRecentRuns({
               onClick={() => useAiPanelStore.getState().openMaster()}
               className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
             >
-              {t('runFirst')}
+              让总管跑第一件活
               <ChevronRight className="h-3 w-3" aria-hidden />
             </Button>
           ) : null}
@@ -91,9 +89,9 @@ export function MasterPulseRecentRuns({
                 type="button"
                 onClick={() => onOpen?.('tasks', { runId: run.id })}
                 aria-label={[
-                  t('viewTaskPrefix'),
-                  runAgentLabel(run, t),
-                  statusText(run.status, t),
+                  '查看任务',
+                  runAgentLabel(run),
+                  statusText(run.status),
                   timeText(run.createdAt),
                 ]
                   .filter(Boolean)
@@ -109,10 +107,10 @@ export function MasterPulseRecentRuns({
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-                    {runAgentLabel(run, t)}
+                    {runAgentLabel(run)}
                   </span>
                   <span className="shrink-0 text-size-badge text-master-ink-subtle">
-                    {statusText(run.status, t)}
+                    {statusText(run.status)}
                   </span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">

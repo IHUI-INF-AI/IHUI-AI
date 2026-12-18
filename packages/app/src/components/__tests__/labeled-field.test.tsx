@@ -8,16 +8,13 @@ import { getTokens } from '../../theme/tokens'
 
 afterEach(cleanup)
 
-const LIGHT: 'light' = 'light'
-const DARK: 'dark' = 'dark'
-
 describe('LabeledField 共享带标签字段', () => {
   it('渲染标签与输入框,输入回调走 onChangeText', () => {
     const onChangeText = vi.fn()
     render(
       <LabeledField
         label="名称"
-        colorScheme={LIGHT}
+        colorScheme="light"
         value=""
         onChangeText={onChangeText}
         placeholder="请输入名称"
@@ -33,7 +30,7 @@ describe('LabeledField 共享带标签字段', () => {
     render(
       <LabeledField
         label="描述"
-        colorScheme={DARK}
+        colorScheme="dark"
         value=""
         onChangeText={() => {}}
         placeholder="请输入描述"
@@ -42,14 +39,7 @@ describe('LabeledField 共享带标签字段', () => {
     )
     const input = screen.getByPlaceholderText('请输入描述')
     const hex = getTokens('dark').surface.inputBg.replace('#', '')
-    const bg =
-      'rgb(' +
-      parseInt(hex.slice(0, 2), 16) +
-      ', ' +
-      parseInt(hex.slice(2, 4), 16) +
-      ', ' +
-      parseInt(hex.slice(4, 6), 16) +
-      ')'
+    const bg = 'rgb(' + parseInt(hex.slice(0, 2), 16) + ', ' + parseInt(hex.slice(2, 4), 16) + ', ' + parseInt(hex.slice(4, 6), 16) + ')'
     expect(String(input.style.backgroundColor).toLowerCase()).toBe(bg)
     expect(String(input.style.minHeight)).toContain('96')
   })

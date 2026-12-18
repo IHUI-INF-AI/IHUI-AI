@@ -13,55 +13,53 @@ export interface TenantApp {
 }
 
 export interface PlatformMeta {
-  labelKey: string
+  label: string
   appIdLabel: string
-  extra: Array<{ key: string; labelKey: string }>
-}
-
-export const SOURCE_KEYS: Record<TenantApp['source'], string> = {
-  tenant: 'sourceTenant',
-  platform_env: 'sourcePlatformEnv',
-  none: 'sourceNone',
+  extra: Array<{ key: string; label: string }>
 }
 
 export const PLATFORM_META: Record<string, PlatformMeta> = {
   feishu: {
-    labelKey: 'platformFeishu',
+    label: '飞书',
     appIdLabel: 'App ID',
     extra: [
-      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
-      { key: 'scope', labelKey: 'fieldScope' },
+      { key: 'redirect_uri', label: '回调地址' },
+      { key: 'scope', label: 'Scope' },
     ],
   },
   dingtalk: {
-    labelKey: 'platformDingtalk',
+    label: '钉钉',
     appIdLabel: 'AppKey',
     extra: [
-      { key: 'agent_id', labelKey: 'fieldAgentId' },
-      { key: 'robot_code', labelKey: 'fieldRobotCode' },
-      { key: 'robot_mode', labelKey: 'fieldRobotMode' },
-      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
+      { key: 'agent_id', label: 'AgentID' },
+      { key: 'robot_code', label: 'RobotCode' },
+      { key: 'robot_mode', label: '机器人接收模式（STREAM/HTTP）' },
+      { key: 'redirect_uri', label: '回调地址' },
     ],
   },
   wecom: {
-    labelKey: 'platformWecom',
+    label: '企业微信',
     appIdLabel: 'CorpID',
     extra: [
-      { key: 'agent_id', labelKey: 'fieldAgentId' },
-      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
+      { key: 'agent_id', label: 'AgentID' },
+      { key: 'redirect_uri', label: '回调地址' },
     ],
   },
   wechat: {
-    labelKey: 'platformWechatOpen',
+    label: '微信开放平台',
     appIdLabel: 'AppID',
-    extra: [{ key: 'redirect_uri', labelKey: 'fieldRedirectUri' }],
+    extra: [{ key: 'redirect_uri', label: '回调地址' }],
   },
   wechat_mp: {
-    labelKey: 'platformWechatMp',
+    label: '微信公众号',
     appIdLabel: 'AppID',
-    extra: [{ key: 'redirect_uri', labelKey: 'fieldRedirectUri' }],
+    extra: [{ key: 'redirect_uri', label: '回调地址' }],
   },
 }
 
-
+export const SOURCE_TEXT: Record<TenantApp['source'], string> = {
+  tenant: '本租户独立应用',
+  platform_env: '平台环境凭据（仅默认租户）',
+  none: '未配置',
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

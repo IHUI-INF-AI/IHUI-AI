@@ -10,25 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { statsLineOf as statsLineOfRaw } from '../created-agents-card-meta'
-
-// 2026-12-18 收编：statsLineOf 已迁 i18n（第二参 t）。判据面不变（仍逐字钉中文输出），
-// 这里给一枚与线上 zh-CN 同文案的替身，避免用例缺第二参编译不过。
-const ZH_STATS: Record<string, string> = {
-  statsNever: '还没派过活',
-  stats7d: '7 天 {count} 次',
-  statsSuccess: '成功率 {pct}%',
-  statsLast: '最近 {time}',
-  lastSucceeded: '上次跑成了',
-  lastFailed: '上次没跑成',
-  lastTimeout: '上次超时',
-  lastCanceled: '上次被取消',
-  lastPaused: '上次停在半路',
-  lastBlocked: '上次卡在等你确认',
-}
-const tCard = (key: string, values?: Record<string, string | number>): string =>
-  (ZH_STATS[key] ?? key).replace(/\{(\w+)\}/g, (_m, k: string) => String(values?.[k] ?? ''))
-const statsLineOf = (stats: Parameters<typeof statsLineOfRaw>[0]): string => statsLineOfRaw(stats, tCard)
+import { statsLineOf } from '../created-agents-card-meta'
 
 const lastRunAt = '2026-12-13T22:29:20.060Z'
 

@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏的空态、通知条与输入区（2026-12-10 O76 第三十二刀），从屏内原样抽出。
  *
- * 三块都是「看得见但不算事」的部位：空态说人话、通知条只报当前一句、
+ * 三块都是"看得见但不算事"的部位：空态说人话、通知条只报当前一句、
  * 输入区收语音/连续对话/发送。状态全部由屏本体持有，这里只画与回传。
  */
 import { useState } from 'react'
@@ -80,7 +80,7 @@ export function MasterEmptyState({
         </FadeSlideIn>
       ) : null}
       <View style={styles.welcome}>
-        {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让「第一次见面」有呼吸感 */}
+        {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让"第一次见面"有呼吸感 */}
         {restoring ? (
           <FadeSlideIn delay={80}>
             <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
@@ -316,6 +316,7 @@ export function MasterNoticeBars({
         <View style={styles.memoryBar}>
           <Text style={styles.memoryBarText} numberOfLines={2}>
             {added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`}
+            {undoError ? ` · ${undoError}` : ''}
           </Text>
           {canUndo ? (
             <Button
@@ -339,7 +340,6 @@ export function MasterNoticeBars({
         </View>
       ) : null}
 
-      <ErrorToast message={undoError} />
       {voiceErrorText ? <ErrorToast message={voiceErrorText} /> : null}
       {voiceStatusText ? (
         <View style={styles.voiceStatusBar}>
@@ -364,6 +364,8 @@ export function MasterComposer({
   inputFocused,
   setInputFocused,
   onSubmit,
+  onStop,
+  interruptAndSend,
   onVoiceToggle,
   voiceBusy,
   voiceRecording,

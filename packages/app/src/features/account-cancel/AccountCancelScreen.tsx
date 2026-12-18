@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.lg,
     },
     desc: {
       ...rnType.body,

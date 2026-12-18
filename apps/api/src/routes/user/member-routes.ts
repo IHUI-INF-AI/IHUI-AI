@@ -4,7 +4,7 @@
 
 /**
  * Member/Agent 模块(2 个端点:/members/me + /agent/chat/history)。
- * 注:POST /api/zhihui-value/checkin 已在 gamification.ts 中注册,POST /api/coupons/verify 已在 promotions.ts 中注册。
+ * 注:POST /api/sign-in 已在 gamification.ts 中注册,POST /api/coupons/verify 已在 promotions.ts 中注册。
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { success, error } from '../../utils/response.js'

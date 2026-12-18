@@ -18,6 +18,7 @@ import {
 } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback'
 import { formatNumber } from '@/lib/date-utils'
+import { cn } from '@/lib/utils'
 // 展示货币换算(2026-11-14 立):会话成本/按次单价跟随全站币种
 import { formatCny } from '@/lib/display-currency'
 
@@ -158,6 +159,32 @@ export function SessionUsageBadge({
   const outputCost = price ? (usage.completionTokens / 1000) * price.outputPricePer1kCny : null
   const totalCost = inputCost !== null && outputCost !== null ? inputCost + outputCost : null
 
+  // #26(2026-09-13 立):月配额使用率 = 1 - 余额/月配额;无月配额(未配 VIP/接口缺失)为 null。
+  // 分级告警沿用 context-usage-ring 的 used 阈值口径:≥0.95 红 / ≥0.8 橙 / ≥0.5 琥珀
+  const monthlyQuota = quota ? (typeof quota.monthlyQuota === 'number' ? quota.monthlyQuota : 0) : 0
+  const quotaUsedRatio =
+    monthlyQuota > 0 && quota ? Math.min(1, Math.max(0, 1 - quota.balance / monthlyQuota)) : null
+  const quotaBarClass =
+    quotaUsedRatio === null
+      ? null
+      : quotaUsedRatio >= 0.95
+        ? 'bg-red-500'
+        : quotaUsedRatio >= 0.8
+          ? 'bg-orange-500'
+          : quotaUsedRatio >= 0.5
+            ? 'bg-amber-500'
+            : 'bg-primary'
+  const quotaTextClass =
+    quotaUsedRatio === null
+      ? 'text-muted-foreground'
+      : quotaUsedRatio >= 0.95
+        ? 'text-red-500'
+        : quotaUsedRatio >= 0.8
+          ? 'text-orange-500'
+          : quotaUsedRatio >= 0.5
+            ? 'text-amber-500'
+            : 'text-muted-foreground'
+
   // D56(2026-09-23 立):额度与权益元素族,全部可选 props,缺省保持旧徽章形态。
   // D56 英文过渡(词表释放后换中文键):packages/i18n 词表被占用,fallback 先用英文过渡
   // (见 D56 键清单 en 列),词表可用后换回中文;过渡串不得含充值/购买/付费/升级诱导。
@@ -219,10 +246,45 @@ export function SessionUsageBadge({
           <span className="tabular-nums">
             {t('requests')}: {usage.requests}
           </span>
+          {/* #26:用户 Token 余额/月配额行(接口可用且 vipLevel 缺省时不展示折扣) */}
           {quota && (
-            <span className="tabular-nums">
-              {t('balance')}: {(quota.balanceCents / 100).toFixed(2)}
-            </span>
+            <>
+              <span className="tabular-nums">
+                {t('balance')}: {formatNumber(quota.balance)}
+                {typeof quota.monthlyQuota === 'number' && quota.monthlyQuota > 0
+                  ? ` / ${formatNumber(quota.monthlyQuota)}`
+                  : ''}
+              </span>
+              {/* #26:月配额余量进度条 + 使用率百分比(仅当月配额有效) */}
+              {quotaUsedRatio !== null && (
+                <div className="mt-1 w-44">
+                  <div className="h-1.5 w-full overflow-hidden rounded-xs bg-muted-foreground/20">
+                    <div
+                      className={cn('h-full rounded-md transition-all', quotaBarClass)}
+                      style={{
+                        width: `${Math.max(2, Math.round(quotaUsedRatio * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="tabular-nums text-size-badge">
+                    {t('quotaUsedPercent', { percent: Math.round(quotaUsedRatio * 100) })}
+                  </span>
+                </div>
+              )}
+              {typeof quota.discountRate === 'number' && quota.discountRate < 1 && (
+                <>
+                  <span className="tabular-nums">
+                    {t('vipDiscount', {
+                      level: quota.vipLevel ?? 0,
+                      rate: Math.round(quota.discountRate * 100),
+                    })}
+                  </span>
+                  {quota.isPromotionPeriod && (
+                    <span className="text-muted-foreground">{t('promotionHint')}</span>
+                  )}
+                </>
+              )}
+            </>
           )}
           {inputCost !== null && outputCost !== null ? (
             <>
@@ -325,6 +387,15 @@ export function SessionUsageBadge({
             {formatCny(totalCost, { digits: 3 })}
           </span>
         ) : null}
+        {/* #26:badge 本体直接展示月配额使用率,分级变色(≥0.5 琥珀 / ≥0.8 橙 / ≥0.95 红) */}
+        {quotaUsedRatio !== null && (
+          <span
+            data-testid="session-usage-quota-percent"
+            className={cn('whitespace-nowrap font-semibold', quotaTextClass)}
+          >
+            {Math.round(quotaUsedRatio * 100)}%
+          </span>
+        )}
         {/* D56② 速通徽章(确定性居中模板,琥珀底) */}
         {isExpressLane && (
           <span

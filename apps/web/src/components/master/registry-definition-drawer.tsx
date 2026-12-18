@@ -8,13 +8,10 @@
  */
 'use client'
 
-import { useTranslations } from 'next-intl'
-
 import type { RegistryConsoleData } from './registry-console-data'
 import { Button } from '@ihui/ui-react'
 
 export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) {
-  const t = useTranslations('registryConsole')
   if (!ctx.selected) return null
   const selected = ctx.selected
   return (
@@ -24,7 +21,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-size-heading font-semibold text-master-ink">
-              {selected.displayName || t('untitledAgent')}
+              {selected.displayName || '未命名智能体'}
             </h2>
           </div>
           <Button
@@ -33,25 +30,25 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
             className="h-auto rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
-            {t('close')}
+            关闭
           </Button>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 text-size-label">
           <div>
             <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">
-              {t('fieldId')}
+              编号
             </dt>
             <dd className="mt-1 break-all text-master-ink-muted">{selected.id}</dd>
           </div>
           <div>
             <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">
-              {t('fieldVersion')}
+              版本
             </dt>
             <dd className="mt-1 tabular-nums text-master-ink-muted">{selected.version}</dd>
           </div>
           <div>
             <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">
-              {t('fieldTools')}
+              可用工具
             </dt>
             <dd className="mt-1 break-words text-master-ink-muted">
               {selected.tools.join(', ') || '—'}
@@ -59,17 +56,17 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
           </div>
           <div>
             <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">
-              {t('fieldUpdated')}
+              最近更新
             </dt>
             <dd className="mt-1 break-all text-master-ink-muted">{selected.updatedAt}</dd>
           </div>
         </dl>
         <h3 className="mt-7 text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
-          {t('historyVersions')}
+          历史版本
         </h3>
         <ul className="mt-2 space-y-1 overflow-hidden rounded-lg p-1">
           {ctx.versions.length === 0 && (
-            <li className="px-3.5 py-3 text-size-label text-master-ink-faint">{t('noVersions')}</li>
+            <li className="px-3.5 py-3 text-size-label text-master-ink-faint">暂无版本</li>
           )}
           {ctx.versions.map((version) => (
             <li

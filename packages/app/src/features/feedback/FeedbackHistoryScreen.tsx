@@ -21,7 +21,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { MessageSquareHeart } from 'lucide-react-native'
-import { ErrorToast } from '../../components/ErrorToast'
 export function FeedbackHistoryScreen({
   t,
   items,
@@ -72,7 +71,7 @@ export function FeedbackHistoryScreen({
         </View>
       ) : null}
       {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -130,13 +129,18 @@ export function FeedbackHistoryScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     topSlot: { paddingTop: rnSpacing.sm },
     heroWrap: { marginBottom: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardType: {

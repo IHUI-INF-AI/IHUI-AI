@@ -338,13 +338,6 @@ export function WrongQuestionsScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     filterZone: { paddingTop: rnSpacing.sm, gap: rnSpacing.sm },
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: {
@@ -381,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 export type { ReferrerInfo, ReferrerScreenProps }
 
 /**
@@ -109,7 +108,7 @@ export function ReferrerScreen({
                     placeholderTextColor={tk.text.secondary}
                     autoCapitalize="none"
                   />
-                  {error ? <ErrorToast message={error} /> : null}
+                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
                   <Button
                     variant="default"
@@ -147,7 +146,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     label: {
       fontSize: rnType.body.size,
@@ -177,14 +176,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginTop: rnSpacing.sm,
     },
-    retryBtn: {
-      marginTop: rnSpacing.md,
-    },
-    retryText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -195,6 +186,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
     },
     successText: {
       fontSize: rnType.body.size,

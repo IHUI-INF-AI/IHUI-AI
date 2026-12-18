@@ -13,7 +13,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 退款历史/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RefundHistoryItem, RefundHistoryScreenProps }
 
@@ -54,7 +53,7 @@ export function RefundHistoryScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="refund-history-hero"
       />
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -95,6 +94,11 @@ export function RefundHistoryScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

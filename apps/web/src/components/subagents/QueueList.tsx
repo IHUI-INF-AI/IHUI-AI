@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import { ListOrdered, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { SubagentQueueEntry, DispatchPriority } from '@ihui/shared/subagents/index'
@@ -17,11 +16,11 @@ const PRIORITY_BADGE: Record<DispatchPriority, string> = {
   urgent: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
 }
 
-const PRIORITY_KEYS: Record<DispatchPriority, string> = {
-  low: 'priorityLow',
-  normal: 'priorityNormal',
-  high: 'priorityHigh',
-  urgent: 'priorityUrgent',
+const PRIORITY_LABEL: Record<DispatchPriority, string> = {
+  low: '低',
+  normal: '普通',
+  high: '高',
+  urgent: '紧急',
 }
 
 interface QueueListProps {
@@ -30,19 +29,14 @@ interface QueueListProps {
   onItemClick?: (id: string) => void
 }
 
+const dateFmt = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
 export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
-  const t = useTranslations('subagentQueue')
-  const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
   const sorted = React.useMemo(
     () => [...(queue ?? [])].sort((a, b) => a.position - b.position),
     [queue],
@@ -53,18 +47,18 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
       <CardHeader className="p-3">
         <CardTitle className="font-[weight:inherit] flex items-center gap-2 text-body">
           <ListOrdered className="h-4 w-4 text-muted-foreground" />
-          {t('title')}
+          优先级调度队列
         </CardTitle>
       </CardHeader>
       <CardContent className="min-[640px]:p-3 p-3 pt-0">
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            {t('loading')}
+            加载中...
           </div>
         ) : sorted.length === 0 ? (
           <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
-            {t('empty')}
+            队列空闲
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -93,7 +87,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
                 <span
                   className={`shrink-0 rounded px-1.5 py-0.5 text-label font-medium ${PRIORITY_BADGE[entry.priority]}`}
                 >
-                  {t(PRIORITY_KEYS[entry.priority])}
+                  {PRIORITY_LABEL[entry.priority]}
                 </span>
                 <span className="font-[weight:inherit] flex-1 truncate text-body">
                   {entry.goal}
@@ -110,5 +104,5 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
   )
 }
 
-export { PRIORITY_BADGE, PRIORITY_KEYS }
+export { PRIORITY_BADGE, PRIORITY_LABEL }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

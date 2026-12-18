@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { ChevronRight, Zap, Users, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -86,7 +85,6 @@ export const BatchHeader = React.memo(function BatchHeader({
   meta,
   'data-testid': testId,
 }: BatchHeaderProps) {
-  const t = useTranslations('aiProgress')
   const [internalCollapsed, setInternalCollapsed] = React.useState(defaultCollapsed)
   const collapsed = collapsedProp ?? internalCollapsed
   const Icon = STATUS_ICON[status]
@@ -136,7 +134,7 @@ export const BatchHeader = React.memo(function BatchHeader({
               centerMode="none"
               size={14}
               strokeWidth={2}
-              aria-label={t('batchProgressAria', { progress })}
+              aria-label={`批次进度 ${progress}%`}
             />
           ) : (
             <Icon
@@ -149,7 +147,7 @@ export const BatchHeader = React.memo(function BatchHeader({
             />
           )}
           <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70">
-            {t('batchIndex', { index: batchIndex })}
+            批次 {batchIndex}
             {totalBatches !== undefined && totalBatches > 1 && `/${totalBatches}`}
           </span>
           <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground/90">
@@ -159,9 +157,9 @@ export const BatchHeader = React.memo(function BatchHeader({
             <Users className="h-2.5 w-2.5" aria-hidden />
             {completedCount}/{agentCount}
             {runningCount > 0 && status === 'running' && (
-              <span className="text-primary">·{t('batchRunning', { count: runningCount })}</span>
+              <span className="text-primary">·{runningCount} 个运行中</span>
             )}
-            {failedCount > 0 && <span className="text-destructive">·{t('batchFailed', { count: failedCount })}</span>}
+            {failedCount > 0 && <span className="text-destructive">·{failedCount} 失败</span>}
           </span>
           {meta && (
             <span className="shrink-0 text-size-badge text-muted-foreground/60">{meta}</span>

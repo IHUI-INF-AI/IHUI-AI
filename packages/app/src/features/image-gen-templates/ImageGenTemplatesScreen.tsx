@@ -262,13 +262,6 @@ export function ImageGenTemplatesScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.sm,
-    },
     title: {
       flex: 1,
       fontSize: rnType.title.size,

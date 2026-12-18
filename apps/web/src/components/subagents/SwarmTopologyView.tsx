@@ -4,8 +4,6 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
-
 import type { SwarmTopology, AgentRole, DispatchStatus } from '@ihui/shared/subagents/index'
 import {
   SWARM_ROLE_FILL,
@@ -26,11 +24,11 @@ const GAP_X = 100
 const GAP_Y = 40
 
 const ROLE_LABEL: Record<AgentRole, string> = {
-  researcher: 'roleResearcher',
-  coder: 'roleCoder',
-  reviewer: 'roleReviewer',
-  architect: 'roleArchitect',
-  debugger: 'roleDebugger',
+  researcher: '研究员',
+  coder: '编码员',
+  reviewer: '评审员',
+  architect: '架构师',
+  debugger: '调试员',
 }
 
 const STATUS_DOT: Record<DispatchStatus, string> = {
@@ -42,12 +40,12 @@ const STATUS_DOT: Record<DispatchStatus, string> = {
   paused: CHART_AMBER,
 }
 const STATUS_LABEL: Record<DispatchStatus, string> = {
-  pending: 'statusPending',
-  running: 'statusRunning',
-  completed: 'statusCompleted',
-  failed: 'statusFailed',
-  cancelled: 'statusCancelled',
-  paused: 'statusPaused',
+  pending: '等待',
+  running: '运行中',
+  completed: '已完成',
+  failed: '失败',
+  cancelled: '已取消',
+  paused: '已暂停',
 }
 
 interface SwarmTopologyViewProps {
@@ -87,13 +85,12 @@ function layout(topology: SwarmTopology): {
 }
 
 export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProps) {
-  const t = useTranslations('subagentTopology')
   if (!topology || topology.nodes.length === 0) {
     return (
       <div
         className={`font-[weight:inherit] flex items-center justify-center py-10 text-body text-muted-foreground ${className ?? ''}`}
       >
-        {t('empty')}
+        Swarm 拓扑为空
       </div>
     )
   }
@@ -102,9 +99,9 @@ export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProp
 
   return (
     <div
-      className={` overflow-auto rounded-md bg-background ${className ?? ''}`}
+      className={`overflow-auto rounded-md border border-line-container bg-background ${className ?? ''}`}
     >
-      <svg width={width} height={height} role="img" aria-label={t('aria')}>
+      <svg width={width} height={height} role="img" aria-label="Swarm 拓扑可视化">
         <defs>
           <marker
             id="swarm-arrow"
@@ -177,7 +174,7 @@ export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProp
                 {node.id}
               </text>
               <text x={pos.x + 8} y={pos.y + 32} fontSize="10" fill={textColor}>
-                {t(ROLE_LABEL[node.agentRole])} · {t(STATUS_LABEL[node.status])}
+                {ROLE_LABEL[node.agentRole]} · {STATUS_LABEL[node.status]}
               </text>
               <text x={pos.x + 8} y={pos.y + 46} fontSize="10" fill={textColor}>
                 {node.task.length > 20 ? `${node.task.slice(0, 20)}…` : node.task}

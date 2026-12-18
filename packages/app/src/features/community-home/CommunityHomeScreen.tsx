@@ -160,7 +160,7 @@ export interface CommunityHomeScreenProps {
 
 function AvatarDot({ agent }: { agent: CommunityHomeAgent }) {
   return (
-    <Avatar size={32} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
+    <Avatar size={'sm'} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
   )
 }
 
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 88,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: rnCssLight.lineInverse,
+      borderColor: rnCssLight.strokeInverse,
       right: -22,
       top: -26,
     },
@@ -267,10 +267,11 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.divider,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-    
-backgroundColor: tk.surface.card,},
+    },
     recentName: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -295,10 +296,11 @@ backgroundColor: tk.surface.card,},
       flexShrink: 1,
       minWidth: 0,
       minHeight: 264,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.divider,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-    
-backgroundColor: tk.surface.card,},
+    },
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
@@ -690,7 +692,7 @@ export function CommunityHomeScreen({
                   ) : (
                     <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
                       <Avatar
-                        size={64}
+                        size={'xl'}
                         name={a.name}
                         source={a.avatar ? { uri: a.avatar } : undefined}
                         backgroundColor={surface.card}

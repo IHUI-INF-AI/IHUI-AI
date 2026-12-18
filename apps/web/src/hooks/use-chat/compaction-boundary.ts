@@ -54,7 +54,7 @@ interface CompactionBoundaryApiResponse {
 /** 回看弹层的一行：三条锚点的固定顺序 head → anchor → tail。 */
 export interface BoundarySummaryRow {
   key: 'head' | 'anchor' | 'tail'
-  labelKey: string
+  label: string
   role: string
   excerpt: string
   index: number
@@ -62,15 +62,14 @@ export interface BoundarySummaryRow {
 
 export interface BoundarySummary {
   rows: BoundarySummaryRow[]
-  /** 被折叠区间的 1 起闭区间边界；无范围时为 null（不编造段号）。 */
-  removedRange: { start: number; end: number } | null
+  /** 「第 X–Y 条被折叠」；无范围时为 null（不编造段号）。 */
+  removedRangeText: string | null
 }
 
-/** 三条锚点对应的词条键（chat.compaction 命名空间）。 */
-export const BOUNDARY_ANCHOR_LABEL_KEYS: Record<BoundarySummaryRow['key'], string> = {
-  head: 'boundaryAnchorHead',
-  anchor: 'boundaryAnchorAnchor',
-  tail: 'boundaryAnchorTail',
+export const BOUNDARY_ANCHOR_LABELS: Record<BoundarySummaryRow['key'], string> = {
+  head: '摘要后首条保留',
+  anchor: '摘要落点',
+  tail: '摘要前末条被折叠',
 }
 
 /**
@@ -84,7 +83,7 @@ export function summarizeCompactBoundary(boundary: BoundaryShape): BoundarySumma
     if (!anchor) continue
     rows.push({
       key,
-      labelKey: BOUNDARY_ANCHOR_LABEL_KEYS[key],
+      label: BOUNDARY_ANCHOR_LABELS[key],
       role: anchor.role,
       excerpt: anchor.excerpt,
       index: anchor.index,
@@ -93,7 +92,7 @@ export function summarizeCompactBoundary(boundary: BoundaryShape): BoundarySumma
   const range = boundary.removedRange
   return {
     rows,
-    removedRange: range ? { start: range.startIndex + 1, end: range.endIndex + 1 } : null,
+    removedRangeText: range ? `第 ${range.startIndex + 1}–${range.endIndex + 1} 条被折叠` : null,
   }
 }
 

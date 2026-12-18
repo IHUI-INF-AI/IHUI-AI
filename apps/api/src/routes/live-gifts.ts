@@ -10,8 +10,8 @@ import {
   liveGift,
   liveGiftCatalog,
   users,
-  zhihuiValueAccounts,
-  zhihuiValueTransactions,
+  userMargins,
+  tokenFlows,
   type LiveGift,
 } from '@ihui/database'
 import { requireAdmin, requireAuth } from '../plugins/require-permission.js'
@@ -291,15 +291,15 @@ export const liveGiftsRoutes: FastifyPluginAsync = async (server) => {
       const result = await db.transaction(async (tx) => {
         // 条件 UPDATE 原子扣减:够才扣,并发下不会扣成负数
         const [deducted] = await tx
-          .update(zhihuiValueAccounts)
+          .update(userMargins)
           .set({
-            balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${totalPrice}`,
+            tokenQuantity: sql`${userMargins.tokenQuantity} - ${totalPrice}`,
             updatedAt: new Date(),
           })
           .where(
-            and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${totalPrice}`),
+            and(eq(userMargins.userId, userId), sql`${userMargins.tokenQuantity} >= ${totalPrice}`),
           )
-          .returning({ balance: zhihuiValueAccounts.balanceCents })
+          .returning({ balance: userMargins.tokenQuantity })
         if (!deducted) return { code: 400, message: '余额不足' } as const
 
         // 写打赏记录(live_gift 表)
@@ -318,14 +318,13 @@ export const liveGiftsRoutes: FastifyPluginAsync = async (server) => {
         const record = inserted[0]
         if (!record) return { code: 500, message: '写入打赏记录失败' } as const
 
-        // 与余额扣款同事务写智汇值流水:方向看 type,金额有符号(扣减为负),balanceAfter 取 RETURNING 落库值
-        await tx.insert(zhihuiValueTransactions).values({
+        // 与钱包扣款同事务写流水:opType=1 扣减,balanceAfter 取 RETURNING 的落库值
+        await tx.insert(tokenFlows).values({
           userId,
-          type: 'spend',
-          source: 'live_gift',
-          amountCents: -totalPrice,
-          balanceAfterCents: deducted.balance,
-          description: `直播礼物 ${gift.name} x${quantity}`,
+          opType: 1,
+          quantity: totalPrice,
+          balanceAfter: deducted.balance,
+          remark: `直播礼物 ${gift.name} x${quantity}`,
         })
 
         return { code: 0, record, balanceAfter: deducted.balance } as const

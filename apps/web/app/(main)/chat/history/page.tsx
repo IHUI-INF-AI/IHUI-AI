@@ -19,7 +19,6 @@ import { ConversationList, type Conversation } from '@/components/chat/conversat
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useDebounce } from '@/hooks/use-debounce'
-import { ErrorState } from '@/components/common/ErrorState'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { PageShell } from '@/components/common'
 
@@ -57,7 +56,7 @@ export default function ChatHistoryPage() {
   const keyword = q.trim().toLowerCase()
   const debouncedSearch = useDebounce(q.trim(), 300)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     // 前两段 ['chat','conversations'] 是全仓共享的失效契约(行级动作/侧栏同键),
     // invalidateQueries 按前缀匹配 ⇒ 追加第三段仍能被打中。
     queryKey: ['chat', 'conversations', debouncedSearch],
@@ -129,11 +128,7 @@ export default function ChatHistoryPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message="聊天历史加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
+        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Clock className="h-8 w-8 opacity-40" />

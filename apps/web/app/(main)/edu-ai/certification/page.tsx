@@ -27,8 +27,7 @@ import {
 } from '@ihui/ui-react'
 
 import { Empty, ListPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
@@ -91,7 +90,7 @@ export default function EduAiCertificationPage() {
     setPage(1)
   }, [debouncedKeyword, level])
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['edu-ai', 'certification', page, debouncedKeyword, level],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -109,7 +108,6 @@ export default function EduAiCertificationPage() {
     isLoading: detailLoading,
     isError: detailError,
     error: detailErrorObj,
-    refetch: refetchDetail,
   } = useQuery({
     queryKey: ['edu-ai', 'certification', 'detail', selectedId],
     queryFn: () =>
@@ -195,11 +193,10 @@ export default function EduAiCertificationPage() {
           {t('loading')}
         </div>
       ) : isError ? (
-        <ErrorState
-          message="认证列表加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       ) : list.length === 0 ? (
         <Empty
@@ -287,12 +284,10 @@ export default function EduAiCertificationPage() {
               {t('loading')}
             </div>
           ) : detailError ? (
-            <ErrorState
-              message="认证详情加载失败"
-              hint={(detailErrorObj as Error).message}
-              onRetry={() => void refetchDetail()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+              variant="danger"
+              description={(detailErrorObj as Error).message}
             />
           ) : detail ? (
             <div className="space-y-4">

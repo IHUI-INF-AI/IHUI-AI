@@ -8,7 +8,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import {
   Bookmark,
   Compass,
@@ -26,16 +25,14 @@ import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { usePrompt } from '@/hooks/use-confirm'
 import { Button, SearchInput, SelectableChip } from '@ihui/ui-react'
 import { toast } from 'sonner'
 
 const SORTS = [
-  { key: 'recommend', labelKey: 'sortRecommend', icon: Sparkles },
-  { key: 'rank', labelKey: 'sortRank', icon: TrendingUp },
-  { key: 'new', labelKey: 'sortNew', icon: Flame },
+  { key: 'recommend', label: '推荐', icon: Sparkles },
+  { key: 'rank', label: '排行', icon: TrendingUp },
+  { key: 'new', label: '最新', icon: Flame },
 ] as const
 
 function AppCard({
@@ -47,9 +44,8 @@ function AppCard({
   onFavorite: (item: GenAppSquareItem) => void
   onReport: (item: GenAppSquareItem) => void
 }) {
-  const t = useTranslations('appSquare')
   return (
-    <article className="group ui-lift flex flex-col overflow-hidden rounded-lg bg-white shadow-elevation-sm">
+    <article className="group ui-lift flex flex-col overflow-hidden rounded-lg border border-line-container bg-white shadow-elevation-sm">
       <Link href={`/s/${item.shortCode}`} className="block">
         <div className="relative h-32 overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
           {item.cover ? (
@@ -87,7 +83,7 @@ function AppCard({
               'shrink-0 rounded-md p-1.5 transition',
               item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
             )}
-            title={item.favorited ? t('unfavorite') : t('favorite')}
+            title={item.favorited ? '取消收藏' : '收藏'}
           >
             <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
           </button>
@@ -95,7 +91,7 @@ function AppCard({
             type="button"
             onClick={() => onReport(item)}
             className="shrink-0 rounded-md p-1.5 text-slate-300 transition hover:text-amber-500"
-            title={t('reportApp')}
+            title="举报应用"
           >
             <Flag className="h-4 w-4" />
           </button>
@@ -121,7 +117,7 @@ function AppCard({
             className="inline-flex items-center gap-1 hover:text-slate-700"
           >
             <UserRound className="h-3 w-3" />
-            {item.ownerName || t('author')}
+            {item.ownerName || '作者'}
           </Link>
           <span className="inline-flex items-center gap-2">
             <span className="inline-flex items-center gap-0.5">
@@ -140,7 +136,6 @@ function AppCard({
 }
 
 export default function AppSquarePage() {
-  const t = useTranslations('appSquare')
   const [data, setData] = React.useState<GenAppSquareList | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -162,11 +157,11 @@ export default function AppSquarePage() {
         }),
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('loadFailed'))
+      setError(err instanceof Error ? err.message : '广场加载失败')
     } finally {
       setLoading(false)
     }
-  }, [category, query, sort, t])
+  }, [category, query, sort])
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), query ? 280 : 0)
@@ -189,23 +184,23 @@ export default function AppSquarePage() {
           : current,
       )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('favoriteFailed'))
+      toast.error(err instanceof Error ? err.message : '收藏失败')
     }
   }
 
   const report = async (item: GenAppSquareItem) => {
     const reason = await prompt({
-      title: t('reportTitle', { name: item.name }),
-      description: t('reportDesc'),
-      placeholder: t('reportPlaceholder'),
-      confirmText: t('reportConfirm'),
+      title: `举报「${item.name}」`,
+      description: '请填写举报原因（至少 2 个字），平台会尽快复核，应用创建者也会收到通知。',
+      placeholder: '例如：内容违规、涉嫌欺诈',
+      confirmText: '提交举报',
     })
     if (!reason?.trim()) return
     try {
       await reportSquareApp(item.id, reason.trim())
-      toast.success(t('reportSuccess'))
+      toast.success('已提交举报，平台会尽快复核；应用创建者也会收到通知。')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('reportFailed'))
+      toast.error(err instanceof Error ? err.message : '举报失败')
     }
   }
 
@@ -217,19 +212,19 @@ export default function AppSquarePage() {
       <header className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
         <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
-          {t('heroEyebrow')}
+          IHUI 生成应用广场
         </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          {t('heroTitle')}
+          用一句话，发现别人做出来的应用
         </h1>
         <p className="font-[weight:inherit] mt-2 max-w-2xl text-body leading-6 text-white/70">
-          {t('heroDesc')}
+          所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
         </p>
         <div className="mt-6 flex max-w-2xl items-center gap-2">
           <SearchInput
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('searchPlaceholder')}
+            placeholder="搜索应用名、简介、标签"
             onSubmit={() => void load()}
             wrapperClassName="min-w-0 flex-1"
           />
@@ -237,7 +232,7 @@ export default function AppSquarePage() {
             onClick={() => void load()}
             className="bg-slate-900 px-4 py-2 text-body font-medium text-white shadow-none hover:bg-slate-900/90 hover:text-white"
           >
-            {t('search')}
+            搜索
           </Button>
         </div>
       </header>
@@ -261,7 +256,7 @@ export default function AppSquarePage() {
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {t(item.labelKey)}
+                {item.label}
               </Button>
             )
           })}
@@ -272,7 +267,7 @@ export default function AppSquarePage() {
           onClick={() => setCategory('')}
           className="rounded-md text-label"
         >
-          {t('all')}
+          全部
         </SelectableChip>
         {categories.map((item) => (
           <SelectableChip
@@ -286,29 +281,26 @@ export default function AppSquarePage() {
           </SelectableChip>
         ))}
         <span className="font-[weight:inherit] ml-auto text-label text-slate-400">
-          {t('appCount', { count: data?.total ?? 0 })}
+          {data?.total ?? 0} 个应用
         </span>
       </div>
 
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" />
-          {t('loading')}
+          正在加载广场…
         </div>
       ) : error ? (
-        <ErrorState
-          message={t('loadError')}
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel={t('retry')}
-        />
+        <div className="font-[weight:inherit] rounded-2xl border border-line-danger bg-rose-50 p-6 text-body text-rose-700">
+          {error}
+        </div>
       ) : (data?.items.length ?? 0) === 0 ? (
-        <Empty
-          icon={Compass}
-          title={t('emptyTitle')}
-          description={t('emptyDesc')}
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />}
-        />
+        <div className="font-[weight:inherit] rounded-2xl bg-white py-20 text-center text-body text-slate-500">
+          <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
+          <div className="mt-3 flex justify-center">
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />
+          </div>
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {data?.items.map((item) => (

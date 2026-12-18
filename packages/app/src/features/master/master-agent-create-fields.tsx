@@ -19,7 +19,7 @@ import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
 
-import { useAppColorScheme, Button, Input, OptionChip } from '@ihui/ui-native'
+import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { FONT_WEIGHTS } from '@ihui/design-tokens'
 import { FieldError } from '../../components/FieldError'
 type MasterStyles = ReturnType<typeof createMasterStyles>
@@ -50,7 +50,6 @@ export function MasterAgentCreateFields({
   tk: MasterTokens
   fieldError: string
 }) {
-  const colorScheme = useAppColorScheme()
   const chipPalette = {
     activeBg: tk.brand.cta,
     activeBorder: tk.line.selected,
@@ -217,7 +216,7 @@ export function MasterAgentCreateFields({
         accessibilityLabel="技能"
       />
 
-      {fieldError ? <FieldError colorScheme={colorScheme} message={fieldError} /> : null}
+      {fieldError ? <FieldError message={fieldError} /> : null}
     </ScrollView>
   )
 }

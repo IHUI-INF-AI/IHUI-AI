@@ -199,7 +199,6 @@ export function ChatScreen({
                 const active = item.id === model
                 return (
                   <Tappable
-                    accessibilityRole="button"
                     onPress={() => {
                       onModelChange(item.id)
                       onPickerOpenChange(false)
@@ -336,12 +335,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    navRow: { flexDirection: 'row', gap: rnSpacing.md },
-    navText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
     modelBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

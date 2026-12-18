@@ -3,6 +3,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+
 /**
  * Hashnode 交叉发布脚本
  *
@@ -57,10 +58,7 @@ function toHashnodeTags(tags) {
   const out = []
   for (const t of tags) {
     const name = String(t).trim()
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
     if (!slug || slug.length === 0 || slug.length > 50) continue
     if (seen.has(slug)) continue
     seen.add(slug)
@@ -77,9 +75,7 @@ function toHashnodeTags(tags) {
 // ---------- 5. 列出 blog 文件 ----------
 function listBlogFiles() {
   if (!existsSync(BLOG_DIR)) return []
-  return readdirSync(BLOG_DIR)
-    .filter((f) => f.endsWith('.md'))
-    .sort()
+  return readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).sort()
 }
 
 // ---------- 6. GraphQL mutation ----------
@@ -103,7 +99,7 @@ function buildVariables(file) {
   const title = data.title || slug
   const subtitle = data.description || ''
   const tags = toHashnodeTags(data.tags || [])
-  const canonicalUrl = `${SITE_URL}/news/blog/${slug}`
+  const canonicalUrl = `${SITE_URL}/blog/${slug}`
   const contentMarkdown = content.trim() + buildFooter(slug)
   return {
     input: {
@@ -140,15 +136,11 @@ async function publishOne(file) {
   }
 
   if (!TOKEN) {
-    console.error(
-      '   ❌ 缺少 HASHNODE_TOKEN 环境变量(获取: https://hashnode.com/settings/developer)',
-    )
+    console.error('   ❌ 缺少 HASHNODE_TOKEN 环境变量(获取: https://hashnode.com/settings/developer)')
     return { ok: false, err: 'no-token' }
   }
   if (!PUBLICATION_ID) {
-    console.error(
-      '   ❌ 缺少 HASHNODE_PUBLICATION_ID 环境变量(在 hashnode.com 创建 publication 后获取)',
-    )
+    console.error('   ❌ 缺少 HASHNODE_PUBLICATION_ID 环境变量(在 hashnode.com 创建 publication 后获取)')
     return { ok: false, err: 'no-publication-id' }
   }
 

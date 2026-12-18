@@ -334,7 +334,6 @@ export default function DocumentsPage() {
   const [annotationsOpen, setAnnotationsOpen] = React.useState(false)
   const [annotationsRefreshKey, setAnnotationsRefreshKey] = React.useState(0)
   const [annotationPins, setAnnotationPins] = React.useState<readonly PreviewAnnotationPin[]>([])
-  const [annotationError, setAnnotationError] = React.useState<string | null>(null)
   const [focusedAnnotationId, setFocusedAnnotationId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
@@ -345,23 +344,18 @@ export default function DocumentsPage() {
   React.useEffect(() => {
     if (!previewDocId || !filePreviewSrc) {
       setAnnotationPins([])
-      setAnnotationError(null)
       return
     }
     let cancelled = false
-    setAnnotationError(null)
     void fetchDocumentAnnotations(previewDocId)
       .then((records) => {
         if (cancelled) return
-        setAnnotationError(null)
         setAnnotationPins(
           records.map(toPreviewAnnotationPin).filter((pin): pin is PreviewAnnotationPin => !!pin),
         )
       })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setAnnotationPins([])
-        setAnnotationError(err instanceof Error ? err.message : '加载失败')
+      .catch(() => {
+        if (!cancelled) setAnnotationPins([])
       })
     return () => {
       cancelled = true
@@ -985,8 +979,6 @@ export default function DocumentsPage() {
             onSelect: selectAnnotation,
             onMutated: handleAnnotationsMutated,
             onOpen: () => setAnnotationsOpen(true),
-            error: annotationError ?? undefined,
-            onRetry: () => setAnnotationsRefreshKey((value) => value + 1),
           }}
           onClose={closePreview}
         />

@@ -27,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { Avatar, badgeBox, cardSurfaceRaised, Checkbox, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 import {
@@ -137,7 +137,7 @@ function Row({
       <View style={styles.rowLeft}>
         <View style={styles.logoWrap}>
           <Avatar
-            size={20}
+            size={'xs'}
             name={item.name}
             source={item.avatar ? { uri: item.avatar } : undefined}
             textColor={tokens.text.primary}
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   content: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     maxHeight: undefined,
   },
   contentBody: {
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.line.containerStrong,
-    marginVertical: rnSpacingFor.cardGap,
+    marginVertical: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.xs,
   },
   rowActive: {

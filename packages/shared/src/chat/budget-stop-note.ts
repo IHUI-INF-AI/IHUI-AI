@@ -26,28 +26,6 @@ const BUDGET_STOP_REASON_TEXT: Record<BudgetStopReason, string> = {
   provider_budget_exhausted: '上游模型账户额度已耗尽，本轮生成已停止。',
 }
 
-/** 六种停止原因对应的 i18n 键后缀（web 侧 `chat.budgetStop.*`）；与封闭集逐项对齐。 */
-const BUDGET_STOP_REASON_KEY: Record<BudgetStopReason, string> = {
-  daily_token_limit: 'budgetStop.dailyTokenLimit',
-  daily_cost_limit: 'budgetStop.dailyCostLimit',
-  hourly_token_limit: 'budgetStop.hourlyTokenLimit',
-  pillar_token_limit: 'budgetStop.pillarTokenLimit',
-  request_token_limit: 'budgetStop.requestTokenLimit',
-  provider_budget_exhausted: 'budgetStop.providerBudgetExhausted',
-}
-
-/** 未知/缺失原因码对应的 i18n 键（web 侧 `chat.budgetStop.fallback`）。 */
-export const BUDGET_STOP_FALLBACK_KEY = 'budgetStop.fallback'
-
-/**
- * 原因码 → i18n 键。与 `budgetStopReasonText` 同一边界判定；未知码不猜具体原因。
- * web 端用 `t(budgetStopReasonKey(code))` 走五语言词包，RN/小程序继续用中文文本出口。
- */
-export function budgetStopReasonKey(reasonCode: unknown): string {
-  if (!isBudgetStopReason(reasonCode)) return BUDGET_STOP_FALLBACK_KEY
-  return BUDGET_STOP_REASON_KEY[reasonCode]
-}
-
 /** 未知/缺失原因码的唯一回落文案（不渲染任何猜测性的具体原因）。 */
 export const BUDGET_STOP_FALLBACK_TEXT = '预算已停止本轮生成'
 

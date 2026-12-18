@@ -311,7 +311,7 @@ export default function WebToolsPage() {
           )}
 
           {result.fields && Object.keys(result.fields).length > 0 && (
-            <div className="overflow-hidden rounded-md">
+            <div className="overflow-hidden rounded-md border border-line-container">
               <table className="w-full text-label">
                 <thead className="bg-muted/50 text-left text-muted-foreground">
                   <tr>

@@ -7,7 +7,14 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
@@ -98,15 +105,12 @@ export function ExamResultScreen({
       />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View
-          style={[
-            styles.scoreCard,
-            item.passed ? styles.scoreCardPassed : styles.scoreCardNotPassed,
-          ]}
+          style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardFailed]}
         >
           <Text style={styles.scoreText}>
             {item.score}/{item.totalScore}
           </Text>
-          <Text style={item.passed ? styles.passedText : styles.notPassedText}>
+          <Text style={item.passed ? styles.passedText : styles.failedText}>
             {item.passed ? t('examResult.passed') : t('examResult.failed')}
           </Text>
           {typeof item.rank === 'number' ? (
@@ -143,13 +147,13 @@ function createStyles(tk: AppThemeTokens) {
     scoreCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
       alignItems: 'center',
-      marginBottom: rnSpacingFor.cardGap,
-
-      backgroundColor: tk.surface.card,
+      marginBottom: rnSpacing.md,
     },
     scoreCardPassed: { borderColor: tk.line.selected, backgroundColor: tk.success.light },
-    scoreCardNotPassed: { borderColor: 'transparent' },
+    scoreCardFailed: { borderColor: 'transparent' },
     scoreText: {
       fontSize: rnType.displayLg.size,
       lineHeight: rnType.displayLg.lineHeight,
@@ -162,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    notPassedText: {
+    failedText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

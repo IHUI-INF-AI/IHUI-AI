@@ -7,14 +7,14 @@
 /**
  * 员工培训自助端(2026-11-24 十波):本人跨计划报名记录 + 累计学时(后端快照聚合,前端只展示)。
  */
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { useAuthGate } from '@/hooks/use-auth-gate'
+import { getMyTrainingEnrollments } from '@ihui/api-client'
+import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 
 const TR = '/api/hr-training'
@@ -28,9 +28,19 @@ type Enrollment = {
   completedAt: string | null
 }
 
+function useSelfAuth() {
+  const [ready, setReady] = React.useState<boolean | null>(null)
+  React.useEffect(() => {
+    getMyTrainingEnrollments()
+      .then((r) => setReady(r.status !== 401))
+      .catch(() => setReady(false))
+  }, [])
+  return ready
+}
+
 export default function MyTrainingPage() {
   const t = useTranslations('hrGap')
-  const { ready, allow } = useAuthGate()
+  const ready = useSelfAuth()
 
   const listQ = useQuery({
     queryKey: ['hrt', 'my'],
@@ -38,12 +48,12 @@ export default function MyTrainingPage() {
       api<{ list: Enrollment[]; hours: { courses: number; totalHours: string } }>(
         `${TR}/my/enrollments`,
       ),
-    enabled: allow,
+    enabled: ready === true,
   })
   const rows = listQ.data?.list ?? []
   const hours = listQ.data?.hours
 
-  if (!ready) {
+  if (ready === null) {
     return (
       <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
@@ -51,29 +61,7 @@ export default function MyTrainingPage() {
       </div>
     )
   }
-  if (!allow) return <AuthGatePrompt message="请先登录后查看我的培训" />
-  if (listQ.isError) {
-    return (
-      <FeaturePageShell title={t('myTrainingTitle')}>
-        <ErrorState
-          message="培训记录加载失败"
-          hint={(listQ.error as Error).message}
-          onRetry={() => void listQ.refetch()}
-          retryLabel="重试"
-        />
-      </FeaturePageShell>
-    )
-  }
-  if (listQ.isLoading) {
-    return (
-      <FeaturePageShell title={t('myTrainingTitle')}>
-        <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      </FeaturePageShell>
-    )
-  }
+  if (ready === false) return <AuthGatePrompt message="请先登录后查看我的培训" />
 
   return (
     <FeaturePageShell title={t('myTrainingTitle')}>
@@ -90,7 +78,7 @@ export default function MyTrainingPage() {
         </p>
       </div>
       {rows.length === 0 ? (
-        <Empty title={t('noData')} variant="dense" />
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <table className="w-full">
           <thead>

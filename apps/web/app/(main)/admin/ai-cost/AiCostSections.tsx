@@ -13,8 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 // ---- 类型 ----
 interface TopUser {
@@ -99,12 +97,12 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
   const locale = useLocale()
   const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'ai-cost', 'top-users', startDate, endDate],
     queryFn: () =>
       apiOrThrow<TopUser[]>(
         `/api/admin/ai/cost/top-users?startDate=${startDate}&endDate=${endDate}&limit=10`,
-      ),
+      ).catch(() => [] as TopUser[]),
     retry: false,
   })
 
@@ -150,24 +148,14 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {error ? (
-          <ErrorState
-            message="用户成本排行加载失败"
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-            dense
-          />
-        ) : (
-          <DataTable<TopUser>
-            className="text-body"
-            columns={topUserColumns}
-            data={data ?? []}
-            rowKey={(u, i) => u.userId ?? i}
-            loading={isLoading}
-            emptyState={t('noUserData')}
-          />
-        )}
+        <DataTable<TopUser>
+          className="text-body"
+          columns={topUserColumns}
+          data={data ?? []}
+          rowKey={(u, i) => u.userId ?? i}
+          loading={isLoading}
+          emptyState={t('noUserData')}
+        />
       </CardContent>
     </Card>
   )
@@ -181,9 +169,12 @@ export function BudgetAlertsSection() {
   const locale = useLocale()
   const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'ai-cost', 'budget-alerts'],
-    queryFn: () => apiOrThrow<BudgetAlert[]>('/api/admin/ai/cost/budget-alerts'),
+    queryFn: () =>
+      apiOrThrow<BudgetAlert[]>('/api/admin/ai/cost/budget-alerts').catch(
+        () => [] as BudgetAlert[],
+      ),
     retry: false,
   })
 
@@ -201,16 +192,8 @@ export function BudgetAlertsSection() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
-        ) : error ? (
-          <ErrorState
-            message="预算告警加载失败"
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-            dense
-          />
         ) : !data || data.length === 0 ? (
-          <Empty title={t('noAlerts')} variant="dense" />
+          <p className="py-8 text-center text-body text-muted-foreground">{t('noAlerts')}</p>
         ) : (
           <div className="space-y-3">
             {data.map((a) => (
@@ -273,9 +256,10 @@ export function VipQuotasSection() {
   const locale = useLocale()
   const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'ai-cost', 'vip-quotas'],
-    queryFn: () => apiOrThrow<VipQuota[]>('/api/admin/ai/cost/vip-quotas'),
+    queryFn: () =>
+      apiOrThrow<VipQuota[]>('/api/admin/ai/cost/vip-quotas').catch(() => [] as VipQuota[]),
     retry: false,
   })
 
@@ -337,24 +321,14 @@ export function VipQuotasSection() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {error ? (
-          <ErrorState
-            message="VIP 配额加载失败"
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-            dense
-          />
-        ) : (
-          <DataTable<VipQuota>
-            className="text-body"
-            columns={vipColumns}
-            data={data ?? []}
-            rowKey={(v) => v.id}
-            loading={isLoading}
-            emptyState={t('noVipData')}
-          />
-        )}
+        <DataTable<VipQuota>
+          className="text-body"
+          columns={vipColumns}
+          data={data ?? []}
+          rowKey={(v) => v.id}
+          loading={isLoading}
+          emptyState={t('noVipData')}
+        />
       </CardContent>
     </Card>
   )

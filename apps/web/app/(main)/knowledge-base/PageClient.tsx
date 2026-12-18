@@ -74,8 +74,6 @@ export default function KnowledgeBasePageClient() {
   const [categoryId, setCategoryId] = React.useState('all')
   const [items, setItems] = React.useState<KnowledgeBaseListItem[]>([])
   const [categories, setCategories] = React.useState<KnowledgeBaseCategoryItem[]>([])
-  const [categoriesError, setCategoriesError] = React.useState(false)
-  const [categoryReloadKey, setCategoryReloadKey] = React.useState(0)
   const [total, setTotal] = React.useState(0)
   const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
@@ -83,30 +81,25 @@ export default function KnowledgeBasePageClient() {
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [error, setError] = React.useState('')
 
-  // 分类取不到时列表仍可用，但明确提示并提供重试，不让筛选静默消失
+  // 分类只在登录态就绪后取一次;取不到不阻塞列表(分类 chips 只剩「全部」)
   React.useEffect(() => {
     if (!allow) return
     let cancelled = false
-    setCategoriesError(false)
     void (async () => {
       try {
         const res = await getKnowledgeBaseCategories<KBCategory>()
-        if (cancelled) return
-        if (!res.success) {
-          setCategoriesError(true)
-          return
-        }
+        if (cancelled || !res.success) return
         setCategories(
           (res.data.list ?? []).map((c) => ({ id: c.id, name: c.name, count: c.count ?? 0 })),
         )
       } catch {
-        if (!cancelled) setCategoriesError(true)
+        // 分类失败静默:列表本身仍可用
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [allow, categoryReloadKey])
+  }, [allow])
 
   const load = React.useCallback(
     async (targetPage: number, mode: 'first' | 'refresh' | 'more') => {
@@ -164,24 +157,8 @@ export default function KnowledgeBasePageClient() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {categoriesError && (
-        <div
-          role="alert"
-          className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
-        >
-          <span>{tCommon('loadFailed')}</span>
-          <button
-            type="button"
-            onClick={() => setCategoryReloadKey((k) => k + 1)}
-            className="shrink-0 underline underline-offset-2 hover:text-foreground"
-          >
-            {tCommon('retry')}
-          </button>
-        </div>
-      )}
-      <KnowledgeBaseListScreen
-        t={t}
+    <KnowledgeBaseListScreen
+      t={t}
       titleText={tList('title')}
       subtitleText={tList('subtitle')}
       items={items}
@@ -209,9 +186,8 @@ export default function KnowledgeBasePageClient() {
       onRefresh={() => void load(1, 'refresh')}
       onRetry={() => void load(1, 'first')}
       onLoadMore={() => {
-          if (hasMore && !loadingMore && !loading) void load(page + 1, 'more')
-        }}
-      />
-    </div>
+        if (hasMore && !loadingMore && !loading) void load(page + 1, 'more')
+      }}
+    />
   )
 }

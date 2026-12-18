@@ -196,7 +196,6 @@ export function KnowledgeBaseListScreen({
           }
           renderItem={({ item }) => (
             <PressableCard
-              accessibilityRole="button"
               style={styles.card}
               onPress={() => onSelect(item)}
               colorScheme={colorScheme}
@@ -248,24 +247,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      flexShrink: 1,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerSpacer: {
-      width: 32,
-    },
     /* 列表头(搜索 + 分类横排) */
     listBody: {
       paddingBottom: rnSpacingFor.pageBottom,
@@ -280,14 +261,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    chipRow: {
-      paddingVertical: rnSpacing.xs,
-    },
     /* 文章卡 */
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       gap: rnSpacing.xs,
     },
     cardTitle: {

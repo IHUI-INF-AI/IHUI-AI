@@ -22,7 +22,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -113,7 +112,7 @@ export function MyLessonsScreen({
         ) : (
           <View style={styles.card}>
             {items.map((item, idx) => {
-              const progress = clampPercent(Math.round(item.progress ?? 0))
+              const progress = Math.min(100, Math.max(0, Math.round(item.progress ?? 0)))
               const tone = STUDENT_PALETTE[lessonTone(item.status)]
               return (
                 <View
