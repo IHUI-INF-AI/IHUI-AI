@@ -4028,39 +4028,6 @@
     "empty": "ポイントルールなし",
     "title": "ポイントルール"
   },
-  "pointsRecord": {
-    "title": "トークン明細",
-    "tabAll": "すべて",
-    "tabEarn": "獲得",
-    "tabSpend": "消費",
-    "balance": "現在の残高",
-    "empty": "明細記録はありません",
-    "balanceAfter": "変更後の残高"
-  },
-  "points": {
-    "title": "ポイントセンター",
-    "subtitle": "ポイント、レベル、チェックインを確認",
-    "current": "現在のポイント",
-    "totalEarned": "累計獲得",
-    "totalSpent": "累計消費",
-    "nextLevel": "{name} まであと {points} ポイント",
-    "maxLevel": "最高レベルに到達しました",
-    "experience": "経験値",
-    "signIn": {
-      "title": "デイリーチェックイン",
-      "signedIn": "本日チェックイン済み",
-      "notSignedIn": "本日未チェックイン",
-      "todayReward": "本日の報酬",
-      "signInBtn": "チェックインする",
-      "signing": "チェックイン中..."
-    },
-    "ruleLink": "ポイントルール",
-    "txTitle": "ポイント履歴",
-    "empty": "ポイント記録がありません",
-    "loadFailed": "ポイントの読み込みに失敗しました",
-    "balance": "残高",
-    "loadMore": "さらに読み込む"
-  },
   "profileEdit": {
     "avatarTip": "タップでアバターを変更",
     "nicknamePlaceholder": "ニックネームを入力してください",
@@ -5578,22 +5545,6 @@
       "overdue": "期限超過",
       "paused": "一時停止"
     }
-  },
-  "tokenValue": {
-    "balanceLabel": "トークン残高",
-    "bonus": "ボーナス",
-    "empty": "データなし",
-    "frozen": "凍結",
-    "packagesTitle": "チャージパッケージ",
-    "popular": "人気",
-    "recordsTitle": "取引履歴",
-    "tab": {
-      "cost": "消費",
-      "recharge": "チャージ"
-    },
-    "title": "トークン",
-    "tokenUnit": "トークン",
-    "totalCost": "総消費"
   },
   "vipCompare": {
     "basic": "ベーシック",

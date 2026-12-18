@@ -1204,11 +1204,7 @@
     "coupon": "我的优惠券",
     "promotion": "优惠券中心",
     "sectionPoints": "智汇值",
-    "pointsRecord": "智汇值明细",
-    "pointRule": "智汇值规则",
-    "pointHistory": "智汇值记录",
     "taskCenter": "任务中心",
-    "checkIn": "每日签到",
     "ranking": "排行榜",
     "sectionPromote": "推广",
     "promote": "推广中心",
@@ -1624,30 +1620,6 @@
     "priceUnit": "价格",
     "providerTotal": "供应商共 {count} 个模型",
     "title": "模型广场"
-  },
-  "tokenValue": {
-    "balanceLabel": "智汇值余额",
-    "bonus": "奖励",
-    "empty": "暂无数据",
-    "frozen": "冻结",
-    "loadFailed": "加载失败",
-    "packagesTitle": "充值套餐",
-    "popular": "热门",
-    "rechargeLabel": "充值",
-    "recordsTitle": "交易记录",
-    "tab": {
-      "cost": "消费",
-      "recharge": "充值"
-    },
-    "title": "智汇值",
-    "tokenUnit": "智汇值",
-    "totalCost": "总消费",
-    "range7d": "7天",
-    "rangeToday": "今天",
-    "range30d": "30天",
-    "rangeCustom": "自定义",
-    "fromDate": "开始日期",
-    "toDate": "结束日期"
   },
   "messageInput": {
     "document": "文档",
@@ -2395,18 +2367,6 @@
     "rate": "倍速",
     "seek": "跳转"
   },
-  "pointsRecord": {
-    "title": "智汇值明细",
-    "tabAll": "全部",
-    "tabEarn": "获取",
-    "tabSpend": "消耗",
-    "balance": "当前余额",
-    "empty": "暂无明细记录",
-    "balanceAfter": "变动后余额",
-    "loadFailed": "加载智汇值记录失败",
-    "heroSubtitle": "收入与支出明细一目了然，智汇值去向清清楚楚",
-    "heroCountLabel": "条记录"
-  },
   "postCreate": {
     "title": "发布帖子",
     "titleLabel": "标题",
@@ -2936,43 +2896,6 @@
     "markSuccess": "已标记为掌握",
     "markFailed": "标记失败",
     "loadMore": "加载更多"
-  },
-  "points": {
-    "title": "智汇值中心",
-    "subtitle": "查看智汇值、等级与签到",
-    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
-    "current": "当前智汇值",
-    "totalEarned": "累计获得",
-    "totalSpent": "累计消费",
-    "nextLevel": "距离 {name} 还需 {points} 智汇值",
-    "maxLevel": "已达最高等级",
-    "experience": "经验值",
-    "signIn": {
-      "title": "每日签到",
-      "signedIn": "今日已签到",
-      "notSignedIn": "今日未签到",
-      "todayReward": "今日奖励",
-      "signInBtn": "立即签到",
-      "signing": "签到中...",
-      "signInSuccess": "签到成功，获得 {points} 智汇值",
-      "signInFailed": "签到失败",
-      "alreadySigned": "今日已签到",
-      "historyLoadFailed": "签到历史加载失败",
-      "historyConsecutive": "连续 {days} 天",
-      "consecutiveDays": "已连续签到 {days} 天",
-      "history": "签到历史",
-      "empty": "暂无签到记录"
-    },
-    "ruleLink": "智汇值规则",
-    "txTitle": "智汇值流水",
-    "empty": "暂无智汇值记录",
-    "loadFailed": "智汇值加载失败",
-    "balance": "余额",
-    "loadMore": "加载更多",
-    "levelLabel": "等级",
-    "tasks": {
-      "title": "任务中心"
-    }
   },
   "groups": {
     "title": "我的群组",
@@ -4328,15 +4251,6 @@
     "paidLine1": "订单已支付成功，请妥善保管凭证",
     "paidLine2": "如需退款请在 7 天内申请",
     "paidLine3": "专属客服 24 小时在线服务"
-  },
-  "pointHistory": {
-    "balance": "智汇值余额",
-    "empty": "暂无智汇值记录",
-    "loadFailed": "加载智汇值失败",
-    "title": "智汇值记录",
-    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，次日自动清零",
-    "heroSubtitle": "每一笔智汇值增减都记录在这里，随时对账",
-    "heroCountLabel": "条流水"
   },
   "pointRule": {
     "empty": "暂无智汇值规则",
