@@ -3477,7 +3477,7 @@
   },
   "capabilityMarket": {
     "title": "機能マーケット",
-    "subtitle": "プラットフォーム内蔵の MCP 機能を閲覧し、ワンクリックで公開を有効化して Agent ツールを拡張",
+    "subtitle": "プラットフォームのツール・リソース・プロンプトを閲覧し、必要なものを有効化するとすべての AI アシスタントで利用できます。",
     "count": "全 {count} 件の機能",
     "searchPlaceholder": "名前または説明で検索",
     "allCategories": "すべての分類",
@@ -3503,7 +3503,25 @@
     "actionFailed": "操作失敗、後で再試行してください",
     "enableSuccess": "{name} を有効化しました",
     "disableSuccess": "{name} を無効化しました",
-    "notFound": "機能が見つかりません"
+    "notFound": "機能が見つかりません",
+    "tabMarket": "機能マーケット",
+    "tabOverview": "機能一覧",
+    "overviewSubtitle": "プラットフォームの機能一覧と成熟度を確認します。",
+    "empty": "一致する機能がありません。別のキーワードやカテゴリをお試しください。",
+    "retry": "再読み込み",
+    "catBrowser": "ブラウザ",
+    "catComputer": "PC 操作",
+    "catSystem": "システム",
+    "catKnowledge": "ナレッジ",
+    "catCode": "コード",
+    "catFile": "ファイル",
+    "catWeb": "Web",
+    "catMedia": "メディア",
+    "catContent": "コンテンツ作成",
+    "catPublish": "配信",
+    "catAgent": "エージェント",
+    "catInfrastructure": "インフラ",
+    "catOther": "その他"
   },
   "stepDecision": {
     "decision": {

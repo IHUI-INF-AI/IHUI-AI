@@ -45,6 +45,23 @@ const KIND_ICON: Record<CapabilityKind, LucideIcon> = {
   prompt: Sparkles,
 }
 
+/** 后端分类标识 → 词条键（未知分类原样展示） */
+const CATEGORY_LABEL_KEYS = {
+  browser: 'catBrowser',
+  computer: 'catComputer',
+  system: 'catSystem',
+  knowledge: 'catKnowledge',
+  code: 'catCode',
+  file: 'catFile',
+  web: 'catWeb',
+  media: 'catMedia',
+  content: 'catContent',
+  publish: 'catPublish',
+  agent: 'catAgent',
+  infrastructure: 'catInfrastructure',
+  other: 'catOther',
+} as const
+
 /** 健康状态 → 徽章样式 */
 function healthBadge(health: CapabilityHealth): {
   variant: 'success' | 'warning' | 'danger'
@@ -74,7 +91,7 @@ export default function CapabilityMarketPageClient() {
   // 收成同一页的两个标签;默认停在可操作的能力市场。
   const [tab, setTab] = React.useState<'market' | 'overview'>('market')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['capability-market', 'list', { q, category }],
     // 总览标签是静态目录,不需要拉市场接口;切回市场时再取。
     enabled: tab === 'market',
@@ -84,6 +101,11 @@ export default function CapabilityMarketPageClient() {
       return r.data
     },
   })
+
+  const categoryLabel = (cat: string) => {
+    const key = CATEGORY_LABEL_KEYS[cat as keyof typeof CATEGORY_LABEL_KEYS]
+    return key ? t(key) : cat
+  }
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['capability-market', 'list'] })
@@ -126,22 +148,20 @@ export default function CapabilityMarketPageClient() {
           ) : (
             <BadgeCheck className="h-6 w-6 text-primary" />
           )}
-          <h1 className="page-title">{tab === 'market' ? t('title') : '能力总览'}</h1>
+          <h1 className="page-title">{tab === 'market' ? t('title') : t('tabOverview')}</h1>
           {tab === 'market' && !isLoading && !error && (
             <Badge variant="primary">{t('count', { count: total })}</Badge>
           )}
         </div>
         <p className="text-label text-muted-foreground">
-          {tab === 'market'
-            ? t('subtitle')
-            : '按 IHUI 落位路径整理的能力清单，成熟度按 A/B/C 标注。'}
+          {tab === 'market' ? t('subtitle') : t('overviewSubtitle')}
         </p>
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'market' | 'overview')}>
         <TabsList variant="underline" className="border-b-0">
-          <TabsTrigger value="market">能力市场</TabsTrigger>
-          <TabsTrigger value="overview">能力总览</TabsTrigger>
+          <TabsTrigger value="market">{t('tabMarket')}</TabsTrigger>
+          <TabsTrigger value="overview">{t('tabOverview')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -166,7 +186,7 @@ export default function CapabilityMarketPageClient() {
               <option value="">{t('allCategories')}</option>
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {categoryLabel(cat)}
                 </option>
               ))}
             </NativeSelect>
@@ -179,16 +199,29 @@ export default function CapabilityMarketPageClient() {
             </div>
           )}
           {error && (
-            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              {t('loadFailed')}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
+              <span>{t('loadFailed')}</span>
+              <Button
+                variant="outline"
+                onClick={() => void refetch()}
+                className="px-3 py-1.5 text-label text-foreground"
+              >
+                {t('retry')}
+              </Button>
             </div>
           )}
-          {!isLoading && !error && (
+          {!isLoading && !error && items.length === 0 && (
+            <div className="rounded-lg border border-dashed border-stroke-default py-10 text-center text-body text-muted-foreground">
+              {t('empty')}
+            </div>
+          )}
+          {!isLoading && !error && items.length > 0 && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
               {items.map((c) => (
                 <CapabilityCard
                   key={c.id}
                   cap={c}
+                  categoryLabel={categoryLabel(c.category)}
                   acting={actingId === c.id}
                   onToggle={() => void handleToggle(c)}
                 />
@@ -206,10 +239,12 @@ export default function CapabilityMarketPageClient() {
 /** 单条能力卡片:类型图标 / 分类 / 健康 / 权限 / 描述 / 参数数 + 启用开关 */
 function CapabilityCard({
   cap,
+  categoryLabel,
   acting,
   onToggle,
 }: {
   cap: Capability
+  categoryLabel: string
   acting: boolean
   onToggle: () => void
 }) {
@@ -238,7 +273,7 @@ function CapabilityCard({
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span>
-              {t('category')}: {cap.category}
+              {t('category')}: {categoryLabel}
             </span>
             <Badge variant={hb.variant}>
               <hb.icon className="h-3 w-3" />

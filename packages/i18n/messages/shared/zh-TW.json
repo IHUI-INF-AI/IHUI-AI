@@ -3591,7 +3591,7 @@
   },
   "capabilityMarket": {
     "title": "能力市場",
-    "subtitle": "瀏覽平臺自研 MCP 能力,一鍵啟用對外暴露,擴展智能體工具集",
+    "subtitle": "瀏覽平臺提供的工具、資源與提示詞，按需啟用；啟用後所有 AI 助手共享。",
     "count": "共 {count} 項能力",
     "searchPlaceholder": "搜尋能力名稱或描述",
     "allCategories": "全部分類",
@@ -3617,7 +3617,25 @@
     "actionFailed": "操作失敗,請稍後重試",
     "enableSuccess": "{name} 已啟用",
     "disableSuccess": "{name} 已停用",
-    "notFound": "能力不存在"
+    "notFound": "能力不存在",
+    "tabMarket": "能力市場",
+    "tabOverview": "能力總覽",
+    "overviewSubtitle": "檢視平臺能力清單與成熟度說明。",
+    "empty": "沒有找到符合條件的功能，請嘗試其他關鍵詞或分類。",
+    "retry": "重新載入",
+    "catBrowser": "瀏覽器",
+    "catComputer": "電腦操作",
+    "catSystem": "系統",
+    "catKnowledge": "知識庫",
+    "catCode": "程式碼",
+    "catFile": "檔案",
+    "catWeb": "網頁",
+    "catMedia": "媒體",
+    "catContent": "內容創作",
+    "catPublish": "發佈",
+    "catAgent": "智慧體",
+    "catInfrastructure": "基礎設施",
+    "catOther": "其他"
   },
   "stepDecision": {
     "decision": {

@@ -3591,7 +3591,7 @@
   },
   "capabilityMarket": {
     "title": "能力市场",
-    "subtitle": "浏览平台自研 MCP 能力,一键启用对外暴露,扩展智能体工具集",
+    "subtitle": "浏览平台提供的工具、资源与提示词，按需启用；启用后所有 AI 助手共享。",
     "count": "共 {count} 项能力",
     "searchPlaceholder": "搜索能力名称或描述",
     "allCategories": "全部分类",
@@ -3617,7 +3617,25 @@
     "actionFailed": "操作失败,请稍后重试",
     "enableSuccess": "{name} 已启用",
     "disableSuccess": "{name} 已停用",
-    "notFound": "能力不存在"
+    "notFound": "能力不存在",
+    "tabMarket": "能力市场",
+    "tabOverview": "能力总览",
+    "overviewSubtitle": "查看平台能力清单与成熟度说明。",
+    "empty": "没有找到匹配的能力，试试其他关键词或分类。",
+    "retry": "重新加载",
+    "catBrowser": "浏览器",
+    "catComputer": "电脑操作",
+    "catSystem": "系统",
+    "catKnowledge": "知识库",
+    "catCode": "代码",
+    "catFile": "文件",
+    "catWeb": "网页",
+    "catMedia": "媒体",
+    "catContent": "内容创作",
+    "catPublish": "发布",
+    "catAgent": "智能体",
+    "catInfrastructure": "基础设施",
+    "catOther": "其他"
   },
   "stepDecision": {
     "decision": {

@@ -3477,7 +3477,7 @@
   },
   "capabilityMarket": {
     "title": "기능 마켓",
-    "subtitle": "플랫폼 내장 MCP 기능을 둘러보고 원클릭으로 공개를 활성화해 Agent 도구를 확장하세요",
+    "subtitle": "플랫폼에서 제공하는 도구, 리소스, 프롬프트를 둘러보고 필요한 기능을 활성화하면 모든 AI 어시스턴트가 함께 사용합니다.",
     "count": "총 {count}개 기능",
     "searchPlaceholder": "이름 또는 설명으로 검색",
     "allCategories": "전체 분류",
@@ -3503,7 +3503,25 @@
     "actionFailed": "작업 실패, 나중에 다시 시도하세요",
     "enableSuccess": "{name} 활성화됨",
     "disableSuccess": "{name} 비활성화됨",
-    "notFound": "기능을 찾을 수 없음"
+    "notFound": "기능을 찾을 수 없음",
+    "tabMarket": "기능 마켓",
+    "tabOverview": "기능 개요",
+    "overviewSubtitle": "플랫폼 기능 목록과 성숙도 설명을 확인합니다.",
+    "empty": "일치하는 기능이 없습니다. 다른 키워드나 분류를 시도해 보세요.",
+    "retry": "다시 불러오기",
+    "catBrowser": "브라우저",
+    "catComputer": "컴퓨터 조작",
+    "catSystem": "시스템",
+    "catKnowledge": "지식",
+    "catCode": "코드",
+    "catFile": "파일",
+    "catWeb": "웹",
+    "catMedia": "미디어",
+    "catContent": "콘텐츠 제작",
+    "catPublish": "배포",
+    "catAgent": "에이전트",
+    "catInfrastructure": "인프라",
+    "catOther": "기타"
   },
   "stepDecision": {
     "decision": {

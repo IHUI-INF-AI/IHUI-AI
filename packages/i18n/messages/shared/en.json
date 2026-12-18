@@ -3591,7 +3591,7 @@
   },
   "capabilityMarket": {
     "title": "Capability Market",
-    "subtitle": "Browse the platform's built-in MCP capabilities, enable exposure in one click to extend the Agent toolset",
+    "subtitle": "Browse the platform's tools, resources and prompts. Enable what you need and every AI assistant can use it.",
     "count": "{count} capabilities",
     "searchPlaceholder": "Search by name or description",
     "allCategories": "All categories",
@@ -3617,7 +3617,25 @@
     "actionFailed": "Action failed, please retry later",
     "enableSuccess": "{name} enabled",
     "disableSuccess": "{name} disabled",
-    "notFound": "Capability not found"
+    "notFound": "Capability not found",
+    "tabMarket": "Capability Market",
+    "tabOverview": "Capability Overview",
+    "overviewSubtitle": "Review the platform capability list and maturity notes.",
+    "empty": "No matching capabilities. Try another keyword or category.",
+    "retry": "Reload",
+    "catBrowser": "Browser",
+    "catComputer": "Computer use",
+    "catSystem": "System",
+    "catKnowledge": "Knowledge",
+    "catCode": "Code",
+    "catFile": "Files",
+    "catWeb": "Web",
+    "catMedia": "Media",
+    "catContent": "Content",
+    "catPublish": "Publishing",
+    "catAgent": "Agent",
+    "catInfrastructure": "Infrastructure",
+    "catOther": "Other"
   },
   "stepDecision": {
     "decision": {
