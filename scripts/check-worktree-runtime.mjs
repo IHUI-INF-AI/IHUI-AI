@@ -6,7 +6,7 @@
 // 2026-12-03 立:§12d worktree 运行面硬闸。存量 worktree 只许收尾;任何新增路径
 // 都不能过 commit/push。
 // 2026-12-04 改:--reap-clean 对「脏新树」不再一律阻断——先把它未提交/未跟踪的内容
-// 打成 refs/heads/preserve/worktree-<slug>-<时间> 保全,再摘注册条目并删目录。
+// 打成 refs/ihui-backup/worktree-<slug>-<时间> 保全(2026-12-18 起不再写 refs/heads 旁支),再摘注册条目并删目录。
 // 立因:脏新树只报不删时,一棵别人的脏树就能把全队 commit/push 卡死(实测 pinwt/pinwt2),
 // 全队只能跳钩,禁令反而作废(§12e/§12f 同型)。ACL 硬拒一并撤掉:它同样会挡住提交链
 // 自己的基线树(scripts/safe-commit.mjs 的 gate 归因面),等于用一条禁令换掉整条门链。
@@ -148,7 +148,7 @@ function statusPorcelain(path) {
 }
 
 /**
- * 脏新树的保全:把该树的全部未提交/未跟踪内容打成 preserve/ 分支(带 parent,可 diff 复核)。
+ * 脏新树的保全:把该树的全部未提交/未跟踪内容打成 ihui-backup/worktree-* ref(带 parent,可 diff 复核)。
  * 任何一步失败就返回 null,由调用方按「保全失败 ⇒ 阻断」处理 —— 绝不静默吞内容。
  */
 function preserveUnapproved(row) {
@@ -158,18 +158,18 @@ function preserveUnapproved(row) {
     const head = git(['-C', row.path, 'rev-parse', 'HEAD'])
     const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 12)
     const slug = (row.pathNorm.split('/').filter(Boolean).pop() || 'wt').replace(/[^a-z0-9._-]/gi, '-')
-    const base = `preserve/worktree-${slug}-${stamp}`
+    const base = `ihui-backup/worktree-${slug}-${stamp}`
     let ref = base
     for (let i = 2; i < 100; i += 1) {
       try {
-        git(['rev-parse', '--verify', '--quiet', `refs/heads/${ref}`])
+        git(['rev-parse', '--verify', '--quiet', `refs/${ref}`])
         ref = `${base}-${i}`
       } catch {
         break
       }
     }
     const commit = git(['commit-tree', tree, '-p', head, '-m', `preserve: snapshot uncommitted work in ${row.path}`])
-    git(['update-ref', `refs/heads/${ref}`, commit])
+    git(['update-ref', `refs/${ref}`, commit])
     return ref
   } catch {
     return null

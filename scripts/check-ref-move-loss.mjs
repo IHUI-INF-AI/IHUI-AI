@@ -17,7 +17,7 @@
  * 本器做的事只有一件,而且只做这一件:
  *   1. 记住上一轮看到的 HEAD(`.ihui-agent/state/ref-move-watch.json`);
  *   2. 本轮再读 HEAD,若「旧 HEAD 是新 HEAD 的祖先」⇒ 正常推进,只更新记号;
- *   3. 若不是祖先 ⇒ 判定"位移丢了提交":**立刻**在旧 HEAD 上打 `preserve/refmove-<短sha>-<时刻>`
+ *   3. 若不是祖先 ⇒ 判定"位移丢了提交":**立刻**在旧 HEAD 上打 `refs/ihui-backup/refmove-<短sha>-<时刻>`
  *      分支(让被丢的提交永远可达,§22 删除安全规则),并向 `.ihui-agent/state/ref-move-loss.jsonl`
  *      逐条记账(旧/新 sha、丢失枚数、丢失清单前 20 条、处置结果)。
  *
@@ -317,13 +317,13 @@ function main(argv) {
   const countRaw = git(['rev-list', '--count', `${curHead}..${prevHead}`])
   const droppedCount = countRaw === null ? droppedLines.length : Number(countRaw)
 
-  const branch = `preserve/refmove-${prevHead.slice(0, 11)}-${stamp()}`
+  const branch = `ihui-backup/refmove-${prevHead.slice(0, 11)}-${stamp()}`
   let preserved = false
   let preserveError = ''
   if (!flags.has('--check')) {
-    const made = git(['branch', branch, prevHead])
+    const made = git(['update-ref', `refs/${branch}`, prevHead])
     preserved = made !== null
-    if (!preserved) preserveError = 'git branch 失败(见 §22:不得先删后想)'
+    if (!preserved) preserveError = 'git update-ref 失败(见 §22:不得先删后想)'
   }
 
   // 归因 + 自动回补(先保全再回补:保全在前,回补失败也不会丢)

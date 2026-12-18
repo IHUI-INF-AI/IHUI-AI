@@ -71,6 +71,26 @@ while read -r _old _new ref; do
   case "$ref" in
     refs/heads/*)
       [ "$_new" = "$ZERO" ] && continue      # 删除分支
+      # ── branch-create-guard(2026-12-18 立,根治本地新建旁支)────────────
+      # 单分支开发强制规则(AGENTS §9b):除 main 与临时 goal/* 外,禁止新建任何本地分支。
+      # 新增旁支一律在 git 引用事务层拦住(--no-verify 也绕不过);备份用 refs/ihui-backup/*。
+      case "$ref" in
+        refs/heads/main|refs/heads/goal/*) ;;
+        *)
+          BC_OLD="$_old"
+          [ "$BC_OLD" = "$ZERO" ] && BC_OLD=$(git rev-parse --verify "$ref" 2>/dev/null)
+          if [ -z "$BC_OLD" ] && [ "${IHUI_ALLOW_BRANCH_CREATE:-0}" != "1" ]; then
+            {
+              printf '\n'
+              printf '✋ branch-create-guard:已拦截新建分支 %s\n' "$ref"
+              printf '   本仓单分支开发(AGENTS §9b):只允许 main,禁止在本地新建旁支。\n'
+              printf '   正路:改动直接在 main 提交;备份写非分支命名空间 refs/ihui-backup/*。\n'
+              printf '   /goal 临时分支只允许 goal/* 前缀;应急:IHUI_ALLOW_BRANCH_CREATE=1 <命令>\n'
+            } >&2
+            exit 1
+          fi
+          ;;
+      esac
       # 符号引用(HEAD -> ref:refs/heads/x)不是提交,不在此判
       case "$_new" in ref:*) continue ;; esac
       [ ${#_new} -ge 40 ] || continue        # 非完整 oid,不判

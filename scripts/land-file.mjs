@@ -27,7 +27,7 @@
 //
 // 退出码:0 已入库;1 失败(会打印原因,不半途留残)
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync, mkdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { acquireSync, releaseSync } from './git-write-lock.mjs'
 
@@ -219,12 +219,14 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     const ok = git(['rev-parse', 'HEAD']) === commit
     // 2026-12-14 立(实证):同步腿会把本地 main 重置到 origin 线,本次会话前落的一串提交
     // 在历史里已不是 HEAD 祖先(`merge-base --is-ancestor` 返回 1),只剩对象库里的悬空。
-    // 故每次入库同时把 `autonomy-local` 推到同一点 —— 这条 ref 同步腿不碰,是本地唯一
+    // 故每次入库同时把备份推到同一点 —— 这条 ref 同步腿不碰,是本地唯一
     // 能证明"这枚确实落过"的持久面;之后可从这里 cherry-pick 回去。
+    // 2026-12-18:备份必须落在非分支命名空间 refs/ihui-backup/*,禁止再造 refs/heads 旁支。
     if (ok) {
       try {
-        const bak = join(gitDir, 'refs', 'heads', 'autonomy-local')
+        const bak = join(gitDir, 'refs', 'ihui-backup', 'autonomy-local')
         const bakTmp = join(gitDir, `autonomy-local.land-${process.pid}-${Date.now()}`)
+        mkdirSync(join(gitDir, 'refs', 'ihui-backup'), { recursive: true })
         writeFileSync(bakTmp, commit + '\n', 'utf8')
         renameSync(bakTmp, bak)
       } catch (err) {
