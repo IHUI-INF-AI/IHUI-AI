@@ -18,7 +18,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TeamList } from './TeamList'
 import { TeamDialog } from './TeamDialog'
 import type { TeamMember } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function TeamPage() {
   const locale = useLocale()
@@ -41,9 +41,10 @@ export default function TeamPage() {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['developer', 'team'],
-    queryFn: () => apiOrThrow<TeamMember[]>('/api/developer/team').catch(() => [] as TeamMember[]),
+    queryFn: () => apiOrThrow<TeamMember[]>('/api/developer/team'),
     enabled: allow,
   })
 
@@ -133,10 +134,11 @@ export default function TeamPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.team.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="团队成员加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 

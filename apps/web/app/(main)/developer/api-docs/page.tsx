@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
 import { SdkExamples } from '@/components/api-docs/SdkExamples'
 import { CurlPlayground } from '@/components/api-docs/CurlPlayground'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface ApiParam {
   name: string
@@ -142,10 +142,10 @@ export default function ApiDocsPage() {
     data: groups = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['developer', 'api-docs'],
-    queryFn: () =>
-      apiOrThrow<ApiDocGroup[]>('/api/developer/docs').catch(() => [] as ApiDocGroup[]),
+    queryFn: () => apiOrThrow<ApiDocGroup[]>('/api/developer/docs'),
   })
 
   const filtered = React.useMemo(() => {
@@ -189,10 +189,11 @@ export default function ApiDocsPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.api-docs.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="接口文档加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 

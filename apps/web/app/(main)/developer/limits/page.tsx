@@ -13,7 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -47,10 +48,9 @@ export default function LimitsPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'limits'],
-    queryFn: () =>
-      apiOrThrow<LimitsData>('/api/developer/limits').catch(() => ({ items: [] }) as LimitsData),
+    queryFn: () => apiOrThrow<LimitsData>('/api/developer/limits'),
     enabled: allow,
   })
 
@@ -107,8 +107,15 @@ export default function LimitsPage() {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               加载中...
             </div>
+          ) : error ? (
+            <ErrorState
+              message="限额数据加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+              retryLabel="重试"
+            />
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">暂无限额数据</p>
+            <Empty title="暂无限额数据" variant="dense" />
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               {items.map((item) => {

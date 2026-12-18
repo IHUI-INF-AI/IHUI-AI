@@ -2203,6 +2203,30 @@ function Sync-CleanBuildSourceIncremental {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
     }
     if ($get.Count -gt 0) {
+        # 2026-12-18 提速:单次 ls-tree + 单次 cat-file --batch 流式写入并逐枚自证 blob 哈希(Node 脚本),
+        # 取代逐文件 fork git (100 文件 38s → <1s);任何失败都原样回落旧逐枚路径,安全语义不变。
+        $fastOk = $false
+        $syncHelper = Join-Path $PSScriptRoot 'ihui-clean-sync.mjs'
+        $nodeSync = Resolve-NodeExe
+        if ((Test-Path -LiteralPath $syncHelper) -and $nodeSync) {
+            $pathsFile = Join-Path $CleanBuildRootDefault ('.sync-paths-' + [guid]::NewGuid().ToString('N') + '.txt')
+            try {
+                Set-Content -LiteralPath $pathsFile -Value ($get -join "`n") -Encoding utf8 -NoNewline -ErrorAction Stop
+                $syncOut = @(& $nodeSync $syncHelper --repo $Root --wt $Wt --sha $To --paths $pathsFile 2>&1)
+                $syncRc = $LASTEXITCODE
+                if ($syncRc -eq 0) {
+                    $fastOk = $true
+                    Log ("[clean-out] 批量流式同步完成:写入并逐枚校验 {0} 枚 @ {1}" -f $get.Count, $To.Substring(0, 10))
+                } else {
+                    Log ("[clean-out] WARN 批量流式同步失败(exit={0})⇒ 回退逐枚路径: {1}" -f $syncRc, (($syncOut | Select-Object -Last 2) -join ' '))
+                }
+            } catch {
+                Log "[clean-out] WARN 批量流式同步异常⇒ 回退逐枚路径:$_"
+            } finally {
+                Remove-Item -LiteralPath $pathsFile -Force -ErrorAction SilentlyContinue
+            }
+        }
+        if (-not $fastOk) {
         $idx = Join-Path $CleanBuildRootDefault ('.src-index-' + $To.Substring(0, 12))
         Remove-Item -LiteralPath $idx -Force -ErrorAction SilentlyContinue
         $prefix = $Wt.TrimEnd('\') + '\'
@@ -2251,6 +2275,7 @@ function Sync-CleanBuildSourceIncremental {
             $exp = $expect[$get[$i]]
             if (-not $exp) { Log "[clean-out] 增量同步校验缺期望哈希:$($get[$i]) ⇒ 全量导出"; return $false }
             if ("$($got[$i])".Trim() -ne $exp) { Log "[clean-out] 增量同步内容不一致:$($get[$i]) ⇒ 全量导出"; return $false }
+        }
         }
     }
     try { Set-Content -LiteralPath (Join-Path $Wt $CleanBuildShaFile) -Value $To -NoNewline -ErrorAction Stop } catch { Log "[clean-out] WARN 版本标记未落盘:$_" }
@@ -2917,9 +2942,10 @@ function Build-Web {
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
-    # 2026-12-18 提速:部署轮默认开启 Turbopack 持久缓存(净面热缓存构建实测 40s vs 153s);
-    # 外部显式设 0 可关闭,构建失败时下方自动回退 0 再重试。
-    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
+    # 2026-12-18 提速实测修正:真实部署每轮都有源码/依赖包变更,持久缓存要校验并读写约1.7GB,
+    # 反而比无缓存冷构建慢(实测 149~238s vs 135s);默认关闭,仅零变更热构建场景才有收益。
+    # 外部显式设 1 可开启,构建失败时下方仍自动回退 0 再重试。
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
@@ -2994,7 +3020,7 @@ function Build-Web {
             #    失效方向保守:状态文件读不出 / 缓存目录不在 ⇒ 直接冷构建(只多一行日志)。
             #    关掉:IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off。
             #    实测(2026-11-22 01:0x 手工同法):冷构建 ≈9 分钟 → 复用后 ≈4 分钟。
-            if ($try -eq 1 -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
+            if ($try -eq 1 -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
                 try {
                     # 2026-12-18 提速:上一轮若构建成功但切流前闸失败,新缓存落在**非活跃色**(如 .next-blue);
                     # 只认活跃色会把已建好的约 1.7GB 缓存当成过期而整轮重建。这里在 blue/green/单实例三份
@@ -4545,7 +4571,7 @@ $forcedRemoteTip = ''
 # 处置:本段所有 git 调用一律 `-C $Root`,并把取源仓库打进日志(可一眼看出打到了谁)。
 Log "取源仓库 = $Root"
 Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 6
+$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 2
 $r.Output.Trim() | Write-Host
 if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
     $fetchSource = 'origin'

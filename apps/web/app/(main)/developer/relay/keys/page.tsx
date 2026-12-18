@@ -36,12 +36,12 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RelayKey {
   id: string
@@ -160,10 +160,9 @@ export default function RelayKeysPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'relay', 'keys'],
-    queryFn: () =>
-      apiOrThrow<KeysData>('/api/developer/relay/keys').catch(() => ({ list: [] }) as KeysData),
+    queryFn: () => apiOrThrow<KeysData>('/api/developer/relay/keys'),
     enabled: allow,
   })
   const list = data?.list ?? []
@@ -382,10 +381,11 @@ export default function RelayKeysPage() {
       )}
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.relay.keys.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="API Key 加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -396,7 +396,7 @@ export default function RelayKeysPage() {
             {td('loading')}
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">{td('noData')}</p>
+          <Empty title={td('noData')} variant="dense" />
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => {

@@ -34,6 +34,7 @@ function MiniButton({
   const bg = dark ? mini.bgDark : mini.bg
 
   return (
+    // button-exempt: 更新重启轻量胶囊的软蓝底色随深浅色切换，由 UPDATE_PROMPT.mini 跨端契约统一管控
     <Button
       variant="ghost"
       size="mini"

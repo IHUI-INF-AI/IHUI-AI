@@ -19,7 +19,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { ListPager, PageShell } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 // --- 类型定义(与后端 schema 对齐,JSON 序列化后 Date → string) ---
 interface Conversation {
@@ -83,14 +83,12 @@ export default function ConversationsPage() {
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const num = new Intl.NumberFormat(locale)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'conversations', page],
     enabled: allow,
     queryFn: () =>
       apiOrThrow<Paginated<Conversation>>(
         `/api/developer/conversations?page=${page}&pageSize=${PAGE_SIZE}`,
-      ).catch(
-        () => ({ items: [], total: 0, page, pageSize: PAGE_SIZE }) as Paginated<Conversation>,
       ),
   })
 
@@ -160,10 +158,11 @@ export default function ConversationsPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.conversations.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="对话记录加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 

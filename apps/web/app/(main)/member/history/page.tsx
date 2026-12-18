@@ -11,7 +11,6 @@ import { Loader2, LogIn } from 'lucide-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { HistoryScreen } from '@ihui/rn-app/pilot'
-import type { HistoryItem } from '@ihui/types'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
@@ -41,12 +40,10 @@ export default function MemberHistoryPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'history'],
     queryFn: () =>
-      listBrowseHistory()
-        .then((r) => {
-          if (!r.success) throw new Error(r.error)
-          return r.data.list ?? []
-        })
-        .catch(() => [] as HistoryItem[]),
+      listBrowseHistory().then((r) => {
+        if (!r.success) throw new Error(r.error)
+        return r.data.list ?? []
+      }),
     enabled: ready && isAuthenticated,
   })
 

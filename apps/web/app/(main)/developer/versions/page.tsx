@@ -12,9 +12,10 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const API_VERSION_STATUS_KEYS: Record<'stable' | 'beta' | 'deprecated' | 'sunset', string> = {
   stable: 'status.stable',
@@ -63,10 +64,10 @@ export default function VersionsPage() {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['developer', 'versions'],
-    queryFn: () =>
-      apiOrThrow<ApiVersion[]>('/api/developer/versions').catch(() => [] as ApiVersion[]),
+    queryFn: () => apiOrThrow<ApiVersion[]>('/api/developer/versions'),
     enabled: allow,
   })
 
@@ -81,10 +82,11 @@ export default function VersionsPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.versions.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="API 版本加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -97,7 +99,7 @@ export default function VersionsPage() {
           {t('loading')}
         </div>
       ) : list.length === 0 ? (
-        <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
+        <Empty title={t('empty')} variant="dense" />
       ) : (
         <div className="space-y-3">
           {list.map((v) => {
