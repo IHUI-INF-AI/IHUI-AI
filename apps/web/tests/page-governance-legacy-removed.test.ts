@@ -1027,3 +1027,43 @@ describe('扩展侧栏打开网页端不得再指向已下线地址', () => {
     expect(src).not.toContain('href="/agreement?type=')
   })
 })
+
+describe('用户可见文案禁用词守卫', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+
+  function walkTextFiles(dir: string): string[] {
+    const out: string[] = []
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '__tests__' || entry.name === 'tests' || entry.name === 'node_modules')
+        continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...walkTextFiles(full))
+      else if (/\.(ts|tsx|json|js|mjs)$/.test(entry.name)) out.push(full)
+    }
+    return out
+  }
+
+  it('网页端、跨端与词库中不得生成「中转站」文案', () => {
+    const roots = [
+      'apps/web/app',
+      'apps/web/src',
+      'apps/extension/entrypoints',
+      'apps/mobile-rn/src',
+      'apps/miniapp-taro/src',
+      'packages/i18n/messages/web',
+      'packages/i18n/messages/shared',
+    ]
+    const hits: string[] = []
+    for (const root of roots) {
+      const abs = join(repoRoot, root)
+      if (!existsSync(abs)) continue
+      for (const file of walkTextFiles(abs)) {
+        const src = readFileSync(file, 'utf8')
+        if (src.includes('中转站') || src.includes('中轉站')) {
+          hits.push(file.slice(repoRoot.length + 1))
+        }
+      }
+    }
+    expect(hits).toEqual([])
+  })
+})
