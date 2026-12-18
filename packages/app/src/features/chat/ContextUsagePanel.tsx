@@ -17,7 +17,7 @@ import {
   type AttributionMessage,
 } from '@ihui/shared/utils'
 import type { SegmentLabelKey } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 上下文占用归因面板(RN 消费端)— 消费共享引擎 computeContextAttribution,
@@ -123,18 +123,16 @@ export function ContextUsagePanel({
   return (
     <View style={styles.wrap}>
       <View style={styles.chipRow}>
-        <Tappable
+        {/* 2026-11-23:折叠摘要只说"是什么 + 占比";原始 token 分数移进展开面板。
+            原来顶端直接写 `0% · 44 / 128,000`,在 0% 档读起来像一行坏掉的乱码。 */}
+        <Button
+          variant="tertiary"
+          size="mini"
           onPress={() => setExpanded((v) => !v)}
-          accessibilityRole="button"
           accessibilityState={{ expanded }}
-          style={styles.chip}
         >
-          {/* 2026-11-23:折叠摘要只说"是什么 + 占比";原始 token 分数移进展开面板。
-              原来顶端直接写 `0% · 44 / 128,000`,在 0% 档读起来像一行坏掉的乱码。 */}
-          <Text style={styles.summary}>
-            {t('chat.contextUsage.title')} {percent}%
-          </Text>
-        </Tappable>
+          {`${t('chat.contextUsage.title')} ${percent}%`}
+        </Button>
       </View>
 
       {expanded ? (
@@ -248,19 +246,6 @@ function createStyles(tk: AppThemeTokens) {
     // 摘要行单独一层:胶囊独占一行,展开面板落在它下方(2026-11-23 修:此前 wrap 直接 row,
     // 展开时明细被挤到胶囊右侧成了面条形)。
     chipRow: { flexDirection: 'row' },
-    // 摘要做成浅底胶囊:它本身是可点开的控件,裸文字既没有可点暗示、也不属于任何视觉分组。
-    chip: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
-    },
-    summary: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-      fontVariant: ['tabular-nums'],
-    },
     panel: {
       marginTop: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,

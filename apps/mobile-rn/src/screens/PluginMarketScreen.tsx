@@ -7,16 +7,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { Button, Tappable, openExternal } from '@ihui/ui-native'
+  BrandHero,
+  ErrorState,
+  getTokens,
+  PageShell,
+  SearchInput,
+  SegmentedTabs,
+} from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { Button, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -138,38 +138,27 @@ export function PluginMarketScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
-          </Button>
+          <ErrorState
+            colorScheme={resolvedTheme}
+            message={t('common.loadFailed')}
+            retryLabel={t('common.retry')}
+            onRetry={() => void load()}
+            dense
+          />
         ) : (
           rows.map((p) => (
-            <View
-              key={p.id}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
-                },
-              ]}
-            >
+            <View key={p.id} style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                   {p.name}
                 </Text>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant={states[p.id] ? 'tertiary' : 'outline'}
+                  size="mini"
                   onPress={() => void toggle(p.id)}
-                  style={[
-                    styles.chip,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
-                  ]}
                 >
-                  <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
-                    {states[p.id] ? t('pluginMarket.installed') : t('pluginMarket.install')}
-                  </Text>
-                </Tappable>
+                  {states[p.id] ? t('pluginMarket.installed') : t('pluginMarket.install')}
+                </Button>
               </View>
               <Text style={[styles.desc, { color: tk.text.secondary }]} numberOfLines={3}>
                 {p.description}
@@ -216,8 +205,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacingFor.cardPad },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   cardTitle: {
     flex: 1,
@@ -228,11 +216,6 @@ const styles = StyleSheet.create({
   desc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
   meta: { fontSize: rnType.caption.size },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
   link: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
