@@ -34032,7 +34032,8 @@
     "pendingTitle": "有件事卡在我這了",
     "pendingBody": "壓著 {count} 件刪除申請，你不點頭我不能動手。去主視窗「待你確認」處理一下。",
     "recentFailTitle": "剛才那件沒跑成",
-    "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。"
+    "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。",
+    "closeAria": "關掉這則留言"
   },
   "masterReviewFailure": {
     "executor": "執行者",
@@ -34054,7 +34055,8 @@
     "millis": "{ms} 毫秒",
     "dismiss": "先不處理",
     "control": "控制這條任務",
-    "executor": "執行者"
+    "executor": "執行者",
+    "stepsLoadFailed": "執行明細沒取回來"
   },
   "masterSessionTasks": {
     "requestFailed": "請求失敗",
@@ -34124,5 +34126,68 @@
     "teamsLoadFailed": "團隊列表沒讀到：可以先建個人範圍的智慧體",
     "nameRequired": "先給它起個中文名，例如「週報整理員」",
     "teamRequired": "選了團隊範圍就得挑一個團隊；沒團隊就先建個人範圍"
+  },
+  "sharedMasterTasks": {
+    "defaultMasterName": "總管",
+    "statusRunning": "在跑",
+    "statusBlocked": "卡住",
+    "statusFailed": "失敗",
+    "statusSucceeded": "已完成",
+    "statusEndedOther": "其他結局",
+    "filterOnly": "只看「{label}」的任務",
+    "viewAll": "看全部",
+    "dispatchLive": "派單實況",
+    "gotIt": "知道了",
+    "emptyAskAiLabel": "問總管怎麼辦",
+    "emptyAskAiPrompt": "我的總管任務列表是空的。請結合執行帳本告訴我現在該怎麼開始：如果確實一件都沒派過，給我最小的、可直接派發的活；如果派過但列表被清掉了，告訴我怎麼查回來。",
+    "filteredHint": "沒有「{label}」的任務，點上面的「看全部」看全部任務。",
+    "controlSummary": "卡住的任務？按編號精確控制",
+    "loadFailed": "任務列表沒取回來，檢查網路後重試",
+    "clearMemoryFailed": "清空對話記錄失敗",
+    "hidePartial": "伺服器只收起了 {hidden}/{total} 條",
+    "hideFailed": "伺服器隱藏失敗",
+    "hiddenLocal": "已從「我的任務」收起這組記錄。",
+    "hiddenSynced": "伺服器也已同步收起。",
+    "hiddenLocalOnly": "伺服器同步失敗，本次只在本機收起：{error}",
+    "memoryError": "對話記憶沒清掉：{error}",
+    "memoryCleared": "這次對話的上下文記憶已清空。",
+    "artifactsKept": "已經生成的檔案和審計記錄都保留。",
+    "clearTitle": "這組任務已經全部收尾",
+    "clearDesc": "總管任務「{goal}」下的 {count} 個任務都已結束{success}{failed}。清除後這組記錄會從列表收起，對話上下文記憶一併清空；已生成的檔案和審計記錄不會被刪除。",
+    "clearSuccess": "，成功 {count} 個",
+    "clearFailed": "，失敗 {count} 個",
+    "keep": "先保留",
+    "clearing": "正在清除…",
+    "clearAction": "清除這組記錄",
+    "loadStepsFailed": "執行明細沒取回來"
+  },
+  "agentChatManage": {
+    "manage": "管理",
+    "manageAria": "管理這個智慧體"
+  },
+  "masterPaneHandle": {
+    "left": "調整對話區寬度",
+    "right": "調整動態區寬度",
+    "aria": "{label}（拖動，或方向鍵，雙擊復位）"
+  },
+  "agentStatus": {
+    "active": "在用",
+    "disabled": "未啟用",
+    "draft": "草稿",
+    "published": "已上架",
+    "deleted": "已刪除",
+    "archived": "已歸檔",
+    "unknown": "狀態未知"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "總管工作區頁籤"
+  },
+  "masterVoice": {
+    "buttonAria": "說話派活：點一下開始錄音，再點一下結束"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "稍後重新整理再試",
+    "loadUnifiedFailed": "稍後重新整理再試",
+    "createFailed": "沒建成，稍後再試"
   }
 }

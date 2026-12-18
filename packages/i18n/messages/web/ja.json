@@ -34026,7 +34026,8 @@
     "pendingTitle": "確認待ちがあります",
     "pendingBody": "削除申請が {count} 件止まっています。承認しないと実行できません。メインウィンドウの「確認待ち」で処理してください。",
     "recentFailTitle": "さっきの件は失敗しました",
-    "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。"
+    "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。",
+    "closeAria": "このメモを閉じる"
   },
   "masterReviewFailure": {
     "executor": "実行者",
@@ -34048,7 +34049,8 @@
     "millis": "{ms} ミリ秒",
     "dismiss": "今はしない",
     "control": "このタスクを操作",
-    "executor": "実行者"
+    "executor": "実行者",
+    "stepsLoadFailed": "実行明細を取得できませんでした"
   },
   "masterSessionTasks": {
     "requestFailed": "リクエストに失敗しました",
@@ -34118,5 +34120,68 @@
     "teamsLoadFailed": "チーム一覧を取得できませんでした。まず個人範囲のエージェントを作成できます",
     "nameRequired": "まず名前を付けてください（例：「週報整理担当」）",
     "teamRequired": "チーム範囲を選んだ場合はチームを指定してください。チームがなければ個人範囲で作成してください"
+  },
+  "sharedMasterTasks": {
+    "defaultMasterName": "総管",
+    "statusRunning": "実行中",
+    "statusBlocked": "保留中",
+    "statusFailed": "失敗",
+    "statusSucceeded": "完了",
+    "statusEndedOther": "その他",
+    "filterOnly": "「{label}」のタスクのみ表示",
+    "viewAll": "すべて表示",
+    "dispatchLive": "割り当て状況",
+    "gotIt": "了解",
+    "emptyAskAiLabel": "総管に相談する",
+    "emptyAskAiPrompt": "総管のタスク一覧が空です。実行台帳を見て、今どこから始めるべきか教えてください。まだ何も割り当てていなければ最小の実行可能なタスクを1つ、割り当てたのに一覧から消えていれば戻し方を教えてください。",
+    "filteredHint": "「{label}」のタスクはありません。上の「すべて表示」で全タスクを確認してください。",
+    "controlSummary": "止まっているタスク？番号で正確に操作",
+    "loadFailed": "タスク一覧を取得できませんでした。ネットワークを確認して再試行してください",
+    "clearMemoryFailed": "会話履歴のクリアに失敗しました",
+    "hidePartial": "サーバーは {hidden}/{total} 件のみ非表示にしました",
+    "hideFailed": "サーバーでの非表示に失敗しました",
+    "hiddenLocal": "このグループを「マイタスク」から非表示にしました。",
+    "hiddenSynced": "サーバーにも反映しました。",
+    "hiddenLocalOnly": "サーバー同期に失敗し、今回はローカルのみ非表示：{error}",
+    "memoryError": "会話メモリをクリアできませんでした：{error}",
+    "memoryCleared": "この会話のコンテキストメモリをクリアしました。",
+    "artifactsKept": "生成済みファイルと監査記録は保持されます。",
+    "clearTitle": "このグループのタスクはすべて完了しました",
+    "clearDesc": "総管タスク「{goal}」配下の {count} 件はすべて終了しました{success}{failed}。クリアすると一覧から非表示になり、会話コンテキストメモリも消去されます。生成済みファイルと監査記録は削除されません。",
+    "clearSuccess": "、成功 {count} 件",
+    "clearFailed": "、失敗 {count} 件",
+    "keep": "今は残す",
+    "clearing": "クリア中…",
+    "clearAction": "このグループをクリア",
+    "loadStepsFailed": "実行明細を取得できませんでした"
+  },
+  "agentChatManage": {
+    "manage": "管理",
+    "manageAria": "このエージェントを管理"
+  },
+  "masterPaneHandle": {
+    "left": "会話エリアの幅を調整",
+    "right": "アクティビティエリアの幅を調整",
+    "aria": "{label}（ドラッグ、方向キー、ダブルクリックでリセット）"
+  },
+  "agentStatus": {
+    "active": "使用中",
+    "disabled": "無効",
+    "draft": "下書き",
+    "published": "公開済み",
+    "deleted": "削除済み",
+    "archived": "アーカイブ済み",
+    "unknown": "状態不明"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "総管ワークスペースのタブ"
+  },
+  "masterVoice": {
+    "buttonAria": "音声で依頼：クリックで録音開始、もう一度クリックで終了"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "後で更新して再試行してください",
+    "loadUnifiedFailed": "後で更新して再試行してください",
+    "createFailed": "作成できませんでした。後でもう一度お試しください"
   }
 }

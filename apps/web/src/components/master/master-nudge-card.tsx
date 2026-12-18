@@ -6,6 +6,7 @@
 'use client'
 
 import { X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ interface NudgeProps {
 
 /** 一条「留言」而不是一条「状态」：第一人称、说清后果、指明去处。 */
 export function Nudge({ tone, icon: Icon, title, body, className, onClose }: NudgeProps) {
+  const t = useTranslations('masterNudge')
   return (
     <div
       className={cn(
@@ -60,7 +62,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
         <TapTarget
           type="button"
           onClick={onClose}
-          aria-label="关掉这条留言"
+          aria-label={t('closeAria')}
           className="mt-0.5 h-4 w-4 shrink-0 rounded text-master-ink-faint transition-colors hover:bg-master-soft-2 hover:text-master-ink"
         >
           <X className="mx-auto h-3 w-3" aria-hidden />
