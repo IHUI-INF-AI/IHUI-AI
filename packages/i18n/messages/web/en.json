@@ -33969,5 +33969,28 @@
     "mobileTitle": "AI Supervisor",
     "mobileSubtitle": "Dispatch tasks, check runs, collect deliverables",
     "defaultMasterName": "Supervisor"
+  },
+  "masterChatWelcome": {
+    "intro": "Focus on your work. I will come back to you when there is progress or a decision is needed.",
+    "named": "I am called {name} for now. You can rename me and change it anytime later.",
+    "tryLabel": "Try saying",
+    "demoLabel": "Run a solo-company demo",
+    "demoPrompt": "Walk me through the Solo Company demo using “write a short-video script for a small street shop” as the example, and actually do four steps in order:\n① First take stock of my current agents;\n② Break this goal into 2–3 roles and explain each one's responsibility; ask me to confirm before creating roles;\n③ Dispatch one small immediately deliverable task to one role and produce a sellable deliverable;\n④ Based on that deliverable, draft a listing (name, highlights, price range, launch copy, deliverables list).\nAfter each step, tell me the result and the next step first; for external actions like listing, sending, or collecting payment, only tell me which page to click and do not press for me.",
+    "dispatchLabel": "Dispatch a small task",
+    "dispatchPrompt": "Try a small task: count how many packages are in the project and tell me the number",
+    "agentsLabel": "See my agents",
+    "agentsPrompt": "Show me which agents I have now",
+    "writerLabel": "Create a writer",
+    "writerPrompt": "Create an agent that writes Xiaohongshu copy",
+    "todayLabel": "What ran today",
+    "todayPrompt": "Check which tasks ran today",
+    "reviewLabel": "Review the last 7 days",
+    "reviewPrompt": "Review the runs from the last seven days",
+    "healthLabel": "Health check all",
+    "healthPrompt": "Run a health check on all agents, list those needing attention first, and explain how to handle each",
+    "expandLabel": "Expand a team",
+    "expandPrompt": "See which roles are missing and use Expand to fill a functional solo-company team",
+    "monetizeLabel": "See monetization paths",
+    "monetizePrompt": "Review my current outputs and agents, plan how to monetize them, and give an actionable first step"
   }
 }
