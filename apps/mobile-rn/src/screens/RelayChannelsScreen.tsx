@@ -12,7 +12,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -216,7 +215,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

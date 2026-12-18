@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     rateBox: {
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.card,

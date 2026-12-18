@@ -582,11 +582,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     earningsTabsCard: {
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-    
-backgroundColor: tk.surface.card,},
+
+      backgroundColor: tk.surface.card,
+    },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
       fontSize: rnType.heading.size,

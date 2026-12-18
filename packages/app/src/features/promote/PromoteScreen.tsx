@@ -12,7 +12,14 @@ import type {
   PromoteScreenProps,
 } from '../../types'
 
-import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnSpacingFor,
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -320,7 +327,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     recordStatus: {
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.panel,

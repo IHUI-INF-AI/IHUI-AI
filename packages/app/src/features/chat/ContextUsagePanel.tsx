@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     details: {
       marginLeft: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.xs,
+      marginBottom: rnSpacing.xs, // spacing-role-exempt: 面板内展开详情块,非功能卡
       padding: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,

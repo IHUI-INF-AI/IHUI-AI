@@ -685,7 +685,8 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
   const isCardText = (text) =>
     /cardSurface|groupedListCardStyle/.test(text) ||
     (/surface\.card\b/.test(text) &&
-      /rnRadiusFor\.card\b/.test(text) &&
+      !/\bborderWidth\s*:/.test(text) &&
+      /(?:rnRadiusFor\.(?:card|panel|popover)|rnRadius\.(?:lg|xl|2xl|md))\b/.test(text) &&
       /\bpadding[A-Za-z]*\s*:/.test(text))
 
   if (!ts) throw new Error('typescript 不可用,无法执行卡片间距角色判据')
@@ -943,14 +944,27 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     }
     const src = styleSources(styleExpr)
     const keys = src.keys.filter((k) => (styleMap.get(k) ?? []).some((r) => r.hasCard))
-    const info = src.inlineCard || keys.length > 0 ? { el, keys, objs: src.objs } : null
+    const combinedText = [
+      ...styleRecordsForKeys(src.keys).map((r) => r.obj.getText(sf)),
+      ...src.objs.map((o) => o.getText(sf)),
+    ].join('\n')
+    const compositeCard =
+      keys.length === 0 &&
+      !src.inlineCard &&
+      !/\bmaxWidth\s*:/.test(combinedText) &&
+      !/\balignSelf\s*:/.test(combinedText) &&
+      isCardText(combinedText)
+    const info =
+      src.inlineCard || compositeCard || keys.length > 0
+        ? { el, keys: compositeCard ? src.keys : keys, objs: src.objs }
+        : null
     cardInfoMemo.set(el, info)
     return info
   }
 
   function cardSideKinds(info, side) {
     const kinds = []
-    for (const rec of styleRecordsForKeys(info.keys, true)) kinds.push(recordMarginKind(rec, side))
+    for (const rec of styleRecordsForKeys(info.keys)) kinds.push(recordMarginKind(rec, side))
     for (const obj of info.objs) kinds.push(objMarginKind(obj, side))
     if (kinds.length === 0) return ['none']
     return [...new Set(kinds)]
@@ -982,6 +996,15 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
             const k = gapKind(init)
             if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
               add(init, `内联卡片样式 ${prop} 未使用 rnSpacingFor.cardGap`)
+          }
+        }
+        for (const rec of styleRecordsForKeys(info.keys)) {
+          for (const prop of ['margin', 'marginTop', 'marginBottom', 'marginVertical']) {
+            const init = objectPropInit(rec.obj, prop)
+            if (!init) continue
+            const k = gapKind(init)
+            if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
+              add(init, `卡片样式 ${rec.key}.${prop} 未使用 rnSpacingFor.cardGap`)
           }
         }
       }

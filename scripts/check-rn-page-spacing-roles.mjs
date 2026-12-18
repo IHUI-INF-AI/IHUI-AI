@@ -1091,6 +1091,29 @@ const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderIt
         'x.tsx',
       ).length === 0,
     ],
+    [
+      'R15 手写白卡跨样式表 + 内联 surface.card 组合判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, marginBottom: rnSpacing.sm } })
+const X = () => <View style={[styles.card, { backgroundColor: tk.surface.card }]} />`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('卡片样式')),
+    ],
+    [
+      'R15 手写白卡 panel 圆角无边框判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ card: { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.panel, padding: rnSpacing.sm, marginBottom: rnSpacing.sm } })`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('卡片样式')),
+    ],
+    [
+      'R15 聊天气泡 maxWidth/alignSelf 不误判',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ list: { gap: rnSpacing.sm }, msg: { maxWidth: '85%', marginBottom: rnSpacing.sm, borderRadius: rnRadiusFor.panel, padding: rnSpacing['sm-loose'] }, msgMine: { alignSelf: 'flex-start', backgroundColor: tk.surface.card } })
+const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderItem={() => <View style={[styles.msg, styles.msgMine]} />} />`,
+        'x.tsx',
+      ).length === 0,
+    ],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(

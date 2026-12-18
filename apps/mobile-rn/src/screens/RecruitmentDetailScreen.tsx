@@ -17,7 +17,6 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -227,7 +226,7 @@ const styles = StyleSheet.create({
     minWidth: 100,
     gap: rnSpacing['2xs'],
   },
-  section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
+  section: { gap: rnSpacingFor.cardGap, marginTop: rnSpacing.sm },
   sectionTitle: {
     fontSize: rnType.subtitle.size,
     lineHeight: rnType.subtitle.lineHeight,

@@ -654,7 +654,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     contributionBox: {
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

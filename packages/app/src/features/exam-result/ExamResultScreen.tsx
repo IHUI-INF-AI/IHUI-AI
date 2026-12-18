@@ -7,14 +7,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from '../../types'
 
-import {
-
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
@@ -151,9 +144,10 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       alignItems: 'center',
-      marginBottom: rnSpacing.md,
-    
-backgroundColor: tk.surface.card,},
+      marginBottom: rnSpacingFor.cardGap,
+
+      backgroundColor: tk.surface.card,
+    },
     scoreCardPassed: { borderColor: tk.stroke.selected, backgroundColor: tk.success.light },
     scoreCardNotPassed: { borderColor: 'transparent' },
     scoreText: {

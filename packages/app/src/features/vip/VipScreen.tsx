@@ -157,12 +157,7 @@ export function VipScreen({
               eyebrow={t('vip.currentLevel')}
               title={membership.levelName}
               subtitle={`${t('vip.expireAt')}:${membership.expireTime} · ${t('vip.daysRemaining', { count: membership.daysRemaining })}`}
-              icon={
-                <Crown
-                  size={ICON_SIZES['2xl']}
-                  color={tk.vip.goldText}
-                />
-              }
+              icon={<Crown size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
               colorScheme={colorScheme}
               testID="vip-membership-hero"
             />
@@ -356,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.vip.goldText,
     },
     featuresSection: {
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

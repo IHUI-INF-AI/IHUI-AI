@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1, minWidth: 140 },
     toggleRow: {
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacing.md, // spacing-role-exempt: 表单开关行组件,非功能卡
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',

@@ -247,7 +247,7 @@ export function AgentKanbanScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

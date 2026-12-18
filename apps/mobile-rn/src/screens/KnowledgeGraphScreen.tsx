@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   textarea: {
     borderRadius: rnRadiusFor.card,

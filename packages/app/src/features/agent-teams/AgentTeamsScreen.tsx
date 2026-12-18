@@ -550,7 +550,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacingFor.cardGap,
     },
     noticeBar: {
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,

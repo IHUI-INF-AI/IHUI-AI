@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
-    marginTop: rnSpacing.md,
+    marginTop: rnSpacingFor.cardGap,
   },
   draftTitle: {
     fontSize: rnType.titleLg.size,

@@ -82,7 +82,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.panel,
       paddingVertical: rnSpacing.md,
-      marginBottom: rnSpacing['sm-loose'],
+      marginBottom: rnSpacingFor.cardGap,
     },
     entryItem: { flex: 1, alignItems: 'center', gap: rnSpacing.xs },
     iconWell: {

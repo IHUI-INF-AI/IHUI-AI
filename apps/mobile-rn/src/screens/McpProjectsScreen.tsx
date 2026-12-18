@@ -24,7 +24,6 @@ import {
   ErrorToast,
 } from '@ihui/rn-app'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -339,7 +338,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  list: { gap: rnSpacing.sm },
+  list: { gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
     fontSize: rnType.body.size,

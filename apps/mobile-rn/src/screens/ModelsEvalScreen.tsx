@@ -15,7 +15,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -177,7 +176,7 @@ export function ModelsEvalScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

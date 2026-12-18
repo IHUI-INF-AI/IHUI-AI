@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     fontSize: rnType.body.size,
   },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

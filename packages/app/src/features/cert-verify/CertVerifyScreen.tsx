@@ -160,11 +160,12 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     resultCard: {
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-    
-backgroundColor: tk.surface.card,},
+
+      backgroundColor: tk.surface.card,
+    },
     validCard: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
     resultTitle: {

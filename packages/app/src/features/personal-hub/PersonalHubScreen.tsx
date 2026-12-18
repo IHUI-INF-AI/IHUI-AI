@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -374,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     group: {
       borderRadius: rnRadius.md,

@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing.md,
-    marginBottom: rnSpacing['sm-loose'],
+    marginBottom: rnSpacingFor.cardGap,
     // 行内两张卡由自身内容定高,摘要长短不一时会一行齐一行不齐;定一个下限让同排等形。
     minHeight: 116,
   },

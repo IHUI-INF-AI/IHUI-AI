@@ -482,7 +482,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

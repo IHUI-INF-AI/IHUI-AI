@@ -196,12 +196,13 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     // —— G4 改动审查(与 RN 端逐值同形) ——
     reviewPanel: {
-      marginTop: rnSpacing['2xs'],
+      marginTop: rnSpacing['2xs'], // spacing-role-exempt: 设备卡片内部复检清单块,非功能卡
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       gap: rnSpacing.xs,
-    
-backgroundColor: tokens.surface.card,},
+
+      backgroundColor: tokens.surface.card,
+    },
     checkRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',
