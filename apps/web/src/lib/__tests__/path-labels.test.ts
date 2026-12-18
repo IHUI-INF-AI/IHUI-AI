@@ -133,6 +133,40 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   })
 })
 
+describe('resolvePathLabelSpec 智能体与详情页错名回归', () => {
+  it.each([
+    ['/agents/123', { ns: 'nav', key: 'agents' }],
+    ['/agents/categories', { ns: 'nav', key: 'agentCategories' }],
+    ['/agents/categories/abc', { ns: 'agentsCategoriesPage', key: 'agentsTitle' }],
+    ['/agents/create', { ns: 'agent', key: 'createTitle' }],
+    ['/agents/edit/abc', { ns: 'agent', key: 'editTitle' }],
+    ['/agents/featured', { ns: 'nav', key: 'agentFeatured' }],
+    ['/agents/my', { ns: 'agentsMyPage', key: 'title' }],
+    ['/agents/stats', { ns: 'nav', key: 'agentStats' }],
+    ['/rules', { ns: 'nav', key: 'rulesCenter' }],
+    ['/student/my-articles', { ns: 'student', key: 'title' }],
+    ['/student/my-asks', { ns: 'nav', key: 'userAsk' }],
+    ['/student/my-circles', { ns: 'nav', key: 'userCircle' }],
+    ['/student/my-resources', { ns: 'nav', key: 'userResource' }],
+    ['/learn/abc/homework', { ns: 'learnHomeworkPage', key: 'title' }],
+    ['/learn/abc/rate', { ns: 'learnRatePage', key: 'title' }],
+    ['/knowledge-rag/abc', { ns: 'knowledgeRag.detail', key: 'title' }],
+    ['/resources/abc', { ns: 'resources', key: 'detailContent' }],
+  ])('%s 命中正确标签', (path, expected) => {
+    expect(resolvePathLabelSpec(path)).toEqual(expected)
+  })
+
+  it('详情页与个人内容页不再显示加载提示或泛化词', () => {
+    expect(resolvePathDynamicLabel('/activities/spring')).toBe('活动详情')
+    expect(resolvePathDynamicLabel('/announcements/1')).toBe('公告详情')
+    expect(resolvePathDynamicLabel('/help/faq')).toBe('帮助详情')
+    expect(resolvePathDynamicLabel('/learn/abc')).toBe('课程详情')
+    expect(resolvePathDynamicLabel('/news/1')).toBe('资讯详情')
+    expect(resolvePathDynamicLabel('/orders/1')).toBe('订单详情')
+    expect(resolvePathDynamicLabel('/student/my-articles')).toBe('我的文章')
+  })
+})
+
 describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
   it('标签栏不再显示提示语/泛化名', () => {
     expect(resolvePathDynamicLabel('/admin/member/companies')).toBe('公司管理')

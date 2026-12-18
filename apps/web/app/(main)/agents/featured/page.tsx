@@ -79,7 +79,7 @@ export default function FeaturedAgentsPage() {
           <Star className="h-6 w-6 text-primary" />
           精选智能体
         </h1>
-        <p className="page-subtitle">编辑推荐的优质智能体</p>
+        <p className="page-subtitle">按推荐顺序展示的公开智能体</p>
       </div>
 
       {isLoading ? (
@@ -96,7 +96,7 @@ export default function FeaturedAgentsPage() {
       ) : agents.length === 0 ? (
         <Empty
           icon={Star}
-          title="暂无精选智能体"
+          title="暂无推荐智能体"
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.featured_empty' }} />}
           className="rounded-lg border border-stroke-default border-dashed"
         />
@@ -120,7 +120,7 @@ export default function FeaturedAgentsPage() {
                   )}
                   <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-label font-medium text-white">
                     <Star className="h-3 w-3" />
-                    精选
+                    推荐
                   </span>
                 </div>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
