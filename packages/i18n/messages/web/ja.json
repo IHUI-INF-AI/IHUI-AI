@@ -7625,6 +7625,7 @@
     "free": "無料",
     "kanban": {
       "allTeams": "すべてのタスク",
+      "teamsLoadFailed": "チーム一覧の読み込みに失敗しました",
       "cancel": "キャンセル",
       "connected": "接続済み",
       "disconnected": "切断済み",
@@ -13069,6 +13070,7 @@
     "bindIssue": "Issue にバインド",
     "unbindIssue": "独立タスクに変更",
     "issueBinding": "Issueに関連付け",
+    "issueBindingLoadFailed": "関連 Issue の状態の読み込みに失敗しました",
     "searchIssues": "Issue識別子、タイトルまたはプロジェクトを検索",
     "noIssues": "紐付け可能なIssueがまだありません",
     "noMatchingIssues": "該当するIssueはありません",
@@ -20484,6 +20486,7 @@
     "myLearning": "マイ学習",
     "news": "ニュース",
     "notifications": "通知",
+    "notificationsLoadFailed": "未読数の読み込みに失敗しました",
     "oauthMyAuthorized": "認証済み",
     "oauthPlatform": "OAuthプラットフォーム",
     "openBrowser": "ブラウザを開く",

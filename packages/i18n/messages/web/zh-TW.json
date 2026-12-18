@@ -7594,6 +7594,7 @@
     "free": "免費",
     "kanban": {
       "allTeams": "全部任務",
+      "teamsLoadFailed": "團隊列表載入失敗",
       "cancel": "取消",
       "connected": "已連接",
       "disconnected": "已斷開",
@@ -11874,6 +11875,7 @@
     "bindIssue": "綁定 Issue",
     "unbindIssue": "改為獨立任務",
     "issueBinding": "關聯 Issue",
+    "issueBindingLoadFailed": "關聯 Issue 狀態載入失敗",
     "searchIssues": "搜尋 Issue 標識、標題或專案",
     "noIssues": "還沒有可以綁定的 Issue",
     "noMatchingIssues": "沒有符合的 Issue",
@@ -20673,6 +20675,7 @@
     "myLearning": "我的學習",
     "news": "資訊",
     "notifications": "通知",
+    "notificationsLoadFailed": "未讀數載入失敗",
     "oauthMyAuthorized": "我的授權",
     "oauthPlatform": "開放平臺",
     "openBrowser": "打開瀏覽器",

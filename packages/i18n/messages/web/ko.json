@@ -7624,6 +7624,7 @@
     "free": "무료",
     "kanban": {
       "allTeams": "전체 작업",
+      "teamsLoadFailed": "팀 목록을 불러오지 못했습니다",
       "cancel": "취소",
       "connected": "연결됨",
       "disconnected": "연결 끊김",
@@ -13068,6 +13069,7 @@
     "bindIssue": "이슈 연결",
     "unbindIssue": "독립 작업으로 변경",
     "issueBinding": "Issue 연결",
+    "issueBindingLoadFailed": "연결된 Issue 상태를 불러오지 못했습니다",
     "searchIssues": "Issue 식별자, 제목 또는 프로젝트 검색",
     "noIssues": "연결할 Issue가 없습니다",
     "noMatchingIssues": "일치하는 Issue가 없습니다",
@@ -20484,6 +20486,7 @@
     "myLearning": "내 학습",
     "news": "뉴스",
     "notifications": "알림",
+    "notificationsLoadFailed": "읽지 않은 알림 수를 불러오지 못했습니다",
     "oauthMyAuthorized": "내 인증",
     "oauthPlatform": "OAuth 플랫폼",
     "openBrowser": "브라우저 열기",

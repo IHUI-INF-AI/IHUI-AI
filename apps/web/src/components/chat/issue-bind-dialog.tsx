@@ -98,15 +98,34 @@ export function LinkedIssueStrip({ conversationId }: { conversationId: string | 
 
 function LinkedIssueStripInner({ conversationId }: { conversationId: string | null }) {
   const t = useTranslations('chat')
+  const tc = useTranslations('common')
   const query = useQuery({
     queryKey: ['chat', 'conversation-detail', conversationId],
     queryFn: async () => {
       const res = await getConversation(conversationId ?? '')
-      if (!res.success) return null
+      if (!res.success) throw new Error(res.error || 'loadFailed')
       return resolveIssueBinding(res.data.conversation.metadata)
     },
     enabled: !!conversationId,
   })
+  if (query.isError) {
+    return (
+      <div
+        data-testid="task-monitor-linked-issue-error"
+        role="alert"
+        className="flex items-center gap-1.5 px-3 pb-1.5 text-label text-destructive"
+      >
+        <span>{t('issueBindingLoadFailed')}</span>
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          {tc('retry')}
+        </button>
+      </div>
+    )
+  }
   const binding = query.data ?? null
   if (!binding) return null
   return (

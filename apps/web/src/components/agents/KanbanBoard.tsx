@@ -115,8 +115,12 @@ export function KanbanBoard() {
     },
   })
 
-  // 2-2 团队过滤下拉数据源(失败静默降级为无团队可选)
-  const { data: myTeams } = useQuery({
+  // 2-2 团队过滤下拉数据源(失败显式提示并可重试，不伪装成没有团队)
+  const {
+    data: myTeams,
+    isError: teamsError,
+    refetch: refetchTeams,
+  } = useQuery({
     queryKey: ['my-teams'],
     queryFn: fetchMyTeams,
   })
@@ -216,7 +220,17 @@ export function KanbanBoard() {
         </div>
         <div className="flex items-center gap-2">
           {/* 2-2 团队过滤(无团队时隐藏) */}
-          {teams.length > 0 && (
+          {teamsError && (
+            <button
+              type="button"
+              onClick={() => void refetchTeams()}
+              className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-label text-destructive transition-colors hover:bg-destructive/10"
+            >
+              <span>{t('kanban.teamsLoadFailed')}</span>
+              <span className="underline underline-offset-2">{tc('retry')}</span>
+            </button>
+          )}
+          {!teamsError && teams.length > 0 && (
             <Select value={teamFilter} onValueChange={handleTeamFilterChange}>
               <SelectTrigger className="h-8 w-[160px] text-label">
                 <SelectValue placeholder={t('kanban.allTeams')} />
@@ -331,7 +345,18 @@ export function KanbanBoard() {
                 </div>
 
                 {/* 2-2 归属团队(团队任务板) */}
-                {teams.length > 0 && (
+                {teamsError ? (
+                  <div className="space-y-1.5">
+                    <Label>{t('kanban.team')}</Label>
+                    <button
+                      type="button"
+                      onClick={() => void refetchTeams()}
+                      className="text-label text-destructive underline underline-offset-2"
+                    >
+                      {t('kanban.teamsLoadFailed')}，{tc('retry')}
+                    </button>
+                  </div>
+                ) : teams.length > 0 && (
                   <div className="space-y-2">
                     <Label>{t('kanban.team')}</Label>
                     <Select value={createTeamId} onValueChange={setCreateTeamId}>
@@ -396,7 +421,7 @@ export function KanbanBoard() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : isError ? (
-        <div className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">
+        <div className="flex items-start gap-3 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium text-destructive">{tc('errorTitle')}</p>

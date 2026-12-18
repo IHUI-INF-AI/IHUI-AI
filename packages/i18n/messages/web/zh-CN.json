@@ -7594,6 +7594,7 @@
     "free": "免费",
     "kanban": {
       "allTeams": "全部任务",
+      "teamsLoadFailed": "团队列表加载失败",
       "cancel": "取消",
       "connected": "已连接",
       "disconnected": "已断开",
@@ -11884,6 +11885,7 @@
     "bindIssue": "绑定 Issue",
     "unbindIssue": "改为独立任务",
     "issueBinding": "关联 Issue",
+    "issueBindingLoadFailed": "关联 Issue 状态加载失败",
     "searchIssues": "搜索 Issue 标识、标题或项目",
     "noIssues": "还没有可以绑定的 Issue",
     "noMatchingIssues": "没有匹配的 Issue",
@@ -20683,6 +20685,7 @@
     "myLearning": "我的学习",
     "news": "资讯",
     "notifications": "通知",
+    "notificationsLoadFailed": "未读数加载失败",
     "oauthMyAuthorized": "我的授权",
     "oauthPlatform": "开放平台",
     "openBrowser": "打开浏览器",

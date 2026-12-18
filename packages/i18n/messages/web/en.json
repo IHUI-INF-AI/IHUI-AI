@@ -7594,6 +7594,7 @@
     "free": "Free",
     "kanban": {
       "allTeams": "All tasks",
+      "teamsLoadFailed": "Failed to load teams",
       "cancel": "Cancel",
       "connected": "Connected",
       "disconnected": "Disconnected",
@@ -11885,6 +11886,7 @@
     "bindIssue": "Bind issue",
     "unbindIssue": "Make standalone task",
     "issueBinding": "Linked issue",
+    "issueBindingLoadFailed": "Failed to load linked issue",
     "searchIssues": "Search issues by ID, title, or project",
     "noIssues": "No issues to bind yet",
     "noMatchingIssues": "No matching issues",
@@ -20684,6 +20686,7 @@
     "myLearning": "My Learning",
     "news": "News",
     "notifications": "Notifications",
+    "notificationsLoadFailed": "Failed to load unread count",
     "oauthMyAuthorized": "My Authorized",
     "oauthPlatform": "OAuth Platform",
     "openBrowser": "Open browser",
