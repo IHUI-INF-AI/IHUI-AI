@@ -103,20 +103,20 @@
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
 
-  /* ===== AI 总管暖纸色板(2026-12-04 立) =====
-   * 由来:总管区(components/master/*)此前把一整套暖纸色写死在 610 处 className 里,
-   * 亮色下自成一派、暗色下整片发白(其中 51 处 bg-white 直接把暗色工作台照成白纸)。
-   * 这里把该色板抬成 token,端内只准引用类名 bg-master-* / text-master-* / border-master-*,
-   * 不再写 hex —— 观感要调只改本段一处,暗色随 .dark 自动翻转。
-   * 色值与既有实现逐档对齐,不发明新档:canvas=纸白,surface=白卡,soft=浅底,
-   * line=描边,ink 三级文字,gold/red/green 三态。 */
-  --color-master-canvas: #fbfaf7;
+  /* ===== AI 总管中性色板(2026-12-04 立,2026-12-18 李总定档回归纯白/纯黑) =====
+   * 由来:总管区(components/master/*)此前把一整套色值写死在 610 处 className 里,亮色下自成一派、
+   * 暗色下整片发白。这里把该色板抬成 token,端内只准引用类名 bg-master-* / text-master-* / border-master-*。
+   * 2026-12-18 李总否决「暖纸色 + 墨色顶栏」,要求工作区**纯白(亮)/ 纯黑(暗)**:
+   * 亮档 canvas/surface/soft-2 全部回归 #ffffff(纯白),层次只靠 line 描边与 soft 灰底区分;
+   * 暗档 canvas/soft-2 回归 #000000(纯黑),卡片 #0a0a0a 靠 line 描边浮出;
+   * 文字与描边改中性灰阶(不再带棕调),gold/red/green 等语义强调色保留不动。 */
+  --color-master-canvas: #ffffff;
   --color-master-surface: #ffffff;
-  --color-master-soft: #f2eee7;
-  --color-master-line: #ded8ce;
-  --color-master-ink: #2c2823;
-  --color-master-ink-muted: #6d665b;
-  --color-master-ink-subtle: #8d8579;
+  --color-master-soft: #f5f5f5;
+  --color-master-line: #e5e5e5;
+  --color-master-ink: #171717;
+  --color-master-ink-muted: #525252;
+  --color-master-ink-subtle: #737373;
   --color-master-gold: #8a6114;
   --color-master-gold-soft: #fbf1d9;
   --color-master-red: #a2483b;
@@ -128,17 +128,17 @@
    * 命名按"从浅到深/从强到弱"排序,不做像素档命名。
    * 2026-12-16：原先剩在组件里的头像品牌色(#252b39 底 + #9fe3bd 眼)、金/橙描边深档
    * (#e4d6bd / #e8c9b4)与抽屉方向影色也收回色板，组件内不再写裸 hex / rgba。 */
-  --color-master-soft-2: #f7f4ef;
-  --color-master-soft-3: #f1ede6;
-  --color-master-soft-4: #eee9e1;
-  --color-master-line-2: #e3ddd2;
-  --color-master-line-3: #e7e2d8;
-  --color-master-ink-faint: #a29a8e;
+  --color-master-soft-2: #ffffff;
+  --color-master-soft-3: #f5f5f5;
+  --color-master-soft-4: #eeeeee;
+  --color-master-line-2: #ebebeb;
+  --color-master-line-3: #ededed;
+  --color-master-ink-faint: #a3a3a3;
   --color-master-avatar: #252b39;
   --color-master-avatar-accent: #9fe3bd;
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
-  --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
+  --color-master-drawer-shadow: rgba(0, 0, 0, 0.12);
   /* 产物类型与状态用的异色档(2026-12-04):紫/蓝/橙/信息蓝四组,各有 soft 底。
    * 这几组不属于暖纸中性色,但同样必须随主题翻转 —— 否则暗色下紫底白字会刺眼。 */
   --color-master-violet: #755186;
@@ -863,33 +863,33 @@ select:-webkit-autofill:focus {
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  /* AI 总管暖纸色板 —— 暗色档(2026-12-04)。
-   * 保留"暖"的底色(棕调黑而非纯黑),否则从亮色的纸感切到暗色会像换了另一个产品;
-   * ink 三级反转为米白/浅褐/灰褐,gold-red-green 提亮但降饱和,避免暗底上的荧光感。 */
-  --color-master-canvas: #1a1815;
-  --color-master-surface: #22201c;
-  --color-master-soft: #2a2723;
-  --color-master-line: #3a352e;
-  --color-master-ink: #f0eae0;
-  --color-master-ink-muted: #b3aa9c;
-  --color-master-ink-subtle: #857d70;
+  /* AI 总管中性色板 —— 暗色档(2026-12-04 立,2026-12-18 回归纯黑)。
+   * 李总定档:暗色工作区底色 = 纯黑 #000000,卡片 #0a0a0a 靠描边浮出;文字中性灰阶,不再带棕调;
+   * gold/red/green 等语义强调色提亮但降饱和,避免暗底上的荧光感。 */
+  --color-master-canvas: #000000;
+  --color-master-surface: #0a0a0a;
+  --color-master-soft: #141414;
+  --color-master-line: #262626;
+  --color-master-ink: #fafafa;
+  --color-master-ink-muted: #b3b3b3;
+  --color-master-ink-subtle: #8a8a8a;
   --color-master-gold: #d9a441;
   --color-master-gold-soft: #3a2f1a;
   --color-master-red: #e08b7d;
   --color-master-red-soft: #3a221f;
   --color-master-green: #86b389;
   --color-master-green-soft: #1f2e20;
-  --color-master-soft-2: #2e2a26;
-  --color-master-soft-3: #322e29;
-  --color-master-soft-4: #36312b;
-  --color-master-line-2: #443e36;
-  --color-master-line-3: #4c453c;
-  --color-master-ink-faint: #9d9488;
+  --color-master-soft-2: #000000;
+  --color-master-soft-3: #1a1a1a;
+  --color-master-soft-4: #262626;
+  --color-master-line-2: #333333;
+  --color-master-line-3: #2e2e2e;
+  --color-master-ink-faint: #666666;
   --color-master-avatar: #2e3646;
   --color-master-avatar-accent: #9fe3bd;
   --color-master-gold-line: #5a4a2a;
   --color-master-orange-line: #5b4530;
-  --color-master-drawer-shadow: rgba(0, 0, 0, 0.45);
+  --color-master-drawer-shadow: rgba(0, 0, 0, 0.55);
   --color-master-violet: #c3a3d6;
   --color-master-violet-soft: #2e2636;
   --color-master-blue: #9db9db;
@@ -898,7 +898,7 @@ select:-webkit-autofill:focus {
   --color-master-orange-soft: #33291d;
   --color-master-info: #7fb3ea;
   /* 实底前景暗色档(2026-12-09):同色系深底压提亮后的实底,对比度充足且不荧光。 */
-  --color-master-ink-foreground: #221f1a;
+  --color-master-ink-foreground: #0a0a0a;
   --color-master-gold-foreground: #2e2410;
   --color-master-red-foreground: #3a1f1a;
   --color-master-green-foreground: #1c2b1e;

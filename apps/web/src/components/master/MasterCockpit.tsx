@@ -159,9 +159,9 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
 
   return (
     <div className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
-      {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱身份是「黑金 + 纯色」，
-          12-15 定档三端彻底清掉模糊残留，光斑虽不透过面板，也是全页最后一处 blur。
-          底色直接用不透明的 master-soft-2，视觉重心交给页头墨条与卡片描边。 */}
+      {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱只留纯色画布。
+          2026-12-18 李总定档：页底回归纯白（亮）/ 纯黑（暗），由 master-soft-2 令牌承载，
+          视觉重心交给白/黑页头与卡片描边，不再有墨色顶栏与暖米底色。 */}
 
       <MasterCockpitHeader
         pane={pane}

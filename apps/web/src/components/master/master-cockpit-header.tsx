@@ -38,23 +38,24 @@ const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSqu
 ]
 
 /**
- * 页面顶栏：墨色实底条（2026-12-14 收口；2026-12-16 注释对齐纯色，无半透明无模糊）。
+ * 页面顶栏：纯白 / 纯黑中性条（2026-12-18 李总定档回归）。
  *
- * 为什么要显式写暗档：`master-ink` 在两档里是**反义**的（亮档 #2c2823 深底、
- * 暗档 #f0eae0 浅底），`ink-foreground` 同样反转。单写 `bg-master-ink text-master-ink-foreground`
- * 在暗色主题下会变成「浅米色亮带 + 深字」，压在深色页面上像一条错位的贴纸。
- * 所以这一条按「两档都深」来配：亮档取 ink、暗档取 canvas（暗档 #1a1815，比页底更深），
- * 字色反着取。两处都用域内令牌，不写裸色。
+ * 历史：2026-12-14 曾把这一条收成「墨色实底条」（亮档深棕墨底 + 金色方牌 + 金底对话钮），
+ * 2026-12-18 李总否决，明确要求工作区纯白（亮）/ 纯黑（暗）——顶栏不再反色、不再压金，
+ * 与页身同一张纯白 / 纯黑底，只留底部一条发丝分隔线与正文分开；识别度靠墨底白字的方牌
+ * 与墨底白字的「总管对话」主按钮承接，两档自动随 ink / ink-foreground 反转，不写裸色。
  */
-const BAR_BG = 'bg-master-ink text-master-ink-foreground dark:bg-master-canvas dark:text-master-ink'
+const BAR_BG = 'border-b border-line-divider bg-master-canvas text-master-ink'
 
-/** 页头三枚动作按钮共用的**形状**；颜色全交给 `MasterButton` 的 `onDark` 档。
+/** 页头四枚动作按钮共用的**形状**；颜色走 `MasterButton` 的 `neutral` 档（白底描边次级钮），
+ *  悬停改走浅灰 soft 底（neutral 默认 hover 是 soft-2，纯白页面上会看不出悬停）。
  *  显隐按**页头自身宽度**判（`@container`），不按视口：AI 面板一展开，
  *  驾驶舱可能只剩 600px，视口还是 1280 —— 按视口判会把主按钮挤出裁切。
  *  2026-12-16：窄容器不再整枚隐藏（那样手机上记忆/偏好/工作台永远点不到），
  *  改成只留图标、到 520px 以上再出文字，四枚动作都留得住。
  *  （2026-12-15：三枚原为裸 `<button>` + 手写色值，已收进域薄壳，见门 343 口径。） */
-const ACTION_SHAPE = 'inline-flex h-8 shrink-0 gap-1 px-2 text-size-label @[520px]:px-2.5'
+const ACTION_SHAPE =
+  'inline-flex h-8 shrink-0 gap-1 px-2 text-size-label hover:bg-master-soft @[520px]:px-2.5'
 
 export interface MasterCockpitHeaderProps {
   pane: CockpitPane
@@ -88,19 +89,19 @@ export function MasterCockpitHeader({
         BAR_BG,
       )}
     >
-      {/* 黑金标识（2026-12-14 收口）：墨色实底条上压一块金色方牌 + 墨色机器人。
+      {/* 总管方牌（2026-12-18 回归中性）：纯白 / 纯黑顶栏上压一块墨底白字的圆角方牌。
           这一页是全站唯一「总管」的落地页，光有四个字撑不住识别度；
           方牌是圆角矩形不是圆形，尺寸固定 24，不随标题字号走。
-          底色取墨、字色取金，正好是这一页的主色关系；两档主题各有对应令牌，不写裸色。 */}
+          亮档墨底白字、暗档白底黑字（ink / ink-foreground 自动反转），不再用金色。 */}
       <span
         aria-hidden
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-master-gold"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-master-ink text-master-ink-foreground"
       >
-        <Bot className="h-3.5 w-3.5 text-master-ink dark:text-master-canvas" />
+        <Bot className="h-3.5 w-3.5" />
       </span>
       <span className="shrink-0 whitespace-nowrap section-title-sm">{t('brand')}</span>
       {!compactDock && (
-        <span className="hidden min-w-0 truncate text-size-caption text-master-ink-foreground/55 dark:text-master-ink/55 @[600px]:inline">
+        <span className="hidden min-w-0 truncate text-size-caption text-master-ink-subtle @[600px]:inline">
           {t('tagline')}
         </span>
       )}
@@ -108,7 +109,7 @@ export function MasterCockpitHeader({
       <nav
         aria-label={t('navAria')}
         className={cn(
-          'ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-ink-foreground/10 p-0.5 dark:bg-master-ink/10',
+          'ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-soft p-0.5',
           !compactDock && 'lg:hidden',
         )}
       >
@@ -127,8 +128,8 @@ export function MasterCockpitHeader({
                 'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
                 active
-                  ? 'bg-master-ink-foreground font-medium text-master-ink dark:bg-master-ink dark:text-master-canvas'
-                  : 'text-master-ink-foreground/70 hover:bg-master-ink-foreground/10 hover:text-master-ink-foreground dark:text-master-ink/70 dark:hover:bg-master-ink/10 dark:hover:text-master-ink',
+                  ? 'bg-master-ink font-medium text-master-ink-foreground'
+                  : 'text-master-ink-muted hover:bg-master-soft-3 hover:text-master-ink',
               )}
             >
               <Icon className="h-3 w-3" aria-hidden />
@@ -141,11 +142,11 @@ export function MasterCockpitHeader({
       {/* 窄容器（手机 / 被对话面板挤窄）先收起状态数字，等 @760px 有地方了再显示，
           避免它把最右边的「总管对话」挤出裁切。 */}
       <div className={cn('shrink-0', compactDock ? 'hidden' : 'hidden @[760px]:block lg:ml-auto')}>
-        <MasterStatusBar onDark />
+        <MasterStatusBar />
       </div>
 
       <MasterButton
-        tone="onDark"
+        tone="neutral"
         size="caption"
         onClick={onOpenMemory}
         aria-label={t('actionMemory')}
@@ -156,7 +157,7 @@ export function MasterCockpitHeader({
       </MasterButton>
 
       <MasterButton
-        tone="onDark"
+        tone="neutral"
         size="caption"
         onClick={onOpenPersona}
         aria-label={t('actionPersona')}
@@ -167,7 +168,7 @@ export function MasterCockpitHeader({
       </MasterButton>
 
       <MasterButton
-        tone="onDark"
+        tone="neutral"
         size="caption"
         onClick={onOpenWorkspace}
         aria-label={t('actionWorkspace')}
@@ -180,7 +181,7 @@ export function MasterCockpitHeader({
       {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
           页头这一棵直达入口打开同一个抽屉（抽屉内页签原地切换），入口不再藏在二级。 */}
       <MasterButton
-        tone="onDark"
+        tone="neutral"
         size="caption"
         onClick={onOpenOps}
         aria-label={t('actionOps')}
@@ -195,9 +196,8 @@ export function MasterCockpitHeader({
         size="label"
         onClick={onOpenChat}
         aria-label={t('openChatAria')}
-        // 墨底条上不能再放墨底主按钮（同色融掉），这一处翻成金底墨字：
-        // 用的仍是域内令牌，不写裸色；悬停走基座的 opacity-90。
-        className="h-8 shrink-0 gap-1 bg-master-gold px-2 text-master-ink dark:text-master-canvas @[520px]:px-3"
+        // 纯白 / 纯黑顶栏上的主操作：回归墨底白字（暗档白底黑字），不再压金。
+        className="h-8 shrink-0 gap-1 px-2 @[520px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[520px]:inline">{t('openChat')}</span>

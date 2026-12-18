@@ -232,13 +232,13 @@
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-master-canvas: #fbfaf7;
+  --color-master-canvas: #ffffff;
   --color-master-surface: #ffffff;
-  --color-master-soft: #f2eee7;
-  --color-master-line: #ded8ce;
-  --color-master-ink: #2c2823;
-  --color-master-ink-muted: #6d665b;
-  --color-master-ink-subtle: #8d8579;
+  --color-master-soft: #f5f5f5;
+  --color-master-line: #e5e5e5;
+  --color-master-ink: #171717;
+  --color-master-ink-muted: #525252;
+  --color-master-ink-subtle: #737373;
   --color-master-gold: #8a6114;
   --color-master-gold-soft: #fbf1d9;
   --color-master-red: #a2483b;
@@ -247,12 +247,12 @@
   --color-master-green-soft: #eef5ec;
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-master-soft-2: #f7f4ef;
-  --color-master-soft-3: #f1ede6;
-  --color-master-soft-4: #eee9e1;
-  --color-master-line-2: #e3ddd2;
-  --color-master-line-3: #e7e2d8;
-  --color-master-ink-faint: #a29a8e;
+  --color-master-soft-2: #ffffff;
+  --color-master-soft-3: #f5f5f5;
+  --color-master-soft-4: #eeeeee;
+  --color-master-line-2: #ebebeb;
+  --color-master-line-3: #ededed;
+  --color-master-ink-faint: #a3a3a3;
   --color-master-violet: #755186;
   --color-master-violet-soft: #f0e8f4;
   --color-master-blue: #4c6a91;
@@ -285,7 +285,7 @@
   --color-master-avatar-accent: #9fe3bd;
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
-  --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
+  --color-master-drawer-shadow: rgba(0, 0, 0, 0.12);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 220, 38, 38;
@@ -436,13 +436,13 @@
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-master-canvas: #1a1815;
-  --color-master-surface: #22201c;
-  --color-master-soft: #2a2723;
-  --color-master-line: #3a352e;
-  --color-master-ink: #f0eae0;
-  --color-master-ink-muted: #b3aa9c;
-  --color-master-ink-subtle: #857d70;
+  --color-master-canvas: #000000;
+  --color-master-surface: #0a0a0a;
+  --color-master-soft: #141414;
+  --color-master-line: #262626;
+  --color-master-ink: #fafafa;
+  --color-master-ink-muted: #b3b3b3;
+  --color-master-ink-subtle: #8a8a8a;
   --color-master-gold: #d9a441;
   --color-master-gold-soft: #3a2f1a;
   --color-master-red: #e08b7d;
@@ -451,12 +451,12 @@
   --color-master-green-soft: #1f2e20;
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-master-soft-2: #2e2a26;
-  --color-master-soft-3: #322e29;
-  --color-master-soft-4: #36312b;
-  --color-master-line-2: #443e36;
-  --color-master-line-3: #4c453c;
-  --color-master-ink-faint: #9d9488;
+  --color-master-soft-2: #000000;
+  --color-master-soft-3: #1a1a1a;
+  --color-master-soft-4: #262626;
+  --color-master-line-2: #333333;
+  --color-master-line-3: #2e2e2e;
+  --color-master-ink-faint: #666666;
   --color-master-violet: #c3a3d6;
   --color-master-violet-soft: #2e2636;
   --color-master-blue: #9db9db;
@@ -466,7 +466,7 @@
   --color-master-info: #7fb3ea;
 
   /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-master-ink-foreground: #221f1a;
+  --color-master-ink-foreground: #0a0a0a;
   --color-master-gold-foreground: #2e2410;
   --color-master-red-foreground: #3a1f1a;
   --color-master-green-foreground: #1c2b1e;
@@ -489,7 +489,7 @@
   --color-master-avatar-accent: #9fe3bd;
   --color-master-gold-line: #5a4a2a;
   --color-master-orange-line: #5b4530;
-  --color-master-drawer-shadow: rgba(0, 0, 0, 0.45);
+  --color-master-drawer-shadow: rgba(0, 0, 0, 0.55);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 239, 68, 68;
