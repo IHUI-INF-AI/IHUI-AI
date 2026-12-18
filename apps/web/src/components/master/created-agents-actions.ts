@@ -58,8 +58,10 @@ export function createLifecycleActions(
     items,
   })
 
-  async function toggleDefinition(item: AgentDefinitionView) {
-    if (busyId) return
+  async function toggleDefinition(
+    item: AgentDefinitionView,
+  ): Promise<{ ok: boolean; message: string }> {
+    if (busyId) return { ok: false, message: '上一个操作还在进行，稍等一下再试。' }
     setBusyId(item.id)
     setError('')
     setNotice('')
@@ -69,13 +71,17 @@ export function createLifecycleActions(
         method: 'POST',
         body: JSON.stringify({ ifVersion: item.version }),
       })
-      setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
+      const message = `${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`
+      setNotice(message)
       await load(true)
       // 「全部（三套）」里的系统/团队定义不在自己的清单里，统一视图要单独刷新一次，
       // 否则按钮文字和状态角标要等 15 秒轮询才变。
       await loadUnified(true)
+      return { ok: true, message }
     } catch (err) {
-      setError(describeMasterError(err, '操作失败'))
+      const message = describeMasterError(err, '操作失败')
+      setError(message)
+      return { ok: false, message }
     } finally {
       setBusyId('')
     }
@@ -323,8 +329,10 @@ export function createLifecycleActions(
     }
   }
 
-  async function copyDefinition(item: AgentDefinitionView) {
-    if (copyingId) return
+  async function copyDefinition(
+    item: AgentDefinitionView,
+  ): Promise<{ ok: boolean; message: string }> {
+    if (copyingId) return { ok: false, message: '上一个复制还没完成，稍等一下再试。' }
     setCopyingId(item.id)
     setError('')
     setNotice('')
@@ -348,15 +356,19 @@ export function createLifecycleActions(
       }
       // 与新建同一条 O71 体验：复制出来的也是一份「新智能体」，别只丢一句提示就完事。
       // 在「我创建的」视图给带直达按钮的成功条；在「全部」视图只留一句提示（成功条只在该视图渲染）。
+      const fallbackNotice = `已复制「${source}」，新的一份已进列表。`
       if (view === 'active') {
         setJustCreated(target)
       } else {
-        setNotice(`已复制「${source}」，新的一份已进列表。`)
+        setNotice(fallbackNotice)
       }
       await load(true)
       await loadUnified(true)
+      return { ok: true, message: fallbackNotice }
     } catch (err) {
-      setError(describeMasterError(err, '复制失败'))
+      const message = describeMasterError(err, '复制失败')
+      setError(message)
+      return { ok: false, message }
     } finally {
       setCopyingId('')
     }

@@ -23,6 +23,7 @@ import { Gauge } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { MasterChatPanel } from './MasterChatPanel'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { moveMenuFocus } from './menu-arrow-keys'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
@@ -176,6 +177,8 @@ export function MasterAssistantPanel() {
         moreButtonRef.current?.focus()
         return
       }
+      // 菜单打开后焦点可能已 Tab 到别处，方向键不该被这个菜单截走。
+      if (!moreRef.current?.contains(document.activeElement)) return
       if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -353,7 +356,7 @@ export function MasterAssistantPanel() {
                 aria-expanded={moreOpen}
                 aria-controls="master-more-menu"
                 onClick={() => setMoreOpen((value) => !value)}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink"
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
               >
                 更多
                 <ChevronDown
@@ -388,7 +391,7 @@ export function MasterAssistantPanel() {
                           role="menuitem"
                           data-testid={link.testId}
                           onClick={() => setMoreOpen(false)}
-                          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                          className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                         >
                           <Icon className="h-3.5 w-3.5" />
                           {link.label}

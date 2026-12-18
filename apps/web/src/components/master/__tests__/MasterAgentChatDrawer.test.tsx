@@ -482,6 +482,7 @@ describe('MasterAgentChatDrawer', () => {
     const menu = screen.getByTestId('agent-chat-manage-menu')
     expect(menu.hidden).toBe(true)
     fireEvent.click(trigger)
+    trigger.focus()
     expect(menu.hidden).toBe(false)
     const first = screen.getByTestId('t-brief')
     const second = screen.getByTestId('t-delete')

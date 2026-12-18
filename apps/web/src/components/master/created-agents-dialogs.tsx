@@ -9,9 +9,10 @@
 'use client'
 
 import { useState } from 'react'
-import { History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
+import { Copy, History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
 
 import { Eye } from '@/components/icons/lucide-safe'
+import { toast } from '@/components/common/Toaster'
 import type { AgentChatManageItem } from './agent-chat-manage-menu'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
@@ -59,6 +60,19 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
           else ctx.setEditingId(def.id)
         },
       })
+      chatManageItems.push({
+        key: 'copy',
+        label: '复制一份',
+        testId: 'agent-chat-manage-copy',
+        icon: Copy,
+        onSelect: () => {
+          // 复制不打断当前单聊；结果用全局提示当场回执（后方面板里的提示条被抽屉挡着）。
+          void ctx.copyDefinition(def).then((result) => {
+            if (result.ok) toast.success(result.message)
+            else toast.error('没复制成', { description: result.message })
+          })
+        },
+      })
     }
     if (def && !isMaster) {
       const active = def.status === 'active'
@@ -68,7 +82,11 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
         testId: 'agent-chat-manage-toggle',
         icon: active ? PauseCircle : PlayCircle,
         onSelect: () => {
-          void ctx.toggleDefinition(def)
+          // 抽屉盖着工作区，结果必须当场回执，不然点了没反应似的。
+          void ctx.toggleDefinition(def).then((result) => {
+            if (result.ok) toast.success(result.message)
+            else toast.error('状态没切成', { description: result.message })
+          })
         },
       })
     }
