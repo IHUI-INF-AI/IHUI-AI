@@ -29252,6 +29252,7 @@
     "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
+    "actionFailed": "操作に失敗しました。もう一度お試しください",
     "title": "マイ API キー",
     "createKey": "キーを作成",
     "loadFailedDetail": "読み込み失敗: {message}",

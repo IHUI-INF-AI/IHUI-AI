@@ -29420,6 +29420,7 @@
     "publishSubmit": "提交發布內容"
   },
   "apiKeysPage": {
+    "actionFailed": "操作失敗，請重試",
     "title": "我的 API 密鑰",
     "createKey": "創建密鑰",
     "loadFailedDetail": "加載失敗:{message}",

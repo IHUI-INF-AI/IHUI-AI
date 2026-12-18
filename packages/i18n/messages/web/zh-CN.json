@@ -29430,6 +29430,7 @@
     "publishSubmit": "提交发布内容"
   },
   "apiKeysPage": {
+    "actionFailed": "操作失败，请重试",
     "title": "我的 API 密钥",
     "createKey": "创建密钥",
     "loadFailedDetail": "加载失败:{message}",
