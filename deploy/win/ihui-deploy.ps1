@@ -3056,6 +3056,15 @@ function Build-Web {
                 try {
                     $tscCacheDir = Split-Path -Parent $tscBuildInfo
                     if (-not (Test-Path -LiteralPath $tscCacheDir)) { New-Item -ItemType Directory -Path $tscCacheDir -Force | Out-Null }
+                    # 2026-12-18 提速:启动前预检旧 buildinfo 是否残留已删文件;有则提前丢弃走全量,
+                    # 避免 tsc 白跑 ~40s 后才报 TS6053 再重跑全量。
+                    $tscBiGuard = Join-Path $PSScriptRoot 'ihui-tsbuildinfo-guard.mjs'
+                    if ((Test-Path -LiteralPath $tscBuildInfo) -and (Test-Path -LiteralPath $tscBiGuard)) {
+                        try {
+                            $biGuardOut = & $nodeExe $tscBiGuard $tscBuildInfo 2>&1
+                            foreach ($gl in @($biGuardOut)) { if ("$gl".Trim()) { Log "[TYPE-PARALLEL] $("$gl".Trim())" } }
+                        } catch { Log "[TYPE-PARALLEL] WARN buildinfo 预检异常(交给 tsc 自愈):$_" }
+                    }
                     $tscProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
