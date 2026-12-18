@@ -216,7 +216,8 @@ export async function runSteps(
           break
         }
         case 'clickText': {
-          const text = JSON.stringify(step.text ?? '')
+          // 按钮文字里可带占位符(如停保名单里的职工姓名 ${subjectName})
+          const text = JSON.stringify(substitutePlaceholders(step.text ?? '', vars))
           const result = await session.evaluate<string>(
             `(() => {
               ${FRAME_HELPER}

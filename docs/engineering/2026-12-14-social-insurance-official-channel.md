@@ -113,4 +113,27 @@
 - API：源文件同步到生产签出后，green/blue 两色均重启并验证；路由活动色切到 green(8843)，8802 对外可用。
 - 生产实测（带 admin 令牌）：`/unit/official/session`、`/unit/official/jobs`、`/unit/package`、`/unit/receipts` 全部 200；`payment` 脚本 11 步、未校准；执行返回 409 `NEEDS_CALIBRATION`，闸门在线上生效。
 - 生产签出仍有既存未入仓热修（与本功能无关），本次同步的文件为新增/覆盖，未触碰其它模块。
+
+## 扩展：社保医保停保代办（2026-12-19）
+
+停保（减员）不在电子税务局办，分属两条官方渠道，本次一并接入：
+
+| 事项 | `jobType` | 渠道 | 官方平台与入口 | 办理路径 |
+| --- | --- | --- | --- | --- |
+| 单位职工停保登记（社保） | `personnel_stop` | 人社（hrss） | 吉林省社会保险公共服务平台 `https://ggfw.jlsi.jl.gov.cn/`（吉事办扫码登录） | 单位业务 → 参保登记 → 单位职工停保登记（养老、失业、工伤）；上传解除/终止劳动合同证明书 |
+| 参保人员暂停缴费（医保） | `medical_stop` | 医保（medical） | 吉林省医疗保障信息平台网上服务大厅 `https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin`（单位经办人账号登录） | 业务办理 → 参保人员暂停缴费（医疗、生育）；每月 1—20 日，盖章登记表与身份证复印件现场上传 |
+
+- 渠道归属：`OFFICIAL_JOB_CHANNEL`（`official-channel/social-insurance-scripts.ts`）把 16 类事项映射到 `tax` / `hrss` / `medical`。
+- 域名白名单：`official-domains.ts` 扩为三渠道（`chinatax.gov.cn` / `jlsi.jl.gov.cn` / `ybj.jl.gov.cn`，只认 https）；证据闸门按事项所属渠道核对来源。
+- 会话探测：`GET /unit/official/session` 顶层字段保持电子税务局结果不变，新增 `channels.{tax,hrss,medical}`，分别报告是否检测到已登录页面；`GET /entry` 增 `hrssPortalUrl`、`medicalPortalUrl`。
+- 停保任务必须指定职工档案：`POST /unit/official/jobs` 增 `employeeId`、`stopReason`；建任务时把姓名、身份证号、停保原因快照进 `social_insurance_official_job`（新增 `employee_id/subject_name/subject_id_card/stop_reason` 四列，迁移 `20261219030000_social_insurance_official_stop.sql`）。
+- 唯一性调整：非停保事项仍按（账期 + 事项）唯一；停保事项按（账期 + 事项 + 职工）唯一，同月可给多名职工办停保。
+- 脚本占位符：`${subjectName}`、`${subjectIdCard}`、`${stopReason}`、`${period}`；`clickText` 也支持占位符（按姓名点停保名单）。
+- 办成回写台账：社保停保成功 → 去掉养老/失业/工伤；医保停保成功 → 去掉医疗/生育；险种全停 → 档案置为停缴、停缴月份记本期。
+- 页面入口：单位社保业务台新增「官方代办」页签（`apps/web/src/components/social-insurance/unit-official-panel.tsx`）：三渠道登录状态、停保办理（选职工 + 停保原因）、代办记录、查看步骤 / 标记校准 / 执行 / 下载凭据。
+
+### 测试
+
+- `apps/api/tests/social-insurance-official-job.test.ts`：新增渠道域名白名单、渠道不混用、按渠道核对证据、`clickText` 占位符、16 类事项脚本、停保脚本占位符与入口断言。
+- 真实停保步骤仍需在已登录的官方页面走通并校准后才执行（`calibrated` 默认 false）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

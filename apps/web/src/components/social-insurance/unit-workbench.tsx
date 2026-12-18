@@ -39,6 +39,7 @@ import {
 import type { EmployeeRow, Overview, TabKey, WageDeclarationRow, WageItem } from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
+import { UnitOfficialPanel } from './unit-official-panel'
 
 export function UnitWorkbench() {
   const [period, setPeriod] = React.useState(thisMonth())
@@ -126,6 +127,7 @@ export function UnitWorkbench() {
           <DeclarePanel period={period} overview={overview} onChanged={loadOverview} />
         ) : null}
         {tab === 'vouchers' ? <VoucherPanel period={period} onChanged={loadOverview} /> : null}
+        {tab === 'official' ? <UnitOfficialPanel period={period} onChanged={loadOverview} /> : null}
       </div>
     </Card>
   )
