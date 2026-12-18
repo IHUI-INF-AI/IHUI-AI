@@ -115,8 +115,8 @@ export const SPACING_ROLES = {
   cardPad: 'md',
   /** 紧凑卡片内边距 */
   cardPadSm: 'md',
-  /** 卡片之间 / 卡片组内的间距(2026-11-25 补,唯一源收口):页面骨架 page-spec 的 CARD_GAP_PX 取本角色 */
-  cardGap: 'md',
+  /** 卡片之间 / 卡片组内的间距(2026-11-25 补,唯一源收口):页面骨架 page-spec 的 CARD_GAP_PX 取本角色;2026-12-18 李总定档由 12 改为 8 */
+  cardGap: 'sm',
   /** 列表项水平内边距 */
   listItemPadX: 'lg',
   /** 列表项垂直内边距 */

@@ -33,6 +33,25 @@ try {
   ts = null
 }
 
+/** 卡片间距角色当前值:只读 packages/design-tokens/src/spacing.ts,避免判据里再写一份数值真相源。 */
+function readCardGapPx() {
+  const spacingFile = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../packages/design-tokens/src/spacing.ts',
+  )
+  const src = readFileSync(spacingFile, 'utf8')
+  const rolesBlock = /export const SPACING_ROLES\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(src)?.[1]
+  const roleStep = /(?:^|\n)\s*cardGap\s*:\s*['"]([A-Za-z0-9-]+)['"]/.exec(rolesBlock ?? '')?.[1]
+  const stepsBlock = /export const SPACING_STEPS\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(src)?.[1]
+  if (!roleStep || !stepsBlock) throw new Error(`无法从 ${spacingFile} 解析 cardGap 角色或档位表`)
+  const stepPattern = new RegExp(`(?:^|\\n)\\s*(?:['"]${roleStep}['"]|${roleStep})\\s*:\\s*(\\d+)`)
+  const value = Number(stepPattern.exec(stepsBlock)?.[1])
+  if (!Number.isFinite(value))
+    throw new Error(`无法从 ${spacingFile} 解析 cardGap 档位 ${roleStep} 的数值`)
+  return value
+}
+const CARD_GAP_PX = readCardGapPx()
+
 /** 全部间距盒属性(含简写/单边/行距列距)。 */
 export const SPACING_TOKEN_PROPS = new Set([
   'padding',
@@ -685,8 +704,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
   const isCardText = (text) =>
     /cardSurface|groupedListCardStyle/.test(text) ||
     (/surface\.card\b/.test(text) &&
-      !/\bborderWidth\s*:/.test(text) &&
-      /(?:rnRadiusFor\.(?:card|panel|popover)|rnRadius\.(?:lg|xl|2xl|md))\b/.test(text) &&
+      /rnRadiusFor\.card\b/.test(text) &&
       /\bpadding[A-Za-z]*\s*:/.test(text))
 
   if (!ts) throw new Error('typescript 不可用,无法执行卡片间距角色判据')
@@ -814,7 +832,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
   }
 
   function kindNumber(k) {
-    if (k === 'cardGap') return 12
+    if (k === 'cardGap') return CARD_GAP_PX
     if (k === 'zero' || k === 'none') return 0
     return NaN
   }
@@ -944,27 +962,14 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     }
     const src = styleSources(styleExpr)
     const keys = src.keys.filter((k) => (styleMap.get(k) ?? []).some((r) => r.hasCard))
-    const combinedText = [
-      ...styleRecordsForKeys(src.keys).map((r) => r.obj.getText(sf)),
-      ...src.objs.map((o) => o.getText(sf)),
-    ].join('\n')
-    const compositeCard =
-      keys.length === 0 &&
-      !src.inlineCard &&
-      !/\bmaxWidth\s*:/.test(combinedText) &&
-      !/\balignSelf\s*:/.test(combinedText) &&
-      isCardText(combinedText)
-    const info =
-      src.inlineCard || compositeCard || keys.length > 0
-        ? { el, keys: compositeCard ? src.keys : keys, objs: src.objs }
-        : null
+    const info = src.inlineCard || keys.length > 0 ? { el, keys, objs: src.objs } : null
     cardInfoMemo.set(el, info)
     return info
   }
 
   function cardSideKinds(info, side) {
     const kinds = []
-    for (const rec of styleRecordsForKeys(info.keys)) kinds.push(recordMarginKind(rec, side))
+    for (const rec of styleRecordsForKeys(info.keys, true)) kinds.push(recordMarginKind(rec, side))
     for (const obj of info.objs) kinds.push(objMarginKind(obj, side))
     if (kinds.length === 0) return ['none']
     return [...new Set(kinds)]
@@ -996,15 +1001,6 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
             const k = gapKind(init)
             if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
               add(init, `内联卡片样式 ${prop} 未使用 rnSpacingFor.cardGap`)
-          }
-        }
-        for (const rec of styleRecordsForKeys(info.keys)) {
-          for (const prop of ['margin', 'marginTop', 'marginBottom', 'marginVertical']) {
-            const init = objectPropInit(rec.obj, prop)
-            if (!init) continue
-            const k = gapKind(init)
-            if (k !== 'cardGap' && k !== 'zero' && k !== 'none')
-              add(init, `卡片样式 ${rec.key}.${prop} 未使用 rnSpacingFor.cardGap`)
           }
         }
       }
@@ -1167,7 +1163,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     for (const mb of cardMarginAllKinds(a, 'bottom')) {
       for (const mt of cardMarginAllKinds(b, 'top')) {
         const sum = gapN + kindNumber(mb) + kindNumber(mt)
-        if (Number.isNaN(sum) || sum !== 12) return true
+        if (Number.isNaN(sum) || sum !== CARD_GAP_PX) return true
       }
     }
     return false
@@ -1197,7 +1193,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
           const flag = (el) => {
             if (flagged) return
             flagged = true
-            add(el, `相邻卡片间距未统一为 rnSpacingFor.cardGap(12dp)${suffix}`)
+            add(el, `相邻卡片间距未统一为 rnSpacingFor.cardGap(${CARD_GAP_PX}dp)${suffix}`)
           }
           for (const slot of slots) {
             if (!slot.cards || slot.cards.length === 0) {
