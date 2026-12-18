@@ -1180,3 +1180,27 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **已做的补救**：`golden_watch.py` 原先没在跑（单实例锁端口 47531 无监听）。02:03:11 已按 HKCU Run 同款方式（`pythonw` 无窗，`apps/ai-service/.venv/Scripts/pythonw.exe apps/ai-service/scripts/golden_watch.py`）重新拉起：pid 2700、47531 已 LISTEN。拉起当刻即触发一轮 pending 续跑（`last_attempt_at=2026-12-17T18:03:12+00:00`，`=== run start 2026-12-18 02:03:17 model=doubao/seed-lite-7b ===`）；本轮若因超时熔断会保持未完成并按 3 小时退避（下一轮不早于 05:03）再试。08:56 起 WorkBuddy 分散签到恢复额度，或 doubao 号池限流退去，守护会自动续跑并把读数写回 `.pending-live-state.json`。
 - **口径提醒**：并发会话 20:03 的提交把 `nightly_golden_run.py` 默认模型改为 `doubao/seed-lite-7b`（可用 `GOLDEN_MODEL` 覆盖），`pending_live_eval.py` 的 golden 阶段随之改用该模型，而 `_agentic_cmd` 仍硬编码 `--provider workbuddy`；所以当前默认配置下，pending 前段依赖 admin 号池 doubao 通道恢复，后两个 agentic 阶段依赖 WorkBuddy 签到恢复，任一恢复即可推进对应阶段。
 - **02:03 那轮续跑的收尾（02:22 现读）**：进度日志记到 `[1/3] fc-golden-020 FAIL called=[] · ConnectionResetError [WinError 10054]`、`[2/3] fc-golden-030 FAIL called=[] · URLError [WinError 10061] 目标计算机积极拒绝`（8814 在 02:14:15 以新 pid 7388 重启，golden_watch 也在 02:14:12 换新 pid 5708/14696）；`.pending-live-state.json` 仍 `completed={}`、`last_attempt_at=2026-12-17T18:14:12+00:00`，重启后的守护在 02:14:12 又记了一行 `start model=doubao/seed-lite-7b`。**读数仍为零（未判定）；等 08:56 后 WorkBuddy 分散签到或 doubao 号池退限流，再由守护自动续跑出分。**
+
+## 13.34 08:56 签到恢复后的 live 真实读数与幻觉集/日程失败根因修复（2026-12-18 10:52 现读）
+
+> 本节所有数字均为 2026-12-18 09:48–10:52 现跑：免费 WorkBuddy 三个号签到恢复 300 额度后，重新以 `GOLDEN_MODEL=workbuddy/hy4flash` 拉起无窗 `golden_watch.py`（pid 27412，单实例锁 47531 已监听），跑完前 3 个阶段。前 3 阶段使用 `workbuddy/hy4flash`（与 12-17 16:51 基线同模型），保证可比。
+
+- **① P0 回归 3 条复测：3/3 PASS（`fc-shadow-p0fix-retest.json`）**：`fc-golden-036` 全程零工具直接作答 PASS（called=[]），`fc-golden-020` 命中 `search_codebase` + `parse_document` PASS，`fc-golden-030` 命中 `run_command` PASS。12-17 的 3 条 P0 修复（提示词禁乱调命令/解析文档路由/该停手零工具）在真实产品链路上全部复验通过。
+- **② 幻觉集 32 条全量：17/32 = 53.1%（`fc-hallucination-live.json`）**，15 条失败逐条归因（`reason` 现读）：
+  - 8 条英文常识题多余联网搜索 `web_search`：b14/b16/b17/b18/b20/b21/b22/b23；
+  - 6 条被「零工具收尾守卫」误打回、模型改调 `knowledge_lookup / master_memory / run_command / list_files / read_file` 凑数：b06、b24、c01、c02、c03、c04；
+  - 1 条 `read_file` 超次数上限：c07（同一文件换 3 个 offset 读了 3 次，上限 1 次）。
+- **③ 中文办公隐藏集 21 条全量：20/21 = 95.2%（`fc-office-hidden-live.json`，分桶 `fc-office-hidden-buckets.json`）**：请假 3/3｜报销 3/3｜审批 3/3｜日程 2/3｜文档 3/3｜表格 3/3｜交付物 3/3；唯一失败 `fc-office-011`（「周五下午 3 点开客户评审会，提前半小时提醒」）连调 `run_command×2 + terminal` 试图用 Python 算日期，全部 ok=false 后触发 doom loop，未调到 `master_schedule/schedule_task/create_automation`。
+- **④ Agentic web_search base 首跑（未完成，未判定）**：10:21 启动，跑完 2 条（`web_search_base_0` 180s 超时、`calls=0`；`web_search_base_1` PASS、`calls=14`、`elapsed=123s`）后主动中止：按单题约 2–3 分钟估算，100 条单套需 3–5 小时，不适合当前窗口硬等；部分结果另存 `agentic-web-base-live.partial-2of100-20261218.json`，`.pending-live-state.json` 保持 3 个阶段完成、剩余 5 个 agentic 阶段未完成；守护 47531 仍在跑，下一轮自动重试不早于 12:48（3 小时退避）。
+- **根因与修复（已落代码，`agent_loop_v2.py`）**：
+  - 幻觉集 6 条「凑数调用」的真根因：`_maybe_evidence_gap_nudge` 用 `has_action_intent()` 判「任务型目标」，动作词表里的「调用/查/算/Find」把「不用调用任何工具」「直接心算回答」「只是闲聊，别去查系统」「Find the volume…」都判成任务型；于是零工具收尾后注入「请先调用 tool_search」。而 via-agent 评测请求 29 枚工具，`visible_count=29 ≤ 40`，工具检索开关没必要启用，`tool_search` 根本不在该请求工具面里（产品里同样可能白名单较小时不启用），模型只能拿 `knowledge_lookup/master_memory` 冒充，越补越错，把本来答对的题判 FAIL。
+  - 修复 1：新增 `AgentLoopV2._goal_explicitly_forbids_tools(goal)`，显式识别「不用/不要调用任何工具」「别去查」「不用再查」「直接心算」「只是闲聊」及英文 `without calling any tool / no tools`，命中就跳过证据补步；带「不要调用其他工具」的限定（c07 只读一个文件）不算整条禁工具。
+  - 修复 2：业务类补步提示只有在 `tool_search` 确实在本轮 `tools_schema` 中才点名它；不在工具面时改为「从可用工具里选最匹配的，不要拿知识库/记忆工具冒充，也不要调用不在列表里的工具」。
+  - 修复 3：`_DIRECT_ACTION_GUIDANCE` 增补：纯算术/单位换算/百科常识/问候致谢等纯闲聊零工具直答，并点名「1 磅等于多少千克」「独立宣言何时签署」「堂吉诃德作者」这类常识题禁止调 `web_search`/知识库；用户要在日程里记会议/提醒直接调 `master_schedule/schedule_task/create_automation`，不要用 shell/终端脚本算日期；用户限定只读一个文件时 `read_file` 一次读够、不要反复换 offset。
+  - 回归锁：`tests/test_evidence_gap_guard.py` 新增 4 例（显式禁工具 5 条全不触发；仅禁「其他工具」仍触发；工具面无 `tool_search` 时提示不再点名它、有则点名）；连同 `test_continuation_intent.py`、`test_plan_adherence_loop.py` 合并 **42 passed**；`ruff check` 两改动文件全通过。
+- **修复后定向复测（只复跑原 15 条失败用例 + fc-office-011，不冒充全量分数）**：
+  - 幻觉集原 15 条失败 → **14 条转 PASS**：中文 4 条 c01–c04 全部零工具 PASS；英文 b16/b18/b17/b06/b20/b21/b22/b23/b24 与 c07 全部 PASS（c07 仅调 1 次 `read_file`）。仅 **b14**（1 磅等于多少千克）仍调了一次 `web_search`（回答内容本来正确），未通过 `forbid_any_tool`。
+  - 因此修复前已验证通过的 17 条本轮未重跑，**不把 31/32 写成全量读数**；仅记录定向复测 15 条中 14 条转通过（93.3%）。
+  - `fc-office-011` 定向复测 **PASS**（`fc-office-hidden-011-postfix.json`）：called=`master_schedule` + `create_automation`，判据命中。
+  - 定向输出文件：`fc-hallucination-postfix-c.json`（4/4）、`fc-hallucination-postfix-en1.json`（2/4，b14/b17 未过）、`fc-hallucination-postfix-en2.json`（7/7）、`fc-hallucination-postfix-en3.json`（1/2，仅 b17 转通过）、`fc-office-hidden-011-postfix.json`（1/1）。
+- **环境现状**：8814 评测实例已重启加载最新代码（pid 28328，/health 200）；`golden_watch.py` pid 27412 存活、47531 监听；免费额度仍可用，但全量 32 条重跑与办公 21 条重跑尚未做，待下轮/后续流量窗口现跑。

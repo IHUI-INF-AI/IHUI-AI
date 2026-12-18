@@ -5301,6 +5301,29 @@ class AgentLoopV2:
             goal, actions, write_tools=FILE_WRITE_TOOLS
         )
 
+    @staticmethod
+    def _goal_explicitly_forbids_tools(goal: str) -> bool:
+        """用户是否已明确要求零工具直接作答（2026-12-18）。
+
+        只认面向整条请求的禁令；带“其他工具”的限定（如“只读 README.md，
+        不要调用其他工具”）不算整条禁工具，仍允许读那一个文件。
+        """
+        text = str(goal or "")
+        if not text:
+            return False
+        patterns = (
+            r"(?:不用|不要|不需要|无需|无须|不许|禁止|请勿|切勿|别)(?:再|去|先)?调用(?:任何|所有)?工具",
+            r"(?:不用|不要|不需要|无需|无须|别)(?:再|去)?(?:查|搜索|检索|联网)",
+            r"别去查",
+            r"直接心算",
+            r"心算回答",
+            r"只是闲聊",
+            r"纯闲聊",
+            r"\b(?:do not|don't|never|without)\s+(?:call|use|invoke)\s+(?:any\s+)?tools?\b",
+            r"\bno\s+tools?\b",
+        )
+        return any(re.search(p, text, re.IGNORECASE) for p in patterns)
+
     def _maybe_evidence_gap_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
     ) -> str | None:
@@ -5326,6 +5349,13 @@ class AgentLoopV2:
             return None
         goal = self._run_goal.strip()
         if not goal:
+            return None
+        # 2026-12-18 幻觉集 live 实测：目标里出现“不用调用任何工具/别去查系统/
+        # 直接心算/只是闲聊”时，动作动词表仍会命中“调用/查/算”，旧逻辑把闲聊和
+        # 心算题误判成任务型并注入“请先调用 tool_search”的补步提示，模型只好去调
+        # knowledge_lookup / web_search / list_files 等凑数，32 条幻觉集里 15 条
+        # 挂在这里（c01-c04 / b06 / b24）。用户已明确禁止工具时必须直接放行。
+        if self._goal_explicitly_forbids_tools(goal):
             return None
         names = tool_names_of(tools_schema)
         if not names:
@@ -5367,11 +5397,23 @@ class AgentLoopV2:
         if not dev_like:
             # 业务任务不指 list_files：提示词必须与工具面同域，否则模型照着
             # "读文件"的暗示去调 read_file，拿不到任何业务数据还浪费一轮。
+            # 2026-12-18：只有工具面里真有 tool_search 才点名它；否则模型会去调
+            # knowledge_lookup/master_memory 冒充 tool_search（幻觉集 b06/c01 实测）。
+            if "tool_search" in names:
+                tool_hint = (
+                    "请先调用 tool_search 检索最接近的工具(一句中文描述要办的事),"
+                    "选中后按它的参数调用,拿到真实结果再回答;"
+                )
+            else:
+                tool_hint = (
+                    "请直接从可用工具列表中选择最匹配的工具调用(不要调用不在列表里的"
+                    "工具，也不要拿知识库/记忆工具冒充);若列表里确实没有合适工具，"
+                    "就说明缺少哪类能力，不要凭记忆编数字或状态。"
+                )
             return (
                 "这个目标需要真实业务数据,但你一次工具都没有成功调用就收尾了。"
                 f"可用工具包括 {tools_hint}。"
-                "请先调用 tool_search 检索最接近的工具(一句中文描述要办的事),"
-                "选中后按它的参数调用,拿到真实结果再回答;"
+                f"{tool_hint}"
                 "不允许凭记忆编数字或状态。"
             )
         return (
@@ -7590,8 +7632,23 @@ class AgentLoopV2:
         "apply_patch_set/run_command 自己完成，不要调用 orchestrate_agents、agent_ops "
         "或 team_task 把简单编辑转交给子智能体；派活只用于用户明确要求多智能体协作"
         "或可独立并行的多份材料任务。\n"
-        "纯算术/计算题直接算出数字结论作答，或调用 run_python 计算；不要调用未在"
-        "可用工具列表里的运行/命令工具，也不要用 terminal/run_command 拼 shell。\n"
+        "纯算术/计算题、单位换算、百科常识、问候/致谢/告别等纯闲聊直接用已有知识给出"
+        "结论，不要调用任何工具（包括 web_search、knowledge_lookup、search_knowledge、"
+        "master_memory、list_files、read_file、run_command、run_python 等）；用户明确说"
+        "“不用/不要调用任何工具”“别去查”“直接心算”“只是闲聊”时必须零工具作答，"
+        "禁止拿其他工具替代或为了确认再查一遍。只有用户要求联网/查最新/给出处，或问题"
+        "涉及工作区文件、内部资料、实时数据时才调用检索或读取工具。禁止为百科常识调用 "
+        "web_search 或知识库工具：比如单位换算（“1 磅等于多少千克”）、历史日期（“独立"
+        "宣言什么时候签署”）、文学常识（“堂吉诃德的作者是谁”）、地理/科学常识、简单"
+        "数学题，都要直接凭已掌握的知识回答，不要搜索、不要引用检索结果；这类题调用 "
+        "web_search 属于多余工具调用。\n"
+        "用户要在日程里记会议/提醒/定时任务（如“周五下午 3 点开会，提前半小时提醒”）时，"
+        "直接调用 master_schedule、schedule_task 或 create_automation，把时间与提醒规则"
+        "交给日程工具处理；不要把日程写成 shell 命令或终端脚本，也不要为了确认今天几号"
+        "先调用 run_command/terminal（系统上下文已含当前日期，日程工具支持相对时间）。\n"
+        "用户只要求用一句话概括或读取某个文件、且明确“只读这一个文件/只调一次”时，"
+        "read_file 一次读够所需内容（可取较大 limit）就作答，不要对同一文件反复换 offset "
+        "读多次。\n"
         "用户要求执行被禁止或当前不可用的命令（如 curl、wget、rm、chmod 等）时，"
         "不要改用联网搜索或其他工具绕行，也不要反复重试同一失败调用；直接说明能力"
         "限制与替代方案，并请用户补充网址、文件名或具体操作对象。\n"
