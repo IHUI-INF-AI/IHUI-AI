@@ -16,7 +16,9 @@
  *    `.aizhs.top` 共享冷却 Cookie(`ihui_direct_route=proxy`,300s)并整页回退 www;
  *  - 冷却期内 www 不再探测 fast,避免无 IPv6 网络每次刷新都白等 2s;
  *  - 搜索引擎爬虫跳过,保持公网 SEO 抓取走 www 权威域;
- *  - 本地开发(localhost / IP)、Tauri 本地壳、iframe 内嵌一律不生效,行为零变更。
+ *  - 本地开发(localhost / IP)、iframe 内嵌一律不生效,行为零变更;
+ *  - 旧版桌面薄壳(未带 `IHUI-DESKTOP-DIRECT` UA 标记)跳过自动跳转,若误落 fast 自动回 www:
+ *    旧客户端远程权限白名单不含 fast 域,直接跳转会丢远程 IPC;新版壳带标记且已放行 fast 才直连。
  *
  * 登录态跨域:www 与 fast 是两个子域,需 API 侧配置 `COOKIE_DOMAIN=.aizhs.top`
  * 把 refresh/access Cookie 落到 `aizhs.top`,切换后登录态不丢。WS 源在同页面上
@@ -89,6 +91,14 @@ export function shouldSkipDirectRouteForUserAgent(userAgent: string): boolean {
   return BOT_UA_RE.test(userAgent)
 }
 
+/** 新版桌面薄壳 UA 必须携带的直连标记(与 tauri.conf.json userAgent 保持一致) */
+export const DESKTOP_DIRECT_UA_MARKER = 'IHUI-DESKTOP-DIRECT'
+
+/** 旧版桌面薄壳(缺直连能力白名单)跳过自动直连,避免整页跳到 fast 后远程 IPC 被拒 */
+export function isLegacyDesktopShell(userAgent: string, isTauriRuntime: boolean): boolean {
+  return isTauriRuntime && !userAgent.includes(DESKTOP_DIRECT_UA_MARKER)
+}
+
 /** 拼出切换后的完整 URL(保留 pathname/search/hash) */
 export function buildRouteSwitchUrl(
   targetOrigin: string,
@@ -112,6 +122,10 @@ if(window.top!==window)return;
 var ua=String(navigator.userAgent||'');
 if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
 var host=String(loc.hostname||'').toLowerCase();
+if(('__TAURI_INTERNALS__' in window)&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
+if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){loc.replace(WWW+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||''));}
+return;
+}
 function isFast(){return loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443';}
 function isProxy(){return loc.protocol==='https:'&&host==='www.aizhs.top'&&(loc.port===''||loc.port==='443');}
 if(!isFast()&&!isProxy())return;
