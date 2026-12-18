@@ -6,9 +6,9 @@
 /**
  * 安装单例守卫(install singleton guard)命令行入口。
  *
- * 锁实现单一真相源 = `scripts/lib/install-lock.cjs`;真正的并发闸门装在 pnpm 入口
- * (`scripts/pnpm-guarded-cli.cjs`,由 `scripts/install-pnpm-guard-shim.mjs` 安装到
- * Node 的 corepack/dist/pnpm.js),因为 pnpm 9/11 的 preinstall 生命周期在 node_modules
+ * 锁实现单一真相源 = `scripts/lib/install-lock.mjs`;真正的并发闸门装在 pnpm 入口
+ * (`scripts/lib/pnpm-entry-guard.mjs`,由 `scripts/install-pnpm-guard-shim.mjs` 注入
+ * corepack 缓存中的各个 pnpm 入口),因为 pnpm 9/11 的 preinstall 生命周期在 node_modules
  * 已被 purge/重新链接之后才执行,单靠 preinstall 挡不住并发安装互相清空 `.pnpm`。
  *
  * 本脚本职责:
