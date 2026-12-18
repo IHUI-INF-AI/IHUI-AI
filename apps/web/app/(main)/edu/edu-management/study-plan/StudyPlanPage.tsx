@@ -55,6 +55,7 @@ import { PageShell } from '@/components/common'
 
 export default function StudyPlanPage() {
   const t = useTranslations('eduStudyPlan')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -591,7 +592,7 @@ export default function StudyPlanPage() {
         <ErrorState
           message={t('loadTermsFailed')}
           onRetry={() => void refetchTerms()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       </PageShell>
     )

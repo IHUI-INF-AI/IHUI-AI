@@ -156,6 +156,7 @@ export default function RelayUsagePage() {
   const locale = useLocale()
   const t = useTranslations('developer')
   const tu = useTranslations('developer.relayUsage')
+  const tc = useTranslations('common')
   const num = new Intl.NumberFormat(locale)
   // 金额走 Intl,币种符号由 locale 决定(不把符号焊进文案)
   const money = new Intl.NumberFormat(locale, {
@@ -411,10 +412,10 @@ export default function RelayUsagePage() {
                 <tr>
                   <td colSpan={11} className="px-3 py-4">
                     <ErrorState
-                      message="用量数据加载失败"
+                      message={tu('dataLoadFailed')}
                       hint={(error as Error).message}
                       onRetry={() => void refetch()}
-                      retryLabel="重试"
+                      retryLabel={tc('retry')}
                       dense
                     />
                   </td>
@@ -524,10 +525,10 @@ export default function RelayUsagePage() {
 
         {anaError ? (
           <ErrorState
-            message="用量分析加载失败"
+            message={tu('analysisLoadFailed')}
             hint={(anaError as Error).message}
             onRetry={() => void refetchAna()}
-            retryLabel="重试"
+            retryLabel={tc('retry')}
             dense
           />
         ) : anaLoading ? (

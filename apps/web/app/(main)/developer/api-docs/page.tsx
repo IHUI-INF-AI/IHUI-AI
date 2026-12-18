@@ -135,6 +135,7 @@ function Section({
 
 export default function ApiDocsPage() {
   const t = useTranslations('developerApiDocsPage')
+  const tc = useTranslations('common')
   const [keyword, setKeyword] = React.useState('')
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
@@ -190,10 +191,10 @@ export default function ApiDocsPage() {
 
       {error && (
         <ErrorState
-          message="接口文档加载失败"
+          message={t('loadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       )}
 
