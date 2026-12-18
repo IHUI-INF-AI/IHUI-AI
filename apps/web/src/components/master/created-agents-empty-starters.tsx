@@ -219,7 +219,7 @@ export function CreatedAgentsEmptyStart({
               setPendingAiPrompt(text)
               useAiPanelStore.getState().openMaster()
             }}
-            className="max-w-[560px] rounded-md border border-dashed border-stroke-default bg-master-surface px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:border-stroke-warning hover:text-master-ink"
+            className="max-w-[560px] rounded-md border border-stroke-default bg-master-surface px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:border-stroke-warning hover:text-master-ink"
           >
             {text}
           </TapTarget>

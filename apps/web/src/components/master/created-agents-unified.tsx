@@ -55,6 +55,14 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
     const reg = ctx.defById.get(id)
     return Boolean(reg) && !isMasterAgent({ name: reg?.name ?? '' })
   }
+  const pickedIds = [...picked]
+  const pickedActiveCount = pickedIds.filter(
+    (id) => ctx.defById.get(id)?.status === 'active',
+  ).length
+  const pickedStoppedCount = pickedIds.filter((id) => {
+    const def = ctx.defById.get(id)
+    return Boolean(def) && def?.status !== 'active'
+  }).length
   const togglePicked = (id: string) =>
     setPicked((prev) => {
       const next = new Set(prev)
@@ -184,26 +192,40 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 逐条改同样合法，批量只是省事；任何一条失败都不影响其余各条。
               </span>
               <div className="ml-auto flex items-center gap-1.5">
-                <Button
-                  variant="ghost"
-                  size="2xs"
-                  disabled={ctx.bulkBusy}
-                  onClick={() => void ctx.bulkApplyByIds([...picked], 'enable')}
-                  className="px-1.5 text-size-caption"
-                >
-                  <PlayCircle className="h-3 w-3" aria-hidden />
-                  全部启用
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="2xs"
-                  disabled={ctx.bulkBusy}
-                  onClick={() => void ctx.bulkApplyByIds([...picked], 'disable')}
-                  className="px-1.5 text-size-caption"
-                >
-                  <PauseCircle className="h-3 w-3" aria-hidden />
-                  全部停用
-                </Button>
+                {pickedStoppedCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="2xs"
+                    disabled={ctx.bulkBusy}
+                    onClick={() =>
+                      void ctx.bulkApplyByIds(
+                        pickedIds.filter((id) => ctx.defById.get(id)?.status !== 'active'),
+                        'enable',
+                      )
+                    }
+                    className="px-1.5 text-size-caption"
+                  >
+                    <PlayCircle className="h-3 w-3" aria-hidden />
+                    {`全部启用（${pickedStoppedCount}）`}
+                  </Button>
+                )}
+                {pickedActiveCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="2xs"
+                    disabled={ctx.bulkBusy}
+                    onClick={() =>
+                      void ctx.bulkApplyByIds(
+                        pickedIds.filter((id) => ctx.defById.get(id)?.status === 'active'),
+                        'disable',
+                      )
+                    }
+                    className="px-1.5 text-size-caption"
+                  >
+                    <PauseCircle className="h-3 w-3" aria-hidden />
+                    {`全部停用（${pickedActiveCount}）`}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="2xs"

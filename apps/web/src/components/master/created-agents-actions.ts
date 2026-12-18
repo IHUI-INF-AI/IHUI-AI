@@ -174,11 +174,24 @@ export function createLifecycleActions(
    * 所以目标从 defById 还原，而不是只看 selectableDefinitions。
    */
   async function bulkApplyByIds(ids: string[], action: 'disable' | 'enable') {
-    const targets = ids
+    const resolved = ids
       .map((id) => defById?.get(id))
       .filter((item): item is AgentDefinitionView => Boolean(item))
-    if (targets.length === 0) {
+    if (resolved.length === 0) {
       setError('选中的这几条读不到定义详情，刷新后再试')
+      return
+    }
+    // 与「在用的」页签同一口径（2026-12-18）：批量启停只改需要改状态的那一拨，
+    // 已停用的不再送去停用、已启用的不再送去启用，免得白跑一趟再报冲突。
+    const targets = resolved.filter((item) =>
+      action === 'disable' ? item.status === 'active' : item.status !== 'active',
+    )
+    if (targets.length === 0) {
+      setError(
+        action === 'disable'
+          ? '选中的智能体都已停用，无需重复停用'
+          : '选中的智能体都已启用，无需重复启用',
+      )
       return
     }
     await runBulkItems(action, targets)

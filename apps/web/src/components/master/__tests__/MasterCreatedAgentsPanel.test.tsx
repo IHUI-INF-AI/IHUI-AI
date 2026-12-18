@@ -467,6 +467,8 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('全部（三套）批量停用成功后清掉勾选，失败项才保留', async () => {
+    // 两只都是可用状态：只勾已停用的条目不会看到「全部停用」。
+    definitionItems = [activeDefinition, { ...disabledDefinition, status: 'active' }]
     failDisableIds = ['d-disabled']
     unifiedPayload = {
       ...unifiedPayload,
@@ -523,6 +525,58 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '只重试失败项（1）' }))
     await waitFor(() => expect(screen.queryByText(/已选 \d+ 个/)).toBeNull())
     expect(screen.getByTestId('created-agents-bulk-receipt').textContent).toContain('全部完成')
+  })
+
+  it('全部（三套）混合勾选时，批量停用只动可用项、批量启用只动已停用项', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        ...unifiedPayload.items,
+        {
+          id: 'd-disabled',
+          source: 'registry',
+          sourceLabel: '注册表',
+          name: 'data-reviewer',
+          displayName: '数据复盘助手',
+          description: '汇总发布数据',
+          status: 'disabled',
+          role: 'custom',
+          updatedAt: '2026-12-01T02:00:00.000Z',
+          tools: [],
+          actions: ['chat', 'edit', 'toggle', 'delete', 'restore'],
+        },
+      ],
+      counts: { ...unifiedPayload.counts, registry: 2, total: 4 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText('共 4 个')
+
+    const pickBoth = async () => {
+      fireEvent.click(
+        await screen.findByRole('checkbox', { name: '选中「内容策划助手」，用于批量启停' }),
+      )
+      fireEvent.click(screen.getByRole('checkbox', { name: '选中「数据复盘助手」，用于批量启停' }))
+    }
+
+    await pickBoth()
+    expect(screen.getByRole('button', { name: /全部启用（1）/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /全部停用（1）/ }))
+    let receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('批量停用回执：成功 1 个')
+    expect(receipt.textContent).toContain('共 1 个')
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-active/disable'))).toBe(true)
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-disabled/disable'))).toBe(false)
+
+    await waitFor(() => expect(screen.queryByText(/已选 \d+ 个/)).toBeNull())
+    await pickBoth()
+    fireEvent.click(screen.getByRole('button', { name: /全部启用（1）/ }))
+    receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('批量启用回执：成功 1 个')
+    expect(receipt.textContent).toContain('共 1 个')
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-disabled/enable'))).toBe(true)
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-active/enable'))).toBe(false)
   })
 
   it('卡片显示近 7 天消耗积分，消耗为 0 时不展示', async () => {
