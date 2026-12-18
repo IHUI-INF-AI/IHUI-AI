@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍‌​‌​​​‌‍‍‌​‌​‌​​‌‍‍‌‌‌​‌​‌‌‌‍‍‌‌‌​​‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​‌​‌‌​‌‌​​‌‌‌‍​​‌‌‌‍‍‌‌​‌​‌‍‌‍‌​​‌​‍‌‌​‌​‌‌​​‌‌‌⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 税局会话独立保活的本地加密备份（2026-12-18 加固）。
@@ -12,8 +12,9 @@
  *   - 只存续期必需的 Cookie 与单位信息，不落账号密码与页面 localStorage；
  *   - 数据库不可用时，保活进程用这份密文继续调用税局接口滑动续期，数据库恢复后再回写。
  */
-import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import { chmodSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import type { TaxCookie } from './tax-session-renewal.js'
@@ -86,3 +87,32 @@ export function readTaxSessionBackup(file: string, accountKey?: string): TaxSess
     return null
   }
 }
+
+/** 多账号离线备份目录内文件名：只暴露账号键的哈希，不把用户标识直接写进文件名。 */
+export function accountBackupFileName(accountKey: string): string {
+  return `acct-${createHash('sha256').update(accountKey).digest('hex').slice(0, 24)}.enc`
+}
+
+/** 为单个账号写入客户专属加密备份（用于数据库不可用时继续维持该账号会话）。 */
+export function writeAccountBackup(dir: string, data: TaxSessionBackupData): string {
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, accountBackupFileName(data.accountKey))
+  writeTaxSessionBackup(file, data)
+  return file
+}
+
+/** 读取目录下所有可解密且结构完整的账号备份；损坏或无法解密的文件直接跳过。 */
+export function readAllAccountBackups(dir: string): TaxSessionBackupData[] {
+  try {
+    const out: TaxSessionBackupData[] = []
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith('.enc')) continue
+      const item = readTaxSessionBackup(join(dir, name))
+      if (item && accountBackupFileName(item.accountKey) === name) out.push(item)
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -26,17 +26,21 @@ import { closeDbPools } from '../db/index.js'
 import { runTaxSessionKeepaliveOnce } from '../jobs/tax-session-keepalive.js'
 import {
   TAX_SESSION_BACKUP_VERSION,
+  readAllAccountBackups,
   readTaxSessionBackup,
   sanitizeCredentialsForBackup,
+  writeAccountBackup,
   writeTaxSessionBackup,
   type TaxSessionBackupData,
 } from '../services/tax-session-backup.js'
 import {
   TAX_TPASS_HOST,
+  hasTpassSsoToken,
   probeTpassSso,
 } from '../services/tax-session-recovery.js'
 import { mergeSetCookieHeaders } from '../services/tax-session-renewal.js'
 import {
+  listTaxSessionCredentials,
   mergeTaxSessionCookies,
   probeTaxCredentials,
   readTaxSession,
@@ -58,8 +62,13 @@ const heartbeatFile =
 const backupFile =
   process.env.TAX_KEEPALIVE_BACKUP_FILE ||
   join(tmpdir(), 'ihui-tax-session-keepalive.session.enc')
+const accountBackupDir =
+  process.env.TAX_KEEPALIVE_ACCOUNT_BACKUP_DIR ||
+  join(dirname(backupFile), 'tax-session-keepalive.accounts')
 const accountKey = process.env.TAX_KEEPALIVE_ACCOUNT_KEY || 'admin'
 const OFFLINE_PROBE_MIN_INTERVAL_MS = 60_000
+const ACCOUNT_BACKUP_SYNC_INTERVAL_MS = 60_000
+const ACCOUNT_RESTORE_CHECK_INTERVAL_MS = 5 * 60_000
 
 let stopped = false
 let timer: NodeJS.Timeout | null = null
@@ -68,14 +77,22 @@ let heartbeatWarned = false
 let backupWarned = false
 let lastBackupLoadAt = 0
 let lastMissingBackupWarnAt = 0
-let lastOfflineProbeAt = 0
+const lastOfflineProbeAt = new Map<string, number>()
+const accountBackups = new Map<string, TaxSessionBackupData>()
+let lastAccountBackupsLoadAt = 0
+let lastAccountBackupSyncAt = 0
+let lastAccountRestoreCheckAt = 0
 let cachedBackup: TaxSessionBackupData | null = null
-let pendingDbSync: {
-  creds: TaxCredentials
-  result: ProbeResult
-  gatewayConfirmedOk: boolean
-  probedAt: Date
-} | null = null
+const pendingDbSyncs = new Map<
+  string,
+  {
+    accountKey: string
+    creds: TaxCredentials
+    result: ProbeResult
+    gatewayConfirmedOk: boolean
+    probedAt: Date
+  }
+>()
 const SSO_PROBE_MIN_INTERVAL_MS = 3 * 60_000
 let lastSsoProbeAt = 0
 let lastSsoAlive: boolean | null = null
@@ -155,6 +172,7 @@ async function refreshBackupFromDb(): Promise<boolean> {
   try {
     writeTaxSessionBackup(backupFile, data)
     cachedBackup = data
+    accountBackups.set(accountKey, data)
     backupWarned = false
   } catch (error) {
     if (!backupWarned) {
@@ -168,14 +186,124 @@ async function refreshBackupFromDb(): Promise<boolean> {
   return true
 }
 
+/** 把磁盘上的多账号加密备份读入内存；只接受更新且可完整解密的文件。 */
+function loadAccountBackupCache(force = false): void {
+  const now = Date.now()
+  if (!force && now - lastAccountBackupsLoadAt < 5_000) return
+  lastAccountBackupsLoadAt = now
+  for (const item of readAllAccountBackups(accountBackupDir)) {
+    const prev = accountBackups.get(item.accountKey)
+    const prevMs = prev ? Date.parse(prev.updatedAt) || 0 : 0
+    const itemMs = Date.parse(item.updatedAt) || 0
+    if (!prev || itemMs >= prevMs) {
+      accountBackups.set(item.accountKey, item)
+    }
+  }
+  if (cachedBackup) {
+    const prev = accountBackups.get(accountKey)
+    const prevMs = prev ? Date.parse(prev.updatedAt) || 0 : 0
+    const curMs = Date.parse(cachedBackup.updatedAt) || 0
+    if (!prev || curMs >= prevMs) accountBackups.set(accountKey, cachedBackup)
+  }
+}
+
+/**
+ * 每个账号都落一份本机加密备份（每 60 秒对齐一次号池）：
+ * 数据库维护/崩溃期间，不只管理员，平台其它用户的税局会话也能继续按各自 Cookie 续期。
+ */
+async function refreshAllAccountBackupsFromDb(): Promise<void> {
+  const nowMs = Date.now()
+  if (nowMs - lastAccountBackupSyncAt < ACCOUNT_BACKUP_SYNC_INTERVAL_MS) return
+  lastAccountBackupSyncAt = nowMs
+  try {
+    const records = await listTaxSessionCredentials()
+    for (const rec of records) {
+      if (!rec.creds || !rec.creds.cookies || rec.creds.cookies.length === 0) continue
+      const next: TaxSessionBackupData = {
+        version: TAX_SESSION_BACKUP_VERSION,
+        accountKey: rec.accountKey,
+        updatedAt: new Date().toISOString(),
+        lastOkAt: rec.row.lastOkAt ? new Date(rec.row.lastOkAt).toISOString() : null,
+        credentials: sanitizeCredentialsForBackup(rec.creds),
+      }
+      const prev = accountBackups.get(rec.accountKey)
+      if (
+        prev &&
+        prev.lastOkAt === next.lastOkAt &&
+        JSON.stringify(prev.credentials.cookies ?? []) ===
+          JSON.stringify(next.credentials.cookies ?? [])
+      ) {
+        continue
+      }
+      try {
+        writeAccountBackup(accountBackupDir, next)
+        accountBackups.set(rec.accountKey, next)
+        if (rec.accountKey === accountKey) cachedBackup = next
+      } catch (error) {
+        logger.warn('[tax-keepalive-worker] 账号加密备份写入失败', {
+          accountKey: rec.accountKey,
+          err: (error as Error).message,
+        })
+      }
+    }
+  } catch {
+    // 数据库不可用时由离线兜底接管，不需要每轮刷告警。
+  }
+}
+
+/** 数据库恢复到比某些账号备份更旧时（例如断库期间进程重启过），自动反向恢复号池。 */
+async function restoreNewerAccountBackupsToDb(): Promise<void> {
+  const nowMs = Date.now()
+  if (nowMs - lastAccountRestoreCheckAt < ACCOUNT_RESTORE_CHECK_INTERVAL_MS) return
+  lastAccountRestoreCheckAt = nowMs
+  loadAccountBackupCache(true)
+  for (const [key, backup] of accountBackups) {
+    if (key === accountKey) continue // 管理员由既有每轮新鲜度检查负责
+    if (!backup.lastOkAt) continue
+    const backupMs = Date.parse(backup.lastOkAt)
+    if (!Number.isFinite(backupMs)) continue
+    try {
+      const { row } = await readTaxSession(key)
+      const dbMs = row?.lastOkAt ? new Date(row.lastOkAt).getTime() : 0
+      if (backupMs > dbMs + 1000) {
+        const restored = await syncTaxSessionBackupToDb(
+          key,
+          backup.credentials,
+          {
+            ok: true,
+            state: 'healthy',
+            reason: '号池状态早于本地加密备份，已自动从备份恢复最新会话',
+          },
+          true,
+          new Date(backupMs),
+        )
+        if (restored.applied) {
+          logger.info('[tax-keepalive-worker] 账号号池落后于本地加密备份，已自动恢复最新会话', {
+            round: rounds,
+            accountKey: key,
+          })
+        }
+      }
+    } catch {
+      // 数据库连接异常时提醒轮到下一轮再检查。
+      break
+    }
+  }
+}
+
 /**
  * 数据库不可用时的兜底：用本机加密备份里的 Cookies 继续调用税局真实接口续期。
  * 成功后只更新本地备份并挂起回写，等数据库恢复后的下一轮再合并回号池。
  */
 async function runOfflineFallback(dbError: string): Promise<typeof lastTick> {
   const now = new Date()
-  const backup = loadBackupIfNeeded()
-  if (!backup) {
+  loadAccountBackupCache()
+  const primary = loadBackupIfNeeded()
+  if (primary) accountBackups.set(accountKey, primary)
+  const backups = [...accountBackups.values()].filter(
+    (item) => item.credentials?.cookies && item.credentials.cookies.length > 0,
+  )
+  if (backups.length === 0) {
     if (now.getTime() - lastMissingBackupWarnAt > 60_000) {
       lastMissingBackupWarnAt = now.getTime()
       logger.warn('[tax-keepalive-worker] 数据库不可用且没有本地加密会话备份', { err: dbError })
@@ -190,74 +318,95 @@ async function runOfflineFallback(dbError: string): Promise<typeof lastTick> {
       dbError,
     }
   }
-  if (now.getTime() - lastOfflineProbeAt < OFFLINE_PROBE_MIN_INTERVAL_MS) {
-    return {
-      at: now.toISOString(),
-      ok: true,
-      mode: 'backup',
-      probed: 0,
-      healthy: 0,
-      error: null,
-      dbError,
+
+  let probed = 0
+  let healthy = 0
+  let failures = 0
+  let lastAt = now.toISOString()
+  for (const backup of backups) {
+    const key = backup.accountKey
+    const last = lastOfflineProbeAt.get(key) ?? 0
+    if (now.getTime() - last < OFFLINE_PROBE_MIN_INTERVAL_MS) continue
+    lastOfflineProbeAt.set(key, now.getTime())
+    probed += 1
+    try {
+      const outcome = await probeTaxCredentials(backup.credentials, {
+        lastOkAt: backup.lastOkAt,
+      })
+      const probedAt = new Date()
+      lastAt = probedAt.toISOString()
+      let nextCredsRaw = outcome.updatedCreds ?? backup.credentials
+      // 离线兜底也顺带维持统一认证主票；税局若轮换 SSO Cookie 一并收回本地备份。
+      if (hasTpassSsoToken(nextCredsRaw) && outcome.result.state !== 'reauth_required') {
+        try {
+          const sso = await probeTpassSso(nextCredsRaw)
+          if (sso.alive && sso.setCookies.length > 0) {
+            const merged = mergeSetCookieHeaders(nextCredsRaw.cookies ?? [], sso.setCookies, {
+              host: TAX_TPASS_HOST,
+              defaultPath: '/',
+            })
+            if (merged.changed) {
+              nextCredsRaw = { ...nextCredsRaw, cookies: merged.cookies }
+            }
+          }
+        } catch {
+          // 统一认证巡检异常不影响业务会话离线续期。
+        }
+      }
+      const reallyOk = Boolean(outcome.result.ok && outcome.gatewayConfirmedOk)
+      const nextCreds = sanitizeCredentialsForBackup(nextCredsRaw)
+      const nextBackup: TaxSessionBackupData = {
+        version: TAX_SESSION_BACKUP_VERSION,
+        accountKey: key,
+        updatedAt: probedAt.toISOString(),
+        lastOkAt: reallyOk ? probedAt.toISOString() : backup.lastOkAt,
+        credentials: nextCreds,
+      }
+      try {
+        if (key === accountKey) writeTaxSessionBackup(backupFile, nextBackup)
+        writeAccountBackup(accountBackupDir, nextBackup)
+      } catch (error) {
+        if (!backupWarned) {
+          backupWarned = true
+          logger.warn('[tax-keepalive-worker] 离线续期后备份写入失败', {
+            accountKey: key,
+            err: (error as Error).message,
+          })
+        }
+      }
+      accountBackups.set(key, nextBackup)
+      if (key === accountKey) cachedBackup = nextBackup
+      pendingDbSyncs.set(key, {
+        accountKey: key,
+        creds: nextCreds,
+        result: outcome.result,
+        gatewayConfirmedOk: outcome.gatewayConfirmedOk,
+        probedAt,
+      })
+      if (outcome.result.ok) healthy += 1
+      logger.info('[tax-keepalive-worker] 数据库不可用，已用本地加密备份继续保活', {
+        round: rounds,
+        accountKey: key,
+        state: outcome.result.state,
+        healthy: outcome.result.ok ? 1 : 0,
+      })
+    } catch (error) {
+      failures += 1
+      logger.warn('[tax-keepalive-worker] 账号离线保活异常', {
+        round: rounds,
+        accountKey: key,
+        err: (error as Error).message,
+      })
     }
   }
-  lastOfflineProbeAt = now.getTime()
-  try {
-    const outcome = await probeTaxCredentials(backup.credentials, {
-      lastOkAt: backup.lastOkAt,
-    })
-    const probedAt = new Date()
-    const reallyOk = Boolean(outcome.result.ok && outcome.gatewayConfirmedOk)
-    const nextCreds = sanitizeCredentialsForBackup(outcome.updatedCreds ?? backup.credentials)
-    const nextBackup: TaxSessionBackupData = {
-      version: TAX_SESSION_BACKUP_VERSION,
-      accountKey,
-      updatedAt: probedAt.toISOString(),
-      lastOkAt: reallyOk ? probedAt.toISOString() : backup.lastOkAt,
-      credentials: nextCreds,
-    }
-    try {
-      writeTaxSessionBackup(backupFile, nextBackup)
-    } catch (error) {
-      if (!backupWarned) {
-        backupWarned = true
-        logger.warn('[tax-keepalive-worker] 离线续期后备份写入失败', {
-          file: backupFile,
-          err: (error as Error).message,
-        })
-      }
-    }
-    cachedBackup = nextBackup
-    pendingDbSync = {
-      creds: nextCreds,
-      result: outcome.result,
-      gatewayConfirmedOk: outcome.gatewayConfirmedOk,
-      probedAt,
-    }
-    logger.info('[tax-keepalive-worker] 数据库不可用，已用本地加密备份继续保活', {
-      round: rounds,
-      state: outcome.result.state,
-      healthy: outcome.result.ok ? 1 : 0,
-    })
-    return {
-      at: probedAt.toISOString(),
-      ok: true,
-      mode: 'backup',
-      probed: 1,
-      healthy: outcome.result.ok ? 1 : 0,
-      error: null,
-      dbError,
-    }
-  } catch (error) {
-    return {
-      at: new Date().toISOString(),
-      ok: false,
-      mode: 'backup',
-      probed: 1,
-      healthy: 0,
-      error: (error as Error).message,
-      dbError,
-    }
+  return {
+    at: lastAt,
+    ok: failures === 0,
+    mode: 'backup',
+    probed,
+    healthy,
+    error: failures > 0 ? `${failures} 个账号离线保活异常` : null,
+    dbError,
   }
 }
 
@@ -303,7 +452,9 @@ async function maybeProbeSso(): Promise<void> {
         }
         try {
           writeTaxSessionBackup(backupFile, nextBackup)
+          writeAccountBackup(accountBackupDir, nextBackup)
           cachedBackup = nextBackup
+          accountBackups.set(accountKey, nextBackup)
         } catch (error) {
           logger.warn('[tax-keepalive-worker] SSO 主票轮换后写入本地备份失败', {
             err: (error as Error).message,
@@ -341,17 +492,25 @@ async function tick(): Promise<void> {
   if (stopped) return
   rounds += 1
   try {
-    if (pendingDbSync) {
-      const pending = pendingDbSync
-      await syncTaxSessionBackupToDb(
-        accountKey,
-        pending.creds,
-        pending.result,
-        pending.gatewayConfirmedOk,
-        pending.probedAt,
-      )
-      pendingDbSync = null
-      lastOfflineProbeAt = 0
+    if (pendingDbSyncs.size > 0) {
+      for (const [key, pending] of [...pendingDbSyncs.entries()]) {
+        try {
+          await syncTaxSessionBackupToDb(
+            key,
+            pending.creds,
+            pending.result,
+            pending.gatewayConfirmedOk,
+            pending.probedAt,
+          )
+          pendingDbSyncs.delete(key)
+          lastOfflineProbeAt.delete(key)
+        } catch (error) {
+          logger.warn('[tax-keepalive-worker] 待回写账号备份回写失败', {
+            accountKey: key,
+            err: (error as Error).message,
+          })
+        }
+      }
     } else if (cachedBackup?.lastOkAt) {
       // 数据库若被回滚/旧快照覆盖，出现「本地加密备份比号池更新鲜」时自动反向恢复号池，
       // 不用等下一次探针，也绝不让旧 Cookie 把已验证的新会话顶掉。
@@ -388,6 +547,8 @@ async function tick(): Promise<void> {
     }
     const result = await runTaxSessionKeepaliveOnce()
     await refreshBackupFromDb()
+    await refreshAllAccountBackupsFromDb()
+    await restoreNewerAccountBackupsToDb()
     lastTick = {
       at: new Date().toISOString(),
       ok: true,
@@ -443,11 +604,15 @@ process.on('SIGTERM', () => {
 })
 
 cachedBackup = readTaxSessionBackup(backupFile, accountKey)
+if (cachedBackup) accountBackups.set(accountKey, cachedBackup)
+loadAccountBackupCache(true)
 logger.info('[tax-keepalive-worker] 独立保活进程已启动', {
   intervalMs,
   heartbeatFile,
   backupFile,
+  accountBackupDir,
   backupLoaded: Boolean(cachedBackup),
+  accountBackupCount: accountBackups.size,
 })
 writeHeartbeat()
 void tick()
