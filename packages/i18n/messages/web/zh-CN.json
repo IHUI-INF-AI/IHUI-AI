@@ -32374,5 +32374,29 @@
       "test-engineer": "测试",
       "custom": "自定义"
     }
+  },
+  "masterAgentList": {
+    "title": "智能体库",
+    "subtitle": "挑一个角色，把活交给它。删除前会先找你确认。",
+    "newAgent": "新建智能体",
+    "collapseCreate": "收起新建",
+    "searchPlaceholder": "搜名称、描述或能力，比如「写周报」",
+    "searchAria": "搜索智能体",
+    "filterAria": "按状态筛选智能体",
+    "statusActive": "可用",
+    "statusDisabled": "已停用",
+    "statusDeleted": "已删除",
+    "statusAll": "全部",
+    "refresh": "刷新",
+    "loading": "加载中…",
+    "empty": "这里还没有智能体",
+    "unnamed": "未命名智能体",
+    "scopeTeam": "团队",
+    "scopePersonal": "个人",
+    "builtin": "内置",
+    "details": "详情",
+    "enable": "启用",
+    "disable": "停用",
+    "delete": "删除"
   }
 }

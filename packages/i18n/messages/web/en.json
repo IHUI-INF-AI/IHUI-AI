@@ -32396,5 +32396,29 @@
       "test-engineer": "Testing",
       "custom": "Custom"
     }
+  },
+  "masterAgentList": {
+    "title": "Agent library",
+    "subtitle": "Pick a role and hand it the work. Deletion always asks you first.",
+    "newAgent": "New agent",
+    "collapseCreate": "Hide create",
+    "searchPlaceholder": "Search name, description, or capability, e.g. “weekly report”",
+    "searchAria": "Search agents",
+    "filterAria": "Filter agents by status",
+    "statusActive": "Active",
+    "statusDisabled": "Disabled",
+    "statusDeleted": "Deleted",
+    "statusAll": "All",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "empty": "No agents here yet",
+    "unnamed": "Untitled agent",
+    "scopeTeam": "Team",
+    "scopePersonal": "Personal",
+    "builtin": "Built-in",
+    "details": "Details",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete"
   }
 }

@@ -32380,5 +32380,29 @@
       "test-engineer": "테스트",
       "custom": "사용자 정의"
     }
+  },
+  "masterAgentList": {
+    "title": "에이전트 라이브러리",
+    "subtitle": "역할을 골라 일을 맡기세요. 삭제 전에는 항상 확인합니다.",
+    "newAgent": "새 에이전트",
+    "collapseCreate": "새로 만들기 접기",
+    "searchPlaceholder": "이름·설명·능력으로 검색(예: “주간 보고서”)",
+    "searchAria": "에이전트 검색",
+    "filterAria": "상태로 에이전트 필터",
+    "statusActive": "사용 가능",
+    "statusDisabled": "사용 중지",
+    "statusDeleted": "삭제됨",
+    "statusAll": "전체",
+    "refresh": "새로 고침",
+    "loading": "불러오는 중…",
+    "empty": "아직 에이전트가 없습니다",
+    "unnamed": "이름 없는 에이전트",
+    "scopeTeam": "팀",
+    "scopePersonal": "개인",
+    "builtin": "내장",
+    "details": "상세",
+    "enable": "사용",
+    "disable": "사용 중지",
+    "delete": "삭제"
   }
 }

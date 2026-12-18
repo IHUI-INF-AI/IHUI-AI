@@ -32374,5 +32374,29 @@
       "test-engineer": "測試",
       "custom": "自訂"
     }
+  },
+  "masterAgentList": {
+    "title": "智慧體庫",
+    "subtitle": "挑一個角色，把活交給它。刪除前會先找你確認。",
+    "newAgent": "新增智慧體",
+    "collapseCreate": "收起新增",
+    "searchPlaceholder": "搜名稱、描述或能力，例如「寫週報」",
+    "searchAria": "搜尋智慧體",
+    "filterAria": "依狀態篩選智慧體",
+    "statusActive": "可用",
+    "statusDisabled": "已停用",
+    "statusDeleted": "已刪除",
+    "statusAll": "全部",
+    "refresh": "重新整理",
+    "loading": "載入中…",
+    "empty": "這裡還沒有智慧體",
+    "unnamed": "未命名智慧體",
+    "scopeTeam": "團隊",
+    "scopePersonal": "個人",
+    "builtin": "內建",
+    "details": "詳情",
+    "enable": "啟用",
+    "disable": "停用",
+    "delete": "刪除"
   }
 }
