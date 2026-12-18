@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Activity, CheckCircle2, Clock, Loader2 } from 'lucide-react'
 
 import {
+  Button,
   Card,
   CardContent,
   Select,
@@ -44,56 +45,6 @@ interface UsageStats {
 
 type Range = 'today' | '7d' | '30d'
 
-function getMockStats(range: Range): UsageStats {
-  const mult = range === 'today' ? 1 : range === '7d' ? 7 : 30
-  const byServer: ToolUsage[] = [
-    {
-      server: 'filesystem',
-      tool: 'read_file',
-      calls: 24 * mult,
-      successCount: 23 * mult,
-      avgDuration: 45,
-    },
-    {
-      server: 'filesystem',
-      tool: 'write_file',
-      calls: 12 * mult,
-      successCount: 12 * mult,
-      avgDuration: 78,
-    },
-    {
-      server: 'github',
-      tool: 'search_repos',
-      calls: 18 * mult,
-      successCount: 17 * mult,
-      avgDuration: 320,
-    },
-    {
-      server: 'github',
-      tool: 'create_issue',
-      calls: 6 * mult,
-      successCount: 5 * mult,
-      avgDuration: 410,
-    },
-    {
-      server: 'database',
-      tool: 'query',
-      calls: 42 * mult,
-      successCount: 40 * mult,
-      avgDuration: 120,
-    },
-  ]
-  const totalCalls = byServer.reduce((s, u) => s + u.calls, 0)
-  const successCount = byServer.reduce((s, u) => s + u.successCount, 0)
-  const totalDuration = byServer.reduce((s, u) => s + u.avgDuration * u.calls, 0)
-  return {
-    totalCalls,
-    successRate: totalCalls > 0 ? (successCount / totalCalls) * 100 : 0,
-    avgDuration: totalCalls > 0 ? totalDuration / totalCalls : 0,
-    byServer,
-  }
-}
-
 interface StatCardProps {
   title: string
   value: string
@@ -120,13 +71,12 @@ export function McpUseManager() {
   const t = useTranslations('mcp')
   const [range, setRange] = React.useState<Range>('7d')
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mcp', 'usage', range],
     queryFn: async () => {
       const res = await fetchApi<UsageStats>(`/api/ai/mcp/usage?range=${range}`)
-      if (res.success) return res.data
-      // 后端暂无统计端点，回退到 mock 数据
-      return getMockStats(range)
+      if (res.success && res.data) return res.data
+      throw new Error(res.error || t('loadFailed'))
     },
   })
 
@@ -135,7 +85,7 @@ export function McpUseManager() {
       <div className="flex items-center justify-between">
         <h2 className="section-title">{t('useTitle')}</h2>
         <Select value={range} onValueChange={(v) => setRange(v as Range)}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-[140px]" aria-label={t('useTitle')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -146,9 +96,22 @@ export function McpUseManager() {
         </Select>
       </div>
 
-      {isLoading || !data ? (
+      {isLoading ? (
         <div className="flex justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : isError ? (
+        <div className="rounded-lg border border-stroke-default bg-card p-6 text-center">
+          <p className="text-body text-destructive">
+            {error instanceof Error && error.message ? error.message : t('loadFailed')}
+          </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+            {t('retry')}
+          </Button>
+        </div>
+      ) : !data || data.byServer.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-stroke-default p-12 text-center text-body text-muted-foreground">
+          {t('noUsage')}
         </div>
       ) : (
         <>
@@ -166,7 +129,7 @@ export function McpUseManager() {
             />
           </div>
 
-          <div className="overflow-auto rounded-lg">
+          <div className="overflow-auto rounded-lg border border-stroke-default">
             <Table>
               <TableHeader>
                 <TableRow>

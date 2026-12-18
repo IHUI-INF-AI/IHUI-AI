@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Boxes } from 'lucide-react'
 
 import {
+  Button,
   Select,
   SelectContent,
   SelectItem,
@@ -85,12 +86,12 @@ function McpResourceBrowser() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data: resources = [], isLoading } = useQuery({
+  const { data: resources = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mcp', 'resources'],
     queryFn: async () => {
       const res = await fetchApi<McpResource[]>('/api/ai/mcp/resources')
       if (res.success && res.data) return res.data
-      return []
+      throw new Error(res.error || tm('loadFailed'))
     },
     enabled: allow,
   })
@@ -110,6 +111,19 @@ function McpResourceBrowser() {
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-lg border border-stroke-default bg-card p-6 text-center">
+        <p className="text-body text-destructive">
+          {error instanceof Error && error.message ? error.message : tm('loadFailed')}
+        </p>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+          {tm('retry')}
+        </Button>
       </div>
     )
   }
@@ -136,6 +150,10 @@ function McpResourceBrowser() {
           ))}
         </SelectContent>
       </Select>
+
+      {!selected && (
+        <p className="text-center text-label text-muted-foreground">{tm('selectResource')}</p>
+      )}
 
       {selected && (
         <div className="space-y-4">
