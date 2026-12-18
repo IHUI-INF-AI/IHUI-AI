@@ -927,6 +927,77 @@ const loginInflight = new Map()
 // 首页 / 登录页 / 公开页（各语言×币种桶）共用此池；公开页扩容后热点桶更多，上限提到 192 并按命中刷新 LRU。
 const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 320)
 
+// R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
+// 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
+// 发给浏览器，导致新构建静态分片对不上、前端水合失败、页面永远停在骨架屏。
+// 这里每秒最多检查一次「当前活跃蓝绿槽 + 该槽构建目录里的 IHUI_BUILD_SHA」，一旦变化就：
+// ① 清空公开 HTML 缓存与在途回源（旧回源结果不写回）；② 重新加载 JS/CSS/字体 manifest；
+// ③ 配合 storeLoginEntry 把 HTML 缓存头改为 no-cache（浏览器每次先向边缘校验 ETag，命中 304 或切流后拿新 200）。
+const ACTIVE_WEB_BG_FILE = process.env.IHUI_LOCAL_EDGE_WEB_BG_FILE || resolve(HERE, '..', '..', 'deploy', 'run', 'web-bluegreen.json')
+const ACTIVE_WEB_DIR = process.env.IHUI_LOCAL_EDGE_WEB_DIR || resolve(HERE, '..', '..', 'apps', 'web')
+const BUILD_SIGNATURE_CHECK_MS = Number(process.env.IHUI_LOCAL_EDGE_BUILD_CHECK_MS || 1000)
+let activeWebBuildSignature = ''
+let activeWebBuildCheckedAt = 0
+let loginCacheEpoch = 0
+
+function readActiveWebBuildSignature() {
+  try {
+    const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    if (!color) return ''
+    const shaFile = join(ACTIVE_WEB_DIR, `.next-${color}`, 'IHUI_BUILD_SHA')
+    let sha = ''
+    try { sha = readFileSync(shaFile, 'utf8').trim() } catch {
+      try {
+        const st = statSync(shaFile)
+        sha = `${Math.round(st.mtimeMs)}:${st.size}`
+      } catch {}
+    }
+    return `${color}:${sha || 'nosha'}`
+  } catch {
+    return ''
+  }
+}
+
+function reloadEdgeManifestsForBuild() {
+  try {
+    jsBundleCache.clear()
+    jsBundleCoreChunks = null
+    jsBundleManifest = loadJsBundleManifest()
+  } catch {}
+  try {
+    cssBundleCache.clear()
+    cssBundleManifest = loadCssBundleManifest()
+  } catch {}
+  try {
+    publicFontCache.clear()
+    publicFontManifest = loadPublicFontManifest()
+  } catch {}
+}
+
+function syncActiveWebBuild(force = false) {
+  const now = Date.now()
+  if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
+  activeWebBuildCheckedAt = now
+  const next = readActiveWebBuildSignature()
+  if (!next) return false
+  if (!activeWebBuildSignature) {
+    activeWebBuildSignature = next
+    return false
+  }
+  if (next === activeWebBuildSignature) return false
+  const prev = activeWebBuildSignature
+  activeWebBuildSignature = next
+  loginCacheEpoch += 1
+  loginCache.clear()
+  loginInflight.clear()
+  reloadEdgeManifestsForBuild()
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
+  }
+  return true
+}
+
 // 静态资源（Next 分片 JS、CSS、字体、图片）体积大、入口多：缓存在边缘并预压缩，
 // 避免每个访客都让 Node 重新回源+逐块 Brotli 压缩。登录页单次整页约 97 个资源。
 const STATIC_PATH_RE = /^\/(?:_next\/static\/|fonts\/|images\/|brands\/|footer\/|favicon\.ico|apple-touch-icon\.png|manifest\.json|manifest\.webmanifest)/
@@ -1358,14 +1429,14 @@ function deriveCurrencyHtml(raw, target) {
   }
 }
 
-async function storeLoginEntry(key, entry) {
+async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch) {
   const publicPage = isPublicPageCacheKey(key)
   entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
   entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
   // 首页、登录页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
-  // 加 Vary 让同浏览器的 5 分钟内重复访问/来回切页直接命中本地缓存，改语言或货币后 Cookie 变化会自动失效。
-  // 登录页同样是匿名桶（cacheable 已排除 set-cookie），缓存 5 分钟可省掉每次进登录页的一次边缘往返。
-  entry.headers['cache-control'] = 'private, max-age=300, stale-while-revalidate=3600'
+  // 加 Vary 让同浏览器重复访问/来回切页直接向边缘校验 ETag（命中 304 零正文；切流清缓存后立刻拿到新构建 200）。
+  // R36：禁止浏览器凭 max-age 跳过校验继续用旧构建 HTML —— 旧 HTML 引用已不存在的分片会让水合失败。
+  entry.headers['cache-control'] = 'private, no-cache'
   appendVary(entry.headers, 'Cookie')
   appendVary(entry.headers, 'Accept-Language')
   appendVary(entry.headers, 'Accept-Encoding')
@@ -1401,6 +1472,8 @@ async function storeLoginEntry(key, entry) {
   } catch {
     for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
   }
+  // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
+  if (entryEpoch !== loginCacheEpoch) return
   loginCache.delete(key)
   loginCache.set(key, entry)
   while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) loginCache.delete(loginCache.keys().next().value)
@@ -1413,7 +1486,7 @@ async function storeLoginEntry(key, entry) {
       delete derivedHeaders['content-length']
       delete derivedHeaders['date']
       delete derivedHeaders['etag']
-      storeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() })
+      storeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, entryEpoch)
         .catch(() => {})
     }
   }
@@ -1900,16 +1973,24 @@ function requestLoginEntry(url, headers) {
 
 /** 同一个 key 同时只回源一次：并发冷启动/刷新请求合并，避免把 Next 打爆。 */
 function refreshLogin(key, headers) {
+  // 每次回源前先探测构建签名：公开页预热/后台刷新在切流瞬间也能立刻改用新构建，不把旧构建结果写回缓存。
+  syncActiveWebBuild()
   const existing = loginInflight.get(key)
   if (existing) return existing
-  const promise = requestLoginEntry(requestPathForKey(key), headers)
-    .then(async (result) => {
-      if (result.cacheable) await storeLoginEntry(key, result.entry)
-      return result
-    })
-    .finally(() => {
-      if (loginInflight.get(key) === promise) loginInflight.delete(key)
-    })
+  const promise = (async () => {
+    for (let attempt = 0; ; attempt++) {
+      const epoch = loginCacheEpoch
+      const result = await requestLoginEntry(requestPathForKey(key), headers)
+      // 回源期间切了蓝绿槽：旧构建 HTML 不允许写入缓存，并为等待中的请求重取新构建。
+      if (epoch === loginCacheEpoch) {
+        if (result.cacheable) await storeLoginEntry(key, result.entry, epoch)
+        return result
+      }
+      if (attempt >= 2) return result
+    }
+  })().finally(() => {
+    if (loginInflight.get(key) === promise) loginInflight.delete(key)
+  })
   loginInflight.set(key, promise)
   return promise
 }
@@ -1965,6 +2046,7 @@ function sendCachedFamilyEarlyHints(res, key) {
 }
 
 function serveLogin(req, res, key, started) {
+  syncActiveWebBuild()
   const now = Date.now()
   const hit = loginCache.get(key)
   if (hit && hit.expiresAt > now) {
@@ -3081,6 +3163,8 @@ cssBundleManifest = loadCssBundleManifest()
 if (cssBundleManifest) console.log(`IHUI edge css bundles loaded: routes=${Object.keys(cssBundleManifest.routes).length} files=${cssBundleCache.size}`)
 publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
+syncActiveWebBuild(true)
+if (activeWebBuildSignature) console.log(`IHUI edge active web build: ${activeWebBuildSignature}`)
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
 createInternalServer()
