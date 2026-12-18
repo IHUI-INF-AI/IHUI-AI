@@ -142,6 +142,7 @@ export function AiModelsTable({
   onInspect,
 }: Props) {
   const t = useTranslations('adminAiModels')
+  const locale = useLocale()
   // 同名不同端点(典型:Qoder 的 gateway 反代行与 openapi 上游登记行)只靠 Base URL 区分,
   // 在名称下补一行 host,避免用户看成两条重复配置。
   const nameCounts = new Map<string, number>()
@@ -150,14 +151,14 @@ export function AiModelsTable({
   const columns: Column<ModelRow>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: t('ui.colName'),
       render: (item) => (
         <>
           <button
             type="button"
             className="text-left font-medium text-foreground underline-offset-2 hover:underline"
             onClick={() => onInspect(item.id)}
-            title="打开模型级遥测与调用明细"
+            title={t('ui.openTelemetryTitle')}
           >
             {item.name}
           </button>
@@ -173,17 +174,17 @@ export function AiModelsTable({
               const badges: Array<{ text: string; tone: string }> = []
               if (meta.duplicateName)
                 badges.push({
-                  text: '重名配置',
+                  text: t('ui.badgeDuplicateName'),
                   tone: 'text-amber-700 dark:text-amber-400',
                 })
               if (meta.aliasConflictModels.length > 0)
                 badges.push({
-                  text: `别名冲突 ${meta.aliasConflictModels.length}`,
+                  text: t('ui.badgeAliasConflict', { count: meta.aliasConflictModels.length }),
                   tone: 'text-destructive',
                 })
               if (meta.publicModelCount > 0 && !item.enabled)
                 badges.push({
-                  text: '公开但停用',
+                  text: t('ui.badgePublicDisabled'),
                   tone: 'text-destructive',
                 })
               if (
@@ -192,7 +193,7 @@ export function AiModelsTable({
                 meta.accountPool.opsHealthy === 0
               )
                 badges.push({
-                  text: '无运营号',
+                  text: t('ui.badgeNoOps'),
                   tone: 'text-destructive',
                 })
               if (badges.length === 0) return null
@@ -241,8 +242,7 @@ export function AiModelsTable({
           </div>
           {governance?.byConfig[String(item.id)] && (
             <div className="mt-0.5 font-sans text-size-badge text-muted-foreground">
-              模型 {governance.byConfig[String(item.id)]!.modelCount} · 公开{' '}
-              {governance.byConfig[String(item.id)]!.publicModelCount}
+              {t('ui.modelPublicSummary', { models: governance.byConfig[String(item.id)]!.modelCount, publicModels: governance.byConfig[String(item.id)]!.publicModelCount })}
             </div>
           )}
         </>
@@ -259,7 +259,7 @@ export function AiModelsTable({
     },
     {
       key: 'apiFormat',
-      title: '格式',
+      title: t('ui.colFormat'),
       render: (item) => <span className="text-label">{item.apiFormat}</span>,
     },
     {
@@ -273,13 +273,13 @@ export function AiModelsTable({
               : 'bg-muted text-muted-foreground'
           }`}
         >
-          {item.hasApiKey ? '已配置' : '未配置'}
+          {item.hasApiKey ? t('ui.keyConfigured') : t('ui.keyMissing')}
         </span>
       ),
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: t('ui.colEnabled'),
       render: (item) => (
         <Switch
           checked={item.enabled}
@@ -309,15 +309,15 @@ export function AiModelsTable({
     },
     {
       key: 'lastTest',
-      title: '测试',
+      title: t('ui.colTest'),
       render: (item) =>
         item.lastTestStatus ? (
           <Tooltip
             content={[
               item.lastTestError ||
-                (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
+                (item.lastTestStatus === 'success' ? t('ui.connectSuccess') : t('ui.connectFailed')),
               item.lastTestedAt
-                ? `最近测试 ${new Date(item.lastTestedAt).toLocaleString('zh-CN', { hour12: false })}`
+                ? t('ui.lastTestedAt', { time: new Date(item.lastTestedAt).toLocaleString(locale, { hour12: false }) })
                 : null,
             ]
               .filter(Boolean)
@@ -331,32 +331,32 @@ export function AiModelsTable({
               }`}
             >
               {item.lastTestStatus === 'success'
-                ? `成功 ${item.lastTestResponseMs ?? 0}ms`
-                : '失败'}
+                ? t('ui.testSuccessWithMs', { ms: item.lastTestResponseMs ?? 0 })
+                : t('ui.failed')}
             </span>
           </Tooltip>
         ) : (
-          <span className="text-label text-muted-foreground">未测试</span>
+          <span className="text-label text-muted-foreground">{t('ui.untested')}</span>
         ),
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('ui.colActions'),
       render: (item) => (
         <div className="flex items-center gap-1">
-          <Tooltip content="模型级遥测">
+          <Tooltip content={t('ui.modelTelemetry')}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onInspect(item.id)}
-                aria-label="模型级遥测"
+                aria-label={t('ui.modelTelemetry')}
               >
                 <Eye className="h-4 w-4" />
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="测试连通">
+          <Tooltip content={t('ui.testConnectivity')}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -368,12 +368,12 @@ export function AiModelsTable({
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="编辑">
+          <Tooltip content={t('ui.edit')}>
             <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>
-          <Tooltip content="删除">
+          <Tooltip content={t('ui.delete')}>
             <Button variant="ghost" size="sm" onClick={() => onDelete(item)}>
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -389,7 +389,7 @@ export function AiModelsTable({
       data={list}
       rowKey={(item) => String(item.id)}
       loading={isLoading}
-      emptyState="暂无数据"
+      emptyState={t('ui.emptyData')}
     />
   )
 }

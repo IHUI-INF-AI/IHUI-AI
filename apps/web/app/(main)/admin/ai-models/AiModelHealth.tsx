@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ShieldCheck, TriangleAlert, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -27,6 +28,7 @@ const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: 
   }
 
 export function AiModelHealth({ governance }: { governance: AiModelGovernance }) {
+  const t = useTranslations('adminAiModels.ui')
   const { summary, issues } = governance
   const actionable = issues.filter((issue) => issue.severity !== 'info')
 
@@ -36,9 +38,9 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-title">
             <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            配置治理
+            {t('governanceTitle')}
             <span className="text-label font-normal text-muted-foreground">
-              {summary.configs} 配置 · {summary.models} 模型 · {summary.providers} provider
+              {t('governanceSummary', { configs: summary.configs, models: summary.models, providers: summary.providers })}
             </span>
           </CardTitle>
           <span
@@ -52,12 +54,12 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             {actionable.length > 0 ? (
               <>
                 <TriangleAlert className="h-3 w-3" />
-                {actionable.length} 项待处理
+                {t('actionableCount', { count: actionable.length })}
               </>
             ) : (
               <>
                 <ShieldCheck className="h-3 w-3" />
-                结构性检查通过
+                {t('structuralCheckPassed')}
               </>
             )}
           </span>
@@ -74,7 +76,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
               )}
               title={
                 issue.configIds.length > 0
-                  ? `配置 ID: ${issue.configIds.slice(0, 8).join(', ')}`
+                  ? t('configIdsTitle', { ids: issue.configIds.slice(0, 8).join(', ') })
                   : undefined
               }
             >
@@ -85,7 +87,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           ))}
           {issues.length === 0 && (
             <span className="text-label text-muted-foreground">
-              没有发现重复配置、别名冲突、孤儿模型、公开停用或零价等结构性问题。
+              {t('noStructuralIssues')}
             </span>
           )}
         </div>

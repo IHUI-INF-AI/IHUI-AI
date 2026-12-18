@@ -297,6 +297,13 @@ const LOCALIZED_FILES = [
   'app/(main)/admin/gen-ui/components/table-import-panel.tsx',
   'app/(main)/admin/gen-ui/components/spec-history-panel.tsx',
   'app/(main)/admin/gen-ui/components/spec-audit-panel.tsx',
+  'app/(main)/admin/ai-models/AiModelDialog.tsx',
+  'app/(main)/admin/ai-models/AiModelDrawer.tsx',
+  'app/(main)/admin/ai-models/AiModelsFilter.tsx',
+  'app/(main)/admin/ai-models/AiModelHealth.tsx',
+  'app/(main)/admin/ai-models/AiModelsTable.tsx',
+  'app/(main)/admin/ai-models/AiModelsTelemetry.tsx',
+  'app/(main)/admin/ai-models/page.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
+import { useTranslations } from 'next-intl'
 import { Plus, RotateCcw } from 'lucide-react'
 import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
 import { AdminPageTitle } from '@/components/common'
@@ -38,22 +39,23 @@ export function AiModelsFilter({
   onPublicChange,
   onCreate,
 }: Props) {
+  const t = useTranslations('adminAiModels.ui')
   const hasFilter = provider !== '' || status !== 'all' || publicFilter !== 'all' || search !== ''
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageTitle className="flex min-w-0 items-center gap-2">
-          <span className="truncate">AI 模型配置</span>
+          <span className="truncate">{t('pageTitle')}</span>
         </AdminPageTitle>
         <Button size="sm" className="shrink-0" onClick={onCreate}>
           <Plus className="h-4 w-4 shrink-0" />
-          <span className="whitespace-nowrap">新增</span>
+          <span className="whitespace-nowrap">{t('add')}</span>
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
-          placeholder="搜索模型名称..."
+          placeholder={t('searchPlaceholder')}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           wrapperClassName="w-full max-w-sm"
@@ -62,9 +64,9 @@ export function AiModelsFilter({
           className={SELECT_CLASS}
           value={provider}
           onChange={(e) => onProviderChange(e.target.value)}
-          aria-label="按 Provider 筛选"
+          aria-label={t('filterByProvider')}
         >
-          <option value="">全部 Provider</option>
+          <option value="">{t('allProviders')}</option>
           {providers.map((item) => (
             <option key={item} value={item}>
               {item}
@@ -75,21 +77,21 @@ export function AiModelsFilter({
           className={SELECT_CLASS}
           value={status}
           onChange={(e) => onStatusChange(e.target.value as StatusFilter)}
-          aria-label="按启用状态筛选"
+          aria-label={t('filterByStatus')}
         >
-          <option value="all">全部状态</option>
-          <option value="enabled">已启用</option>
-          <option value="disabled">已停用</option>
+          <option value="all">{t('allStatuses')}</option>
+          <option value="enabled">{t('statusEnabled')}</option>
+          <option value="disabled">{t('statusDisabled')}</option>
         </NativeSelect>
         <NativeSelect
           className={SELECT_CLASS}
           value={publicFilter}
           onChange={(e) => onPublicChange(e.target.value as PublicFilter)}
-          aria-label="按公开状态筛选"
+          aria-label={t('filterByPublic')}
         >
-          <option value="all">全部公开性</option>
-          <option value="true">有公开模型</option>
-          <option value="false">无公开模型</option>
+          <option value="all">{t('allPublicness')}</option>
+          <option value="true">{t('hasPublicModels')}</option>
+          <option value="false">{t('noPublicModels')}</option>
         </NativeSelect>
         {hasFilter && (
           <Button
@@ -103,7 +105,7 @@ export function AiModelsFilter({
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            重置
+            {t('reset')}
           </Button>
         )}
       </div>

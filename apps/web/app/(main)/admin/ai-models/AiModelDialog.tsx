@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import {
   Dialog,
@@ -37,16 +38,17 @@ export function AiModelDialog({
   onSubmit,
   onClose,
 }: Props) {
+  const t = useTranslations('adminAiModels.ui')
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editingId ? '编辑模型' : '新增模型'}</DialogTitle>
+          <DialogTitle>{editingId ? t('editModel') : t('addModel')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="name">名称 *</Label>
+              <Label htmlFor="name">{t('nameRequired')}</Label>
               <Input
                 id="name"
                 value={form.name}
@@ -77,7 +79,7 @@ export function AiModelDialog({
           </div>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="apiFormat">API 格式</Label>
+              <Label htmlFor="apiFormat">{t('apiFormat')}</Label>
               <NativeSelect
                 id="apiFormat"
                 value={form.apiFormat}
@@ -92,7 +94,7 @@ export function AiModelDialog({
               </NativeSelect>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="modelIdForTest">测试模型 ID</Label>
+              <Label htmlFor="modelIdForTest">{t('testModelId')}</Label>
               <Input
                 id="modelIdForTest"
                 value={form.modelIdForTest}
@@ -102,7 +104,7 @@ export function AiModelDialog({
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="apiKey">API Key {editingId ? '(留空不修改)' : '(加密存储)'}</Label>
+            <Label htmlFor="apiKey">{t('apiKeyLabel', { mode: editingId ? t('apiKeyKeep') : t('apiKeyEncrypted') })}</Label>
             <PasswordInput
               id="apiKey"
               value={form.apiKey}
@@ -111,7 +113,7 @@ export function AiModelDialog({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="sortOrder">排序</Label>
+            <Label htmlFor="sortOrder">{t('sortOrder')}</Label>
             <Input
               id="sortOrder"
               type="number"
@@ -125,11 +127,11 @@ export function AiModelDialog({
               id="ownerUuid"
               value={form.ownerUuid}
               onChange={(e) => setForm({ ...form, ownerUuid: e.target.value })}
-              placeholder="留空为全局"
+              placeholder={t('ownerPlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="description">描述</Label>
+            <Label htmlFor="description">{t('description')}</Label>
             <Input
               id="description"
               value={form.description}
@@ -142,14 +144,14 @@ export function AiModelDialog({
               checked={form.enabled}
               onCheckedChange={(v) => setForm({ ...form, enabled: v })}
             />
-            <Label htmlFor="enabled">启用</Label>
+            <Label htmlFor="enabled">{t('enabled')}</Label>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
-              {savePending ? '保存中...' : '保存'}
+              {savePending ? t('saving') : t('save')}
             </Button>
           </DialogFooter>
         </form>

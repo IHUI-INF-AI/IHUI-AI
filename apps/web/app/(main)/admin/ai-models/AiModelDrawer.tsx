@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { X, Cpu, KeyRound, RefreshCw, ExternalLink } from 'lucide-react'
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
@@ -35,6 +35,7 @@ interface Props {
 const WINDOWS: TelemetryWindow[] = ['1h', '24h', '7d']
 
 export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
+  const t = useTranslations('adminAiModels.ui')
   const locale = useLocale()
   const [window, setWindow] = React.useState<TelemetryWindow>('24h')
   const [model, setModel] = React.useState<string | null>(null)
@@ -45,9 +46,9 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
   const runtimeMode = governance?.byConfig[String(configId)]?.runtimeMode
   const runtimeLabel =
     runtimeMode === 'account_pool'
-      ? '账号池'
+      ? t('runtimeAccountPool')
       : runtimeMode === 'local_bridge'
-        ? '本机桥'
+        ? t('runtimeLocalBridge')
         : runtimeMode === 'mock'
           ? 'Mock'
           : runtimeMode === 'http'
@@ -90,7 +91,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <SheetTitle className="truncate text-title">
-                {row?.name ?? `配置 #${configId}`}
+                {row?.name ?? t('configNumber', { id: configId })}
               </SheetTitle>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
@@ -99,7 +100,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <KeyRound className="h-3.5 w-3.5" />
-                  {row?.hasApiKey ? '已配 Key' : '未配 Key'}
+                  {row?.hasApiKey ? t('keyConfigured') : t('keyMissing')}
                 </span>
                 {runtimeLabel && (
                   <span className="rounded border border-line-container px-1.5 py-0.5">
@@ -114,7 +115,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                       : 'border-line-container text-muted-foreground',
                   )}
                 >
-                  {row?.enabled ? '启用' : '停用'}
+                  {row?.enabled ? t('statusEnabled') : t('statusDisabled')}
                 </span>
               </div>
               {row?.baseUrl && (
@@ -130,7 +131,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
               )}
               {pool && (
                 <div className="mt-1 text-label text-muted-foreground">
-                  账号池：运营可用{' '}
+                  {t('poolOpsAvailable')}{' '}
                   <span
                     className={
                       pool.opsHealthy > 0
@@ -140,15 +141,15 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   >
                     {pool.opsHealthy}/{pool.opsTotal}
                   </span>
-                  {pool.sharedToOps > 0 && `（含共享 ${pool.sharedToOps} 个个人号）`}
-                  {' · '}个人号 {pool.personalHealthy}/{pool.personalTotal}
+                  {pool.sharedToOps > 0 && t('poolSharedSuffix', { count: pool.sharedToOps })}
+                  {' · '}{t('poolPersonal', { healthy: pool.personalHealthy, total: pool.personalTotal })}
                   {pool.opsTotal === 0 && (
-                    <span className="ml-1 text-destructive">（公开档位没有运营号可调度）</span>
+                    <span className="ml-1 text-destructive">{t('poolNoOps')}</span>
                   )}
                 </div>
               )}
             </div>
-            <Button variant="ghost" size="icon" onClick={onClose} aria-label="关闭">
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('close')}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -183,17 +184,17 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   (modelsQuery.isFetching || callsQuery.isFetching) && 'animate-spin',
                 )}
               />
-              刷新
+              {t('refresh')}
             </Button>
           </div>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           <div className="grid grid-cols-3 gap-2">
-            <Metric label="调用" value={formatNumber(totalCalls)} />
+            <Metric label={t('metricCalls')} value={formatNumber(totalCalls)} />
             <Metric label="Token" value={formatCompact(totalTokens, locale)} />
             <Metric
-              label="错误"
+              label={t('metricErrors')}
               value={formatNumber(totalErrors)}
               tone={totalErrors > 0 ? 'text-destructive' : undefined}
             />
@@ -201,16 +202,16 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="section-title-sm text-foreground">模型级遥测</h3>
+              <h3 className="section-title-sm text-foreground">{t('modelTelemetry')}</h3>
               {model && (
                 <Button variant="ghost" size="xs" onClick={() => setModel(null)}>
-                  清除模型筛选：{model}
+                  {t('clearModelFilter', { model })}
                 </Button>
               )}
             </div>
             {modelsQuery.isError ? (
               <Empty
-                text="模型级遥测读取失败。"
+                text={t('modelTelemetryFailed')}
                 action={
                   <AiAssistButton
                     ctx={{ channel: 'generic', errorCode: 'aiModels.telemetry_failed' }}
@@ -218,13 +219,13 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                 }
               />
             ) : models.length === 0 ? (
-              <Empty text="该配置在所选窗口内没有模型调用。" />
+              <Empty text={t('noModelCallsInWindow')} />
             ) : (
               <DataTable<(typeof models)[number]>
                 columns={[
                   {
                     key: 'c1',
-                    title: '模型',
+                    title: t('colModel'),
                     width: 'min-w-[220px]',
                     render: (item) => (
                       <>
@@ -241,17 +242,17 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                             )}
                             {item.isRelayPublic && (
                               <span className="rounded px-1 text-emerald-700 dark:text-emerald-400">
-                                公开
+                                {t('badgePublic')}
                               </span>
                             )}
                             {item.enabled === false && (
                               <span className="rounded border border-line-container px-1">
-                                停用
+                                {t('badgeDisabled')}
                               </span>
                             )}
                             {item.configured === false && (
                               <span className="rounded px-1 text-amber-700 dark:text-amber-400">
-                                未登记
+                                {t('badgeUnregistered')}
                               </span>
                             )}
                           </span>
@@ -261,18 +262,18 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c2',
-                    title: '调用',
+                    title: t('metricCalls'),
                     align: 'right',
                     render: (item) =>
                       item.calls === 0 ? (
-                        <span className="text-muted-foreground">未调用</span>
+                        <span className="text-muted-foreground">{t('neverCalled')}</span>
                       ) : (
                         <>{formatNumber(item.calls)}</>
                       ),
                   },
                   {
                     key: 'c3',
-                    title: '错误率',
+                    title: t('colErrorRate'),
                     align: 'right',
                     render: (item) => <>{formatPercent(item.errorRate, locale)}</>,
                   },
@@ -290,7 +291,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c6',
-                    title: '成本',
+                    title: t('colCost'),
                     align: 'right',
                     render: (item) => (
                       <>{item.pricedCalls > 0 ? formatCost(item.costCents, locale) : '—'}</>
@@ -298,7 +299,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c7',
-                    title: '评级',
+                    title: t('colGrade'),
                     render: (item) => <GradeBadge grade={item.grade} size="sm" />,
                   },
                 ]}
@@ -312,14 +313,14 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 
           <section>
             <h3 className="mb-2 section-title-sm text-foreground">
-              最近调用
+              {t('recentCalls')}
               <span className="ml-2 text-label font-normal text-muted-foreground">
-                {model ? `模型 ${model}` : '全部模型'} · 最多 50 条
+                {model ? t('modelFilterLabel', { model }) : t('allModels')} · {t('max50Calls')}
               </span>
             </h3>
             {callsQuery.isError ? (
               <Empty
-                text="调用明细读取失败。"
+                text={t('callDetailsFailed')}
                 action={
                   <AiAssistButton
                     ctx={{ channel: 'generic', errorCode: 'aiModels.calls_failed' }}
@@ -327,18 +328,18 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                 }
               />
             ) : calls.length === 0 ? (
-              <Empty text="所选窗口内没有调用明细。" />
+              <Empty text={t('noCallDetailsInWindow')} />
             ) : (
               <DataTable<(typeof calls)[number]>
                 columns={[
                   {
                     key: 'c1',
-                    title: '时间',
+                    title: t('colTime'),
                     render: (call) => <>{formatDateTime(call.createdAt, locale)}</>,
                   },
                   {
                     key: 'c2',
-                    title: '模型',
+                    title: t('colModel'),
                     render: (call) => (
                       <span
                         className="block max-w-[16rem] truncate font-mono text-label"
@@ -350,7 +351,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c3',
-                    title: '状态',
+                    title: t('colStatus'),
                     render: (call) => (
                       <span
                         className={cn(
@@ -367,7 +368,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c4',
-                    title: '延迟',
+                    title: t('colLatency'),
                     align: 'right',
                     render: (call) => <>{formatLatency(call.latencyMs, locale) ?? '—'}</>,
                   },
@@ -379,13 +380,13 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   },
                   {
                     key: 'c6',
-                    title: '错误',
+                    title: t('colError'),
                     render: (call) => (
                       <span
                         className="block max-w-[12rem] truncate text-label text-muted-foreground"
                         title={call.errorMessage ?? undefined}
                       >
-                        {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
+                        {call.errorMessage ?? (call.retryable ? t('retryable') : '—')}
                       </span>
                     ),
                   },
