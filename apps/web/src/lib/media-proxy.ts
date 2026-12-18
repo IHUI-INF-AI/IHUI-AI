@@ -26,7 +26,6 @@ const IMG_WHITELIST_HOSTS = [
   'lh3.googleusercontent.com',
   'avatars.githubusercontent.com',
   'platform-lookaside.fbsx.com',
-  'api.qrserver.com',
   'test-for-dp.oss-cn-guangzhou.aliyuncs.com',
 ] as const
 
