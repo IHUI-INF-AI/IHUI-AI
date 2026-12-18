@@ -534,9 +534,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       // 描边参与选中态切换(active 换金色),默认态走中性角色档,不用 transparent 占位。
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
     },
-    methodCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
+    methodCardActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     methodBadge: {
       minWidth: 26,
       minHeight: 26,

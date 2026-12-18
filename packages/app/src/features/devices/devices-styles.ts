@@ -118,10 +118,10 @@ export function createStyles(tokens: AppThemeTokens) {
     badge: {
       ...badgeBox,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.default,
+      borderColor: tokens.line.container,
     },
-    badgeOn: { borderColor: tokens.stroke.selected },
-    badgeOff: { borderColor: tokens.stroke.strong },
+    badgeOn: { borderColor: tokens.line.selected },
+    badgeOff: { borderColor: tokens.line.containerStrong },
     badgeText: {
       ...badgeTextStyle,
       color: tokens.text.secondary,
@@ -168,13 +168,13 @@ export function createStyles(tokens: AppThemeTokens) {
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
+      borderColor: tokens.line.containerStrong,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
     },
     // 聚焦换色不换宽(门 212):墨档是"描边不得取墨"的唯一例外位,只在此条件形态出现
-    inputFocused: { borderColor: tokens.stroke.focus },
+    inputFocused: { borderColor: tokens.line.focus },
     convRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -149,7 +149,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingVertical: rnSpacing.xs,
         borderRadius: rnRadiusFor.control,
         borderWidth: STROKE_WIDTH.base,
-        borderColor: tk.stroke.default,
+        borderColor: tk.line.container,
       },
       starterText: {
         fontSize: rnType.caption.size,
@@ -180,7 +180,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingVertical: rnSpacing['sm-loose'],
         borderRadius: rnRadiusFor.control,
         borderWidth: STROKE_WIDTH.base,
-        borderColor: tk.stroke.default,
+        borderColor: tk.line.container,
         backgroundColor: tk.surface.inputBg,
         fontSize: rnType.body.size,
         lineHeight: rnType.body.lineHeight,
@@ -189,7 +189,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
       // 与各端输入框统一的品牌色描边口径一致。
       inputFocused: {
-        borderColor: tk.stroke.selected,
+        borderColor: tk.line.selected,
       },
       sendButton: { width: rnControlHeight.medium },
       sendButtonDisabled: { opacity: 0.4 },

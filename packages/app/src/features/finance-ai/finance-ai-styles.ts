@@ -80,7 +80,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,

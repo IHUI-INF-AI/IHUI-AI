@@ -104,7 +104,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'secondary'),
     },
     confirmButtonDanger: {
-      borderColor: tk.stroke.danger,
+      borderColor: tk.line.danger,
       backgroundColor: tk.danger.DEFAULT,
     },
     confirmButtonDangerText: {

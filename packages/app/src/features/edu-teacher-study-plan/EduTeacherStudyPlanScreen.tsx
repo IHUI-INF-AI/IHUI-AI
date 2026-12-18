@@ -484,11 +484,11 @@ export function EduTeacherStudyPlanScreen({
                     variant="outline"
                     palette={{
                       activeBg: tk.surface.muted,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.text.primary,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.card,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -767,11 +767,11 @@ export function EduTeacherStudyPlanScreen({
                             variant="outline"
                             palette={{
                               activeBg: tk.surface.muted,
-                              activeBorder: tk.stroke.selected,
+                              activeBorder: tk.line.selected,
                               activeText: tk.text.primary,
                               activeWeight: FONT_WEIGHTS.semibold,
                               inactiveBg: tk.surface.card,
-                              inactiveBorder: tk.stroke.default,
+                              inactiveBorder: tk.line.container,
                               inactiveText: tk.text.secondary,
                               inactiveWeight: FONT_WEIGHTS.regular,
                             }}
@@ -905,7 +905,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.inputBg,
@@ -961,7 +961,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
     },
-    planCardActive: { borderColor: tk.stroke.selected },
+    planCardActive: { borderColor: tk.line.selected },
     planHead: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -996,7 +996,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
@@ -1170,7 +1170,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

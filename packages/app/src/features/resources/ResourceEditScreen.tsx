@@ -453,7 +453,7 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     input: {
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       color: tk.text.primary,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
@@ -479,7 +479,7 @@ const createStyles = (tk: AppThemeTokens) =>
       justifyContent: 'center',
       borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
     },

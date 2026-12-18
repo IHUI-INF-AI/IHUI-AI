@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

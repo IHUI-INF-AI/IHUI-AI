@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pinnedCard: {
       ...cardSurface(tk),
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacingFor.cardGap,
     },

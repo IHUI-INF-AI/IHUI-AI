@@ -317,11 +317,11 @@ export function WorkflowDetailScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.brand.cta,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.brand.ctaForeground,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.inputBg,
-                      inactiveBorder: tk.stroke.strong,
+                      inactiveBorder: tk.line.containerStrong,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -750,7 +750,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -781,7 +781,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     instHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     instActions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
@@ -833,7 +833,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     stepIndex: {
       fontSize: rnType.caption.size,

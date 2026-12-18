@@ -67,7 +67,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -142,9 +142,9 @@ backgroundColor: tk.surface.card,},
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
-    editorSaveButton: { borderColor: tk.stroke.selected, backgroundColor: tk.brand.cta },
+    editorSaveButton: { borderColor: tk.line.selected, backgroundColor: tk.brand.cta },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

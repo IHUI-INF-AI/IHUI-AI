@@ -246,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     composerInput: {
       flex: 1,
@@ -254,7 +254,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,

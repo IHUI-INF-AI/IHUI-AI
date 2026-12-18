@@ -371,7 +371,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     // emptyText 已收编到共享 EmptyState bare 档(2026-12-14:body/secondary,卡片内零内边距)。
     taskBox: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
     },

@@ -86,7 +86,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     rowActive: {
-      borderLeftColor: tk.stroke.selected,
+      borderLeftColor: tk.line.selected,
       backgroundColor: tk.surface.muted,
     },
     rowTitle: { ...rnType.body, flex: 1, color: tk.text.primary },

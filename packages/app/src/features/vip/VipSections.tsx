@@ -212,10 +212,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     planOptionActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.muted,
     },
     planBadge: {

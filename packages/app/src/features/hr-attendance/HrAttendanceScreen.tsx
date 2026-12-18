@@ -235,12 +235,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
     },
     // 聚焦态描边属场景例外位(输入框聚焦),用品牌色;常态描边一律走中性 border.light
-    inputFocused: { borderColor: tk.stroke.selected ?? tk.stroke.focus },
+    inputFocused: { borderColor: tk.line.selected ?? tk.line.focus },
     submit: { marginTop: rnSpacing.sm },
   })
 }

@@ -120,7 +120,7 @@ export function LlmCopyModelDialog({
     justifyContent: 'space-between',
     paddingVertical: rnSpacing.xs,
     borderBottomWidth: STROKE_WIDTH.base,
-    borderBottomColor: tone.stroke.default,
+    borderBottomColor: tone.line.container,
   }
   const labelStyle = {
     fontSize: rnType.caption.size,
@@ -139,7 +139,7 @@ export function LlmCopyModelDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: STROKE_WIDTH.base,
-          borderBottomColor: tone.stroke.default,
+          borderBottomColor: tone.line.container,
         }}
       >
         <CloseButton
@@ -225,7 +225,7 @@ export function LlmCopyModelDialog({
                 activeText: tone.text.primary,
                 activeWeight: FONT_WEIGHTS.regular,
                 inactiveBg: tone.surface.card,
-                inactiveBorder: tone.stroke.default,
+                inactiveBorder: tone.line.container,
                 inactiveText: tone.text.primary,
                 inactiveWeight: FONT_WEIGHTS.regular,
               }}
@@ -266,7 +266,7 @@ export function LlmCopyModelDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: STROKE_WIDTH.base,
-          borderTopColor: tone.stroke.default,
+          borderTopColor: tone.line.container,
         }}
       >
         <Button onPress={() => void submit()} disabled={targetId === null || busy}>

@@ -269,7 +269,7 @@ export function LlmCompareDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: STROKE_WIDTH.base,
-          borderBottomColor: tone.stroke.default,
+          borderBottomColor: tone.line.container,
         }}
       >
         <CloseButton
@@ -400,7 +400,7 @@ export function LlmCompareDialog({
                       activeText: tone.text.primary,
                       activeWeight: FONT_WEIGHTS.regular,
                       inactiveBg: 'transparent',
-                      inactiveBorder: tone.stroke.default,
+                      inactiveBorder: tone.line.container,
                       inactiveText: tone.text.primary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -451,7 +451,7 @@ export function LlmCompareDialog({
                   style={{
                     padding: rnSpacing.sm,
                     borderBottomWidth: STROKE_WIDTH.base,
-                    borderBottomColor: tone.stroke.default,
+                    borderBottomColor: tone.line.container,
                   }}
                 >
                   <Text
@@ -506,7 +506,7 @@ export function LlmCompareDialog({
                         paddingHorizontal: rnSpacing.sm,
                         paddingVertical: rnSpacing['xs-loose'],
                         borderBottomWidth: STROKE_WIDTH.base,
-                        borderBottomColor: tone.stroke.default,
+                        borderBottomColor: tone.line.container,
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
                     >
@@ -566,7 +566,7 @@ export function LlmCompareDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: STROKE_WIDTH.base,
-          borderTopColor: tone.stroke.default,
+          borderTopColor: tone.line.container,
         }}
       >
         <Button variant="outline" size="sm" onPress={onClose}>

@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    cardMe: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
+    cardMe: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     rankText: {
       width: 36,
       fontSize: rnType.title.size,

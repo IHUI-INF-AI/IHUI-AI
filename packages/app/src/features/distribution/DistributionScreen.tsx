@@ -607,7 +607,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     earningsFooterValue: {
       fontSize: rnType.body.size,

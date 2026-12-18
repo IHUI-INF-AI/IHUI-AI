@@ -413,13 +413,13 @@ function createStyles(tk: AppThemeTokens) {
     badge: {
       ...badgeBox,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
     } as ViewStyle,
     badgeReady: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
     } as ViewStyle,
-    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
+    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.line.containerStrong } as ViewStyle,
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
@@ -452,11 +452,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       alignItems: 'center',
     } as ViewStyle,
     modeBtnActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     modeBtnPressed: { opacity: 0.6 } as ViewStyle,
@@ -468,7 +468,7 @@ function createStyles(tk: AppThemeTokens) {
     modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -567,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingLeft: rnSpacing.sm,
       borderLeftWidth: STROKE_WIDTH.emphasis,
-      borderLeftColor: tk.stroke.default,
+      borderLeftColor: tk.line.container,
     } as ViewStyle,
     traceHopTitle: {
       fontSize: rnType.caption.size,

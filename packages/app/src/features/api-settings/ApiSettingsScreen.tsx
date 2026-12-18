@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

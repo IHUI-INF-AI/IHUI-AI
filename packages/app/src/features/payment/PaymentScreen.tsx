@@ -132,11 +132,11 @@ export function PaymentScreen({
               variant="outline"
               palette={{
                 activeBg: tk.brand.cta,
-                activeBorder: tk.stroke.selected,
+                activeBorder: tk.line.selected,
                 activeText: tk.surface.light,
                 activeWeight: FONT_WEIGHTS.semibold,
                 inactiveBg: 'transparent',
-                inactiveBorder: tk.stroke.default,
+                inactiveBorder: tk.line.container,
                 inactiveText: tk.text.secondary,
                 inactiveWeight: FONT_WEIGHTS.regular,
               }}

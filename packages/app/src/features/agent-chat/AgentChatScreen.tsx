@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minHeight: rnControlHeight.touch,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,

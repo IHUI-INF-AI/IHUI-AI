@@ -243,7 +243,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.md,
@@ -328,7 +328,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
       borderLeftWidth: STROKE_WIDTH.emphasis,
-      borderLeftColor: tk.stroke.strong,
+      borderLeftColor: tk.line.containerStrong,
       paddingLeft: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['xs-loose'],

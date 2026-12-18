@@ -79,7 +79,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       paddingLeft: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderLeftWidth: STROKE_WIDTH.base,
-      borderLeftColor: tk.stroke.default,
+      borderLeftColor: tk.line.container,
       gap: rnSpacing['2xs'],
     },
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

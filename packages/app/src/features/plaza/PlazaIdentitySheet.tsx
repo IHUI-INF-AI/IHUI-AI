@@ -142,11 +142,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.popover,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       alignItems: 'center',
     } as ViewStyle,
     itemActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     itemText: {

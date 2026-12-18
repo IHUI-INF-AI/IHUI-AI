@@ -302,7 +302,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.body.size,
       backgroundColor: tk.surface.inputBg,

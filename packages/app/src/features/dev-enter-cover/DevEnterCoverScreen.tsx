@@ -119,7 +119,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     planCardActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.card,
     },
     planName: {

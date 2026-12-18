@@ -44,7 +44,7 @@ export function RatingStars({
   const filled = Math.max(0, Math.min(total, Math.round(Number.isFinite(value) ? value : 0)))
   const activeColor = tone === 'vip' ? tk.vip.goldText : tk.warning.amberText
   const activeFill = tone === 'vip' ? tk.vip.goldText : tk.warning.amberText
-  const inactiveColor = tone === 'vip' ? tk.stroke.default : tk.text.secondary
+  const inactiveColor = tone === 'vip' ? tk.line.container : tk.text.secondary
 
   return (
     <View style={styles.row}>

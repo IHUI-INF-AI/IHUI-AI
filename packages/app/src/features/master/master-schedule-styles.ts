@@ -184,7 +184,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
     input: {
       minHeight: rnControlHeight.mini,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
@@ -193,7 +193,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    inputFocused: { borderColor: tk.stroke.focus },
+    inputFocused: { borderColor: tk.line.focus },
     inputMultiline: { minHeight: rnControlHeight.mini * 2, textAlignVertical: 'top' },
     formHint: {
       fontSize: rnType.badge.size,

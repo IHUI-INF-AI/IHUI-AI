@@ -165,11 +165,11 @@ export function ModelEditScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.surface.muted,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.text.primary,
                   activeWeight: FONT_WEIGHTS.semibold,
                   inactiveBg: tk.surface.inputBg,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.medium,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -198,11 +198,11 @@ export function ModelEditScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.surface.muted,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.text.primary,
                   activeWeight: FONT_WEIGHTS.semibold,
                   inactiveBg: tk.surface.inputBg,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.medium,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -227,11 +227,11 @@ export function ModelEditScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.surface.muted,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.text.primary,
                   activeWeight: FONT_WEIGHTS.semibold,
                   inactiveBg: tk.surface.inputBg,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.medium,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -262,11 +262,11 @@ export function ModelEditScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.surface.muted,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.text.primary,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.inputBg,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.medium,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -309,11 +309,11 @@ export function ModelEditScreen({
                         variant="solid"
                         palette={{
                           activeBg: tk.surface.muted,
-                          activeBorder: tk.stroke.selected,
+                          activeBorder: tk.line.selected,
                           activeText: tk.text.primary,
                           activeWeight: FONT_WEIGHTS.semibold,
                           inactiveBg: tk.surface.inputBg,
-                          inactiveBorder: tk.stroke.default,
+                          inactiveBorder: tk.line.container,
                           inactiveText: tk.text.medium,
                           inactiveWeight: FONT_WEIGHTS.regular,
                         }}
@@ -343,11 +343,11 @@ export function ModelEditScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.surface.muted,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.text.primary,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.inputBg,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.medium,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -378,11 +378,11 @@ export function ModelEditScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.surface.muted,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.text.primary,
                   activeWeight: FONT_WEIGHTS.semibold,
                   inactiveBg: tk.surface.inputBg,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.medium,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -471,7 +471,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.inputBg,

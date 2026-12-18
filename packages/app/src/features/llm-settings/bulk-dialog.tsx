@@ -252,7 +252,7 @@ export function LlmBulkDialog({
         paddingHorizontal: rnSpacing.md,
         paddingVertical: rnSpacing.sm,
         borderBottomWidth: STROKE_WIDTH.base,
-        borderBottomColor: tone.stroke.default,
+        borderBottomColor: tone.line.container,
       }}
     >
       <CloseButton
@@ -378,7 +378,7 @@ export function LlmBulkDialog({
                     activeText: tone.text.primary,
                     activeWeight: FONT_WEIGHTS.regular,
                     inactiveBg: tone.surface.card,
-                    inactiveBorder: tone.stroke.default,
+                    inactiveBorder: tone.line.container,
                     inactiveText: tone.text.tertiary,
                     inactiveWeight: FONT_WEIGHTS.regular,
                   }}

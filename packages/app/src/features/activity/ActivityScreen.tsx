@@ -216,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardBody: { gap: rnSpacing.sm },
-    cardOngoing: { borderColor: tk.stroke.selected },
+    cardOngoing: { borderColor: tk.line.selected },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',

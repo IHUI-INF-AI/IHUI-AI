@@ -333,11 +333,11 @@ export function MasterScheduleScreen({
               variant="outline"
               palette={{
                 activeBg: tk.surface.muted,
-                activeBorder: tk.stroke.selected,
+                activeBorder: tk.line.selected,
                 activeText: tk.text.primary,
                 activeWeight: FONT_WEIGHTS.semibold,
                 inactiveBg: tk.surface.card,
-                inactiveBorder: tk.stroke.default,
+                inactiveBorder: tk.line.container,
                 inactiveText: tk.text.secondary,
                 inactiveWeight: FONT_WEIGHTS.semibold,
               }}
@@ -441,11 +441,11 @@ export function MasterScheduleScreen({
                 variant="outline"
                 palette={{
                   activeBg: tk.surface.muted,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.text.primary,
                   activeWeight: FONT_WEIGHTS.semibold,
                   inactiveBg: tk.surface.card,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.secondary,
                   inactiveWeight: FONT_WEIGHTS.semibold,
                 }}

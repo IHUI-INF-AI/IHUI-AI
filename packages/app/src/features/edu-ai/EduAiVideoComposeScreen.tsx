@@ -91,14 +91,6 @@ const STATUS_TONE: Record<EduAiVideoStepStatus, EduAiTone> = {
   failed: 'rose',
 }
 
-/** 步骤节点描边走统一描边角色,不再取扁平色板前景色当边框。 */
-const STATUS_STROKE: Record<EduAiVideoStepStatus, 'default' | 'selected' | 'danger'> = {
-  pending: 'default',
-  running: 'selected',
-  succeeded: 'default',
-  failed: 'danger',
-}
-
 const STEP_LABEL_KEY: Record<EduAiVideoStepName, string> = {
   script: 'eduAiPage.videoStepScript',
   material: 'eduAiPage.videoStepMaterial',
@@ -407,7 +399,7 @@ export function EduAiVideoComposeScreen({
                       style={[
                         styles.stepNode,
                         {
-                          borderColor: tk.stroke[STATUS_STROKE[step.status]],
+                          borderColor: tone.fg,
                           backgroundColor: tone.bg,
                         },
                       ]}
@@ -420,7 +412,7 @@ export function EduAiVideoComposeScreen({
                           alignSelf: 'center',
                           flex: 1,
                           width: StyleSheet.hairlineWidth,
-                          backgroundColor: tk.stroke.default,
+                          backgroundColor: tk.line.container,
                         }}
                       />
                     ) : null}
@@ -533,7 +525,7 @@ export function EduAiVideoComposeScreen({
                       {
                         width: 28,
                         height: 28,
-                        borderColor: tk.stroke[STATUS_STROKE[task.status]],
+                        borderColor: tone.fg,
                         backgroundColor: tone.bg,
                       },
                     ]}

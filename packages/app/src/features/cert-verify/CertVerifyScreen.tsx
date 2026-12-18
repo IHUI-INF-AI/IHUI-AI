@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     validCard: { borderColor: 'transparent', backgroundColor: tk.success.light },
-    invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
+    invalidCard: { borderColor: tk.line.danger, backgroundColor: tk.danger.light },
     resultTitle: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,

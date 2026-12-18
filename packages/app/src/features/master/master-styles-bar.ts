@@ -97,12 +97,12 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     voiceButton: { width: rnControlHeight.medium },
     voiceButtonActive: {
       backgroundColor: tk.danger.deepText,
-      borderColor: tk.stroke.danger,
+      borderColor: tk.line.danger,
     },
     // 连续对话开启态:品牌实底 + CTA 反白(与全局主按钮同源,tokens 一处改三端同动)
     voiceButtonHandsFree: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
     },
     // 中性语音状态条:与错误条同位置但更轻,不做成红色告警(正常态不是故障)
     voiceStatusBar: {

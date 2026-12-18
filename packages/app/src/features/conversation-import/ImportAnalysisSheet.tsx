@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    scenarioRowActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
+    scenarioRowActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     scenarioTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -408,7 +408,7 @@ backgroundColor: tk.surface.inputBg,},
       color: tk.text.primary,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
     },
     footer: {

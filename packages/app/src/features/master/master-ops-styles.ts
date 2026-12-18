@@ -88,7 +88,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     },
     rowDivider: {
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.subtle,
+      borderTopColor: tk.line.divider,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     rowTitle: {
@@ -121,7 +121,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     input: {
       minHeight: rnControlHeight.regular,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,

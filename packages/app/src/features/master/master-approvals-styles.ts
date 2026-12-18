@@ -72,7 +72,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
       gap: rnSpacing.xs,
     },
     confirmHint: {
@@ -82,7 +82,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       height: rnControlHeight.mini,
@@ -90,7 +90,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
-    inputFocused: { borderColor: tk.stroke.selected },
+    inputFocused: { borderColor: tk.line.selected },
     mismatch: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

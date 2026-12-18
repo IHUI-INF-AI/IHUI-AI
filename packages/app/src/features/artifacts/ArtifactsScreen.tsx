@@ -156,7 +156,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['sm-loose'],
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     rowName: {
@@ -261,7 +261,7 @@ export function ArtifactsScreen({
       pagerBtn: {
         borderRadius: rnRadiusFor.control,
         borderWidth: STROKE_WIDTH.hairline,
-        borderColor: tk.stroke.strong,
+        borderColor: tk.line.containerStrong,
         paddingHorizontal: rnSpacing['sm-loose'],
         paddingVertical: rnSpacing['xs-loose'],
       },

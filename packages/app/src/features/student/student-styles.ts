@@ -272,7 +272,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -282,7 +282,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     inputArea: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

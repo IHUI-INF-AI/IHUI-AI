@@ -278,7 +278,7 @@ export function LlmModelFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: STROKE_WIDTH.base,
-          borderBottomColor: tone.stroke.default,
+          borderBottomColor: tone.line.container,
         }}
       >
         <CloseButton
@@ -585,7 +585,7 @@ export function LlmModelFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: STROKE_WIDTH.base,
-          borderTopColor: tone.stroke.default,
+          borderTopColor: tone.line.container,
         }}
       >
         <Button variant="default" size="regular" onPress={submit} disabled={submitting}>

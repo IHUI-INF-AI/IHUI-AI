@@ -193,11 +193,11 @@ export function AiCareerScreen({
                       variant="outline"
                       palette={{
                         activeBg: tk.brand.cta,
-                        activeBorder: tk.stroke.selected,
+                        activeBorder: tk.line.selected,
                         activeText: tk.brand.ctaForeground,
                         activeWeight: FONT_WEIGHTS.semibold,
                         inactiveBg: tk.surface.muted,
-                        inactiveBorder: tk.stroke.default,
+                        inactiveBorder: tk.line.container,
                         inactiveText: tk.text.medium,
                         inactiveWeight: FONT_WEIGHTS.regular,
                       }}
@@ -251,11 +251,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: 'transparent',
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     optionItemActive: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
     },
     optionText: {
       fontSize: rnType.strong.size,
@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.inputBg,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.strong.size,
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,

@@ -413,7 +413,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     convDivider: {
       height: 1,
-      backgroundColor: tk.stroke.subtle,
+      backgroundColor: tk.line.divider,
     },
     convItem: {
       flexDirection: 'row',

@@ -301,11 +301,11 @@ export function ChatComposer({
               variant="outline"
               palette={{
                 activeBg: tk.surface.muted,
-                activeBorder: tk.stroke.default,
+                activeBorder: tk.line.container,
                 activeText: tk.text.primary,
                 activeWeight: FONT_WEIGHTS.semibold,
                 inactiveBg: tk.surface.card,
-                inactiveBorder: tk.stroke.default,
+                inactiveBorder: tk.line.container,
                 inactiveText: tk.text.secondary,
                 inactiveWeight: FONT_WEIGHTS.regular,
               }}
@@ -579,7 +579,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
@@ -595,7 +595,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     agentVarImageBtnEmpty: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     agentVarImage: { width: '100%', height: '100%' },
     agentVarImageText: {
@@ -681,7 +681,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       gap: rnSpacing['sm-loose'],
     },
-    inputRowFocused: { borderColor: tk.stroke.strong },
+    inputRowFocused: { borderColor: tk.line.containerStrong },
     iconBtn: {
       width: CONTROL_BOX,
       height: CONTROL_BOX,

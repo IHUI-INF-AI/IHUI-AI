@@ -181,14 +181,14 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
     },
     reportItems: {
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.sm,
     },
     reportGroupMore: {
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       alignItems: 'flex-start',
@@ -232,7 +232,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       paddingLeft: rnSpacing.xs,
       borderLeftWidth: STROKE_WIDTH.hairline,
-      borderLeftColor: tk.stroke.default,
+      borderLeftColor: tk.line.container,
     },
     reportFooter: {
       flexDirection: 'row',
@@ -243,7 +243,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.md,
       borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     reportFooterHint: {
       flex: 1,

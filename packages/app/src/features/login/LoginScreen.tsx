@@ -1564,7 +1564,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const onBrandText = tk.brand.ctaForeground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
   // 靠边框区分层级,已不再使用 surface.muted 填充(2026-09-06 对齐 web 移除 inputBg)
-  const inputBorder = colorScheme === 'dark' ? tk.stroke.strong : tk.stroke.default
+  const inputBorder = colorScheme === 'dark' ? tk.line.containerStrong : tk.line.container
   return StyleSheet.create({
     page: {
       // 2026-12-01:RN 端 2× 字号把整屏套进 ScrollView 后，flex:1（basis 0）会把页面
@@ -1634,7 +1634,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: withAlpha(tk.stroke.danger, 0.3),
+      borderColor: withAlpha(tk.line.danger, 0.3),
       backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
       marginBottom: rnSpacing.lg,
     },
@@ -1650,7 +1650,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // (2026-09-30 起 web 不再写死 bg-white / dark:bg-black,三端同取 tokens.css 的选中态成对档)
     // 容器底两档统一取 tk.surface.muted(暗=#262626 / 亮=#EBEBEB)= web 与小程序的 --color-muted 同档。
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
-    // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.stroke.default
+    // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.line.container
     // (#E5E5E5 / #383838 = --color-stroke-default 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
     tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
@@ -1687,7 +1687,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: surface,
     },
     inputFocused: {
-      borderColor: tk.stroke.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      borderColor: tk.line.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
       // 只换颜色、不改宽度:固定高度下 1px→2px 会压缩内容区,框内文字/提示被顶起约 3px(2026-10-20 实测)
     },
     codeRow: {
@@ -1712,7 +1712,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       overflow: 'hidden',
     },
     phoneRowFocused: {
-      borderColor: tk.stroke.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      borderColor: tk.line.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
       // 与 inputFocused 同一条:只换色不改宽,避免区号行文字在聚焦时上移
     },
     areaBox: {
@@ -1743,7 +1743,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     nationBox: {
       marginTop: rnSpacing.sm,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
@@ -2021,7 +2021,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       padding: rnSpacing.xs,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.muted,
     },
     // web 端默认态:rounded-md px-2 py-1.5 text-xs text-muted-foreground(无边框无背景)
@@ -2047,7 +2047,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // web 端激活态:bg-card text-foreground(白色卡片背景 + 中性描边,静息分段控件不投影)
     qrPlatformTabActive: {
       backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     qrPlatformTabText: {
       fontSize: rnType.label.size,

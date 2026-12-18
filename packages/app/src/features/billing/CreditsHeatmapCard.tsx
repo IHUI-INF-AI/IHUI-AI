@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileActive: { borderWidth: STROKE_WIDTH.emphasis, borderColor: tk.stroke.default },
+    tileActive: { borderWidth: STROKE_WIDTH.emphasis, borderColor: tk.line.container },
     tileText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     smsRow: {
       flexDirection: 'row',

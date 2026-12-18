@@ -139,7 +139,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing['sm-loose'],

@@ -301,11 +301,11 @@ export function ApiKeysScreen({
                     variant="outline"
                     palette={{
                       activeBg: tk.surface.muted,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.brand.ctaForeground,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.inputBg,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -545,7 +545,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,

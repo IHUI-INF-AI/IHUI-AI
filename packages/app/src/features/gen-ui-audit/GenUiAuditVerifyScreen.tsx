@@ -258,7 +258,7 @@ export function GenUiAuditVerifyScreen({
             <View style={styles.resultBox}>
               {/* error-presentation-exempt: 生成式 UI 审计校验的通过/失败结论词，属于校验结果数据 */}
               <Text
-                style={[styles.verdict, { color: result.valid ? tk.brand.cta : tk.stroke.danger }]}
+                style={[styles.verdict, { color: result.valid ? tk.brand.cta : tk.line.danger }]}
               >
                 {result.valid ? t('genUiVerify.pass') : t('genUiVerify.fail')}
               </Text>
@@ -330,7 +330,7 @@ const createStyles = (tk: AppThemeTokens) =>
       justifyContent: 'center',
       borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['2xs'],

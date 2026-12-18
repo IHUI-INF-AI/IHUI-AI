@@ -386,7 +386,7 @@ export function CategoryMenu({
               <Animated.View style={{ transform: [{ rotate }] }}>
                 <ChevronDown
                   size={ICON_SIZES.sm}
-                  color={activated ? tk.stroke.selected : tk.text.secondary}
+                  color={activated ? tk.line.selected : tk.text.secondary}
                 />
               </Animated.View>
             </View>
@@ -490,13 +490,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    triggerActivated: { borderColor: tk.stroke.selected },
+    triggerActivated: { borderColor: tk.line.selected },
     triggerPressed: { backgroundColor: tk.surface.muted },
     triggerDisabled: { opacity: 0.5 },
     triggerText: {
@@ -530,7 +530,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
@@ -559,13 +559,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.line.selected },
     chipActivePressed: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       opacity: 0.6,
     },
     chipPressed: { backgroundColor: tk.surface.muted },

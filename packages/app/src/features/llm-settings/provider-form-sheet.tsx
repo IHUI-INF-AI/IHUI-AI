@@ -279,7 +279,7 @@ export function LlmProviderFormSheet({
 
   const boxStyle = {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tone.stroke.default,
+    borderColor: tone.line.container,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
   }
@@ -300,7 +300,7 @@ export function LlmProviderFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: STROKE_WIDTH.base,
-          borderBottomColor: tone.stroke.default,
+          borderBottomColor: tone.line.container,
         }}
       >
         <CloseButton

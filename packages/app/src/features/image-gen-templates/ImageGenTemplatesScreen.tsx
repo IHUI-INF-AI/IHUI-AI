@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       backgroundColor: tk.surface.inputBg,
     },
     cardMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

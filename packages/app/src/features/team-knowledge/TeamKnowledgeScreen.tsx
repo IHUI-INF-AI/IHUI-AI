@@ -672,7 +672,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tk.surface.inputBg,
@@ -730,7 +730,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 2026-12-17 美化细化:原 cardActive 只写了 borderColor 而 cardSurface 无 borderWidth ⇒ 选中态根本看不见;
     // 现补 1px stroke.selected(容器描边系统里「选中」角色的唯一色槽),静息卡仍零描边。
-    cardActive: { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.selected },
+    cardActive: { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.selected },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemTitle: {
       flexShrink: 1,

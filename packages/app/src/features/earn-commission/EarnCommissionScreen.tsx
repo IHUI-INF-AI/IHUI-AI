@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       backgroundColor: tk.surface.inputBg,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,

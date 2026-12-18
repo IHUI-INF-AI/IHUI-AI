@@ -43,7 +43,7 @@ function statusBadgeColor(status: LiveHostStatus, tk: AppThemeTokens): string {
     case 'inactive':
       return tk.gray[400]
     default:
-      return tk.stroke.strong
+      return tk.line.containerStrong
   }
 }
 
@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],

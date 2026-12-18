@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     discover: {
       flex: 1,

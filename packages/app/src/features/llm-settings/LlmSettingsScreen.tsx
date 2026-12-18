@@ -763,11 +763,11 @@ export function LlmSettingsScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.brand.cta,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.brand.ctaForeground,
                       activeWeight: FONT_WEIGHTS.semibold,
                       inactiveBg: tk.surface.muted,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -1077,7 +1077,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
     minorBtn: {
@@ -1120,7 +1120,7 @@ function createStyles(tk: AppThemeTokens) {
     label: { ...rnType.body, color: tk.text.secondary },
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,

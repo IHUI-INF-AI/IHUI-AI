@@ -56,7 +56,7 @@ export function createToolsStyles(tk: AppThemeTokens) {
       height: 40,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

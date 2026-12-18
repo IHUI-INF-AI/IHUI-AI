@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     chip: {
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },

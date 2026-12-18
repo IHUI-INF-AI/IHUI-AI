@@ -512,7 +512,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -525,7 +525,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     inputMissing: {
-      borderColor: tk.stroke.danger,
+      borderColor: tk.line.danger,
     },
     /* 结果 / 提示 */
     resultBox: {

@@ -619,7 +619,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       // 2026-12-17 美化细化:图标砖底色/描边由组件按主题注入(暖纸底 masterSoft + 细金线 masterGoldLine);
       // 样式表内保留 token 基础描边色,避免 RN 未注色时回落黑色,并满足门 315 的描边宽度+基础色同源。
-      borderColor: tk.stroke.subtle,
+      borderColor: tk.line.divider,
       borderWidth: STROKE_WIDTH.base,
     },
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)

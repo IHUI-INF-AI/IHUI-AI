@@ -194,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
-    cardDone: { borderColor: tk.stroke.selected },
+    cardDone: { borderColor: tk.line.selected },
     cardHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',

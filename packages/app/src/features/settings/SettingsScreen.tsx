@@ -607,7 +607,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 2026-12-14 纯色化:弹层不再透,与 ModalPanel 同一套实底卡面
       backgroundColor: tk.surface.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['sm-loose'],
@@ -621,7 +621,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     pwdInput: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,

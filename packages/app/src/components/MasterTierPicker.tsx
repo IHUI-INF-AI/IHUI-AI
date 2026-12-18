@@ -101,7 +101,7 @@ export function MasterTierPicker({
     {
       borderRadius: SPEC.trigger.radius,
       backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
-      borderColor: triggerFocused ? tk.stroke.focus : tk.stroke.subtle,
+      borderColor: triggerFocused ? tk.line.focus : tk.line.divider,
       opacity: blocked ? 0.5 : 1,
     },
   ]
@@ -110,7 +110,7 @@ export function MasterTierPicker({
       outlineStyle: 'solid',
       outlineWidth: 2,
       outlineOffset: 0,
-      outlineColor: tk.stroke.focus,
+      outlineColor: tk.line.focus,
     } as ViewStyle)
   }
   const panelLeft = anchor
@@ -169,7 +169,7 @@ export function MasterTierPicker({
                 bottom: panelBottom,
                 opacity: anchor ? 1 : 0,
                 backgroundColor: palette.masterSurface,
-                borderColor: tk.stroke.subtle,
+                borderColor: tk.line.divider,
                 boxShadow: SPEC.panel.shadow,
               },
             ]}
@@ -199,7 +199,7 @@ export function MasterTierPicker({
                           : active
                             ? palette.masterGoldSoft
                             : palette.masterSurface,
-                        borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
+                        borderColor: active ? tk.line.selected : tk.line.divider,
                       },
                     ]}
                   >

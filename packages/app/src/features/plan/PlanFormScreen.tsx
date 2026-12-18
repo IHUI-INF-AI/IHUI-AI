@@ -289,11 +289,11 @@ export function PlanFormScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.selection.DEFAULT,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.selection.foreground,
                       activeWeight: FONT_WEIGHTS.bold,
                       inactiveBg: tk.surface.card,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -313,11 +313,11 @@ export function PlanFormScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.selection.DEFAULT,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.selection.foreground,
                       activeWeight: FONT_WEIGHTS.bold,
                       inactiveBg: tk.surface.card,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}

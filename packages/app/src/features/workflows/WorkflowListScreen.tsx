@@ -221,11 +221,11 @@ export function WorkflowListScreen({
                   variant="solid"
                   palette={{
                     activeBg: tk.brand.cta,
-                    activeBorder: tk.stroke.selected,
+                    activeBorder: tk.line.selected,
                     activeText: tk.brand.ctaForeground,
                     activeWeight: FONT_WEIGHTS.semibold,
                     inactiveBg: tk.surface.muted,
-                    inactiveBorder: tk.stroke.strong,
+                    inactiveBorder: tk.line.containerStrong,
                     inactiveText: tk.text.secondary,
                     inactiveWeight: FONT_WEIGHTS.regular,
                   }}
@@ -424,7 +424,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing['sm-loose'],

@@ -184,7 +184,7 @@ export function MasterPersonaSheet({
               paddingHorizontal: rnSpacing['sm-loose'],
               borderRadius: rnRadiusFor.control,
               borderWidth: STROKE_WIDTH.base,
-              borderColor: focused ? tk.stroke.focus : tk.stroke.default,
+              borderColor: focused ? tk.line.focus : tk.line.container,
               backgroundColor: tk.surface.inputBg,
               color: tk.text.primary,
               fontSize: rnType.bodySm.size,

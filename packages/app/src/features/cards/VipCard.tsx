@@ -189,7 +189,7 @@ function createStyles(tk: AppThemeTokens) {
     overflowTag: {
       backgroundColor: 'transparent',
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     benefitText: {
       fontSize: rnType.caption.size,

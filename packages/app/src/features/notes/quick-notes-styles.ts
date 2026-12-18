@@ -76,10 +76,10 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       height: 14,
       borderRadius: rnRadiusFor.tiny,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
       backgroundColor: tk.surface.card,
     },
-    archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.stroke.selected },
+    archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.line.selected },
     archivedToggleText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

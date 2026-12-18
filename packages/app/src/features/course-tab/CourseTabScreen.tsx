@@ -551,7 +551,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: 'transparent',
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.line.containerStrong,
     } as ViewStyle,
     levelText: {
       fontSize: rnType.label.size,

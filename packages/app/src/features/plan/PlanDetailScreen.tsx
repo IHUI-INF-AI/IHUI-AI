@@ -90,14 +90,6 @@ const DIFF_SUMMARY_KEYS: Record<PlanStepChangeKind, string> = {
   unchanged: 'planPage.diffUnchanged',
 }
 
-/** diff 行左侧语义色条走统一描边角色。 */
-const DIFF_STROKE = {
-  added: 'default',
-  removed: 'danger',
-  modified: 'selected',
-  unchanged: 'subtle',
-} as const
-
 /** noticeBox 内「回到最新」文字色(与 PLAN_PALETTE.amber.fg 同档,复用不另取色)。 */
 const AMBER_TEXT = PLAN_PALETTE.archived.fg
 
@@ -321,11 +313,11 @@ export function PlanDetailScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.selection.DEFAULT,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.selection.foreground,
                   activeWeight: FONT_WEIGHTS.bold,
                   inactiveBg: tk.surface.card,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.secondary,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -411,11 +403,11 @@ export function PlanDetailScreen({
                 variant="solid"
                 palette={{
                   activeBg: tk.selection.DEFAULT,
-                  activeBorder: tk.stroke.selected,
+                  activeBorder: tk.line.selected,
                   activeText: tk.selection.foreground,
                   activeWeight: FONT_WEIGHTS.bold,
                   inactiveBg: tk.surface.card,
-                  inactiveBorder: tk.stroke.default,
+                  inactiveBorder: tk.line.container,
                   inactiveText: tk.text.secondary,
                   inactiveWeight: FONT_WEIGHTS.regular,
                 }}
@@ -432,11 +424,11 @@ export function PlanDetailScreen({
                   variant="solid"
                   palette={{
                     activeBg: tk.selection.DEFAULT,
-                    activeBorder: tk.stroke.selected,
+                    activeBorder: tk.line.selected,
                     activeText: tk.selection.foreground,
                     activeWeight: FONT_WEIGHTS.bold,
                     inactiveBg: tk.surface.card,
-                    inactiveBorder: tk.stroke.default,
+                    inactiveBorder: tk.line.container,
                     inactiveText: tk.text.secondary,
                     inactiveWeight: FONT_WEIGHTS.regular,
                   }}
@@ -479,11 +471,11 @@ export function PlanDetailScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.selection.DEFAULT,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.selection.foreground,
                       activeWeight: FONT_WEIGHTS.bold,
                       inactiveBg: tk.surface.card,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -500,11 +492,11 @@ export function PlanDetailScreen({
                       variant="solid"
                       palette={{
                         activeBg: tk.selection.DEFAULT,
-                        activeBorder: tk.stroke.selected,
+                        activeBorder: tk.line.selected,
                         activeText: tk.selection.foreground,
                         activeWeight: FONT_WEIGHTS.bold,
                         inactiveBg: tk.surface.card,
-                        inactiveBorder: tk.stroke.default,
+                        inactiveBorder: tk.line.container,
                         inactiveText: tk.text.secondary,
                         inactiveWeight: FONT_WEIGHTS.regular,
                       }}
@@ -526,11 +518,11 @@ export function PlanDetailScreen({
                     variant="solid"
                     palette={{
                       activeBg: tk.selection.DEFAULT,
-                      activeBorder: tk.stroke.selected,
+                      activeBorder: tk.line.selected,
                       activeText: tk.selection.foreground,
                       activeWeight: FONT_WEIGHTS.bold,
                       inactiveBg: tk.surface.card,
-                      inactiveBorder: tk.stroke.default,
+                      inactiveBorder: tk.line.container,
                       inactiveText: tk.text.secondary,
                       inactiveWeight: FONT_WEIGHTS.regular,
                     }}
@@ -547,11 +539,11 @@ export function PlanDetailScreen({
                       variant="solid"
                       palette={{
                         activeBg: tk.selection.DEFAULT,
-                        activeBorder: tk.stroke.selected,
+                        activeBorder: tk.line.selected,
                         activeText: tk.selection.foreground,
                         activeWeight: FONT_WEIGHTS.bold,
                         inactiveBg: tk.surface.card,
-                        inactiveBorder: tk.stroke.default,
+                        inactiveBorder: tk.line.container,
                         inactiveText: tk.text.secondary,
                         inactiveWeight: FONT_WEIGHTS.regular,
                       }}
@@ -603,7 +595,7 @@ export function PlanDetailScreen({
                     key={`${change.kind}-${change.stepId}`}
                     style={[
                       styles.diffChangeRow,
-                      { borderLeftColor: tk.stroke[DIFF_STROKE[change.kind]] },
+                      { borderLeftColor: PLAN_PALETTE[change.kind].fg },
                     ]}
                   >
                     <View style={styles.cardHead}>

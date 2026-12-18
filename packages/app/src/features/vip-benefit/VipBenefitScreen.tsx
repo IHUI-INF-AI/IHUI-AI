@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.stroke.default,
+      borderTopColor: tk.line.container,
       // region-bg-exempt: 停靠在页面底部的升级操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderBottomWidth: STROKE_WIDTH.base,
-      borderBottomColor: tk.stroke.default,
+      borderBottomColor: tk.line.container,
     },
     popupBenefitText: {
       flex: 1,

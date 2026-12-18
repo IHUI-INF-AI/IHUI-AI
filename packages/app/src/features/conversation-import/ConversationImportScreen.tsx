@@ -638,7 +638,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    sourceCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
+    sourceCardActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     sourceLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -670,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
-    rowCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
+    rowCardActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowTitle: {
       flex: 1,

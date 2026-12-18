@@ -219,14 +219,14 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
     },
     calendarCellSigned: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.brand.cta,
     },
     calendarCellUnsigned: {
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.muted,
     },
     calendarDate: { fontSize: rnType.body.size },

@@ -227,7 +227,7 @@ export function MessageInput({
                       styles.voiceBarLine,
                       {
                         height: 4 + ((n * 7) % 20),
-                        backgroundColor: isRecording ? tk.success.DEFAULT : tk.stroke.default,
+                        backgroundColor: isRecording ? tk.success.DEFAULT : tk.line.container,
                       },
                     ]}
                   />
@@ -386,7 +386,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
@@ -402,7 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     agentVarImageBtnEmpty: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderStyle: 'dashed',
     },
     agentVarImage: { width: '100%', height: '100%' },

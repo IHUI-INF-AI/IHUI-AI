@@ -180,7 +180,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     avatarUrlInput: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: 50,
@@ -380,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldInput: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
@@ -403,7 +403,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       alignItems: 'center',
     },
     genderItemActive: { backgroundColor: tk.brand.cta },

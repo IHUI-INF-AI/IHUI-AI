@@ -305,7 +305,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
-    inputFocused: { borderColor: tk.stroke.selected },
+    inputFocused: { borderColor: tk.line.selected },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       paddingHorizontal: rnSpacing['sm-loose'],

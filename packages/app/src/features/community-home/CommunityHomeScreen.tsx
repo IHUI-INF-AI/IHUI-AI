@@ -242,7 +242,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 46,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.inverse,
+      borderColor: tk.line.inverse,
       right: 30,
       top: 26,
     },
@@ -564,7 +564,7 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.recentCard,
-                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
+                  { borderColor: tk.line.container, backgroundColor: surface.card },
                 ]}
                 onPress={() => onPressRecent?.(a)}
                 accessibilityRole="button"
@@ -621,7 +621,7 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.recentCard,
-                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
+                  { borderColor: tk.line.container, backgroundColor: surface.card },
                 ]}
                 onPress={() => onPressMyAgent?.(a)}
                 accessibilityRole="button"
@@ -670,7 +670,7 @@ export function CommunityHomeScreen({
                 style={[
                   styles.card,
                   {
-                    borderColor: tk.stroke.default,
+                    borderColor: tk.line.container,
                     backgroundColor: surface.card,
                     width: cardWidth,
                     maxWidth: cardMaxWidth,

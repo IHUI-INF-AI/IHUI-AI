@@ -206,7 +206,7 @@ export function WrongQuestionsScreen({
         {showExamIdSlot ? (
           <Input
             plain
-            style={[styles.examIdInput, examIdFocused && { borderColor: tk.stroke.focus }]}
+            style={[styles.examIdInput, examIdFocused && { borderColor: tk.line.focus }]}
             value={examId}
             onChangeText={onExamIdChange}
             onFocus={() => setExamIdFocused(true)}
@@ -373,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

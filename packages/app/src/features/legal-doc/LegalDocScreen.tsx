@@ -216,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
     },
     chipText: {
@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     chipDanger: {
-      borderColor: tk.stroke.danger,
+      borderColor: tk.line.danger,
       backgroundColor: tk.danger.light,
     },
     chipTextDanger: { color: tk.danger.deepText },

@@ -69,7 +69,7 @@ function chatStatusDotColor(status: LiveDetailChatStatus, tk: AppThemeTokens): s
     case 'error':
       return tk.danger.DEFAULT
     default:
-      return tk.stroke.strong
+      return tk.line.containerStrong
   }
 }
 
@@ -421,7 +421,7 @@ backgroundColor: tk.surface.inputBg,},
     input: {
       flex: 1,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],

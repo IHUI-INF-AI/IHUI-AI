@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     amountCardActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
       backgroundColor: tk.surface.card,
     },
     amountText: {
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       paddingHorizontal: rnSpacing['md-loose'],
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
@@ -349,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     payItemActive: {
-      borderColor: tk.stroke.selected,
+      borderColor: tk.line.selected,
     },
     payLabel: {
       fontSize: rnType.title.size,

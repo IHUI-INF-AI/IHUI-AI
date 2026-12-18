@@ -30,7 +30,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  *  - 常态:1px `stroke.default` 描边 + control 圆角 + 内边距,聚焦只换描边颜色、几何不变
  * (web 的 `border border-stroke-default` → `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus` 也是换色不换宽);
  *    调用方自带描边/内边距时排在后面,直接覆盖这一档,不会被本组件改写。
- *  - 聚焦:`tokens.stroke.focus` 墨档(亮 #000000 / 暗 #FFFFFF,随主题反转)。
+ *  - 聚焦:`tokens.line.focus` 墨档(亮 #000000 / 暗 #FFFFFF,随主题反转)。
  *    这是 AGENTS §4"描边不得取墨档"的**唯一例外位**(聚焦态),守门 83 的 R8 按
  *    `focused ? …` 条件形态放行 —— 所以这里必须写成三元,不得改成 `&&` 短路
  *    (判据只认条件取值,写成 `focused && {…}` 会被算成绕门)。
@@ -74,7 +74,7 @@ export function useInInputShell(): boolean {
  *
  *  2026-12-15 补齐:上面这句「静息色 = stroke.default」此前只是注释里的意图 —— `RESTING_BORDER`
  *  是模块级常量拿不到主题色,实现一直停在 `transparent`(真机 IP 白名单输入框就是一个看不见的框)。
- *  现在颜色改由渲染期补 `tk.stroke.default`,这里只留几何与 `transparent` 兜底。 */
+ *  现在颜色改由渲染期补 `tk.line.container`,这里只留几何与 `transparent` 兜底。 */
 const RESTING_BORDER: TextStyle = {
   borderWidth: STROKE_WIDTH.base,
   // 以下三档几何此前完全缺失(输入区文字贴边框、方角与全站 rounded-sm..2xl 体系不协调)。
@@ -118,11 +118,11 @@ export function TextField({
       style={[
         RESTING_BORDER,
         // 静止描边走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
-        { borderColor: tk.stroke.default },
+        { borderColor: tk.line.container },
         style,
         // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
         inShell ? { borderWidth: 0, borderColor: 'transparent' } : null,
-        !inShell && focused ? { borderColor: tk.stroke.focus } : null,
+        !inShell && focused ? { borderColor: tk.line.focus } : null,
         !inShell && focused ? focusedStyle : null,
       ]}
       onFocus={(e) => {

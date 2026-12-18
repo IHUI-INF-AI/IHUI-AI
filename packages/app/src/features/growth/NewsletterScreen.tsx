@@ -73,11 +73,11 @@ export function NewsletterScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const tagChipPalette = {
     activeBg: tk.surface.muted,
-    activeBorder: tk.stroke.selected,
+    activeBorder: tk.line.selected,
     activeText: tk.text.primary,
     activeWeight: FONT_WEIGHTS.medium,
     inactiveBg: 'transparent',
-    inactiveBorder: tk.stroke.subtle,
+    inactiveBorder: tk.line.divider,
     inactiveText: tk.text.secondary,
     inactiveWeight: FONT_WEIGHTS.regular,
   }
@@ -311,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.body.size,

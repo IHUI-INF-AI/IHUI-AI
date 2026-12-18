@@ -148,7 +148,7 @@ function createStyles(tk: AppThemeTokens) {
 
       backgroundColor: tk.surface.card,
     },
-    scoreCardPassed: { borderColor: tk.stroke.selected, backgroundColor: tk.success.light },
+    scoreCardPassed: { borderColor: tk.line.selected, backgroundColor: tk.success.light },
     scoreCardNotPassed: { borderColor: 'transparent' },
     scoreText: {
       fontSize: rnType.displayLg.size,

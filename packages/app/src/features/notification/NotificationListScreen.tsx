@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
     tlRail: {
       width: 20,
       borderLeftWidth: STROKE_WIDTH.base,
-      borderLeftColor: tk.stroke.default,
+      borderLeftColor: tk.line.container,
       alignItems: 'flex-start',
       paddingTop: rnSpacing.md,
     },

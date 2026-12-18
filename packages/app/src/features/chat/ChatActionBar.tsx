@@ -237,11 +237,11 @@ export function ChatActionBar({
               variant="outline"
               palette={{
                 activeBg: tk.surface.muted,
-                activeBorder: tk.stroke.default,
+                activeBorder: tk.line.container,
                 activeText: tk.text.primary,
                 activeWeight: FONT_WEIGHTS.semibold,
                 inactiveBg: tk.surface.card,
-                inactiveBorder: tk.stroke.default,
+                inactiveBorder: tk.line.container,
                 inactiveText: tk.text.secondary,
                 inactiveWeight: FONT_WEIGHTS.regular,
               }}

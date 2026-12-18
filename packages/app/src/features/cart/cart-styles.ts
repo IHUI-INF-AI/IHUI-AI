@@ -74,7 +74,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       height: rnControlHeight.mini,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.inputBg,
