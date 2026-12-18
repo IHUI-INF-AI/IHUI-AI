@@ -8482,7 +8482,9 @@
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
-        "unstaged": "미스테이징"
+        "unstaged": "미스테이징",
+        "accept": "수락",
+        "reject": "거부"
       },
       "dragHandle": "드래그하여 위치 조정",
       "elapsedTitle": "경과 {time}",
@@ -13601,7 +13603,8 @@
     "searchPlaceholder": "명령 검색...",
     "recentGroup": "최근 사용",
     "agentsGroup": "에이전트",
-    "agentsActionHint": "대화 열기"
+    "agentsActionHint": "대화 열기",
+    "searchAll": "검색 페이지에서 “{query}” 검색"
   },
   "comments": {
     "adminReply": "관리자 답변",
@@ -14346,7 +14349,10 @@
       "saved": "설정이 저장되었습니다",
       "savedTag": "저장됨",
       "subtitle": "개발자 이벤트 알림 환경설정 관리",
-      "title": "알림 설정"
+      "title": "알림 설정",
+      "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+      "saveErrorTitle": "알림 설정을 저장하지 못했습니다",
+      "retrySave": "다시 저장"
     },
     "openNow": "바로 열기",
     "processing": "처리 중...",
@@ -20938,7 +20944,7 @@
     "metaTime": "시간",
     "nextStepsTitle": "다음 단계",
     "pageEyebrow": "인증 센터",
-    "progressLabel": "ログイン 진행 상황",
+    "progressLabel": "로그인 진행 상황",
     "provider": {
       "apple": "Apple",
       "google": "Google",
