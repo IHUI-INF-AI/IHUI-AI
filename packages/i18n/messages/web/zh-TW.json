@@ -35871,7 +35871,20 @@
     "delete": "刪除",
     "enabledStatus": "已啟用",
     "disabledStatus": "已停用",
-    "unconfigured": "未設定"
+    "unconfigured": "未設定",
+    "platformFeishu": "飛書",
+    "platformDingtalk": "釘釘",
+    "platformWecom": "企業微信",
+    "platformWechatOpen": "微信開放平台",
+    "platformWechatMp": "微信公眾號",
+    "fieldRedirectUri": "回呼位址",
+    "fieldScope": "Scope",
+    "fieldAgentId": "AgentID",
+    "fieldRobotCode": "RobotCode",
+    "fieldRobotMode": "機器人接收模式（STREAM/HTTP）",
+    "sourceTenant": "本租戶獨立應用",
+    "sourcePlatformEnv": "平台環境憑證（僅預設租戶）",
+    "sourceNone": "未設定"
   },
   "registryPage": {
     "all": "全部",
@@ -36620,5 +36633,14 @@
     "reopen": "重新開啟",
     "allClasses": "全部班級",
     "actions": "操作"
+  },
+  "subagentQueue": {
+    "title": "優先級排程佇列",
+    "loading": "載入中...",
+    "empty": "佇列閒置",
+    "priorityLow": "低",
+    "priorityNormal": "普通",
+    "priorityHigh": "高",
+    "priorityUrgent": "緊急"
   }
 }

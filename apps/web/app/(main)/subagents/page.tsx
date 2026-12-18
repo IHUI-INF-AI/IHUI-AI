@@ -13,7 +13,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { fetchActiveDispatches, fetchStats, fetchQueue } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { StatsCards } from '@/components/subagents/StatsCards'
-import { QueueList, PRIORITY_BADGE, PRIORITY_LABEL } from '@/components/subagents/QueueList'
+import { QueueList, PRIORITY_BADGE, PRIORITY_KEYS } from '@/components/subagents/QueueList'
 import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -53,6 +53,7 @@ const ROLE_KEY: Record<AgentRole, string> = {
 
 export default function SubagentsListPage() {
   const t = useTranslations('subagentsPage')
+  const tq = useTranslations('subagentQueue')
   const locale = useLocale()
   const dateFmt = React.useMemo(
     () =>
@@ -144,7 +145,7 @@ export default function SubagentsListPage() {
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-label font-medium ${PRIORITY_BADGE[d.priority]}`}
                       >
-                        {PRIORITY_LABEL[d.priority]}
+                        {tq(PRIORITY_KEYS[d.priority])}
                       </span>
                     )}
                     {d.agentRole && (

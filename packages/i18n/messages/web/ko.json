@@ -35864,7 +35864,20 @@
     "delete": "삭제",
     "enabledStatus": "활성",
     "disabledStatus": "비활성",
-    "unconfigured": "미설정"
+    "unconfigured": "미설정",
+    "platformFeishu": "Feishu",
+    "platformDingtalk": "DingTalk",
+    "platformWecom": "WeCom",
+    "platformWechatOpen": "WeChat 오픈 플랫폼",
+    "platformWechatMp": "WeChat 공식 계정",
+    "fieldRedirectUri": "리디렉션 URI",
+    "fieldScope": "Scope",
+    "fieldAgentId": "AgentID",
+    "fieldRobotCode": "RobotCode",
+    "fieldRobotMode": "봇 수신 모드 (STREAM/HTTP)",
+    "sourceTenant": "테넌트 전용 앱",
+    "sourcePlatformEnv": "플랫폼 환경 자격 증명(기본 테넌트만)",
+    "sourceNone": "미설정"
   },
   "registryPage": {
     "all": "전체",
@@ -36613,5 +36626,14 @@
     "reopen": "다시 열기",
     "allClasses": "전체 반",
     "actions": "작업"
+  },
+  "subagentQueue": {
+    "title": "우선순위 디스패치 대기열",
+    "loading": "불러오는 중...",
+    "empty": "대기열이 비어 있습니다",
+    "priorityLow": "낮음",
+    "priorityNormal": "보통",
+    "priorityHigh": "높음",
+    "priorityUrgent": "긴급"
   }
 }
