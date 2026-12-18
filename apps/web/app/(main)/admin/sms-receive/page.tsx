@@ -34,6 +34,7 @@ import { Label } from '@ihui/ui-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import {
@@ -122,6 +123,8 @@ export default function SmsReceivePage() {
   const [usedLoading, setUsedLoading] = React.useState(false)
   // 快照累积流水(2026-10-09 攻破 24h+100 条):纯本地库读,无平台限频
   const [usedUnion, setUsedUnion] = React.useState<UsedUnionData | null>(null)
+  const [usedUnionError, setUsedUnionError] = React.useState<string | null>(null)
+  const [usedUnionReload, setUsedUnionReload] = React.useState(0)
   const [cooldownDeadline, setCooldownDeadline] = React.useState<number | null>(null)
   const cooldown = useDeadlineCountdown(cooldownDeadline)
 
@@ -499,8 +502,10 @@ export default function SmsReceivePage() {
     try {
       setUsedItems(await fetchUsed())
       setUsedUnion(await fetchUsedUnion())
+      setUsedUnionError(null)
       setCooldownDeadline(Date.now() + USED_COOLDOWN_SECONDS * 1000)
     } catch (e) {
+      setUsedUnionError((e as Error).message)
       toast.error((e as Error).message)
     } finally {
       setUsedLoading(false)
@@ -513,13 +518,20 @@ export default function SmsReceivePage() {
     let cancelled = false
     fetchUsedUnion()
       .then((d) => {
-        if (!cancelled) setUsedUnion(d)
+        if (!cancelled) {
+          setUsedUnion(d)
+          setUsedUnionError(null)
+        }
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setUsedUnionError(err instanceof Error ? err.message : '加载失败')
+        }
+      })
     return () => {
       cancelled = true
     }
-  }, [toolsOpen])
+  }, [toolsOpen, usedUnionReload])
 
   return (
     <AdminPageContainer>
@@ -935,6 +947,14 @@ export default function SmsReceivePage() {
                     )}
                     {cooldown > 0 ? `冷却中 ${cooldown}s` : '查询历史'}
                   </Button>
+                  {usedUnionError && (
+                    <ErrorState
+                      dense
+                      message="本地累积记录加载失败"
+                      hint={usedUnionError}
+                      onRetry={() => setUsedUnionReload((value) => value + 1)}
+                    />
+                  )}
                   {usedItems.length > 0 && (
                     <div className="max-h-48 space-y-1 overflow-auto">
                       {usedItems.map((u, i) => (
