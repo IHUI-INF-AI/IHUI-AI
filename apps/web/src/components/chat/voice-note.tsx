@@ -234,7 +234,10 @@ export function VoiceNote({
     const snapshot = archivedRef.current
     setArchived(removeVoiceNote(snapshot, id))
     const res = await deleteVoiceNote(id)
-    if (!res.success) setArchived(snapshot)
+    if (!res.success) {
+      setArchived(snapshot)
+      setErrorCode('saveFailed')
+    }
   }, [])
 
   /**
