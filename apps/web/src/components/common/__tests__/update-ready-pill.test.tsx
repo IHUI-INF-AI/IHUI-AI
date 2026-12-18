@@ -10,7 +10,7 @@
 //   ③ 点“一会再说”后卡片收起，左侧侧边栏底部用户行内出现重启胶囊（与 RN 统一），点击可重启；
 //   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const hoisted = vi.hoisted(() => ({
@@ -130,6 +130,41 @@ describe('UpdatePrompt：常驻胶囊', () => {
     expect(screen.queryByTestId('update-ready-mini')).toBeNull()
     expect(screen.getByTestId('update-ready-pill')).toBeTruthy()
     expect(screen.getByText('readyBody(0.1.95)')).toBeTruthy()
+  })
+
+  it('点“一会再说”后先展示文字，3 秒后自动收回为只显示图标，仍可点击重启', () => {
+    vi.useFakeTimers()
+    try {
+      render(
+        <>
+          <UpdatePrompt />
+          <UpdateReadyMini />
+        </>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'later' }))
+      const expanded = screen.getByTestId('update-ready-mini')
+      expect(expanded.textContent).toBe('readyRestart')
+      expect(expanded.getAttribute('data-compact')).toBeNull()
+
+      act(() => {
+        vi.advanceTimersByTime(2999)
+      })
+      expect(screen.getByTestId('update-ready-mini').textContent).toBe('readyRestart')
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      const compact = screen.getByTestId('update-ready-mini')
+      expect(compact.textContent).toBe('')
+      expect(compact.getAttribute('data-compact')).toBe('true')
+      expect(compact.style.width).toBe('28px')
+      expect(compact.style.height).toBe('28px')
+      expect(compact.getAttribute('aria-label')).toBe('readyRestart')
+      fireEvent.click(compact)
+      expect(hoisted.restart).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('强制更新不给“一会再说”，只留立即重启', () => {

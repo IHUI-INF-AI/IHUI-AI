@@ -78,6 +78,10 @@ export const UPDATE_PROMPT = {
     bgHoverDark: 'rgba(96, 165, 250, 0.24)',
     /** 折叠条 60px 档：与侧栏其他 36×36 图标动作同档，只留居中 RotateCw。 */
     iconOnlySize: 36,
+    /** 展开态显示「立即重启」文字 3 秒后自动收成图标钮，避免长期占用用户行宽度。 */
+    collapseDelayMs: 3000,
+    /** 自动收回后的图标钮边长：与胶囊同高，收回时用户行不跳动。 */
+    compactSize: 28,
   },
   /** 更新说明块的共用骨架；桌面与移动都只从这里取圆角和内边距。 */
   notes: {

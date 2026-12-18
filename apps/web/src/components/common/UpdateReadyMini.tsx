@@ -19,10 +19,12 @@ import { useUpdateMini } from '@ihui/shared/stores/update-mini-store'
  */
 export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) {
   const t = useTranslations('common.update')
-  const { visible, onRestart } = useUpdateMini()
+  const { visible, compact, onRestart } = useUpdateMini()
   if (!visible || !onRestart) return null
 
   const mini = UPDATE_PROMPT.mini
+  const iconOnly = collapsed || compact
+  const iconOnlyPx = collapsed ? mini.iconOnlySize : mini.compactSize
   const buttonStyle: React.CSSProperties & Record<`--${string}`, string> = {
     '--update-mini-height': `${mini.height}px`,
     '--update-mini-radius': `${mini.radius}px`,
@@ -36,10 +38,10 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
     '--update-mini-bg-dark': mini.bgDark,
     '--update-mini-bg-hover-dark': mini.bgHoverDark,
     '--update-mini-fg-dark': mini.fgDark,
-    ...(collapsed
+    ...(iconOnly
       ? {
-          width: `${mini.iconOnlySize}px`,
-          height: `${mini.iconOnlySize}px`,
+          width: `${iconOnlyPx}px`,
+          height: `${iconOnlyPx}px`,
           padding: 0,
           borderRadius: `${mini.radius}px`,
         }
@@ -51,6 +53,7 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
       type="button"
       data-testid="update-ready-mini"
       data-collapsed={collapsed ? 'true' : undefined}
+      data-compact={compact ? 'true' : undefined}
       onClick={onRestart}
       aria-label={t('readyRestart')}
       title={t('readyRestart')}
@@ -65,7 +68,7 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
           className="pointer-events-none block shrink-0"
           aria-hidden
         />
-        {!collapsed && <span>{t('readyRestart')}</span>}
+        {!iconOnly && <span>{t('readyRestart')}</span>}
       </span>
     </button>
   )

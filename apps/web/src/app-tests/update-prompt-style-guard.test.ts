@@ -203,11 +203,22 @@ describe('桌面更新卡视觉守卫', () => {
     expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
-    // 跨端共用同一份小钮状态机。
+    expect(spec).toContain('mini.collapseDelayMs')
+    expect(spec).toContain('collapseDelayMs: 3000')
+    expect(spec).toContain('compactSize: 28')
+    expect(stripCode(webMini)).toContain('mini.compactSize')
+    expect(stripCode(webMini)).toContain('data-compact')
+    expect(stripCode(mobileMini)).toContain('mini.compactSize')
+    expect(stripCode(mobileMini)).toContain('compact')
+    // 跨端共用同一份小钮状态机：3 秒计时在共享 store，抽屉晚打开也直接是图标态。
     const storeCode = stripCode(miniStore)
     expect(storeCode).toContain('useSyncExternalStore')
     expect(storeCode).toContain('showUpdateMini')
     expect(storeCode).toContain('hideUpdateMini')
+    expect(storeCode).toContain('collapseDelayMs')
+    expect(storeCode).toContain('setTimeout')
+    expect(storeCode).toContain('clearTimeout')
+    expect(storeCode).toContain('compact: true')
   })
 
   it('标题按状态取词：ready / rollback 两条键径，不得三元链兜底', () => {

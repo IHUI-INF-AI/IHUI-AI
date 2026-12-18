@@ -24,9 +24,11 @@ import { useI18n } from '../i18n'
 function MiniButton({
   onRestart,
   label,
+  compact,
 }: {
   onRestart: () => void
   label: string
+  compact: boolean
 }): React.JSX.Element {
   const mini = UPDATE_PROMPT.mini
   const dark = currentRnTheme() === 'dark'
@@ -34,21 +36,26 @@ function MiniButton({
   const bg = dark ? mini.bgDark : mini.bg
 
   return (
-    // button-exempt: 更新重启轻量胶囊的软蓝底色随深浅色切换，由 UPDATE_PROMPT.mini 跨端契约统一管控
     <Button
       variant="ghost"
       size="mini"
       onPress={onRestart}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-      style={[styles.button, { backgroundColor: bg }]}
+      style={[
+        styles.button,
+        { backgroundColor: bg },
+        compact ? { width: mini.compactSize, height: mini.compactSize, paddingHorizontal: 0 } : null,
+      ]}
       accessibilityLabel={label}
       testID="update-ready-mini"
     >
       <View pointerEvents="none" style={styles.content}>
         <RotateCw size={mini.iconSize} color={fg} strokeWidth={mini.iconStroke} />
-        <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
-          {label}
-        </Text>
+        {!compact && (
+          <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
+            {label}
+          </Text>
+        )}
       </View>
     </Button>
   )
@@ -56,9 +63,9 @@ function MiniButton({
 
 export function UpdateReadyMini(): React.JSX.Element | null {
   const { t } = useI18n()
-  const { visible, onRestart } = useUpdateMini()
+  const { visible, compact, onRestart } = useUpdateMini()
   if (!visible || !onRestart) return null
-  return <MiniButton onRestart={onRestart} label={t('appUpdate.restartNow')} />
+  return <MiniButton onRestart={onRestart} label={t('appUpdate.restartNow')} compact={compact} />
 }
 
 const styles = StyleSheet.create({
