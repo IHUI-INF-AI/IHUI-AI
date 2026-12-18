@@ -27,7 +27,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatMessageKind, WechatSendResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 type SendKind = Exclude<WechatMessageKind, 'system' | 'other'>
 
@@ -52,11 +52,10 @@ function ResultView({ result }: { result: WechatSendResult }) {
     )
   }
   return (
-    <AiAlert
-      ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-      variant="danger"
-      title={`发送失败 · ${result.status}`}
-      description={`${result.reason ?? '未知原因'}${result.rejectedBy ? `（规则：${result.rejectedBy}）` : ''}`}
+    <ErrorState
+      message={`发送失败 · ${result.status}`}
+      hint={`${result.reason ?? '未知原因'}${result.rejectedBy ? `（规则：${result.rejectedBy}）` : ''}`}
+      dense
     />
   )
 }
@@ -197,12 +196,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
         </div>
         {result ? <ResultView result={result} /> : null}
         {error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-            variant="danger"
-            title="请求失败"
-            description={error}
-          />
+          <ErrorState message="请求失败" hint={error} dense />
         ) : null}
         <div className="flex items-center gap-2">
           <Button

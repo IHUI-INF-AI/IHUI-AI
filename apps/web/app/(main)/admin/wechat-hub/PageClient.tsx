@@ -41,7 +41,7 @@ import ReportPanel from './ReportPanel'
 import AskPanel from './AskPanel'
 import JobsPanel from './JobsPanel'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell, AdminPageTitle } from '@/components/common'
 
 type TabKey =
@@ -123,13 +123,12 @@ export default function PageClient() {
       </div>
 
       {accountsQuery.isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-          variant="danger"
-          title="加载微信账号失败"
-          description={
-            accountsQuery.error instanceof Error ? accountsQuery.error.message : '未知错误'
-          }
+        <ErrorState
+          message="加载微信账号失败"
+          hint={accountsQuery.error instanceof Error ? accountsQuery.error.message : '未知错误'}
+          onRetry={() => void accountsQuery.refetch()}
+          retryLabel="重试"
+          dense
         />
       ) : null}
 

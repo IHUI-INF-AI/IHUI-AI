@@ -16,7 +16,7 @@ import HistoryImportButton from './HistoryImportButton'
 import HistorySyncButton from './HistorySyncButton'
 import VoiceTranscribeButton from './VoiceTranscribeButton'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function formatTime(value: string | null): string {
   if (!value) return ''
@@ -284,13 +284,12 @@ export default function ConversationsPanel({
             <p className="font-[weight:inherit] text-label text-muted-foreground">{switchNotice}</p>
           ) : null}
           {messagesQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title="读取消息失败"
-              description={
-                messagesQuery.error instanceof Error ? messagesQuery.error.message : '未知错误'
-              }
+            <ErrorState
+              message="读取消息失败"
+              hint={messagesQuery.error instanceof Error ? messagesQuery.error.message : '未知错误'}
+              onRetry={() => void messagesQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : messagesQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 py-8 text-body text-muted-foreground">

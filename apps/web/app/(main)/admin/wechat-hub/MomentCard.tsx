@@ -34,7 +34,7 @@ import {
 import { formatMomentComments, formatMomentBody } from './moment-comment-format'
 import MomentArchivePanel from './MomentArchivePanel'
 import MomentLocalMedia from './MomentLocalMedia'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function momentTime(value: number | null): string {
   if (!value) return '时间未识别'
@@ -188,12 +188,7 @@ export default function MomentCard({
             </Button>
           </div>
           {fetchError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title="遍历失败"
-              description={fetchError}
-            />
+            <ErrorState message="遍历失败" hint={fetchError} dense />
           ) : null}
           {fetchResult && fetchStatus ? (
             <Alert
@@ -313,12 +308,7 @@ export default function MomentCard({
               />
             ) : null}
             {error ? (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-                variant="danger"
-                title="请求失败"
-                description={error}
-              />
+              <ErrorState message="请求失败" hint={error} dense />
             ) : null}
             <Button
               onClick={() => {

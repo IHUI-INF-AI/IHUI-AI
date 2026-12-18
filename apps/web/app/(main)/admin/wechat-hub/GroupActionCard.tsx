@@ -33,7 +33,7 @@ import type { WechatActionResult, WechatGroupActionInput, WechatGroupActionPlan 
 import { wechatHubApi } from './wechat-hub-api'
 import GroupActionPlanCard from './GroupActionPlanCard'
 import { describeGroupActionError, type GroupActionErrorView } from './group-action-errors'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const GROUP_ACTIONS: Array<{ value: WechatGroupActionInput['action']; label: string }> = [
   { value: 'create', label: '建群' },
@@ -294,12 +294,7 @@ export default function GroupActionCard({
             />
           ) : null}
           {error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title={error.title}
-              description={error.detail || undefined}
-            />
+            <ErrorState message={error.title} hint={error.detail || undefined} dense />
           ) : null}
         </>
       </CardContent>

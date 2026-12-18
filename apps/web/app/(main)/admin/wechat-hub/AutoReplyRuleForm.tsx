@@ -30,7 +30,7 @@ import type {
   WechatAutoReplyScope,
 } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface RuleForm {
   name: string
@@ -233,13 +233,10 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
               </div>
             </div>
             {saveMutation.isError ? (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-                variant="danger"
-                title="保存失败"
-                description={
-                  saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'
-                }
+              <ErrorState
+                message="保存失败"
+                hint={saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'}
+                dense
               />
             ) : null}
             <div className="flex items-center gap-2">

@@ -21,7 +21,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatDigestScheduleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function formatTime(value: string | null): string {
   if (!value) return '从未执行'
@@ -183,23 +183,17 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
           </div>
         ) : null}
         {saveMutation.isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-            variant="danger"
-            title="保存失败"
-            description={
-              saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'
-            }
+          <ErrorState
+            message="保存失败"
+            hint={saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'}
+            dense
           />
         ) : null}
         {runMutation.isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-            variant="danger"
-            title="日报执行失败"
-            description={
-              runMutation.error instanceof Error ? runMutation.error.message : '未知错误'
-            }
+          <ErrorState
+            message="日报执行失败"
+            hint={runMutation.error instanceof Error ? runMutation.error.message : '未知错误'}
+            dense
           />
         ) : null}
         {runMutation.isSuccess ? (

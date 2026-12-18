@@ -7,11 +7,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import type { WechatActionLogView } from '@ihui/types'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function formatTime(value: string): string {
   return new Intl.DateTimeFormat('zh-CN', {
@@ -30,7 +31,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
     refetchInterval: 20_000,
   })
 
-  const columns: Column<any>[] = [
+  const columns: Column<WechatActionLogView>[] = [
     {
       key: 'c1',
       title: '时间',
@@ -89,13 +90,12 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
       </CardHeader>
       <CardContent className="space-y-2">
         {actionsQuery.isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-            variant="danger"
-            title="读取审计失败"
-            description={
-              actionsQuery.error instanceof Error ? actionsQuery.error.message : '未知错误'
-            }
+          <ErrorState
+            message="读取审计失败"
+            hint={actionsQuery.error instanceof Error ? actionsQuery.error.message : '未知错误'}
+            onRetry={() => void actionsQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : actionsQuery.isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
@@ -108,7 +108,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
           </p>
         ) : (
           <div className="max-h-[560px] overflow-y-auto">
-            <DataTable<any>
+            <DataTable<WechatActionLogView>
               columns={columns}
               data={actionsQuery.data ?? []}
               rowKey={(item, index) => String(item.id ?? index)}

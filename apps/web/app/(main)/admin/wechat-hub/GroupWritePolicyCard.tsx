@@ -17,7 +17,7 @@ import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import type { WechatGroupWritePolicy } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { describeGroupActionError, type GroupActionErrorView } from './group-action-errors'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface GroupWritePolicyCardProps {
   accountId: string
@@ -79,12 +79,7 @@ export default function GroupWritePolicyCard({
   }
   if (!policy) {
     return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-        variant="danger"
-        title="群写策略加载失败"
-        description="请刷新页面后重试。"
-      />
+      <ErrorState message="群写策略加载失败" hint="请刷新页面后重试。" dense />
     )
   }
 
@@ -191,12 +186,7 @@ export default function GroupWritePolicyCard({
         </p>
       )}
       {policyError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-          variant="danger"
-          title={policyError.title}
-          description={policyError.detail || undefined}
-        />
+        <ErrorState message={policyError.title} hint={policyError.detail || undefined} dense />
       ) : null}
     </div>
   )
