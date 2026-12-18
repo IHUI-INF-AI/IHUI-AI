@@ -35426,5 +35426,21 @@
     "pageCount": "Topology ({nodes} nodes / {edges} edges)",
     "pageLoading": "Loading…",
     "pageLoadFailed": "Failed to load topology data"
+  },
+  "genAppResult": {
+    "defaultTitle": "AI App",
+    "published": "Published",
+    "planBadge": "Plan",
+    "defaultSummary": "AI has planned the pages and data structure from your requirements.",
+    "pageCount": "{count} pages",
+    "pageDefault": "Page {index}",
+    "collections": "Data collections",
+    "publishWarning": "Publishing incomplete: {warning}. The app is saved; retry publishing in workspace settings.",
+    "openWorkspace": "Open workspace",
+    "openPublic": "Open public page",
+    "copied": "Copied",
+    "copyLink": "Copy link",
+    "publicLinkAria": "Public link (copy manually)",
+    "previewNote": "This is a plan preview. Reply \"Generate from this plan\" to create the real app."
   }
 }

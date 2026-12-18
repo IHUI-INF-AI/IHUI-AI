@@ -35436,5 +35436,21 @@
     "pageCount": "拓扑图（{nodes} 节点 / {edges} 边）",
     "pageLoading": "加载中…",
     "pageLoadFailed": "拓扑数据加载失败"
+  },
+  "genAppResult": {
+    "defaultTitle": "AI 应用",
+    "published": "已发布",
+    "planBadge": "方案",
+    "defaultSummary": "AI 已按需求规划页面与数据结构。",
+    "pageCount": "{count} 个页面",
+    "pageDefault": "页面 {index}",
+    "collections": "数据集合",
+    "publishWarning": "发布未完成：{warning}。应用已保存，可在工作区设置里重试发布。",
+    "openWorkspace": "打开工作区",
+    "openPublic": "打开公开页",
+    "copied": "已复制",
+    "copyLink": "复制链接",
+    "publicLinkAria": "公开链接（手动复制）",
+    "previewNote": "这是方案预览；回复“按这个方案生成”后创建真实应用。"
   }
 }

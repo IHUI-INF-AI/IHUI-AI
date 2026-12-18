@@ -35430,5 +35430,21 @@
     "pageCount": "トポロジー（{nodes} ノード / {edges} エッジ）",
     "pageLoading": "読み込み中…",
     "pageLoadFailed": "トポロジーデータの読み込みに失敗しました"
+  },
+  "genAppResult": {
+    "defaultTitle": "AI アプリ",
+    "published": "公開済み",
+    "planBadge": "プラン",
+    "defaultSummary": "AI が要件に合わせてページとデータ構造を設計しました。",
+    "pageCount": "{count} ページ",
+    "pageDefault": "ページ {index}",
+    "collections": "データコレクション",
+    "publishWarning": "公開が未完了です：{warning}。アプリは保存済みです。ワークスペース設定で再公開できます。",
+    "openWorkspace": "ワークスペースを開く",
+    "openPublic": "公開ページを開く",
+    "copied": "コピーしました",
+    "copyLink": "リンクをコピー",
+    "publicLinkAria": "公開リンク（手動でコピー）",
+    "previewNote": "これはプランのプレビューです。「このプランで生成」と返信すると実際のアプリを作成します。"
   }
 }

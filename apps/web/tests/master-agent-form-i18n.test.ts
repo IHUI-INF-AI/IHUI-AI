@@ -231,6 +231,7 @@ const LOCALIZED_FILES = [
   'src/components/registry/RegistryItemCard.tsx',
   'src/components/subagents/SwarmTopologyView.tsx',
   'app/(main)/subagents/topology/page.tsx',
+  'src/gen-app/result-card.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

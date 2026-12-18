@@ -35436,5 +35436,21 @@
     "pageCount": "拓撲圖（{nodes} 節點 / {edges} 邊）",
     "pageLoading": "載入中…",
     "pageLoadFailed": "拓撲資料載入失敗"
+  },
+  "genAppResult": {
+    "defaultTitle": "AI 應用",
+    "published": "已發布",
+    "planBadge": "方案",
+    "defaultSummary": "AI 已依需求規劃頁面與資料結構。",
+    "pageCount": "{count} 個頁面",
+    "pageDefault": "頁面 {index}",
+    "collections": "資料集合",
+    "publishWarning": "發布未完成：{warning}。應用已儲存，可在工作區設定裡重試發布。",
+    "openWorkspace": "開啟工作區",
+    "openPublic": "開啟公開頁",
+    "copied": "已複製",
+    "copyLink": "複製連結",
+    "publicLinkAria": "公開連結（手動複製）",
+    "previewNote": "這是方案預覽；回覆「依此方案生成」後建立真實應用。"
   }
 }

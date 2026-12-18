@@ -35429,5 +35429,21 @@
     "pageCount": "토폴로지({nodes} 노드 / {edges} 엣지)",
     "pageLoading": "불러오는 중…",
     "pageLoadFailed": "토폴로지 데이터 불러오기 실패"
+  },
+  "genAppResult": {
+    "defaultTitle": "AI 앱",
+    "published": "게시됨",
+    "planBadge": "기획안",
+    "defaultSummary": "AI가 요구사항에 맞춰 페이지와 데이터 구조를 설계했습니다.",
+    "pageCount": "{count}개 페이지",
+    "pageDefault": "페이지 {index}",
+    "collections": "데이터 컬렉션",
+    "publishWarning": "게시 미완료: {warning}. 앱은 저장되었으며 워크스페이스 설정에서 게시를 다시 시도할 수 있습니다.",
+    "openWorkspace": "워크스페이스 열기",
+    "openPublic": "공개 페이지 열기",
+    "copied": "복사됨",
+    "copyLink": "링크 복사",
+    "publicLinkAria": "공개 링크(수동 복사)",
+    "previewNote": "기획안 미리보기입니다. \"이 기획안으로 생성\"이라고 답하면 실제 앱을 만듭니다."
   }
 }
