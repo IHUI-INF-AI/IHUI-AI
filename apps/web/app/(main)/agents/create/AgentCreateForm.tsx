@@ -233,7 +233,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
   }
 
   if (skills.length === 0) {
-    return <p className="text-label text-muted-foreground">{ta('recommendEmpty')}</p>
+    return <p className="text-label text-muted-foreground">{ta('empty')}</p>
   }
 
   return (
