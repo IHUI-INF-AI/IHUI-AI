@@ -5,17 +5,9 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 
-<<<<<<<< HEAD:apps/web/app/(main)/news/blog/page.tsx
 import { listBlogPosts, listBlogCategories } from '@/lib/blog'
 import { BlogList } from './BlogList'
 import { PageShell } from '@/components/common'
-========
-import { useTranslations } from 'next-intl'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { cn } from '@/lib/utils'
-import { inputClass } from './helpers'
->>>>>>>> origin/main:apps/web/app/(main)/admin/permissions/PermissionsFilter.tsx
 
 /**
  * 2026-12-11:i18n 收尾 —— 生产是 next start(server 模式),generateMetadata 可以读

@@ -44,7 +44,6 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
     )
   if (list.length === 0) return <Empty icon={HelpCircle} title={t('empty')} />
   return (
-<<<<<<<< HEAD:apps/web/app/(main)/community/asks/AsksList.tsx
     <div className="space-y-3">
       {list.map((a) => (
         <Link key={a.id} href={`/community/asks/${a.id}`}>
@@ -91,60 +90,6 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
         </Link>
       ))}
     </div>
-========
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="h-4 w-4" />
-          {t('askQuestion')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>{t('askQuestion')}</DialogTitle>
-            <DialogDescription>{t('subtitle')}</DialogDescription>
-          </DialogHeader>
-          {formError && <div className="form-error">{formError}</div>}
-          <div className="space-y-2">
-            <Label htmlFor="ask-title">{t('title')}</Label>
-            <Input
-              id="ask-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('titlePlaceholder')}
-              maxLength={120}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ask-content">{t('content')}</Label>
-            <Textarea
-              id="ask-content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={t('contentPlaceholder')}
-              rows={4}
-              className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="tertiary"
-              onClick={() => setOpen(false)}
-              disabled={pending}
-            >
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('askQuestion')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
->>>>>>>> origin/main:apps/web/app/(main)/asks/AsksDialog.tsx
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
