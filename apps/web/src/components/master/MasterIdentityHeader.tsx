@@ -19,6 +19,9 @@ import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const RENAME_OVERLAY_ID = 'master-identity-rename'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -42,6 +45,10 @@ export function MasterIdentityHeader({
   const inputRef = useRef<HTMLInputElement>(null)
   const renameButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
+  const savingRef = useRef(saving)
+  savingRef.current = saving
+  const nameRef = useRef(name)
+  nameRef.current = name
 
   useEffect(() => {
     if (!editing) setDraft(name)
@@ -54,20 +61,27 @@ export function MasterIdentityHeader({
     }
   }, [editing])
 
-  // Esc 从弹层任意控件都能收起（焦点在取消按钮或输入框时都要把焦点还给触发器）。
+  // 改名弹层入层栈：Esc 只退本层，不能让底下的 AI 侧栏也把 Esc 当成「关闭面板」。
+  // 从输入框、取消按钮或弹层任意控件按下 Esc 都收起，并把焦点还给重命名按钮。
   useEffect(() => {
     if (!editing) return
+    pushOverlay(RENAME_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || saving) return
+      if (event.key !== 'Escape' || savingRef.current) return
+      if (!isTopOverlay(RENAME_OVERLAY_ID)) return
+      event.preventDefault()
       event.stopPropagation()
-      setDraft(name)
+      setDraft(nameRef.current)
       setError('')
       setEditing(false)
       renameButtonRef.current?.focus()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [editing, saving, name])
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      popOverlay(RENAME_OVERLAY_ID)
+    }
+  }, [editing])
 
   // 点弹层外面就收起改名弹层，跟其它轻浮层一致；保存中不打断。
   useEffect(() => {
@@ -192,10 +206,8 @@ export function MasterIdentityHeader({
                 event.preventDefault()
                 void save()
               }
-              if (event.key === 'Escape') {
-                event.stopPropagation()
-                cancelEdit()
-              }
+              // Esc 交给上面入层栈的 document 监听统一处理：只在栈顶时收起并归还焦点，
+              // 避免在这里直接 setEditing(false) 抢先弹栈、连带触发底层 AI 面板的 Esc。
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"

@@ -6,8 +6,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterIdentityHeader } from '../MasterIdentityHeader'
+import { __resetOverlayStack, isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  __resetOverlayStack()
+})
 
 function renderHeader(overrides: Partial<Parameters<typeof MasterIdentityHeader>[0]> = {}) {
   const onRename = vi.fn().mockResolvedValue(undefined)
@@ -66,6 +70,28 @@ describe('MasterIdentityHeader', () => {
 
     expect(screen.queryByLabelText('总智能体名字')).toBeNull()
     expect(document.activeElement).toBe(renameButton)
+  })
+
+  it('按 Esc 只收起改名弹层，不连带触发底层 AI 面板的 Esc 关闭', () => {
+    pushOverlay('ai-side-panel-close')
+    const panelEsc = vi.fn()
+    const onPanelKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isTopOverlay('ai-side-panel-close')) panelEsc()
+    }
+    document.addEventListener('keydown', onPanelKeyDown)
+    try {
+      renderHeader()
+      fireEvent.click(screen.getByRole('button', { name: '重命名' }))
+      const cancelButton = screen.getByRole('button', { name: '取消' })
+      cancelButton.focus()
+      fireEvent.keyDown(cancelButton, { key: 'Escape' })
+
+      expect(screen.queryByLabelText('总智能体名字')).toBeNull()
+      expect(panelEsc).not.toHaveBeenCalled()
+      expect(isTopOverlay('ai-side-panel-close')).toBe(true)
+    } finally {
+      document.removeEventListener('keydown', onPanelKeyDown)
+    }
   })
 
   it('焦点在弹层里的取消按钮上按 Esc 也能收起并返还焦点', () => {

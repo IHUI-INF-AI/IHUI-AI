@@ -40,6 +40,9 @@ import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const MORE_MENU_OVERLAY_ID = 'master-assistant-more-menu'
 
 interface MasterProfileView {
   displayName: string
@@ -164,14 +167,18 @@ export function MasterAssistantPanel() {
   }, [])
 
   // 「更多」分组菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；收起后不占 Tab 序。
+  // 入层栈：Esc 先退菜单这一层，底下的 AI 侧栏不能再把它当成「关闭面板」。
   useEffect(() => {
     if (!moreOpen) return
+    pushOverlay(MORE_MENU_OVERLAY_ID)
     const onPointerDown = (event: PointerEvent) => {
       if (moreRef.current?.contains(event.target as Node)) return
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(MORE_MENU_OVERLAY_ID)) return
+        event.preventDefault()
         event.stopPropagation()
         setMoreOpen(false)
         moreButtonRef.current?.focus()
@@ -186,6 +193,7 @@ export function MasterAssistantPanel() {
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      popOverlay(MORE_MENU_OVERLAY_ID)
     }
   }, [moreOpen])
 

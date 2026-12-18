@@ -11,6 +11,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { moveMenuFocus } from './menu-arrow-keys'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /**
  * 单聊抽屉头部的「管理」菜单（2026-12-18）。
@@ -38,12 +39,15 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
 
   useEffect(() => {
     if (!open) return
+    pushOverlay(menuId)
     const onPointerDown = (event: PointerEvent) => {
       if (wrapRef.current?.contains(event.target as Node)) return
       setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(menuId)) return
+        event.preventDefault()
         event.stopPropagation()
         setOpen(false)
         buttonRef.current?.focus()
@@ -58,8 +62,9 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      popOverlay(menuId)
     }
-  }, [open])
+  }, [open, menuId])
 
   if (items.length === 0) return null
 
