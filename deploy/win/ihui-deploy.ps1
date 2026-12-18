@@ -860,15 +860,18 @@ function Invoke-EntryLayerRefresh {
         $bgFile = Join-Path $Root 'deploy\run\web-bluegreen.json'
         if (Test-Path -LiteralPath $bgFile) { $bgStateTxt = ((Get-Content -LiteralPath $bgFile -Raw -Encoding utf8) -replace "`r?`n", ' ').Trim() }
     } catch {}
-    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;router 重启的 10s 窗口内若未回来,双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
+    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;router 重启的 45s 窗口内若未回来,双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
     $allOk = $true
     foreach ($t in $targets) {
         $ok = $false
         for ($attempt = 1; $attempt -le 2; $attempt++) {
             Log "ROLLOUT 重启 $($t.Name)(第 $attempt/2 次)"
             $null = Restart-IhuiService -Name $t.Name
-            if (Wait-ServiceProbe -Url $t.Url -TimeoutSec 10) { $ok = $true; break }
-            Log "WARN  $($t.Name) 重启后 10s 内 :$($t.Port)/__bg/status 未返回 200(第 $attempt/2 次)"
+            # 2026-12-19:10s 窗口太窄 —— 06:28 轮两次 10s 探测都没等到 listen 就判 HARD-FAIL,
+            # 但同进程约 40s 后 :8801/__bg/status 已 200 正常服务(入口由 ihui-local-edge 换成
+            # 同一份 ihui-api-router 后模块装载更久)。放宽到 45s 且命中即返回,不拖慢健康情形。
+            if (Wait-ServiceProbe -Url $t.Url -TimeoutSec 45) { $ok = $true; break }
+            Log "WARN  $($t.Name) 重启后 45s 内 :$($t.Port)/__bg/status 未返回 200(第 $attempt/2 次)"
             if ($attempt -lt 2) { Start-Sleep -Seconds 10 }
         }
         if ($ok) { Ok "入口层 $($t.Name) 已重启并自证 :$($t.Port)/__bg/status=200" }
@@ -876,7 +879,7 @@ function Invoke-EntryLayerRefresh {
     }
     if (-not $allOk) {
         Write-HardFailSummary -Class 'entry-layer-router' -Attempts 2 -Detail "变化文件:$($changed -join ', ');双色状态:$bgStateTxt"
-        Fail "入口层代码变化后 router 重启未通过自证(10s 内端口未监听,已重试 1 次):本轮失败;线上双色进程仍在,但 8801/8802 入口不可用" -Detail "变化文件:$($changed -join ', ') | 双色状态:$bgStateTxt" -Reason 'entry-layer-router-not-listening'
+        Fail "入口层代码变化后 router 重启未通过自证(45s 内端口未监听,已重试 1 次):本轮失败;线上双色进程仍在,但 8801/8802 入口不可用" -Detail "变化文件:$($changed -join ', ') | 双色状态:$bgStateTxt" -Reason 'entry-layer-router-not-listening'
     }
     Write-EntryLayerHashState -Path $statePath -Hashes $cur -Sha $Sha
     Ok "入口层哈希基线已记录(overall=$($cur.Overall.Substring(0, 12)),$($cur.Count) 个文件)"
