@@ -86,7 +86,7 @@ export default function DemandSquareDetailPage() {
     mutationFn: () => apiOrThrow(`/api/admin/demand-square/${params.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
-      router.push('/admin/demand-square')
+      router.push('/admin/demand-audit')
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -106,7 +106,7 @@ export default function DemandSquareDetailPage() {
     return (
       <AdminPageContainer>
         <Link
-          href="/admin/demand-square"
+          href="/admin/demand-audit"
           className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
         >
           {tc('back')}
@@ -125,7 +125,7 @@ export default function DemandSquareDetailPage() {
   return (
     <AdminPageContainer>
       <Link
-        href="/admin/demand-square"
+        href="/admin/demand-audit"
         className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
       >
         {t('backToList')}

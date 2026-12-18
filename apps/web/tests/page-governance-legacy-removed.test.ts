@@ -1171,5 +1171,33 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
       expect(UI_ROUTES.some((r) => r.path === route), route).toBe(false)
     }
   })
+
+  it('页面静态链接与路由跳转不得指回已退役后台旧页', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const retired = new Set(retiredAdminPageRoutes)
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const staticLinkRe =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"])(\/admin\/[^'"`?#\s]+)/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(staticLinkRe)) {
+        const target = m[1].replace(/\/+$/, '') || '/'
+        if (retired.has(target)) hits.push(`${file.slice(root.length + 1)} -> ${target}`)
+      }
+    }
+    expect(hits).toEqual([])
+  })
 })
 

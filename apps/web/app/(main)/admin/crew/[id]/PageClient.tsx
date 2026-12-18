@@ -135,8 +135,8 @@ export default function CrewSessionDetailPage() {
   if (sessionQ.error) {
     return (
       <div className="space-y-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push('/admin/crew')}>
-          返回列表
+        <Button variant="ghost" size="sm" onClick={() => router.push('/admin/agents')}>
+          返回智能体管理
         </Button>
         <ErrorState
           message="加载失败"
@@ -154,7 +154,7 @@ export default function CrewSessionDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/admin/crew">返回</Link>
+            <Link href="/admin/agents">返回</Link>
           </Button>
           <div>
             <AdminPageTitle>{session?.title || '未命名会话'}</AdminPageTitle>
