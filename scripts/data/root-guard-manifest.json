@@ -1,15 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-<<<<<<< 93c32cfe14e9ab5ffc0eee04d38a37298b45aa70
   "sealedAt": "2026-12-18T21:08:13.714Z",
   "sealedBy": "root-guard --seal",
   "reason": "复核 8b2c8d3ed9 仅新增 check-web-dialog-outline 门 357 及注释，规则文件改动合法；按 HEAD 0a3cfe 面重封根护栏清单，解除部署环 fail-closed",
-=======
-  "sealedAt": "2026-12-18T21:07:52.250Z",
-  "sealedBy": "root-guard --seal",
-  "reason": "部署收敛重封：并发提交 8b2c8d3（新增 Web 门 357）改了 scripts/guardian-runner.mjs 未重封根护栏清单，05:06 部署轮被 root-guard fail-closed；按 HEAD(0a3cfe1497) 面复核并重封，清单与规则文件随本次提交一同入 origin/main",
->>>>>>> 78b317c773f1bb298d03b179ea672ea15b08ba51
   "targets": [
     {
       "id": "guardian-runner",
