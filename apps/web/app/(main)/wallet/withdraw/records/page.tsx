@@ -44,12 +44,6 @@ interface WithdrawalItem {
 }
 
 
-const STATUS_BY_CODE: Record<number, WithdrawalStatus> = {
-  0: 'pending',
-  1: 'processing',
-  2: 'completed',
-  3: 'failed',
-}
 
 const PAGE_SIZE = 20
 const STATUS_KEY: Record<WithdrawalStatus, string> = {

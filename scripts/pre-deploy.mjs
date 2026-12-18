@@ -337,7 +337,6 @@ function checkR65FrontendPages() {
   const pages = [
     'apps/web/app/(main)/user/realname/page.tsx',
     'apps/web/app/(main)/user/subscription/page.tsx',
-    'apps/web/app/(main)/admin/realname-audit/page.tsx',
     'apps/web/app/(main)/admin/agent-rules/page.tsx',
   ]
   for (const p of pages) {

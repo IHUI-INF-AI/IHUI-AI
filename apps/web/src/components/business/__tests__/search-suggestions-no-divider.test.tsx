@@ -17,7 +17,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
-import { fireEvent, render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({
   useTranslations: (_ns: string) => (key: string) => key,

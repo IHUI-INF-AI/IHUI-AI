@@ -19,6 +19,80 @@ import { UI_ROUTES } from '../src/lib/ui-routes.generated'
  */
 const legacyAdminDirs = ['resource-product', 'resource-tag', 'agent-rule', 'user-center'] as const
 
+// ADMIN_CLEANUP_2026_12_18:旧后台无入口/已删除页面，旧地址直接 404，不得回潮
+const retiredAdminPageRoutes = [
+  '/admin/projects',
+  '/admin/agents/settlement',
+  '/admin/demand-square',
+  '/admin/org-governance',
+  '/admin/api-groups',
+  '/admin/api-usage',
+  '/admin/developer',
+  '/admin/dict',
+  '/admin/notification-channels',
+  '/admin/notification-preferences',
+  '/admin/notification-logs',
+  '/admin/recommendation-config',
+  '/admin/docs',
+  '/admin/help',
+  '/admin/roles',
+  '/admin/permissions',
+  '/admin/skills',
+  '/admin/skill-market',
+  '/admin/skill-categories',
+  '/admin/skill-stats',
+  '/admin/skill-versions',
+  '/admin/skill-batch',
+  '/admin/home-schema',
+  '/admin/integrations',
+  '/admin/github-app',
+  '/admin/events',
+  '/admin/api-platform/apps',
+  '/admin/api-platform/packages',
+  '/admin/api-platform/billing',
+  '/admin/api-platform/usage',
+  '/admin/shop/products',
+  '/admin/shop/funds',
+  '/admin/system/monitor',
+  '/admin/system/tasks',
+  '/admin/realname-audit',
+  '/admin/task-developer',
+  '/admin/agent-task',
+  '/admin/advertise',
+  '/admin/ai-gc',
+  '/admin/crew',
+  '/admin/knowledge-rag',
+  '/admin/developer-link',
+  '/admin/identity-proportion',
+  '/admin/product-identity',
+  '/admin/user-agent-assets',
+  '/admin/zhs',
+  '/admin/auth-accounts',
+  '/admin/auth-dept',
+  '/admin/auth-find-info',
+  '/admin/auth-role',
+  '/admin/auth-veri-codes',
+  '/admin/edu/organization',
+  '/admin/edu/platform',
+  '/admin/edu/user-platform',
+  '/admin/edu/zhs-identity',
+  '/admin/edu/course/audit',
+  '/admin/edu/course/platform-log',
+  '/admin/system/tasks/log',
+  '/admin/roles/auth-user',
+  '/admin/roles/select-user',
+  '/admin/oss/files',
+  '/admin/notification-dispatch',
+  '/admin/contact',
+  '/admin/about-us',
+  '/admin/message-overview',
+  '/admin/plugins-stats',
+  '/admin/exam-marking',
+  '/admin/edu/exam/papers-random',
+  '/admin/edu/exam/papers-manual',
+  '/admin/edu/exam/papers-template',
+] as const
+
 const legacyPageDirs = [
   'article',
   // 2026-12-18 资讯频道收口：六条平行信息流收进 /news 页签，旧顶层目录真删、不得回潮
@@ -1087,3 +1161,15 @@ describe('用户可见文案禁用词守卫', () => {
     expect(hits).toEqual([])
   })
 })
+
+
+describe('2026-12-18 后台旧页零保留守卫', () => {
+  it('已退役后台页不再存在 page.tsx，也不在生成路由清单中', () => {
+    for (const route of retiredAdminPageRoutes) {
+      const rel = route.replace(/^\/admin\/?/, '')
+      expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps/web/app/(main)/admin', rel, 'page.tsx')), route).toBe(false)
+      expect(UI_ROUTES.some((r) => r.path === route), route).toBe(false)
+    }
+  })
+})
+

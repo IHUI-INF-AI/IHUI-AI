@@ -72,6 +72,10 @@ export function RelayAuthSessionCreateDialog({
   onCreated: (s: CreatedSession) => void
 }) {
   const t = useTranslations('relayAuthSession')
+  const kindLabel = (k: string) => {
+    const key = KIND_LABEL_KEYS[k]
+    return key ? t(key) : k
+  }
   const [caps, setCaps] = React.useState<CapabilityItem[]>([])
   const [provider, setProvider] = React.useState('qoder')
   const [kind, setKind] = React.useState('device_flow')
@@ -156,7 +160,7 @@ export function RelayAuthSessionCreateDialog({
                     disabled={!c.verified}
                     onClick={() => setKind(c.kind)}
                   >
-                    {KIND_LABEL_KEYS[c.kind] ? t(KIND_LABEL_KEYS[c.kind]) : c.kind}
+                    {kindLabel(c.kind)}
                   </Button>
                 ))}
               {caps.filter((c) => c.providerCode === provider).length === 0 && (
