@@ -21366,11 +21366,8 @@
     "memoryNavAria": "Memory & context",
     "toolsNavAria": "Tools & connectors",
     "automationNavAria": "Automation",
-    "capabilityNavAria": "Capabilities",
     "agentsNavAria": "Agents",
     "teamNavAria": "Teams",
-    "appsNavAria": "Apps",
-    "skillsNavAria": "Skills",
     "communityNavAria": "Community",
     "newsNavAria": "News",
     "contentNavAria": "Content",
@@ -21417,7 +21414,8 @@
       "current": "Current: v{version}",
       "failed": "Update check failed",
       "failedDesc": "Check your network connection and try again"
-    }
+    },
+    "marketNavAria": "Market navigation"
   },
   "news": {
     "allCategories": "All Categories",
@@ -21961,15 +21959,12 @@
     "invoke": "Invoke",
     "invokeToast": "Opened the AI chat panel and started using {name}",
     "loadMoreCount": "Load more ({count} remaining)",
-    "marketAiSkills": "AI skill library",
-    "marketCapabilityMarket": "Capability Market",
     "modelIntegrated": "Setup required",
     "mutationError": "Operation failed, please retry",
     "open": "Open",
     "pin": "Pin",
     "pinned": "{name} pinned",
     "realIntegrated": "Ready to use",
-    "relatedMarkets": "More markets",
     "removedFromChat": "Removed {name} from chat",
     "searchPlaceholder": "Search plugins by name, description or tag…",
     "sectionMarket": "Popular market plugins",

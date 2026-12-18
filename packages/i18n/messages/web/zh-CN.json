@@ -21385,11 +21385,8 @@
     "memoryNavAria": "记忆与上下文导航",
     "toolsNavAria": "工具与连接导航",
     "automationNavAria": "自动化导航",
-    "capabilityNavAria": "能力导航",
     "agentsNavAria": "智能体导航",
     "teamNavAria": "团队导航",
-    "appsNavAria": "应用导航",
-    "skillsNavAria": "技能导航",
     "communityNavAria": "社区导航",
     "newsNavAria": "资讯导航",
     "contentNavAria": "内容导航",
@@ -21437,7 +21434,8 @@
       "current": "当前 v{version}",
       "failed": "检查更新失败",
       "failedDesc": "请检查网络后重试"
-    }
+    },
+    "marketNavAria": "市场导航"
   },
   "news": {
     "allCategories": "全部分类",
@@ -21981,15 +21979,12 @@
     "invoke": "调用",
     "invokeToast": "已打开 AI 对话面板，正在使用 {name}",
     "loadMoreCount": "加载更多（还有 {count} 个）",
-    "marketAiSkills": "AI 技能库",
-    "marketCapabilityMarket": "能力市场",
     "modelIntegrated": "需配置",
     "mutationError": "操作失败，请重试",
     "open": "进入",
     "pin": "收藏",
     "pinned": "已收藏 {name}",
     "realIntegrated": "可直接使用",
-    "relatedMarkets": "更多市场",
     "removedFromChat": "已从对话移除 {name}",
     "searchPlaceholder": "搜索插件名称、描述或标签…",
     "sectionMarket": "热门市场插件",

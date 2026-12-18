@@ -21376,11 +21376,8 @@
     "memoryNavAria": "記憶與上下文導覽",
     "toolsNavAria": "工具與連接導覽",
     "automationNavAria": "自動化導覽",
-    "capabilityNavAria": "能力導覽",
     "agentsNavAria": "智慧體導覽",
     "teamNavAria": "團隊導覽",
-    "appsNavAria": "應用導覽",
-    "skillsNavAria": "技能導覽",
     "communityNavAria": "社群導覽",
     "newsNavAria": "資訊導覽",
     "contentNavAria": "內容導覽",
@@ -21427,7 +21424,8 @@
       "current": "目前 v{version}",
       "failed": "檢查更新失敗",
       "failedDesc": "請檢查網路後重試"
-    }
+    },
+    "marketNavAria": "市集導覽"
   },
   "news": {
     "allCategories": "全部分類",
@@ -21971,15 +21969,12 @@
     "invoke": "調用",
     "invokeToast": "已開啟 AI 對話面板，正在使用 {name}",
     "loadMoreCount": "載入更多（還有 {count} 個）",
-    "marketAiSkills": "AI 技能庫",
-    "marketCapabilityMarket": "能力市場",
     "modelIntegrated": "需設定",
     "mutationError": "操作失敗,請重試",
     "open": "進入",
     "pin": "收藏",
     "pinned": "已收藏 {name}",
     "realIntegrated": "可直接使用",
-    "relatedMarkets": "更多市場",
     "removedFromChat": "已從對話移除 {name}",
     "searchPlaceholder": "搜索插件名稱、描述或標簽…",
     "sectionMarket": "熱門市場插件",

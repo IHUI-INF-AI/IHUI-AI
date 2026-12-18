@@ -45,6 +45,20 @@ interface Family {
 // 二级标签条里再挂一份「模型中心导航 / 发布工作台导航 / 个人主页导航」= 同一屏两条二级导航,
 // 故从本表移除;缺失的 /models/contact 与 /user/qr-code 已补进对应布局导航。
 const FAMILIES: Family[] = [
+  // 2026-12-18 市场类收敛:原分散在工具/能力/应用/技能四条族里的市场入口,
+  // 统一挂到一条「市场导航」下;用户在任一市场页都能直达其余市场,不再各叫各的。
+  {
+    ariaLabelKey: 'marketNavAria',
+    items: [
+      { href: '/plugins', labelKey: 'pluginMarket' },
+      { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
+      { href: '/skills/market', labelKey: 'skillMarket' },
+      { href: '/capability-market', labelKey: 'capabilityMarket' },
+      { href: '/mcp-store', labelKey: 'mcpStore' },
+      { href: '/app-square', labelKey: 'appSquare' },
+      { href: '/feature-center', labelKey: 'featureCenter' },
+    ],
+  },
   {
     ariaLabelKey: 'knowledgeNavAria',
     items: [
@@ -68,8 +82,6 @@ const FAMILIES: Family[] = [
       { href: '/tools', labelKey: 'toolsCenter' },
       { href: '/web-tools', labelKey: 'webTools' },
       { href: '/connectors', labelKey: 'connectorsNav' },
-      { href: '/plugins', labelKey: 'pluginMarket' },
-      { href: '/mcp-store', labelKey: 'mcpStore' },
       { href: '/mcp-projects', labelKey: 'mcpProjects' },
     ],
   },
@@ -80,13 +92,6 @@ const FAMILIES: Family[] = [
       { href: '/automations', labelKey: 'automationsNav' },
       { href: '/orchestration', labelKey: 'orchestrationNav' },
       { href: '/hooks', labelKey: 'hooksNav' },
-    ],
-  },
-  {
-    ariaLabelKey: 'capabilityNavAria',
-    items: [
-      { href: '/capability-market', labelKey: 'capabilityMarket' },
-      { href: '/feature-center', labelKey: 'featureCenter' },
     ],
   },
   {
@@ -112,21 +117,7 @@ const FAMILIES: Family[] = [
       { href: '/team-knowledge', labelKey: 'teamKnowledge' },
     ],
   },
-  {
-    ariaLabelKey: 'appsNavAria',
-    items: [
-      { href: '/apps', labelKey: 'myApps' },
-      { href: '/app-square', labelKey: 'appSquare' },
-    ],
-  },
-  {
-    ariaLabelKey: 'skillsNavAria',
-    items: [
-      { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
-      { href: '/skills/market', labelKey: 'skillMarket' },
-    ],
-  },
-  // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
+    // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
   // 社区导航这条旧二级标签条不再重复渲染。
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。

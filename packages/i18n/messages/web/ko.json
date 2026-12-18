@@ -21189,11 +21189,8 @@
     "memoryNavAria": "메모리 및 컨텍스트",
     "toolsNavAria": "도구 및 커넥터",
     "automationNavAria": "자동화",
-    "capabilityNavAria": "역량",
     "agentsNavAria": "에이전트",
     "teamNavAria": "팀",
-    "appsNavAria": "앱",
-    "skillsNavAria": "스킬",
     "communityNavAria": "커뮤니티",
     "newsNavAria": "뉴스",
     "contentNavAria": "콘텐츠",
@@ -21240,7 +21237,8 @@
       "current": "현재 v{version}",
       "failed": "업데이트 확인 실패",
       "failedDesc": "네트워크를 확인한 후 다시 시도하세요"
-    }
+    },
+    "marketNavAria": "마켓 내비게이션"
   },
   "news": {
     "allCategories": "All categories",
@@ -21784,15 +21782,12 @@
     "invoke": "호출",
     "invokeToast": "AI 채팅 패널을 열고 {name}을(를) 사용하고 있습니다",
     "loadMoreCount": "더 불러오기 (남은 {count}개)",
-    "marketAiSkills": "AI 스킬 라이브러리",
-    "marketCapabilityMarket": "역량 마켓",
     "modelIntegrated": "설정 필요",
     "mutationError": "작업 실패, 다시 시도하세요",
     "open": "열기",
     "pin": "고정",
     "pinned": "{name} 고정됨",
     "realIntegrated": "바로 사용 가능",
-    "relatedMarkets": "더 많은 마켓",
     "removedFromChat": "{name}을(를) 대화에서 제거했습니다",
     "searchPlaceholder": "플러그인 이름, 설명, 태그로 검색…",
     "sectionMarket": "인기 마켓 플러그인",
