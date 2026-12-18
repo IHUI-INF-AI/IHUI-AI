@@ -28,6 +28,7 @@ import { formatDateTime } from '../lib/format-date'
 import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
+import { Crown } from 'lucide-react-native'
 import { AppModal } from './common/AppModal'
 import { Avatar, badgeBox, cardSurface, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
@@ -35,8 +36,6 @@ import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
 import type { UserInfo } from '@ihui/types'
 import {
-  USER_INFO_CARD_ACTION_PADDING_X_PX,
-  USER_INFO_CARD_ACTION_PADDING_Y_PX,
   USER_INFO_CARD_AVATAR_PX,
   USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
   USER_INFO_CARD_HEADER_GAP_PX,
@@ -49,8 +48,8 @@ import {
 
 import {
   rnSpacingFor,
-  STROKE_WIDTH,
   FONT_WEIGHTS,
+  ICON_SIZES,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -268,9 +267,12 @@ function UserInfoCardNew({
       {/* 开通会员入口(仅非 VIP 且传了回调;对齐小程序端 openIntroduce) */}
       {!isVip && onOpenVip ? (
         <Button
-          style={{ alignSelf: 'flex-end', marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX }}
+          size="sm"
+          style={newStyles.openVipBtn}
           onPress={onOpenVip}
+          accessibilityLabel={t('vipTrader.openTitle')}
         >
+          <Crown size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
           {t('vipTrader.openTitle')}
         </Button>
       ) : null}
@@ -282,8 +284,13 @@ function UserInfoCardNew({
           <Text style={newStyles.tokenValue}>{tokenStr}</Text>
         </View>
         {showRechargeBtn ? (
-          <Button variant="outline" size="mini" style={newStyles.rechargeBtn} onPress={onRecharge}>
-            <Text style={newStyles.rechargeBtnText}>{tStatic('wallet.recharge')}</Text>
+          <Button
+            variant="outline"
+            size="mini"
+            onPress={onRecharge}
+            accessibilityLabel={tStatic('wallet.recharge')}
+          >
+            {tStatic('wallet.recharge')}
           </Button>
         ) : null}
       </View>
@@ -295,8 +302,9 @@ function UserInfoCardNew({
           size="mini"
           style={newStyles.unsubscribeBtn}
           onPress={onUnsubscribe}
+          accessibilityLabel={tStatic('uiText.unsubscribe')}
         >
-          <Text style={newStyles.unsubscribeText}>{tStatic('uiText.unsubscribe')}</Text>
+          {tStatic('uiText.unsubscribe')}
         </Button>
       ) : null}
 
@@ -445,38 +453,16 @@ const newStyles = StyleSheet.create({
     color: tokens.brandAccent.deep,
     marginLeft: rnSpacing.xs,
   },
-  // button-exempt: 充值次钮内边距由 user-info-card-spec 的 USER_INFO_CARD_ACTION_PADDING_Y_PX 与小程序同形钉死
-  rechargeBtn: {
-    paddingHorizontal: USER_INFO_CARD_ACTION_PADDING_X_PX,
-    paddingVertical: USER_INFO_CARD_ACTION_PADDING_Y_PX,
-    // 次按钮档(2026-11-25 机主拍板):「充值」降为描边次按钮,与「开通会员」的品牌实底拉开层级;
-    // 小程序端同形(`border border-stroke-subtle` + 透明底),两端不再各写一份填充色。
-    backgroundColor: 'transparent',
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
-    // 角色档 control(按钮)→ sm(4):与小程序端「充值」钮同形,那一端本就是 `rounded-md`
-    borderRadius: rnRadius.md,
+  // 开通会员主 CTA:图标 + 文字全部走共享 Button(default/sm),本表只留定位
+  openVipBtn: {
+    alignSelf: 'flex-end',
+    marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
+    gap: rnSpacing.xs,
   },
-  rechargeBtnText: {
-    fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    // 次按钮的文字档:此前取浅蓝底反白字(已退役),改描边后取中性文字档
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
-  // button-exempt: 跨端契约常量 USER_INFO_CARD_ACTION_PADDING_* 钉死
+  // 退订次按钮:外观走共享 Button(outline/mini),本表只留定位
   unsubscribeBtn: {
     alignSelf: 'flex-end',
-    // 与上一行的间距:此前写着 6(小程序端的操作按钮行是 8),同一属性漏改的第二个数,已归到行档
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
-    paddingHorizontal: USER_INFO_CARD_ACTION_PADDING_X_PX,
-    paddingVertical: USER_INFO_CARD_ACTION_PADDING_Y_PX,
-    borderRadius: rnRadius.md,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
-  },
-  unsubscribeText: {
-    fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    color: tokens.text.medium,
   },
   // 成长值进度条
   // 条粗细两端原分叉:小程序 `h-2` = 8 / RN 这里写 4 ⇒ 现同一档 spec GROWTH_BAR_HEIGHT(8)。

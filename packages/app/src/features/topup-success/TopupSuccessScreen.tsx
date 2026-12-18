@@ -104,10 +104,10 @@ export function TopupSuccessScreen({
         </View>
         <View style={styles.actions}>
           <Button variant="secondary" size="touch" accessibilityRole="button" onPress={onViewOrder}>
-            <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
+            {secondaryLabel ?? '查看订单'}
           </Button>
           <Button variant="default" size="touch" onPress={onGoHome}>
-            <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
+            {primaryLabel ?? '返回首页'}
           </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
             <Button variant="ghost" size="sm" onPress={() => onFaqVisibleChange(true)}>
@@ -222,16 +222,6 @@ function createStyles(tk: AppThemeTokens) {
     ...rowStyles,
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
 
-    secondaryText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-    },
-    primaryText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     footer: {
       ...cardSurface(tk),
       width: '100%',

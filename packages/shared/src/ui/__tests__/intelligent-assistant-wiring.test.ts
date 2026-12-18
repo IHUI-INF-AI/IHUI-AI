@@ -76,10 +76,8 @@ const CROSS_END_TIERS = [
   'IA_GREETING_FONT_PX',
   'IA_SUBTITLE_FONT_PX',
   'IA_TOKEN_FONT_PX',
-  'IA_RECHARGE_FONT_PX',
   'IA_TEXT_GAP_PX',
   'IA_TOKEN_ROW_GAP_PX',
-  'IA_RECHARGE_HIT_PX',
   'IA_GREETING_TOP_PX',
 ] as const
 
@@ -119,15 +117,17 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     why: 'A 同上:负值 top,门 128 几何读数不含负值档',
   },
   { tier: 'IA_ROBOT_DECOR_RIGHT_PX', owner: 'mobile-rn', why: 'A 同上:贴卡右上方的 right' },
+  // ── A 一端根本没有该元素(2026-12-18:RN 充值按钮收编共享 Button,字号/命中高度回归共享基座,
+  //    小程序充值仍是纯文字链自持这两档 ⇒ 归属改为小程序单端) ──
   {
-    tier: 'IA_RECHARGE_CAPSULE_PAD_X_PX',
-    owner: 'mobile-rn',
-    why: 'A RN 实底胶囊可见内衬;小程序是纯文字链,无胶囊本体',
+    tier: 'IA_RECHARGE_FONT_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 充值按钮改走共享 Button(default/sm)标签字号;小程序仍是文字链取本档',
   },
   {
-    tier: 'IA_RECHARGE_CAPSULE_PAD_Y_PX',
-    owner: 'mobile-rn',
-    why: 'A 同上:胶囊上下内衬',
+    tier: 'IA_RECHARGE_HIT_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 充值按钮改走共享 Button(default/sm)高度档;小程序充值外壳仍以本档兜底 44 命中',
   },
   // ── C 同槽位留白,两端各由自身机制决定 ──
   {
@@ -872,7 +872,7 @@ describe('IntelligentAssistant 跨端档位一致性(O02 票④)', () => {
   it('⑩ 导出面全覆盖:每一枚导出档都登记且有真消费方(幻影档 = 造好没装车 ⇒ 红)', () => {
     const exports = allSpecExports()
     expect(exports.length, 'spec 导出面读空 ⇒ 本用例在测一个不存在的东西').toBeGreaterThanOrEqual(
-      19,
+      18,
     )
     expect(
       unregisteredExports(exports),

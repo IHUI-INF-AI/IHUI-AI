@@ -20,18 +20,14 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Button, cardSurfaceRaised, AppImage } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnGeometry, rnSpacing } from '@ihui/design-tokens'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
   IA_HEADING_FONT_WEIGHT,
   IA_MARGIN_PX,
   IA_PADDING_PX,
-  IA_RECHARGE_CAPSULE_PAD_X_PX,
-  IA_RECHARGE_CAPSULE_PAD_Y_PX,
-  IA_RECHARGE_FONT_PX,
   IA_RECHARGE_GAP_PX,
-  IA_RECHARGE_HIT_PX,
   IA_ROBOT_DECOR_H_PX,
   IA_ROBOT_DECOR_RIGHT_PX,
   IA_ROBOT_DECOR_TOP_PX,
@@ -107,12 +103,12 @@ export default function IntelligentAssistant({
             {isLoggedIn && onRecharge ? (
               <Button
                 variant="default"
-                size="mini"
+                size="sm"
                 style={styles.rechargeAction}
                 onPress={onRecharge}
                 accessibilityLabel={t('ia.recharge')}
               >
-                <Text style={styles.tokenButtonText}>{t('ia.recharge')}</Text>
+                {t('ia.recharge')}
               </Button>
             ) : null}
           </View>
@@ -198,22 +194,10 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   rechargeAction: {
-    // 命中块 ≥44 走 minHeight(可见胶囊不放大);小程序端同档同通道(充值外壳 minHeight,2026-09-27 收口)
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: IA_RECHARGE_HIT_PX,
-    // 共享 Button mini 默认 px-2(8);充值胶囊可见内衬按 spec 档收口为 10 / 4(单端档,小程序为纯文字链)。
-    paddingHorizontal: IA_RECHARGE_CAPSULE_PAD_X_PX,
-    paddingVertical: IA_RECHARGE_CAPSULE_PAD_Y_PX,
-    // 胶囊与值文本的间距:RN 值行左聚拢、靠本档留距;小程序 space-between 无固定档
-    // (机制差异,非取值分叉 —— 依据见 IA_RECHARGE_GAP_PX)
+    // 命中块 ≥44 走全局触控最小边;字号/内衬/圆角全部走共享 Button(default/sm),
+    // 这里只留布局(高度命中通道 + 与值文本的间距)
+    minHeight: rnGeometry.touchTarget,
     marginLeft: IA_RECHARGE_GAP_PX,
-  },
-  tokenButtonText: {
-    fontSize: IA_RECHARGE_FONT_PX,
-    color: tokens.brand.ctaForeground,
-    fontWeight: IA_HEADING_FONT_WEIGHT,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

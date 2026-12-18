@@ -105,9 +105,7 @@ export function VipLevelsSection({
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
                   >
-                    <Text style={styles.purchaseBtnText}>
-                      {isPurchasing ? t('common.loading') : t('vip.purchase')}
-                    </Text>
+                    {isPurchasing ? t('common.loading') : t('vip.purchase')}
                   </Button>
                 ) : null}
                 {canBalancePurchase ? (
@@ -119,9 +117,7 @@ export function VipLevelsSection({
                     onPress={() => onBalancePurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
                   >
-                    <Text style={styles.balanceBtnText}>
-                      {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}
-                    </Text>
+                    {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}
                   </Button>
                 ) : null}
               </View>
@@ -193,21 +189,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     purchaseBtnDisabled: { opacity: 0.6 },
-    purchaseBtnText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: VIP_GOLD_TEXT,
-    },
     // VIP 余额购买钮:金描边底/边距走共享 Button vip-outline 变体,这里只留上距
     balanceBtn: {
       marginTop: rnSpacing.sm,
-    },
-    balanceBtnText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.vip.goldText,
     },
   })
 }

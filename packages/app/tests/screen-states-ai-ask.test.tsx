@@ -43,6 +43,7 @@ vi.mock('@ihui/ui-native', () => ({
   // 不用 importOriginal：本文件的 react-native 是极简 mock，加载真 ui-native 会缺依赖。
   cardSurface: () => ({}),
   cardSurfaceRaised: () => ({}),
+  useReduceMotionEnabled: () => false,
   Button: ({ onPress, children }: { onPress?: () => void; children?: ReactNode }) =>
     createElement('button', { onClick: onPress }, children as never),
 }))

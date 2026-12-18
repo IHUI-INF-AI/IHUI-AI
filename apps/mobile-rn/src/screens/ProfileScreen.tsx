@@ -757,21 +757,20 @@ export function ProfileScreen() {
                         onPress={() => setEditProfileVisible(true)}
                         accessibilityLabel={t('profile.editProfile')}
                       >
-                        <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
-                        <Text style={styles.accountActionText}>{t('profile.editProfile')}</Text>
+                        <Pencil size={ICON_SIZES.md} color={tokens.text.primary} />
+                        {t('profile.editProfile')}
                       </Button>
                       {user.isVip === 1 ? (
                         <>
                           <Button
                             variant="default"
+                            size="md"
                             style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            <Text style={styles.accountActionTextPrimary}>
-                              {t('wallet.recharge')}
-                            </Text>
+                            {t('wallet.recharge')}
                           </Button>
                           <Button
                             variant="outline"
@@ -780,7 +779,7 @@ export function ProfileScreen() {
                             onPress={() => setUnsubscribeVisible(true)}
                             accessibilityLabel={t('uiText.unsubscribe')}
                           >
-                            <Text style={styles.accountActionText}>{t('uiText.unsubscribe')}</Text>
+                            {t('uiText.unsubscribe')}
                           </Button>
                         </>
                       ) : (
@@ -793,20 +792,17 @@ export function ProfileScreen() {
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={ICON_SIZES.md} color={tokens.text.primary} />
-                            <Text style={styles.accountActionTextStrong}>
-                              {t('wallet.recharge')}
-                            </Text>
+                            {t('wallet.recharge')}
                           </Button>
                           <Button
                             variant="default"
+                            size="md"
                             style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
                             <Crown size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            <Text style={styles.accountActionTextPrimary}>
-                              {t('vipTrader.openTitle')}
-                            </Text>
+                            {t('vipTrader.openTitle')}
                           </Button>
                         </>
                       )}
@@ -2261,31 +2257,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: rpx(80),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
   },
   accountActionGuest: {
     flex: 0,
     width: '100%',
-  },
-  accountActionText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
-  },
-  accountActionTextStrong: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  accountActionTextPrimary: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
   quickStack: {

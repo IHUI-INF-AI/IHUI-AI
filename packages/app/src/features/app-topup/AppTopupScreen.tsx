@@ -193,7 +193,7 @@ export function AppTopupScreen({
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
         >
-          <Text style={styles.submitBtnText}>{submitLabel}</Text>
+          {submitLabel}
         </Button>
       </ScrollView>
 
@@ -359,12 +359,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginBottom: rnSpacing.md,
-    },
-    submitBtnText: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
     },
     modalOverlay: {
       flex: 1,

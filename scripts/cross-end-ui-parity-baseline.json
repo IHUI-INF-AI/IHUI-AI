@@ -424,19 +424,19 @@
           "until": "2027-03-27"
         },
         {
-          "tier": "IA_RECHARGE_CAPSULE_PAD_X_PX",
-          "side": "rn",
+          "tier": "IA_RECHARGE_FONT_PX",
+          "side": "miniapp",
           "kind": "element-absent",
-          "element": "实底胶囊左右内衬 10",
-          "reason": "小程序同槽是文字链,没有胶囊本体;胶囊本身仍是设计定夺项,给文字链套内衬等于替设计决定\"小程序也长胶囊\"。",
+          "element": "充值入口字号 12",
+          "reason": "2026-12-18:RN 充值按钮收编共享 Button(default/sm),字号由共享基座决定;小程序充值仍是纯文字链,自持本档。",
           "until": "2027-03-27"
         },
         {
-          "tier": "IA_RECHARGE_CAPSULE_PAD_Y_PX",
-          "side": "rn",
+          "tier": "IA_RECHARGE_HIT_PX",
+          "side": "miniapp",
           "kind": "element-absent",
-          "element": "实底胶囊上下内衬 3",
-          "reason": "同 IA_RECHARGE_CAPSULE_PAD_X_PX。",
+          "element": "充值命中块最小高度 44",
+          "reason": "2026-12-18:RN 充值按钮改走共享 Button 高度档,不再单独引用本档;小程序充值外壳仍以本档兜底命中。",
           "until": "2027-03-27"
         },
         {

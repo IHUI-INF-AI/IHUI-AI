@@ -730,7 +730,7 @@ export function VipScreen() {
                   onPress={() => pay(plan)}
                   accessibilityLabel={t('vipScreen.subscribe')}
                 >
-                  <Text style={styles.subscribeButtonText}>{t('vipScreen.subscribe')}</Text>
+                  {t('vipScreen.subscribe')}
                 </Button>
               </View>
             )
@@ -907,8 +907,6 @@ const LEVEL_BANNER_HINT_FONT_SIZE = rnType.caption.size
 const SERVICE_TITLE_FONT_SIZE = rnType.strong.size
 const SERVICE_HINT_FONT_SIZE = rnType.label.size
 
-const SUBSCRIBE_BUTTON_FONT_SIZE = rnType.bodySm.size
-
 const QR_CLOSE_FONT_SIZE = ICON_SIZES.sm
 
 const styles = StyleSheet.create({
@@ -1052,12 +1050,6 @@ const styles = StyleSheet.create({
   subscribeButtonSlot: {
     marginTop: rnSpacing.sm,
   } as ViewStyle,
-  subscribeButtonText: {
-    fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
-    lineHeight: SUBSCRIBE_BUTTON_FONT_SIZE + 2,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   agreementText: {
     marginTop: rnSpacing.sm,
     fontSize: AGREEMENT_FONT_SIZE,

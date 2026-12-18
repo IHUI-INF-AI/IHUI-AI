@@ -46,7 +46,7 @@ import {
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Inbox, TriangleAlert } from 'lucide-react-native'
+import { Inbox, Sparkles, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { cardSurface, Button, useReduceMotionEnabled } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
@@ -379,8 +379,15 @@ export function EmptyState({
         </Button>
       ) : null}
       {askSlot ? (
-        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
-          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
+        <Button
+          variant="outline"
+          size="md"
+          style={styles.stateAskBtn}
+          accessibilityLabel={askSlot.label}
+          onPress={askSlot.handler}
+        >
+          <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -461,8 +468,15 @@ export function ErrorState({
         </Button>
       ) : null}
       {askSlot ? (
-        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
-          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
+        <Button
+          variant="outline"
+          size="md"
+          style={styles.stateAskBtn}
+          accessibilityLabel={askSlot.label}
+          onPress={askSlot.handler}
+        >
+          <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -654,20 +668,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则);
-    // button-exempt: 三端同脸几何(门 128 SCREEN_STATES_STATE_BTN_PAD_X_PX)与描边取 stroke.subtle
-    // 而非 outline 默认的 stroke.default,两处都是跨端约定,保留覆盖。
-    stateGhostBtn: {
+    // 「问 AI」按钮:外观完全走共享 Button(outline/md)与共享图标,
+    // 只留布局(responsive 间距与图标-文字 gap),不再自绘内衬/描边/文字。
+    stateAskBtn: {
       marginTop: rnSpacing['xs-loose'],
-      paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderColor: tk.stroke.subtle,
-    },
-    stateGhostBtnText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.medium,
+      gap: rnSpacing.xs,
     },
     // 按压卡片
     pressCard: {

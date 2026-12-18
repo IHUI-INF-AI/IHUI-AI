@@ -10,7 +10,7 @@ import {
   TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
 } from '@ihui/shared/constants/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, buttonForeground, Loading, Button, OptionChip } from '@ihui/ui-native'
+import { cardSurface, Loading, Button, OptionChip } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -341,13 +341,11 @@ export default function PurchaseScreen() {
                         onPress={() => void onSubscribe(plan)}
                         disabled={current || subscribingId !== null}
                       >
-                        <Text style={styles.payBtnText}>
-                          {current
-                            ? t('purchase.currentPlan')
-                            : subscribingId === plan.id
-                              ? t('purchase.creating')
-                              : t('purchase.subscribeNow')}
-                        </Text>
+                        {current
+                          ? t('purchase.currentPlan')
+                          : subscribingId === plan.id
+                            ? t('purchase.creating')
+                            : t('purchase.subscribeNow')}
                       </Button>
                     </View>
                   )
@@ -430,9 +428,7 @@ export default function PurchaseScreen() {
               onPress={() => void onTopup()}
               disabled={paying}
             >
-              <Text style={styles.payBtnText}>
-                {paying ? t('purchase.creating') : t('purchase.payNow')}
-              </Text>
+              {paying ? t('purchase.creating') : t('purchase.payNow')}
             </Button>
 
             {paid ? (
@@ -554,11 +550,6 @@ function makeStyles() {
       marginTop: rnSpacing.xs,
     },
     btnDisabled: { opacity: 0.5 },
-    payBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tokens, 'primary'),
-    },
     qrBox: {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
