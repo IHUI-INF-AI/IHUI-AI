@@ -12957,7 +12957,6 @@
       "triggerAria": "打开采样参数设置",
       "personalityCustom": "自定义"
     },
-    "editComingSoon": "消息编辑即将上线，敬请期待",
     "personalityPresets": {
       "default": {
         "label": "默认助手",
@@ -13650,7 +13649,6 @@
     "cancelTime": "取消时间",
     "close": "关闭",
     "closeAll": "关闭全部",
-    "comingSoon": "敬请期待",
     "confirm": "确认",
     "confirmTitle": "确认操作",
     "copyPath": "复制路径",

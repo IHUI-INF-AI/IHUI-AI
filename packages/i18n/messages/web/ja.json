@@ -12879,7 +12879,6 @@
       "triggerAria": "サンプリングパラメータを開く",
       "personalityCustom": "カスタム"
     },
-    "editComingSoon": "メッセージ編集は近日公開予定",
     "personalityPresets": {
       "default": {
         "label": "デフォルト助手",
@@ -13670,7 +13669,6 @@
     "cancelTime": "キャンセル時間",
     "close": "閉じる",
     "closeAll": "すべて閉じる",
-    "comingSoon": "近日公開",
     "confirm": "確認",
     "confirmTitle": "確認",
     "copyPath": "パスをコピー",
