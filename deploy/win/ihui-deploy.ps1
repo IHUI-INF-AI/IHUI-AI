@@ -5906,7 +5906,9 @@ try {
     } else {
         $g98Proc = $script:G98Proc
         $g98Exited = $false
-        try { $g98Exited = $g98Proc.WaitForExit(5000) } catch { $g98Exited = $false }
+        # 2026-12-18 提速:门 98 全量实测 >3 分钟,切流收集点再等满 5 秒纯属空等;只给 0.3 秒收尾窗口,
+    # 已退出就取结果,否则与原先一样判未判定并终止,不改变门禁口径。
+    try { $g98Exited = $g98Proc.WaitForExit(300) } catch { $g98Exited = $false }
         if (-not $g98Exited) {
             try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
             Log "[G-204] 门 98 后台与构建并行 3 分钟仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
