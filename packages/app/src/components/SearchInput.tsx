@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   panelFooterText: {
-    fontSize: rnType.caption.size,
+    fontSize: 11,
     letterSpacing: 0.2,
   },
   panelRow: {
