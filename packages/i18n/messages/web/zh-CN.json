@@ -8452,7 +8452,9 @@
         "stageHunk": "暂存",
         "unstageHunk": "取消暂存",
         "staged": "已暂存",
-        "unstaged": "未暂存"
+        "unstaged": "未暂存",
+        "accept": "接受",
+        "reject": "拒绝"
       },
       "dragHandle": "拖动以调整面板位置",
       "elapsedTitle": "已耗时 {time}",
@@ -13582,7 +13584,8 @@
     "searchPlaceholder": "搜索命令...",
     "recentGroup": "最近使用",
     "agentsGroup": "智能体",
-    "agentsActionHint": "打开对话"
+    "agentsActionHint": "打开对话",
+    "searchAll": "去搜索页搜「{query}」"
   },
   "comments": {
     "adminReply": "管理员回复",
@@ -14327,7 +14330,10 @@
       "saved": "设置已保存",
       "savedTag": "已保存",
       "subtitle": "管理开发者事件通知偏好",
-      "title": "通知设置"
+      "title": "通知设置",
+      "loadErrorTitle": "通知偏好加载失败",
+      "saveErrorTitle": "通知偏好保存失败",
+      "retrySave": "重试保存"
     },
     "openNow": "立即开启",
     "processing": "处理中...",
@@ -19475,7 +19481,24 @@
       "businessAction": "提交企业咨询",
       "supportTitle": "客服支持",
       "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
-      "supportAction": "前往帮助中心"
+      "supportAction": "前往帮助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "添加客服 QQ 进行在线咨询",
+        "wechat": "官方微信",
+        "wechatDesc": "添加官方微信获取支持",
+        "email": "邮箱",
+        "emailDesc": "发送邮件咨询合作与支持",
+        "phone": "电话",
+        "phoneDesc": "直接致电客服咨询"
+      },
+      "hours": {
+        "title": "服务时间",
+        "weekday": "工作日",
+        "weekend": "周末",
+        "holiday": "节假日",
+        "closed": "暂停服务"
+      }
     },
     "contextLength": "上下文长度",
     "detail": {
