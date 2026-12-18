@@ -8452,9 +8452,7 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged",
-        "accept": "Accept",
-        "reject": "Reject"
+        "unstaged": "Unstaged"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -11697,6 +11695,7 @@
     "title": "Tech Blog"
   },
   "businessCardEditPage": {
+    "loadFailed": "Failed to load business card",
     "back": "Back to List",
     "bioLabel": "Bio",
     "bioPlaceholder": "Introduce yourself in one sentence...",
@@ -13583,8 +13582,7 @@
     "searchPlaceholder": "Search commands...",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
-    "agentsActionHint": "Open chat",
-    "searchAll": "Search “{query}” on the search page"
+    "agentsActionHint": "Open chat"
   },
   "comments": {
     "adminReply": "Admin Reply",
@@ -14329,10 +14327,7 @@
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings",
-      "loadErrorTitle": "Failed to load notification preferences",
-      "saveErrorTitle": "Failed to save notification preferences",
-      "retrySave": "Retry save"
+      "title": "Notification Settings"
     },
     "openNow": "Open Now",
     "processing": "Processing...",

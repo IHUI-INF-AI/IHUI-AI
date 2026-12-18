@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { getAskById, updateAsk } from '@ihui/api-client'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AskEditForm } from '../AskEditForm'
 
 interface AskDetail {
@@ -28,11 +29,16 @@ export default function AskEditByIdPage() {
   const [tagsText, setTagsText] = React.useState('')
   const [formError, setFormError] = React.useState<string | null>(null)
 
-  const { isLoading } = useQuery({
+  const {
+    isLoading,
+    isError: detailFailed,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ['ask', 'edit', params.id],
     queryFn: async () => {
       const r = await getAskById(params.id)
-      if (!r.success) return null
+      // 原文取不到绝不能再给空表单:那样保存会把原问题标题与正文洗掉
+      if (!r.success) throw new Error(r.error || 'loadFailed')
       const ask = r.data.ask as unknown as AskDetail
       setTitle(ask.title ?? '')
       setContent(ask.content ?? '')
@@ -74,6 +80,18 @@ export default function AskEditByIdPage() {
       <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         加载中...
+      </div>
+    )
+  }
+
+  if (detailFailed) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-4">
+        <ErrorState
+          message="问题内容加载失败"
+          hint="为避免用空内容覆盖原问题，已停止加载编辑表单"
+          onRetry={() => void refetchDetail()}
+        />
       </div>
     )
   }

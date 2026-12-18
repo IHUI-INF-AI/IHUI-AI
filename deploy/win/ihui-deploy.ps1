@@ -3194,14 +3194,56 @@ function Build-Web {
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
                 try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
-                # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
-                if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
-                    Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
-                    & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
-                    $exitCode = 124
-                } else {
-                    $exitCode = $bldProc.ExitCode
+                # 2026-12-18 提速:Windows 实测 cmd/pnpm/node 的子进程不会继承父进程 PriorityClass
+                # (父=High 时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
+                # 构建期间沿进程树把全部后代持续补提为 High,让关键路径真正优先;任一查询失败只跳过本轮补齐,不影响构建。
+                $boostedPids = @{}
+                $boostCount = 0
+                $lastBoostAt = [DateTime]::MinValue
+                $bldDeadline = [DateTime]::UtcNow.AddMinutes(90)
+                while ($true) {
+                    if ($bldProc.WaitForExit(250)) { $exitCode = $bldProc.ExitCode; break }
+                    $nowUtc = [DateTime]::UtcNow
+                    if ($nowUtc -ge $bldDeadline) {
+                        Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
+                        & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
+                        $exitCode = 124
+                        break
+                    }
+                    if (($nowUtc - $lastBoostAt).TotalMilliseconds -ge 800) {
+                        $lastBoostAt = $nowUtc
+                        try {
+                            $procRows = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId -ErrorAction Stop)
+                            $childMap = @{}
+                            foreach ($pr in $procRows) {
+                                $ppid = [int]$pr.ParentProcessId
+                                if (-not $childMap.ContainsKey($ppid)) { $childMap[$ppid] = [System.Collections.Generic.List[int]]::new() }
+                                $childMap[$ppid].Add([int]$pr.ProcessId)
+                            }
+                            $queue = [System.Collections.Generic.Queue[int]]::new()
+                            $queue.Enqueue([int]$bldProc.Id)
+                            while ($queue.Count -gt 0) {
+                                $cur = $queue.Dequeue()
+                                if ($childMap.ContainsKey($cur)) {
+                                    foreach ($cid in $childMap[$cur]) {
+                                        if (-not $boostedPids.ContainsKey($cid)) {
+                                            $boostedPids[$cid] = $true
+                                            try {
+                                                $cp = [System.Diagnostics.Process]::GetProcessById($cid)
+                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
+                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
+                                                    $boostCount++
+                                                }
+                                            } catch {}
+                                        }
+                                        $queue.Enqueue($cid)
+                                    }
+                                }
+                            }
+                        } catch {}
+                    }
                 }
+                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 High 优先级 $boostCount 个(Windows 子进程不继承父优先级)" }
             } catch {
                 Log "Start-Process 构建异常($($_.Exception.Message)),回退直调"
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
@@ -3254,6 +3296,14 @@ function Build-Web {
                 $tscErrLines = @(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue | Select-String -Pattern 'error TS' | Select-Object -First 8 | ForEach-Object { "$($_.Line)" })
                 if ($tscErrLines.Count -eq 0) { $tscErrLines = @(Get-Content $tscErr -Tail 8 -ErrorAction SilentlyContinue) }
             }
+            # 2026-12-18 诊断提速:把构建阶段关键耗时行(而非仅末尾 12 行)落日志,便于区分联网/预构建/编译/静态生成/等锁各占多少秒。
+            $phaseLines = @(
+                Get-Content $bldOut -ErrorAction SilentlyContinue |
+                    Select-String -Pattern 'web-prebuild.*(完成|耗时|跳过)|Compiled successfully|Generating static pages|Finalizing page optimization|Collecting page data|Creating an optimized production build|deploy-lock.*(等待|释放|获取)' |
+                    ForEach-Object { "$($_.Line)".Trim() } |
+                    Select-Object -Last 10
+            )
+            foreach ($pl in $phaseLines) { Log "[build-phase] $pl" }
             $errTail = @(Get-Content $bldErr -Tail 8 -ErrorAction SilentlyContinue)
             $outTail = @(Get-Content $bldOut -Tail 12 -ErrorAction SilentlyContinue)
             # 报错的**message 行在栈之上**:`-Tail 8` 恰好把 message 挤出窗口,只剩

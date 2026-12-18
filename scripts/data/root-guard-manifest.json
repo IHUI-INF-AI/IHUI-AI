@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-18T11:10:28.201Z",
+  "sealedAt": "2026-12-18T11:05:55.165Z",
   "sealedBy": "root-guard --seal",
-  "reason": "描边体系 17→7 三层模型改造后补封根护栏：对齐 guardian-runner 门 323 说明与 AGENTS.md 规则面到 HEAD blob 现值",
+  "reason": "重封根护栏清单：对齐已入库描边7角色三层模型对 guardian-runner 的合法改动(42403e9ee)",
   "targets": [
     {
       "id": "guardian-runner",
