@@ -19699,7 +19699,7 @@
       "viewAllModels": "모든 모델 보기",
       "viewRanking": "순위 보기"
     },
-    "navApiKeys": "API 키",
+    "navApiKeys": "릴레이 API 키",
     "navAriaLabel": "공급사별 필터",
     "navChats": "채팅",
     "navEval": "평가",
