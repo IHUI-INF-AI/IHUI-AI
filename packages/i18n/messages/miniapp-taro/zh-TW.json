@@ -80,7 +80,6 @@
   "taskCenter": {
     "title": "任務中心",
     "subtitle": "做任務,拿獎勵",
-    "retry": "重試",
     "empty": "暫無可做的任務",
     "claimed": "已領取",
     "claim": "領取",
@@ -371,7 +370,6 @@
     "text1": "智匯AI使用者",
     "text2": "智匯AI",
     "text3": "AI 應用 · 智匯AI社區",
-    "text5": "即將上線,敬請期待",
     "failed6": "獲取價格資訊失敗",
     "like7": "已按讚",
     "text8": "頁面未設定",
@@ -961,15 +959,7 @@
     "courseTitle": "推薦課程:{title}",
     "liveTitle": "推薦直播:{title}",
     "index": {
-      "title": "AI資訊",
-      "enter": "進入資訊",
-      "hotRank": "熱門排行",
-      "tabLatest": "最新",
-      "tabHot": "熱門",
-      "tabFollowing": "關注",
-      "history": "歷史對話",
-      "selectCategory": "選擇分類",
-      "subtitle": "匯聚前瞻科技資訊"
+      "history": "歷史對話"
     },
     "creation": {
       "title": "AI 創作分享",
@@ -985,12 +975,6 @@
       "modelDefault": "AI 模型"
     },
     "success": "分享成功",
-    "text1": "頁面未設定",
-    "text2": "分銷頁未設定",
-    "copy3": "連結已複製,請在瀏覽器開啟",
-    "failed4": "複製失敗,請重試",
-    "text5": "對話頁未設定",
-    "confirm6": "確定刪除此對話?",
     "title": "分享",
     "code": "分享碼",
     "create": "生成分享",
@@ -1262,9 +1246,6 @@
       "error": "載入失敗",
       "noMore": "沒有更多了"
     },
-    "orderList": {
-      "commission": "佣金"
-    },
     "company": {
       "title": "我的公司"
     },
@@ -1317,8 +1298,7 @@
     "pending": "待結算",
     "withdrawMin": "滿 ¥{amount} 方可提現",
     "products": "分銷商品",
-    "sales": "已售 {count} 件",
-    "navFailed": "頁面未設定"
+    "sales": "已售 {count} 件"
   },
   "about": {
     "ctaDesc": "注冊即得 1000 積分,全模型免費試用,無需信用卡。",
@@ -1494,7 +1474,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "隱私政策",
       "title": "隱私權政策"
     },
     "help": {
@@ -1731,7 +1710,6 @@
   },
   "news": {
     "search": "搜尋資訊",
-    "empty": "暫無資訊",
     "cat": {
       "announce": "公告",
       "activity": "活動",
@@ -1789,7 +1767,6 @@
     },
     "index": {
       "title": "AI需求廣場",
-      "untitled": "未命名",
       "anonymous": "匿名",
       "tabOngoing": "進行中",
       "tabDone": "已完成",
@@ -1849,7 +1826,6 @@
   },
   "ranking": {
     "empty": "暫無排名資料",
-    "unitCreation": "分",
     "listTitle": "AI榜單",
     "searchPlaceholder": "搜尋 AI 工具",
     "generalHelper": "通用助手",
@@ -2304,7 +2280,6 @@
       "referral": "推薦獎勵"
     },
     "privileges": "會員權益",
-    "plans": "方案選擇",
     "subscribe": "立即開通",
     "privilege": {
       "title": "會員權益",
@@ -3657,15 +3632,9 @@
     "readOnlyHint": "歷史提現帳戶，僅展示"
   },
   "bookmark": {
-    "empty": "暫無收藏",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "課程",
-      "note": "筆記",
-      "other": "其他",
-      "post": "貼文"
+      "other": "其他"
     }
   },
   "certApply": {
@@ -3779,7 +3748,6 @@
     "priceRange": "價格區間",
     "reset": "重設",
     "apply": "確定",
-    "retry": "重試",
     "empty": "沒有符合條件的課程",
     "instructor": "講師",
     "free": "免費",
@@ -5524,11 +5492,7 @@
     "shareTitle": "我的考試成績：{n} 分"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "全部",
-    "tab_course": "課程",
-    "tab_live": "直播",
-    "tab_news": "資訊",
     "tab_post": "帖子"
   },
   "help": {
