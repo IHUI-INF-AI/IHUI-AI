@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
@@ -25,7 +26,15 @@ function num(v: unknown): string {
   return v === null || v === undefined || v === '' ? '-' : String(v)
 }
 
-function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]> }) {
+function SimpleTable({
+  rows,
+  cols,
+  emptyText,
+}: {
+  rows: Row[]
+  cols: Array<[string, string]>
+  emptyText: string
+}) {
   const columns: Column<Row>[] = cols.map(([k, label]) => ({
     key: k,
     title: label,
@@ -36,13 +45,14 @@ function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]
       columns={columns}
       data={rows.slice(0, 60)}
       rowKey={(r, i) => String(r.id ?? i)}
-      emptyState="暂无数据"
+      emptyState={emptyText}
       rowClassName="even:bg-muted/30"
     />
   )
 }
 
 export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
+  const t = useTranslations('finGap')
   const qc = useQueryClient()
   const [ledgerId, setLedgerId] = React.useState('')
   const [period, setPeriod] = React.useState('')
@@ -91,7 +101,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify({ year: Number(p.slice(0, 4)) }),
       }),
     onSuccess: () => {
-      toast.success('年结已完成')
+      toast.success(t('yearEndDone'))
       qc.invalidateQueries({ queryKey: ['fin'] })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -120,7 +130,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
       })
     },
     onSuccess: () => {
-      toast.success('附件已挂到凭证')
+      toast.success(t('attached'))
       qc.invalidateQueries({ queryKey: ['fin', 'attachments', voucherId] })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -130,7 +140,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
     mutationFn: (taskId: string) =>
       api(`${FIN_RESOURCE}/filing-tasks/${taskId}/derive`, { method: 'POST', body: '{}' }),
     onSuccess: () => {
-      toast.success('申报取数已完成')
+      toast.success(t('derived'))
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -150,7 +160,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
           value={ledgerId}
           onChange={(e) => setLedgerId(e.target.value)}
         >
-          <option value="">选择账套</option>
+          <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -159,7 +169,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
         </NativeSelect>
         <input
           className={field}
-          placeholder="期间 YYYY-MM"
+          placeholder={t('periodPlaceholder')}
           value={p}
           onChange={(e) => setPeriod(e.target.value)}
           disabled={!ledgerId}
@@ -169,57 +179,58 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
           value={view}
           onChange={(e) => setView(e.target.value as typeof view)}
         >
-          <option value="detail">明细账</option>
-          <option value="general">总账</option>
-          <option value="journal">序时账</option>
+          <option value="detail">{t('detail')}</option>
+          <option value="general">{t('general')}</option>
+          <option value="journal">{t('journal')}</option>
         </NativeSelect>
         <Button size="sm" variant="outline" disabled={!ledgerId} onClick={() => q.refetch()}>
           <RefreshCw className="h-3.5 w-3.5" />
-          刷新
+          {t('refresh')}
         </Button>
       </div>
 
       {!ledgerId ? (
-        <Empty text="先选账套" />
+        <Empty text={t('pickLedger')} />
       ) : (
         <>
-          <Card title={view === 'detail' ? '明细账' : view === 'general' ? '总账' : '序时账'}>
+          <Card title={view === 'detail' ? t('detail') : view === 'general' ? t('general') : t('journal')}>
             <SimpleTable
               rows={rows}
+              emptyText={t('noData')}
               cols={
                 view === 'journal'
                   ? [
-                      ['voucherDate', '日期'],
-                      ['voucherNo', '凭证号'],
-                      ['summary', '摘要'],
-                      ['accountCode', '科目'],
-                      ['debit', '借方'],
-                      ['credit', '贷方'],
+                      ['voucherDate', t('date')],
+                      ['voucherNo', t('voucherNo')],
+                      ['summary', t('summary')],
+                      ['accountCode', t('accountCode')],
+                      ['debit', t('debit')],
+                      ['credit', t('credit')],
                     ]
                   : [
-                      ['accountCode', '科目'],
-                      ['accountName', '名称'],
-                      ['openingBalance', '期初'],
-                      ['debit', '借方'],
-                      ['credit', '贷方'],
-                      ['closingBalance', '期末'],
-                      ['direction', '方向'],
+                      ['accountCode', t('accountCode')],
+                      ['accountName', t('accountName')],
+                      ['openingBalance', t('opening')],
+                      ['debit', t('debit')],
+                      ['credit', t('credit')],
+                      ['closingBalance', t('closing')],
+                      ['direction', t('direction')],
                     ]
               }
             />
           </Card>
 
-          <Card title="现金流量表(直接法·简化)">
+          <Card title={t('cashflowTitle')}>
             {!cashQ.data ? (
-              <Empty text="加载中" />
+              <Empty text={t('loading')} />
             ) : (
               <div className="space-y-2">
                 <div className="font-[weight:inherit] flex flex-wrap gap-4 text-label">
                   <span>
-                    现金净变动: <b>{num(cashQ.data.netChange)}</b>
+                    {t('netCash')} <b>{num(cashQ.data.netChange)}</b>
                   </span>
                   <span className={cashQ.data.reconciled ? 'text-success' : 'text-warning'}>
-                    {cashQ.data.reconciled ? '勾稽一致' : '勾稽有差异'}
+                    {cashQ.data.reconciled ? t('reconciled') : t('reconcileDiff')}
                   </span>
                   {(cashQ.data.warnings ?? []).map((w) => (
                     <span key={w} className="text-size-caption text-muted-foreground">
@@ -229,10 +240,11 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </div>
                 <SimpleTable
                   rows={cashQ.data.rows ?? []}
+                  emptyText={t('noData')}
                   cols={[
-                    ['section', '类别'],
-                    ['accountCode', '对方科目'],
-                    ['amount', '金额'],
+                    ['section', t('section')],
+                    ['accountCode', t('counterAccount')],
+                    ['amount', t('amount')],
                   ]}
                 />
               </div>
@@ -240,7 +252,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
           </Card>
 
           <Card
-            title="年结(本年利润 → 利润分配)"
+            title={t('yearEndTitle')}
             actions={
               <Button
                 size="sm"
@@ -249,23 +261,23 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                 onClick={() => yearEndMut.mutate()}
               >
                 <CalendarCheck2 className="h-3.5 w-3.5" />
-                {p.slice(0, 4)} 年结
+                {t('yearClose')} {p.slice(0, 4)}
               </Button>
             }
           >
             <p className="font-[weight:inherit] text-label text-muted-foreground">
-              前置:12 月已结账、次年 1 月未结账;年结凭证开在次年 1 月 1 日。
+              {t('yearEndNote')}
             </p>
           </Card>
 
-          <Card title="凭证附件">
+          <Card title={t('attachmentsTitle')}>
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <NativeSelect
                 className={field}
                 value={voucherId}
                 onChange={(e) => setVoucherId(e.target.value)}
               >
-                <option value="">选择凭证</option>
+                <option value="">{t('selectVoucher')}</option>
                 {vouchers.map((v) => (
                   <option key={String(v.id)} value={String(v.id)}>
                     {String(v.voucherNo)} {String(v.summary ?? '')}
@@ -274,7 +286,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
               </NativeSelect>
               <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label">
                 <Upload className="h-3.5 w-3.5" />
-                上传附件
+                {t('uploadAttachment')}
                 <input
                   type="file"
                   className="hidden"
@@ -287,39 +299,40 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
               </label>
             </div>
             {!voucherId ? (
-              <Empty text="先选凭证" />
+              <Empty text={t('pickVoucher')} />
             ) : (
               <SimpleTable
                 rows={attachments}
+                emptyText={t('noData')}
                 cols={[
-                  ['name', '文件名'],
-                  ['size', '字节'],
-                  ['mimeType', '类型'],
-                  ['createdAt', '上传时间'],
+                  ['name', t('fileName')],
+                  ['size', t('bytes')],
+                  ['mimeType', t('type')],
+                  ['createdAt', t('uploadedAt')],
                 ]}
               />
             )}
           </Card>
 
-          <Card title="申报取数(按发票/账簿生成税额)">
+          <Card title={t('filingTitle')}>
             {filing.length === 0 ? (
-              <Empty text="暂无申报任务" />
+              <Empty text={t('noFiling')} />
             ) : (
               <ul className="space-y-1">
-                {filing.slice(0, 12).map((t) => (
+                {filing.slice(0, 12).map((task) => (
                   <li
-                    key={String(t.id)}
+                    key={String(task.id)}
                     className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label"
                   >
-                    <span>{String(t.taxType)}</span>
-                    <span className="text-muted-foreground">{String(t.period)}</span>
-                    <b>{num(t.taxAmount)}</b>
+                    <span>{String(task.taxType)}</span>
+                    <span className="text-muted-foreground">{String(task.period)}</span>
+                    <b>{num(task.taxAmount)}</b>
                     <button
                       className="text-size-caption underline disabled:opacity-50"
                       disabled={deriveMut.isPending}
-                      onClick={() => deriveMut.mutate(String(t.id))}
+                      onClick={() => deriveMut.mutate(String(task.id))}
                     >
-                      取数
+                      {t('derive')}
                     </button>
                   </li>
                 ))}
