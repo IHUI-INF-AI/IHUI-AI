@@ -149,9 +149,7 @@ export function SidebarUserRow({
   const effectiveDisplayCurrency = getActiveCurrency()
   // 订阅参考汇率快照,菜单标题显示“周末休市/源降级”,不把参考价说成实时价
   const { data: fxRates } = useExchangeRates()
-  const fxStatusLine = formatFxStatusLine(fxRates, (key, values) =>
-    tfx(key, values),
-  )
+  const fxStatusLine = formatFxStatusLine(fxRates, (key, values) => tfx(key, values))
   const isCurrencyActive = (code: CurrencyCode) =>
     selectedDisplayCurrency === 'auto'
       ? effectiveDisplayCurrency === code
@@ -734,8 +732,9 @@ export function SidebarUserRow({
 
   /**
    * 折叠条(60px 收回态)底部动作组(2026-11-29 立,治「下面一片空白」)。
-   * 与头像菜单**同源**:由头像菜单的新条目派生(消息/外观/下载),设置按登录态追加,
+   * 与头像菜单**同源**:由头像菜单的新条目派生(消息/下载),设置按登录态追加,
    * 与 guestMenuItems 口径一致(未登录不进 /settings)。
+   * 2026-12-19 李总定档:外观不再单列在折叠条(头像菜单里已有),避免重复占位。
    */
   const railActions: SidebarRailAction[] = [
     {
@@ -745,12 +744,6 @@ export function SidebarUserRow({
       items: messagesItem.children,
       onSelect: messagesItem.onSelect,
       badge: unreadCount > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> : undefined,
-    },
-    {
-      key: appearanceItem.key,
-      label: ts('appearance'),
-      icon: Palette,
-      items: appearanceItem.children,
     },
     {
       key: downloadItem.key,
@@ -956,7 +949,7 @@ export function SidebarUserRow({
     <div className="px-2 py-2 bg-background">
       {/*
         2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
-        (消息/语言/下载/主题/设置)。此前折叠态底部只剩一个 24px 头像,
+        (消息/下载；登录后另加设置，外观已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,
         图标列表走完就是一大段空白 —— 用户反馈「收回态下面一片空白」。
         只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
       */}
