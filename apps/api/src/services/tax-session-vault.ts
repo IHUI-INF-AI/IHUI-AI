@@ -29,6 +29,7 @@ import {
 } from './tax-session-recovery.js'
 import {
   mergeSetCookieHeaders,
+  mergeSnapshotCookies,
   reconcileSnapshotCookies,
   type TaxCookie,
 } from './tax-session-renewal.js'
@@ -251,11 +252,15 @@ export async function pushTaxSessionSnapshot(
   }
   // 防旧浏览器快照顶掉服务端刚轮换的统一认证主票；只有真正重新登录换发了
   // 新业务会话票时，才接受桌面端带来的新 SSO 主票。
-  cookies = reconcileSnapshotCookies(
+  // 防「薄快照」把号池里完整的登录票整份覆盖掉：号池只允许新增/更新，不允许丢票。
+  cookies = mergeSnapshotCookies(
     creds.cookies ?? [],
-    creds.localStorage?.xwcj_tpass_token,
-    cookies,
-  ).cookies
+    reconcileSnapshotCookies(
+      creds.cookies ?? [],
+      creds.localStorage?.xwcj_tpass_token,
+      cookies,
+    ).cookies,
+  )
   const parsedMs = input.savedAt ? Date.parse(input.savedAt) : NaN
   const incomingMs = Number.isFinite(parsedMs)
     ? parsedMs
@@ -623,10 +628,11 @@ export async function probeTaxSession(
   const result = outcome.result
   let finalCreds = outcome.updatedCreds
 
-  // 每个账号的业务探活同一轮也顺带触达统一认证 SSO：所有用户的 SSO 主票都与业务票
-  // 一样按 3~5 分钟节奏滑动续期，而不是等业务票失效时才想起 SSO，避免主票先过期。
+  // 每个账号的每一轮探活都顺带触达统一认证 SSO：无论业务会话当前是健康、
+  // 网关降级还是已被判失效，只要号池里还有 SSO 主票就按 3~5 分钟节奏持续续期，
+  // 避免主票先于业务票过期；业务票真失效时才有可用 SSO 自动换发新业务票。
   // 税局若在 authorize 响应轮换/续期 SSO 主票，必须立即收回号池。
-  if (hasTpassSsoToken(finalCreds ?? creds) && result.state !== 'reauth_required') {
+  if (hasTpassSsoToken(finalCreds ?? creds)) {
     try {
       const sso = await probeTpassSso(finalCreds ?? creds)
       if (sso.alive && sso.setCookies.length > 0) {
