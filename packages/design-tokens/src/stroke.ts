@@ -10,7 +10,7 @@
  *  - base 1px:默认容器/输入框/卡片/按钮描边(小程序 2rpx);
  *  - emphasis 2px:聚焦/选中/强调描边(小程序 4rpx)。
  *
- * 颜色角色(12 个)在 packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*;
+ * 颜色角色(17 个:11 基础 + 6 状态淡边)在 packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*;
  * 本表只负责「线有多粗」,不承担颜色语义。Web/Tailwind 用标准类 `border`(1px)与
  * `border-2`(2px);RN/UI-Native 取 `STROKE_WIDTH.*`;小程序 CSS 取 2rpx/4rpx 或
  * `STROKE_WIDTH_RPX.*`。守门 `scripts/check-border-system.mjs` 按本表逐值复核。
