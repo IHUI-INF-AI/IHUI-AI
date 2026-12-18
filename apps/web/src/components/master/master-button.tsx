@@ -7,6 +7,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
+import { MASTER_FOCUS_RING } from './master-form-fields'
+
 /**
  * MasterButton —— master 域描边按钮的域内薄壳(2026-12-12 立)。
  *
@@ -46,7 +48,7 @@ const masterButtonVariants = cva(
     // 而 opacity 不在颜色过渡组里 —— 写 transition-colors 会让这两档的悬停从「渐变」变「瞬跳」。
     'inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke-default whitespace-nowrap transition',
     'disabled:cursor-not-allowed disabled:opacity-50',
-    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+    MASTER_FOCUS_RING,
   ].join(' '),
   {
     variants: {

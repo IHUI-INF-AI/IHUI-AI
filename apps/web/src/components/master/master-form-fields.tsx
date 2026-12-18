@@ -16,8 +16,15 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { Plus, X } from 'lucide-react'
 
-export const inputClass =
-  'w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-focus disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted'
+/**
+ * 总管表单控件键盘焦点环的唯一写法（2026-12-18）：
+ * 原先各输入框有的只换边框色、有的 outline-none，键盘 Tab 过来看不出焦点在哪。
+ * 统一成 2px stroke-focus 外轮廓，亮暗主题都由描边角色令牌接管。
+ */
+export const MASTER_FOCUS_RING =
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+
+export const inputClass = `w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label text-master-ink placeholder:text-master-ink-faint disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted ${MASTER_FOCUS_RING}`
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

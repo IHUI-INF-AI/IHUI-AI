@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
@@ -231,7 +232,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }}
                 placeholder="搜名字、描述或来源"
                 aria-label="搜索全部智能体"
-                className="h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className={`h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
               {keywordLc && (
                 <span className="text-size-caption text-master-ink-faint">

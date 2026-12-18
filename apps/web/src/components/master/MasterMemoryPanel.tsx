@@ -46,6 +46,8 @@ import {
 } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
 
+import { MASTER_FOCUS_RING } from './master-form-fields'
+
 const SCOPE_LABELS: Record<string, string> = {
   working: '工作记忆',
   episodic: '情景记忆',
@@ -376,7 +378,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`在 ${loaded} 条记忆里找…`}
             aria-label="搜索记忆"
-            className="min-w-0 flex-1 bg-transparent text-size-caption text-master-ink outline-none placeholder:text-master-ink-subtle"
+            className={`min-w-0 flex-1 rounded-xs bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-subtle ${MASTER_FOCUS_RING}`}
           />
           {query ? (
             <TapTarget

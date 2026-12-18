@@ -27,6 +27,7 @@ import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
 import { ALWAYS_ON_INTERVAL_MINUTES } from './master-expand-kits'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { firstTriggerConfigValue } from '@ihui/shared/master'
 
 type TriggerKind = 'always' | 'daily' | 'interval' | 'once'
@@ -38,8 +39,7 @@ const KINDS: Array<{ key: TriggerKind; label: string; icon: typeof Sunrise }> = 
   { key: 'once', label: '某个时刻一次', icon: CalendarClock },
 ]
 
-const FIELD_CLASS =
-  'w-full rounded-md border border-stroke-default bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-stroke-warning focus:outline-none'
+const FIELD_CLASS = `w-full rounded-md border border-stroke-default bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`
 
 /** 编辑入口传进来的那一条（结构对得上列表项即可，不反向 import 弹窗）。 */
 export interface ScheduleDraft {
@@ -71,7 +71,9 @@ function draftOf(initial: ScheduleDraft) {
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    const currentMinutes = Number(firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    const currentMinutes = Number(
+      firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60,
+    )
     // 后端最小间隔 5 分钟就是 7×24 常驻节奏：编辑时直接归到「7×24 常驻」，不让人再看到「每隔 5 分钟」的冷冰冰写法。
     if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
       kind = 'always'
@@ -82,7 +84,15 @@ function draftOf(initial: ScheduleDraft) {
     }
   } else if (triggerType === 'date') {
     kind = 'once'
-    const iso = firstTriggerConfigValue(config, 'at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt')
+    const iso = firstTriggerConfigValue(
+      config,
+      'at',
+      'runAt',
+      'run_at',
+      'when',
+      'iso',
+      'scheduledAt',
+    )
     at = iso ? toLocalInput(iso) : ''
   } else {
     const hour = Number(firstTriggerConfigValue(config, 'hour') || 9)

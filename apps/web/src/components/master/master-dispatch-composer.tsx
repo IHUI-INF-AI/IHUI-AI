@@ -21,6 +21,7 @@ import { TapTarget, Textarea } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterButton, type MasterButtonProps } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 
 /** 真正派活的那一下：打开总管面板，把「@名字 任务」放进 followup 队列由对话面板取走即发。 */
 export function dispatchToMaster(agentName: string, task: string): boolean {
@@ -105,7 +106,7 @@ function DispatchComposerPopover({
         placeholder="要它做什么？写完回车直接交给总管派发"
         aria-label={`要派给「${agentName}」的任务`}
         data-testid="master-dispatch-input"
-        className="mt-2 w-full resize-none rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
+        className={`mt-2 w-full resize-none rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-faint">回车直接发 · Shift+回车换行</span>

@@ -14,6 +14,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
+import { MasterInlineNotice } from './master-inline-notice'
 import { Button } from '@ihui/ui-react'
 import {
   controlMasterRun,
@@ -140,7 +142,7 @@ export function MasterRunControlPanel({
               placeholder="粘贴任务编号"
               id="master-run-id"
               aria-label="runId"
-              className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
+              className={`min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <Button
@@ -171,7 +173,7 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label="中途提示"
                 maxLength={8000}
-                className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
+                className={`min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
               <MasterButton
                 size="label"
@@ -185,16 +187,16 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
+            <MasterInlineNotice tone="error" className="mt-5">
               {error}
-            </p>
+            </MasterInlineNotice>
           )}
           {result && (
-            <div className="mt-5 rounded-xl border border-stroke-success-soft bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
+            <MasterInlineNotice tone="success" className="mt-5">
               <p data-testid="run-control-result" className="font-medium">
                 {describeRunControlResult(result)}
               </p>
-            </div>
+            </MasterInlineNotice>
           )}
 
           <p

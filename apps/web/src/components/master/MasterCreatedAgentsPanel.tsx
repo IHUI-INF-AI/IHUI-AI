@@ -21,6 +21,7 @@ import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -136,7 +137,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     }}
                     placeholder="搜名字、描述或能力"
                     aria-label="搜索智能体"
-                    className="ml-auto h-8 w-full max-w-[220px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                    className={`ml-auto h-8 w-full max-w-[220px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
                   />
                 </div>
                 {shownDefinitions.length === 0 ? (

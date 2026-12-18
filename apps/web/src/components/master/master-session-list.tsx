@@ -13,6 +13,7 @@
 import { useEffect, useRef } from 'react'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -53,7 +54,7 @@ function SessionRenameEditor({
         }}
         maxLength={60}
         aria-label="会话新名称"
-        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className={`font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING}`}
       />
       <TapTarget
         type="button"

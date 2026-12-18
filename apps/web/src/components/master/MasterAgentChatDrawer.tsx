@@ -14,6 +14,7 @@ import { AgentAvatar } from './agent-avatar'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
@@ -303,7 +304,7 @@ export function MasterAgentChatDrawer({
                     onChange={(event) => setSessionFilter(event.target.value)}
                     placeholder="搜索对话标题或内容"
                     aria-label="搜索历史对话"
-                    className="w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                    className={`w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
                   />
                   {sessionFilter ? (
                     <TapTarget

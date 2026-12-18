@@ -17,6 +17,7 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -168,7 +169,7 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"
-            className="w-full rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
+            className={`w-full rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
           />
           <div className="mt-2 flex items-center gap-2">
             <MasterButton

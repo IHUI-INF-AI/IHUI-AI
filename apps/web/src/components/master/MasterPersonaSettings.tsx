@@ -20,6 +20,7 @@ import { TapTarget } from '@ihui/ui-react'
 
 import { describeMasterError } from './master-error-text'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import {
   MODEL_TIER_OPTIONS,
   normalizeModelTier,
@@ -260,7 +261,7 @@ export function MasterPersonaSettings({
               }
               maxLength={12}
               placeholder="例如：李总"
-              className="h-8 w-full rounded-md border border-stroke-subtle bg-master-surface px-2.5 text-size-caption text-master-ink outline-none focus:border-stroke-warning"
+              className={`h-8 w-full rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING}`}
             />
           </div>
 
