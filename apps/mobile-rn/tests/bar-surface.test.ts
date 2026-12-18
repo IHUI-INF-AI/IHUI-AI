@@ -86,6 +86,9 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     // 只在底栏透明区垫真背景模糊;胶囊上方 24px 与顶栏仍走现成边缘渐变。
     expect(view, 'TabBar 没把正文取样目标交给底栏模糊层').toMatch(/blurTarget=\{blurTarget\}/)
     expect(view, 'TabBar 没把取样代次交给底栏模糊层').toMatch(/blurVersion=\{blurVersion\}/)
+    expect(view, 'TabBar 没把胶囊留边/圆角交给遮罩层(圆角缺口会被直角盖住)').toMatch(
+      /<BottomFadeMask[\s\S]*?capsuleInsetPx=\{TAB_BAR_FLOAT_MARGIN_H\}[\s\S]*?capsuleRadiusPx=\{TAB_BAR_RADIUS\}/,
+    )
     expect(view, 'TabBar 又铺回不透明页面底色').not.toMatch(/tokens\.surface\.bg/)
     expect(view, 'TabBar docked 又改回占位高度').not.toMatch(/position:\s*'relative'/)
     expect(view).toMatch(/testID="tabbar-root"/)
@@ -103,7 +106,7 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
 
     const chrome = read('src/components/NavChrome.tsx')
     expect(chrome, 'NavChrome overlay 未挂顶栏四周遮罩').toMatch(
-      /<BarHaloMask[\s\S]*?anchor="top"[\s\S]*?barPx=\{HEADER_HEIGHT_PX\}/,
+      /<BarHaloMask[\s\S]*?anchor="top"[\s\S]*?barPx=\{HEADER_HEIGHT_PX\}[\s\S]*?sideInset=\{HEADER_INSET_PX\}/,
     )
     expect(chrome, 'NavChrome 顶栏不该接模糊取样(顶栏只走现成边缘渐变)').not.toMatch(
       /blurTarget|blurVersion|BarHaloBlur/,
@@ -116,7 +119,7 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     const frame = read('../../packages/app/src/components/PageFrame.tsx')
     expect(frame, 'PageFrame 未挂页头四周遮罩').toMatch(/<BarHaloMask[\s\S]*?anchor="top"/)
     expect(frame, 'PageFrame 页头遮罩未按实测页头高度取几何').toMatch(
-      /<BarHaloMask[\s\S]*?barPx=\{effectiveHeaderHeight\}/,
+      /<BarHaloMask[\s\S]*?barPx=\{effectiveHeaderHeight\}[\s\S]*?sideInset=\{headerHaloInset\}/,
     )
     expect(frame).toMatch(/testID="page-header-halo"/)
     // 2026-12-19 PageFrame 只把正文包进底栏模糊取样宿主(供外层 TabBar 采),页头仅走现成渐变
@@ -129,14 +132,21 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
 
-    // 共享遮罩本体 = 顶栏页底色实底+渐隐、底栏只留渐隐带(胶囊下方由独立模糊层负责),复用现成 EdgeFadeMask
+    // 共享遮罩本体 = 顶栏页底色实底+渐隐、底栏 24px 渐隐带 + 圆角外扩的同色实底(胶囊下方由
+    // 独立模糊层负责),复用现成 EdgeFadeMask;遮罩必须按栏宽收边(sideInset),不能通栏铺满
     const halo = read('../../packages/app/src/components/BarHaloMask.tsx')
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(/<EdgeFadeMask[\s\S]*?edge="top"/)
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(
       /<EdgeFadeMask[\s\S]*?edge="bottom"/,
     )
-    expect(halo, 'BarHaloMask 底部又铺回页底色实底挡住胶囊下方内容').not.toMatch(
-      /<EdgeFadeMask[\s\S]*?edge="bottom"[\s\S]*?backgroundColor:\s*color/,
+    expect(halo, 'BarHaloMask 未按栏宽收边(通栏会把圆角缺口盖成方块)').toMatch(
+      /left:\s*side,\s*right:\s*side/,
+    )
+    expect(halo, 'BarHaloMask 底栏未把渐隐带底边下移圆角高度').toMatch(
+      /bottom:\s*offsetFromBottom - radius[\s\S]*?height:\s*EDGE_FADE_HEIGHT_PX \+ radius/,
+    )
+    expect(halo, 'BarHaloMask 底栏圆角实底必须是条件渲染(radius=0 时保持旧形态)').toMatch(
+      /\{radius > 0 \? <View style=\{\{ height: radius, backgroundColor: color \}\} \/> : null\}/,
     )
     expect(halo, 'BarHaloMask 本身不该接 blur 取样(模糊层独立挂在 BottomFadeMask)').not.toMatch(
       /blurTarget|blurVersion|BarHaloBlur/,

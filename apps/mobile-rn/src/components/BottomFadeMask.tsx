@@ -16,11 +16,13 @@ import { EDGE_FADE_HEIGHT_PX, buildEdgeFadeStops } from '@ihui/shared/ui/bottom-
  *    左侧侧边栏 `ChatScrollFades` 上下两条渐变就是这一支。
  * 2) 悬浮胶囊周边遮罩(传 offsetFromBottom,TabBar 在用),由两段拼成:
  *    ① 胶囊顶沿往上 24px:共享 `BarHaloMask` anchor='bottom' 的现成边缘渐变
- *       (与左侧侧边栏同一份 stop),由透明渐浓到页底色;
- *    ② 胶囊底到屏幕底这条可见悬浮空隙:垫一层真背景模糊(`BarHaloBlurLayer`),滚到
- *       胶囊下方透出来的内容被糊开(2026-12-19 李总「底部透内容要有模糊啊」),不再是
- *       生硬的清晰内容。模糊层只铺这条可见带(由调用方传 blurStripHeightPx),不把胶囊
- *       拍进采样源(否则胶囊白底/图标被糊进下方缝隙,糊带泛白且显得更厚)。
+ *       (与左侧侧边栏同一份 stop),由透明渐浓到页底色;向下再包一段胶囊圆角高度
+ *       (`cornerRadius`)的同色实底,盖住胶囊顶角圆角外的缺口;
+ *    ② 胶囊底到屏幕底:垫一层真背景模糊(`BarHaloBlurLayer`),滚动到胶囊下方/圆角外
+ *       透出来的内容被糊开(2026-12-19 李总「底部透内容要有模糊啊」)。模糊层上沿比胶囊
+ *       底高出一个圆角半径,把底角圆角外的两个缺口一并覆盖;采样时由原生视图按
+ *       `maskInsetX/maskRadius/maskBottomGap` 抠掉胶囊本体(圆角轮廓内填成两侧可见内容),
+ *       不把胶囊白底/图标糊进缝隙造成泛白。
  * 几何与停点单一源:见 `@ihui/shared/ui/bottom-fade-spec`。
  */
 
@@ -29,9 +31,13 @@ export interface BottomFadeMaskProps {
   offsetFromBottom?: number
   /**
    * 胶囊模式:真背景模糊带高度(px)= 胶囊底到屏幕底的悬浮空隙(如 TabBar 的 floatGap)。
-   * 只对这条可见带取样,避免胶囊本体进入模糊源;不传时退回 offsetFromBottom(兼容旧调用)。
+   * 原生采样会按胶囊圆角轮廓遮掉胶囊本体;不传时退回 offsetFromBottom(兼容旧调用)。
    */
   blurStripHeightPx?: number
+  /** 胶囊模式:胶囊左右距屏幕边的留边(px),遮罩与胶囊同宽 */
+  capsuleInsetPx?: number
+  /** 胶囊模式:胶囊圆角(px),遮罩圆角外扩量 + 原生模糊采样抠胶囊轮廓 */
+  capsuleRadiusPx?: number
   /** 边缘渐变模式:贴滚动视口哪条边缘,默认 'bottom' */
   edge?: 'top' | 'bottom'
   /** 边缘渐变模式:渐变高度(px),默认 24 */
@@ -47,6 +53,8 @@ export interface BottomFadeMaskProps {
 export default function BottomFadeMask({
   offsetFromBottom,
   blurStripHeightPx,
+  capsuleInsetPx = 0,
+  capsuleRadiusPx = 0,
   edge = 'bottom',
   heightPx = EDGE_FADE_HEIGHT_PX,
   color,
@@ -82,15 +90,23 @@ export default function BottomFadeMask({
     )
   }
 
-  // 悬浮胶囊周边:先在「胶囊底 → 屏幕底」这条可见空隙垫真背景模糊(只对这条带取样,
-  // 不把胶囊本身拍进模糊源),再叠胶囊上方 24px 现成边缘渐变。胶囊本体是实底且后渲染,
-  // 压在模糊层之上;下方透出的内容被糊开。
-  const blurHeight = blurStripHeightPx ?? offsetFromBottom
+  // 悬浮胶囊周边:先在「胶囊底 → 屏幕底」这条可见空隙垫真背景模糊,模糊层上沿再抬高
+  // 一个胶囊圆角半径,把胶囊底角圆角外的两个缺口一并包住(否则圆角缺口里是清晰内容、
+  // 下沿一条水平硬切);原生视图按胶囊圆角轮廓遮掉采样源里的胶囊本体,避免泛白。
+  // 再叠 `BarHaloMask`:胶囊上方 24px 现成边缘渐隐 + 胶囊顶角圆角高度的同色实底。
+  // 胶囊本体是实底且后渲染,压在两层之上。
+  const radius = Math.max(0, capsuleRadiusPx)
+  const insetX = Math.max(0, capsuleInsetPx)
+  const blurGap = blurStripHeightPx ?? offsetFromBottom
+  const blurHeight = blurGap + radius
   return (
     <>
       <BarHaloBlurLayer
         target={blurTarget}
         version={blurVersion}
+        maskInsetX={insetX}
+        maskRadius={radius}
+        maskBottomGap={blurGap}
         style={{
           position: 'absolute',
           left: 0,
@@ -101,7 +117,13 @@ export default function BottomFadeMask({
         }}
         testID="bottom-bar-blur"
       />
-      <BarHaloMask anchor="bottom" offsetFromBottom={offsetFromBottom} color={bg} />
+      <BarHaloMask
+        anchor="bottom"
+        offsetFromBottom={offsetFromBottom}
+        color={bg}
+        sideInset={insetX}
+        cornerRadius={radius}
+      />
     </>
   )
 }

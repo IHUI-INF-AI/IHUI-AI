@@ -40,6 +40,8 @@ import {
   tabBarFloatGap,
   tabBarHeightFor,
   tabBarStyleSheet,
+  TAB_BAR_FLOAT_MARGIN_H,
+  TAB_BAR_RADIUS,
 } from './TabBar.styles'
 // 底栏图标(2026-12-14 图标语言统一,李总点名「图标与配色不统一」):
 // 原实现混用两套素材 —— AI应用/我的走内联 PNG 位图(data URI),社区/公司/资讯走 lucide
@@ -227,6 +229,8 @@ export default function TabBar({
       <BottomFadeMask
         offsetFromBottom={capsuleTopOffset}
         blurStripHeightPx={floatGap}
+        capsuleInsetPx={TAB_BAR_FLOAT_MARGIN_H}
+        capsuleRadiusPx={TAB_BAR_RADIUS}
         blurTarget={blurTarget}
         blurVersion={blurVersion}
       />

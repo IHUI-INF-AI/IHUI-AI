@@ -24,6 +24,15 @@ class GlassBlurModule : Module() {
       Prop("blurRadius") { view: GlassBlurView, value: Float ->
         view.setBlurRadiusDp(value)
       }
+      Prop("maskInsetX") { view: GlassBlurView, value: Float ->
+        view.setMaskInsetXDp(value)
+      }
+      Prop("maskRadius") { view: GlassBlurView, value: Float ->
+        view.setMaskRadiusDp(value)
+      }
+      Prop("maskBottomGap") { view: GlassBlurView, value: Float ->
+        view.setMaskBottomGapDp(value)
+      }
     }
   }
 }

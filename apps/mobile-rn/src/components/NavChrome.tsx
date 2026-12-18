@@ -64,6 +64,7 @@ export function NavChrome({
           anchor="top"
           color={tokens.surface.bg}
           barPx={HEADER_HEIGHT_PX}
+          sideInset={HEADER_INSET_PX}
           style={styles.halo}
           testID="nav-chrome-halo"
         />
@@ -105,10 +106,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
     zIndex: 20,
   },
-  /** 顶栏四周透明柔光遮罩:通栏铺满屏幕宽,层级压在悬浮顶栏(20)之下、正文之上。 */
+  /**
+   * 顶栏四周透明柔光遮罩:与悬浮顶栏同宽(左右各 HEADER_INSET_PX 留白),
+   * 层级压在悬浮顶栏(20)之下、正文之上;不再通栏铺满吞掉圆角外的透明留白。
+   */
   halo: {
-    left: 0,
-    right: 0,
     zIndex: 19,
   },
 })
