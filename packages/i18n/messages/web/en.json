@@ -17986,14 +17986,14 @@
       "search": {
         "empty": "No search results"
       },
-      "searchPlaceholder": "Search RAG documents...",
+      "searchPlaceholder": "Search knowledge base documents...",
       "sourceType": {
         "file": "File",
         "text": "Text",
         "url": "URL"
       },
-      "subtitle": "Browse and search RAG knowledge documents",
-      "title": "Knowledge Base RAG",
+      "subtitle": "Browse and search knowledge base documents",
+      "title": "Knowledge base",
       "upload": "Upload Document"
     },
     "manage": {
@@ -18006,8 +18006,8 @@
       "partialFailed": "{failed} documents failed to delete",
       "selectAll": "Select all",
       "singleDelete": "Delete",
-      "subtitle": "Batch manage RAG documents",
-      "title": "RAG Knowledge Base Manager"
+      "subtitle": "Manage knowledge base documents in bulk",
+      "title": "Knowledge base management"
     },
     "upload": {
       "charCount": "{count} chars",
@@ -18030,10 +18030,10 @@
     "title": "Knowledge Base",
     "edit": "Edit Knowledge",
     "search": "Search Knowledge",
-    "metaTitle": "RAG Knowledge Retrieval — Vector + BM25 + Knowledge Graph | IHUI AI",
-    "metaDescription": "IHUI AI RAG knowledge retrieval: document chunking, vectorization and hybrid retrieval (vector + BM25 + knowledge graph), with real-time search and citation tracing. An enterprise-grade RAG management platform.",
-    "metaOgTitle": "RAG Knowledge Retrieval — Vector + BM25 + Knowledge Graph",
-    "metaOgDescription": "Document chunking + vectorization + hybrid retrieval + citation tracing"
+    "metaTitle": "Smart knowledge base — hybrid retrieval and citations | IHUI AI",
+    "metaDescription": "IHUI AI smart knowledge base: document chunking, semantic and keyword retrieval, and a knowledge graph, with real-time search and traceable citations.",
+    "metaOgTitle": "Smart knowledge base — hybrid retrieval and citations",
+    "metaOgDescription": "Document chunking + semantic retrieval + hybrid retrieval + traceable citations"
   },
   "learn": {
     "startLearning": "Start Learning",
@@ -19914,11 +19914,11 @@
       "expand": "Expand details",
       "goal": "Goal",
       "loading": "Loading trajectory data...",
-      "noData": "No agent execution traces",
+      "noData": "No agent run traces",
       "reasoning": "Reasoning",
       "result": "Result",
       "retry": "Retry",
-      "searchPlaceholder": "Search session_id...",
+      "searchPlaceholder": "Search session ID...",
       "sessionId": "Session ID",
       "status": "Status",
       "statusCompleted": "Completed",
@@ -19926,7 +19926,7 @@
       "step": "Step",
       "steps": "Steps",
       "timestamp": "Time",
-      "title": "Agent Execution Trajectory",
+      "title": "Agent run traces",
       "toolCalls": "Tool Calls"
     },
     "usage": {
@@ -20036,8 +20036,8 @@
     "title": "My Resources"
   },
   "cloudRuns": {
-    "title": "Cloud Agent Runs",
-    "subtitle": "View the run history and detailed output of cloud-hosted agents",
+    "title": "Cloud agent runs",
+    "subtitle": "View the run history and detailed output of cloud agents",
     "refresh": "Refresh",
     "loadFailed": "Failed to load",
     "empty": "No runs yet",
@@ -20047,9 +20047,9 @@
     "error": "Error",
     "back": "Back",
     "detailTitle": "Run Details",
-    "runId": "Run ID",
-    "agentType": "Agent Type",
-    "sessionAlias": "Session Alias",
+    "runId": "Task ID",
+    "agentType": "Agent type",
+    "sessionAlias": "Session name",
     "startTime": "Start Time",
     "endTime": "End Time",
     "task": "Task",
@@ -20059,7 +20059,10 @@
     "noTask": "No task description",
     "prev": "Previous",
     "pagination": "Page {page} / {totalPages}, {total} total",
-    "next": "Next"
+    "next": "Next",
+    "loginRequired": "Sign in to view run history",
+    "agentTypeStandard": "Standard",
+    "agentTypeCustom": "Custom"
   },
   "contextCompaction": {
     "title": "Context Compaction",
@@ -20522,7 +20525,7 @@
     "collapse": "Collapse",
     "comments": "Comments",
     "commission": "Commission",
-    "cloudAgent": "Cloud Agent",
+    "cloudAgent": "Cloud agents",
     "computerUse": "Computer Use",
     "contact": "Contact",
     "contentGroup": "Content",
@@ -20612,7 +20615,7 @@
     "knowledgeBase": "Knowledge Base",
     "knowledgeCards": "Knowledge Cards",
     "knowledgeGraph": "Knowledge Graph",
-    "knowledgeRag": "RAG Knowledge",
+    "knowledgeRag": "Smart knowledge base",
     "language": "Language",
     "learn": "Learn",
     "lecturers": "Lecturers",
@@ -20662,7 +20665,7 @@
     "modelsRedeem": "Redeem",
     "modelsReferral": "Referral",
     "modelsSkills": "Skills",
-    "modelsTrajectory": "Agent Trajectory",
+    "modelsTrajectory": "Agent runs",
     "modelsUsage": "Usage",
     "modelsUsers": "Users",
     "myLearning": "My Learning",
@@ -20888,7 +20891,7 @@
     "traderPlans": "Trader plans",
     "knowledgeSearch": "Memory search",
     "knowledgeBaseManage": "Knowledge base",
-    "ragKnowledge": "RAG knowledge base",
+    "ragKnowledge": "Smart knowledge base",
     "knowledgePlanetNav": "Knowledge planet",
     "memoryLibrary": "Memory library",
     "memoryManage": "Memory manager",
@@ -20906,7 +20909,7 @@
     "featureCenter": "Feature center",
     "agentsNav": "Agents",
     "subagentsNav": "Subagents",
-    "cloudRunAgents": "Cloud-hosted agents",
+    "cloudRunAgents": "Cloud agents",
     "superAgent": "Super agent",
     "agentRuntime": "Runtime",
     "agentPlan": "Plan",

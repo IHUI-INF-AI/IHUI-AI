@@ -10,7 +10,15 @@ import { useTranslations } from 'next-intl'
 import { Clock, Loader2, RefreshCw, Cloud, FileText } from 'lucide-react'
 
 import { getCloudRun, listCloudRuns } from '@ihui/api-client'
+import { AuthGatePrompt } from '@/components/common'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTopBarBack } from '@/stores/topbar-back'
+
+function formatRunTime(value?: string) {
+  if (!value) return '-'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
 
 interface CloudRun {
   run_id: string
@@ -37,6 +45,9 @@ const PAGE_SIZE = 20
 
 export function CloudRunsView() {
   const t = useTranslations('cloudRuns')
+  const tRef = React.useRef(t)
+  tRef.current = t
+  const { allow } = useAuthGate()
   const [data, setData] = React.useState<RunListData | null>(null)
   const [selected, setSelected] = React.useState<CloudRun | null>(null)
   const [loading, setLoading] = React.useState(false)
@@ -45,6 +56,7 @@ export function CloudRunsView() {
   // 加载历史列表(供列表页/刷新用)
   const loadList = React.useCallback(
     async (page = 1) => {
+      if (!allow) return
       setLoading(true)
       setError('')
       const res = await listCloudRuns({ page, page_size: PAGE_SIZE })
@@ -52,15 +64,16 @@ export function CloudRunsView() {
       if (res.success && res.data) {
         setData(res.data)
       } else {
-        setError((res as { message?: string }).message || t('loadFailed'))
+        setError((res as { message?: string }).message || tRef.current('loadFailed'))
       }
     },
-    [t],
+    [allow],
   )
 
   // 打开某条运行详情
   const openDetail = React.useCallback(
     async (run: CloudRun) => {
+      if (!allow) return
       setLoading(true)
       setError('')
       const res = await getCloudRun(run.run_id)
@@ -68,15 +81,15 @@ export function CloudRunsView() {
       if (res.success && res.data) {
         setSelected(res.data)
       } else {
-        setError((res as { message?: string }).message || t('loadFailed'))
+        setError((res as { message?: string }).message || tRef.current('loadFailed'))
       }
     },
-    [t],
+    [allow],
   )
 
   React.useEffect(() => {
-    void loadList(1)
-  }, [loadList])
+    if (allow) void loadList(1)
+  }, [allow, loadList])
 
   // 统一返回键(2026-09-08 立):详情视图时向顶栏声明返回意图(拉出顶栏返回按钮),
   // 列表视图时撤回(顶栏返回按钮动画收起)。页内内联返回按钮已废除。
@@ -94,6 +107,14 @@ export function CloudRunsView() {
       : s === 'running'
         ? 'animate-pulse bg-primary'
         : 'bg-emerald-500'
+
+  if (!allow) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-4">
+        <AuthGatePrompt message={t('loginRequired')} />
+      </div>
+    )
+  }
 
   // 详情视图(返回键已统一收敛到顶栏,见 useTopBarBack 声明)
   if (selected) {
@@ -118,7 +139,11 @@ export function CloudRunsView() {
           <dl className="space-y-3 text-body">
             <div className="flex gap-3">
               <dt className="w-24 shrink-0 text-muted-foreground">{t('agentType')}</dt>
-              <dd className="font-medium">{selected.agent_type || 'loop_v2'}</dd>
+              <dd className="font-medium">
+                {!selected.agent_type || selected.agent_type === 'loop_v2'
+                  ? t('agentTypeStandard')
+                  : t('agentTypeCustom')}
+              </dd>
             </div>
             <div className="flex gap-3">
               <dt className="w-24 shrink-0 text-muted-foreground">{t('sessionAlias')}</dt>
@@ -126,11 +151,11 @@ export function CloudRunsView() {
             </div>
             <div className="flex gap-3">
               <dt className="w-24 shrink-0 text-muted-foreground">{t('startTime')}</dt>
-              <dd>{selected.started_at || '-'}</dd>
+              <dd>{formatRunTime(selected.started_at)}</dd>
             </div>
             <div className="flex gap-3">
               <dt className="w-24 shrink-0 text-muted-foreground">{t('endTime')}</dt>
-              <dd>{selected.ended_at || '-'}</dd>
+              <dd>{formatRunTime(selected.ended_at)}</dd>
             </div>
           </dl>
         </div>
@@ -203,9 +228,11 @@ export function CloudRunsView() {
           <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : !data || data.list.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
-          <Cloud className="h-5 w-5" /> {t('empty')}
-        </div>
+        error ? null : (
+          <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
+            <Cloud className="h-5 w-5" /> {t('empty')}
+          </div>
+        )
       ) : (
         <>
           <ul className="space-y-2">
@@ -216,10 +243,7 @@ export function CloudRunsView() {
                   onClick={() => void openDetail(run)}
                   className="w-full rounded-md border border-stroke-default p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <code className="truncate rounded bg-muted px-1 text-label text-muted-foreground">
-                      {run.run_id.slice(0, 18)}
-                    </code>
+                  <div className="mb-1 flex items-center justify-end gap-3">
                     <span className="inline-flex items-center gap-1.5 text-label font-medium">
                       <span className={`h-2 w-2 rounded-full ${statusDot(run.status)}`} />
                       {statusLabel(run.status)}
@@ -230,7 +254,7 @@ export function CloudRunsView() {
                   </p>
                   <div className="flex items-center gap-3 text-label text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" /> {run.started_at || '-'}
+                      <Clock className="h-3 w-3" /> {formatRunTime(run.started_at)}
                     </span>
                     {run.output_summary && (
                       <span className="line-clamp-1 text-muted-foreground">

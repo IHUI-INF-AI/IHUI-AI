@@ -17976,14 +17976,14 @@
       "search": {
         "empty": "暫無搜索結果"
       },
-      "searchPlaceholder": "搜索 RAG 文檔...",
+      "searchPlaceholder": "搜尋知識庫文件...",
       "sourceType": {
         "file": "文件",
         "text": "文本",
         "url": "鏈接"
       },
-      "subtitle": "瀏覽、搜索 RAG 知識庫文檔",
-      "title": "知識庫 RAG",
+      "subtitle": "瀏覽、搜尋知識庫文件",
+      "title": "知識庫",
       "upload": "上傳文檔"
     },
     "manage": {
@@ -17996,8 +17996,8 @@
       "partialFailed": "{failed} 個文檔刪除失敗",
       "selectAll": "全選",
       "singleDelete": "刪除",
-      "subtitle": "批量管理 RAG 文檔",
-      "title": "RAG 知識庫管理"
+      "subtitle": "批次管理知識庫文件",
+      "title": "知識庫管理"
     },
     "upload": {
       "charCount": "{count} 字符",
@@ -18020,10 +18020,10 @@
     "title": "知識庫",
     "edit": "編輯知識",
     "search": "搜索知識",
-    "metaTitle": "RAG 知識檢索 — 向量 + BM25 + 知識圖譜 | 智匯 AI",
-    "metaDescription": "智匯 AI RAG 知識檢索:文檔分塊、向量化、混合檢索(向量 + BM25 + 知識圖譜),支持實時搜索與引用追溯。企業級 RAG 管理平臺。",
-    "metaOgTitle": "RAG 知識檢索 — 向量 + BM25 + 知識圖譜",
-    "metaOgDescription": "文檔分塊 + 向量化 + 混合檢索 + 引用追溯"
+    "metaTitle": "智慧檢索知識庫 — 混合檢索與引用追溯 | 智匯 AI",
+    "metaDescription": "智匯 AI 智慧檢索知識庫：支援文件分塊、語意檢索、關鍵字檢索與知識圖譜，提供即時搜尋與引用追溯，讓每一條回答都有據可查。",
+    "metaOgTitle": "智慧檢索知識庫 — 混合檢索與引用追溯",
+    "metaOgDescription": "文件分塊 + 語意檢索 + 混合檢索 + 引用追溯"
   },
   "learn": {
     "startLearning": "開始學習",
@@ -19530,7 +19530,7 @@
           "model": "模型",
           "modelPlaceholder": "輸入模型名稱 (如 stepfun/step-3.7-flash)",
           "promptName": "Prompt",
-          "promptNamePlaceholder": "輸入 Prompt 名稱",
+          "promptNamePlaceholder": "輸入提示詞名稱",
           "running": "評估中...",
           "submit": "開始評估"
         },
@@ -19668,7 +19668,7 @@
     "navLogs": "日誌",
     "navModel": "模型",
     "navOverview": "概覽",
-    "navPrompts": "Prompt 管理",
+    "navPrompts": "提示詞管理",
     "navRedeem": "兌換碼",
     "navSkills": "技能",
     "navUsage": "使用",
@@ -19707,25 +19707,25 @@
     "perMillion": "/百萬 tokens",
     "price": "價格",
     "prompts": {
-      "create": "創建 Prompt",
+      "create": "建立提示詞",
       "delete": "刪除",
       "detail": {
         "close": "關閉",
         "content": "內容",
-        "title": "Prompt 詳情",
+        "title": "提示詞詳情",
         "version": "版本 {version}"
       },
       "edit": "編輯",
-      "empty": "暫無 Prompt",
+      "empty": "暫無提示詞",
       "form": {
         "cancel": "取消",
         "content": "內容",
-        "contentPlaceholder": "輸入 Prompt 模板內容...",
+        "contentPlaceholder": "輸入提示詞範本內容...",
         "contentRequired": "請輸入內容",
         "description": "描述",
-        "descriptionPlaceholder": "輸入 Prompt 描述（可選）",
+        "descriptionPlaceholder": "輸入提示詞描述（可選）",
         "name": "名稱",
-        "namePlaceholder": "輸入 Prompt 名稱",
+        "namePlaceholder": "輸入提示詞名稱",
         "nameRequired": "請輸入名稱",
         "submit": "提交"
       },
@@ -19743,7 +19743,7 @@
       "messages": {
         "createFailed": "創建失敗",
         "createSuccess": "創建成功",
-        "deleteConfirm": "確定刪除 Prompt \"{name}\"？",
+        "deleteConfirm": "確定刪除提示詞「{name}」嗎？",
         "deleteFailed": "刪除失敗",
         "deleteSuccess": "刪除成功",
         "loadFailed": "加載失敗",
@@ -19751,8 +19751,8 @@
         "updateSuccess": "更新成功"
       },
       "rollback": "回滾",
-      "searchPlaceholder": "搜索 Prompt 名稱...",
-      "subtitle": "創建、編輯和管理 Prompt 模板與版本",
+      "searchPlaceholder": "搜尋提示詞名稱...",
+      "subtitle": "建立、編輯和管理提示詞範本與版本",
       "table": {
         "actions": "操作",
         "description": "描述",
@@ -19760,7 +19760,7 @@
         "name": "名稱",
         "updatedAt": "更新時間"
       },
-      "title": "Prompt 管理",
+      "title": "提示詞管理",
       "view": "查看"
     },
     "quickFilters": {
@@ -19904,11 +19904,11 @@
       "expand": "展開詳情",
       "goal": "目標",
       "loading": "正在加載軌跡數據...",
-      "noData": "暫無 Agent 執行軌跡",
+      "noData": "暫無智慧體執行軌跡",
       "reasoning": "推理過程",
       "result": "結果",
       "retry": "重試",
-      "searchPlaceholder": "搜索 session_id...",
+      "searchPlaceholder": "搜尋工作階段編號...",
       "sessionId": "會話 ID",
       "status": "狀態",
       "statusCompleted": "已完成",
@@ -19916,7 +19916,7 @@
       "step": "步驟",
       "steps": "步驟數",
       "timestamp": "時間",
-      "title": "Agent 執行軌跡",
+      "title": "智慧體執行軌跡",
       "toolCalls": "工具調用"
     },
     "usage": {
@@ -20026,8 +20026,8 @@
     "title": "我的資源"
   },
   "cloudRuns": {
-    "title": "雲託管 Agent 運行",
-    "subtitle": "查看雲託管 Agent 的歷次運行記錄與詳細輸出",
+    "title": "雲端智慧體運行記錄",
+    "subtitle": "查看雲端智慧體的歷史運行記錄與詳細輸出",
     "refresh": "重新整理",
     "loadFailed": "載入失敗",
     "empty": "暫無運行記錄",
@@ -20037,9 +20037,9 @@
     "error": "失敗",
     "back": "返回",
     "detailTitle": "運行詳情",
-    "runId": "運行 ID",
-    "agentType": "Agent 類型",
-    "sessionAlias": "會話別名",
+    "runId": "任務編號",
+    "agentType": "智慧體類型",
+    "sessionAlias": "會話名稱",
     "startTime": "開始時間",
     "endTime": "結束時間",
     "task": "任務描述",
@@ -20049,7 +20049,10 @@
     "noTask": "無任務描述",
     "prev": "上一頁",
     "pagination": "第 {page} / {totalPages} 頁,共 {total} 條",
-    "next": "下一頁"
+    "next": "下一頁",
+    "loginRequired": "請先登入後查看運行記錄",
+    "agentTypeStandard": "標準模式",
+    "agentTypeCustom": "自訂模式"
   },
   "contextCompaction": {
     "title": "上下文壓縮",
@@ -20511,7 +20514,7 @@
     "collapse": "收起",
     "comments": "評論",
     "commission": "傭金",
-    "cloudAgent": "雲託管 Agent",
+    "cloudAgent": "雲端智慧體",
     "computerUse": "瀏覽器控制",
     "contact": "聯系我們",
     "contentGroup": "內容",
@@ -20601,7 +20604,7 @@
     "knowledgeBase": "知識庫",
     "knowledgeCards": "知識卡片",
     "knowledgeGraph": "知識圖譜",
-    "knowledgeRag": "RAG 知識庫",
+    "knowledgeRag": "智慧檢索知識庫",
     "language": "語言",
     "learn": "學習",
     "lecturers": "講師",
@@ -20647,11 +20650,11 @@
     "modelsKeys": "密鑰管理",
     "modelsLogs": "調用日誌",
     "modelsOverview": "模型總覽",
-    "modelsPrompts": "Prompt 管理",
+    "modelsPrompts": "提示詞管理",
     "modelsRedeem": "兌換碼",
     "modelsReferral": "推薦獎勵",
     "modelsSkills": "技能",
-    "modelsTrajectory": "Agent 軌跡",
+    "modelsTrajectory": "智慧體運行軌跡",
     "modelsUsage": "用量",
     "modelsUsers": "用戶",
     "myLearning": "我的學習",
@@ -20878,7 +20881,7 @@
     "traderPlans": "交易者方案",
     "knowledgeSearch": "記憶搜尋",
     "knowledgeBaseManage": "知識庫管理",
-    "ragKnowledge": "RAG 知識庫",
+    "ragKnowledge": "智慧檢索知識庫",
     "knowledgePlanetNav": "知識星球",
     "memoryLibrary": "記憶庫",
     "memoryManage": "記憶管理",
@@ -20896,7 +20899,7 @@
     "featureCenter": "功能中心",
     "agentsNav": "智慧體",
     "subagentsNav": "子智慧體",
-    "cloudRunAgents": "雲託管 Agent",
+    "cloudRunAgents": "雲端智慧體",
     "superAgent": "超級智慧體",
     "agentRuntime": "執行時",
     "agentPlan": "計畫",
