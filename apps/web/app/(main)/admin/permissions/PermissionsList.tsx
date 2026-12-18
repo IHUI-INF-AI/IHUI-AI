@@ -54,7 +54,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   return (
     <div className="space-y-4">
       {grouped.map(([resource, list]) => (
-        <section key={resource} className="overflow-hidden rounded-lg border border-stroke-default">
+        <section key={resource} className="overflow-hidden rounded-lg">
           <header className="flex items-center gap-2 bg-muted/40 px-4 py-2">
             <Lock className="h-4 w-4 text-muted-foreground" />
             <span className="section-title-sm">{resource}</span>

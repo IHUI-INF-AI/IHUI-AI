@@ -358,7 +358,7 @@ export default function AdminRelayParamOpsPage() {
           <CardDescription className="whitespace-nowrap">{t('listDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-stroke-default">
+          <div className="rounded-md">
             <DataTable<any>
               columns={columns}
               data={rules ?? []}

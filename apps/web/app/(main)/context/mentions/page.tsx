@@ -216,7 +216,7 @@ function DetailPanel({
             <p className="text-label font-medium text-muted-foreground">
               {t('schemaCols', { count: schema.columns.length })}
             </p>
-            <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md border border-stroke-default">
+            <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md">
               <div className="overflow-x-auto">
                 <table className="w-full text-label">
                   <thead className="bg-muted/50">

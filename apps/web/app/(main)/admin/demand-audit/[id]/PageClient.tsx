@@ -146,7 +146,7 @@ export default function DemandAuditDetailPage() {
           {(error as Error).message}
         </div>
       ) : !row ? (
-        <div className="rounded-lg border border-stroke-default empty-state">{tc('noData')}</div>
+        <div className="rounded-lg empty-state">{tc('noData')}</div>
       ) : (
         <>
           <Card>

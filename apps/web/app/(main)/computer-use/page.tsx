@@ -299,7 +299,7 @@ export default function ComputerUsePage() {
               className="w-full rounded-lg bg-muted"
             />
           ) : (
-            <div className="flex h-52 items-center justify-center rounded-lg border border-stroke-default border-dashed text-body text-muted-foreground">
+            <div className="flex h-52 items-center justify-center rounded-lg text-body text-muted-foreground">
               {t('screenshotHint')}
             </div>
           )}
@@ -353,7 +353,7 @@ export default function ComputerUsePage() {
           <MousePointerClick className="h-4 w-4" /> {t('snapshotTitle', { count: elements.length })}
         </h2>
         {elements.length === 0 ? (
-          <div className="flex h-28 items-center justify-center rounded-lg border border-stroke-default border-dashed text-body text-muted-foreground">
+          <div className="flex h-28 items-center justify-center rounded-lg text-body text-muted-foreground">
             {openInfo ? t('snapshotEmptyOpen') : t('snapshotEmptyClosed')}
           </div>
         ) : (

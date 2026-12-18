@@ -107,7 +107,7 @@ export default function RefundDetailPage() {
           {(error as Error).message}
         </div>
       ) : !refund ? (
-        <div className="rounded-lg border border-stroke-default empty-state">{t('noData')}</div>
+        <div className="rounded-lg empty-state">{t('noData')}</div>
       ) : (
         <RefundDetailInfo
           refund={refund}

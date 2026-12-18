@@ -38,7 +38,7 @@ export function ChapterList({
 
   if (!lessonId) {
     return (
-      <div className="rounded-lg border border-stroke-default empty-state">
+      <div className="rounded-lg empty-state">
         <ListOrdered className="empty-state-icon" />
         {t('selectCourseFirst')}
       </div>
@@ -46,7 +46,7 @@ export function ChapterList({
   }
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-stroke-default empty-state">
+      <div className="rounded-lg empty-state">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -54,7 +54,7 @@ export function ChapterList({
   }
   if (noEndpoint) {
     return (
-      <div className="rounded-lg border border-stroke-default empty-state">
+      <div className="rounded-lg empty-state">
         <ListOrdered className="empty-state-icon" />
         {t('endpointNotConfigured')}
       </div>
@@ -62,7 +62,7 @@ export function ChapterList({
   }
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-stroke-default empty-state">
+      <div className="rounded-lg empty-state">
         <ListOrdered className="empty-state-icon" />
         {t('noChapters')}
       </div>
@@ -73,7 +73,7 @@ export function ChapterList({
       {rows.map((ch) => {
         const isExp = expanded.has(ch.id)
         return (
-          <div key={ch.id} className="rounded-lg border border-stroke-default">
+          <div key={ch.id} className="rounded-lg">
             <div className="flex items-center gap-2 px-4 py-3 hover:bg-muted/30">
               <Button
                 aria-label="展开"

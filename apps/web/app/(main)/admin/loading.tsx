@@ -22,7 +22,7 @@ export default function AdminLoading() {
       </div>
 
       {/* 内容卡片骨架 */}
-      <div className="rounded-lg border border-stroke-default">
+      <div className="rounded-lg">
         {/* 表头 */}
         <div className="grid grid-cols-4 gap-4 px-4 py-3">
           {Array.from({ length: 4 }).map((_, i) => (

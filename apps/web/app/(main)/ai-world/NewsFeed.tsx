@@ -105,7 +105,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   return (
     <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-stroke-strong hover:bg-accent/30">
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stroke-default bg-muted/40">
+        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/40">
           {selected ? (
             <Sparkles className="h-4 w-4 text-amber-500" />
           ) : (

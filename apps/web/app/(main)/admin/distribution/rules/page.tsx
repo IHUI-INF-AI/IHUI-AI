@@ -181,7 +181,7 @@ export default function AdminDistributionRulesPage() {
         />
       )}
 
-      <div className="overflow-hidden rounded-lg border border-stroke-default">
+      <div className="overflow-hidden rounded-lg">
         <DataTable<(typeof items)[number]>
           columns={columns}
           data={items}

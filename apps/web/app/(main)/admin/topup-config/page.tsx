@@ -308,7 +308,7 @@ export default function AdminTopupConfigPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-stroke-default">
+          <div className="rounded-md">
             <DataTable<TierRule>
               columns={columns}
               data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}

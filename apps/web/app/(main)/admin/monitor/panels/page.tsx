@@ -443,7 +443,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 className="h-7 w-32 rounded-md border border-stroke-default bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:border-stroke-info-soft focus:outline-none"
               />
             </div>
-            <div className="flex h-7 items-center overflow-hidden rounded-md border border-stroke-default bg-muted/40">
+            <div className="flex h-7 items-center overflow-hidden rounded-md bg-muted/40">
               {RANGES.map((r) => (
                 <button
                   key={r.seconds}

@@ -123,7 +123,7 @@ export function CheckinTabs({
             {t('emptyRecords')}
           </div>
         ) : (
-          <div className="rounded-xl border border-stroke-default">
+          <div className="rounded-xl">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
@@ -206,7 +206,7 @@ export function CheckinTabs({
             {t('emptyCredits')}
           </div>
         ) : (
-          <div className="rounded-xl border border-stroke-default">
+          <div className="rounded-xl">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>

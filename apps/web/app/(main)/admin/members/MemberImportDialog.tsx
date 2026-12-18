@@ -196,7 +196,7 @@ export function MemberImportDialog({
                 </span>
               </div>
               {result.resultItemList.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border border-stroke-default">
+                <div className="overflow-x-auto rounded-md">
                   <DataTable<ImportResultItem>
                     columns={columns}
                     data={result.resultItemList}

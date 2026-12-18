@@ -251,7 +251,7 @@ export function AccountTable({
           </NativeSelect>
         )}
       </div>
-      <div className="rounded-xl border border-stroke-default">
+      <div className="rounded-xl">
         {/* min-w only floors the narrowest usable width; column show/hide is driven by the
             container-query ladder in globals.css. table-fixed pins declared widths so an
             overlong UUID account name no longer squeezes the rest into slivers. */}

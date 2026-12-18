@@ -46,7 +46,7 @@ function AppCard({
   onReport: (item: GenAppSquareItem) => void
 }) {
   return (
-    <article className="group ui-lift flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-white shadow-elevation-sm">
+    <article className="group ui-lift flex flex-col overflow-hidden rounded-lg bg-white shadow-elevation-sm">
       <Link href={`/s/${item.shortCode}`} className="block">
         <div className="relative h-32 overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
           {item.cover ? (

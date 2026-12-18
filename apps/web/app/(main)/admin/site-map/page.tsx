@@ -158,7 +158,7 @@ export default function AdminSiteMapPage() {
                     {group.label}
                     <span className="ml-1 tabular-nums opacity-70">{group.items.length}</span>
                   </h2>
-                  <div className="border-stroke-default divide-stroke-default overflow-hidden rounded-xl border">
+                  <div className="divide-stroke-default overflow-hidden rounded-xl">
                     {group.items.map((route) => (
                       <div
                         key={`${route.path}-${route.group}`}

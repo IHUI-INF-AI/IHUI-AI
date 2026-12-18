@@ -68,7 +68,7 @@ export function DictTable({
       {list.map((d) => {
         const isOpen = expanded.has(d.id)
         return (
-          <div key={d.id} className="overflow-hidden rounded-lg border border-stroke-default">
+          <div key={d.id} className="overflow-hidden rounded-lg">
             <div className="flex items-center justify-between bg-muted/30 px-4 py-3">
               <button
                 onClick={() => onToggle(d.id)}

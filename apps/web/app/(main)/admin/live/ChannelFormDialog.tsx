@@ -42,7 +42,7 @@ const TiptapRichText = dynamic(
   () => import('@/components/form/TiptapRichText').then((m) => m.TiptapRichText),
   {
     ssr: false,
-    loading: () => <div className="min-h-[200px] rounded-lg border border-stroke-default" />,
+    loading: () => <div className="min-h-[200px] rounded-lg" />,
   },
 )
 

@@ -418,7 +418,7 @@ export default function AgentDetailPage() {
               <PermissionConfirmDialog open={permOpen} onOpenChange={setPermOpen} toolCall={null} />
             </TabsContent>
             <TabsContent value="runtime" className="mt-3 space-y-4">
-              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg border border-stroke-default">
+              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg">
                 <AgentRuntimePanel />
               </div>
             </TabsContent>

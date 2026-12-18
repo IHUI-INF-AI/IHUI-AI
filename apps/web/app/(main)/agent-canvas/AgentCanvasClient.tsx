@@ -422,7 +422,7 @@ export function AgentCanvasClient({ onSwitchToCanvas }: { onSwitchToCanvas?: () 
         onClear={handleClear}
         onSwitchToCanvas={onSwitchToCanvas}
       />
-      <div className="flex h-[calc(100vh-210px)] min-h-[480px] rounded-lg border border-stroke-default bg-card">
+      <div className="flex h-[calc(100vh-210px)] min-h-[480px] rounded-lg bg-card">
         <NodePalette onAdd={(type) => addNodeAt(type)} />
         <div className="min-w-0 flex-1" ref={flowRef}>
           <ReactFlow

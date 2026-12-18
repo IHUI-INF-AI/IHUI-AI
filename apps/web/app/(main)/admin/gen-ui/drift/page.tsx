@@ -443,7 +443,7 @@ export default function GenUiDriftPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-stroke-default bg-shell-panel">
+          <section className="rounded-lg bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">页面明细</h2>
