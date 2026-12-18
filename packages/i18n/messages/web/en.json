@@ -31018,7 +31018,8 @@
     "snapshotsEmpty": "No snapshots",
     "maintRestore": "Restore",
     "maintDelete": "Delete",
-    "maintClose": "Close"
+    "maintClose": "Close",
+    "localSession": "Local session"
   },
   "appUpdate": {
     "gateQuitFailed": "Failed to quit",
@@ -31313,7 +31314,8 @@
     "batchPendingReview": "Pending review",
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
-    "batchUnknown": "Unknown"
+    "batchUnknown": "Unknown",
+    "emptyValue": "Empty"
   },
   "adminOrgGovernance": {
     "version": "Version",

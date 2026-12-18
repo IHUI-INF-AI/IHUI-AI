@@ -30841,7 +30841,8 @@
     "snapshotsEmpty": "스냅샷 없음",
     "maintRestore": "복원",
     "maintDelete": "삭제",
-    "maintClose": "닫기"
+    "maintClose": "닫기",
+    "localSession": "로컬 세션"
   },
   "appUpdate": {
     "gateQuitFailed": "종료 실패",
@@ -31136,7 +31137,8 @@
     "batchPendingReview": "검토 대기",
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
-    "batchUnknown": "알 수 없음"
+    "batchUnknown": "알 수 없음",
+    "emptyValue": "비어 있음"
   },
   "adminOrgGovernance": {
     "version": "버전",

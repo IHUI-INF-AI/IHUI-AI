@@ -31038,7 +31038,8 @@
     "snapshotsEmpty": "暂无快照",
     "maintRestore": "恢复",
     "maintDelete": "删除",
-    "maintClose": "关闭"
+    "maintClose": "关闭",
+    "localSession": "本机会话"
   },
   "appUpdate": {
     "gateQuitFailed": "退出失败",
@@ -31333,7 +31334,8 @@
     "batchPendingReview": "待确认",
     "batchVerified": "已核对",
     "batchRejected": "已驳回",
-    "batchUnknown": "未知状态"
+    "batchUnknown": "未知状态",
+    "emptyValue": "空"
   },
   "adminOrgGovernance": {
     "version": "版本",

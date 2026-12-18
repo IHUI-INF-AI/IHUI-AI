@@ -30842,7 +30842,8 @@
     "snapshotsEmpty": "スナップショットなし",
     "maintRestore": "復元",
     "maintDelete": "削除",
-    "maintClose": "閉じる"
+    "maintClose": "閉じる",
+    "localSession": "ローカルセッション"
   },
   "appUpdate": {
     "gateQuitFailed": "終了に失敗しました",
@@ -31137,7 +31138,8 @@
     "batchPendingReview": "確認待ち",
     "batchVerified": "確認済み",
     "batchRejected": "却下済み",
-    "batchUnknown": "不明"
+    "batchUnknown": "不明",
+    "emptyValue": "空"
   },
   "adminOrgGovernance": {
     "version": "バージョン",
