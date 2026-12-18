@@ -32875,5 +32875,13 @@
     "watchHint": "{runs} dispatches in the last 7 days with under half succeeding. Open it to see the failures, or add a constraint before dispatching again.",
     "dormantLabel": "Dormant {days} days",
     "dormantHint": "This agent has had no dispatch for over two weeks. Talk to the supervisor when you need it, or consider disabling it."
+  },
+  "masterCockpit": {
+    "libraryAria": "Agent library",
+    "workspaceAria": "Supervisor workspace",
+    "closeWorkspaceAria": "Close workspace",
+    "workspaceTitle": "Supervisor workspace",
+    "backToWorkspace": "Back to workspace",
+    "collapseWorkspaceAria": "Collapse workspace"
   }
 }

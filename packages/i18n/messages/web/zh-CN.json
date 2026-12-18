@@ -32885,5 +32885,13 @@
     "watchHint": "近 7 天派单 {runs} 次，成功率不足一半。建议点开看失败原因，或给它补一条约束再派。",
     "dormantLabel": "沉睡 {days} 天",
     "dormantHint": "这个智能体已经两周以上没接到派单。需要它时直接跟总管说，或考虑停用。"
+  },
+  "masterCockpit": {
+    "libraryAria": "智能体库",
+    "workspaceAria": "总管工作区",
+    "closeWorkspaceAria": "关闭工作区",
+    "workspaceTitle": "总管工作区",
+    "backToWorkspace": "回工作空间",
+    "collapseWorkspaceAria": "收起工作区"
   }
 }

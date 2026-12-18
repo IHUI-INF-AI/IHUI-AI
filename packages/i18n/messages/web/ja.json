@@ -32879,5 +32879,13 @@
     "watchHint": "直近7日で {runs} 回派遣され、成功率が半分未満です。開いて失敗理由を確認するか、制約を追加してから再派遣してください。",
     "dormantLabel": "休眠 {days} 日",
     "dormantHint": "このエージェントは2週間以上派遣されていません。必要ならスーパーバイザーに伝えるか、停止を検討してください。"
+  },
+  "masterCockpit": {
+    "libraryAria": "エージェントライブラリ",
+    "workspaceAria": "スーパーバイザーワークスペース",
+    "closeWorkspaceAria": "ワークスペースを閉じる",
+    "workspaceTitle": "スーパーバイザーワークスペース",
+    "backToWorkspace": "ワークスペースに戻る",
+    "collapseWorkspaceAria": "ワークスペースを折りたたむ"
   }
 }

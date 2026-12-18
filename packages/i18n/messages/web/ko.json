@@ -32878,5 +32878,13 @@
     "watchHint": "최근 7일간 {runs}회 배차되었고 성공률이 절반 미만입니다. 열어서 실패 원인을 보거나 제약을 추가한 뒤 다시 배차하세요.",
     "dormantLabel": "휴면 {days}일",
     "dormantHint": "이 에이전트는 2주 넘게 배차되지 않았습니다. 필요할 때 슈퍼바이저에게 말하거나 중지를 고려하세요."
+  },
+  "masterCockpit": {
+    "libraryAria": "에이전트 라이브러리",
+    "workspaceAria": "슈퍼바이저 워크스페이스",
+    "closeWorkspaceAria": "워크스페이스 닫기",
+    "workspaceTitle": "슈퍼바이저 워크스페이스",
+    "backToWorkspace": "워크스페이스로 돌아가기",
+    "collapseWorkspaceAria": "워크스페이스 접기"
   }
 }
