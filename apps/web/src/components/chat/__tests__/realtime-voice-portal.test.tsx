@@ -14,7 +14,23 @@
 
 import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
 import { RealtimeVoiceDialog } from '../realtime-voice-dialog'
 
 // 浮层只管展示,把会连 WebSocket 的引擎整体替掉
