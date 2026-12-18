@@ -1,0 +1,81 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 税局会话独立保活进程（2026-12-18 立）。
+ *
+ * 立因：此前保活定时器挂在 API 进程内，蓝绿部署、API 崩溃或重启都会让保活跟着停；
+ * 用户要求的是在线服务端永久保活，不依赖本地电脑，也不能被一次发布打断。
+ * 本进程由独立 Windows 服务托管，常驻在线服务器，每 60 秒扫一次号池到期会话：
+ *   - 与 API 内的保活调度共用同一套 probeTaxSession 真实业务接口续期链路；
+ *   - 跨进程用 next_probe_at 条件 UPDATE 原子抢占，不会重复请求税局；
+ *   - API 全部重启期间本进程仍持续续期，发布完成后两边并行兜底。
+ *
+ * 启动：node --require tsx/preflight.cjs --import tsx src/workers/tax-session-keepalive-worker.ts
+ * 环境变量 TAX_KEEPALIVE_WORKER_INTERVAL_MS 可调扫描间隔（默认 60000，最低 15000）。
+ */
+import 'dotenv/config'
+import { closeDbPools } from '../db/index.js'
+import { runTaxSessionKeepaliveOnce } from '../jobs/tax-session-keepalive.js'
+import { logger } from '../utils/logger.js'
+
+const DEFAULT_INTERVAL_MS = 60_000
+const parsedInterval = Number(process.env.TAX_KEEPALIVE_WORKER_INTERVAL_MS)
+const intervalMs =
+  Number.isFinite(parsedInterval) && parsedInterval >= 15_000
+    ? Math.floor(parsedInterval)
+    : DEFAULT_INTERVAL_MS
+
+let stopped = false
+let timer: NodeJS.Timeout | null = null
+let rounds = 0
+
+async function tick(): Promise<void> {
+  if (stopped) return
+  rounds += 1
+  try {
+    const result = await runTaxSessionKeepaliveOnce()
+    if (result.probed > 0) {
+      logger.info('[tax-keepalive-worker] 本轮保活完成', {
+        round: rounds,
+        probed: result.probed,
+        healthy: result.healthy,
+      })
+    } else if (rounds % 30 === 0) {
+      logger.info('[tax-keepalive-worker] 进程存活，暂无到期会话', { round: rounds })
+    }
+  } catch (error) {
+    logger.warn('[tax-keepalive-worker] 本轮保活异常', {
+      round: rounds,
+      err: (error as Error).message,
+    })
+  }
+  if (!stopped) {
+    timer = setTimeout(() => {
+      void tick()
+    }, intervalMs)
+  }
+}
+
+async function shutdown(signal: string): Promise<void> {
+  if (stopped) return
+  stopped = true
+  if (timer) clearTimeout(timer)
+  logger.info('[tax-keepalive-worker] 收到退出信号，正在关闭', { signal })
+  try {
+    await closeDbPools()
+  } catch {
+    // 退出阶段数据库连接收口失败不阻塞进程退出
+  }
+  process.exit(0)
+}
+
+process.on('SIGINT', () => {
+  void shutdown('SIGINT')
+})
+process.on('SIGTERM', () => {
+  void shutdown('SIGTERM')
+})
+
+logger.info('[tax-keepalive-worker] 独立保活进程已启动', { intervalMs })
+void tick()

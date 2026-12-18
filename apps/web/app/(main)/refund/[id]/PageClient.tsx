@@ -15,7 +15,8 @@ import { loadRefundDetail, REFUND_FALLBACK_PAGE_SIZE } from '@/lib/refund-detail
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface RefundDetail {
   id: string
@@ -88,10 +89,11 @@ export default function RefundDetailPage() {
   const locale = useLocale()
   const t = useTranslations('refundDetailPage')
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
+  const tc = useTranslations('common')
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['refund', params.id],
     queryFn: async (): Promise<RefundFullData> => {
       // W-03:仅详情 404 才允许列表降级;5xx/401/网络错误原样抛出,不再静默兜底
@@ -162,7 +164,7 @@ export default function RefundDetailPage() {
 
   if (error || !refund) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
         <Link
           href="/refund"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -170,7 +172,15 @@ export default function RefundDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={RotateCcw} title={t('notFound')} />
+        )}
       </div>
     )
   }

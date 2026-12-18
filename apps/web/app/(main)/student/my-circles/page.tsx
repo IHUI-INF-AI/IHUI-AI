@@ -15,7 +15,8 @@ import { Users, Loader2, Trash2, Eye } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyCircle {
@@ -41,6 +42,7 @@ const PAGE_SIZE = 20
 
 export default function MyCirclesPage() {
   const t = useTranslations('student')
+  const tCommon = useTranslations('common')
   const tc = useTranslations('myCircles')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -48,7 +50,7 @@ export default function MyCirclesPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', 'my-circles', page],
     queryFn: () => apiOrThrow<CirclesData>(`/api/circles/mine?page=${page}&pageSize=${PAGE_SIZE}`),
     enabled: allow,
@@ -82,19 +84,20 @@ export default function MyCirclesPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的圈子" />
+        <AuthGatePrompt message={tCommon('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tCommon('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tCommon('retry')}
+        />
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Users className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Users} title={t('empty')} />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

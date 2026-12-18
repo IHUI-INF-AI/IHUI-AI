@@ -12,7 +12,8 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface Certificate {
@@ -40,11 +41,12 @@ const STATUS_STYLE: Record<number, string> = {
 
 export default function MyCertificatesPage() {
   const t = useTranslations('student')
+  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', 'my-certificates'],
     queryFn: () => apiOrThrow<CertsData>(`/api/edu/my-certificates?page=1&pageSize=${PAGE_SIZE}`),
     enabled: allow,
@@ -62,19 +64,20 @@ export default function MyCertificatesPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的证书" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Award className="h-8 w-8 text-muted-foreground" />
-          <p className="text-label text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Award} title={t('empty')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {list.map((cert) => {

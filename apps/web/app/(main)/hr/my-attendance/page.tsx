@@ -17,7 +17,8 @@ import { CalendarCheck, Loader2, LogIn, LogOut } from 'lucide-react'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { HrSelfLinkPanel } from '@/components/hr/hr-self-link-panel'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -84,6 +85,7 @@ function clock(ts: string | null): string {
 
 export default function MyAttendancePage() {
   const t = useTranslations('hrAttendance')
+  const tc = useTranslations('common')
   const tn = useTranslations('nav')
   const { allow } = useAuthGate()
   const qc = useQueryClient()
@@ -163,7 +165,11 @@ export default function MyAttendancePage() {
           {t('loading')}
         </div>
       ) : meQuery.error ? (
-        <div className="form-error-box">{(meQuery.error as Error).message}</div>
+        <ErrorState
+          message={(meQuery.error as Error).message || tc('loadFailed')}
+          onRetry={() => void meQuery.refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : !employee ? (
         // 未绑定:只展示待确认关联(HR 邀请 + 本人同意)或"联系 HR"提示,不暴露他人档案
         <HrSelfLinkPanel />
@@ -228,11 +234,14 @@ export default function MyAttendancePage() {
                 {t('loading')}
               </div>
             ) : recordsQuery.error ? (
-              <div className="form-error-box">{(recordsQuery.error as Error).message}</div>
+              <ErrorState
+                dense
+                message={(recordsQuery.error as Error).message || tc('loadFailed')}
+                onRetry={() => void recordsQuery.refetch()}
+                retryLabel={tc('retry')}
+              />
             ) : rows.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg py-6 text-body text-muted-foreground">
-                {t('noData')}
-              </div>
+              <Empty variant="bare" title={t('noData')} />
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">

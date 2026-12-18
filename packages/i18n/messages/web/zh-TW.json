@@ -18193,6 +18193,7 @@
     },
     "loadingOrder": "加載訂單中...",
     "missingOrderNo": "缺少訂單號參數",
+    "pollExhausted": "自動重新整理已停止，請稍後重新開啟本頁查看付款結果。",
     "statusCancelled": "訂單已取消",
     "statusFailed": "支付失敗",
     "statusPaid": "支付成功",

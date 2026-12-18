@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, FileText, Loader2 } from 'lucide-react'
 
 import { ExamIntro } from './ExamIntro'
 import { ExamResult } from './ExamResult'
@@ -16,13 +17,15 @@ import { ExamAnswering } from './ExamAnswering'
 import { getExamById, getExamPaper, startExam, submitExamRecord } from '@ihui/api-client'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import type { PaperDetail, Question, SubmitResult } from './types'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function ExamTakePage() {
   const { id } = useParams<{ id: string }>()
-  const router = useRouter()
   const t = useTranslations('exam')
+  const tc = useTranslations('common')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['exam', 'paper', id],
     queryFn: async () => {
       const [paperRes, questionsRes] = await Promise.all([
@@ -113,18 +116,23 @@ export default function ExamTakePage() {
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push('/exam')}
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+        <Link
+          href="/exam"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
-        </button>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('empty')}
-        </div>
+        </Link>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={FileText} title={t('empty')} />
+        )}
       </div>
     )
   }

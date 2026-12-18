@@ -14,6 +14,8 @@ import { ArrowLeft, Edit, Loader2 } from 'lucide-react'
 import { getKnowledgeBase, getKnowledgeBaseCategories, updateKnowledgeBase } from '@ihui/api-client'
 import { KBArticleForm } from '../KBArticleForm'
 import { EMPTY_KB_FORM, type KBCategory, type KBArticle, type KBForm } from '../helpers'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function KBEditByIdPage() {
   const { id } = useParams<{ id: string }>()
@@ -35,7 +37,7 @@ export default function KBEditByIdPage() {
       return res.data.list ?? []
     },
   })
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['kb', 'detail', id],
     queryFn: async (): Promise<{ article: KBArticle }> => {
       const res = await getKnowledgeBase<{ article: KBArticle }>(id)
@@ -103,7 +105,7 @@ export default function KBEditByIdPage() {
 
   if (error || !data)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/knowledge-base"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -111,9 +113,15 @@ export default function KBEditByIdPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tCommon('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tCommon('retry')}
+          />
+        ) : (
+          <Empty icon={Edit} title={t('notFound')} />
+        )}
       </div>
     )
 

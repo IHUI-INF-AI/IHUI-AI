@@ -18224,6 +18224,7 @@
     },
     "loadingOrder": "注文を読み込み中...",
     "missingOrderNo": "注文番号が不足しています",
+    "pollExhausted": "自動更新が停止しました。後でこのページを開き直して支払い結果を確認してください。",
     "statusCancelled": "注文はキャンセルされました",
     "statusFailed": "支払い失敗",
     "statusPaid": "支払い成功",

@@ -12,6 +12,7 @@ import { Loader2, ArrowLeft, BarChart3, Users, Star, Phone } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface Stats {
@@ -38,11 +39,12 @@ const STAT_KEY: Record<StatKey, string> = {
 export default function AgentStatsPage() {
   const locale = useLocale()
   const t = useTranslations('agentsStatsPage')
+  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['agents', 'stats'],
     queryFn: () => apiOrThrow<Stats>('/api/agents/stats'),
     enabled: allow,
@@ -114,16 +116,18 @@ export default function AgentStatsPage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看智能体统计" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
           {cards.map((card) => {

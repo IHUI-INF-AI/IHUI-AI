@@ -15,7 +15,8 @@ import * as React from 'react'
 import { getArticleDetail, recordBrowseVisit } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent } from '@ihui/ui-react'
-import { SafeHtml } from '@/components/common'
+import { Empty, SafeHtml } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { formatLocaleDate } from '@/lib/format'
@@ -41,10 +42,11 @@ interface DetailResponse {
 export default function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('articles')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const isAuthed = useAuthStore((s) => s.isAuthenticated)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', 'detail', id],
     queryFn: async () => {
       const r = await getArticleDetail<DetailResponse>(id)
@@ -90,7 +92,15 @@ export default function ArticleDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Newspaper} title={t('notFound')} />
+        )}
       </div>
     )
 

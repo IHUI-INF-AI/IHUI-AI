@@ -21,6 +21,8 @@ import { usePaymentStatusPoll } from '@/hooks/use-payment-status-poll'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface OrderInfo {
   orderNo: string
@@ -47,7 +49,12 @@ function PaymentConfirmContent() {
   const orderNo = sp.get('orderNo') ?? ''
   const { allow } = useAuthGate()
 
-  const { data: order, isLoading: orderLoading } = useQuery({
+  const {
+    data: order,
+    isLoading: orderLoading,
+    error: orderError,
+    refetch: refetchOrder,
+  } = useQuery({
     queryKey: ['order', orderNo],
     queryFn: () => apiOrThrow<OrderInfo>(`/api/orders/${orderNo}`),
     enabled: allow && !!orderNo,
@@ -122,10 +129,7 @@ function PaymentConfirmContent() {
 
   if (!orderNo)
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4">
-        <div className="form-error-box">
-          {t('missingOrderNo')}
-        </div>
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
         <Link
           href="/learn"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -133,6 +137,21 @@ function PaymentConfirmContent() {
           <ArrowLeft className="h-4 w-4" />
           {tCommon('back')}
         </Link>
+        <Empty icon={XCircle} title={t('missingOrderNo')} />
+      </div>
+    )
+
+  if (!allow)
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
+        <Link
+          href="/learn"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {tCommon('back')}
+        </Link>
+        <AuthGatePrompt message={tCommon('loginRequired')} />
       </div>
     )
 
@@ -141,6 +160,24 @@ function PaymentConfirmContent() {
       <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loadingOrder')}
+      </div>
+    )
+
+  if (orderError)
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
+        <Link
+          href="/learn"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {tCommon('back')}
+        </Link>
+        <ErrorState
+          message={(orderError as Error).message || tCommon('loadFailed')}
+          onRetry={() => void refetchOrder()}
+          retryLabel={tCommon('retry')}
+        />
       </div>
     )
 
@@ -227,7 +264,7 @@ function PaymentConfirmContent() {
 
       {pollExhausted && isPending && (
         <p className="text-center text-label text-muted-foreground">
-          自动刷新已停止，请稍后手动刷新本页查看支付结果。
+          {t('pollExhausted')}
         </p>
       )}
 
