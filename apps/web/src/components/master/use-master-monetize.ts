@@ -12,6 +12,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { FileText, Store, Users } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
@@ -32,6 +33,7 @@ import {
 import { masterApi } from './master-api'
 
 export function useMasterMonetize(onClose: () => void) {
+  const t = useTranslations('masterMonetize')
   const ledger = useMasterLedger()
   const [reloadKey, setReloadKey] = React.useState(0)
   const [artifacts, setArtifacts] = React.useState<LoadState<ArtifactSummary>>({
@@ -89,10 +91,10 @@ export function useMasterMonetize(onClose: () => void) {
     (text: string) => {
       useAiPanelStore.getState().openMaster()
       useMasterFollowupStore.getState().enqueue(text)
-      toast.success('已递给总管', { description: '右下面板里它已经接上话了' })
+      toast.success(t('askedMasterTitle'), { description: t('askedMasterDesc') })
       onClose()
     },
-    [onClose],
+    [onClose, t],
   )
 
   const rosterReady = ledger.settled && ledger.roster !== null
@@ -144,11 +146,11 @@ export function useMasterMonetize(onClose: () => void) {
   const copyDraft = React.useCallback(async (draft: ListingDraft) => {
     try {
       await navigator.clipboard.writeText(draftToText(draft))
-      toast.success('已复制上架草案', { description: '去上架页粘贴到对应栏位就行' })
+      toast.success(t('copiedDraftTitle'), { description: t('copiedDraftDesc') })
     } catch {
-      toast.error('没复制上，请手动选中复制')
+      toast.error(t('copyDraftFailed'))
     }
-  }, [])
+  }, [t])
 
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
   const artifactValue =
@@ -163,7 +165,7 @@ export function useMasterMonetize(onClose: () => void) {
   const tiles = [
     {
       key: 'staff',
-      label: '在编数字员工',
+      label: t('tileStaff'),
       icon: Users,
       tone: 'text-master-ink',
       bg: 'bg-master-soft',
@@ -171,7 +173,7 @@ export function useMasterMonetize(onClose: () => void) {
     },
     {
       key: 'artifacts',
-      label: '已产出交付物',
+      label: t('tileArtifacts'),
       icon: FileText,
       tone: 'text-master-gold',
       bg: 'bg-master-gold-soft',
@@ -179,7 +181,7 @@ export function useMasterMonetize(onClose: () => void) {
     },
     {
       key: 'market',
-      label: '已上架智能体',
+      label: t('tileMarket'),
       icon: Store,
       tone: 'text-master-green',
       bg: 'bg-master-green-soft',
@@ -191,12 +193,12 @@ export function useMasterMonetize(onClose: () => void) {
     artifacts.status === 'ok'
       ? artifacts.data.total > 0
         ? artifacts.data.latestName
-          ? `最近一份交付物：《${artifacts.data.latestName}》`
-          : `产物库里有 ${artifacts.data.total} 份交付物`
-        : '产物库还是空的：先让总管派一件能交付的活，再来这里挑去卖。'
+          ? t('noteLatestArtifact', { name: artifacts.data.latestName })
+          : t('noteArtifactTotal', { total: artifacts.data.total })
+        : t('noteArtifactEmpty')
       : artifacts.status === 'loading'
-        ? '正在读产物库与上架记录…'
-        : '产物库暂时读不到，这只是没读到，不代表没有。'
+        ? t('noteArtifactLoading')
+        : t('noteArtifactError')
   const dataPartial = artifacts.status === 'error' || market.status === 'error'
 
   return {
