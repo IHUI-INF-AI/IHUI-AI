@@ -3162,7 +3162,7 @@ pm-globalpnpm.cmd') --filter $pkg run build
                             foreach ($gl in @($biGuardOut)) { if ("$gl".Trim()) { Log "[TYPE-PARALLEL] $("$gl".Trim())" } }
                         } catch { Log "[TYPE-PARALLEL] WARN buildinfo 预检异常(交给 tsc 自愈):$_" }
                     }
-                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                 } catch {
@@ -3213,7 +3213,7 @@ pm-globalpnpm.cmd') --filter $pkg run build
                     Remove-Item -LiteralPath $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
                     $rSw = [Diagnostics.Stopwatch]::StartNew()
                     try {
-                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                             -WorkingDirectory $bwd -NoNewWindow -PassThru `
                             -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                         if (-not $rProc.WaitForExit(20 * 60 * 1000)) {
