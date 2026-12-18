@@ -105,6 +105,7 @@ export function createLifecycleActions(
   async function runBulkItems(
     action: 'disable' | 'enable' | 'restore',
     targets: AgentDefinitionView[],
+    options: { undoable?: boolean } = {},
   ): Promise<BulkActionReceipt | null> {
     if (bulkBusy || targets.length === 0) return null
     setBulkBusy(true)
@@ -139,7 +140,10 @@ export function createLifecycleActions(
       }
       setBulkDone(records.length)
     }
-    const receipt = receiptOf(label, records)
+    const receipt: BulkActionReceipt = {
+      ...receiptOf(label, records),
+      undoable: action !== 'restore' && options.undoable !== false,
+    }
     setBulkBusy(false)
     setBulkReceipt(receipt)
     setNotice(
@@ -225,6 +229,40 @@ export function createLifecycleActions(
       setError(`还有 ${missing} 个失败项已不在当前清单里，已跳过；刷新后可以再确认。`)
     }
     if (action === 'restore' || view !== 'all') {
+      setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
+    }
+  }
+
+  /**
+   * 整批停用/启用全部完成后的一键撤回（2026-12-18）：按刚才成功的 id 取最新定义，
+   * 反向调用一次启停接口；撤回产生的新回执标 undoable:false，避免来回反复撤回。
+   */
+  async function undoLastBulk() {
+    if (bulkBusy || !bulkReceipt) return
+    if (bulkReceipt.label === '恢复' || bulkReceipt.undoable === false) return
+    if (bulkReceipt.failed > 0) return
+    const succeededIds = new Set(bulkReceipt.items.filter((item) => item.ok).map((item) => item.id))
+    if (succeededIds.size === 0) return
+    const undoAction: 'disable' | 'enable' = bulkReceipt.label === '停用' ? 'enable' : 'disable'
+    const pool = defById ? [...defById.values()] : selectableDefinitions
+    const targets = pool.filter((item) => succeededIds.has(item.id))
+    if (targets.length === 0) {
+      setError('没找到刚才那批智能体的最新定义，刷新后再确认。')
+      return
+    }
+    const missing = succeededIds.size - targets.length
+    const previousLabel = bulkReceipt.label
+    const receipt = await runBulkItems(undoAction, targets, { undoable: false })
+    if (!receipt) return
+    setNotice(
+      receipt.failed === 0
+        ? `已撤回刚才的批量${previousLabel}：${undoAction === 'enable' ? '重新启用' : '重新停用'} ${receipt.succeeded} 个。`
+        : `撤回没全部完成：${receipt.succeeded} 个已改回，${receipt.failed} 个没成（下面逐条写明原因）。`,
+    )
+    if (missing > 0) {
+      setError(`还有 ${missing} 个目标已不在当前清单里，已跳过；刷新后可以再确认。`)
+    }
+    if (receipt.failed > 0 && view !== 'all') {
       setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
     }
   }
@@ -334,5 +372,6 @@ export function createLifecycleActions(
     bulkAction,
     bulkApplyByIds,
     retryFailedBulk,
+    undoLastBulk,
   }
 }

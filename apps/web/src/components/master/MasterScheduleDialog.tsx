@@ -649,7 +649,7 @@ export function MasterScheduleDialog({
                     </div>
                   ) : null}
                   {confirmId === item.taskId ? (
-                    <p className="mt-1 text-size-badge leading-4 text-master-red">
+                    <p className="mt-1 text-size-badge leading-4 text-master-gold">
                       再点一次垃圾桶就撤销这条；四秒内不再点会自动取消。
                     </p>
                   ) : null}

@@ -266,7 +266,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 </li>
               ))}
             </ul>
-            {ctx.bulkReceipt.failed > 0 && (
+            {ctx.bulkReceipt.failed > 0 ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <MasterButton
                   size="caption"
@@ -281,7 +281,22 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   没成的仍保持勾选，也可以单独再点；成功项已刷新状态。
                 </p>
               </div>
-            )}
+            ) : ctx.bulkReceipt.label !== '恢复' && ctx.bulkReceipt.undoable !== false ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                <MasterButton
+                  size="caption"
+                  type="button"
+                  disabled={ctx.bulkBusy}
+                  onClick={() => void ctx.undoLastBulk()}
+                  className="px-2 py-1"
+                >
+                  撤回本次{ctx.bulkReceipt.label}（{ctx.bulkReceipt.succeeded}）
+                </MasterButton>
+                <p className="text-size-caption text-master-ink-faint">
+                  刚才是整批成功的；点这里按原样改回，不用逐个再点。
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

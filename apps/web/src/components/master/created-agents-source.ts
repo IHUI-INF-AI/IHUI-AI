@@ -32,6 +32,8 @@ export interface BulkActionReceipt {
   succeeded: number
   failed: number
   items: BulkActionReceiptItem[]
+  /** 整批成功且由直接批量动作产生时，可一键撤回；撤回本身产生的新回执不再提供撤回。 */
+  undoable?: boolean
 }
 
 export function useCreatedAgentsSource() {

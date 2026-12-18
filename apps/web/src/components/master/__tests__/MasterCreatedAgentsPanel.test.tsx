@@ -397,6 +397,32 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(receipt.textContent).toContain('数据复盘助手')
     expect(receipt.textContent).toContain('版本已被别处改过')
     expect(screen.getByText('已选 1 个')).toBeTruthy()
+    // 有失败项时不提供整批撤回，先让用户决定重试失败项。
+    expect(screen.queryByRole('button', { name: /撤回本次/ })).toBeNull()
+  })
+
+  it('批量停用全部成功后可以一键撤回，撤回结果不再出现撤回按钮', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 内容策划助手' }))
+    fireEvent.click(screen.getByRole('button', { name: '停用所选' }))
+    const receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('全部完成')
+
+    fireEvent.click(await screen.findByRole('button', { name: '撤回本次停用（1）' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('created-agents-bulk-receipt').textContent).toContain(
+        '批量启用回执',
+      ),
+    )
+    const after = screen.getByTestId('created-agents-bulk-receipt')
+    expect(after.textContent).toContain('成功 1 个')
+    expect(screen.queryByRole('button', { name: /撤回本次/ })).toBeNull()
+    const enableCall = calls.find((call) => call.url.endsWith('/definitions/d-active/enable'))
+    expect(enableCall?.init?.method).toBe('POST')
+    expect(JSON.parse(String(enableCall?.init?.body ?? '{}'))).toEqual({ ifVersion: 2 })
+    expect(screen.getByText(/已撤回刚才的批量停用：重新启用 1 个/)).toBeTruthy()
   })
 
   it('批量回执支持只重试失败项，不重复处理已成功的智能体', async () => {
