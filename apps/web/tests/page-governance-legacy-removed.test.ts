@@ -1050,8 +1050,8 @@ describe('用户可见文案禁用词守卫', () => {
       'apps/extension/entrypoints',
       'apps/mobile-rn/src',
       'apps/miniapp-taro/src',
-      'packages/i18n/messages/web',
-      'packages/i18n/messages/shared',
+      'packages/app/src',
+      'packages/i18n/messages',
     ]
     const hits: string[] = []
     for (const root of roots) {
