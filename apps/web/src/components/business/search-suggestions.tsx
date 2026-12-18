@@ -15,9 +15,9 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { Clock, Flame, Search } from 'lucide-react'
+import { Clock, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 历史段最多铺几行:存储上限是 10 条,10 条全显会把面板撑到 612px 高(实测),
  *  一张"小弹窗"不该是一堵墙。超出部分在段头给「全部 N 条」入口,
@@ -40,8 +40,10 @@ function itemClass(active: boolean): string {
 }
 
 function Section({ label, action, children }: SectionProps) {
+  // -mx-2:把整段向两侧各探出 8px,段内再统一 px-2 补回 —— 段标题、行图标与面板输入行的放大镜
+  // 落在同一条左对齐线上,而 hover 底色可以一直铺到离卡片边 8px 处(2026-12-19 美化对齐)。
   return (
-    <div role="group" aria-label={label}>
+    <div role="group" aria-label={label} className="-mx-2">
       <div className="flex items-center justify-between px-2 pb-1 pt-2">
         <span className="text-size-caption font-medium tracking-wide text-muted-foreground/80">
           {label}
@@ -112,6 +114,7 @@ export function HistorySection({
           type="button"
           onClick={() => onItemClick(item)}
           className={itemClass(activeItem === item)}
+          {...(activeItem === item ? ({ 'data-search-active': '' } as object) : null)}
         >
           <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{item}</span>
@@ -133,28 +136,30 @@ interface PopularSectionProps {
 // 当前不允许修改 i18n JSON 文件(任务约束),next-intl 缺 key 会 throw。
 const POPULAR_LABEL = '热门搜索'
 
-/** 热门搜索段(只在 !value 时显示,带 🔥 火焰图标)
- *  两列宫格:热门是多条短词,单列会把卡片拉成一长条,两列才是一张"小弹窗"。 */
+/** 热门搜索段(只在 !value 时显示)。
+ *  词条走共享 Button(secondary/xs,28 高小标签)流式换行:热门是多条短词,做成一行行小标签
+ *  比「两列带橙色火焰图标的清单」轻一档,也和全站按钮同源(2026-12-19 精简美化)。 */
 export function PopularSection({ items, onItemClick, activeItem }: PopularSectionProps) {
   if (items.length === 0) return null
   return (
     <Section label={POPULAR_LABEL}>
-      <div className="grid grid-cols-2 gap-x-1">
+      <div className="flex flex-wrap gap-1.5 px-2">
         {items.map((item) => (
-          <TapTarget
+          <Button
             key={item}
             type="button"
+            variant="secondary"
+            size="xs"
             onClick={() => onItemClick(item)}
             className={[
-              'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors',
-              activeItem === item
-                ? 'bg-accent text-foreground'
-                : 'text-foreground/90 hover:bg-accent/70',
+              // hover/active 各取一档可辨的底色:亮档 secondary(#f5f5f5)→ muted(#ebebeb),暗档 muted→ accent(#303030)
+              'max-w-full hover:bg-muted dark:hover:bg-accent',
+              activeItem === item ? 'bg-muted text-foreground dark:bg-accent' : '',
             ].join(' ')}
+            {...(activeItem === item ? ({ 'data-search-active': '' } as object) : null)}
           >
-            <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
             <span className="truncate">{item}</span>
-          </TapTarget>
+          </Button>
         ))}
       </div>
     </Section>
@@ -169,8 +174,12 @@ interface EmptyHintProps {
  *  这里给一行说明,顺带告诉用户"还能直接回车搜"(2026-12-18 补)。 */
 export function EmptyHint({ children }: EmptyHintProps) {
   return (
-    <div role="status" className="px-2 py-3 text-[13px] leading-relaxed text-muted-foreground">
-      {children}
+    <div
+      role="status"
+      className="flex items-center gap-2 px-0 py-3 text-[13px] leading-relaxed text-muted-foreground"
+    >
+      <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+      <span>{children}</span>
     </div>
   )
 }
@@ -208,6 +217,7 @@ interface SuggestionsSectionProps {
           type="button"
           onClick={() => onItemClick(item)}
           className={itemClass(activeItem === item)}
+          {...(activeItem === item ? ({ 'data-search-active': '' } as object) : null)}
         >
           <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{item}</span>

@@ -109,7 +109,10 @@ export function SearchBar({
   const panelBodyRef = React.useRef<HTMLDivElement | null>(null)
   React.useEffect(() => {
     if (!activeItem) return
-    panelBodyRef.current?.querySelector('.bg-accent')?.scrollIntoView({ block: 'nearest' })
+    // 高亮行由它自带的 data-search-active 认领(热门标签是共享 Button,高亮底色不再等于 .bg-accent)
+    panelBodyRef.current
+      ?.querySelector('[data-search-active], .bg-accent')
+      ?.scrollIntoView({ block: 'nearest' })
   }, [activeItem])
   // 键盘选词与输入框 Enter 提交是同一个键:选词后要拦住紧接着的 submit
   const pickedByKeyRef = React.useRef(false)
@@ -180,7 +183,9 @@ export function SearchBar({
   const panelExtra = (
     <div
       ref={panelBodyRef}
-      className="flex max-h-[min(52vh,420px)] w-full flex-col gap-1 overflow-y-auto pr-0.5"
+      // no-scrollbar:原生滚动条(宽 17px 的灰槽)会顶破 520 卡片右侧的 16 留白;内容仍可滚轮/方向键滚动
+      // overflow-x-clip:段内用 -mx-2 让 hover 底色铺到离卡片边 8px,外探那一截在这里裁平,不产生横向滚动
+      className="no-scrollbar flex max-h-[min(52vh,420px)] w-full flex-col gap-1 overflow-x-clip overflow-y-auto"
     >
       {value ? (
         filteredSuggestions.length > 0 ? (

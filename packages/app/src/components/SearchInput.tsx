@@ -12,7 +12,7 @@
  * 点这条搜索条 → 从屏幕顶部滑下搜索面板(Sheet side="top" + 透明遮罩),面板内是同一个输入井,
  * 井下可挂 panelExtra(历史/热门/联想等);点面板外、上滑、右侧关闭钮任一即收起。
  * 透明遮罩是有意的:面板滑下时下方列表还要看得见,边输边看过滤结果。
- * 视觉:40 高 / control 圆角 / 1px stroke.default 描边 / surface.inputBg 底,面板内输入井聚焦描边走 useWrapFocus。
+ * 视觉:40 高 / control 圆角 / 1px line.container 描边 / surface.inputBg 底,面板内输入井聚焦描边走 useWrapFocus。
  * 图标按钮走 @ihui/ui-native 的 Tappable + 内联 token 几何(不依赖 NativeWind className),
  * 这样 Web/扩展在没有 NativeWind 的 DOM 环境也能拿到同一套尺寸与配色。
  *
@@ -162,6 +162,32 @@ const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'
 const VOICE_RECORDING_TEXT = '松开结束'
+const DEFAULT_PANEL_HINT = '↑↓ 选择 · Enter 搜索 · Esc 关闭'
+const PANEL_HINT_SEPARATOR = ' · '
+
+interface PanelHintSegment {
+  /** 键帽上的键名(↑↓ / Enter / Esc) */
+  key: string
+  /** 键名后面的动作说明(选择 / 搜索 / 关闭) */
+  label: string
+}
+
+/**
+ * 面板底部的键盘提示渲染成「键帽 + 说明」小段:每一段第一个词是键名,其余是动作说明。
+ * 拆不出来(调用方传了别的句子)返回 null,按整句原样渲染,不吞任何自定义提示(2026-12-19 美化)。
+ */
+function parsePanelHint(hint: string): PanelHintSegment[] | null {
+  const segments: PanelHintSegment[] = []
+  for (const part of hint.split(PANEL_HINT_SEPARATOR)) {
+    const match = /^(\S+)\s+(.+)$/.exec(part.trim())
+    if (!match) return null
+    const key = match[1]
+    const label = match[2]
+    if (!key || !label) return null
+    segments.push({ key, label })
+  }
+  return segments.length > 0 ? segments : null
+}
 
 // react-native-web 的原子 class 在 Next 服务端/客户端之间可能拿不到同名样式表
 // (SSR 出类名、客户端无规则),关键几何量以普通对象内联兜底;RN 端仍走 StyleSheet。
@@ -354,11 +380,12 @@ export function SearchInput({
   }, [voiceText, onChangeText])
 
   const showClear = value.length > 0
+  const hintSegments = parsePanelHint(panelHint ?? DEFAULT_PANEL_HINT)
 
   return (
     <>
       {/*
-        常驻搜索条:外观与面板内输入井同源(40 高 / control 圆角 / 1px stroke.default / inputBg),
+        常驻搜索条:外观与面板内输入井同源(40 高 / control 圆角 / 1px line.container / inputBg),
         中间文字区就是"打开面板"的按钮 —— 全项目搜索入口只有这一个形状,没有第二种。
       */}
       {hideTrigger ? null : (
@@ -366,7 +393,7 @@ export function SearchInput({
           style={[
             styles.container,
             Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
-            { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
+            { backgroundColor: tokens.surface.inputBg, borderColor: tokens.line.container },
             containerStyle,
             disabled ? styles.disabled : null,
             // 面板开着时这条让位:屏幕上只留面板里那一个搜索井,不出现两个一样的框
@@ -498,7 +525,7 @@ export function SearchInput({
                       ? {
                           backgroundColor: tokens.success.lightest,
                           borderWidth: STROKE_WIDTH.base,
-                          borderColor: tokens.stroke.selected,
+                          borderColor: tokens.line.selected,
                         }
                       : null,
                   ]}
@@ -601,16 +628,31 @@ export function SearchInput({
           </View>
           {/* 输入行与下方列表之间一条发丝分隔:卡片只有一个大区,列表不属于输入行 */}
           {panelExtra ? (
-            <View style={[styles.panelDivider, { backgroundColor: tokens.stroke.default }]} />
+            <View style={[styles.panelDivider, { backgroundColor: tokens.line.container }]} />
           ) : null}
           {panelExtra}
           {/* 键盘提示:面板是浮层,Esc 能收、方向键能在列表里走 —— 只写真的能按的键。
               RN 端没有物理键盘,不渲染这段。 */}
           {panelExtra && Platform.OS === 'web' ? (
             <View style={styles.panelFooter}>
-              <Text style={[styles.panelFooterText, { color: tokens.text.secondary }]}>
-                {panelHint ?? '↑↓ 选择 · Enter 搜索 · Esc 关闭'}
-              </Text>
+              {hintSegments ? (
+                hintSegments.map((segment) => (
+                  <View key={segment.key} style={styles.hintSegment}>
+                    <View style={[styles.kbdCap, { backgroundColor: tokens.surface.bg }]}>
+                      <Text style={[styles.kbdText, { color: tokens.text.secondary }]}>
+                        {segment.key}
+                      </Text>
+                    </View>
+                    <Text style={[styles.panelFooterText, { color: tokens.text.secondary }]}>
+                      {segment.label}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={[styles.panelFooterText, { color: tokens.text.secondary }]}>
+                  {panelHint ?? DEFAULT_PANEL_HINT}
+                </Text>
+              )}
             </View>
           ) : null}
         </View>
@@ -628,7 +670,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
     // 基础色显式写 transparent:本对象在模块级(StyleSheet.create),拿不到组件内的 tokens;
-    // 实际描边一律由调用点注主题色(见渲染处 { borderColor: tokens.stroke.default })。
+    // 实际描边一律由调用点注主题色(见渲染处 { borderColor: tokens.line.container })。
     // 写死任何一侧的静态令牌都会在另一主题下露错色,所以这里只兜底"不落 RN 缺省黑"。
     borderColor: 'transparent',
     gap: CONTAINER_GAP,
@@ -669,7 +711,29 @@ const styles = StyleSheet.create({
   },
   panelFooter: {
     paddingTop: rnSpacing.sm,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: rnSpacing.md,
+  },
+  hintSegment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
+  // 键帽:18 高小圆角浅底(tokens.surface.bg),与卡片底错开一档,像键盘上的那一颗键
+  kbdCap: {
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: rnSpacing.xs,
+    borderRadius: rnRadiusFor.tiny,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kbdText: {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '500',
   },
   panelFooterText: {
     fontSize: 11,
