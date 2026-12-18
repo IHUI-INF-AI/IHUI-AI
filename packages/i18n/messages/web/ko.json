@@ -23019,7 +23019,6 @@
     "delete": "삭제"
   },
   "selfMedia": {
-    "automation": "자동화",
     "automationPage": {
       "cancel": "취소",
       "configure": "설정",
@@ -27948,6 +27947,10 @@
     "delete": "삭제",
     "title": "자동화",
     "subtitle": "일정에 맞춰 에이전트 작업 실행",
+    "tabs": {
+      "agent": "내 자동화",
+      "selfMedia": "셀프미디어 예약 작업"
+    },
     "create": "자동화 만들기",
     "refresh": "새로고침",
     "loading": "불러오는 중…",

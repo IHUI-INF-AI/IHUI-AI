@@ -1256,6 +1256,67 @@ describe('2026-12-19 旧会员订阅页零保留守卫', () => {
   })
 })
 
+describe('2026-12-19 旧自媒体自动化页零保留守卫', () => {
+  it('旧页已删除且不在生成路由清单与路由标签表中，能力已并入统一的 /automations', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    expect(
+      existsSync(join(root, 'apps/web/app/(main)/self-media/automation/page.tsx')),
+    ).toBe(false)
+    expect(UI_ROUTES.some((r) => r.path === '/self-media/automation')).toBe(false)
+    expect(
+      existsSync(
+        join(root, 'apps/web/src/components/automations/self-media-automation-panel.tsx'),
+      ),
+    ).toBe(true)
+    const automationsPage = readFileSync(
+      join(root, 'apps/web/app/(main)/automations/page.tsx'),
+      'utf8',
+    )
+    expect(automationsPage).toContain('SelfMediaAutomationPanel')
+    expect(readFileSync(join(root, 'apps/web/src/lib/path-labels.ts'), 'utf8')).not.toContain(
+      '/self-media/automation',
+    )
+    const nsMap = JSON.parse(
+      readFileSync(join(root, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, string[]>
+    expect(Object.prototype.hasOwnProperty.call(nsMap, '/self-media/automation')).toBe(false)
+    for (const rel of [
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
+      'apps/web/src/lib/path-labels.ts',
+    ]) {
+      expect(readFileSync(join(root, rel), 'utf8'), rel).not.toContain(
+        'self-media/automation',
+      )
+    }
+  })
+
+  it('静态链接与路由跳转不得指回旧自媒体自动化页', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const re =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"])(\/self-media\/automation)(?=['"`?#\s])/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(re)) hits.push(`${file.slice(root.length + 1)} -> ${m[1]}`)
+    }
+    expect(hits).toEqual([])
+  })
+})
+
 describe('2026-12-18 后台旧页零保留守卫', () => {
   it('已退役后台页不再存在 page.tsx，也不在生成路由清单中', () => {
     for (const route of retiredAdminPageRoutes) {

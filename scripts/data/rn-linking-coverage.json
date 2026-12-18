@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T18:03:32.874Z",
+  "generatedAt": "2026-12-18T18:47:00.128Z",
   "inputSha256": {
-    "contract": "73e28f22f7ea0dee412f7f54f4fccecd77e393bc0ffe2e8cb313e8d82b2aa8cb",
+    "contract": "8ec54a412d80d82cfed28f39c23d588b9b6ba54d9c936debf8ae54527f839366",
     "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 708,
-  "coveredRows": 708,
-  "resolvedRows": 707,
+  "contractRowsWithRn": 707,
+  "coveredRows": 707,
+  "resolvedRows": 706,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 318,
-  "aliasRows": 389,
+  "aliasRows": 388,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -819,7 +819,6 @@
     "SelfMedia": {
       "path": "self-media/koubo",
       "alias": [
-        "self-media/automation",
         "self-media/wechat"
       ]
     },

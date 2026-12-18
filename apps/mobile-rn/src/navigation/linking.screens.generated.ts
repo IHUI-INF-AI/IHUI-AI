@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=73e28f22f7ea0dee412f7f54f4fccecd77e393bc0ffe2e8cb313e8d82b2aa8cb navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=8ec54a412d80d82cfed28f39c23d588b9b6ba54d9c936debf8ae54527f839366 navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -614,7 +614,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   SearchHistory: 'search/history',
   SecurityCenter: { path: 'settings/security-log', alias: ['settings/authorizations'] },
   SecuritySettings: { path: 'settings/agent-security', alias: ['settings/login-security'] },
-  SelfMedia: { path: 'self-media/koubo', alias: ['self-media/automation', 'self-media/wechat'] },
+  SelfMedia: { path: 'self-media/koubo', alias: ['self-media/wechat'] },
   Services: 'services',
   Settings: { path: 'settings', alias: ['settings/preferences'] },
   ShareLanding: 'h5/share/:code',

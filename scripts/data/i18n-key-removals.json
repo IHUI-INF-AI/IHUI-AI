@@ -20081,6 +20081,46 @@
       ],
       "reason": "2026-12-19 页面治理：旧会员订阅页 /user/subscription 已退役，个人中心 webOnly 入口 mySubscription 同步删除（会员统一走 /vip 入口），共享词库清理对应文案键。",
       "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "selfMedia.automation"
+      ],
+      "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "selfMedia.automation"
+      ],
+      "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "selfMedia.automation"
+      ],
+      "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "selfMedia.automation"
+      ],
+      "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "selfMedia.automation"
+      ],
+      "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
+      "until": "2027-06-30"
     }
   ]
 }

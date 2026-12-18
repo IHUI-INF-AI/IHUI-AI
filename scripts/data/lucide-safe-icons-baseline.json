@@ -162,7 +162,7 @@
     "apps/web/app/(main)/resources/[id]/PageClient.tsx::Eye",
     "apps/web/app/(main)/resources/affiliates/AffiliatesContent.tsx::ExternalLink",
     "apps/web/app/(main)/resources/page.tsx::Eye",
-    "apps/web/app/(main)/self-media/automation/page.tsx::Eye",
+    "apps/web/src/components/automations/self-media-automation-panel.tsx::Eye",
     "apps/web/app/(main)/services/ServicesContent.tsx::ChevronDown",
     "apps/web/app/(main)/settings/DesktopSettingsCard.tsx::Maximize2",
     "apps/web/app/(main)/settings/LanguageCard.tsx::ChevronDown",
