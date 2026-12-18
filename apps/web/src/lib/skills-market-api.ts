@@ -38,6 +38,17 @@ export function installSkill(name: string): Promise<SkillInstallResponse> {
   })
 }
 
+export interface InstalledSkillSummary {
+  name: string
+}
+
+export function fetchInstalledSkills(): Promise<{
+  skills: InstalledSkillSummary[]
+  total: number
+}> {
+  return apiOrThrow<{ skills: InstalledSkillSummary[]; total: number }>('/api/skills')
+}
+
 /** 购买并安装付费 skill；免费/已购/作者本人调用也不会重复扣款。 */
 export function purchaseSkill(name: string): Promise<SkillPurchaseResponse> {
   return apiOrThrow<SkillPurchaseResponse>(`/api/skills/${encodeURIComponent(name)}/purchase`, {
