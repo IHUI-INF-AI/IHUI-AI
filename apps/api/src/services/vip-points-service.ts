@@ -159,7 +159,7 @@ export async function revokePurchasedCreditPoints(
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
 
   const [grant] = await tx
-    .select({ amount: zhihuiValueTransactions.amountCents })
+    .select({ amountCents: zhihuiValueTransactions.amountCents })
     .from(zhihuiValueTransactions)
     .where(
       and(
@@ -229,7 +229,7 @@ export async function revokeVipIncludedPoints(
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
 
   const [grant] = await tx
-    .select({ amount: zhihuiValueTransactions.amountCents })
+    .select({ amountCents: zhihuiValueTransactions.amountCents })
     .from(zhihuiValueTransactions)
     .where(
       and(

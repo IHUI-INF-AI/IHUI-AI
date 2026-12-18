@@ -131497,31 +131497,6 @@
             "description": "Default Response"
           }
         }
-      },
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/developer/subscription/renew": {
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/developer/subscription/upgrade": {
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
       }
     },
     "/api/developer/summary": {
@@ -205452,24 +205427,6 @@
           }
         }
       },
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/subscriptions/cancel": {
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/subscriptions/renew": {
       "post": {
         "responses": {
           "200": {

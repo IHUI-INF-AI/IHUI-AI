@@ -26,6 +26,38 @@ export interface UserPointsBalanceView {
   reservedPoints?: number
 }
 
+/** 统一智汇值账户表的原始字段视图（与 UserPointsBalanceView 数值同单位，均为「分」）。 */
+export interface ZhihuiValueBalanceView {
+  balanceCents: number
+  dailyCents: number
+  dailyDate: string | null
+  reservedCents?: number
+}
+
+type PointsBalanceView = UserPointsBalanceView | ZhihuiValueBalanceView
+
+function normalizeBalanceView(row: PointsBalanceView): {
+  permanent: number
+  daily: number
+  date: string | null
+  reserved: number
+} {
+  if ('balanceCents' in row) {
+    return {
+      permanent: row.balanceCents,
+      daily: row.dailyCents,
+      date: row.dailyDate,
+      reserved: Math.max(0, row.reservedCents ?? 0),
+    }
+  }
+  return {
+    permanent: row.points,
+    daily: row.dailyPoints,
+    date: row.dailyPointsDate,
+    reserved: Math.max(0, row.reservedPoints ?? 0),
+  }
+}
+
 export interface DailyCreditState {
   /** 该额度所属业务日 YYYY-MM-DD（Asia/Shanghai，见 utils/biz-day） */
   date: string
@@ -103,14 +135,13 @@ export async function getSpendableBalance(
 
 /** 积分行 → 总可用；口径与 spend 的 balance_after 一致（跨日未刷新的赠送额不计入，负数欠费夹到 0）。 */
 export function availableOf(
-  row: UserPointsBalanceView,
+  row: PointsBalanceView,
   at: Date = new Date(),
 ): number {
   // 永久余额允许为负:上游已发生、冻结不足时形成的欠费记在这里,
   // 后续充值/赠送先抵消欠费;对外仍把 available 夹到 0,不允许继续透支。
-  const permanent = row.points
-  const daily = row.dailyPointsDate === bizDayKey(at) ? Math.max(0, row.dailyPoints) : 0
-  const reserved = Math.max(0, row.reservedPoints ?? 0)
-  return Math.max(0, permanent + daily - reserved)
+  const view = normalizeBalanceView(row)
+  const daily = view.date === bizDayKey(at) ? Math.max(0, view.daily) : 0
+  return Math.max(0, view.permanent + daily - view.reserved)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

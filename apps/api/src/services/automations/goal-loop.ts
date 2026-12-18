@@ -29,7 +29,6 @@
  * 回队重试与 goal 重跑排期都是非终态,一条都不发。Goal 水位拒跑是独立的一档通知
  * (它不是执行失败,是"拒绝继续",用户必须知道)。
  */
-import { eq } from 'drizzle-orm'
 import {
   type AutomationLastResult,
   type AutomationTerminalReason,

@@ -122,6 +122,29 @@ describe('daily-credits 纯口径', () => {
     expect(availableOf({ points: 500, dailyPoints: -30, dailyPointsDate: today }, at)).toBe(500)
   })
 
+  it('统一智汇值账户原始字段与旧别名口径一致（避免直接查 zhihui_value_accounts 时算错可用余额）', () => {
+    const at = new Date('2026-11-23T02:00:00Z')
+    const today = '2026-11-23'
+    expect(
+      availableOf(
+        { balanceCents: 500, dailyCents: 100, dailyDate: today, reservedCents: 50 },
+        at,
+      ),
+    ).toBe(550)
+    expect(
+      availableOf(
+        { balanceCents: -20, dailyCents: 100, dailyDate: today, reservedCents: 0 },
+        at,
+      ),
+    ).toBe(80)
+    expect(
+      availableOf(
+        { balanceCents: 500, dailyCents: 100, dailyDate: '2026-11-22', reservedCents: 0 },
+        at,
+      ),
+    ).toBe(500)
+  })
+
   it('跨日未刷新的赠送额不计入可用余额（昨日剩余不顺延成今天可用）', () => {
     const at = new Date('2026-11-23T02:00:00Z')
     expect(availableOf({ points: 20, dailyPoints: 100, dailyPointsDate: '2026-11-22' }, at)).toBe(

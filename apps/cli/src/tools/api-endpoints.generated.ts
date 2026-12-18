@@ -8,10 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 076ca927defbb39f86c53bc3722f1bbca5f40e42
-// inputsSha256: 29d588aec8ea36975b132768362f27d375bdbdac9bee786706cd0a88b430cd00
-// input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
-// input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
+// sourceCommit: unknown
+// inputsSha256: e536d1cc388ce04dcb87a0b236b89f13bf918fc2379d66c07eaa25572181ad06
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
 // input: apps/api/src/routes/account-pool.ts 036075990f89d00ed6e6996d4a57a77d1dfba1117f4ae66a951d146252e7a2d5
 // input: apps/api/src/routes/admin-agreements.ts 4720ebf136250ea6a0ec03c98ab84e9a08a8d3648cb40efb7080a764a7135203
@@ -294,7 +292,7 @@
 // input: apps/api/src/routes/feature-center.ts f83f1fa4b41ff0b5cc200633ab592107125d95e325d3071e78c4fcc42ee6dcfd
 // input: apps/api/src/routes/file-version.ts ec5f995e35c9000cc036c9f9860f53f8395efd781a46322cd7cd7c9878f4f222
 // input: apps/api/src/routes/files.ts 07d5520307e32e619a17a90de6491df6abe8e28570fe2acbb60e1641df2a2d28
-// input: apps/api/src/routes/fin-accounting.ts c1fcf03625bd832966b839aafcacb5d1452853ac52e75662c66ef4135cfa757b
+// input: apps/api/src/routes/fin-accounting.ts 2ceef03c6011de67902fbebbefdbbe124bdf131e6642335fe6e8d65e942c481f
 // input: apps/api/src/routes/fin-tax-routes.ts 27748328c8baddd45e8b6f4b310fab206a365eb95f926d091c1a5247fdbfcaa8
 // input: apps/api/src/routes/finance-extended.ts 023e73a91ae8a527d6ef412700e48ad9f17bcffedd173503f632c8da30405b96
 // input: apps/api/src/routes/finance.ts c6d84a994ca22d061822de3de887066fa05eb2f7f710d81529a2f34805aebb85
@@ -409,7 +407,7 @@
 // input: apps/api/src/routes/other/ai-world-routes.ts 1858d24299dea381b1910a001b54e30a3949f3849388e9ff079f1752cd905759
 // input: apps/api/src/routes/other/audit-routes.ts 428c219ae522d5287ef41019c3698e1bc2aa5f90de72a4975751c5a9406b82a1
 // input: apps/api/src/routes/other/business-card-routes.ts 3d615a9b367700cd5ea92dc93a87a8a0015d0dad4f654ee4178761cdbe35c3f0
-// input: apps/api/src/routes/other/developer-routes.ts 1dc47037e0d3de890a9d37646afb3de72a5ea9b533da77cd5cbee6be8578cddf
+// input: apps/api/src/routes/other/developer-routes.ts 8890e831d39b9195af008b69c87d3d753870df0e16dc9d05d89fe6f14e03fe57
 // input: apps/api/src/routes/other/drama-routes.ts 12f983dc5a18e82e47f2ba10c6c4efe6a22cba362269538724c07a3c24ccecec
 // input: apps/api/src/routes/other/history-routes.ts 3c8a668604c3bda16e9f2792a27ceb6880ae65740dea522c3fdb883006dbccf7
 // input: apps/api/src/routes/other/image-gen-routes.ts 8fbdb655f0145806ec0ea7b30f966e57c534783afa37260bb664d6d4bf3a4784
@@ -455,7 +453,7 @@
 // input: apps/api/src/routes/publish-analytics.ts 09a81b16e4ca025f3a2dbfc11664e5a2488b7063079d1a19fd6513f89413f910
 // input: apps/api/src/routes/publish-routes.ts 832a955dd1c66b54431f7133c110ba1ded4cd950189453c78f4fd677aebed3c4
 // input: apps/api/src/routes/push.ts 5ddf58ec33144dadcff04fd4d585bb9840ea3eadae7828602b94bf3a383dd516
-// input: apps/api/src/routes/ranking.ts 106c950f601c9c11f09f2abcd28c62bf0a297b05fc32434b4c3a8753dd51a5dc
+// input: apps/api/src/routes/ranking.ts a35639cd0b0c487bc21de775403f653b73182372aa95b33697a02ad15b0940b5
 // input: apps/api/src/routes/rbac.ts 48f79b8a35e57bb2a9a94c8d236d30238be8f819a3bc2799ee791a47879c6c2d
 // input: apps/api/src/routes/reasoning-translation.ts 2af6cabdbe0f59d68009550e395f33c6e631b4cc6f95910a2b1833740985f23e
 // input: apps/api/src/routes/refund-audit.ts bd90d040e2045f4c8adcbc7edaeb65db5b19faa0af9458d9ba2297fe09c3abab
@@ -591,10 +589,10 @@
 // input: apps/api/src/routes/zhihui-value.ts 343a4b0bd7ab8325acc5ab5c2eaa42bd9d2d2f273db5c5591c5c5745164301b4
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
-// input: packages/design-tokens/src/index.ts 7529bf317708dc5676d0256ab5ca5ea446df06cd3ef8e77fe7c6b4b1aaef063e
-// files: 582
-// endpoints: 6184
-// generatedAt: 2026-12-18T14:30:07.537Z
+// input: packages/design-tokens/src/index.ts 381ea46bc6c5ab32b1880ea858af774a1860ad2e0b387087390f2d89226dc6a5
+// files: 580
+// endpoints: 6180
+// generatedAt: 2026-12-18T17:48:33.656Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -3876,9 +3874,6 @@ GET	/api/developer/shares	developer	apps/api/src/routes/api-key-shares.ts	exact
 DELETE	/api/developer/shares/:shareId	developer	apps/api/src/routes/api-key-shares.ts	exact
 POST	/api/developer/subscribe	developer	apps/api/src/routes/developer.ts	exact
 GET	/api/developer/subscription	developer	apps/api/src/routes/developer.ts	exact
-POST	/api/developer/subscription	developer	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/developer/subscription/renew	developer	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/developer/subscription/upgrade	developer	apps/api/src/routes/other/developer-routes.ts	exact
 GET	/api/developer/summary	developer	apps/api/src/routes/developer.ts	exact
 GET	/api/developer/team	developer	apps/api/src/routes/developer.ts	exact
 DELETE	/api/developer/team/:id	developer	apps/api/src/routes/other/developer-routes.ts	exact
@@ -4498,6 +4493,7 @@ GET	/api/fin-accounting/ledgers/:id/journal	fin-accounting	apps/api/src/routes/f
 GET	/api/fin-accounting/ledgers/:id/opening	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 PUT	/api/fin-accounting/ledgers/:id/opening	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 GET	/api/fin-accounting/ledgers/:id/opening/summary	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
+POST	/api/fin-accounting/ledgers/:id/payroll-voucher	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 GET	/api/fin-accounting/ledgers/:id/periods	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 GET	/api/fin-accounting/ledgers/:id/reconcile	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 POST	/api/fin-accounting/ledgers/:id/reopen	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
@@ -6315,8 +6311,6 @@ GET	/api/subagents/topology	subagents	apps/api/src/routes/subagent-dispatch.ts	e
 GET	/api/subscriptions	subscriptions	apps/api/src/routes/social.ts	exact
 POST	/api/subscriptions	subscriptions	apps/api/src/routes/social.ts	exact
 DELETE	/api/subscriptions/:targetType/:targetId	subscriptions	apps/api/src/routes/social.ts	exact
-POST	/api/subscriptions/cancel	subscriptions	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/subscriptions/renew	subscriptions	apps/api/src/routes/other/developer-routes.ts	exact
 GET	/api/super-agent/panel	super-agent	apps/api/src/routes/super-agent.ts	exact
 POST	/api/super-agent/policy	super-agent	apps/api/src/routes/super-agent.ts	exact
 POST	/api/super-agent/recorded/:id/accept	super-agent	apps/api/src/routes/super-agent.ts	exact
@@ -6781,5 +6775,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-18T14:30:07.537Z'
-export const API_ENDPOINT_LINE_COUNT = 6184
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-18T17:48:33.656Z'
+export const API_ENDPOINT_LINE_COUNT = 6180
