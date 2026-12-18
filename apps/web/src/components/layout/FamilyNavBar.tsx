@@ -164,7 +164,6 @@ const FAMILIES: Family[] = [
       // /user/subscription 已收进 user/layout 的 CategoryShell 导航(该布局自身已挂二级导航)
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
-      { href: '/favorites', labelKey: 'myFavorites' },
       { href: '/member/history', labelKey: 'browseHistory' },
       { href: '/member/addresses', labelKey: 'shippingAddresses' },
       { href: '/member/exam/sign-up', labelKey: 'examSignup' },

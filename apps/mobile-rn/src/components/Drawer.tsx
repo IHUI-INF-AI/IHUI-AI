@@ -1291,7 +1291,7 @@ export function Drawer(props: DrawerProps) {
                     />
                   </View>
 
-                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /self-media/automation) */}
+                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /automations) */}
                   <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow item={automationRow} />
                   </View>
