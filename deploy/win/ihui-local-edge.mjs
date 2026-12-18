@@ -513,14 +513,16 @@ function externalizeFlightHtml(raw) {
   // R26k：只改写 .js chunk 地址，CSS chunk 地址保持原样：flight 预载逻辑会等待 CSS 链接，改写后形成重复 CSS 请求并拖到流关闭之后（React #412）。
   const scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
   const name = registerFlightAsset(scriptBody)
+  // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
+  // 原先 tag 留在 body 原位置，85 个 async 分片会抢在 100KB+ 外置 flight 之前执行，
+  // React 客户端把空流提前关闭（#412），页面永远停在骨架屏。把 preload 与阻塞脚本
+  // 一起提升到 <head> 最前面，并从 body 原位置移除，兼顾外置体积优化与确定性水合。
   const tag = `<script src="${FLIGHT_PREFIX}${name}" data-ihui-flight="1"></script>`
-  let next = html.slice(0, pair.index) + tag + html.slice(pair.index + pair[0].length)
+  let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
   const preload = `<link rel="preload" href="${FLIGHT_PREFIX}${name}" as="script"/>`
-  const css = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/i.exec(next)
-  if (css) next = next.slice(0, css.index + css[0].length) + preload + next.slice(css.index + css[0].length)
-  else if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload)
-  else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload)
-  else next = preload + next
+  if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tag)
+  else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload + tag)
+  else next = preload + tag + next
   return Buffer.from(next, 'utf8')
 }
 
