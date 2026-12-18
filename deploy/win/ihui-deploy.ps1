@@ -3182,7 +3182,7 @@ function Build-Web {
                     $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
-                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null
@@ -3193,7 +3193,7 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
                 # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
                 if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
                     Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
@@ -5174,18 +5174,6 @@ if ($SkipWebBuild) {
     # G-204 独立构建证明(门 98 全量,约 3 分钟)只读 HEAD blob、不依赖构建产物;
     # 放到构建分支开头后台并行跑,切流后直接取结果,不再阻塞健康门禁关键路径。
     $script:G98Proc = $null; $script:G98Started = $false; $script:G98OutFile = ''; $script:G98ErrFile = ''
-    try {
-        $nodeG98 = Resolve-NodeExe
-        if ($nodeG98) {
-            $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
-            $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
-            Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
-            $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
-            try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
-            $script:G98Started = $true
-            Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与构建并行(不再占用切流后关键路径)" -f $script:G98Proc.Id)
-        }
-    } catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
 
 # 1) 备份当前 web 构建 → .rollback(web 保持在线,只读复制)
 Update-DeployLockHeartbeat   # merge/seed 之后、构建之前的阶段边界(见 :980 那条注释)
@@ -5202,8 +5190,11 @@ $rollbackJob = $null
 $rb = "$WebDir\.rollback"
 if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
     try {
-        $rollbackJob = Start-ThreadJob -ArgumentList $curNext, $rb -ScriptBlock {
-            param($src, $rbDir)
+        $rbNodeExe = Resolve-NodeExe
+        $rbCloner = Join-Path $Root 'deploy\win\ihui-hardlink-clone.cjs'
+        if (-not $rbNodeExe -or -not (Test-Path -LiteralPath $rbCloner)) { throw "硬链接克隆器/Node 不可用: node=$rbNodeExe helper=$rbCloner" }
+        $rollbackJob = Start-ThreadJob -ArgumentList $curNext, $rb, $rbNodeExe, $rbCloner -ScriptBlock {
+            param($src, $rbDir, $clonerNode, $clonerPath)
             $parent = Split-Path -Parent $rbDir
             $leaf = Split-Path -Leaf $rbDir
             $token = [guid]::NewGuid().ToString('N')
@@ -5212,8 +5203,8 @@ if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
             if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $retired)) { throw '回滚点临时路径已存在' }
             $hadDest = Test-Path -LiteralPath $rbDir
             try {
-                $null = & robocopy.exe $src $stage /MIR /XD "$src\cache" /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
-                if ($LASTEXITCODE -ge 8) { throw "robocopy 失败(rc=$LASTEXITCODE):$src -> $stage" }
+                $cloneOut = (& $clonerNode $clonerPath $src $stage 2>&1 | Out-String).Trim()
+                if ($LASTEXITCODE -ne 0) { throw "硬链接克隆失败(rc=$LASTEXITCODE):$src -> $stage $cloneOut" }
                 if (-not (Test-Path -LiteralPath (Join-Path $stage 'BUILD_ID'))) { throw "回滚点 stage 根上缺 BUILD_ID: $stage" }
                 if ($hadDest) { Move-Item -LiteralPath $rbDir -Destination $retired -ErrorAction Stop }
                 try {
@@ -5228,7 +5219,9 @@ if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
                 if (-not (Test-Path -LiteralPath (Join-Path $rbDir 'BUILD_ID'))) { throw '回滚点替换后 BUILD_ID 缺失' }
                 $leftover = $null
                 if ($hadDest -and (Test-Path -LiteralPath $retired)) {
-                    try { Remove-Item -LiteralPath $retired -Recurse -Force -ErrorAction Stop } catch { $leftover = $retired }
+                    # 2026-12-18 提速:旧回滚点 932MB/12k 文件递归删除实测 30s,会让整个构建期磁盘被抢;
+                    # 留给主流程在构建完成后异步清理,不再阻塞回滚点就位。
+                    $leftover = $retired
                 }
                 return @{ Ok = $true; Leftover = $leftover }
             } catch {
@@ -5236,7 +5229,7 @@ if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
                 throw
             }
         }
-        Log "回滚点备份已转入后台并行(robocopy 多线程,切流前回收校验)"
+        Log "回滚点备份已转入后台并行(同卷硬链接克隆,零数据拷贝,切流前回收校验)"
     } catch {
         Fail "回滚点后台备份启动失败,不构建不切流" -Detail "$($_.Exception.Message)" -Reason 'rollback-point-staging-failed'
     }
@@ -5288,6 +5281,21 @@ try {
         Fail "构建失败 → 保持当前在线版本,不动 web,已记冷却(30 分钟后自动重试)" -Detail "原始报错:$_" -Reason "$_"
     }
 
+# 2026-12-18 提速:门 98 全量证明纯读 HEAD blob,不依赖构建产物;放到 next build 完成后
+# 再后台启动,避免其 5 分钟级单核扫描/大内存读取与 next build/tsc 抢磁盘和 CPU。
+try {
+    $nodeG98 = Resolve-NodeExe
+    if ($nodeG98) {
+        $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
+        $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
+        Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
+        $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
+        $script:G98Started = $true
+        Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与切流/drain 并行(不再与 next build/tsc 抢资源)" -f $script:G98Proc.Id)
+    }
+} catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
+
 # 2.5) 回收后台回滚点备份(通常早已完成;失败则不切流)
 if ($rollbackJob) {
     $rollbackWait = $null
@@ -5308,7 +5316,12 @@ if ($rollbackJob) {
     if (-not (Test-Path -LiteralPath (Join-Path $rb 'BUILD_ID'))) {
         Fail "回滚点替换后 BUILD_ID 不在 .rollback 根上,不切流" -Reason 'rollback-point-marker-missing'
     }
-    if ($bk -and $bk.Leftover) { Log "WARN  旧回滚点残留未删(新回滚点已就位): $($bk.Leftover)" }
+    if ($bk -and $bk.Leftover) {
+        try {
+            Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $bk.Leftover + '"') -WindowStyle Hidden | Out-Null
+            Log "旧回滚点目录已交后台异步清理(构建已完成,不占构建/切流关键路径):$($bk.Leftover)"
+        } catch { Log "WARN  旧回滚点残留未删(新回滚点已就位): $($bk.Leftover)" }
+    }
     Ok "已备份当前构建为回滚点(后台并行完成,0s 串行等待)"
 }
 
