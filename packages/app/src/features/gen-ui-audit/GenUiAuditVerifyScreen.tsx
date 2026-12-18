@@ -7,7 +7,7 @@
  *
  * 与 web `app/gen-ui-audit-verify/client.tsx` 的契约逐条对齐：
  *  - 文件在端侧选＋读文本（`pickJson` 注入，共享包不碰平台 API）；
- *  - 验签 POST `/api/gen-ui/spec-events/public/verify`，body `{ package: <解析后的 JSON> }`；
+ *  - 验签 POST /api/gen-ui/spec-events/public/verify，body { package: <解析后的 JSON> }；
  *  - 响应 `{ valid, reason, computedHash, signature }` 原样呈现；
  *  - 公开公钥走 `/api/gen-ui/spec-events/public-key`，2026-12-16 起在端内展开查看，
  *    不再打开系统浏览器。
