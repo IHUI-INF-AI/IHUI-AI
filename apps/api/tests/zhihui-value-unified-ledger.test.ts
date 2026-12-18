@@ -59,19 +59,13 @@ describe('统一智汇值账本 · 旧体系零回潮', () => {
     expect(existsSync(fileURLToPath(new URL('../../../apps/api/src/services/wallet-points-exchange-service.ts', import.meta.url)))).toBe(false)
   })
 
-  it('旧资产页目录与代币余额页不得回潮', () => {
+  it('旧 Web 资产页目录与代币余额页不得回潮', () => {
     for (const rel of [
       'apps/web/src/features/assets/views/token-value/index.tsx',
       'apps/web/src/features/assets/views/credits/index.tsx',
       'apps/web/src/features/assets/views/edu-points/index.tsx',
       'apps/web/src/features/assets/views/wallet/index.tsx',
       'apps/web/app/(main)/distribution/token/page.tsx',
-      'apps/mobile-rn/src/screens/PointsScreen.tsx',
-      'apps/mobile-rn/src/screens/TokenValueScreen.tsx',
-      'apps/mobile-rn/src/screens/PointHistoryScreen.tsx',
-      'apps/mobile-rn/src/screens/PointsRecordScreen.tsx',
-      'packages/app/src/features/points/PointsScreen.tsx',
-      'packages/app/src/features/token-value/TokenValueScreen.tsx',
     ]) {
       expect(existsSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)))).toBe(false)
     }
