@@ -7,8 +7,8 @@
  *
  * 李总真机指出总管页底部是共享层自绘的四格输入行，不是项目唯一统一的 AI 输入卡。
  * 这里用源码断言钉住：RN 两处总管宿主必须经共享输入槽注入 `MasterInputSlot`，
- * 而 `MasterInputSlot` 必须直接消费 `InputDock + InputArea`（首页同一张输入卡），
- * 禁止再在总管宿主里自绘输入行或绕开统一组件。
+ * 而 `MasterInputSlot` 必须直接消费跨端唯一共享 `MasterComposer`（Web 同一份源码），
+ * 并且保留页面水平留白角色 token，禁止再在总管宿主里自绘输入行或绕开共享组件。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -27,15 +27,17 @@ describe('总管 / 智能体单聊统一 AI 输入卡', () => {
     }
   })
 
-  it('MasterInputSlot 消费唯一的 InputDock + InputArea 通知卡，而不是自绘输入行', () => {
+  it('MasterInputSlot 消费跨端唯一共享 MasterComposer，不再自绘或另写输入卡', () => {
     const source = read('src/components/chat/MasterInputSlot.tsx')
-    expect(source).toContain("from '../InputArea'")
+    expect(source).toContain("from '@ihui/rn-app/components/MasterComposer'")
+    expect(source).toContain('<MasterComposer')
     expect(source).toContain("from '../InputDock'")
     expect(source).toContain('<InputDock>')
-    expect(source).toContain('<InputArea')
-    expect(source).toContain('showVoiceMic')
-    expect(source).not.toContain('TextField')
-    expect(source).not.toContain('TextInput')
+    expect(source).not.toContain("from '../InputArea'")
+    expect(source).not.toContain("from '../TextField'")
+    expect(source).not.toContain('<TextField')
+    expect(source).not.toContain('<TextInput')
+    expect(source).toContain('paddingHorizontal: rnSpacingFor.pagePadX')
   })
 
   it('总管语音改走按住说话、松手即发送，不再保留短按连续对话/结束语音按钮', () => {
@@ -46,7 +48,7 @@ describe('总管 / 智能体单聊统一 AI 输入卡', () => {
     expect(source).toContain('holdToTalk')
     expect(source).toContain("t('ai.inputArea.holdToSpeak')")
     expect(source).toContain("t('ai.inputArea.releaseToSend')")
-    expect(source).toContain('micHoldToTalk={holdToTalk}')
+    expect(source).toContain("voiceMode={holdToTalk ? 'hold' : 'tap'}")
     expect(source).not.toContain('onVoiceHandsFreeToggle')
     expect(source).not.toContain('masterVoice.endVoice')
   })

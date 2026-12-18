@@ -26,18 +26,16 @@ vi.mock('next/navigation', () => ({
   }),
 }))
 
-// MessageInput 是整仓共用件,单测只替身其 DOM 外壳,验证总管发送契约与清稿行为;
-// 真实共用件的工具栏/附件/流式态由 E2E 验收,避免在单测里拉起整条聊天运行时。
-vi.mock('@/components/chat/message-input', async () => {
+// WebMasterComposer 是 Web 总管输入卡薄壳(内部渲染跨端共享 MasterComposer);
+// 单测只替身其 DOM 外壳,验证总管发送契约与清稿行为;真实共享输入卡由 E2E 与共享单测覆盖。
+vi.mock('../web-master-composer', async () => {
   const React = await import('react')
   return {
-    MessageInput: ({
+    WebMasterComposer: ({
       onSend,
       onStop,
       isStreaming,
       placeholder,
-      sendLabel,
-      stopLabel,
     }: {
       onSend: (
         content: string,
@@ -46,10 +44,10 @@ vi.mock('@/components/chat/message-input', async () => {
       onStop: () => void
       isStreaming: boolean
       placeholder: string
-      sendLabel: string
-      stopLabel: string
     }) => {
       const [value, setValue] = React.useState('')
+      const sendLabel = '发送'
+      const stopLabel = '停止'
       return React.createElement(
         'div',
         null,
@@ -58,7 +56,7 @@ vi.mock('@/components/chat/message-input', async () => {
           value,
           onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setValue(event.target.value),
         }),
-        // 2026-12-04:附件回归入口 —— 真实 MessageInput 的附件由工具栏选择,
+        // 2026-12-04:附件回归入口 —— 真实输入卡的附件由工具栏选择,
         // 单测只替身 DOM 外壳,用两枚按钮分别模拟"带文档"与"带图片"的发送。
         React.createElement('button', {
           type: 'button',
@@ -200,7 +198,9 @@ describe('MasterChatPanel', () => {
       join(process.cwd(), 'src/components/master/MasterChatPanel.tsx'),
       'utf8',
     )
-    expect(panel).toContain('modelSlot: <MasterTierPicker')
+    expect(panel).toContain('modelSlot={<MasterTierPicker')
+    expect(panel).toContain("from './web-master-composer'")
+    expect(panel).toContain('<WebMasterComposer')
     expect(panel).not.toContain('setModel(')
     const input = readFileSync(join(process.cwd(), 'src/components/chat/message-input.tsx'), 'utf8')
     // 通用 MessageInput 留出一个可替换的模型槽，默认仍是原来的 ModelSelector

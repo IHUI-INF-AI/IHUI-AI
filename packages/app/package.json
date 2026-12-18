@@ -27,6 +27,16 @@
       "import": "./src/components/MasterTierPicker.tsx",
       "default": "./src/components/MasterTierPicker.tsx"
     },
+    "./components/MasterComposer": {
+      "types": "./src/components/MasterComposer.tsx",
+      "import": "./src/components/MasterComposer.tsx",
+      "default": "./src/components/MasterComposer.tsx"
+    },
+    "./components/VoiceWaveform": {
+      "types": "./src/components/VoiceWaveform.tsx",
+      "import": "./src/components/VoiceWaveform.tsx",
+      "default": "./src/components/VoiceWaveform.tsx"
+    },
     "./components/ai-ask-bridge": {
       "types": "./src/components/ai-ask-bridge.ts",
       "import": "./src/components/ai-ask-bridge.ts",

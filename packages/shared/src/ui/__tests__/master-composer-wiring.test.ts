@@ -86,7 +86,7 @@ describe('master composer shared spec', () => {
       borderWidth: 1,
       fontSize: 11,
       icon: 14,
-      chevron: 14,
+      chevron: 12,
     })
     expect(MASTER_COMPOSER_SPEC.tierPicker.panel).toMatchObject({
       width: 260,
@@ -197,6 +197,66 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(hook).toContain('signal: controller?.signal')
     expect(stream).toContain('signal?: AbortSignal')
     expect(stream).toContain("err.name === 'AbortError'")
+  })
+})
+
+describe('master composer single implementation (Web + RN)', () => {
+  const SHARED_COMPOSER = 'packages/app/src/components/MasterComposer.tsx'
+  const WEB_COMPOSER = 'apps/web/src/components/master/web-master-composer.tsx'
+  const RN_SLOT = 'apps/mobile-rn/src/components/chat/MasterInputSlot.tsx'
+  const RN_VOICE = 'apps/mobile-rn/src/components/VoiceWaveform.tsx'
+  const SHARED_VOICE = 'packages/app/src/components/VoiceWaveform.tsx'
+  const pkg = read('packages/app/package.json')
+
+  it('共享输入卡消费共享 spec、共享 Enter 判据与共享波形，不引 DOM', () => {
+    const src = stripComments(read(SHARED_COMPOSER))
+    expect(src).toContain("from '@ihui/shared/ui/master-composer-spec'")
+    expect(src).toContain("from '@ihui/shared/chat/enter-submit'")
+    expect(src).toContain("from './VoiceWaveform'")
+    expect(src).toContain("from 'react-native'")
+    expect(src).not.toMatch(/from ['"]react-dom['"]/)
+    expect(src).toContain('PanResponder')
+    expect(src).toContain('SPEC.input.maxHeight')
+    expect(src).toContain('SPEC.handle.dragStep')
+    expect(src).toContain('onInterruptAndSend')
+    expect(src).toContain('onStop')
+    expect(src).toContain('toolbarRowVoiceHidden')
+    expect(src).toContain('shellVoice')
+    expect(src).toContain('Keyboard')
+    expect(src).toContain('shouldSubmitOnEnter')
+  })
+
+  it('Web 与 RN 宿主都只是薄壳，统一渲染同一个 MasterComposer', () => {
+    const web = stripComments(read(WEB_COMPOSER))
+    const rn = stripComments(read(RN_SLOT))
+    expect(web).toContain("from '@ihui/rn-app/components/MasterComposer'")
+    expect(web).toContain('<MasterComposer')
+    expect(rn).toContain("from '@ihui/rn-app/components/MasterComposer'")
+    expect(rn).toContain('<MasterComposer')
+    // RN 薄壳不得再私藏第二张输入卡
+    expect(rn).not.toContain("from '../InputArea'")
+    expect(rn).not.toContain('<InputArea')
+    // Web 薄壳不得再退回 DOM 手写第二张输入卡
+    expect(web).not.toContain('<textarea')
+    expect(web).not.toContain('WebInputCore')
+    expect(web).not.toContain('MessageInput')
+    expect(web).toContain("from '@ihui/rn-app/components/MasterComposer'")
+    expect(read('apps/web/src/components/chat/chat-stream-panel.tsx')).toContain('composerSlot')
+    expect(read('apps/web/src/components/master/MasterChatPanel.tsx')).toContain(
+      '<WebMasterComposer',
+    )
+  })
+
+  it('共享包导出 MasterComposer 与 VoiceWaveform，RN 波形只做转发壳', () => {
+    expect(pkg).toContain('"./components/MasterComposer"')
+    expect(pkg).toContain('"./components/VoiceWaveform"')
+    const shim = stripComments(read(RN_VOICE))
+    expect(shim).toContain("from '@ihui/rn-app/components/VoiceWaveform'")
+    const voice = stripComments(read(SHARED_VOICE))
+    expect(voice).toContain('const BAR_COUNT = 7')
+    expect(voice).toContain('Animated.loop')
+    expect(voice).toContain('Animated.multiply')
+    expect(voice).toContain("Platform.OS !== 'web'")
   })
 })
 

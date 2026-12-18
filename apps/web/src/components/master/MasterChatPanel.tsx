@@ -46,7 +46,9 @@ import type {
 import { MasterChatWelcome } from './master-chat-welcome'
 import { MasterSessionBar } from './master-session-bar'
 import { MasterTierPicker } from './master-tier-picker'
+import { WebMasterComposer } from './web-master-composer'
 import { useMasterChatSend } from './use-master-chat-send'
+import type { ChatAttachmentInput } from '@ihui/types'
 
 export type { MasterChatPanelProps } from './master-chat-panel-types'
 
@@ -75,6 +77,11 @@ export function MasterChatPanel({
   const [memoryNotice, setMemoryNotice] = useState<MasterMemoryDistilled | null>(null)
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
+  // 2026-12-18：流式中点「打断并发送」先记账，等中止收尾 sending=false 后再发这一轮。
+  const pendingInterruptRef = useRef<{
+    content: string
+    attachments?: ChatAttachmentInput[]
+  } | null>(null)
   const idRef = useRef(0)
   const messagesRef = useRef<ChatMessage[]>(messages)
   const previousInitialSessionRef = useRef<string | undefined>(initialSessionId)
@@ -200,6 +207,13 @@ export function MasterChatPanel({
     abortRef.current?.abort()
   }, [])
 
+  const interruptAndSend = useCallback((content: string, attachments?: ChatAttachmentInput[]) => {
+    if (!sendingRef.current) return false
+    pendingInterruptRef.current = { content, attachments }
+    abortRef.current?.abort()
+    return true
+  }, [])
+
   const sendMessage = useMasterChatSend({
     masterName,
     model,
@@ -237,6 +251,15 @@ export function MasterChatPanel({
     const next = useMasterFollowupStore.getState().consume()
     if (next) sendMessage(next)
   }, [followupPending, sending, sendMessage])
+
+  // 流式「打断并发送」：中止收尾后立刻补发刚记下的这一轮草稿（含附件）。
+  useEffect(() => {
+    if (sending) return
+    const pending = pendingInterruptRef.current
+    if (!pending) return
+    pendingInterruptRef.current = null
+    sendMessage(pending.content, pending.attachments)
+  }, [sending, sendMessage])
 
   return (
     <ChatPaneProvider paneId={MASTER_CHAT_PANE_ID}>
@@ -299,12 +322,18 @@ export function MasterChatPanel({
           ),
           assistantLabel: masterName,
         }}
-        inputProps={{
-          forceToolbarText: true,
-          focusOnMount,
-          // 工具条右侧的模型位换成总管自己的档位选择器（同一份 modelTier，选中即保存）。
-          modelSlot: <MasterTierPicker disabled={sending} />,
-        }}
+        composerSlot={
+          <WebMasterComposer
+            placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
+            isStreaming={sending}
+            onSend={sendMessage}
+            onStop={stop}
+            onInterruptAndSend={interruptAndSend}
+            focusOnMount={focusOnMount}
+            modelSlot={<MasterTierPicker disabled={sending} />}
+            onNewSession={startNewSession}
+          />
+        }
       />
     </ChatPaneProvider>
   )

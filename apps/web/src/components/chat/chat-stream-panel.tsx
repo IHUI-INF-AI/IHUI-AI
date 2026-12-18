@@ -93,6 +93,8 @@ export interface ChatStreamPanelProps extends Omit<
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
   inputProps?: Partial<MessageInputExtras>
+  /** 输入区整块替换槽(2026-12-18:总管页接入跨端共享 MasterComposer 时使用) */
+  composerSlot?: React.ReactNode
   /** 消息列外层附加类 */
   contentClassName?: string
 }
@@ -119,6 +121,7 @@ export function ChatStreamPanel({
   flowQuote,
   messageListProps,
   inputProps,
+  composerSlot,
   className,
   contentClassName,
   ...rootProps
@@ -186,18 +189,22 @@ export function ChatStreamPanel({
             </div>
           ) : null}
 
-          <MessageInput
-            onSend={onSend}
-            onStop={onStop}
-            isStreaming={isStreaming}
-            placeholder={placeholder}
-            sendLabel={resolvedSendLabel}
-            stopLabel={resolvedStopLabel}
-            model={model}
-            onModelChange={onModelChange}
-            modelLabel={resolvedModelLabel}
-            {...inputProps}
-          />
+          {composerSlot !== undefined ? (
+            composerSlot
+          ) : (
+            <MessageInput
+              onSend={onSend}
+              onStop={onStop}
+              isStreaming={isStreaming}
+              placeholder={placeholder}
+              sendLabel={resolvedSendLabel}
+              stopLabel={resolvedStopLabel}
+              model={model}
+              onModelChange={onModelChange}
+              modelLabel={resolvedModelLabel}
+              {...inputProps}
+            />
+          )}
         </div>
       </div>
 

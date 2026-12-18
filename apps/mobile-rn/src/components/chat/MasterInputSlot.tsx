@@ -1,29 +1,25 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
- * 总管 / 智能体单聊的 RN 输入区装配点（2026-12-17）。
+ * 总管 / 智能体单聊的 RN 输入区装配点（2026-12-18 收成薄壳）。
  *
- * 李总真机指出：总管页底部是共享层自绘的四格输入行（麦克风/连续对话/输入框/发送），
- * 不是项目唯一统一的 AI 输入卡。本文件把这两屏的输入区统一换成首页那张
- * `InputDock + InputArea`（showVoiceMic 大输入框分支）。
- *
- * 2026-12-17 再修：总管页语音改成微信/豆包同款的「按住说话，松手即发送」：
- * - 空闲态按钮显示「按住说话」；按下立即录音，松手结束录音、转写并自动发送；
- * - 录音态/转写态输入卡收成单行：只留实时波形 + 「松开发送」 + 计时（或转写中），
- *   整条底部工具栏移出文档流不再占高度；发送箭头隐藏，麦克风按钮透明挂载以接住松手事件；
- *   不再出现「结束语音」按钮或底部空排。
- * 子智能体单聊没有总管这条自动发送链路，保持纯图标长按录音并回填草稿。
+ * 输入卡本体已迁到跨端唯一共享组件 `@ihui/rn-app/components/MasterComposer`
+ * （Web 经 react-native-web 渲染同一份源码，RN 原生渲染）；本文件只保留 RN 端
+ * 必须自己完成的两件事：底部安全区停靠（InputDock）与 AddPanel 弹出面板，
+ * 并把主题、按住说话、档位选择器等平台能力注入共享输入卡。
  */
 import { useState, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { History, Plus as PlusIcon, X } from 'lucide-react-native'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { MasterComposer } from '@ihui/rn-app/components/MasterComposer'
+import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { useTheme } from '../../context/ThemeContext'
 import { useI18n } from '../../i18n'
 import { tokens } from '../../theme/active-tokens'
+import { useUiTextField } from '../../lib/use-ui-text-field'
 import { AddPanel, type AddPanelItem } from '../AddPanel'
-import { InputArea } from '../InputArea'
 import { InputDock } from '../InputDock'
 import type { VoiceWaveformLevel } from '../VoiceWaveform'
 
@@ -38,9 +34,9 @@ export interface MasterInputSlotProps {
   onVoiceStart?: () => void
   /** 松手结束录音并转写（不传则只支持点按开停） */
   onVoiceEnd?: () => void
-  /** 录音时长（秒），透传给统一输入卡的录音态显示 */
+  /** 录音时长（秒），透传给共享输入卡的录音态显示 */
   voiceDuration?: number
-  /** 录音实时音量（0..1 的 Animated.Value），透传给统一输入卡的波形组件 */
+  /** 录音实时音量（0..1 的 Animated.Value），透传给共享输入卡的波形组件 */
   voiceLevel?: VoiceWaveformLevel
   /** 左侧「+」回调（对齐 web 工具条；总管页用于新对话等快捷动作） */
   onPlusToggle?: () => void
@@ -61,9 +57,16 @@ export function MasterInputSlot({
   plusActive = false,
   modelSlot,
 }: MasterInputSlotProps) {
+  const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [plusOpen, setPlusOpen] = useState(false)
-  const onMicPress = state.onVoiceToggle
+  useUiTextField({
+    label: state.placeholder,
+    value: state.draft,
+    setValue: state.setDraft,
+    multiline: true,
+    disabled: state.sending,
+  })
   const holdLabel = t('ai.inputArea.holdToSpeak')
   const releaseLabel = t('ai.inputArea.releaseToSend')
   const externalPlus = onPlusToggle !== undefined
@@ -89,37 +92,38 @@ export function MasterInputSlot({
   return (
     <>
       <InputDock>
-        <InputArea
-          value={state.draft}
-          onChangeText={state.setDraft}
-          placeholder={state.placeholder}
-          onSubmit={(text) => state.onSubmit(text)}
-          disabled={state.sending}
-          loading={state.sending}
-          onStop={state.onStop}
-          onInterruptAndSend={state.interruptAndSend}
-          sendLabel={state.sendLabel}
-          showVoiceMic
-          transparentBackground
-          voiceRecording={state.voiceRecording}
-          voiceTranscribing={state.voiceBusy}
-          voiceDuration={voiceDuration}
-          voiceLevel={voiceLevel}
-          voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
-          onMicPress={holdToTalk ? undefined : onMicPress}
-          micLabel={holdToTalk ? holdLabel : undefined}
-          micHoldToTalk={holdToTalk}
-          micIconOnly={holdToTalk}
-          micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
-          micActive={state.voiceRecording}
-          onPlusToggle={showPanel ? () => setPlusOpen((open) => !open) : onPlusToggle}
-          plusActive={externalPlus ? plusActive : plusOpen}
-          modelSlot={modelSlot}
-          onVoiceStart={onVoiceStart}
-          onVoiceEnd={onVoiceEnd}
-          onFocus={() => state.setInputFocused(true)}
-          onBlur={() => state.setInputFocused(false)}
-        />
+        <View style={styles.composerWrap}>
+          <MasterComposer
+            colorScheme={resolvedTheme}
+            value={state.draft}
+            onChangeText={state.setDraft}
+            placeholder={state.placeholder}
+            onSubmit={state.onSubmit}
+            disabled={state.sending}
+            loading={state.sending}
+            onStop={state.onStop}
+            onInterruptAndSend={state.interruptAndSend}
+            sendLabel={state.sendLabel}
+            clearLabel="清空输入"
+            onPlusPress={showPanel ? () => setPlusOpen((open) => !open) : onPlusToggle}
+            plusActive={externalPlus ? plusActive : plusOpen}
+            voiceMode={holdToTalk ? 'hold' : 'tap'}
+            onVoicePress={holdToTalk ? undefined : state.onVoiceToggle}
+            onVoiceStart={holdToTalk ? onVoiceStart : undefined}
+            onVoiceEnd={holdToTalk ? onVoiceEnd : undefined}
+            voiceRecording={state.voiceRecording}
+            voiceTranscribing={state.voiceBusy}
+            voiceDuration={voiceDuration ?? 0}
+            voiceLevel={voiceLevel}
+            voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
+            voiceActive={state.voiceRecording}
+            voiceAccessibilityLabel={holdToTalk ? holdLabel : undefined}
+            voiceIconOnly
+            modelSlot={modelSlot}
+            onFocus={() => state.setInputFocused(true)}
+            onBlur={() => state.setInputFocused(false)}
+          />
+        </View>
       </InputDock>
       {showPanel ? (
         <AddPanel
@@ -143,3 +147,10 @@ export function MasterInputSlot({
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  composerWrap: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingVertical: rnSpacing.sm,
+  },
+})

@@ -442,7 +442,8 @@ export function InputArea({
   const longPressStartedRef = useRef(false)
 
   const hasImages = (images?.length ?? 0) > 0
-  const hasModelSelect = onOpenModelSelect !== undefined || modelSlot != null
+  const hasModelSelect =
+    onOpenModelSelect !== undefined || (modelSlot !== null && modelSlot !== undefined)
   const showAddBtn = onImageAdd !== undefined
   const voiceUiActive = voiceRecording || voiceTranscribing
 
@@ -690,7 +691,7 @@ export function InputArea({
                     </View>
                   ) : (
                     <View style={styles.voiceRecordingRow}>
-                      <VoiceWaveform active level={voiceLevel} />
+                      <VoiceWaveform active level={voiceLevel} color={tokens.text.primary} />
                       <View style={styles.voiceRecordingMeta}>
                         <Text style={styles.voiceRecordingText} numberOfLines={1}>
                           {voiceRecordingLabel ?? tStatic('uiText.releaseToFinish')}
@@ -1141,7 +1142,7 @@ const styles = StyleSheet.create({
     // 2026-10-15 用户定档:原 control(4) 实拍「圆角生硬」→ 收 panel(xl=12),
     // 与 web 输入壳 rounded-xl(message-input.tsx 'ai-input-shell')同档
     borderRadius: MASTER_COMPOSER_SPEC.shell.radius,
-    borderWidth: STROKE_WIDTH.base,
+    borderWidth: MASTER_COMPOSER_SPEC.shell.borderWidth,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.stroke.default,
