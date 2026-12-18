@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
+  rnGeometry,
   rnRadius,
   rnType,
   rnCssLight,
@@ -124,12 +125,14 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   type LucideIcon,
+  Mail,
   MessageCircle,
   MonitorSmartphone,
   MoreHorizontal,
   Music,
   Pause,
   Pencil,
+  Phone,
   Play,
   Receipt,
   Settings,
@@ -162,7 +165,6 @@ import {
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
-  badgeTextStyle,
   Button,
   cardSurface,
   Avatar,
@@ -1143,31 +1145,47 @@ function EditProfileModal({
 
   return (
     // 2026-12-12 收编 BottomPops:遮罩/顶部圆角/抓手/滑入/键盘避让/封顶交底座;
-    // 字段区自带滚动(scroll={false}),底部「取消 / 保存」行常驻不随内容滚 ——
-    // 小屏 + 键盘弹起时按钮仍可见(原实现整卡自适应,内容一多按钮会被顶出屏幕)。
+    // 2026-12-19 重排:内容区改由底座 ScrollView 承载,「取消 / 保存」走固定 footer 常驻,
+    // 修掉此前 scroll={false} 内层 ScrollView flex:1 在自适应高度下塌成 0、只露出标题与按钮的问题。
     <BottomPops
       visible={visible}
       onClose={onClose}
       title={t('profile.editProfile')}
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
-      scroll={false}
+      footer={
+        <View style={styles.editProfileBtnRow}>
+          <Button
+            variant="outline"
+            size="touch"
+            style={styles.editProfileActionBtn}
+            onPress={onClose}
+            disabled={saving}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="default"
+            size="touch"
+            style={styles.editProfileActionBtn}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? t('profile.savingDots') : t('profile.saveBtn')}
+          </Button>
+        </View>
+      }
     >
       <ErrorToast message={saveError} />
-      <ScrollView
-        style={styles.editProfileScroll}
-        showsVerticalScrollIndicator={false}
-        // 2026-12-12 修 H3:本容器子树含昵称/签名等输入框,缺 keyboardShouldPersistTaps 时键盘弹起
-        // 后第一次点输入框外只会收键盘、动作不触发,用户得点两次(真机上表现为"按钮失灵")。
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* 头像(点击更换 — 相册选图 → 上传 → 更新用户信息) */}
-        <View style={styles.editProfileAvatarSection}>
-          <Tappable
-            onPress={() => void handlePickAvatar()}
-            disabled={avatarUpdating}
-            style={styles.editProfileAvatarBtn}
-            accessibilityLabel={t('profileEdit.avatarModalTitle')}
-          >
+      <View style={styles.editProfileBody}>
+        {/* 头像行:整行可点进入系统相册更换头像,当前昵称 + 更换提示分层展示 */}
+        <Tappable
+          onPress={() => void handlePickAvatar()}
+          disabled={avatarUpdating}
+          style={styles.editProfileIdentityRow}
+          accessibilityRole="button"
+          accessibilityLabel={t('profileEdit.avatarModalTitle')}
+        >
+          <View style={styles.editProfileAvatarWrap}>
             <Avatar
               size={'xl'}
               name={user.nickname || user.username || 'U'}
@@ -1175,15 +1193,26 @@ function EditProfileModal({
               textColor={tokens.text.primary}
             />
             <View style={styles.editProfileAvatarBadge}>
-              <Text style={styles.editProfileAvatarBadgeText}>+</Text>
+              <SquarePen size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
             </View>
-          </Tappable>
-          {avatarHint ? <Text style={styles.editProfileAvatarHint}>{avatarHint}</Text> : null}
-        </View>
+          </View>
+          <View style={styles.editProfileIdentityText}>
+            <Text style={styles.editProfileIdentityName} numberOfLines={1}>
+              {user.nickname || user.username || t('profile.nickname')}
+            </Text>
+            <Text style={styles.editProfileIdentityHint} numberOfLines={2}>
+              {avatarHint || t('profileEdit.avatarModalTitle')}
+            </Text>
+          </View>
+          <ChevronRight size={ICON_SIZES.md} color={tokens.text.tertiary} />
+        </Tappable>
 
-        {/* 昵称(可编辑) */}
+        {/* 昵称(可编辑):标题行右侧实时字数,输入框聚焦走共享墨档描边 */}
         <View style={styles.editProfileField}>
-          <Text style={styles.editProfileLabel}>{t('profile.nickLabel')}</Text>
+          <View style={styles.editProfileLabelRow}>
+            <Text style={styles.editProfileLabel}>{t('profile.nickLabel')}</Text>
+            <Text style={styles.editProfileCounter}>{nickname.length}/8</Text>
+          </View>
           <TextField
             colorScheme={resolvedTheme}
             style={styles.editProfileInput}
@@ -1199,51 +1228,44 @@ function EditProfileModal({
           <FieldError message={nicknameError} />
         </View>
 
-        {/* 邮箱(只读) */}
-        <View style={styles.editProfileField}>
-          <Text style={styles.editProfileLabel}>{t('auth.email')}</Text>
-          <TextField
-            colorScheme={resolvedTheme}
-            style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-            value={user.email ?? t('profile.unbound')}
-            editable={false}
-            placeholderTextColor={tokens.text.secondary}
-          />
+        {/* 账号信息(只读):图标 + 标签/值两行,比禁用输入框更轻、更易读 */}
+        <View>
+          <View style={styles.editProfileAccountRow}>
+            <View style={styles.editProfileAccountIcon}>
+              <Mail size={ICON_SIZES.md} color={tokens.text.secondary} />
+            </View>
+            <View style={styles.editProfileAccountBody}>
+              <Text style={styles.editProfileAccountLabel}>{t('auth.email')}</Text>
+              <Text
+                style={[
+                  styles.editProfileAccountValue,
+                  !user.email ? styles.editProfileAccountValueMuted : null,
+                ]}
+                numberOfLines={1}
+              >
+                {user.email ?? t('profile.unbound')}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.editProfileAccountDivider} />
+          <View style={styles.editProfileAccountRow}>
+            <View style={styles.editProfileAccountIcon}>
+              <Phone size={ICON_SIZES.md} color={tokens.text.secondary} />
+            </View>
+            <View style={styles.editProfileAccountBody}>
+              <Text style={styles.editProfileAccountLabel}>{t('auth.phone')}</Text>
+              <Text
+                style={[
+                  styles.editProfileAccountValue,
+                  !user.phone ? styles.editProfileAccountValueMuted : null,
+                ]}
+                numberOfLines={1}
+              >
+                {user.phone ?? t('profile.unbound')}
+              </Text>
+            </View>
+          </View>
         </View>
-
-        {/* 手机号(只读) */}
-        <View style={styles.editProfileField}>
-          <Text style={styles.editProfileLabel}>{t('auth.phone')}</Text>
-          <TextField
-            colorScheme={resolvedTheme}
-            style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-            value={user.phone ?? t('profile.unbound')}
-            editable={false}
-            placeholderTextColor={tokens.text.secondary}
-          />
-        </View>
-      </ScrollView>
-      <View style={styles.editProfileBtnRow}>
-        <Button
-          variant="outline"
-          size="touch"
-          style={styles.editProfileCancelBtn}
-          onPress={onClose}
-          disabled={saving}
-        >
-          <Text style={styles.editProfileCancelBtnText}>{t('common.cancel')}</Text>
-        </Button>
-        <Button
-          variant="default"
-          size="touch"
-          style={styles.editProfileSaveBtn}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          <Text style={styles.editProfileSaveBtnText}>
-            {saving ? t('profile.savingDots') : t('profile.saveBtn')}
-          </Text>
-        </Button>
       </View>
     </BottomPops>
   )
@@ -1300,17 +1322,21 @@ const LEVEL_INTRO_DATA: readonly {
  */
 function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.Element {
   const { t } = useI18n()
-  // 2026-12-12 收编 BottomPops:遮罩、顶部圆角、抓手条、滑入/下拉关闭、高度封顶与
-  // 键盘避让全部由底座提供;本件按 tall 档传具名比例,内容里自带滚动容器故 scroll=false。
+  // 2026-12-19 修复:原 scroll={false} + 内层 ScrollView flex:1 在自适应高度父级里会塌成 0,
+  // 导致正文整段不可见。改由底座承载滚动,关闭按钮放固定底栏,高度封顶时只滚内容。
   return (
     <BottomPops
       visible={visible}
       onClose={onClose}
       title={t('profile.levelIntro')}
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
-      scroll={false}
+      footer={
+        <Button variant="default" size="touch" style={styles.levelIntroCloseBtn} onPress={onClose}>
+          <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
+        </Button>
+      }
     >
-      <ScrollView style={styles.levelIntroScroll} showsVerticalScrollIndicator={false}>
+      <View style={styles.levelIntroBody}>
         {LEVEL_INTRO_DATA.map((item) => (
           <View key={item.levelKey} style={styles.levelIntroItem}>
             <View style={styles.levelIntroItemHeader}>
@@ -1326,10 +1352,7 @@ function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.
             </View>
           </View>
         ))}
-      </ScrollView>
-      <Button variant="default" size="touch" style={styles.levelIntroCloseBtn} onPress={onClose}>
-        <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
-      </Button>
+      </View>
     </BottomPops>
   )
 }
@@ -2709,51 +2732,68 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
     textAlign: 'center',
   },
-  // ── 编辑资料 Modal:容器/遮罩/标题栏已交 BottomPops ──
-  editProfileScroll: {
-    flex: 1,
+  // ── 编辑资料弹层:容器/遮罩/标题栏/固定底栏已交 BottomPops,这里只留内容段 ──
+  editProfileBody: {
+    gap: rnSpacing.lg,
   },
-  editProfileAvatarSection: {
+  /** 头像行:轻量身份卡,整行可点更换头像 */
+  editProfileIdentityRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: rnSpacing.lg,
-    gap: rnSpacing['xs-loose'],
+    gap: rnSpacing.md,
+    paddingVertical: rnSpacing.xs,
   },
-  editProfileAvatarBtn: {
+  editProfileAvatarWrap: {
     position: 'relative',
     width: 64,
     height: 64,
   },
   editProfileAvatarBadge: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 22,
-    height: 22,
-    borderBottomRightRadius: rnRadius.md,
-    borderTopLeftRadius: rnRadius.md,
-    backgroundColor: tokens.brand.DEFAULT,
-    color: tokens.brand.foreground,
+    right: -4,
+    bottom: -4,
+    width: 24,
+    height: 24,
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  editProfileAvatarBadgeText: {
-    ...badgeTextStyle,
-    color: tokens.brand.foreground,
-    lineHeight: 14,
+  editProfileIdentityText: {
+    flex: 1,
+    minWidth: 0,
+    gap: rnSpacing['2xs'],
   },
-  editProfileAvatarHint: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.medium,
+  editProfileIdentityName: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  editProfileIdentityHint: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
   },
   editProfileField: {
-    // 对齐 Uniapp 30rpx(≈15px)字段间距
-    marginBottom: rnSpacing.lg,
-    gap: rnSpacing['xs-loose'],
+    gap: rnSpacing.sm,
+  },
+  editProfileLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   editProfileLabel: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
+  },
+  editProfileCounter: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.tertiary,
+    fontVariant: ['tabular-nums'],
   },
   editProfileInput: {
     borderWidth: STROKE_WIDTH.base,
@@ -2762,41 +2802,58 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
   },
-  editProfileInputReadOnly: {
+  /** 只读账号信息:图标 + 标签/值两行,行间走发丝分隔线 */
+  editProfileAccountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.md,
+    paddingVertical: rnSpacing.md,
+  },
+  editProfileAccountIcon: {
+    width: rnGeometry.tapBox,
+    height: rnGeometry.tapBox,
+    borderRadius: rnRadius.xl,
     backgroundColor: tokens.surface.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editProfileAccountBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: rnSpacing['2xs'],
+  },
+  editProfileAccountLabel: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
+  },
+  editProfileAccountValue: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.primary,
+  },
+  editProfileAccountValueMuted: {
+    color: tokens.text.tertiary,
+  },
+  editProfileAccountDivider: {
+    height: STROKE_WIDTH.hairline,
+    backgroundColor: tokens.line.divider,
   },
   editProfileBtnRow: {
     flexDirection: 'row',
     gap: rnSpacing.md,
-    marginTop: rnSpacing.sm,
   },
-  editProfileCancelBtn: {
+  editProfileActionBtn: {
     flex: 1,
-  },
-  editProfileCancelBtnText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
-  },
-  editProfileSaveBtn: {
-    flex: 1,
-  },
-  editProfileSaveBtnText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
   },
   // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
-  levelIntroScroll: {
-    // 唯一弹性块:bounded 弹窗(tall 档)内 ScrollView flex:1 内部滚动
-    flex: 1,
-    marginBottom: rnSpacing.lg,
+  levelIntroBody: {
+    // 正文由底座 ScrollView 承载滚动,这里只留顶部呼吸间距。
+    paddingTop: rnSpacing.xs,
   },
   levelIntroItem: {
     // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角)。
