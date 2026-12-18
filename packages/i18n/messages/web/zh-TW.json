@@ -299,7 +299,7 @@
     "saveFailed": "保存失敗"
   },
   "repoWiki": {
-    "title": "Repo Wiki",
+    "title": "程式碼倉庫百科",
     "description": "從本地程式碼倉庫自動產生架構與模組知識庫",
     "generateSection": "產生 Wiki",
     "repoNameLabel": "倉庫名",
@@ -15416,7 +15416,7 @@
       "taskInput": "任務輸入（JSON，可選）",
       "taskName": "任務名稱",
       "taskStatus": "任務狀態",
-      "title": "A2A 智能體互聯"
+      "title": "智慧體互聯"
     },
     "aigc": {
       "3d": "3D 建模",
@@ -15456,7 +15456,7 @@
       "subtitle": "精選 AI 生成內容工具,助力教學與創作",
       "text": "文生文",
       "tips": "使用技巧",
-      "title": "AIGC 工具庫",
+      "title": "AI 創作工具庫",
       "total": "共 {n} 個工具",
       "useCases": "使用場景",
       "userCount": "用戶量",
@@ -15799,17 +15799,17 @@
       "empty": "暫無數據",
       "error": "加載失敗",
       "fields": "字段",
-      "inputSchema": "輸入契約",
+      "inputSchema": "輸入要求",
       "loading": "加載中...",
       "name": "人設名稱",
       "noPersonas": "暫無可用人設",
       "optional": "可選",
-      "outputSchema": "輸出契約",
+      "outputSchema": "輸出要求",
       "required": "必填",
-      "searchPlaceholder": "搜索人設...",
+      "searchPlaceholder": "搜尋人設...",
       "selectPersona": "選擇一個人設查看詳情",
-      "subtitle": "查看 AI 人設定義與輸入輸出契約",
-      "title": "Personas 人設中心"
+      "subtitle": "查看智慧體人設定義與輸入輸出要求",
+      "title": "人設中心"
     },
     "policy": {
       "active": "生效中",
@@ -20543,8 +20543,8 @@
     "docs": "文檔",
     "drama": "短劇",
     "edu": "教育",
-    "eduAiA2a": "A2A 智能體互聯",
-    "eduAiAigc": "AIGC 工具庫",
+    "eduAiA2a": "智慧體互聯",
+    "eduAiAigc": "AI 創作工具庫",
     "eduAiCert": "教師 AI 認證",
     "eduAiCourses": "AI 課程",
     "eduAiDataRights": "數據權利",
@@ -20556,7 +20556,7 @@
     "eduAiMetaLearner": "自進化系統",
     "eduAiOrch": "編排中心",
     "eduAiOutbound": "外呼營銷",
-    "eduAiPersonas": "Personas 人設",
+    "eduAiPersonas": "人設中心",
     "eduAiPolicy": "AI 政策庫",
     "eduAiSecurity": "登錄安全",
     "eduAiShop": "課程商城",
@@ -20677,7 +20677,7 @@
     "recruitment": "招聘",
     "registry": "注冊中心",
     "relayParamOps": "參數覆蓋",
-    "repoWiki": "Repo Wiki",
+    "repoWiki": "程式碼倉庫百科",
     "resources": "資源",
     "restore": "還原",
     "schedule": "任務排程",
