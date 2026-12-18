@@ -2182,7 +2182,11 @@
     "withdrawAccount": "Withdrawal Account",
     "errAmountMin": "Amount must be at least 0.01",
     "errAmountMax": "Amount exceeds available balance",
-    "errAccountRequired": "Please enter a withdrawal account"
+    "errAccountRequired": "Please enter a withdrawal account",
+    "permanent": "Permanent Balance",
+    "dailyCredit": "Daily grant",
+    "balanceAfter": "Balance after",
+    "overviewTitle": "Earnings & Withdrawals"
   },
   "courseCatalog": {
     "title": "Course Catalog",
