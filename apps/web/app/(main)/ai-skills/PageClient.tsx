@@ -6,14 +6,12 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toast } from 'sonner'
 import {
-  Sparkles,
-  ExternalLink,
   Loader2,
   Code,
   FileText,
@@ -26,7 +24,6 @@ import { semanticIconName } from '@ihui/shared/icons'
 
 import {
   listAiSkills,
-  getAiSkillRecommendations,
   getAiSkillStats,
   importAiSkill,
   type AiSkillMeta,
@@ -94,6 +91,7 @@ export default function AiSkillsPageClient() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
+  const qc = useQueryClient()
   const [activeTab, setActiveTab] = React.useState<TabKey>('all')
   // P3 #37(2026-09-16 立):Skill 市场产品化——热度排序(stats.perSkill 调用数)
   const [sortKey, setSortKey] = React.useState<'name' | 'hot'>('name')
@@ -156,6 +154,7 @@ export default function AiSkillsPageClient() {
         toast.success(t('importSuccess', { name: parsed.name as string }))
         setImportOpen(false)
         setImportJson('')
+        void qc.invalidateQueries({ queryKey: ['ai-skills', 'list'] })
       } else {
         toast.error(r.error ?? t('importFailed'))
       }
@@ -196,6 +195,22 @@ export default function AiSkillsPageClient() {
       })
   }, [data, activeTab, keyword, sortKey, statsMap])
 
+  // 未登录时不展示无法操作的筛选、排序与导入入口，只保留标题和登录提示。
+  if (!allow) {
+    return (
+      <PageShell className="mx-auto w-full max-w-6xl space-y-5">
+        <header className="space-y-1">
+          <div className="flex items-center gap-2">
+            <SkillIcon className="h-6 w-6 text-primary" />
+            <h1 className="page-title">{t('title')}</h1>
+          </div>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        </header>
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      </PageShell>
+    )
+  }
+
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       {/* 顶部:标题 + 统计 */}
@@ -207,8 +222,9 @@ export default function AiSkillsPageClient() {
           </div>
           <Button
             type="button"
+            variant="outline"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+            className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent"
           >
             <Upload className="h-3.5 w-3.5" />
             {td('importBtn')}
@@ -221,9 +237,6 @@ export default function AiSkillsPageClient() {
           <Badge variant="default">{t('comingCount', { count: comingCount })}</Badge>
         </div>
       </header>
-
-      {/* 推荐技能区 */}
-      <RecommendSection />
 
       {/* 搜索框 + Tab 栏 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
@@ -285,37 +298,31 @@ export default function AiSkillsPageClient() {
       </div>
 
       {/* 列表区 */}
-      {!allow ? (
-        <AuthGatePrompt message={tGate('loginRequired')} />
-      ) : (
-        <>
-          {isLoading && (
-            <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t('loading')}</span>
-            </div>
-          )}
+      {isLoading && (
+        <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>{t('loading')}</span>
+        </div>
+      )}
 
-          {error && (
-            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              {t('loadFailed')}
-            </div>
-          )}
+      {error && (
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
+          {t('loadFailed')}
+        </div>
+      )}
 
-          {!isLoading && !error && filtered.length === 0 && (
-            <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
-              {t('empty')}
-            </div>
-          )}
+      {!isLoading && !error && filtered.length === 0 && (
+        <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
+          {t('empty')}
+        </div>
+      )}
 
-          {filtered.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-              {filtered.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} stats={statsMap.get(skill.name)} />
-              ))}
-            </div>
-          )}
-        </>
+      {filtered.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+          {filtered.map((skill) => (
+            <SkillCard key={skill.id} skill={skill} stats={statsMap.get(skill.name)} />
+          ))}
+        </div>
       )}
 
       {/* 导入对话框 */}
@@ -439,142 +446,17 @@ function SkillCard({ skill, stats }: SkillCardProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-0.5 text-size-caption">
-        <span className="text-muted-foreground/70">{skill.id}</span>
-        {skill.available ? (
-          <span className="inline-flex items-center gap-0.5 font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-            {t('viewDetail')}
-            <ExternalLink className="h-3 w-3" />
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100">
-            {t('viewDetail')}
-            <ExternalLink className="h-3 w-3" />
-          </span>
-        )}
+      <div className="flex items-center justify-end pt-0.5 text-size-caption">
+        <span
+          className={cn(
+            'inline-flex items-center gap-0.5 font-medium',
+            skill.available ? 'text-primary' : 'text-muted-foreground',
+          )}
+        >
+          {t('viewDetail')}
+          <ChevronRight className="h-3 w-3" />
+        </span>
       </div>
     </Link>
   )
 }
-
-function RecommendSection() {
-  const t = useTranslations('aiSkillsPage')
-  // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
-  const { allow } = useAuthGate()
-
-  const { data: response, isLoading } = useQuery({
-    queryKey: ['ai-skills', 'recommendations'],
-    enabled: allow,
-    queryFn: () => getAiSkillRecommendations({ top_k: 6 }),
-  })
-
-  // Hook 必须每次渲染同序调用,所以放在早退之前(取数已被 enabled: allow 挡住,
-  // 未登录时 response 为 undefined ⇒ 这里只算出空数组,不发请求也不多做渲染)。
-  const recommendations = React.useMemo(() => {
-    if (!response?.success || !response.data) return []
-    return response.data.filter((s) => s.available)
-  }, [response])
-
-  // 未登录不渲染本区块(取数已被 enabled: allow 挡住,避免空转 loading)
-  if (!allow) return null
-
-  // loading: 显示旋转加载图标
-  if (isLoading) {
-    return (
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-amber-500" />
-            <h2 className="section-title-sm">{t('recommendTitle')}</h2>
-          </div>
-          <Link
-            href="/ai-skills"
-            className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t('recommendHint')}
-            <ChevronRight className="h-3 w-3" />
-          </Link>
-        </div>
-        <div className="flex items-center justify-center py-4 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-        </div>
-      </section>
-    )
-  }
-
-  // error: 静默不显示
-  if (response && !response.success) return null
-
-  // empty: 不显示该区块
-  if (recommendations.length === 0) return null
-
-  return (
-    <section className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          <h2 className="section-title-sm">{t('recommendTitle')}</h2>
-        </div>
-        <Link
-          href="/ai-skills"
-          className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {t('recommendHint')}
-          <ChevronRight className="h-3 w-3" />
-        </Link>
-      </div>
-      <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar">
-        {recommendations.map((skill) => {
-          const Icon = CATEGORY_ICON[skill.category as keyof typeof CATEGORY_ICON] ?? SkillIcon
-          return (
-            <Link
-              key={skill.skill_id}
-              href={`/ai-skills/${skill.skill_id}`}
-              className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong hover:bg-accent/30"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <span className="section-title-sm leading-tight text-foreground">
-                    {skill.name}
-                  </span>
-                  <div className="text-size-badge uppercase tracking-wide text-muted-foreground/70">
-                    {t(
-                      CATEGORY_LABEL_KEY[
-                        skill.category as keyof typeof CATEGORY_LABEL_KEY
-                      ] as 'categoryCode',
-                    )}
-                  </div>
-                </div>
-              </div>
-              <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
-                {skill.description}
-              </p>
-              {skill.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {skill.tags.slice(0, 2).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {/* 推荐理由 */}
-              {skill.reason && (
-                <p className="text-size-badge leading-relaxed text-muted-foreground/60 italic">
-                  {skill.reason}
-                </p>
-              )}
-            </Link>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

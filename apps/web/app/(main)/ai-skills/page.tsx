@@ -7,13 +7,13 @@ import { Suspense } from 'react'
 import PageClient from './PageClient'
 
 export const metadata: Metadata = {
-  title: 'AI Skills — 智能 Agent 技能库 | 智汇 AI',
+  title: 'AI 技能库 — 预置技能模板，打开即可使用 | 智汇 AI',
   description:
-    '智汇 AI Skills:智能 Agent 技能库,预置 25+ 常用技能模板,覆盖代码审查、测试生成、自媒体文案、PPT 大纲等场景。一键调用,扩展 Agent 能力。',
+    '智汇 AI 技能库：预置代码审查、测试生成、自媒体文案、PPT 大纲等常用技能模板，打开即可使用，也可导入自定义技能。',
   alternates: { canonical: '/ai-skills' },
   openGraph: {
-    title: 'AI Skills — 智能 Agent 技能库',
-    description: '25+ 预置技能模板,一键调用扩展 Agent 能力',
+    title: 'AI 技能库 — 预置技能模板，打开即可使用',
+    description: '预置常用技能模板，打开即可使用，扩展 AI 助手能力',
     url: 'https://www.aizhs.top/ai-skills',
     type: 'website',
   },

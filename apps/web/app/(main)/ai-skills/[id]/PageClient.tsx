@@ -592,8 +592,8 @@ function FeedbackSection({
                   onClick={() => setRating(star)}
                   onMouseEnter={() => setHoverRating(star)}
                   onMouseLeave={() => setHoverRating(0)}
-                  className="transition-colors hover:text-amber-400"
-                  aria-label={`${star} star`}
+                  className="rounded-sm p-0.5 transition-colors hover:text-amber-400"
+                  aria-label={`${t('feedbackRating')} ${star}`}
                 >
                   <Star
                     className={cn(

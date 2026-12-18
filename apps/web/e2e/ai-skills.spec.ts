@@ -63,9 +63,15 @@ test.describe('AI Skills 独立页', () => {
       .first()
       .isVisible({ timeout: 5000 })
       .catch(() => false)
+    // 未登录时页面只展示标题与登录提示，不再露出无法操作的筛选和导入入口
+    const loginPromptVisible = await page
+      .getByText(/登录|Sign in|로그인|ログイン/i)
+      .first()
+      .isVisible({ timeout: 5000 })
+      .catch(() => false)
     expect(
-      tabAllVisible || tabAvailableVisible || tabComingVisible,
-      '至少一个 Tab 按钮应可见',
+      tabAllVisible || tabAvailableVisible || tabComingVisible || loginPromptVisible,
+      '未登录时应显示登录提示，已登录时应显示筛选标签',
     ).toBeTruthy()
 
     // 搜索框可见
