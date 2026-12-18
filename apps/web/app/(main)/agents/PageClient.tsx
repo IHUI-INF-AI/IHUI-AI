@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { AgentsHeader } from './AgentsHeader'
 import { MarketFilters } from './MarketFilters'
 import { AgentGrid } from './AgentGrid'
-import { MyAgentsTab } from './MyAgentsTab'
+import { MyAgentsPanel } from './my/MyAgentsPanel'
 import { PAGE_SIZE, fetchAgents, fetchCategories } from './helpers'
 import { ListPager, PageShell } from '@/components/common'
 
@@ -82,7 +82,7 @@ export default function AgentsMarketPageClient() {
           />
         </TabsContent>
         <TabsContent value="mine">
-          <MyAgentsTab />
+          <MyAgentsPanel embedded />
         </TabsContent>
       </Tabs>
     </PageShell>

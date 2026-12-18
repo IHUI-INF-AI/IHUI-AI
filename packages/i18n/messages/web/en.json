@@ -7878,7 +7878,8 @@
       "unknown": "Unknown"
     },
     "subtitle": "Manage agents you created",
-    "title": "My Agents"
+    "title": "My Agents",
+    "loginRequired": "Sign in to view your agents"
   },
   "agentsStatsPage": {
     "back": "Back",
