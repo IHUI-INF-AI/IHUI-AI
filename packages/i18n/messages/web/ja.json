@@ -33722,7 +33722,12 @@
     "dispatch": "依頼",
     "timelineEmpty": "このディスパッチにはまだメッセージイベントがありません。サブエージェント同士の会話が始まると、ここに時系列で表示されます。",
     "textTriggerAria": "{name} に仕事を依頼",
-    "eventDispatchBadge": "ディスパッチ"
+    "eventDispatchBadge": "ディスパッチ",
+    "confirmLead": "先ほどの「{mode}」プランで実行してください（これ以上の変更なし）：",
+    "confirmGoal": "目標：{goal}",
+    "confirmPeople": "参加者：{people}",
+    "confirmSteps": "分担：{steps}",
+    "confirmStepLine": "{index}. {name}：{goal}"
   },
   "masterExpand": {
     "buildFailed": "作成できませんでした",
@@ -34107,7 +34112,10 @@
     "streamInterrupted": "ストリーミング接続が途中で切れました。再試行してください",
     "stopped": "この回答を停止しました。",
     "sendFailed": "送信に失敗しました",
-    "callFailed": "呼び出し失敗：{error}"
+    "callFailed": "呼び出し失敗：{error}",
+    "attachmentImageUnreadable": "画像の内容は現在読み取れません。文章で説明するか、ワークスペースに置いてパスを教えてください",
+    "attachmentParseFailed": "解析に失敗しました",
+    "attachmentReadFailed": "読み取りに失敗しました"
   },
   "agentChatModel": {
     "historyFailed": "この会話を読み込めませんでした",

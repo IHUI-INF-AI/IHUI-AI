@@ -33728,7 +33728,12 @@
     "dispatch": "派活",
     "timelineEmpty": "这条派单还没有产生消息事件。子智能体之间开始对话后，这里会按时间排成一条步骤轴。",
     "textTriggerAria": "派一件活给{name}",
-    "eventDispatchBadge": "派单"
+    "eventDispatchBadge": "派单",
+    "confirmLead": "按刚才的「{mode}」方案执行，不用再改：",
+    "confirmGoal": "目标：{goal}",
+    "confirmPeople": "参与者：{people}",
+    "confirmSteps": "分工：{steps}",
+    "confirmStepLine": "{index}. {name}：{goal}"
   },
   "masterExpand": {
     "buildFailed": "没建成",
@@ -34113,7 +34118,10 @@
     "streamInterrupted": "流式连接意外中断，请重试",
     "stopped": "已停止本次回答。",
     "sendFailed": "发送失败",
-    "callFailed": "调用失败：{error}"
+    "callFailed": "调用失败：{error}",
+    "attachmentImageUnreadable": "图片暂时读不到内容,请用文字描述,或把图片放到工作区后告诉我路径",
+    "attachmentParseFailed": "解析失败",
+    "attachmentReadFailed": "读取失败"
   },
   "agentChatModel": {
     "historyFailed": "这段对话没读出来",
