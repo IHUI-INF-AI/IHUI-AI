@@ -149,7 +149,7 @@ export default function AnnouncementDetailPage() {
               {prev ? (
                 <Link
                   href={`/news/announcements/${prev.id}`}
-                  className="group flex flex-1 items-center gap-2 rounded-md border border-stroke-default px-3 py-2 transition-colors hover:bg-accent/40"
+                  className="group flex flex-1 items-center gap-2 rounded-md border border-line-container px-3 py-2 transition-colors hover:bg-accent/40"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0">
@@ -165,7 +165,7 @@ export default function AnnouncementDetailPage() {
               {next ? (
                 <Link
                   href={`/news/announcements/${next.id}`}
-                  className="group flex flex-1 items-center justify-end gap-2 rounded-md border border-stroke-default px-3 py-2 text-right transition-colors hover:bg-accent/40"
+                  className="group flex flex-1 items-center justify-end gap-2 rounded-md border border-line-container px-3 py-2 text-right transition-colors hover:bg-accent/40"
                 >
                   <span className="min-w-0">
                     <span className="block text-label text-muted-foreground">{tAnn('next')}</span>

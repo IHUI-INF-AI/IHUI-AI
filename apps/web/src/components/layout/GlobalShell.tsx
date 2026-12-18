@@ -358,6 +358,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 2026-08-05 性能优化:useCallback 稳定回调引用,配合 React.memo(Sidebar) 防止
   // GlobalShell 重渲染时 Sidebar 因 props 引用变化而跟随重渲染。
   const handleCloseMobile = React.useCallback(() => setMobileOpen(false), [])
+  const handleOpenMobile = React.useCallback(() => setMobileOpen(true), [])
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const token = useAuthStore((s) => s.token)
@@ -501,7 +502,12 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                 />
               }
             >
-              <Sidebar id={sidebarId} mobileOpen={mobileOpen} onCloseMobile={handleCloseMobile} />
+              <Sidebar
+                id={sidebarId}
+                mobileOpen={mobileOpen}
+                onCloseMobile={handleCloseMobile}
+                onOpenMobile={handleOpenMobile}
+              />
             </React.Suspense>
           )}
           {/* 右列:flex-row 横向排列(AISidePanel + work-area + WebWorkPanel)

@@ -28,7 +28,7 @@ import { parseRichAnchors, richAnchorTagSequence, richAnchorsToPlainText } from 
  *
  * ── ①的取证面边界(如实登记,不写成"全格已闭") ──
  * 票面验收①字面要求"t.rich 链路真渲染出可点击元素"。全仓现读 t.rich 生产点共三处
- * (`self-media/automation` 的 `note5` 用 code、`ai/move-to-worktree-dialog` 的 `subtitle`
+ * (`/automations` 的“自媒体定时任务”标签页 `note5` 用 code、`ai/move-to-worktree-dialog` 的 `subtitle`
  * 用 branch、`models-pricing` 的 `examplesTip` 用 link),前两处的值不是 link 族,
  * 第三处(`examplesTip` 把句子里本来就在报的站内路由 `/developer/keys` 包进 `<link>`)
  * 才是①的字面载体 ⇒ 组 5 专供这一格。
@@ -498,6 +498,9 @@ test.describe('D04 · 消息串内富文本动作锚点(浏览器级验收)', ()
         content: `<action>检查</action>产物<code>${TOKEN}</code>完毕`,
       },
     ])
+    await page.route('**/api/self-media/automation/**', (route) =>
+      route.fulfill(json({ items: [] })),
+    )
     await openConversation(page, 'a5')
 
     const chatCode = anchorBubble(page, 'a5').locator('code')
@@ -509,10 +512,12 @@ test.describe('D04 · 消息串内富文本动作锚点(浏览器级验收)', ()
     }))
 
     // 词包腿:`{t.rich('note5', { code: richAnchorRenderer('code') })}` 的真实生产点
-    await page.goto(`${baseOrigin()}/self-media/automation`, {
+    // 原 /self-media/automation 已并入 /automations 的“自媒体定时任务”标签页
+    await page.goto(`${baseOrigin()}/automations`, {
       waitUntil: 'domcontentloaded',
       timeout: 180_000,
     })
+    await page.getByRole('tab').nth(1).click()
     const richCodes = page.locator('li code')
     await expect(
       richCodes.first(),

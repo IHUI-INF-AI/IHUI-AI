@@ -95,7 +95,11 @@ import {
   voidBankVoucher,
   workbenchOverview,
 } from '../services/social-insurance-workbench-settle.js'
-import { TAX_PORTAL_ENTRY } from '../services/official-channel/social-insurance-scripts.js'
+import {
+  HRSS_PORTAL_ENTRY,
+  MEDICAL_PORTAL_ENTRY,
+  TAX_PORTAL_ENTRY,
+} from '../services/official-channel/social-insurance-scripts.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -244,6 +248,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       reply.send(
         success({
           taxBureauUrl: TAX_BUREAU_URL,
+          hrssPortalUrl: HRSS_PORTAL_ENTRY,
+          medicalPortalUrl: MEDICAL_PORTAL_ENTRY,
           personalPaymentGuide: PERSONAL_PAYMENT_GUIDE,
           client: {
             installed: existsSync(CLIENT_EXE),
@@ -255,6 +261,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           },
           notes: [
             '电子税务局是主路径,申报、缴费、证明开具都在里面',
+            '养老、失业、工伤的停保（减员）在吉林省社会保险公共服务平台办理；医疗、生育的停保在吉林省医疗保障信息平台网上服务大厅办理',
             '社保费管理客户端只做年度缴费工资申报和特殊业务兜底',
             '个人灵活就业/居民不使用单位客户端,请走个人缴费渠道',
             '客户端首次使用必须选“吉林省”,选错不可修改',
@@ -454,12 +461,12 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // 0.3 官方渠道代办:在本机已登录的电子税务局页面上真申报、真缴款、取真证明
+  // 0.3 官方渠道代办:在本机已登录的官方页面(税务/人社/医保)上真办事、取真凭据
   server.get(
     '/unit/official/session',
     {
       preHandler: requirePermission(MANAGE),
-      schema: buildSchema({ tags: ['社保医保'], summary: '检查官方税务页面是否已登录' }),
+      schema: buildSchema({ tags: ['社保医保'], summary: '检查官方渠道页面是否已登录（税务/人社/医保）' }),
     },
     async (_request, reply) => {
       try {
@@ -497,6 +504,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
   const officialJobBodySchema = z.object({
     periodMonth: monthSchema,
     jobType: z.enum(OFFICIAL_JOB_TYPES),
+    employeeId: z.string().uuid().optional(),
+    stopReason: z.string().trim().max(200).optional(),
   })
 
   server.post(
@@ -518,9 +527,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           parsed.data.periodMonth,
           parsed.data.jobType,
           userIdOf(request),
+          {
+            employeeId: parsed.data.employeeId ?? null,
+            stopReason: parsed.data.stopReason ?? null,
+          },
         )
         reply.status(201).send(success({ job }))
       } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code && code.startsWith('EMPLOYEE_')) {
+          reply.status(400).send(error(400, (err as Error).message, code))
+          return
+        }
         sendErr(err, reply)
       }
     },

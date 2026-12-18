@@ -256,8 +256,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/purchase', spec: { ns: 'purchase', key: 'title' } },
   { href: '/assets/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
   { href: '/workspace/permissions', spec: { ns: 'workspace', key: 'permissionsPage.title' } },
-  { href: '/self-media/automation', spec: { ns: 'selfMedia', key: 'automation' } },
-  {
+    {
     href: '/activities/[slug]',
     spec: { ns: 'activities', key: 'viewDetail' },
     dynamicLabel: '活动详情',

@@ -5,8 +5,19 @@
 import { describe, expect, it } from 'vitest'
 
 import { inspectOfficialEvidence } from '../src/services/official-channel/evidence-guard.js'
-import { isOfficialTaxHost, isOfficialTaxUrl } from '../src/services/official-channel/official-domains.js'
-import { defaultScriptFor, JOB_TYPE_LABELS } from '../src/services/official-channel/social-insurance-scripts.js'
+import {
+  isOfficialChannelHost,
+  isOfficialChannelUrl,
+  isOfficialTaxHost,
+  isOfficialTaxUrl,
+  officialChannelOfUrl,
+} from '../src/services/official-channel/official-domains.js'
+import {
+  defaultScriptFor,
+  isStopJobType,
+  JOB_TYPE_LABELS,
+  officialJobChannel,
+} from '../src/services/official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
   runSteps,
@@ -50,6 +61,28 @@ describe('官方税务域名白名单', () => {
   })
 })
 
+describe('官方渠道域名白名单（税务/人社/医保）', () => {
+  it('人社社保平台与医保网厅的 https 域名各自归到对应渠道', () => {
+    expect(isOfficialChannelHost('hrss', 'ggfw.jlsi.jl.gov.cn')).toBe(true)
+    expect(isOfficialChannelUrl('hrss', 'https://ggfw.jlsi.jl.gov.cn/')).toBe(true)
+    expect(
+      isOfficialChannelUrl('medical', 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin'),
+    ).toBe(true)
+    expect(officialChannelOfUrl('https://etax.jilin.chinatax.gov.cn:8443/')).toBe('tax')
+    expect(officialChannelOfUrl('https://ggfw.jlsi.jl.gov.cn/')).toBe('hrss')
+    expect(officialChannelOfUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/')).toBe('medical')
+  })
+
+  it('渠道不能混用，http 与仿冒后缀都拒绝', () => {
+    expect(isOfficialChannelUrl('hrss', 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/')).toBe(false)
+    expect(isOfficialChannelUrl('medical', 'https://ggfw.jlsi.jl.gov.cn/')).toBe(false)
+    expect(isOfficialChannelUrl('hrss', 'http://ggfw.jlsi.jl.gov.cn/')).toBe(false)
+    expect(isOfficialChannelHost('hrss', 'ggfw.jlsi.jl.gov.cn.evil.com')).toBe(false)
+    expect(isOfficialChannelHost('medical', 'ybj.jl.gov.cn.evil.com')).toBe(false)
+    expect(officialChannelOfUrl('https://evil.example.com/')).toBeNull()
+  })
+})
+
 describe('官方证据闸门', () => {
   const pdf = Buffer.from('%PDF-1.4\n%mock\n')
 
@@ -81,6 +114,30 @@ describe('官方证据闸门', () => {
         .ok,
     ).toBe(false)
   })
+
+  it('按事项所属渠道核对凭据来源：人社凭据不能算医保凭据', () => {
+    expect(
+      inspectOfficialEvidence({
+        sourceUrl: 'https://ggfw.jlsi.jl.gov.cn/stop.pdf',
+        buffer: pdf,
+        channel: 'hrss',
+      }).ok,
+    ).toBe(true)
+    expect(
+      inspectOfficialEvidence({
+        sourceUrl: 'https://ggfw.jlsi.jl.gov.cn/stop.pdf',
+        buffer: pdf,
+        channel: 'medical',
+      }).ok,
+    ).toBe(false)
+    expect(
+      inspectOfficialEvidence({
+        sourceUrl: 'https://wt.hs.ybj.jl.gov.cn:18443/stop.pdf',
+        buffer: pdf,
+        channel: 'medical',
+      }).ok,
+    ).toBe(true)
+  })
 })
 
 describe('步骤脚本结构与执行', () => {
@@ -108,6 +165,23 @@ describe('步骤脚本结构与执行', () => {
     expect(result.log).toHaveLength(3)
   })
 
+  it('clickText 会把姓名占位符换成真实姓名再点（停保名单按人点）', async () => {
+    let seen = ''
+    const session = {
+      async send() {
+        return {}
+      },
+      async evaluate<T>(expression: string): Promise<T> {
+        seen = expression
+        return 'OK' as T
+      },
+    }
+    await runSteps(session, [{ type: 'clickText', text: '${subjectName}' }], {
+      subjectName: '李春川',
+    })
+    expect(seen).toContain('const needle = "李春川"')
+  })
+
   it('取不到值、点不到按钮都按失败抛出', async () => {
     await expect(
       runSteps(fakeSession(['MISSING']), [{ type: 'clickText', text: '费款缴纳' }], {}),
@@ -131,6 +205,8 @@ describe('全部官方事项的脚本初稿', () => {
     'salary',
     'personnel',
     'personnel_change',
+    'personnel_stop',
+    'medical_stop',
     'declaration',
     'assessment',
     'payment',
@@ -144,7 +220,7 @@ describe('全部官方事项的脚本初稿', () => {
     'personal',
   ]
 
-  it('14 类事项都有脚本且结构合法，说明不为空', () => {
+  it('16 类事项都有脚本且结构合法，说明不为空', () => {
     expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
     for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
@@ -152,6 +228,40 @@ describe('全部官方事项的脚本初稿', () => {
       expect(validateSteps(script.steps).ok).toBe(true)
       expect(script.note.length).toBeGreaterThan(0)
     }
+  })
+
+  it('停保两类事项各自归到人社/医保渠道，并把职工信息作为占位符传给步骤', () => {
+    expect(officialJobChannel('personnel_stop')).toBe('hrss')
+    expect(officialJobChannel('medical_stop')).toBe('medical')
+    expect(officialJobChannel('declaration')).toBe('tax')
+    expect(isStopJobType('personnel_stop')).toBe(true)
+    expect(isStopJobType('medical_stop')).toBe(true)
+    expect(isStopJobType('declaration')).toBe(false)
+
+    const hrss = defaultScriptFor('personnel_stop')
+    expect(hrss.steps[0]).toMatchObject({ type: 'goto', url: 'https://ggfw.jlsi.jl.gov.cn/' })
+    expect(
+      hrss.steps.some((step) => step.type === 'clickText' && step.text === '单位职工停保登记'),
+    ).toBe(true)
+    const hrssText = JSON.stringify(hrss.steps)
+    expect(hrssText).toContain('${subjectIdCard}')
+    expect(hrssText).toContain('${subjectName}')
+    expect(hrssText).toContain('${stopReason}')
+    expect(hrss.steps.some((step) => step.type === 'extract' && step.name === 'officialRef')).toBe(
+      true,
+    )
+
+    const medical = defaultScriptFor('medical_stop')
+    expect(medical.steps[0]).toMatchObject({
+      type: 'goto',
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin',
+    })
+    expect(
+      medical.steps.some((step) => step.type === 'clickText' && step.text === '参保人员暂停缴费'),
+    ).toBe(true)
+    expect(
+      medical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
+    ).toBe(true)
   })
 
   it('缴款脚本先确认登录再进单位社保费扣款，避免在别的页面瞎点', () => {

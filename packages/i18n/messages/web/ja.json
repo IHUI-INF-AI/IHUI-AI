@@ -20897,7 +20897,6 @@
     "userResource": "マイリソース",
     "userSecurity": "セキュリティ",
     "userSignUp": "マイ申込",
-    "userSubscription": "会員サブスク",
     "vip": "VIP",
     "workspace": "ワークスペース",
     "courses": "コース",
@@ -23021,7 +23020,6 @@
     "delete": "削除"
   },
   "selfMedia": {
-    "automation": "自動化",
     "automationPage": {
       "cancel": "キャンセル",
       "configure": "設定",
@@ -24908,38 +24906,18 @@
       "title": "マイ申込"
     },
     "subscription": {
-      "alipay": "アリペイ",
-      "autoRenew": "から",
       "autoRenewClosed": "自動更新は無効です",
       "autoRenewManageTitle": "自動更新管理",
       "autoRenewOff": "無効",
       "autoRenewOn": "あり",
       "autoRenewOpened": "自動更新が有効です",
-      "current": "のサブスクリプション",
-      "days": "日",
-      "error": "にしました",
-      "expireTime": "あり",
-      "manage": "管理",
       "nextCharge": "次回引き落とし:",
-      "notSubscribedHint": "VIP に登録して、より多くの特典を利用",
       "openAutoRenew": "自動更新を有効化",
       "openAutoRenewFailed": "自動更新の有効化に失敗しました",
-      "openNow": "すぐ",
-      "openTitle": "サブスクリプション",
-      "paymentMethod": "いメソッド",
       "plan": "プラン",
       "planPlaceholder": "プランを選択してください",
-      "planRequired": "プランを選択してください",
       "pleaseSelectPlan": "まずサブスクリプションプランを選択してください",
-      "renewNow": "すぐ",
-      "renewTitle": "サブスクリプション",
-      "success": "にしました",
-      "wechat": "微信支付",
-      "title": "サブスクリプション",
-      "subtitle": "会員サブスクリプションを管理",
-      "loading": "読み込み中...",
-      "activated": "有効",
-      "notSubscribed": "未購読"
+      "loading": "読み込み中..."
     },
     "subtitle": "個人情報、コンテンツ、インタラクションを管理",
     "title": "個人センター"
@@ -27970,6 +27948,10 @@
     "delete": "削除",
     "title": "自動化",
     "subtitle": "予定通りエージェントタスクを実行",
+    "tabs": {
+      "agent": "マイ自動化",
+      "selfMedia": "セルフメディア定時タスク"
+    },
     "create": "自動化を作成",
     "refresh": "更新",
     "loading": "読み込み中…",

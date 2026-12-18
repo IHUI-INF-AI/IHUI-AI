@@ -245,11 +245,11 @@ describe('SearchOverlay 关闭', () => {
     navigateMock.mockClear()
   })
 
-  it('点遮罩(backdrop)→ onClose', async () => {
+  it('点面板「取消」→ onClose(关闭链已委托共享 SearchInput 面板)', async () => {
     renderOverlay()
-    const backdrop = document.querySelector('[aria-label="关闭"]')
-    expect(backdrop, '遮罩未渲染(aria-label=common.close 缺失)').toBeTruthy()
-    fireEvent.click(backdrop!)
+    const closeBtn = document.querySelector('[aria-label="关闭搜索"]')
+    expect(closeBtn, '共享搜索面板的「取消」钮未渲染(aria-label=关闭搜索 缺失)').toBeTruthy()
+    fireEvent.click(closeBtn!)
     expect(onCloseMock).toHaveBeenCalledTimes(1)
   })
 
@@ -263,8 +263,8 @@ describe('SearchOverlay 关闭', () => {
     fireEvent.change(input, { target: { value: '残留词' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     await waitFor(() => expect(document.body.textContent).toContain('残留标题'))
-    // 关遮罩 → handleClear 清空 → visible 变 false 卸载;重开(visible true)应无残留
-    fireEvent.click(document.querySelector('[aria-label="关闭"]')!)
+    // 关面板 → handleClose 清空 → visible 变 false 卸载;重开(visible true)应无残留
+    fireEvent.click(document.querySelector('[aria-label="关闭搜索"]')!)
     expect(onCloseMock).toHaveBeenCalled()
     await act(async () => {
       rerender(<SearchOverlay visible={false} onClose={onCloseMock} />)
@@ -299,6 +299,24 @@ describe('SearchOverlay 段间无分割线(撤线回归锁)', () => {
     expect(src).not.toMatch(/\bdivider\b/)
     expect(src).not.toMatch(/border(Top|Bottom|Left|Right)Width/)
     expect(src).not.toMatch(/hairlineWidth/)
+  })
+
+  it('面板整件委托共享 SearchInput 的顶部下滑 Sheet(不得自建 AppModal/面板/输入行)', () => {
+    const src = readFileSync(
+      path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '../src/components/SearchOverlay.tsx',
+      ),
+      'utf8',
+    )
+    expect(src).toMatch(/<SearchInput\b/)
+    expect(src).toMatch(/\bhideTrigger\b/)
+    expect(src).toMatch(/\bopen=\{visible\}/)
+    expect(src).toMatch(/\bpanelExtra=\{panelExtra\}/)
+    expect(src).not.toMatch(/<AppModal\b/)
+    expect(src).not.toMatch(/from ['"]\.\/common\/AppModal['"]/)
+    expect(src).not.toMatch(/styles\.panel\b/)
+    expect(src).not.toMatch(/styles\.inputRow\b/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

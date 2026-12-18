@@ -66,12 +66,12 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
             <li key={post.slug}>
               <Link
                 href={`/news/blog/${post.slug}`}
-                className="group block h-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus rounded-lg"
+                className="group block h-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus rounded-lg"
               >
                 <Card
                   className={cn(
-                    'h-full overflow-hidden border-stroke-default bg-card transition-colors',
-                    'group-hover:border-stroke-strong group-hover:bg-accent/40',
+                    'h-full overflow-hidden border-line-container bg-card transition-colors',
+                    'group-hover:border-line-container-strong group-hover:bg-accent/40',
                   )}
                 >
                   <CardContent className="min-[640px]:p-3 flex h-full flex-col gap-3 p-3">

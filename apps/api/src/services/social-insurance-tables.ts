@@ -10,6 +10,7 @@
  * 字段名、类型、索引名与 packages/database/src/schema 下的定义逐项一致;
  * 迁移仍由仓库正式 SQL 执行,这里只解决“代码已写、类型解析不到”。
  */
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   date,
@@ -58,6 +59,11 @@ export const socialInsuranceOfficialJob = pgTable(
     evidencePath: text('evidence_path'),
     evidenceSha256: varchar('evidence_sha256', { length: 64 }),
     evidenceSourceUrl: text('evidence_source_url'),
+    /** 停保类事项对应的职工档案与人员快照(非停保事项为空) */
+    employeeId: uuid('employee_id'),
+    subjectName: varchar('subject_name', { length: 60 }),
+    subjectIdCard: varchar('subject_id_card', { length: 32 }),
+    stopReason: varchar('stop_reason', { length: 200 }),
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
     attempts: integer('attempts').default(0).notNull(),
@@ -70,10 +76,12 @@ export const socialInsuranceOfficialJob = pgTable(
   (t) => ({
     periodIdx: index('ix_social_ins_official_job_period').on(t.periodMonth),
     statusIdx: index('ix_social_ins_official_job_status').on(t.status),
-    periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type').on(
-      t.periodMonth,
-      t.jobType,
-    ),
+    periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type_plain')
+      .on(t.periodMonth, t.jobType)
+      .where(sql`${t.employeeId} IS NULL`),
+    periodTypeEmployeeUq: uniqueIndex('uq_social_ins_official_job_period_type_employee')
+      .on(t.periodMonth, t.jobType, t.employeeId)
+      .where(sql`${t.employeeId} IS NOT NULL`),
   }),
 )
 

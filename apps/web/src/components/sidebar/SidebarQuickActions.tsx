@@ -215,8 +215,8 @@ export function SidebarQuickActions({
         )}
       </div>
 
-      {/* 自动化按钮(2026-12-18 页面治理):指向用户自动化中心 /automations,
-            不再落到旧的自媒体自动化页 /self-media/automation(该旧页已并入 /automations)。 */}
+      {/* 自动化按钮(2026-12-18 页面治理):指向统一的定时自动化中心 /automations；
+          原自媒体自动化旧页已真删，其内置定时任务管理并入 /automations 第二个标签页。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('automationsNav')} side="right">

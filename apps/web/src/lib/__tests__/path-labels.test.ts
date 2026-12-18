@@ -89,20 +89,7 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/self-media/automation 精确命中 selfMedia.automation(EXTRA_PATH_LABELS 注册)', () => {
-    expect(resolvePathLabelSpec('/self-media/automation')).toEqual({
-      ns: 'selfMedia',
-      key: 'automation',
-    })
-  })
-
-  it('/zh-CN/self-media/automation 剥离前缀后命中 selfMedia.automation', () => {
-    expect(resolvePathLabelSpec('/zh-CN/self-media/automation')).toEqual({
-      ns: 'selfMedia',
-      key: 'automation',
-    })
-  })
-
+  
   it('/compare 精确命中 compare.title(新建命名空间)', () => {
     expect(resolvePathLabelSpec('/compare')).toEqual({ ns: 'compare', key: 'title' })
   })

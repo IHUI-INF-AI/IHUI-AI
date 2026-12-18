@@ -5236,6 +5236,22 @@ if ($behind -gt 0) {
                         if ($LASTEXITCODE -eq 0) {
                             $autolandAfter = (& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()
                             Log "WIP-AUTOLAND 已按机主偏好把 $($autolandDirty.Count) 个生产签出在飞改动直接落仓为本地提交 $autolandAfter(基线 $autolandBefore);本轮让路,下轮收敛后继续部署"
+                            # 2026-12-19 根治(整夜停摆的真成因):落仓只留在本地 ⇒ HEAD 永远领先 origin
+                            # ⇒ 下一轮远端一前进,`merge --ff-only` 必然死于 "Not possible to fast-forward",
+                            # 而自动收敛只会对同一枚本地独有提交反复 rebase、永远收不拢;实测连续 7 轮
+                            # BLOCKED-DIVERGED、部署环整夜不干活。落仓的语义既然是"直接入仓",就必须把这枚
+                            # 提交推到 origin/main,让 HEAD 与远端同源 —— 结构上不再产生本地独有提交。
+                            $autolandFull = (& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim()
+                            if ($autolandFull -match '^[0-9a-f]{40}$') {
+                                $autolandPush = (& git -C $Root push origin "${autolandFull}:refs/heads/main" --no-verify 2>&1 | Out-String)
+                                if ($LASTEXITCODE -eq 0) {
+                                    Log "WIP-AUTOLAND 已推 origin/main($($autolandFull.Substring(0,10))),HEAD 与远端同源,分叉不会再形成"
+                                } else {
+                                    Log "WARN  WIP-AUTOLAND 提交已落仓但推 origin 失败(分叉风险回归,交自动收敛处置):$(($autolandPush -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1))"
+                                }
+                            } else {
+                                Log "WARN  WIP-AUTOLAND 取不到落仓后的完整 sha,跳过推送(交自动收敛处置)"
+                            }
                             if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
                                 try { Close-IhuiDeployWindow -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Result 'noop' -Reason '在飞改动已自动落仓,下轮收敛后继续' | Out-Null } catch {}
                             }

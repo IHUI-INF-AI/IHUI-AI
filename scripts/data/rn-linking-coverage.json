@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T17:57:34.465Z",
+  "generatedAt": "2026-12-18T18:47:00.128Z",
   "inputSha256": {
-    "contract": "8b82eef87da5babf508ef5503496c6b024e90aca2b3193067def1ed5897b4941",
+    "contract": "8ec54a412d80d82cfed28f39c23d588b9b6ba54d9c936debf8ae54527f839366",
     "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 709,
-  "coveredRows": 709,
-  "resolvedRows": 708,
+  "contractRowsWithRn": 707,
+  "coveredRows": 707,
+  "resolvedRows": 706,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 318,
-  "aliasRows": 390,
+  "aliasRows": 388,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -819,7 +819,6 @@
     "SelfMedia": {
       "path": "self-media/koubo",
       "alias": [
-        "self-media/automation",
         "self-media/wechat"
       ]
     },
@@ -889,12 +888,7 @@
     },
     "SubagentDispatchDetail": "subagents/detail",
     "SubagentDispatchCreate": "subagents/dispatch",
-    "Subscriptions": {
-      "path": "subscriptions",
-      "alias": [
-        "user/subscription"
-      ]
-    },
+    "Subscriptions": "subscriptions",
     "Support": "support",
     "Tags": "tags",
     "TagDetail": "tags/:slug",

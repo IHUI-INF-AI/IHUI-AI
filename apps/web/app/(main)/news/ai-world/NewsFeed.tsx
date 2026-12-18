@@ -103,7 +103,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   const isAihot = provider === 'AIHOT'
 
   return (
-    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-stroke-strong hover:bg-accent/30">
+    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-line-container-strong hover:bg-accent/30">
       <div className="flex items-start gap-3">
         <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/40">
           {selected ? (
@@ -234,7 +234,7 @@ function DailyBrief({
             </div>
 
             {daily.highlights.length === 0 && (
-              <div className="rounded-lg border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
+              <div className="rounded-lg border border-line-inverse dark:border-line-container bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
                 {t('briefEmpty')}
               </div>
             )}
@@ -247,7 +247,7 @@ function DailyBrief({
                     href={highlight.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group/h rounded-lg border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
+                    className="group/h rounded-lg border border-line-inverse dark:border-line-container bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
                   >
                     <div className="mb-1 flex items-center gap-1.5 text-badge text-slate-400">
                       <span className="flex h-4 w-4 items-center justify-center rounded bg-white/10 font-semibold text-slate-200">

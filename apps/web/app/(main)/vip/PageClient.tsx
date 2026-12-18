@@ -12,7 +12,19 @@ import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
@@ -25,6 +37,8 @@ import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
 import { buildCatalogBenefitLines } from '@/lib/vip-catalog-benefits'
+import { useSubscriptionStatus, useSignContract } from '@/hooks/use-subscription'
+import { ContractManager } from '@/components/billing/ContractManager'
 
 interface VipLevel {
   id: string
@@ -42,6 +56,7 @@ interface VipLevel {
 }
 
 interface MyVip {
+  vipLevelId?: string | null
   levelName?: string
   levelValue: number
   startTime: string
@@ -56,6 +71,7 @@ interface BillingPlan {
   isRecurring?: boolean
   billingPeriod?: string
   trialDays?: number
+  wechatPlanId?: string | null
 }
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
@@ -74,12 +90,20 @@ export default function VipPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tPrice = useTranslations('pricing')
+  const tUser = useTranslations('user')
   const locale = useLocale()
   const isZh = locale.startsWith('zh')
   const { track } = useAnalytics()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
+  // 2026-12-19 页面治理:旧 /user/subscription 已退役,自动续费管理迁到会员主页。
+  // 原页读取不存在的 status.plans 导致无法选套餐/开通;这里改用公开套餐接口里
+  // 已配置微信周期扣款计划的在售方案,续费下单统一走 /vip/details 的真实支付流程。
+  const { data: subStatus, isLoading: subLoading } = useSubscriptionStatus(allow)
+  const signContract = useSignContract()
+  const [autoRenewPlanId, setAutoRenewPlanId] = React.useState('')
+  const [autoRenewErr, setAutoRenewErr] = React.useState('')
 
   // 转化漏斗第一层：进入会员页即记一次曝光（匿名也记，失败静默）
   React.useEffect(() => {
@@ -132,6 +156,14 @@ export default function VipPage() {
   const myVip = myData?.vip ?? null
   const billingPlans = plansData?.plans ?? []
   const hasRecurring = billingPlans.some((p) => p.isRecurring === true)
+  const recurringPlans = React.useMemo(
+    () => billingPlans.filter((p) => p.isRecurring === true && Boolean(p.wechatPlanId)),
+    [billingPlans],
+  )
+  React.useEffect(() => {
+    if (autoRenewPlanId && recurringPlans.some((p) => p.id === autoRenewPlanId)) return
+    setAutoRenewPlanId(recurringPlans[0]?.id ?? '')
+  }, [recurringPlans, autoRenewPlanId])
   const maxTrialDays = billingPlans
     .filter((p) => p.isRecurring === true)
     .reduce((m, p) => Math.max(m, p.trialDays ?? 0), 0)
@@ -185,6 +217,31 @@ export default function VipPage() {
   const renewalOff = renewalDue
     ? ((10000 - renewalDue.discountBps) / 1000).toFixed(1).replace('.0', '')
     : '0'
+  const renewalLevelId =
+    renewalDue?.vipLevelId ??
+    (renewalDue ? sellableLevels.find((l) => l.levelName === renewalDue.levelName)?.id : undefined)
+  const renewalHref = renewalLevelId ? `/vip/details?levelId=${renewalLevelId}` : '/pricing'
+  const myVipLevelId =
+    myVip?.vipLevelId ??
+    (myVip ? sellableLevels.find((l) => l.levelValue === myVip.levelValue)?.id : undefined)
+  const myVipRenewHref = myVipLevelId ? `/vip/details?levelId=${myVipLevelId}` : '/pricing'
+  const handleOpenAutoRenew = async () => {
+    if (!autoRenewPlanId) {
+      setAutoRenewErr(tUser('subscription.pleaseSelectPlan'))
+      return
+    }
+    setAutoRenewErr('')
+    try {
+      const res = await signContract.mutateAsync({ planId: autoRenewPlanId })
+      if (res.signUrl) {
+        window.location.href = res.signUrl
+        return
+      }
+      setAutoRenewErr(tUser('subscription.openAutoRenewFailed'))
+    } catch (e) {
+      setAutoRenewErr(e instanceof Error ? e.message : tUser('subscription.openAutoRenewFailed'))
+    }
+  }
 
   // 免费 vs 会员额度对比:两侧数额都取 shared 货架单源(与后端 ai_budget_defaults 同口径),
   // 不在页面里硬编码数字,避免与后端发放口径漂移。/api/vip/levels 的同名字段只作兜底 ——
@@ -253,14 +310,14 @@ export default function VipPage() {
             )}
           </div>
           <Button asChild className="shrink-0">
-            <Link href="/vip/details">{t('renewNow')}</Link>
+            <Link href={renewalHref}>{t('renewNow')}</Link>
           </Button>
         </div>
       )}
 
       {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
       {!myVip && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-amber-50/40 p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
             {triallevel ? (
@@ -328,7 +385,7 @@ export default function VipPage() {
         // 2026-09-30 登录态门
         <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : myVip ? (
-        <Card className="border-stroke-warning-soft bg-amber-50/40">
+        <Card className="bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
             <div className="space-y-1">
               <p className="text-label text-muted-foreground">{t('currentLevel')}</p>
@@ -356,14 +413,90 @@ export default function VipPage() {
               </p>
             </div>
             <Button asChild variant="outline">
-              <Link href="/vip/details">{t('renewNow')}</Link>
+              <Link href={myVipRenewHref}>{t('renewNow')}</Link>
             </Button>
           </CardContent>
         </Card>
       ) : null}
 
+      {allow && (
+        <Card id="auto-renew-manager">
+          <CardHeader>
+            <CardTitle className="text-base">{tUser('subscription.autoRenewManageTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {subLoading ? (
+              <div className="flex items-center gap-2 text-body text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {tUser('subscription.loading')}
+              </div>
+            ) : subStatus?.autoRenew ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
+                <div className="space-y-1">
+                  <p className="flex items-center gap-2 text-body font-medium text-emerald-700 dark:text-emerald-400">
+                    <Check className="h-4 w-4" />
+                    {tUser('subscription.autoRenewOpened')}
+                  </p>
+                  <p className="text-label text-muted-foreground">
+                    {tUser('subscription.nextCharge')}
+                    {subStatus.contract?.nextChargeTime
+                      ? dateFmt.format(new Date(subStatus.contract.nextChargeTime))
+                      : '-'}
+                  </p>
+                </div>
+                <Badge variant="success">{tUser('subscription.autoRenewOn')}</Badge>
+              </div>
+            ) : (
+              <div className="space-y-3 rounded-lg border border-line-container p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-body text-muted-foreground">
+                    {tUser('subscription.autoRenewClosed')}
+                  </p>
+                  <Badge variant="default">{tUser('subscription.autoRenewOff')}</Badge>
+                </div>
+                {recurringPlans.length > 0 ? (
+                  <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
+                    <Label htmlFor="auto-renew-plan" className="sr-only">
+                      {tUser('subscription.plan')}
+                    </Label>
+                    <Select value={autoRenewPlanId} onValueChange={setAutoRenewPlanId}>
+                      <SelectTrigger id="auto-renew-plan" className="min-[640px]:flex-1">
+                        <SelectValue placeholder={tUser('subscription.planPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {recurringPlans.map((plan) => (
+                          <SelectItem key={plan.id} value={plan.id}>
+                            {plan.name}
+                            {typeof plan.price === 'number'
+                              ? ` · ${formatCNY(plan.price)}`
+                              : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      onClick={() => void handleOpenAutoRenew()}
+                      disabled={signContract.isPending || !autoRenewPlanId}
+                    >
+                      {signContract.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      {tUser('subscription.openAutoRenew')}
+                    </Button>
+                  </div>
+                ) : null}
+                {autoRenewErr ? (
+                  <p className="text-label text-destructive">{autoRenewErr}</p>
+                ) : null}
+              </div>
+            )}
+            <ContractManager />
+          </CardContent>
+        </Card>
+      )}
+
       {showingFallback && fallbackDegraded && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50/40 p-3 text-body">
           <span className="text-muted-foreground">{tc('loadFailed')}</span>
           <Button variant="outline" size="sm" onClick={() => void loadLevels()}>
             {t('retry')}
@@ -416,7 +549,7 @@ export default function VipPage() {
                 key={level.id}
                 className={cn(
                   'relative flex flex-col transition-shadow',
-                  isPopular && 'border-stroke-warning-soft shadow-elevation-lg',
+                  isPopular && 'shadow-elevation-lg',
                 )}
               >
                 {isPopular && (

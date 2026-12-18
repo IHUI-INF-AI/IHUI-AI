@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 88,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: rnCssLight.strokeInverse,
+      borderColor: rnCssLight.lineInverse,
       right: -22,
       top: -26,
     },

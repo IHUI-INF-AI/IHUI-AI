@@ -11,13 +11,14 @@
 
 export const BASE = '/api/social-insurance/unit/workbench'
 
-export type TabKey = 'employees' | 'wage' | 'declare' | 'vouchers'
+export type TabKey = 'employees' | 'wage' | 'declare' | 'vouchers' | 'official'
 
 export const TAB_ITEMS: { key: TabKey; label: string }[] = [
   { key: 'employees', label: '职工参保' },
   { key: 'wage', label: '缴费工资' },
   { key: 'declare', label: '申报缴款' },
   { key: 'vouchers', label: '证明与协议' },
+  { key: 'official', label: '官方代办' },
 ]
 
 export const INSURANCE_OPTIONS = [

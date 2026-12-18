@@ -86,6 +86,11 @@ export interface BottomPopsProps {
    * 不传则标题右只剩关闭钮;与 ListDialog 的同名参数语义一致。
    */
   headerAction?: React.ReactNode
+  /**
+   * 固定底栏动作区(可选):渲染在滚动内容之后、安全区之上,不随内容滚动。
+   * 表单类弹层用它放「取消 / 保存」这类主操作,键盘弹起时依然常驻可点。
+   */
+  footer?: React.ReactNode
 }
 
 const ANIM_DURATION_MS = 300
@@ -107,6 +112,7 @@ export function BottomPops({
   heightRatio,
   showHeader = true,
   headerAction,
+  footer,
 }: BottomPopsProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -296,6 +302,8 @@ export function BottomPops({
             // (两层 ScrollView 会抢手势,Yoga 也不会给内层算出 viewport)。
             <View style={[contentHeightStyle, { maxHeight: sheetMaxHeight }]}>{children}</View>
           )}
+
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
       </KeyboardAware>
     </AppModal>
@@ -470,6 +478,12 @@ const styles = StyleSheet.create({
   contentInner: {
     paddingHorizontal: CONTENT_PADDING_H,
     paddingBottom: CONTENT_PADDING_B,
+  } as ViewStyle,
+  /** 固定底栏动作区:与内容区同水平内距,不随 ScrollView 滚动 */
+  footer: {
+    paddingHorizontal: CONTENT_PADDING_H,
+    paddingBottom: CONTENT_PADDING_B,
+    paddingTop: rnSpacing.sm,
   } as ViewStyle,
   // ── AppConfirm 确认弹层(共享,替代原生 Alert) ──
   confirmMessage: {

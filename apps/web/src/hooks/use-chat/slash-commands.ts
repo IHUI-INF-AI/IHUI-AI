@@ -141,7 +141,7 @@ export async function tryHandleAutoTaskSlash(
       `- 已启用: ${cfg.enabled ? '是' : '否'}`,
     ]
     if (titleTemplate) lines.push(`- 标题模板: ${titleTemplate}`)
-    lines.push(`\n请在自动化任务页面查看详情,点击"立即触发"可测试运行。`)
+    lines.push(`\n请在「定时自动化 → 自媒体定时任务」中查看详情,点击"立即触发"可测试运行。`)
     onResult(lines.join('\n'))
   } catch (e: unknown) {
     onResult(`❌ /auto-task 调用失败: ${e instanceof Error ? e.message : String(e)}`)

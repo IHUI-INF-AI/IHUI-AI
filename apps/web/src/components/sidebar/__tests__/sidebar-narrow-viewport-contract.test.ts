@@ -27,6 +27,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const WEB_ROOT = join(HERE, '..', '..', '..', '..')
 const CSS = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8')
 const SIDEBAR = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
+const GLOBAL_SHELL = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalShell.tsx'), 'utf8')
 
 describe('侧栏窄视口契约(手机不得整条消失)', () => {
   it('① 任何媒体查询都不许把桌面侧栏 display:none', () => {
@@ -52,6 +53,15 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(CSS).toMatch(
       /@media \(max-width: 639px\) \{[\s\S]{0,300}?\.ai-panel-root\.fixed\.inset-0 \{\s*left: var\(--sidebar-collapsed-width\);/,
     )
+  })
+
+  it('⑤ 640–1023 收回态保留拉出按钮（打开抽屉）；<640 与顶栏汉堡二选一不重复', () => {
+    expect(SIDEBAR).toContain("useMediaQuery('(max-width: 639px)')")
+    expect(SIDEBAR).toContain('const canToggleCollapsed = !isPhoneViewport')
+    expect(SIDEBAR).toContain('onToggleCollapse={handleToggleCollapse}')
+    expect(SIDEBAR).toContain('canToggle={canToggleCollapsed}')
+    expect(SIDEBAR).toContain('onOpenMobile?.()')
+    expect(GLOBAL_SHELL).toContain('onOpenMobile={handleOpenMobile}')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

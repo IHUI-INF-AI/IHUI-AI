@@ -485,8 +485,8 @@ function registerFlightAsset(scriptBody) {
         [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
       },
     })
-    const gz = zlib.gzipSync(raw, { level: 6 })
-    flightCache.set(name, { raw, br, gz, createdAt: Date.now() })
+    // R42：gzip 档改成按需生成；现代浏览器都用 br，预热时不必为每个新 flight 同步压一份 gzip（10ms/份）。
+    flightCache.set(name, { raw, br, gz: null, createdAt: Date.now() })
     pruneFlightCache()
   }
   return name
@@ -538,6 +538,7 @@ function serveFlightAsset(req, res, started) {
     return
   }
   const enc = pickEncoding(req.headers['accept-encoding'])
+  if (enc === 'gzip' && !entry.gz) entry.gz = zlib.gzipSync(entry.raw, { level: 6 })
   const body = enc === 'br' ? entry.br : enc === 'gzip' ? entry.gz : entry.raw
   const headers = {
     'content-type': 'application/javascript; charset=utf-8',
@@ -1208,8 +1209,10 @@ const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
   'igshid', 'mc_cid', 'mc_eid', '_ga', '_gl', 'spm', 'scm', 'share_from', 'share_token',
 ])
+// R41：预热 4 个 worker 的第一波必须覆盖最热页面，/news 原来排在第 14 位，重启后首访要等 3 秒才被预热到。
 const PUBLIC_PREWARM_ROUTES = [
   ['/pricing', true],
+  ['/news', true],
   ['/plugins', true],
   ['/agents', true],
   ['/artifacts', true],
@@ -1222,7 +1225,6 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/agreement/privacy-policy', true],
   ['/self-media/automation', false],
   ['/company', false],
-  ['/news', false],
   ['/ecosystem', false],
   ['/all', false],
   ['/vip/enterprise?intent=content', false],

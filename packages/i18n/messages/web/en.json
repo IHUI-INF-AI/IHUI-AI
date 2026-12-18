@@ -21083,7 +21083,6 @@
     "userResource": "My Resources",
     "userSecurity": "Security",
     "userSignUp": "My Sign-ups",
-    "userSubscription": "Membership Subscription",
     "vip": "VIP Membership",
     "workspace": "Workspace",
     "courses": "Courses",
@@ -23197,7 +23196,6 @@
     "delete": "Delete"
   },
   "selfMedia": {
-    "automation": "Automation",
     "automationPage": {
       "cancel": "Cancel",
       "configure": "Configure",
@@ -25084,38 +25082,18 @@
       "title": "My Sign-ups"
     },
     "subscription": {
-      "alipay": "Alipay",
-      "autoRenew": "Auto Renew",
       "autoRenewClosed": "Auto-renew not enabled",
       "autoRenewManageTitle": "Auto-Renew Management",
       "autoRenewOff": "Disabled",
       "autoRenewOn": "Enabled",
       "autoRenewOpened": "Auto-renew enabled",
-      "current": "Current Subscription",
-      "days": "days",
-      "error": "Renewal failed",
-      "expireTime": "Expire Time",
-      "manage": "Manage",
       "nextCharge": "Next charge:",
-      "notSubscribedHint": "Subscribe to VIP to enjoy more exclusive benefits",
       "openAutoRenew": "Enable Auto-Renew",
       "openAutoRenewFailed": "Failed to enable auto-renew",
-      "openNow": "Subscribe Now",
-      "openTitle": "Open Subscription",
-      "paymentMethod": "Payment Method",
       "plan": "Subscription Plan",
       "planPlaceholder": "Select a subscription plan",
-      "planRequired": "Please select a subscription plan",
       "pleaseSelectPlan": "Please select a subscription plan first",
-      "renewNow": "Renew Now",
-      "renewTitle": "Renew Subscription",
-      "success": "Renewal successful",
-      "wechat": "WeChat Pay",
-      "title": "Subscription",
-      "subtitle": "Manage your membership subscription",
-      "loading": "Loading...",
-      "activated": "Active",
-      "notSubscribed": "Not subscribed"
+      "loading": "Loading..."
     },
     "subtitle": "Manage your profile, content and interactions",
     "title": "User Center"
@@ -28146,6 +28124,10 @@
     "delete": "Delete",
     "title": "Automations",
     "subtitle": "Run your agent tasks on schedule",
+    "tabs": {
+      "agent": "My automations",
+      "selfMedia": "Self-media scheduled tasks"
+    },
     "create": "New automation",
     "refresh": "Refresh",
     "loading": "Loading…",

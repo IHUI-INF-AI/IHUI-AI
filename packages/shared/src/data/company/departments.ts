@@ -603,7 +603,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '会员订阅',
             summary: '订阅计划、续费与退款。',
-            href: '/user/subscription',
+            href: '/vip',
             pages: [p('退款', '/refund'), p('邀请奖励', '/invitations')],
           },
         ],
@@ -705,7 +705,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '会员订阅',
             summary: '会员订阅计划与续费。',
-            href: '/user/subscription',
+            href: '/vip',
           },
           {
             name: '开发者账单',

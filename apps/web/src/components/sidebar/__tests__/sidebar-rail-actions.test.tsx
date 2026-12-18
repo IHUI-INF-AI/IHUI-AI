@@ -67,10 +67,16 @@ describe('SidebarRailActions', () => {
     // 折叠条底部不得再回到"只有头像"的形态:railActions 必须由菜单条目 key 派生
     expect(src).toContain('const railActions: SidebarRailAction[] = [')
     expect(src).toContain('key: messagesItem.key')
-    expect(src).toContain('key: appearanceItem.key')
     expect(src).toContain('key: downloadItem.key')
     expect(src).toContain('key: settingsItem.key')
     expect(src).toContain('...(showAuthed')
+  })
+
+  it('④ 外观不再单列在折叠条收起态，只保留在头像菜单里(2026-12-19 李总定档)', () => {
+    const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+    expect(src).not.toContain('key: appearanceItem.key')
+    expect(src).not.toContain('items: appearanceItem.children')
+    expect(src).toContain("{ ...appearanceItem, itemClassName: 'mt-1' }")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

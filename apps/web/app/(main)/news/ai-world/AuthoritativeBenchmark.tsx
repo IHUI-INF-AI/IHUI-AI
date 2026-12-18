@@ -274,7 +274,7 @@ function OverallAllTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="font-[weight:inherit] h-7 w-44 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-stroke-focus"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-line-focus"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === all.length
@@ -369,7 +369,7 @@ function OverallAllTable({ data }: { data: Data }) {
             variant="outline"
             type="button"
             onClick={() => setVisible((value) => value + 50)}
-            className="font-[weight:inherit] rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] rounded-md border border-line-container bg-card px-3 py-1.5 text-label text-muted-foreground hover:text-foreground"
           >
             加载更多（还有 {rows.length - visible} 个）
           </Button>
@@ -519,7 +519,7 @@ function AaTable({ data }: { data: Data }) {
                     variant="outline"
                     type="button"
                     onClick={() => setSelected(r)}
-                    className="rounded-md border border-stroke-default px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="rounded-md border border-line-container px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     详情
                   </Button>
@@ -637,7 +637,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <NativeSelect
           value={active?.id ?? 'overall'}
           onChange={(e) => setScope(e.target.value)}
-          className="font-[weight:inherit] h-7 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-stroke-focus"
+          className="font-[weight:inherit] h-7 rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-line-focus"
           aria-label="LMArena 分类榜"
         >
           {categories.map((c) => (
@@ -708,7 +708,7 @@ function LmarenaTable({ data }: { data: Data }) {
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {shown.length} / {rows.length}）
         </Button>
@@ -843,7 +843,7 @@ function BoardsTable({ data }: { data: Data }) {
         <NativeSelect
           value={active.id}
           onChange={(event) => setBoardId(event.target.value)}
-          className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-stroke-focus"
+          className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-line-focus"
           aria-label="更多分榜选择"
         >
           {boards.map((board) => (
@@ -882,7 +882,7 @@ function BoardsTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="font-[weight:inherit] h-7 w-44 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-stroke-focus"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-line-focus"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === active.rows.length
@@ -935,7 +935,7 @@ function BoardsTable({ data }: { data: Data }) {
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {visible} / {rows.length}）
         </Button>
@@ -972,7 +972,7 @@ function SourcesFooter({ data }: { data: Data }) {
             href={s.url}
             target="_blank"
             rel="noreferrer"
-            className="group min-w-0 rounded-md border border-stroke-default bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
+            className="group min-w-0 rounded-md border border-line-container bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-label font-medium">{s.name}</span>
