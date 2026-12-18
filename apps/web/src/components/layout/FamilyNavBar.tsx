@@ -184,7 +184,7 @@ const FAMILIES: Family[] = [
   {
     ariaLabelKey: 'walletNavAria',
     items: [
-      { href: '/assets?tab=zhihui-value', labelKey: 'walletNav' },
+      { href: '/assets', labelKey: 'assets' },
       { href: '/purchase?tab=topup', labelKey: 'rechargeNav' },
       { href: '/wallet/withdraw', labelKey: 'withdrawNav' },
       { href: '/wallet/withdraw/records', labelKey: 'withdrawRecordsNav' },
