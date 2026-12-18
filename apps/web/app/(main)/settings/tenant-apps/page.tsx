@@ -127,7 +127,11 @@ export default function TenantAppsPage() {
       setSecrets((prev) => ({ ...prev, [app.platform]: '' }))
       setMessage({
         type: 'success',
-        text: t('saved', { name: PLATFORM_META[app.platform]?.label ?? app.platform }),
+        text: t('saved', {
+          name: PLATFORM_META[app.platform]
+            ? t(PLATFORM_META[app.platform]!.labelKey)
+            : app.platform,
+        }),
       })
       await load()
     } catch (err) {
@@ -138,7 +142,9 @@ export default function TenantAppsPage() {
   }
 
   const remove = async (app: TenantApp): Promise<void> => {
-    const label = PLATFORM_META[app.platform]?.label ?? app.platform
+    const label = PLATFORM_META[app.platform]
+      ? t(PLATFORM_META[app.platform]!.labelKey)
+      : app.platform
     if (!(await confirmDialog({ title: t('deleteTitle', { label }) }))) return
     setBusy(app.platform)
     try {

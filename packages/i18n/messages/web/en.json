@@ -35861,7 +35861,20 @@
     "delete": "Delete",
     "enabledStatus": "Enabled",
     "disabledStatus": "Disabled",
-    "unconfigured": "Not configured"
+    "unconfigured": "Not configured",
+    "platformFeishu": "Feishu",
+    "platformDingtalk": "DingTalk",
+    "platformWecom": "WeCom",
+    "platformWechatOpen": "WeChat Open Platform",
+    "platformWechatMp": "WeChat Official Account",
+    "fieldRedirectUri": "Redirect URI",
+    "fieldScope": "Scope",
+    "fieldAgentId": "AgentID",
+    "fieldRobotCode": "RobotCode",
+    "fieldRobotMode": "Bot receive mode (STREAM/HTTP)",
+    "sourceTenant": "Tenant-specific app",
+    "sourcePlatformEnv": "Platform environment credentials (default tenant only)",
+    "sourceNone": "Not configured"
   },
   "registryPage": {
     "all": "All",
@@ -36610,5 +36623,14 @@
     "reopen": "Reopen",
     "allClasses": "All classes",
     "actions": "Actions"
+  },
+  "subagentQueue": {
+    "title": "Priority Dispatch Queue",
+    "loading": "Loading...",
+    "empty": "Queue is idle",
+    "priorityLow": "Low",
+    "priorityNormal": "Normal",
+    "priorityHigh": "High",
+    "priorityUrgent": "Urgent"
   }
 }

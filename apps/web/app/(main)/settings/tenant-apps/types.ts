@@ -13,53 +13,55 @@ export interface TenantApp {
 }
 
 export interface PlatformMeta {
-  label: string
+  labelKey: string
   appIdLabel: string
-  extra: Array<{ key: string; label: string }>
+  extra: Array<{ key: string; labelKey: string }>
+}
+
+export const SOURCE_KEYS: Record<TenantApp['source'], string> = {
+  tenant: 'sourceTenant',
+  platform_env: 'sourcePlatformEnv',
+  none: 'sourceNone',
 }
 
 export const PLATFORM_META: Record<string, PlatformMeta> = {
   feishu: {
-    label: '飞书',
+    labelKey: 'platformFeishu',
     appIdLabel: 'App ID',
     extra: [
-      { key: 'redirect_uri', label: '回调地址' },
-      { key: 'scope', label: 'Scope' },
+      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
+      { key: 'scope', labelKey: 'fieldScope' },
     ],
   },
   dingtalk: {
-    label: '钉钉',
+    labelKey: 'platformDingtalk',
     appIdLabel: 'AppKey',
     extra: [
       { key: 'agent_id', label: 'AgentID' },
       { key: 'robot_code', label: 'RobotCode' },
-      { key: 'robot_mode', label: '机器人接收模式（STREAM/HTTP）' },
-      { key: 'redirect_uri', label: '回调地址' },
+      { key: 'robot_mode', labelKey: 'fieldRobotMode' },
+      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
     ],
   },
   wecom: {
-    label: '企业微信',
+    labelKey: 'platformWecom',
     appIdLabel: 'CorpID',
     extra: [
       { key: 'agent_id', label: 'AgentID' },
-      { key: 'redirect_uri', label: '回调地址' },
+      { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
     ],
   },
   wechat: {
-    label: '微信开放平台',
+    labelKey: 'platformWechatOpen',
     appIdLabel: 'AppID',
-    extra: [{ key: 'redirect_uri', label: '回调地址' }],
+    extra: [{ key: 'redirect_uri', labelKey: 'fieldRedirectUri' }],
   },
   wechat_mp: {
-    label: '微信公众号',
+    labelKey: 'platformWechatMp',
     appIdLabel: 'AppID',
-    extra: [{ key: 'redirect_uri', label: '回调地址' }],
+    extra: [{ key: 'redirect_uri', labelKey: 'fieldRedirectUri' }],
   },
 }
 
-export const SOURCE_TEXT: Record<TenantApp['source'], string> = {
-  tenant: '本租户独立应用',
-  platform_env: '平台环境凭据（仅默认租户）',
-  none: '未配置',
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

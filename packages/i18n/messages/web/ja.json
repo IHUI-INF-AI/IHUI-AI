@@ -35865,7 +35865,20 @@
     "delete": "削除",
     "enabledStatus": "有効",
     "disabledStatus": "無効",
-    "unconfigured": "未設定"
+    "unconfigured": "未設定",
+    "platformFeishu": "Feishu",
+    "platformDingtalk": "DingTalk",
+    "platformWecom": "WeCom",
+    "platformWechatOpen": "WeChat オープンプラットフォーム",
+    "platformWechatMp": "WeChat 公式アカウント",
+    "fieldRedirectUri": "コールバック URL",
+    "fieldScope": "Scope",
+    "fieldAgentId": "AgentID",
+    "fieldRobotCode": "RobotCode",
+    "fieldRobotMode": "ボット受信モード（STREAM/HTTP）",
+    "sourceTenant": "テナント専用アプリ",
+    "sourcePlatformEnv": "プラットフォーム環境認証情報（既定テナントのみ）",
+    "sourceNone": "未設定"
   },
   "registryPage": {
     "all": "すべて",
@@ -36614,5 +36627,14 @@
     "reopen": "再度開く",
     "allClasses": "すべてのクラス",
     "actions": "操作"
+  },
+  "subagentQueue": {
+    "title": "優先度ディスパッチキュー",
+    "loading": "読み込み中...",
+    "empty": "キューは空いています",
+    "priorityLow": "低",
+    "priorityNormal": "通常",
+    "priorityHigh": "高",
+    "priorityUrgent": "緊急"
   }
 }
