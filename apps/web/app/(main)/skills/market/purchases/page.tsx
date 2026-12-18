@@ -270,6 +270,7 @@ export default function MySkillPurchasesPage() {
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
             <Textarea
+              aria-label="退款原因"
               className="mt-3 min-h-24 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
               maxLength={500}

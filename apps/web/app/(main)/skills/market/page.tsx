@@ -153,7 +153,7 @@ export default function SkillsMarketPage() {
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-heading font-semibold">{t('title')}</h1>
             <p className="text-body text-muted-foreground">{t('subtitle')}</p>
