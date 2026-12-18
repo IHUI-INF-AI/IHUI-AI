@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
+import { ErrorState } from '@/components/common/ErrorState'
 import { api, rowsOf, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { ClientsTab, VouchersTab, ReportsTab, TaxTab } from './tabs'
 import { LedgerTab } from './ledger-tab'
@@ -74,6 +75,23 @@ export default function FinAccountingPage() {
     { key: 'tax', label: t('tabTax'), icon: ReceiptText },
     { key: 'gap', label: '账簿/年结', icon: ListChecks },
   ]
+
+  const loadError = clientsQ.error ?? ledgersQ.error
+
+  if (loadError) {
+    return (
+      <FeaturePageShell title={t('title')} description={t('desc')}>
+        <ErrorState
+          message="账套数据加载失败"
+          hint={(loadError as Error).message}
+          onRetry={() => {
+            void clientsQ.refetch()
+            void ledgersQ.refetch()
+          }}
+        />
+      </FeaturePageShell>
+    )
+  }
 
   return (
     <FeaturePageShell title={t('title')} description={t('desc')}>

@@ -15,13 +15,18 @@
  */
 import https from 'node:https'
 
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { taxSessionVault } from './tax-session-tables.js'
 import { fetchEtaxTaxProfilesRaw } from './fin-accounting/etax-pull.js'
-import { recoverEtaxSessionViaSso } from './tax-session-recovery.js'
+import {
+  hasTpassSsoToken,
+  probeTpassSso,
+  recoverEtaxSessionViaSso,
+  TAX_TPASS_HOST,
+} from './tax-session-recovery.js'
 import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
 
 export type { TaxCookie } from './tax-session-renewal.js'
@@ -605,7 +610,30 @@ export async function probeTaxSession(
 
   const outcome = await probeTaxCredentials(creds, { lastOkAt: row.lastOkAt })
   const result = outcome.result
-  const mergedCredsEnc = outcome.updatedCreds ? JSON.stringify(encryptJSON(outcome.updatedCreds)) : null
+  let finalCreds = outcome.updatedCreds
+
+  // 每个账号的业务探活同一轮也顺带触达统一认证 SSO：所有用户的 SSO 主票都与业务票
+  // 一样按 3~5 分钟节奏滑动续期，而不是等业务票失效时才想起 SSO，避免主票先过期。
+  // 税局若在 authorize 响应轮换/续期 SSO 主票，必须立即收回号池。
+  if (hasTpassSsoToken(finalCreds ?? creds) && result.state !== 'reauth_required') {
+    try {
+      const sso = await probeTpassSso(finalCreds ?? creds)
+      if (sso.alive && sso.setCookies.length > 0) {
+        const base = finalCreds ?? creds
+        const mergedSso = mergeSetCookieHeaders(base.cookies ?? [], sso.setCookies, {
+          host: TAX_TPASS_HOST,
+          defaultPath: '/',
+        })
+        if (mergedSso.changed) {
+          finalCreds = { ...base, cookies: mergedSso.cookies }
+        }
+      }
+    } catch {
+      // 统一认证巡检异常不影响本账号业务会话的正常续期判定。
+    }
+  }
+
+  const mergedCredsEnc = finalCreds ? JSON.stringify(encryptJSON(finalCreds)) : null
 
   // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
   // 以前配置了更长的 8/15 分钟间隔也强制收敛到 5 分钟上限）；网络/WAF 异常 1 分钟重试；
@@ -631,6 +659,42 @@ export async function probeTaxSession(
     .set(updateSet)
     .where(eq(taxSessionVault.accountKey, accountKey))
   return result
+}
+
+/**
+ * 只合并税局返回的 SSO Set-Cookie 轮换，不改会话状态与探活时间。
+ * 用 credentialsEnc 做乐观锁，避免本进程合并 SSO 票时覆盖另一个进程刚轮换的业务票。
+ */
+export async function mergeTaxSessionCookies(
+  accountKey: string,
+  setCookies: string[],
+): Promise<TaxCredentials | null> {
+  if (!setCookies.length) return null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { row, creds } = await readTaxSession(accountKey)
+    if (!row || !creds) return null
+    const merged = mergeSetCookieHeaders(creds.cookies ?? [], setCookies, {
+      host: TAX_TPASS_HOST,
+      defaultPath: '/',
+    })
+    if (!merged.changed) return null
+    const nextCreds: TaxCredentials = { ...creds, cookies: merged.cookies }
+    const updated = await db
+      .update(taxSessionVault)
+      .set({
+        credentialsEnc: JSON.stringify(encryptJSON(nextCreds)),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(taxSessionVault.accountKey, accountKey),
+          eq(taxSessionVault.credentialsEnc, row.credentialsEnc),
+        ),
+      )
+      .returning({ accountKey: taxSessionVault.accountKey })
+    if (updated.length > 0) return nextCreds
+  }
+  return null
 }
 
 /**

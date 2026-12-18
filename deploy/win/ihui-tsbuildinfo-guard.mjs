@@ -20,9 +20,8 @@ try {
     if (!fs.existsSync(path.resolve(dir, f))) missing.push(f)
   }
   if (missing.length > 0) {
-    fs.rmSync(bi, { force: true })
     console.log(
-      `[tsbuildinfo-guard] 发现 ${missing.length} 个已删源码文件仍在增量缓存,已丢弃旧 buildinfo 直接全量类型检查(避免 TS6053 重试):${missing.slice(0, 3).join(', ')}`,
+      `[tsbuildinfo-guard] 发现 ${missing.length} 个已删源码文件仍在增量缓存,保留 buildinfo 交增量检查自愈(若 TS6053 由重试兜底):${missing.slice(0, 3).join(', ')}`,
     )
   } else {
     console.log(`[tsbuildinfo-guard] 增量缓存无缺文件(文件表 ${names.length} 枚),继续复用增量类型检查`)

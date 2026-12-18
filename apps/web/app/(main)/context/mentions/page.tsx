@@ -17,6 +17,7 @@ import { SymbolSearchResult } from '@/components/context/SymbolSearchResult'
 import { cn } from '@/lib/utils'
 import type { ContextType, Mention, SymbolResult, TableSchema } from '@ihui/shared/context/index'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function ContextMentionsPage() {
   // 2026-10-15 登录态门(与 context/page.tsx 同型):/api/context/* 后端 JWT 鉴权,
@@ -87,13 +88,26 @@ export default function ContextMentionsPage() {
               onQueryChange={setQuery}
               results={activeType === 'symbol' ? [] : results}
               isLoading={isLoading}
+              error={
+                activeType !== 'symbol' && mentionsQ.error
+                  ? (mentionsQ.error as Error).message
+                  : null
+              }
+              onRetry={() => void mentionsQ.refetch()}
               total={total}
               onSelect={setSelected}
               selectedId={selected?.id}
             />
             {activeType === 'symbol' && (
               <div className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto">
-                {symbols.length === 0 ? (
+                {symbolsQ.error ? (
+                  <ErrorState
+                    dense
+                    message="符号搜索失败"
+                    hint={(symbolsQ.error as Error).message}
+                    onRetry={() => void symbolsQ.refetch()}
+                  />
+                ) : symbols.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
                     <span>
                       {isLoading
@@ -149,6 +163,8 @@ export default function ContextMentionsPage() {
                 mention={selected}
                 schema={schemaQ.data}
                 isLoadingSchema={schemaQ.isLoading}
+                schemaError={schemaQ.error ? (schemaQ.error as Error).message : null}
+                onRetrySchema={() => void schemaQ.refetch()}
                 symbol={symbolDetail}
               />
             )}
@@ -163,11 +179,15 @@ function DetailPanel({
   mention,
   schema,
   isLoadingSchema,
+  schemaError,
+  onRetrySchema,
   symbol,
 }: {
   mention: Mention
   schema?: TableSchema
   isLoadingSchema: boolean
+  schemaError: string | null
+  onRetrySchema: () => void
   symbol: SymbolResult | null
 }) {
   const t = useTranslations('contextHub')
@@ -211,6 +231,13 @@ function DetailPanel({
             <Loader2 className="h-3 w-3 animate-spin" />
             {t('loadingSchema')}
           </div>
+        ) : schemaError ? (
+          <ErrorState
+            dense
+            message={t('schemaFailed')}
+            hint={schemaError}
+            onRetry={onRetrySchema}
+          />
         ) : schema ? (
           <div>
             <p className="text-label font-medium text-muted-foreground">

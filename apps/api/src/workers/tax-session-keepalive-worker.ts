@@ -31,8 +31,13 @@ import {
   writeTaxSessionBackup,
   type TaxSessionBackupData,
 } from '../services/tax-session-backup.js'
-import { probeTpassSso } from '../services/tax-session-recovery.js'
 import {
+  TAX_TPASS_HOST,
+  probeTpassSso,
+} from '../services/tax-session-recovery.js'
+import { mergeSetCookieHeaders } from '../services/tax-session-renewal.js'
+import {
+  mergeTaxSessionCookies,
   probeTaxCredentials,
   readTaxSession,
   syncTaxSessionBackupToDb,
@@ -284,6 +289,35 @@ async function maybeProbeSso(): Promise<void> {
   try {
     const probe = await probeTpassSso(cachedBackup.credentials)
     lastSsoReason = probe.reason
+    if (probe.alive && probe.setCookies.length > 0) {
+      const base = cachedBackup.credentials
+      const mergedLocal = mergeSetCookieHeaders(base.cookies ?? [], probe.setCookies, {
+        host: TAX_TPASS_HOST,
+        defaultPath: '/',
+      })
+      if (mergedLocal.changed) {
+        const nextBackup: TaxSessionBackupData = {
+          ...cachedBackup,
+          updatedAt: new Date().toISOString(),
+          credentials: sanitizeCredentialsForBackup({ ...base, cookies: mergedLocal.cookies }),
+        }
+        try {
+          writeTaxSessionBackup(backupFile, nextBackup)
+          cachedBackup = nextBackup
+        } catch (error) {
+          logger.warn('[tax-keepalive-worker] SSO 主票轮换后写入本地备份失败', {
+            err: (error as Error).message,
+          })
+        }
+        try {
+          await mergeTaxSessionCookies(accountKey, probe.setCookies)
+        } catch (error) {
+          logger.warn('[tax-keepalive-worker] SSO 主票轮换后回写号池失败', {
+            err: (error as Error).message,
+          })
+        }
+      }
+    }
     if (probe.alive !== lastSsoAlive) {
       logger.info('[tax-keepalive-worker] 统一身份认证 SSO 状态变化', {
         round: rounds,
