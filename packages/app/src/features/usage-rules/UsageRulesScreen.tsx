@@ -333,7 +333,7 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
                 </Text>
               ),
             )}
-            {section.title === '十、其他条款' ? (
+            {section === SECTIONS[SECTIONS.length - 1] ? (
               <View style={styles.footer}>
                 {FOOTER_LINES.map((line, i) => (
                   <Text
