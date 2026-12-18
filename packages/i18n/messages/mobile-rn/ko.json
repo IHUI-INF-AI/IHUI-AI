@@ -323,9 +323,6 @@
     "announcement": {
       "close": "공지 닫기"
     }
-  ,
-    "a11yClearQuery": "검색 지우기",
-    "retryText": "재시도"
   },
   "plaza": {
     "index": {
@@ -1937,8 +1934,6 @@
     "couponCenter": "쿠폰센터",
     "heroSubtitle": "결제 전에 쿠폰을 챙겨 매번 더 알뜰하게",
     "heroCountLabel": "장 쿠폰"
-  ,
-    "retry": "재시도"
   },
   "courseAnnex": {
     "title": "강좌 첨부 자료",
@@ -2006,8 +2001,6 @@
     "difficulty_intermediate": "중급",
     "difficulty_advanced": "고급",
     "noCategories": "사용 가능한 분류가 없습니다"
-  ,
-    "retry": "재시도"
   },
   "courseQAAsk": {
     "title": "강좌 질문",
@@ -2193,11 +2186,6 @@
     "deleteFailed": "삭제 실패",
     "heroSubtitle": "저장한 콘텐츠를 언제든 다시 확인하세요",
     "heroCountLabel": "개 저장됨"
-  ,
-    "tabAll": "전체",
-    "tabCourse": "강좌",
-    "tabLive": "라이브",
-    "tabArticle": "아티클"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -3349,8 +3337,6 @@
     "result": "변환 결과",
     "resultEmpty": "음성을 인식하지 못했습니다",
     "stubWarning": "자리 표시자 결과입니다. STT 모델이 준비되지 않았을 수 있습니다."
-  ,
-    "retry": "재시도"
   },
   "articleEdit": {
     "title": "기사 편집",
@@ -3690,8 +3676,6 @@
     "tab_daily": "매일",
     "tab_weekly": "매주",
     "tab_newbie": "신규"
-  ,
-    "retry": "재시도"
   },
   "team": {
     "subtitle": "팀 인원과 실적 한눈에 보기",
@@ -3987,19 +3971,7 @@
     "title": "내 북마크",
     "type": {
       "other": "기타"
-    ,
-      "article": "아티클",
-      "course": "강좌",
-      "note": "노트",
-      "post": "게시글"}
-  ,
-    "empty": "북마크가 없습니다",
-    "loadFailed": "불러오지 못했습니다",
-    "loadMore": "더 보기",
-    "loadingMore": "불러오는 중...",
-    "remove": "삭제",
-    "heroSubtitle": "나중에 다시 보고 싶은 콘텐츠를 모두 여기에 모아 두세요",
-    "heroCountLabel": "개 북마크"
+    }
   },
   "certificate": {
     "empty": "자격증이 없습니다",
@@ -4898,8 +4870,6 @@
   },
   "webView": {
     "loadFailed": "페이지 로드 실패"
-  ,
-    "retry": "재시도"
   },
   "settingsActivity": {
     "title": "계정 활동",
@@ -6285,9 +6255,6 @@
     "stop": "정지",
     "holdAsk": "길게 눌러 말하기",
     "addFile": "이미지·파일 추가"
-  ,
-    "zoomOut": "입력창 축소",
-    "zoomIn": "입력창 확대"
   },
   "bab": {
     "camera": "카메라",
@@ -8629,11 +8596,5 @@
   "examRegistration": {
     "title": "시험 접수",
     "cancelBtn": "접수 취소"
-  },
-  "favorites": {
-    "remove": "즐겨찾기 해제"
-  },
-  "modelsPricing": {
-    "retry": "다시 불러오기"
   }
 }

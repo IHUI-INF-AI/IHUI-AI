@@ -109,15 +109,6 @@
     "totalTokens": "總 Token",
     "window": "時間窗口"
   },
-  "knowledgeList": {
-    "title": "知識庫",
-    "subtitle": "搜尋你的知識庫與記憶內容",
-    "searchPlaceholder": "搜尋知識庫...",
-    "searchAriaLabel": "搜尋知識庫",
-    "searchHint": "輸入關鍵詞搜尋知識庫內容",
-    "empty": "沒有找到相關內容",
-    "resultCount": "共找到 {count} 條結果"
-  },
   "knowledgeCard": {
     "needRepoName": "請輸入儲存庫全名(owner/repo)",
     "needTitleContent": "請填寫標題與內容",
@@ -11400,47 +11391,6 @@
       "warning": "警告"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "音頻 {index}",
-      "close": "關閉",
-      "collapse": "收起",
-      "expand": "展開",
-      "next": "下一段",
-      "pause": "暫停",
-      "play": "播放",
-      "playFailed": "音頻播放失敗",
-      "prev": "上一段",
-      "previewAlt": "音頻 {index} 預覽",
-      "title": "音頻"
-    },
-    "image": {
-      "alt": "圖片 {index}",
-      "close": "關閉",
-      "collapse": "收起",
-      "expand": "展開",
-      "next": "下一張",
-      "pause": "暫停",
-      "play": "播放",
-      "playFailed": "圖片加載失敗",
-      "prev": "上一張",
-      "previewAlt": "圖片 {index} 預覽",
-      "title": "圖片"
-    },
-    "thinking": {
-      "alt": "思考過程 {index}",
-      "close": "關閉",
-      "collapse": "收起",
-      "expand": "展開",
-      "next": "下一條",
-      "pause": "暫停",
-      "play": "播放",
-      "playFailed": "播放失敗",
-      "prev": "上一條",
-      "previewAlt": "思考過程 {index} 預覽",
-      "title": "思考過程"
-    }
-  },
   "articles": {
     "allCategories": "全部分類",
     "backToList": "返回文章列表",
@@ -17375,9 +17325,6 @@
     "title": "基金數據",
     "viewDetail": "查看詳情"
   },
-  "grayRelease": {
-    "createSuccess": "創建成功"
-  },
   "h5SharePage": {
     "answerLabel": "回答",
     "contentAlt": "內容 {n}",
@@ -19506,20 +19453,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "關鍵詞",
     "mentionTypeAriaLabel": "提及類型"
-  },
-  "messages": {
-    "empty": "暫無消息",
-    "loading": "加載中...",
-    "noData": "暫無消息",
-    "title": "消息",
-    "tab": {
-      "comment": "評論",
-      "favorite": "收藏",
-      "follow": "粉絲",
-      "like": "點贊",
-      "notice": "通知",
-      "unknown": "未知"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -24123,25 +24056,6 @@
       "user": "使用者"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "取消",
-    "categoryLabel": "分類",
-    "categoryPlaceholder": "選擇分類",
-    "descLabel": "問題描述",
-    "descPlaceholder": "請詳細描述您遇到的問題（至少 10 個字符）",
-    "errDescMin": "描述至少 10 個字符",
-    "errTitleMin": "標題至少 2 個字符",
-    "priorityLabel": "優先級",
-    "submit": "提交工單",
-    "titleLabel": "標題",
-    "titlePlaceholder": "簡述您的問題",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "已取消",
@@ -24432,35 +24346,6 @@
     "darkMode": "深色",
     "lightMode": "淺色"
   },
-  "ticketDetailDialog": {
-    "adminRole": "客服",
-    "commentsLabel": "溝通記錄",
-    "descriptionLabel": "問題描述",
-    "myRating": "我的評價",
-    "noComments": "暫無回復",
-    "priorityPrefix": "優先級：",
-    "ratingCommentPlaceholder": "評價備注（可選）",
-    "replyLabel": "補充回復",
-    "replyPlaceholder": "輸入補充內容...",
-    "send": "發送",
-    "serviceRating": "服務評價",
-    "statusPrefix": "狀態：",
-    "submitRating": "提交評價",
-    "userRole": "我",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    },
-    "status": {
-      "closed": "已關閉",
-      "open": "處理中",
-      "pending": "待處理",
-      "rejected": "已駁回",
-      "resolved": "已解決"
-    }
-  },
   "title": "管理後臺",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24511,15 +24396,6 @@
     "uploadLabel": "點擊或拖拽一個 PDF 文件到此處上傳",
     "convert": "轉換",
     "merge": "合併"
-  },
-  "topics": {
-    "empty": "暫無專題",
-    "lessonCount": "{count} 門課程",
-    "loading": "加載中...",
-    "search": "搜索專題",
-    "subtitle": "精選課程專題",
-    "title": "專題",
-    "total": "共 {total} 個"
   },
   "useCasesAiEdu": {
     "about": "關於課程",
@@ -26765,15 +26641,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "課程",
-      "article": "文章",
-      "post": "貼文",
-      "note": "筆記",
       "other": "其他"
     },
-    "title": "我的收藏",
-    "empty": "暫無收藏",
-    "remove": "移除"
+    "title": "我的收藏"
   },
   "certList": {
     "empty": "暫無證書",
@@ -26809,7 +26679,6 @@
     "priceRange": "價格區間",
     "reset": "重設",
     "apply": "套用",
-    "retry": "重試",
     "empty": "暫無課程",
     "instructor": "講師",
     "free": "免費"
@@ -26829,10 +26698,6 @@
     "correctAnswer": "正確答案"
   },
   "favorite": {
-    "tabAll": "全部",
-    "tabCourse": "課程",
-    "tabLive": "直播",
-    "tabArticle": "文章",
     "title": "我的收藏",
     "empty": "暫無收藏"
   },
@@ -26956,8 +26821,7 @@
     "url": "分享連結",
     "code": "分享口令",
     "expireAt": "過期時間",
-    "shareNow": "立即分享",
-    "detail": "分享詳情"
+    "shareNow": "立即分享"
   },
   "vipBenefit": {
     "title": "VIP 權益"
@@ -27194,7 +27058,6 @@
   },
   "coupon": {
     "title": "優惠券",
-    "retry": "重試",
     "empty": "暫無優惠券",
     "minSpend": "滿 {amount} 可用",
     "validUntil": "有效期至"
@@ -27394,7 +27257,6 @@
   "taskCenter": {
     "title": "任務中心",
     "subtitle": "完成任務賺取獎勵",
-    "retry": "重試",
     "empty": "暫無任務",
     "progress": "{current}/{target}",
     "claimed": "已領取",

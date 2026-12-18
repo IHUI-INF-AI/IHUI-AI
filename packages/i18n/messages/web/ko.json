@@ -109,15 +109,6 @@
     "totalTokens": "총 토큰",
     "window": "시간 범위"
   },
-  "knowledgeList": {
-    "title": "지식 베이스",
-    "subtitle": "지식 베이스와 기억 검색",
-    "searchPlaceholder": "지식 베이스 검색...",
-    "searchAriaLabel": "지식 베이스 검색",
-    "searchHint": "키워드를 입력하여 지식 베이스 검색",
-    "empty": "관련 내용을 찾을 수 없습니다",
-    "resultCount": "{count}개의 결과를 찾았습니다"
-  },
   "knowledgeCard": {
     "needRepoName": "저장소 전체 이름(owner/repo)을 입력하세요",
     "needTitleContent": "제목과 내용은 필수입니다",
@@ -11430,47 +11421,6 @@
       "warning": "경고"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "오디오 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "오디오 재생 실패",
-      "prev": "이전",
-      "previewAlt": "오디오 {index} 미리보기",
-      "title": "오디오"
-    },
-    "image": {
-      "alt": "이미지 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "이미지 로드 실패",
-      "prev": "이전",
-      "previewAlt": "이미지 {index} 미리보기",
-      "title": "이미지"
-    },
-    "thinking": {
-      "alt": "사고 과정 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "재생 실패",
-      "prev": "이전",
-      "previewAlt": "사고 과정 {index} 미리보기",
-      "title": "사고 과정"
-    }
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "뒤로목록",
@@ -17398,9 +17348,6 @@
     "title": "펀드 데이터",
     "viewDetail": "상세"
   },
-  "grayRelease": {
-    "createSuccess": "생성 성공"
-  },
   "h5SharePage": {
     "answerLabel": "답변",
     "contentAlt": "콘텐츠 {n}",
@@ -19529,20 +19476,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "키워드",
     "mentionTypeAriaLabel": "멘션 유형"
-  },
-  "messages": {
-    "empty": "없음메시지",
-    "loading": "로딩 중...",
-    "noData": "없음메시지",
-    "title": "뉴스",
-    "tab": {
-      "comment": "댓글",
-      "favorite": "즐겨찾기",
-      "follow": "팔로워",
-      "like": "좋아요",
-      "notice": "알림",
-      "unknown": "알 수 없음"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -23936,25 +23869,6 @@
       "user": "사용자"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "취소",
-    "categoryLabel": "카테고리",
-    "categoryPlaceholder": "카테고리 선택",
-    "descLabel": "문제 설명",
-    "descPlaceholder": "문제를 자세히 설명해 주세요 (최소 10자)",
-    "errDescMin": "설명은 최소 10자 이상이어야 합니다",
-    "errTitleMin": "제목은 최소 2자 이상이어야 합니다",
-    "priorityLabel": "우선순위",
-    "submit": "티켓 제출",
-    "titleLabel": "제목",
-    "titlePlaceholder": "문제를 간단히 설명해 주세요",
-    "priority": {
-      "high": "높음",
-      "low": "낮음",
-      "medium": "보통",
-      "urgent": "긴급"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "취소됨",
@@ -24245,35 +24159,6 @@
     "darkMode": "깊은색템플릿방식",
     "lightMode": "라이트템플릿방식"
   },
-  "ticketDetailDialog": {
-    "adminRole": "지원",
-    "commentsLabel": "소통 기록",
-    "descriptionLabel": "문제 설명",
-    "myRating": "내 평가",
-    "noComments": "답변이 없습니다",
-    "priorityPrefix": "우선순위: ",
-    "ratingCommentPlaceholder": "평가 메모(선택)",
-    "replyLabel": "추가 답변",
-    "replyPlaceholder": "추가 내용을 입력하세요...",
-    "send": "전송",
-    "serviceRating": "서비스 평가",
-    "statusPrefix": "상태: ",
-    "submitRating": "평가 제출",
-    "userRole": "나",
-    "priority": {
-      "high": "높음",
-      "low": "낮음",
-      "medium": "중간",
-      "urgent": "긴급"
-    },
-    "status": {
-      "closed": "종료됨",
-      "open": "처리 중",
-      "pending": "대기 중",
-      "rejected": "반려됨",
-      "resolved": "해결됨"
-    }
-  },
   "title": "관리 대시보드",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24324,15 +24209,6 @@
     "uploadLabel": "PDF 파일을 클릭하거나 드래그하여 업로드",
     "convert": "변환",
     "merge": "반영하기"
-  },
-  "topics": {
-    "empty": "주의제가 없습니다",
-    "lessonCount": "{count}개의 강의",
-    "loading": "로딩 중...",
-    "search": "토픽 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "특집관리",
-    "total": "총 {total}개"
   },
   "useCasesAiEdu": {
     "about": "강좌 정보",
@@ -26578,15 +26454,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "강의",
-      "article": "아티클",
-      "post": "게시글",
-      "note": "노트",
       "other": "기타"
     },
-    "title": "내 즐겨찾기",
-    "empty": "즐겨찾기 없음",
-    "remove": "제거"
+    "title": "내 즐겨찾기"
   },
   "certList": {
     "empty": "자격증 없음",
@@ -26622,7 +26492,6 @@
     "priceRange": "가격대",
     "reset": "초기화",
     "apply": "적용",
-    "retry": "다시 시도",
     "empty": "강의 없음",
     "instructor": "강사",
     "free": "무료"
@@ -26642,10 +26511,6 @@
     "correctAnswer": "정답"
   },
   "favorite": {
-    "tabAll": "전체",
-    "tabCourse": "강의",
-    "tabLive": "라이브",
-    "tabArticle": "아티클",
     "title": "내 즐겨찾기",
     "empty": "즐겨찾기 없음"
   },
@@ -26769,8 +26634,7 @@
     "url": "공유 링크",
     "code": "공유 코드",
     "expireAt": "만료 시간",
-    "shareNow": "지금 공유",
-    "detail": "세부 사항 제출하기"
+    "shareNow": "지금 공유"
   },
   "vipBenefit": {
     "title": "VIP 혜택"
@@ -27007,7 +26871,6 @@
   },
   "coupon": {
     "title": "쿠폰",
-    "retry": "다시 시도",
     "empty": "쿠폰이 없습니다",
     "minSpend": "{amount} 이상 주문 시 사용 가능",
     "validUntil": "유효 기간"
@@ -27207,7 +27070,6 @@
   "taskCenter": {
     "title": "작업 센터",
     "subtitle": "작업을 완료하고 보상을 받으세요",
-    "retry": "다시 시도",
     "empty": "작업이 없습니다",
     "progress": "{current}/{target}",
     "claimed": "수령 완료",

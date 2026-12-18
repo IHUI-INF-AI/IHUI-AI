@@ -109,15 +109,6 @@
     "totalTokens": "总 Token",
     "window": "时间窗口"
   },
-  "knowledgeList": {
-    "title": "知识库",
-    "subtitle": "搜索你的知识库与记忆内容",
-    "searchPlaceholder": "搜索知识库...",
-    "searchAriaLabel": "搜索知识库",
-    "searchHint": "输入关键词搜索知识库内容",
-    "empty": "没有找到相关内容",
-    "resultCount": "共找到 {count} 条结果"
-  },
   "knowledgeCard": {
     "needRepoName": "请输入仓库全名(owner/repo)",
     "needTitleContent": "请填写标题和内容",
@@ -11410,47 +11401,6 @@
       "warning": "警告"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "音频 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一段",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "音频播放失败",
-      "prev": "上一段",
-      "previewAlt": "音频 {index} 预览",
-      "title": "音频"
-    },
-    "image": {
-      "alt": "图片 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一张",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "图片加载失败",
-      "prev": "上一张",
-      "previewAlt": "图片 {index} 预览",
-      "title": "图片"
-    },
-    "thinking": {
-      "alt": "思考过程 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一条",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "播放失败",
-      "prev": "上一条",
-      "previewAlt": "思考过程 {index} 预览",
-      "title": "思考过程"
-    }
-  },
   "articles": {
     "allCategories": "全部分类",
     "backToList": "返回文章列表",
@@ -17385,9 +17335,6 @@
     "title": "基金数据",
     "viewDetail": "查看详情"
   },
-  "grayRelease": {
-    "createSuccess": "创建成功"
-  },
   "h5SharePage": {
     "answerLabel": "回答",
     "contentAlt": "内容 {n}",
@@ -19516,20 +19463,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "关键词",
     "mentionTypeAriaLabel": "提及类型"
-  },
-  "messages": {
-    "empty": "暂无消息",
-    "loading": "加载中...",
-    "noData": "暂无消息",
-    "title": "消息",
-    "tab": {
-      "comment": "评论",
-      "favorite": "收藏",
-      "follow": "粉丝",
-      "like": "点赞",
-      "notice": "通知",
-      "unknown": "未知"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -24133,25 +24066,6 @@
       "user": "用户"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "取消",
-    "categoryLabel": "分类",
-    "categoryPlaceholder": "选择分类",
-    "descLabel": "问题描述",
-    "descPlaceholder": "请详细描述您遇到的问题（至少 10 个字符）",
-    "errDescMin": "描述至少 10 个字符",
-    "errTitleMin": "标题至少 2 个字符",
-    "priorityLabel": "优先级",
-    "submit": "提交工单",
-    "titleLabel": "标题",
-    "titlePlaceholder": "简述您的问题",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "紧急"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "已取消",
@@ -24442,35 +24356,6 @@
     "darkMode": "深色",
     "lightMode": "浅色"
   },
-  "ticketDetailDialog": {
-    "adminRole": "客服",
-    "commentsLabel": "沟通记录",
-    "descriptionLabel": "问题描述",
-    "myRating": "我的评价",
-    "noComments": "暂无回复",
-    "priorityPrefix": "优先级：",
-    "ratingCommentPlaceholder": "评价备注（可选）",
-    "replyLabel": "补充回复",
-    "replyPlaceholder": "输入补充内容...",
-    "send": "发送",
-    "serviceRating": "服务评价",
-    "statusPrefix": "状态：",
-    "submitRating": "提交评价",
-    "userRole": "我",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "紧急"
-    },
-    "status": {
-      "closed": "已关闭",
-      "open": "处理中",
-      "pending": "待处理",
-      "rejected": "已驳回",
-      "resolved": "已解决"
-    }
-  },
   "title": "管理后台",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24521,15 +24406,6 @@
     "uploadLabel": "点击或拖拽一个 PDF 文件到此处上传",
     "convert": "转换",
     "merge": "合并"
-  },
-  "topics": {
-    "empty": "暂无专题",
-    "lessonCount": "{count} 门课程",
-    "loading": "加载中...",
-    "search": "搜索专题",
-    "subtitle": "精选课程专题",
-    "title": "专题",
-    "total": "共 {total} 个"
   },
   "useCasesAiEdu": {
     "about": "关于课程",
@@ -26775,15 +26651,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "课程",
-      "article": "文章",
-      "post": "帖子",
-      "note": "笔记",
       "other": "其他"
     },
-    "title": "我的收藏",
-    "empty": "暂无收藏",
-    "remove": "移除"
+    "title": "我的收藏"
   },
   "certList": {
     "empty": "暂无证书",
@@ -26819,7 +26689,6 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "应用",
-    "retry": "重试",
     "empty": "暂无课程",
     "instructor": "讲师",
     "free": "免费"
@@ -26839,10 +26708,6 @@
     "correctAnswer": "正确答案"
   },
   "favorite": {
-    "tabAll": "全部",
-    "tabCourse": "课程",
-    "tabLive": "直播",
-    "tabArticle": "文章",
     "title": "我的收藏",
     "empty": "暂无收藏"
   },
@@ -26966,8 +26831,7 @@
     "url": "分享链接",
     "code": "分享口令",
     "expireAt": "过期时间",
-    "shareNow": "立即分享",
-    "detail": "分享详情"
+    "shareNow": "立即分享"
   },
   "vipBenefit": {
     "title": "VIP 权益"
@@ -27204,7 +27068,6 @@
   },
   "coupon": {
     "title": "优惠券",
-    "retry": "重试",
     "empty": "暂无优惠券",
     "minSpend": "满 {amount} 可用",
     "validUntil": "有效期至"
@@ -27404,7 +27267,6 @@
   "taskCenter": {
     "title": "任务中心",
     "subtitle": "完成任务赚取奖励",
-    "retry": "重试",
     "empty": "暂无任务",
     "progress": "{current}/{target}",
     "claimed": "已领取",

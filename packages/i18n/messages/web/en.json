@@ -109,15 +109,6 @@
     "totalTokens": "Total tokens",
     "window": "Time window"
   },
-  "knowledgeList": {
-    "title": "Knowledge Base",
-    "subtitle": "Search your knowledge base and memories",
-    "searchPlaceholder": "Search knowledge base...",
-    "searchAriaLabel": "Search knowledge base",
-    "searchHint": "Enter keywords to search your knowledge base",
-    "empty": "No related content found",
-    "resultCount": "{count} results found"
-  },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
     "needTitleContent": "Title and content are required",
@@ -11400,47 +11391,6 @@
       "warning": "Warning"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "Audio {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Audio playback failed",
-      "prev": "Previous",
-      "previewAlt": "Audio {index} preview",
-      "title": "Audio"
-    },
-    "image": {
-      "alt": "Image {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Image load failed",
-      "prev": "Previous",
-      "previewAlt": "Image {index} preview",
-      "title": "Image"
-    },
-    "thinking": {
-      "alt": "Thinking process {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Playback failed",
-      "prev": "Previous",
-      "previewAlt": "Thinking process {index} preview",
-      "title": "Thinking Process"
-    }
-  },
   "articles": {
     "allCategories": "All Categories",
     "backToList": "Back to articles",
@@ -17365,9 +17315,6 @@
     "title": "Fund Data",
     "viewDetail": "Details"
   },
-  "grayRelease": {
-    "createSuccess": "Created Successfully"
-  },
   "h5SharePage": {
     "answerLabel": "Answer",
     "contentAlt": "Content {n}",
@@ -19496,20 +19443,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "Keyword",
     "mentionTypeAriaLabel": "Mention type"
-  },
-  "messages": {
-    "empty": "No messages",
-    "loading": "Loading...",
-    "noData": "No messages",
-    "title": "Messages",
-    "tab": {
-      "comment": "Comments",
-      "favorite": "Favorites",
-      "follow": "Followers",
-      "like": "Likes",
-      "notice": "Notifications",
-      "unknown": "Unknown"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -24113,25 +24046,6 @@
       "user": "User"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "Cancel",
-    "categoryLabel": "Category",
-    "categoryPlaceholder": "Select a category",
-    "descLabel": "Issue Description",
-    "descPlaceholder": "Please describe your issue in detail (at least 10 characters)",
-    "errDescMin": "Description must be at least 10 characters",
-    "errTitleMin": "Title must be at least 2 characters",
-    "priorityLabel": "Priority",
-    "submit": "Submit Ticket",
-    "titleLabel": "Title",
-    "titlePlaceholder": "Briefly describe your issue",
-    "priority": {
-      "high": "High",
-      "low": "Low",
-      "medium": "Medium",
-      "urgent": "Urgent"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "Cancelled",
@@ -24422,35 +24336,6 @@
     "darkMode": "Dark",
     "lightMode": "Light"
   },
-  "ticketDetailDialog": {
-    "adminRole": "Support",
-    "commentsLabel": "Communication Log",
-    "descriptionLabel": "Issue Description",
-    "myRating": "My Rating",
-    "noComments": "No replies yet",
-    "priorityPrefix": "Priority: ",
-    "ratingCommentPlaceholder": "Rating comment (optional)",
-    "replyLabel": "Additional Reply",
-    "replyPlaceholder": "Enter additional content...",
-    "send": "Send",
-    "serviceRating": "Service Rating",
-    "statusPrefix": "Status: ",
-    "submitRating": "Submit Rating",
-    "userRole": "Me",
-    "priority": {
-      "high": "High",
-      "low": "Low",
-      "medium": "Medium",
-      "urgent": "Urgent"
-    },
-    "status": {
-      "closed": "Closed",
-      "open": "In Progress",
-      "pending": "Pending",
-      "rejected": "Rejected",
-      "resolved": "Resolved"
-    }
-  },
   "title": "Admin Dashboard",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24501,15 +24386,6 @@
     "uploadLabel": "Click or drag a PDF file here to upload",
     "convert": "Convert",
     "merge": "Merge"
-  },
-  "topics": {
-    "empty": "No topics",
-    "lessonCount": "{count} courses",
-    "loading": "Loading...",
-    "search": "Search topics",
-    "subtitle": "Featured course collections",
-    "title": "Topics",
-    "total": "{total} total"
   },
   "useCasesAiEdu": {
     "about": "About",
@@ -26755,15 +26631,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "Course",
-      "article": "Article",
-      "post": "Post",
-      "note": "Note",
       "other": "Other"
     },
-    "title": "My Bookmarks",
-    "empty": "No bookmarks",
-    "remove": "Remove"
+    "title": "My Bookmarks"
   },
   "certList": {
     "empty": "No certificates",
@@ -26799,7 +26669,6 @@
     "priceRange": "Price range",
     "reset": "Reset",
     "apply": "Apply",
-    "retry": "Retry",
     "empty": "No courses",
     "instructor": "Instructor",
     "free": "Free"
@@ -26819,10 +26688,6 @@
     "correctAnswer": "Correct answer"
   },
   "favorite": {
-    "tabAll": "All",
-    "tabCourse": "Courses",
-    "tabLive": "Live",
-    "tabArticle": "Articles",
     "title": "My Favorites",
     "empty": "No favorites"
   },
@@ -26946,8 +26811,7 @@
     "url": "Share link",
     "code": "Share code",
     "expireAt": "Expiry time",
-    "shareNow": "Share now",
-    "detail": "Share Detail"
+    "shareNow": "Share now"
   },
   "vipBenefit": {
     "title": "VIP Benefits"
@@ -27184,7 +27048,6 @@
   },
   "coupon": {
     "title": "Coupons",
-    "retry": "Retry",
     "empty": "No coupons",
     "minSpend": "Valid on orders over {amount}",
     "validUntil": "Valid until"
@@ -27384,7 +27247,6 @@
   "taskCenter": {
     "title": "Task Center",
     "subtitle": "Complete tasks to earn rewards",
-    "retry": "Retry",
     "empty": "No tasks",
     "progress": "{current}/{target}",
     "claimed": "Claimed",
