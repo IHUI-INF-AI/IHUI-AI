@@ -54,7 +54,6 @@ function planIcon(name: string): React.ReactNode {
 /** 单窗口额度行(标签 + 已用/上限 + 进度 + 重置倒计时)。 */
 function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
   const t = useTranslations('purchase')
-  const locale = useLocale()
   const unlimited = w.limit === -1
   const percent = windowPercent(w.used, w.limit)
   return (
