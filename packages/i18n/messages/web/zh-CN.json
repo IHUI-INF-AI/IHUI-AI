@@ -35618,7 +35618,21 @@
     "monitorNumber": "{index} 号 {width}×{height}",
     "monitorListUnavailable": "被控端还没回显示器列表（旧版被控端只有主屏）",
     "pushClipboardShort": "本机剪贴板发到电脑",
-    "clipboardUnsupported": "这台被控端不支持剪贴板"
+    "clipboardUnsupported": "这台被控端不支持剪贴板",
+    "gamePanelTitle": "手柄与键位",
+    "gamePanelCloseAria": "关闭手柄面板",
+    "gamePanelClose": "关闭",
+    "gamepadMapping": "手柄映射",
+    "gamepadStatusOn": "已开启",
+    "gamepadStatusOff": "已关闭",
+    "gamepadWakeHint": "开启后按一下手柄任意键唤醒",
+    "gamepadLegend": "左摇杆=光标 · A=左键 · B=右键 · X=中键 · LB/RB=滚轮 · Start=Esc · 十字键=方向键",
+    "gameKeysLabel": "游戏键位",
+    "gameKeysWasd": "WASD=方向键",
+    "terminalHint": "在下面输入命令，回车就在被控电脑上执行。被控端需开启远程终端（环境变量 IHUI_REMOTE_ALLOW_TERMINAL=1）。",
+    "terminalPlaceholder": "输入命令，回车执行",
+    "terminalCommandAria": "远程命令",
+    "terminalExecute": "执行"
   },
   "skillPurchases": {
     "statusPending": "审核中",

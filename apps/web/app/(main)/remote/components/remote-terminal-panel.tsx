@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { SquareTerminal, X } from 'lucide-react'
 
@@ -29,17 +30,18 @@ export function RemoteTerminalPanel({
   onSubmit,
   onClose,
 }: RemoteTerminalPanelProps) {
+  const t = useTranslations('remoteUi')
   return (
     <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-line-inverse dark:border-line-container bg-black text-white shadow-elevation-lg">
       <div className="flex items-center justify-between px-3 py-2">
         <span className="inline-flex items-center gap-1.5 text-body text-white/90">
           <SquareTerminal className="h-4 w-4" />
-          远程终端
+          {t('terminal')}
         </span>
         <Button
           size="icon-3xs"
           onClick={onClose}
-          aria-label="关闭终端"
+          aria-label={t('closeTerminal')}
           className="text-white/70 hover:bg-white/10 hover:text-white"
           variant="icon-muted"
         >
@@ -48,10 +50,7 @@ export function RemoteTerminalPanel({
       </div>
       <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
         {lines.length === 0 ? (
-          <p className="text-white/50">
-            在下面输入命令，回车就在被控电脑上执行。被控端需开启远程终端（环境变量
-            IHUI_REMOTE_ALLOW_TERMINAL=1）。
-          </p>
+          <p className="text-white/50">{t('terminalHint')}</p>
         ) : (
           lines.map((line) => (
             <pre
@@ -80,8 +79,8 @@ export function RemoteTerminalPanel({
         <input
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
-          placeholder="输入命令，回车执行"
-          aria-label="远程命令"
+          placeholder={t('terminalPlaceholder')}
+          aria-label={t('terminalCommandAria')}
           autoComplete="off"
           spellCheck={false}
           className="h-8 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-line-inverse dark:border-line-container-strong"
@@ -93,7 +92,7 @@ export function RemoteTerminalPanel({
           className="inline-flex items-center rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
           size="sm"
         >
-          执行
+          {t('terminalExecute')}
         </Button>
       </form>
     </div>

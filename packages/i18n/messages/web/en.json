@@ -35608,7 +35608,21 @@
     "monitorNumber": "Monitor {index} {width}×{height}",
     "monitorListUnavailable": "Host has not returned the monitor list (older hosts only report the primary screen)",
     "pushClipboardShort": "Send local clipboard to PC",
-    "clipboardUnsupported": "This host does not support clipboard"
+    "clipboardUnsupported": "This host does not support clipboard",
+    "gamePanelTitle": "Gamepad & Keys",
+    "gamePanelCloseAria": "Close gamepad panel",
+    "gamePanelClose": "Close",
+    "gamepadMapping": "Gamepad mapping",
+    "gamepadStatusOn": "Enabled",
+    "gamepadStatusOff": "Disabled",
+    "gamepadWakeHint": "Press any gamepad button after enabling to wake it",
+    "gamepadLegend": "Left stick=Cursor · A=Left click · B=Right click · X=Middle click · LB/RB=Scroll · Start=Esc · D-pad=Arrow keys",
+    "gameKeysLabel": "Game keys",
+    "gameKeysWasd": "WASD=Arrow keys",
+    "terminalHint": "Type a command below and press Enter to run it on the controlled computer. The host must enable the remote terminal (environment variable IHUI_REMOTE_ALLOW_TERMINAL=1).",
+    "terminalPlaceholder": "Enter a command and press Enter to run",
+    "terminalCommandAria": "Remote command",
+    "terminalExecute": "Run"
   },
   "skillPurchases": {
     "statusPending": "Under review",

@@ -35612,7 +35612,21 @@
     "monitorNumber": "{index} 番 {width}×{height}",
     "monitorListUnavailable": "被制御端末がモニター一覧を返していません（旧版はプライマリのみ）",
     "pushClipboardShort": "ローカルクリップボードを PC に送信",
-    "clipboardUnsupported": "この被制御端末はクリップボードに未対応"
+    "clipboardUnsupported": "この被制御端末はクリップボードに未対応",
+    "gamePanelTitle": "ゲームパッドとキー",
+    "gamePanelCloseAria": "ゲームパッドパネルを閉じる",
+    "gamePanelClose": "閉じる",
+    "gamepadMapping": "ゲームパッド割り当て",
+    "gamepadStatusOn": "有効",
+    "gamepadStatusOff": "無効",
+    "gamepadWakeHint": "有効にした後、ゲームパッドの任意のボタンを押して起動",
+    "gamepadLegend": "左スティック=カーソル · A=左クリック · B=右クリック · X=中クリック · LB/RB=スクロール · Start=Esc · 十字キー=方向キー",
+    "gameKeysLabel": "ゲームキー",
+    "gameKeysWasd": "WASD=方向キー",
+    "terminalHint": "下にコマンドを入力し、Enter を押すと操作対象のパソコンで実行されます。操作対象側でリモートターミナルを有効にする必要があります（環境変数 IHUI_REMOTE_ALLOW_TERMINAL=1）。",
+    "terminalPlaceholder": "コマンドを入力して Enter で実行",
+    "terminalCommandAria": "リモートコマンド",
+    "terminalExecute": "実行"
   },
   "skillPurchases": {
     "statusPending": "審査中",
