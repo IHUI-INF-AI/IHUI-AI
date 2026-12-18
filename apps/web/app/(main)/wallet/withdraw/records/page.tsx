@@ -27,15 +27,6 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-/**
- * `GET /api/finance/withdrawal/summary` 回的是 withdrawalSummary()：
- * { totalWithdrawn, pendingAmount }（单位分）。原类型写成 { total, processing, completed }
- * ⇒ 三个汇总卡永远渲染 undefined 兜底的 0。
- */
-interface SummaryData {
-  totalWithdrawn: number
-  pendingAmount: number
-}
 
 type WithdrawalStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
@@ -52,22 +43,6 @@ interface WithdrawalItem {
   processedAt: string | null
 }
 
-/**
- * `GET /api/finance/withdrawal/list` 直接回 withdrawal_flows 原始行：
- * amount = 实际到账（分）、fee = 手续费（分）、original_amount = 申请额（分）、
- * status 是**整数** 0=pending 1=processing 2=completed 3=failed（见 finance.ts 路由注释）。
- * 前端原类型写的是 actualAmount + 字符串状态 ⇒ 到账金额永远 undefined、状态徽章永远查不到键。
- */
-interface RawWithdrawalItem {
-  id: string
-  amount: number
-  fee: number
-  originalAmount: number
-  status: number
-  method: string
-  createdAt: string
-  processedAt: string | null
-}
 
 const STATUS_BY_CODE: Record<number, WithdrawalStatus> = {
   0: 'pending',

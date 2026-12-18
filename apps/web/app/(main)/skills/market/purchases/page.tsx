@@ -168,6 +168,7 @@ export default function MySkillPurchasesPage() {
             <tbody>
               {items.map((item) => {
                 const request = item.refundRequest
+                const requestStatusKey = request ? REQUEST_STATUS_KEY[request.status] : undefined
                 return (
                   <tr
                     key={item.id}
@@ -177,7 +178,7 @@ export default function MySkillPurchasesPage() {
                       <div className="font-medium">{item.skillName}</div>
                       {request && (
                         <div className="mt-1 text-label text-muted-foreground">
-                          {REQUEST_STATUS_KEY[request.status] ? t(REQUEST_STATUS_KEY[request.status]) : request.status}
+                          {requestStatusKey ? t(requestStatusKey) : request.status}
                           {request.reason ? ` · ${request.reason}` : ''}
                         </div>
                       )}

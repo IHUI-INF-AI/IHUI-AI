@@ -48,6 +48,10 @@ const TAX_KEYS: Record<string, string> = {
 /** 申报历史:按客户/税种筛选的只读清单 */
 export function FilingHistory({ clients }: { clients: FinClient[] }) {
   const t = useTranslations('filingHistory')
+  const taxLabel = (taxType: string) => {
+    const key = TAX_KEYS[taxType]
+    return key ? t(key) : taxType
+  }
   const [clientId, setClientId] = React.useState('')
   const [taxType, setTaxType] = React.useState('')
 
@@ -126,7 +130,7 @@ export function FilingHistory({ clients }: { clients: FinClient[] }) {
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-stroke-default align-top">
                     <td className="py-1 pr-3">{nameOf.get(r.clientId) ?? r.clientId.slice(0, 8)}</td>
-                    <td className="py-1 pr-3 whitespace-nowrap">{TAX_KEYS[r.taxType] ? t(TAX_KEYS[r.taxType]) : r.taxType}</td>
+                    <td className="py-1 pr-3 whitespace-nowrap">{taxLabel(r.taxType)}</td>
                     <td className="py-1 pr-3 tabular-nums whitespace-nowrap">{r.period}</td>
                     <td className="py-1 pr-3 tabular-nums whitespace-nowrap">{r.declaredAt ?? '—'}</td>
                     <td className="py-1 pr-3">{r.formName ?? r.formCode ?? '—'}</td>
