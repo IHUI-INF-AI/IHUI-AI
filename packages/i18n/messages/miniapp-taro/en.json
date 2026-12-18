@@ -80,7 +80,6 @@
   "taskCenter": {
     "title": "Task Center",
     "subtitle": "Complete tasks, earn rewards",
-    "retry": "Retry",
     "empty": "No tasks available",
     "claimed": "Claimed",
     "claim": "Claim",
@@ -371,7 +370,6 @@
     "text1": "IHUI AI User",
     "text2": "IHUI AI",
     "text3": "AI Apps · IHUI AI Community",
-    "text5": "Coming soon, stay tuned",
     "failed6": "Failed to get price info",
     "like7": "Liked",
     "text8": "Page not configured",
@@ -961,15 +959,7 @@
     "courseTitle": "Recommended course: {title}",
     "liveTitle": "Recommended live: {title}",
     "index": {
-      "title": "AI News",
-      "enter": "Enter news",
-      "hotRank": "Hot rank",
-      "tabLatest": "Latest",
-      "tabHot": "Hot",
-      "tabFollowing": "Following",
-      "history": "History",
-      "selectCategory": "Select Category",
-      "subtitle": "Curating cutting-edge tech news"
+      "history": "History"
     },
     "creation": {
       "title": "AI Creation Share",
@@ -985,12 +975,6 @@
       "modelDefault": "AI Model"
     },
     "success": "Shared successfully",
-    "text1": "Page not configured",
-    "text2": "Distribution page not configured",
-    "copy3": "Link copied, please open in browser",
-    "failed4": "Copy failed, please retry",
-    "text5": "Chat page not configured",
-    "confirm6": "Delete this conversation?",
     "title": "Share",
     "code": "Share code",
     "create": "Create share",
@@ -1262,9 +1246,6 @@
       "error": "Load failed",
       "noMore": "No more"
     },
-    "orderList": {
-      "commission": "Commission"
-    },
     "company": {
       "title": "My company"
     },
@@ -1317,8 +1298,7 @@
     "pending": "Pending",
     "withdrawMin": "Minimum ¥{amount} to withdraw",
     "products": "Products",
-    "sales": "{count} sold",
-    "navFailed": "Page not configured"
+    "sales": "{count} sold"
   },
   "about": {
     "ctaDesc": "Sign up and get 1,000 credits, free trial of all models, no credit card required.",
@@ -1494,7 +1474,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "Privacy Policy",
       "title": "Privacy Policy"
     },
     "help": {
@@ -1731,7 +1710,6 @@
   },
   "news": {
     "search": "Search news",
-    "empty": "No news",
     "cat": {
       "announce": "Announcements",
       "activity": "Activities",
@@ -1789,7 +1767,6 @@
     },
     "index": {
       "title": "AI Needs Plaza",
-      "untitled": "Untitled",
       "anonymous": "Anonymous",
       "tabOngoing": "Ongoing",
       "tabDone": "Done",
@@ -1849,7 +1826,6 @@
   },
   "ranking": {
     "empty": "No ranking data",
-    "unitCreation": "pts",
     "listTitle": "AI Leaderboard",
     "searchPlaceholder": "Search AI tools",
     "generalHelper": "General assistant",
@@ -2304,7 +2280,6 @@
       "referral": "Referral rewards"
     },
     "privileges": "Member benefits",
-    "plans": "Plans",
     "subscribe": "Subscribe now",
     "privilege": {
       "title": "Member Benefits",
@@ -3657,15 +3632,9 @@
     "readOnlyHint": "Historical payout account, view only"
   },
   "bookmark": {
-    "empty": "No bookmarks",
-    "remove": "Remove",
     "title": "My Bookmarks",
     "type": {
-      "article": "Article",
-      "course": "Course",
-      "note": "Note",
-      "other": "Other",
-      "post": "Post"
+      "other": "Other"
     }
   },
   "certApply": {
@@ -3779,7 +3748,6 @@
     "priceRange": "Price Range",
     "reset": "Reset",
     "apply": "Apply",
-    "retry": "Retry",
     "empty": "No courses match the filters",
     "instructor": "Instructor",
     "free": "Free",
@@ -5524,11 +5492,7 @@
     "shareTitle": "My exam score: {n}"
   },
   "favorite": {
-    "tab_aigc": "AI Works",
     "tab_all": "All",
-    "tab_course": "Courses",
-    "tab_live": "Live",
-    "tab_news": "News",
     "tab_post": "Posts"
   },
   "help": {

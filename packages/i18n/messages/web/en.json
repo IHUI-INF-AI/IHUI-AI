@@ -109,15 +109,6 @@
     "totalTokens": "Total tokens",
     "window": "Time window"
   },
-  "knowledgeList": {
-    "title": "Knowledge Base",
-    "subtitle": "Search your knowledge base and memories",
-    "searchPlaceholder": "Search knowledge base...",
-    "searchAriaLabel": "Search knowledge base",
-    "searchHint": "Enter keywords to search your knowledge base",
-    "empty": "No related content found",
-    "resultCount": "{count} results found"
-  },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
     "needTitleContent": "Title and content are required",
@@ -943,7 +934,10 @@
         "settleSuccess": "Settled successfully",
         "subtitle": "Manage agent order settlements",
         "title": "Agent Settlement",
-        "total": "Total {total}"
+        "total": "Total {total}",
+        "summary_totalAmount": "Total amount",
+        "summary_settledAmount": "Settled amount",
+        "summary_pendingAmount": "Pending settlement"
       },
       "subtitle": "Manage all platform agents",
       "title": "Agent Management",
@@ -4273,7 +4267,15 @@
       "reject": "Reject",
       "searchPlaceholder": "Search menu name",
       "title": "Menus & permissions",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "type_menu": "Menu",
+      "type_button": "Button",
+      "type_group": "Group",
+      "type_api": "API",
+      "status_draft": "Draft",
+      "status_pending": "Pending review",
+      "status_published": "Published",
+      "status_rejected": "Rejected"
     },
     "messageTemplates": {
       "colActions": "Actions",
@@ -11402,47 +11404,6 @@
       "warning": "Warning"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "Audio {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Audio playback failed",
-      "prev": "Previous",
-      "previewAlt": "Audio {index} preview",
-      "title": "Audio"
-    },
-    "image": {
-      "alt": "Image {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Image load failed",
-      "prev": "Previous",
-      "previewAlt": "Image {index} preview",
-      "title": "Image"
-    },
-    "thinking": {
-      "alt": "Thinking process {index}",
-      "close": "Close",
-      "collapse": "Collapse",
-      "expand": "Expand",
-      "next": "Next",
-      "pause": "Pause",
-      "play": "Play",
-      "playFailed": "Playback failed",
-      "prev": "Previous",
-      "previewAlt": "Thinking process {index} preview",
-      "title": "Thinking Process"
-    }
-  },
   "articles": {
     "allCategories": "All Categories",
     "backToList": "Back to articles",
@@ -13287,7 +13248,10 @@
     "title": "CLI Config Import",
     "upload": "Upload File",
     "uploadHint": "Select local config file (.db / .json / .toml / .yaml / .env)",
-    "warning": "Warning"
+    "warning": "Warning",
+    "overwriteDesc": "Replace the existing provider with the newly imported configuration",
+    "skipDesc": "Keep the existing provider and skip this one",
+    "cloneDesc": "Keep both by saving the new configuration as a copy"
   },
   "conversationImport": {
     "commit": "Import Selected",
@@ -14339,7 +14303,19 @@
       "title": "Notification Settings",
       "loadErrorTitle": "Failed to load notification preferences",
       "saveErrorTitle": "Failed to save notification preferences",
-      "retrySave": "Retry save"
+      "retrySave": "Retry save",
+      "apiErrorLabel": "API errors",
+      "quotaWarningLabel": "Quota warnings",
+      "webhookFailureLabel": "Webhook delivery failures",
+      "weeklyReportLabel": "Weekly report",
+      "versionUpdateLabel": "Version updates",
+      "billingReminderLabel": "Billing reminders",
+      "apiErrorDesc": "Notify me when API calls keep failing or return an abnormal status",
+      "quotaWarningDesc": "Remind me when usage quota or balance is close to its limit",
+      "webhookFailureDesc": "Notify me when callbacks to my endpoint keep failing",
+      "weeklyReportDesc": "Send a weekly summary of usage, costs, and errors",
+      "versionUpdateDesc": "Notify me when the API or platform releases a new version",
+      "billingReminderDesc": "Remind me when bills are generated, charged, or due soon"
     },
     "openNow": "Open Now",
     "processing": "Processing...",
@@ -15019,7 +14995,11 @@
     "withdrawSummary": "Withdraw records",
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
-    "withdrawnCommission": "Withdrawn commission"
+    "withdrawnCommission": "Withdrawn commission",
+    "commissionType0": "Referral commission",
+    "commissionType1": "VIP commission",
+    "commissionType2": "Trader commission",
+    "commissionType3": "Skill revenue share"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -15771,7 +15751,9 @@
       "refreshRemoved": "Removed",
       "refreshChanged": "Changed",
       "refreshUnchanged": "Unchanged",
-      "refreshNoChange": "No new changes"
+      "refreshNoChange": "No new changes",
+      "running": "Running",
+      "skipped": "Skipped"
     },
     "orch": {
       "dashboard": "Dashboard",
@@ -17159,9 +17141,6 @@
     "subtitle": "Fund list, details and net value history",
     "title": "Fund Data",
     "viewDetail": "Details"
-  },
-  "grayRelease": {
-    "createSuccess": "Created Successfully"
   },
   "h5SharePage": {
     "answerLabel": "Answer",
@@ -19291,20 +19270,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "Keyword",
     "mentionTypeAriaLabel": "Mention type"
-  },
-  "messages": {
-    "empty": "No messages",
-    "loading": "Loading...",
-    "noData": "No messages",
-    "title": "Messages",
-    "tab": {
-      "comment": "Comments",
-      "favorite": "Favorites",
-      "follow": "Followers",
-      "like": "Likes",
-      "notice": "Notifications",
-      "unknown": "Unknown"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -21639,7 +21604,8 @@
     "uninstalled": "{name} disabled",
     "unpin": "Unpin",
     "unpinned": "{name} unpinned",
-    "visit": "Visit"
+    "visit": "Visit",
+    "marketSkillsMarket": "Skill Marketplace"
   },
   "points": {
     "rulesText": "Points rules: earn points by completing tasks and daily sign-in; redeem them in the points mall. Redemptions are final.",
@@ -22386,7 +22352,14 @@
       "expiringSoon": "{count} Expiring Soon",
       "expiresAt": "Expires at {time}",
       "rate7d": "7-Day Success Rate",
-      "rateUnknown": "Unknown"
+      "rateUnknown": "Unknown",
+      "healthHealthy": "Healthy",
+      "healthWarning": "Needs attention",
+      "healthCritical": "Critical",
+      "healthUnknown": "Unknown",
+      "sourceCookie": "Publish cookie",
+      "sourceToken": "Publish token",
+      "sourceCheckin": "Check-in credential"
     },
     "workspace": {
       "title": "Douyin Workspace",
@@ -23899,25 +23872,6 @@
       "user": "User"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "Cancel",
-    "categoryLabel": "Category",
-    "categoryPlaceholder": "Select a category",
-    "descLabel": "Issue Description",
-    "descPlaceholder": "Please describe your issue in detail (at least 10 characters)",
-    "errDescMin": "Description must be at least 10 characters",
-    "errTitleMin": "Title must be at least 2 characters",
-    "priorityLabel": "Priority",
-    "submit": "Submit Ticket",
-    "titleLabel": "Title",
-    "titlePlaceholder": "Briefly describe your issue",
-    "priority": {
-      "high": "High",
-      "low": "Low",
-      "medium": "Medium",
-      "urgent": "Urgent"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "Cancelled",
@@ -24208,35 +24162,6 @@
     "darkMode": "Dark",
     "lightMode": "Light"
   },
-  "ticketDetailDialog": {
-    "adminRole": "Support",
-    "commentsLabel": "Communication Log",
-    "descriptionLabel": "Issue Description",
-    "myRating": "My Rating",
-    "noComments": "No replies yet",
-    "priorityPrefix": "Priority: ",
-    "ratingCommentPlaceholder": "Rating comment (optional)",
-    "replyLabel": "Additional Reply",
-    "replyPlaceholder": "Enter additional content...",
-    "send": "Send",
-    "serviceRating": "Service Rating",
-    "statusPrefix": "Status: ",
-    "submitRating": "Submit Rating",
-    "userRole": "Me",
-    "priority": {
-      "high": "High",
-      "low": "Low",
-      "medium": "Medium",
-      "urgent": "Urgent"
-    },
-    "status": {
-      "closed": "Closed",
-      "open": "In Progress",
-      "pending": "Pending",
-      "rejected": "Rejected",
-      "resolved": "Resolved"
-    }
-  },
   "title": "Admin Dashboard",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24287,15 +24212,6 @@
     "uploadLabel": "Click or drag a PDF file here to upload",
     "convert": "Convert",
     "merge": "Merge"
-  },
-  "topics": {
-    "empty": "No topics",
-    "lessonCount": "{count} courses",
-    "loading": "Loading...",
-    "search": "Search topics",
-    "subtitle": "Featured course collections",
-    "title": "Topics",
-    "total": "{total} total"
   },
   "useCasesAiEdu": {
     "about": "About",
@@ -26540,15 +26456,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "Course",
-      "article": "Article",
-      "post": "Post",
-      "note": "Note",
       "other": "Other"
     },
-    "title": "My Bookmarks",
-    "empty": "No bookmarks",
-    "remove": "Remove"
+    "title": "My Bookmarks"
   },
   "certList": {
     "empty": "No certificates",
@@ -26584,7 +26494,6 @@
     "priceRange": "Price range",
     "reset": "Reset",
     "apply": "Apply",
-    "retry": "Retry",
     "empty": "No courses",
     "instructor": "Instructor",
     "free": "Free"
@@ -26604,10 +26513,6 @@
     "correctAnswer": "Correct answer"
   },
   "favorite": {
-    "tabAll": "All",
-    "tabCourse": "Courses",
-    "tabLive": "Live",
-    "tabArticle": "Articles",
     "title": "My Favorites",
     "empty": "No favorites"
   },
@@ -26731,8 +26636,7 @@
     "url": "Share link",
     "code": "Share code",
     "expireAt": "Expiry time",
-    "shareNow": "Share now",
-    "detail": "Share Detail"
+    "shareNow": "Share now"
   },
   "vipBenefit": {
     "title": "VIP Benefits"
@@ -26969,7 +26873,6 @@
   },
   "coupon": {
     "title": "Coupons",
-    "retry": "Retry",
     "empty": "No coupons",
     "minSpend": "Valid on orders over {amount}",
     "validUntil": "Valid until"
@@ -27169,7 +27072,6 @@
   "taskCenter": {
     "title": "Task Center",
     "subtitle": "Complete tasks to earn rewards",
-    "retry": "Retry",
     "empty": "No tasks",
     "progress": "{current}/{target}",
     "claimed": "Claimed",
@@ -30775,7 +30677,11 @@
     "batchPendingReview": "Pending review",
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
-    "batchUnknown": "Unknown"
+    "batchUnknown": "Unknown",
+    "kindAttendance": "Attendance",
+    "kindLeave": "Leave",
+    "kindOvertime": "Overtime",
+    "kindOutgoing": "Out-of-office"
   },
   "adminOrgGovernance": {
     "version": "Version",
@@ -30823,7 +30729,11 @@
     "policyTrail": "Policy Trail",
     "trailNote": "Shows update time and status of policy rows",
     "emptyTrail": "No trail records",
-    "policyKey": "Policy Key"
+    "policyKey": "Policy Key",
+    "policyModelAllowlist": "Model allowlist",
+    "policyFeatureFlags": "Feature flags",
+    "policySpendBudgetDaily": "Daily spend budget",
+    "policyDataRetentionDays": "Data retention days"
   },
   "superAgent": {
     "verdictAct": "Act",

@@ -109,15 +109,6 @@
     "totalTokens": "总 Token",
     "window": "时间窗口"
   },
-  "knowledgeList": {
-    "title": "知识库",
-    "subtitle": "搜索你的知识库与记忆内容",
-    "searchPlaceholder": "搜索知识库...",
-    "searchAriaLabel": "搜索知识库",
-    "searchHint": "输入关键词搜索知识库内容",
-    "empty": "没有找到相关内容",
-    "resultCount": "共找到 {count} 条结果"
-  },
   "knowledgeCard": {
     "needRepoName": "请输入仓库全名(owner/repo)",
     "needTitleContent": "请填写标题和内容",
@@ -1244,7 +1235,10 @@
         "settleSuccess": "结算成功",
         "subtitle": "管理智能体订单结算",
         "title": "智能体结算",
-        "total": "共 {total} 条"
+        "total": "共 {total} 条",
+        "summary_totalAmount": "累计金额",
+        "summary_settledAmount": "已结算金额",
+        "summary_pendingAmount": "待结算金额"
       },
       "subtitle": "管理平台所有智能体",
       "title": "智能体管理",
@@ -4574,7 +4568,15 @@
       "reject": "驳回",
       "searchPlaceholder": "搜索",
       "title": "菜单权限",
-      "total": "共 {total} 条"
+      "total": "共 {total} 条",
+      "type_menu": "菜单",
+      "type_button": "按钮",
+      "type_group": "分组",
+      "type_api": "接口",
+      "status_draft": "草稿",
+      "status_pending": "待审核",
+      "status_published": "已发布",
+      "status_rejected": "已驳回"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -11402,47 +11404,6 @@
       "warning": "警告"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "音频 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一段",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "音频播放失败",
-      "prev": "上一段",
-      "previewAlt": "音频 {index} 预览",
-      "title": "音频"
-    },
-    "image": {
-      "alt": "图片 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一张",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "图片加载失败",
-      "prev": "上一张",
-      "previewAlt": "图片 {index} 预览",
-      "title": "图片"
-    },
-    "thinking": {
-      "alt": "思考过程 {index}",
-      "close": "关闭",
-      "collapse": "收起",
-      "expand": "展开",
-      "next": "下一条",
-      "pause": "暂停",
-      "play": "播放",
-      "playFailed": "播放失败",
-      "prev": "上一条",
-      "previewAlt": "思考过程 {index} 预览",
-      "title": "思考过程"
-    }
-  },
   "articles": {
     "allCategories": "全部分类",
     "backToList": "返回文章列表",
@@ -13287,7 +13248,10 @@
     "title": "CLI 配置导入",
     "upload": "上传文件",
     "uploadHint": "选择本地配置文件(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告"
+    "warning": "警告",
+    "overwriteDesc": "同名供应商已存在时用新配置覆盖",
+    "skipDesc": "同名供应商已存在时保留原配置并跳过",
+    "cloneDesc": "同名供应商已存在时将新配置另存为副本"
   },
   "conversationImport": {
     "commit": "导入所选",
@@ -14339,7 +14303,19 @@
       "title": "通知设置",
       "loadErrorTitle": "通知偏好加载失败",
       "saveErrorTitle": "通知偏好保存失败",
-      "retrySave": "重试保存"
+      "retrySave": "重试保存",
+      "apiErrorLabel": "API 调用异常",
+      "quotaWarningLabel": "额度预警",
+      "webhookFailureLabel": "Webhook 推送失败",
+      "weeklyReportLabel": "每周报告",
+      "versionUpdateLabel": "版本更新",
+      "billingReminderLabel": "账单提醒",
+      "apiErrorDesc": "接口持续报错或出现异常状态时发送通知",
+      "quotaWarningDesc": "调用额度或余额接近上限时提醒",
+      "webhookFailureDesc": "回调地址连续推送失败时通知",
+      "weeklyReportDesc": "每周发送调用量、费用与异常汇总",
+      "versionUpdateDesc": "接口或平台发布新版本时通知",
+      "billingReminderDesc": "账单生成、扣费或到期前提醒"
     },
     "openNow": "立即开启",
     "processing": "处理中...",
@@ -15019,7 +14995,11 @@
     "withdrawSummary": "提现记录",
     "withdrawTitle": "提现",
     "withdrawnAmount": "已提现金额",
-    "withdrawnCommission": "已提现佣金"
+    "withdrawnCommission": "已提现佣金",
+    "commissionType0": "推荐佣金",
+    "commissionType1": "VIP 佣金",
+    "commissionType2": "操盘手佣金",
+    "commissionType3": "技能分成"
   },
   "distributionCompany": {
     "activeMembers": "活跃成员",
@@ -15771,7 +15751,9 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未变",
-      "refreshNoChange": "无新变更"
+      "refreshNoChange": "无新变更",
+      "running": "运行中",
+      "skipped": "已跳过"
     },
     "orch": {
       "dashboard": "仪表盘",
@@ -17159,9 +17141,6 @@
     "subtitle": "基金列表、详情与净值历史查询",
     "title": "基金数据",
     "viewDetail": "查看详情"
-  },
-  "grayRelease": {
-    "createSuccess": "创建成功"
   },
   "h5SharePage": {
     "answerLabel": "回答",
@@ -19291,20 +19270,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "关键词",
     "mentionTypeAriaLabel": "提及类型"
-  },
-  "messages": {
-    "empty": "暂无消息",
-    "loading": "加载中...",
-    "noData": "暂无消息",
-    "title": "消息",
-    "tab": {
-      "comment": "评论",
-      "favorite": "收藏",
-      "follow": "粉丝",
-      "like": "点赞",
-      "notice": "通知",
-      "unknown": "未知"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -21627,7 +21592,8 @@
     "uninstalled": "已禁用 {name}",
     "unpin": "取消收藏",
     "unpinned": "已取消收藏 {name}",
-    "visit": "访问官网"
+    "visit": "访问官网",
+    "marketSkillsMarket": "技能市场"
   },
   "points": {
     "rulesText": "积分规则：完成任务、每日签到可获得积分；积分可在积分商城兑换权益，兑换后不可退回。",
@@ -22374,7 +22340,14 @@
       "expiringSoon": "{count} 项即将到期",
       "expiresAt": "到期于 {time}",
       "rate7d": "过去 7 天成功率",
-      "rateUnknown": "未知"
+      "rateUnknown": "未知",
+      "healthHealthy": "正常",
+      "healthWarning": "需注意",
+      "healthCritical": "异常",
+      "healthUnknown": "未知",
+      "sourceCookie": "发布 Cookie",
+      "sourceToken": "发布密钥",
+      "sourceCheckin": "签到凭证"
     },
     "workspace": {
       "title": "抖音作品库",
@@ -23887,25 +23860,6 @@
       "user": "用户"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "取消",
-    "categoryLabel": "分类",
-    "categoryPlaceholder": "选择分类",
-    "descLabel": "问题描述",
-    "descPlaceholder": "请详细描述您遇到的问题（至少 10 个字符）",
-    "errDescMin": "描述至少 10 个字符",
-    "errTitleMin": "标题至少 2 个字符",
-    "priorityLabel": "优先级",
-    "submit": "提交工单",
-    "titleLabel": "标题",
-    "titlePlaceholder": "简述您的问题",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "紧急"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "已取消",
@@ -24196,35 +24150,6 @@
     "darkMode": "深色",
     "lightMode": "浅色"
   },
-  "ticketDetailDialog": {
-    "adminRole": "客服",
-    "commentsLabel": "沟通记录",
-    "descriptionLabel": "问题描述",
-    "myRating": "我的评价",
-    "noComments": "暂无回复",
-    "priorityPrefix": "优先级：",
-    "ratingCommentPlaceholder": "评价备注（可选）",
-    "replyLabel": "补充回复",
-    "replyPlaceholder": "输入补充内容...",
-    "send": "发送",
-    "serviceRating": "服务评价",
-    "statusPrefix": "状态：",
-    "submitRating": "提交评价",
-    "userRole": "我",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "紧急"
-    },
-    "status": {
-      "closed": "已关闭",
-      "open": "处理中",
-      "pending": "待处理",
-      "rejected": "已驳回",
-      "resolved": "已解决"
-    }
-  },
   "title": "管理后台",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24275,15 +24200,6 @@
     "uploadLabel": "点击或拖拽一个 PDF 文件到此处上传",
     "convert": "转换",
     "merge": "合并"
-  },
-  "topics": {
-    "empty": "暂无专题",
-    "lessonCount": "{count} 门课程",
-    "loading": "加载中...",
-    "search": "搜索专题",
-    "subtitle": "精选课程专题",
-    "title": "专题",
-    "total": "共 {total} 个"
   },
   "useCasesAiEdu": {
     "about": "关于课程",
@@ -26528,15 +26444,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "课程",
-      "article": "文章",
-      "post": "帖子",
-      "note": "笔记",
       "other": "其他"
     },
-    "title": "我的收藏",
-    "empty": "暂无收藏",
-    "remove": "移除"
+    "title": "我的收藏"
   },
   "certList": {
     "empty": "暂无证书",
@@ -26572,7 +26482,6 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "应用",
-    "retry": "重试",
     "empty": "暂无课程",
     "instructor": "讲师",
     "free": "免费"
@@ -26592,10 +26501,6 @@
     "correctAnswer": "正确答案"
   },
   "favorite": {
-    "tabAll": "全部",
-    "tabCourse": "课程",
-    "tabLive": "直播",
-    "tabArticle": "文章",
     "title": "我的收藏",
     "empty": "暂无收藏"
   },
@@ -26719,8 +26624,7 @@
     "url": "分享链接",
     "code": "分享口令",
     "expireAt": "过期时间",
-    "shareNow": "立即分享",
-    "detail": "分享详情"
+    "shareNow": "立即分享"
   },
   "vipBenefit": {
     "title": "VIP 权益"
@@ -26957,7 +26861,6 @@
   },
   "coupon": {
     "title": "优惠券",
-    "retry": "重试",
     "empty": "暂无优惠券",
     "minSpend": "满 {amount} 可用",
     "validUntil": "有效期至"
@@ -27157,7 +27060,6 @@
   "taskCenter": {
     "title": "任务中心",
     "subtitle": "完成任务赚取奖励",
-    "retry": "重试",
     "empty": "暂无任务",
     "progress": "{current}/{target}",
     "claimed": "已领取",
@@ -30763,7 +30665,11 @@
     "batchPendingReview": "待确认",
     "batchVerified": "已核对",
     "batchRejected": "已驳回",
-    "batchUnknown": "未知状态"
+    "batchUnknown": "未知状态",
+    "kindAttendance": "考勤",
+    "kindLeave": "请假",
+    "kindOvertime": "加班",
+    "kindOutgoing": "外出"
   },
   "adminOrgGovernance": {
     "version": "版本",
@@ -30811,7 +30717,11 @@
     "policyTrail": "策略留痕",
     "trailNote": "此处展示策略行的更新时间与状态",
     "emptyTrail": "暂无追踪记录",
-    "policyKey": "策略密钥"
+    "policyKey": "策略密钥",
+    "policyModelAllowlist": "模型白名单",
+    "policyFeatureFlags": "功能开关",
+    "policySpendBudgetDaily": "每日花费预算",
+    "policyDataRetentionDays": "数据保留天数"
   },
   "superAgent": {
     "verdictAct": "需处理",

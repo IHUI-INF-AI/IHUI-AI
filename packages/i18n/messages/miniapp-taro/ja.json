@@ -80,7 +80,6 @@
   "taskCenter": {
     "title": "ミッションセンター",
     "subtitle": "タスクをこなして報酬をゲット",
-    "retry": "再試行",
     "empty": "受けられるタスクはありません",
     "claimed": "受取済み",
     "claim": "受け取る",
@@ -371,7 +370,6 @@
     "text1": "智匯AIユーザー",
     "text2": "智匯AI",
     "text3": "AIアプリ · 智匯AIコミュニティ",
-    "text5": "近日公開、お楽しみに",
     "failed6": "価格情報の取得に失敗しました",
     "like7": "いいね済み",
     "text8": "ページ未設定",
@@ -961,15 +959,7 @@
     "courseTitle": "おすすめコース: {title}",
     "liveTitle": "おすすめライブ: {title}",
     "index": {
-      "title": "AIニュース",
-      "enter": "ニュースに入る",
-      "hotRank": "人気ランキング",
-      "tabLatest": "最新",
-      "tabHot": "人気",
-      "tabFollowing": "フォロー中",
-      "history": "履歴",
-      "selectCategory": "カテゴリを選択",
-      "subtitle": "最先端のテクノロジーニュースを集約"
+      "history": "履歴"
     },
     "creation": {
       "title": "AI作成共有",
@@ -985,12 +975,6 @@
       "modelDefault": "AIモデル"
     },
     "success": "共有成功",
-    "text1": "ページ未設定",
-    "text2": "販売ページ未設定",
-    "copy3": "リンクをコピーしました、ブラウザで開いてください",
-    "failed4": "コピー失敗、再試行してください",
-    "text5": "会話ページ未設定",
-    "confirm6": "この会話を削除しますか?",
     "title": "共有",
     "code": "共有コード",
     "create": "共有を作成",
@@ -1262,9 +1246,6 @@
       "error": "読み込み失敗",
       "noMore": "これ以上なし"
     },
-    "orderList": {
-      "commission": "コミッション"
-    },
     "company": {
       "title": "マイカンパニー"
     },
@@ -1317,8 +1298,7 @@
     "pending": "決済待ち",
     "withdrawMin": "¥{amount} 以上で出金できます",
     "products": "販売商品",
-    "sales": "{count} 件販売",
-    "navFailed": "ページが設定されていません"
+    "sales": "{count} 件販売"
   },
   "about": {
     "ctaDesc": "登録で 1,000 クレジットを獲得、全モデル無料体験、クレジットカート不要。",
@@ -1494,7 +1474,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "プライバシーポリシー",
       "title": "プライバシーポリシー"
     },
     "help": {
@@ -1731,7 +1710,6 @@
   },
   "news": {
     "search": "ニュース検索",
-    "empty": "ニュースなし",
     "cat": {
       "announce": "お知らせ",
       "activity": "イベント",
@@ -1789,7 +1767,6 @@
     },
     "index": {
       "title": "AIニーズ広場",
-      "untitled": "無題",
       "anonymous": "匿名",
       "tabOngoing": "進行中",
       "tabDone": "完了",
@@ -1849,7 +1826,6 @@
   },
   "ranking": {
     "empty": "データなし",
-    "unitCreation": "点",
     "listTitle": "AIランキング",
     "searchPlaceholder": "AIツールを検索",
     "generalHelper": "汎用アシスタント",
@@ -2304,7 +2280,6 @@
       "referral": "紹介報酬"
     },
     "privileges": "会員特典",
-    "plans": "プラン",
     "subscribe": "今すぐ契約",
     "privilege": {
       "title": "会員特典",
@@ -3657,15 +3632,9 @@
     "readOnlyHint": "過去の出金口座のため表示のみ"
   },
   "bookmark": {
-    "empty": "しおりがありません",
-    "remove": "削除",
     "title": "マイしおり",
     "type": {
-      "article": "記事",
-      "course": "コース",
-      "note": "ノート",
-      "other": "その他",
-      "post": "投稿"
+      "other": "その他"
     }
   },
   "certApply": {
@@ -3779,7 +3748,6 @@
     "priceRange": "価格帯",
     "reset": "リセット",
     "apply": "確定",
-    "retry": "再試行",
     "empty": "該当するコースがありません",
     "instructor": "講師",
     "free": "無料",
@@ -5524,11 +5492,7 @@
     "shareTitle": "試験結果：{n}点"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "すべて",
-    "tab_course": "コース",
-    "tab_live": "ライブ",
-    "tab_news": "ニュース",
     "tab_post": "投稿"
   },
   "help": {
