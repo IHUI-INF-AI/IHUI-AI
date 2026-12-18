@@ -11,7 +11,8 @@ import { FileText, Loader2, Eye, Pin, Newspaper } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { fmtDate, PAGE_SIZE } from './helpers'
 import type { ArticleItem } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   items: ArticleItem[]
@@ -23,6 +24,7 @@ interface Props {
   onPrev: () => void
   onNext: () => void
   locale: string
+  onRetry?: () => void
 }
 
 export function ArticlesList({
@@ -35,8 +37,10 @@ export function ArticlesList({
   onPrev,
   onNext,
   locale,
+  onRetry,
 }: Props) {
   const t = useTranslations('articles')
+  const tc = useTranslations('common')
   return (
     <div className="min-w-0 flex-1 space-y-4">
       {isLoading ? (
@@ -45,12 +49,13 @@ export function ArticlesList({
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{error.message}</div>
+        <ErrorState
+          message={error.message || tc('loadFailed')}
+          onRetry={onRetry}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={FileText} title={t('empty')} />
       ) : (
         <div className="space-y-3">
           {items.map((item) => (

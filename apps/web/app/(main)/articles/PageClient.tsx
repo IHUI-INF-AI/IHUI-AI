@@ -43,7 +43,7 @@ export default function ArticlesPageClient() {
     },
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', debounced, categoryId, page],
     queryFn: async () => {
       const r = await listArticles<ArticlesData>({
@@ -93,6 +93,7 @@ export default function ArticlesPageClient() {
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
           locale={locale}
+          onRetry={() => void refetch()}
         />
         <ArticlesSidebar
           categories={categories}

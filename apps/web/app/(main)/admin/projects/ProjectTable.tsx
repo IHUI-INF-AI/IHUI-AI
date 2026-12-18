@@ -10,7 +10,8 @@ import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react
 import { cn } from '@/lib/utils'
 import { STATUS_BADGE, STATUS_KEY } from './helpers'
 import type { AdminProject } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: AdminProject[]
@@ -22,6 +23,7 @@ interface Props {
   onEdit: (p: AdminProject) => void
   onDelete: (p: AdminProject) => void
   onPageChange: (page: number) => void
+  onRetry?: () => void
 }
 
 export function ProjectTable({
@@ -34,6 +36,7 @@ export function ProjectTable({
   onEdit,
   onDelete,
   onPageChange,
+  onRetry,
 }: Props) {
   const t = useTranslations('admin.projects')
   const tc = useTranslations('common')
@@ -53,15 +56,16 @@ export function ProjectTable({
     )
   }
   if (error) {
-    return <div className="form-error-box">{error.message}</div>
+    return (
+      <ErrorState
+        message={error.message || tc('loadFailed')}
+        onRetry={onRetry}
+        retryLabel={tc('retry')}
+      />
+    )
   }
   if (list.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-        <FolderCog className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('noData')}</p>
-      </div>
-    )
+    return <Empty icon={FolderCog} title={t('noData')} />
   }
 
   return (

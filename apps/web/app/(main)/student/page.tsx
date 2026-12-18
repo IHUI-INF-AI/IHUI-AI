@@ -34,6 +34,7 @@ import {
 import { toast } from 'sonner'
 import { useReportGenerator } from '@/hooks/use-report-generator'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface Report {
@@ -44,6 +45,7 @@ interface Report {
 
 export default function StudentCenterPage() {
   const t = useTranslations('student')
+  const tc = useTranslations('common')
   const { exportReport, generating } = useReportGenerator()
 
   // 2026-09-30 登录态门
@@ -53,6 +55,7 @@ export default function StudentCenterPage() {
     data: report,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['student', 'report'],
     queryFn: () => apiOrThrow<Report>('/api/edu/my-report'),
@@ -121,16 +124,18 @@ export default function StudentCenterPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看学习报告" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : (
         <>
           {/* 课程统计 */}

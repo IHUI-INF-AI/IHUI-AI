@@ -15,6 +15,8 @@ import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface AiWorldItem {
   id: string
@@ -29,12 +31,14 @@ export default function AiWorldSharePage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('aiWorldSharePage')
+  const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
 
   const {
     data: world,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['ai-world', 'share', params.id],
     queryFn: () =>
@@ -78,7 +82,7 @@ export default function AiWorldSharePage() {
 
   if (error || !world) {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4">
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
         <Link
           href="/ai-world"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -86,7 +90,15 @@ export default function AiWorldSharePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notExists')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Sparkles} title={t('notExists')} />
+        )}
       </div>
     )
   }

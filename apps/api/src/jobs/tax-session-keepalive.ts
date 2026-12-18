@@ -19,13 +19,14 @@
  *   这种结论不回写 `last_ok_at`（见 services/tax-session-vault.ts 的注释），
  *   因此「会话已超 6 小时未被真实确认」会如实翻成 `reauth_required`，而不是无限续命。
  *
- * 调度：每 10 分钟扫一次到期行。`ENABLE_TAX_SESSION_KEEPALIVE=false` 可禁用。
- * 多实例：蓝绿两色都会挂这个 cron，靠行级 `next_probe_at` 的写入天然错峰；
- * 单轮内用进程内 single-flight 防重入，避免一次扫描把自己叠起来。
+ * 调度：每 2 分钟扫一次到期行。`ENABLE_TAX_SESSION_KEEPALIVE=false` 可禁用。
+ * 多实例：蓝绿两色、独立保活进程都会执行本任务；每行先用条件 UPDATE 原子抢占
+ * （`next_probe_at <= now` 才会写成功），保证同一时刻只有一个进程真正请求税局，
+ * 既避免重复请求，也避免两个响应轮换 Cookie 时互相覆盖。
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { isNull, lte, or } from 'drizzle-orm'
+import { and, eq, isNull, lte, or } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -34,6 +35,25 @@ import { probeTaxSession } from '../services/tax-session-vault.js'
 
 let task: ScheduledTask | null = null
 let running = false
+
+// 抢占租约：谁把 next_probe_at 从“已到期”推进到未来，谁获得本轮探活权。
+// 租约只占 2 分钟，探活进程若中途崩溃，下一轮（每 1 分钟）会自动接上。
+const CLAIM_LEASE_MS = 2 * 60_000
+
+async function claimDueTaxSession(accountKey: string): Promise<boolean> {
+  const now = new Date()
+  const claimed = await db
+    .update(taxSessionVault)
+    .set({ nextProbeAt: new Date(now.getTime() + CLAIM_LEASE_MS) })
+    .where(
+      and(
+        eq(taxSessionVault.accountKey, accountKey),
+        or(isNull(taxSessionVault.nextProbeAt), lte(taxSessionVault.nextProbeAt, now)),
+      ),
+    )
+    .returning({ accountKey: taxSessionVault.accountKey })
+  return claimed.length > 0
+}
 
 /**
  * 扫一轮到期会话（纯服务端号池保活）。
@@ -59,9 +79,12 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
       )
       .limit(20)
 
+    let probed = 0
     let healthy = 0
     for (const row of due) {
       try {
+        if (!(await claimDueTaxSession(row.accountKey))) continue
+        probed += 1
         const result = await probeTaxSession(row.accountKey)
         if (result.ok) healthy += 1
         if (!result.ok) {
@@ -78,7 +101,7 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
         })
       }
     }
-    return { probed: due.length, healthy, captured: false }
+    return { probed, healthy, captured: false }
   } finally {
     running = false
   }
@@ -90,20 +113,20 @@ export function startTaxSessionKeepaliveScheduler(): void {
     return
   }
   if (task) return
-  // 每 10 分钟：会话有效期是小时级，扫太勤只会给税局添无谓请求。
-  task = cron.schedule('*/10 * * * *', () => {
+  // 每 2 分钟扫描一次到期行：真正是否请求税局仍由 next_probe_at 决定，
+  // 扫描本身只是查一次本地库，目的是把重启/睡眠造成的保活空窗压到 2 分钟内。
+  task = cron.schedule('*/2 * * * *', () => {
     void runTaxSessionKeepaliveOnce().catch((error: unknown) => {
       logger.warn('[tax-session] 保活调度轮次失败', { err: (error as Error).message })
     })
   })
-  logger.info('[tax-session] 保活调度已启动（每 10 分钟）')
-  // 启动后 90 秒先跑一轮，避免刚重启就进入「等下一个整 10 分钟」的空窗。
-  // 这里也把异常打出来：吞掉的话，调度看着"已启动"、库却一直不动，等于假活。
+  logger.info('[tax-session] 保活调度已启动（每 2 分钟扫描）')
+  // 启动后 5 秒先跑一轮，让新实例一上线就接管到期会话，不等整点。
   setTimeout(() => {
     void runTaxSessionKeepaliveOnce().catch((error: unknown) => {
       logger.warn('[tax-session] 保活首轮失败', { err: (error as Error).message })
     })
-  }, 90_000).unref?.()
+  }, 5_000).unref?.()
 }
 
 export function stopTaxSessionKeepaliveScheduler(): void {

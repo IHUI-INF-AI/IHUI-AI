@@ -12,7 +12,8 @@ import { ArrowLeft, BookOpen, Download, Eye, FileText, Loader2 } from 'lucide-re
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { SafeHtml } from '@/components/common'
+import { SafeHtml, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { ImageViewer, CodeViewer } from '@/components/media'
 import { formatDateOnly } from '@/lib/date-utils'
 
@@ -79,8 +80,9 @@ interface DetailResponse {
 export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('resources')
+  const tc = useTranslations('common')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', 'detail', id],
     queryFn: () => apiOrThrow<DetailResponse>(`/api/resources/${id}`),
   })
@@ -105,7 +107,7 @@ export default function ResourceDetailPage() {
 
   if (error || !data)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/resources"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -113,7 +115,15 @@ export default function ResourceDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={FileText} title={t('notFound')} />
+        )}
       </div>
     )
 

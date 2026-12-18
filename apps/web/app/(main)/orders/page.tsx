@@ -24,7 +24,7 @@ export default function OrdersPage() {
   const [page, setPage] = React.useState(1)
   const [view, setView] = React.useState<'table' | 'card'>('table')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['orders', 'me', status, orderType, page],
     queryFn: () => fetchOrders({ page, status, orderType }),
     enabled: allow,
@@ -61,7 +61,7 @@ export default function OrdersPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : (
-        <OrdersList orders={data?.list ?? []} isLoading={isLoading} error={error} view={view} />
+        <OrdersList orders={data?.list ?? []} isLoading={isLoading} error={error} view={view} onRetry={() => void refetch()} />
       )}
 
       {total > PAGE_SIZE && (

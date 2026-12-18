@@ -14,6 +14,7 @@ import { OrderItem } from '@/components/business'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { STATUS_CONFIG } from './helpers'
 import type { OrderRow, OrderStatus } from './types'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const STATUS_KEY: Record<OrderStatus, string> = {
   pending: 'status.pending',
@@ -32,10 +33,12 @@ interface Props {
   isLoading: boolean
   error: unknown
   view: 'table' | 'card'
+  onRetry?: () => void
 }
 
-export function OrdersList({ orders, isLoading, error, view }: Props) {
+export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
   const t = useTranslations('orders')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -115,9 +118,11 @@ export function OrdersList({ orders, isLoading, error, view }: Props) {
   if (error) {
     return (
       <div className="space-y-2">
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={onRetry}
+          retryLabel={tc('retry')}
+        />
         <AiDiagnosisCard
           ctx={{ channel: 'list', errorCode: 'orders_load_failed', errorText: (error as Error).message }}
         />
