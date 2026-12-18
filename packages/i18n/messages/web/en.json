@@ -35853,7 +35853,15 @@
     "tenantAria": "Tenant identifier",
     "refresh": "Refresh",
     "importEnv": "Import existing environment credentials",
-    "loadingData": "Loading…"
+    "loadingData": "Loading…",
+    "configuredPlaceholder": "Configured ({mask}); leave blank to keep",
+    "save": "Save",
+    "disable": "Disable",
+    "enable": "Enable",
+    "delete": "Delete",
+    "enabledStatus": "Enabled",
+    "disabledStatus": "Disabled",
+    "unconfigured": "Not configured"
   },
   "registryPage": {
     "all": "All",
@@ -35979,5 +35987,25 @@
     "colDeclaredAt": "Filed at",
     "colForm": "Return form",
     "colTaxDue": "Tax due"
+  },
+  "filingPrep": {
+    "overdue": "Overdue",
+    "urgent": "Urgent",
+    "soon": "Prepare soon",
+    "normal": "To prepare",
+    "title": "Filing Prep Board (when to file · materials to prepare)",
+    "summary": "Today {today} · {count} items in the next 30 days",
+    "refresh": "Refresh",
+    "allClients": "All clients",
+    "rule": "Reminder rules: when entering the preparation window (5 days before monthly, 10 before quarterly, 20 before annual, 30 before annual corporate income tax settlement), send one preparation reminder with a checklist; remind daily in the last 3 days and after the due date.",
+    "loading": "Loading…",
+    "empty": "No pending filing tasks in the next 30 days (clients without approved tax types do not get a filing calendar)",
+    "period": "Period {period}",
+    "due": "Due {date}",
+    "overdueDays": "Overdue by {days} days",
+    "dueToday": "Due today",
+    "daysLeft": "{days} days left",
+    "prepareNow": "Suggested start: {date} — preparation window is open ({lead} days ahead)",
+    "prepareLater": "Suggested start: {date} ({lead} days ahead)"
   }
 }

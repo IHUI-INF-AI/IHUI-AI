@@ -35863,7 +35863,15 @@
     "tenantAria": "租户标识",
     "refresh": "刷新",
     "importEnv": "导入现有环境凭据",
-    "loadingData": "正在读取…"
+    "loadingData": "正在读取…",
+    "configuredPlaceholder": "已配置（{mask}），留空沿用",
+    "save": "保存",
+    "disable": "停用",
+    "enable": "启用",
+    "delete": "删除",
+    "enabledStatus": "已启用",
+    "disabledStatus": "已停用",
+    "unconfigured": "未配置"
   },
   "registryPage": {
     "all": "全部",
@@ -35989,5 +35997,25 @@
     "colDeclaredAt": "申报日期",
     "colForm": "申报表",
     "colTaxDue": "应纳税额"
+  },
+  "filingPrep": {
+    "overdue": "已逾期",
+    "urgent": "紧急",
+    "soon": "该备料了",
+    "normal": "待准备",
+    "title": "申报准备看板（什么时候报 · 提前准备什么材料）",
+    "summary": "今天 {today} · 未来 30 天内 {count} 项",
+    "refresh": "刷新",
+    "allClients": "全部客户",
+    "rule": "提醒规则：进入准备期（月报提前 5 天 / 季报 10 天 / 年报 20 天，企业所得税年度汇算 30 天）发一次备料提醒并列出清单；截止前 3 天及逾期每天提醒。",
+    "loading": "加载中…",
+    "empty": "未来 30 天内没有待完成的申报任务（没有税种核定的客户不会生成申报日历）",
+    "period": "所属期 {period}",
+    "due": "截止 {date}",
+    "overdueDays": "已逾期 {days} 天",
+    "dueToday": "今天截止",
+    "daysLeft": "剩 {days} 天",
+    "prepareNow": "建议 {date} 开始准备——现在已进入准备期（提前 {lead} 天）",
+    "prepareLater": "建议 {date} 开始准备（提前 {lead} 天）"
   }
 }

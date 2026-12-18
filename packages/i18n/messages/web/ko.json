@@ -35856,7 +35856,15 @@
     "tenantAria": "테넌트 식별자",
     "refresh": "새로고침",
     "importEnv": "기존 환경 자격 증명 가져오기",
-    "loadingData": "불러오는 중…"
+    "loadingData": "불러오는 중…",
+    "configuredPlaceholder": "설정됨 ({mask}), 비워 두면 유지",
+    "save": "저장",
+    "disable": "비활성화",
+    "enable": "활성화",
+    "delete": "삭제",
+    "enabledStatus": "활성",
+    "disabledStatus": "비활성",
+    "unconfigured": "미설정"
   },
   "registryPage": {
     "all": "전체",
@@ -35982,5 +35990,25 @@
     "colDeclaredAt": "신고일",
     "colForm": "신고서",
     "colTaxDue": "납부 세액"
+  },
+  "filingPrep": {
+    "overdue": "기한 초과",
+    "urgent": "긴급",
+    "soon": "곧 준비",
+    "normal": "준비 대기",
+    "title": "신고 준비 보드 (언제 신고할지 · 미리 준비할 자료)",
+    "summary": "오늘 {today} · 향후 30일 내 {count}건",
+    "refresh": "새로고침",
+    "allClients": "전체 고객",
+    "rule": "알림 규칙: 준비 기간에 들어가면(월간 5일 전 / 분기 10일 전 / 연간 20일 전, 법인세 연간 결산 30일 전) 준비 알림을 한 번 보내고 체크리스트를 표시합니다. 마감 3일 전부터 및 기한 초과 후에는 매일 알립니다.",
+    "loading": "불러오는 중…",
+    "empty": "향후 30일 내 완료되지 않은 신고 작업이 없습니다 (세목 승인이 없는 고객은 신고 달력이 생성되지 않습니다)",
+    "period": "귀속 기간 {period}",
+    "due": "마감 {date}",
+    "overdueDays": "{days}일 초과",
+    "dueToday": "오늘 마감",
+    "daysLeft": "{days}일 남음",
+    "prepareNow": "{date}부터 준비 시작 권장 — 현재 준비 기간에 들어갔습니다 ({lead}일 전)",
+    "prepareLater": "{date}부터 준비 시작 권장 ({lead}일 전)"
   }
 }
