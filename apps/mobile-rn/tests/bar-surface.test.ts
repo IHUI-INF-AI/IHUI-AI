@@ -15,10 +15,12 @@ import { describe, expect, it } from 'vitest'
  *   ① 静息卡面 BAR_SURFACE 仍只负责底色/圆角/描边,不写投影、不写 overflow:hidden;
  *   ② 顶栏 HeaderSurface 外框与底栏 TabBar 胶囊容器共用 `FLOATING_BAR_ELEVATION`
  *      (design-tokens 唯一源 = ELEVATION_STEPS.md),投影层与圆角裁剪层必须分开;
- *   ③ 顶栏与底栏定位层外围透明:无页面底色地板、无实底垫片;四周遮罩直接复用左侧侧边栏
+ *   ③ 顶栏与底栏定位层外围透明:无页面底色地板、无实底垫片;遮罩直接复用左侧侧边栏
  *      那套现成的边缘渐变——顶栏(PageFrame / overlay NavChrome)与底栏(TabBar)共用同一枚
- *      `BarHaloMask`(页底色实底 + `EdgeFadeMask` 24px 边缘渐隐,单一源 bottom-fade-spec,
- *      2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」);不再有柔光停点或真模糊层;
+ *      `BarHaloMask`(顶栏 = 页底色实底 + `EdgeFadeMask` 24px 边缘渐隐;底栏 = 只有胶囊
+ *      顶沿往上 24px 渐隐带,胶囊下方保持透明可透内容;单一源 bottom-fade-spec,
+ *      2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」「底部菜单栏的下方能透吗」);
+ *      不再有柔光停点或真模糊层;
  *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */
 const ROOT = join(import.meta.dirname, '..')
@@ -120,11 +122,14 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
 
-    // 共享遮罩本体 = 页底色实底 + 现成 EdgeFadeMask,不含任何柔光/模糊层
+    // 共享遮罩本体 = 顶栏页底色实底+渐隐、底栏只留渐隐带(胶囊下方透明可透内容),复用现成 EdgeFadeMask
     const halo = read('../../packages/app/src/components/BarHaloMask.tsx')
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(/<EdgeFadeMask[\s\S]*?edge="top"/)
     expect(halo, 'BarHaloMask 未复用现成 EdgeFadeMask').toMatch(
       /<EdgeFadeMask[\s\S]*?edge="bottom"/,
+    )
+    expect(halo, 'BarHaloMask 底部又铺回页底色实底挡住胶囊下方内容').not.toMatch(
+      /<EdgeFadeMask[\s\S]*?edge="bottom"[\s\S]*?backgroundColor:\s*color/,
     )
     expect(halo, 'BarHaloMask 又接回 blur 取样').not.toMatch(/blurTarget|blurVersion|BarHaloBlur/)
   })

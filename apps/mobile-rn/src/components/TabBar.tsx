@@ -10,8 +10,8 @@
  * 顶部标题栏跟底部菜单栏做项目统一的悬浮起来的效果」:
  * 停靠态不再占位、不再铺 16dp 实底空隙;无论 docked 与否都是绝对悬浮覆盖层(盒内只画胶囊),
  * 胶囊与顶栏共用统一悬浮投影。随后李总追问「底部菜单栏上下左右的模糊遮罩为啥弄没了」:
- * 保留四周透明与胶囊投影,在胶囊之上及下方补回 `BottomFadeMask` 胶囊模式渐隐过渡
- * (跨全宽、贴着胶囊顶沿开始由页底色淡入,到底部安全区实底,滚动内容不再硬切)。
+ * 在胶囊上方补回现成的 24px 边缘渐隐过渡(与左侧侧边栏同一套 stop),胶囊下方与四周
+ * 保持透明,滚动内容可透出(李总「底部菜单栏的下方能透吗」)。
  * 主屏内容底部已用 tabBarScrollReserve 让位。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
@@ -202,10 +202,11 @@ export default function TabBar({
 
   return (
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
-      {/* 底部遮罩:跨全宽、接胶囊顶沿(offsetFromBottom=capsuleTopOffset)。走现成的边缘渐变
-          (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套):胶囊顶沿往上 24px
-          由透明渐浓到页底色,胶囊四周与屏幕底铺页底色实底。层级在内容之上、胶囊之下(先挂遮罩
-          再挂 wrapper),pointerEvents 穿透不挡交互。 */}
+      {/* 底部渐隐带:跨全宽,底边贴胶囊顶沿(offsetFromBottom=capsuleTopOffset),高 24px。
+          走现成的边缘渐变(共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套):
+          胶囊顶沿往上 24px 由透明渐浓到页底色;胶囊下方与左右不再铺实底,内容滚动到
+          胶囊下面仍可透出。层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents
+          穿透不挡交互。 */}
       <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
       {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色。
           wrapper 内只有胶囊本体,不再有 16dp 实底空隙/手势区实底/圆角垫底。 */}
