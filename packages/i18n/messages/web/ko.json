@@ -19207,7 +19207,13 @@
       "titleEn": "최신 뉴스",
       "error": "뉴스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
       "retry": "다시 시도",
-      "viewMore": "더 보기"
+      "viewMore": "더 보기",
+      "agoJustNow": "방금 전",
+      "agoMinutes": "{count}분 전",
+      "agoHours": "{count}시간 전",
+      "agoDays": "{count}일 전",
+      "todayCount": "오늘의 추천 {count}건",
+      "lastUpdated": "마지막 업데이트 {time}"
     },
     "marquee": {
       "items": [

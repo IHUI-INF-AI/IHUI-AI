@@ -19208,7 +19208,13 @@
       "titleEn": "最新ニュース",
       "error": "ニュースの読み込みに失敗しました。もう一度お試しください",
       "retry": "再試行",
-      "viewMore": "もっと見る"
+      "viewMore": "もっと見る",
+      "agoJustNow": "たった今",
+      "agoMinutes": "{count} 分前",
+      "agoHours": "{count} 時間前",
+      "agoDays": "{count} 日前",
+      "todayCount": "本日の注目 {count} 件",
+      "lastUpdated": "最終更新 {time}"
     },
     "marquee": {
       "items": [

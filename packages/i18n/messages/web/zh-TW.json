@@ -19184,7 +19184,13 @@
       "titleEn": "最新動態",
       "error": "資訊載入失敗,請稍後重試",
       "retry": "重試",
-      "viewMore": "查看更多"
+      "viewMore": "查看更多",
+      "agoJustNow": "剛剛",
+      "agoMinutes": "{count} 分鐘前",
+      "agoHours": "{count} 小時前",
+      "agoDays": "{count} 天前",
+      "todayCount": "今日精選 {count} 則",
+      "lastUpdated": "最後更新 {time}"
     },
     "marquee": {
       "items": [

@@ -19194,7 +19194,13 @@
       "titleEn": "最新动态",
       "error": "资讯加载失败，请稍后重试",
       "retry": "重试",
-      "viewMore": "查看更多"
+      "viewMore": "查看更多",
+      "agoJustNow": "刚刚",
+      "agoMinutes": "{count} 分钟前",
+      "agoHours": "{count} 小时前",
+      "agoDays": "{count} 天前",
+      "todayCount": "今日精选 {count} 条",
+      "lastUpdated": "最后更新 {time}"
     },
     "marquee": {
       "items": [

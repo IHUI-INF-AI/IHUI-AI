@@ -19174,7 +19174,13 @@
       "titleEn": "LATEST NEWS",
       "error": "Failed to load news, please try again",
       "retry": "Retry",
-      "viewMore": "View more"
+      "viewMore": "View more",
+      "agoJustNow": "Just now",
+      "agoMinutes": "{count} min ago",
+      "agoHours": "{count} hr ago",
+      "agoDays": "{count} days ago",
+      "todayCount": "{count} picks today",
+      "lastUpdated": "Updated {time}"
     },
     "marquee": {
       "items": [
