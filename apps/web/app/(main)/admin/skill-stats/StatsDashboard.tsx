@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { fetchMarketSkills, fetchUserSkills, classifyTags } from './helpers'
 import { TrendChart } from './TrendChart'
@@ -226,9 +227,12 @@ export default function StatsDashboard() {
       </div>
 
       {error && (
-        <div className="rounded-md bg-destructive/10 p-3 text-label text-destructive">
-          {t('loadFailed', { message: (error as Error).message })}
-        </div>
+        <ErrorState
+          dense
+          message={t('loadFailed', { message: (error as Error).message })}
+          onRetry={refetchAll}
+          retryLabel={t('refresh')}
+        />
       )}
 
       {loading && !data && (

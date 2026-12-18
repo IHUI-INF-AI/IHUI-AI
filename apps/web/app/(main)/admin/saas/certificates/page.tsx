@@ -34,6 +34,7 @@ import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
 import { useCertificatesQuery } from '@/hooks/use-saas-tenants'
 import type { CertStatus, TenantCertificate as Certificate } from '@ihui/api-client'
 import { AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function StatusBadge({ status }: { status: CertStatus }) {
   const t = useTranslations('admin.saas.certificates')
@@ -110,9 +111,11 @@ export default function CertificatesPage() {
     return (
       <AdminPageContainer>
         <BackBar />
-        <div className="rounded-lg border border-stroke-danger-soft bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-          {error.message}
-        </div>
+        <ErrorState
+          message={error.message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       </AdminPageContainer>
     )
   }

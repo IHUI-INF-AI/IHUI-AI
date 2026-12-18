@@ -8,6 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CheckCircle2, Trash2, XCircle } from 'lucide-react'
@@ -45,7 +46,7 @@ export default function DemandSquareDetailPage() {
   const [reason, setReason] = React.useState('')
   const [confirmDelete, setConfirmDelete] = React.useState(false)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'demandSquare', 'detail', params.id],
     queryFn: () => apiOrThrow<{ demand: DemandRow }>(`/api/admin/demand-square/${params.id}`),
   })
@@ -110,9 +111,11 @@ export default function DemandSquareDetailPage() {
         >
           {tc('back')}
         </Link>
-        <p className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-body text-destructive">
-          {error?.message ?? t('empty')}
-        </p>
+        <ErrorState
+          message={error?.message ?? t('empty')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       </AdminPageContainer>
     )
   }

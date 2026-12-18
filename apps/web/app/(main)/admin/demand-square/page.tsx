@@ -7,6 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CheckCircle2, ClipboardList, Hourglass, LayoutGrid, XCircle } from 'lucide-react'
@@ -59,7 +60,7 @@ export default function AdminDemandSquarePage() {
     queryFn: () => apiOrThrow<{ stats: DemandStats }>('/api/admin/demand-square/stats'),
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'demandSquare', status, keyword, page],
     queryFn: () => fetchDemands({ page, status, search: keyword }),
   })
@@ -277,9 +278,11 @@ export default function AdminDemandSquarePage() {
       )}
 
       {error ? (
-        <p className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-body text-destructive">
-          {error.message}
-        </p>
+        <ErrorState
+          message={error.message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : null}
 
       <DataTable
