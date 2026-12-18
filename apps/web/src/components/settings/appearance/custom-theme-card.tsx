@@ -117,7 +117,7 @@ export function CustomThemeCard() {
                       onChange={(event) => updatePalette(mode, key, event.target.value)}
                       aria-label={`${mode} ${paletteLabels[key]}`}
                       data-testid={`appearance-custom-${mode}-${key}`}
-                      className="h-7 w-9 cursor-pointer rounded-md border border-stroke-default bg-transparent p-0.5"
+                      className="h-7 w-9 cursor-pointer rounded-md border border-line-container bg-transparent p-0.5"
                     />
                     <span className="w-16 font-mono text-size-caption uppercase text-muted-foreground">
                       {palette[key]}
@@ -145,7 +145,7 @@ export function CustomThemeCard() {
                 {t('themePreviewPrimary')}
               </span>
               <span
-                className="rounded-lg border border-stroke-default px-2.5 py-1 text-label"
+                className="rounded-lg border border-line-container px-2.5 py-1 text-label"
                 style={
                   {
                     background: palette.card,

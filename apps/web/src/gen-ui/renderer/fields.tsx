@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import type { CompiledField, FormValue } from '../spec/compile'
 
 const CONTROL_CLASS =
-  'h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface ControlProps {
   field: CompiledField
@@ -41,8 +41,8 @@ function TextAreaControl({ field, value, disabled, onChange }: ControlProps) {
     <Textarea
       id={`gen-ui-${field.key}`}
       className={cn(
-        'font-[weight:inherit] min-h-24 w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm',
-        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+        'font-[weight:inherit] min-h-24 w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
         'disabled:cursor-not-allowed disabled:opacity-50',
         field.mono && 'font-[weight:inherit] font-mono text-label',
       )}

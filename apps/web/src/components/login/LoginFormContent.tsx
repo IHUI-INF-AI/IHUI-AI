@@ -86,7 +86,7 @@ function TwoFactorPanel({
         placeholder={tAuth('twoFactorPlaceholder')}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- 两步验证码输入框需要自动聚焦，提升用户体验
         autoFocus
-        className="h-10 w-full rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus:border-stroke-selected"
+        className="h-10 w-full rounded-md border border-line-container bg-background px-3 text-body outline-none focus:border-line-selected"
         onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
       />
       {err && <p className="text-label text-destructive">{err}</p>}
@@ -103,7 +103,7 @@ function TwoFactorPanel({
           variant="outline"
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-stroke-default px-4 text-body text-muted-foreground hover:bg-muted/50"
+          className="rounded-md border border-line-container px-4 text-body text-muted-foreground hover:bg-muted/50"
         >
           {tAuth('twoFactorCancel')}
         </Button>

@@ -85,7 +85,7 @@ export function ContractManager() {
       ) : (
         <ul className="space-y-3">
           {list.map((c) => (
-            <li key={c.id} className="rounded-lg border border-stroke-default p-3">
+            <li key={c.id} className="rounded-lg border border-line-container p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">

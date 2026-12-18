@@ -63,7 +63,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/IHUI-INF-AI/IHUI-AI"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label font-medium transition-colors hover:bg-primary/5"
+          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium transition-colors hover:bg-primary/5"
         >
           <Code className="h-3.5 w-3.5" />
           <span>去 GitHub 点 Star</span>
@@ -79,7 +79,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/IHUI-INF-AI/IHUI-AI/discussions"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
+          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
         >
           <MessageCircle className="h-3.5 w-3.5" />
           <span>社区讨论</span>
@@ -88,7 +88,7 @@ export function GithubStarBanner(): React.JSX.Element {
           href="https://github.com/e2b-dev/awesome-ai-agents/pull/1313"
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
+          className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
         >
           <Star className="h-3.5 w-3.5" />
           <span>支持 awesome PR</span>
@@ -98,7 +98,7 @@ export function GithubStarBanner(): React.JSX.Element {
         href="https://www.aizhs.top"
         target="_blank"
         rel="noopener noreferrer"
-        className="group inline-flex items-center justify-center gap-2 rounded-lg border-2 border-stroke-selected bg-card px-5 py-2.5 section-title-sm shadow-elevation-sm transition-all animate-[pulse_2s_ease-in-out_infinite] dark:shadow-primary/20"
+        className="group inline-flex items-center justify-center gap-2 rounded-lg border-2 border-line-selected bg-card px-5 py-2.5 section-title-sm shadow-elevation-sm transition-all animate-[pulse_2s_ease-in-out_infinite] dark:shadow-primary/20"
       >
         <Image
           src="/images/logo.png?v=20261021"

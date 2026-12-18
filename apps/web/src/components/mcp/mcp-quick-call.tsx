@@ -170,7 +170,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       )}
 
       {!fixedServerId && !serversLoading && !serversError && (servers ?? []).length === 0 && (
-        <p className="rounded-lg border border-dashed border-stroke-default p-8 text-center text-body text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-line-container p-8 text-center text-body text-muted-foreground">
           {t('noServers')}
         </p>
       )}
@@ -234,7 +234,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       )}
 
       {serverId && !toolsLoading && !toolsError && (tools ?? []).length === 0 && (
-        <p className="rounded-lg border border-dashed border-stroke-default p-8 text-center text-body text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-line-container p-8 text-center text-body text-muted-foreground">
           {t('noTools')}
         </p>
       )}

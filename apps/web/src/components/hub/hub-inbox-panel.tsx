@@ -106,11 +106,11 @@ export function HubInboxPanel(): React.ReactElement {
     {
       key: 'needsPerson' as const,
       label: t('groupNeedsPerson'),
-      tone: 'border-stroke-danger bg-rose-50',
+      tone: 'border-line-danger bg-rose-50',
     },
     { key: 'working' as const, label: t('groupWorking'), tone: 'bg-sky-50' },
     { key: 'idle' as const, label: t('groupIdle'), tone: 'bg-amber-50' },
-    { key: 'ended' as const, label: t('groupEnded'), tone: 'border-stroke-strong bg-slate-50' },
+    { key: 'ended' as const, label: t('groupEnded'), tone: 'border-line-container-strong bg-slate-50' },
   ]
 
   const view = inbox.data
@@ -135,7 +135,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       <div className="mt-3 space-y-2">
         <Textarea
-          className="min-h-[72px] w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus-visible:ring-2"
+          className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus-visible:ring-2"
           placeholder={t('placeholder')}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -174,7 +174,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {failure !== null && view === undefined ? (
         <p
-          className="mt-3 rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
+          className="mt-3 rounded-lg border border-line-container px-4 py-8 text-center text-body"
           data-testid="hub-read-failed"
         >
           {failure.kind === 'auth'
@@ -185,7 +185,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {inbox.isPending ? (
         <p
-          className="mt-3 rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
+          className="mt-3 rounded-lg border border-line-container px-4 py-8 text-center text-body"
           data-testid="hub-loading"
         >
           {t('loading')}
@@ -207,7 +207,7 @@ export function HubInboxPanel(): React.ReactElement {
               // stroke-exempt: 收件箱分组状态卡,描边色随 group.tone 语义状态映射
               <div
                 key={group.key}
-                className={`rounded-md border border-stroke-default px-3 py-2 ${group.tone}`}
+                className={`rounded-md border border-line-container px-3 py-2 ${group.tone}`}
                 data-testid={`hub-group-${group.key}`}
               >
                 <p className="text-caption font-semibold">

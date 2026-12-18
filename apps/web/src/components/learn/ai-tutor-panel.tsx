@@ -63,7 +63,7 @@ const MODES: {
 ]
 
 const SUBJECT_CHIP =
-  'rounded-md border border-stroke-default px-2.5 py-1 text-xs leading-none transition-colors hover:bg-accent'
+  'rounded-md border border-line-container px-2.5 py-1 text-xs leading-none transition-colors hover:bg-accent'
 
 export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProps) {
   const t = useTranslations('learn.tutor')
@@ -145,7 +145,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 onClick={() => setSubject(item.value)}
                 className={
                   item.value === subject
-                    ? `${SUBJECT_CHIP} bg-primary/10 border-stroke-selected text-primary`
+                    ? `${SUBJECT_CHIP} bg-primary/10 border-line-selected text-primary`
                     : SUBJECT_CHIP
                 }
               >
@@ -170,10 +170,10 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                     setMode(m.value)
                     resetResults()
                   }}
-                  className={`h-auto flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-stroke-default text-label font-medium leading-none transition-colors ${
+                  className={`h-auto flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container text-label font-medium leading-none transition-colors ${
                     active
-                      ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-stroke-default hover:bg-accent'
+                      ? 'border-line-selected bg-primary/10 text-primary'
+                      : 'border-line-container hover:bg-accent'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />

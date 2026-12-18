@@ -37,7 +37,7 @@ const LEVEL_STYLE: Record<AgentHealthLevel, { borderClass: string; badgeClass: s
     badgeClass: 'bg-master-orange-soft text-master-orange',
   },
   dormant: {
-    borderClass: 'border-stroke-subtle',
+    borderClass: 'border-line-divider',
     badgeClass: 'bg-master-soft-3 text-master-ink-faint',
   },
 }

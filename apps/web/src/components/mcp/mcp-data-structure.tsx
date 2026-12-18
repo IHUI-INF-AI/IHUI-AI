@@ -90,7 +90,7 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
         )}
       </div>
       {isContainer && expanded && entries.length > 0 && (
-        <div className="ml-4 border-l border-stroke-default pl-2">
+        <div className="ml-4 border-l border-line-container pl-2">
           {entries.map(([k, v]) => (
             <TreeNode key={k} name={k} value={v} depth={depth + 1} />
           ))}

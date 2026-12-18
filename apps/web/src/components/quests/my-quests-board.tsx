@@ -117,14 +117,14 @@ function QuestRow({
             }
           }}
           placeholder={t('assessmentPlaceholder')}
-          className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <Button
           variant="outline"
           type="button"
           data-testid={`my-quests-assess-add-${quest.goalId}`}
           onClick={submit}
-          className="font-[weight:inherit] flex shrink-0 items-center gap-0.5 rounded-md border border-stroke-default px-2 py-1 text-label transition-colors hover:bg-accent"
+          className="font-[weight:inherit] flex shrink-0 items-center gap-0.5 rounded-md border border-line-container px-2 py-1 text-label transition-colors hover:bg-accent"
         >
           {t('addAssessment')}
         </Button>

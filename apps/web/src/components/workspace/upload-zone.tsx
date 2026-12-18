@@ -93,7 +93,7 @@ export function UploadZone({
       onDragLeave={onDragLeave}
       className={cn(
         'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-3 text-center transition-colors',
-        dragging ? 'border-stroke-selected bg-primary/5' : 'border-stroke-default hover:bg-accent',
+        dragging ? 'border-line-selected bg-primary/5' : 'border-line-container hover:bg-accent',
         uploading && 'pointer-events-none opacity-60',
       )}
     >

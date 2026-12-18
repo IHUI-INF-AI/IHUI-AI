@@ -33,12 +33,12 @@ export function AgreementCheckbox({ checked, onChange, error }: AgreementCheckbo
           onChange(!checked)
         }}
         className={[
-          'mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-stroke-default transition-all duration-200',
+          'mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-container transition-all duration-200',
           error
-            ? 'border-stroke-danger'
+            ? 'border-line-danger'
             : checked
-              ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-background group-hover:border-stroke-strong',
+              ? 'border-line-selected bg-cta text-cta-foreground'
+              : 'border-line-container bg-background group-hover:border-line-container-strong',
         ].join(' ')}
         aria-checked={checked}
         role="checkbox"

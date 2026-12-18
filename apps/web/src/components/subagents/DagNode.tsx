@@ -40,7 +40,7 @@ const ROLE_ACCENT: Record<AgentRole, { text: string; bg: string; border: string 
   coder: { text: 'text-emerald-600', bg: 'bg-emerald-50', border: '' },
   reviewer: { text: 'text-amber-600', bg: 'bg-amber-50', border: '' },
   architect: { text: 'text-violet-600', bg: 'bg-violet-50', border: '' },
-  debugger: { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-stroke-danger' },
+  debugger: { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-line-danger' },
 }
 
 function DagNodeComponent({ data }: NodeProps) {
@@ -54,7 +54,7 @@ function DagNodeComponent({ data }: NodeProps) {
   return (
     // stroke-exempt: 流程图画布节点卡,描边色由 accent.border 按节点状态动态给
     <div
-      className={`group relative w-[180px] ui-control rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm transition-colors hover:bg-accent ${accent.border}`}
+      className={`group relative w-[180px] ui-control rounded-md border border-line-container bg-card p-3 shadow-elevation-sm transition-colors hover:bg-accent ${accent.border}`}
     >
       {/* 入边连接点(左) */}
       <Handle

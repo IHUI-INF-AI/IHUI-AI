@@ -143,7 +143,7 @@ export function PromptInput({
       placeholder={placeholder ?? t('defaultPromptPlaceholder')}
       rows={rows}
       aria-label={ariaLabel ?? t('promptAriaLabel')}
-      className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+      className="w-full resize-none rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
     />
   )
 }
@@ -171,7 +171,7 @@ export function OptionSelect<T extends string>({
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
         aria-labelledby={labelId}
-        className="h-8 rounded-md border border-stroke-default bg-transparent px-2 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="h-8 rounded-md border border-line-container bg-transparent px-2 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

@@ -259,7 +259,7 @@ export function GithubConfigDialog() {
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex items-center justify-center rounded-md border border-stroke-default px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-md border border-line-container px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -301,7 +301,7 @@ export function GithubConfigDialog() {
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-stroke-default px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-line-container px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
@@ -339,7 +339,7 @@ export function GithubConfigDialog() {
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     placeholder={t('tokenPlaceholder')}
-                    className="h-8 w-full rounded-md border border-stroke-default bg-background px-3 pr-10 text-label text-foreground outline-none focus:border-stroke-selected"
+                    className="h-8 w-full rounded-md border border-line-container bg-background px-3 pr-10 text-label text-foreground outline-none focus:border-line-selected"
                     data-testid="github-token-input"
                     autoComplete="off"
                     spellCheck={false}
@@ -378,7 +378,7 @@ export function GithubConfigDialog() {
                   variant="outline"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />

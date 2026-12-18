@@ -257,7 +257,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <NativeSelect
-                      className="rounded-md border border-stroke-default bg-background px-1 py-0.5"
+                      className="rounded-md border border-line-container bg-background px-1 py-0.5"
                       aria-label={t('tierLabel')}
                       data-testid="collab-tier-select"
                       value={c.tier}

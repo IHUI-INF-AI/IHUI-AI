@@ -36,7 +36,7 @@ const ASPECT_RATIOS = ['16:9', '9:16', '1:1'] as const
 const MODELS = ['v4.5', 'v4', 'v3.5'] as const
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function VideoGenPixverse() {
   const t = useTranslations('aiGeneration')

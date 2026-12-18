@@ -156,7 +156,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
             className={cn(
               'h-auto',
               // 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-px + 11px + leading-none)
-              'inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-subtle px-1 py-px',
+              'inline-flex max-w-full items-center gap-1 rounded-md border border-line-divider px-1 py-px',
               'text-size-caption leading-none transition-colors hover:bg-muted/60',
             )}
           >

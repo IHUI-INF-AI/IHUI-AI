@@ -120,7 +120,7 @@ describe('票85④ / ConnectivityBanner 四档', () => {
     expect(cls).not.toContain('backdrop-blur')
     expect(el?.getAttribute('style') ?? '').not.toContain('--color-glass-bg')
     expect(cls).toContain('rounded-xl')
-    expect(cls).toContain('border-stroke-default')
+    expect(cls).toContain('border-line-container')
     expect(cls).toContain('shadow-elevation-lg')
     // 白字方案已随实底一起退役
     expect(el?.getAttribute('style') ?? '').not.toContain('--color-toast-foreground')

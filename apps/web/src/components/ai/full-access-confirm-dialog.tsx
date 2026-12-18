@@ -126,7 +126,7 @@ export function FullAccessConfirmDialog({
             variant="bare"
             type="button"
             onClick={onCancel}
-            className="h-auto rounded-md border border-stroke-default bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className="h-auto rounded-md border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
           </Button>

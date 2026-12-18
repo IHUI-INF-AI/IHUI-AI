@@ -34,7 +34,7 @@ export const ICON_GLYPH = 'h-4 w-4'
  * hub 的域头卡与模块页的页头条共用同一表面语言。
  */
 export const HERO_SURFACE =
-  'relative overflow-hidden rounded-2xl border border-stroke-default bg-gradient-to-br from-primary/10 via-card to-card'
+  'relative overflow-hidden rounded-2xl border border-line-container bg-gradient-to-br from-primary/10 via-card to-card'
 
 /** 页头卡右上角柔光(纯装饰,pointer-events-none) */
 export const HERO_GLOW =
@@ -74,5 +74,5 @@ export const SECTION_COUNT =
 
 /** 轻量信息徽标(功能数等) */
 export const CHIP =
-  'inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2.5 py-0.5 text-label text-muted-foreground'
+  'inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-0.5 text-label text-muted-foreground'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

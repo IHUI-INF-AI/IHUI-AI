@@ -92,9 +92,9 @@ export function statusTone(status: string): string {
     case 'approved':
       return 'bg-emerald-50 text-emerald-700'
     case 'rejected':
-      return 'border-stroke-danger bg-rose-50 text-rose-700'
+      return 'border-line-danger bg-rose-50 text-rose-700'
     case 'cancelled':
-      return 'border-stroke-default bg-slate-50 text-slate-600'
+      return 'border-line-container bg-slate-50 text-slate-600'
     default:
       return 'bg-amber-50 text-amber-700'
   }

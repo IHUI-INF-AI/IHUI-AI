@@ -373,7 +373,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           aria-label={t('codeRun.close')}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -720,7 +720,7 @@ const CodeBlockImpl = function CodeBlock({
           aria-label={effectiveCollapsed ? '展开代码' : '收起代码'}
           data-testid="code-block-toggle"
           // 2026-11-16:悬停反馈由头行常量统一提供(与思考/过程叙述头行同档),开关本身不再单独变色
-          className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           <CodeBlockIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0 truncate font-mono">{resolveCodeFileName(language)}</span>
@@ -913,7 +913,7 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
     <button
       type="button"
       onClick={handleOpen}
-      className="my-0 block max-w-full overflow-hidden rounded-md bg-streamed-container-bg transition-colors hover:bg-streamed-container-bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+      className="my-0 block max-w-full overflow-hidden rounded-md bg-streamed-container-bg transition-colors hover:bg-streamed-container-bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       aria-label={alt ? `图片: ${alt}` : '点击放大图片'}
     >
       {effectiveStatus === 'error' ? (
@@ -1092,7 +1092,7 @@ function MarkdownLink({
         target="_blank"
         rel="noopener noreferrer"
         download={fileName}
-        className="my-0 flex items-center gap-2 rounded-md border border-stroke-default bg-streamed-container-bg px-3 py-2 text-body transition-colors hover:bg-streamed-container-bg-hover"
+        className="my-0 flex items-center gap-2 rounded-md border border-line-container bg-streamed-container-bg px-3 py-2 text-body transition-colors hover:bg-streamed-container-bg-hover"
         onClick={(e) => {
           // D76 残余②:正文产物链接反向聚焦。仅当消息流里有同锚点产物卡时接管
           // (preventDefault + ihui:focus-artifact);无卡保持原下载行为不改语义。
@@ -1118,7 +1118,7 @@ function MarkdownLink({
         href={hrefStr}
         target="_blank"
         rel="noopener noreferrer"
-        className="my-0 inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-streamed-container-bg px-2.5 py-1 text-body transition-colors hover:bg-streamed-container-bg-hover"
+        className="my-0 inline-flex items-center gap-1.5 rounded-md border border-line-container bg-streamed-container-bg px-2.5 py-1 text-body transition-colors hover:bg-streamed-container-bg-hover"
       >
         <Play className="h-3.5 w-3.5" aria-hidden />
         <span>{children}</span>
@@ -1502,14 +1502,14 @@ function MarkdownStreamImpl({
       },
       th({ children }) {
         return (
-          <th className="border border-stroke-default px-3 py-1.5 text-left font-medium">
+          <th className="border border-line-container px-3 py-1.5 text-left font-medium">
             {bionicizeChildren(children, bionicReading)}
           </th>
         )
       },
       td({ children }) {
         return (
-          <td className="border border-stroke-default px-3 py-1.5">
+          <td className="border border-line-container px-3 py-1.5">
             {bionicizeChildren(children, bionicReading)}
           </td>
         )
@@ -1557,7 +1557,7 @@ function MarkdownStreamImpl({
       },
       blockquote({ children }) {
         return (
-          <blockquote className="my-0 border-l-2 border-stroke-default pl-3 text-muted-foreground italic">
+          <blockquote className="my-0 border-l-2 border-line-container pl-3 text-muted-foreground italic">
             {bionicizeChildren(children, bionicReading)}
           </blockquote>
         )

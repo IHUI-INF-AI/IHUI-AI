@@ -168,7 +168,7 @@ export default function LongTermMemoryPanel() {
           <NativeSelect
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="rounded-md border border-stroke-default bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="rounded-md border border-line-container bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           >
             <option value="">{t('all')}</option>
             {MEMORY_TYPES.map((mt) => (
@@ -183,7 +183,7 @@ export default function LongTermMemoryPanel() {
           <NativeSelect
             value={importanceMin}
             onChange={(e) => setImportanceMin(Number(e.target.value))}
-            className="rounded-md border border-stroke-default bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="rounded-md border border-line-container bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           >
             <option value={0}>{t('all')}</option>
             <option value={3}>≥3</option>
@@ -204,7 +204,7 @@ export default function LongTermMemoryPanel() {
             <NativeSelect
               value={newType}
               onChange={(e) => setNewType(e.target.value)}
-              className="rounded-md border border-stroke-default bg-background px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             >
               {MEMORY_TYPES.map((mt) => (
                 <option key={mt} value={mt}>
@@ -218,13 +218,13 @@ export default function LongTermMemoryPanel() {
             onChange={(e) => setNewContent(e.target.value)}
             placeholder={t('contentPlaceholder')}
             rows={2}
-            className="w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="w-full rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
           <div className="mt-2 flex justify-end gap-2">
             <Button
               variant="bare"
               onClick={() => setNewOpen(false)}
-              className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
             >
               {t('cancel')}
             </Button>
@@ -290,7 +290,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => markMemoryImportant(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id || entry.importance >= 5}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -330,7 +330,7 @@ export default function LongTermMemoryPanel() {
                     {(entry.keywords ?? []).map((kw) => (
                       <span
                         key={`k-${kw}`}
-                        className="rounded bg-background px-1.5 py-0.5 text-label text-muted-foreground/70 ring-1 ring-stroke-default"
+                        className="rounded bg-background px-1.5 py-0.5 text-label text-muted-foreground/70 ring-1 ring-line-container"
                       >
                         {kw}
                       </span>

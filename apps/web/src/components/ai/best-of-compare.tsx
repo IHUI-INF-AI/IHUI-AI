@@ -139,7 +139,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
             onClick={() => setDiffMode((v) => !v)}
             className={cn(
               'h-auto',
-              'flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 transition-colors',
+              'flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 transition-colors',
               diffMode ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-accent',
             )}
           >

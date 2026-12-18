@@ -104,7 +104,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
               id="rule-cmp-a"
               value={ruleIdA}
               onChange={(e) => setRuleIdA(e.target.value)}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
+              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none"
             >
               <option value="">{t('selectRuleA')}</option>
               {rules.map((r) => (
@@ -122,7 +122,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
               id="rule-cmp-b"
               value={ruleIdB}
               onChange={(e) => setRuleIdB(e.target.value)}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
+              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none"
             >
               <option value="">{t('selectRuleB')}</option>
               {rules.map((r) => (
@@ -144,7 +144,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t('inputTestMessage')}
             rows={3}
-            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
+            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-line-focus"
           />
         </div>
 

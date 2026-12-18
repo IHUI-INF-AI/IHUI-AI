@@ -466,7 +466,7 @@ function DispatchForm({
           onChange={(e) => setGoal(e.target.value)}
           rows={2}
           placeholder={t('taskGoalPlaceholder')}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -515,10 +515,10 @@ function DispatchForm({
               type="button"
               onClick={() => setPriority(o.value)}
               className={
-                'flex-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption font-medium transition-colors ' +
+                'flex-1 rounded-md border border-line-container px-2 py-1 text-size-caption font-medium transition-colors ' +
                 (priority === o.value
-                  ? `border-stroke-strong ${o.color}`
-                  : 'border-stroke-default bg-background text-muted-foreground hover:bg-muted')
+                  ? `border-line-container-strong ${o.color}`
+                  : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
               }
             >
               {t(o.labelKey)}
@@ -532,7 +532,7 @@ function DispatchForm({
           onChange={(e) => setAffectedFilesText(e.target.value)}
           rows={3}
           placeholder={'d:\\path\\to\\file1\nd:\\path\\to\\file2'}
-          className="w-full resize-y rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-1.5 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.forbidden')}>
@@ -540,7 +540,7 @@ function DispatchForm({
           value={forbiddenText}
           onChange={(e) => setForbiddenText(e.target.value)}
           rows={2}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.verifyCommands')}>
@@ -549,7 +549,7 @@ function DispatchForm({
           onChange={(e) => setVerifyCommandsText(e.target.value)}
           rows={2}
           placeholder={'pnpm --filter @ihui/api typecheck'}
-          className="w-full resize-y rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-1.5 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.constraints')} required>
@@ -557,7 +557,7 @@ function DispatchForm({
           value={constraints}
           onChange={(e) => setConstraints(e.target.value)}
           rows={2}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.deliverables')} required>
@@ -565,7 +565,7 @@ function DispatchForm({
           value={deliverables}
           onChange={(e) => setDeliverables(e.target.value)}
           rows={2}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       {/* DAG 编辑器 */}
@@ -588,7 +588,7 @@ function DispatchForm({
                   variant="outline"
                   type="button"
                   onClick={addDagNode}
-                  className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                  className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                 >
                   {t('dagAddNode')}
                 </Button>
@@ -603,7 +603,7 @@ function DispatchForm({
                   <NativeSelect
                     value={node.agentRole}
                     onChange={(e) => updateDagNode(node.id, 'agentRole', e.target.value)}
-                    className="h-6 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-24 rounded-md border border-line-container bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   >
                     {ROLE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -616,12 +616,12 @@ function DispatchForm({
                     value={node.task}
                     onChange={(e) => updateDagNode(node.id, 'task', e.target.value)}
                     placeholder={t('taskDescPlaceholder')}
-                    className="h-6 flex-1 rounded-md border border-stroke-default bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                   <button
                     type="button"
                     onClick={() => removeDagNode(node.id)}
-                    className="rounded-md border border-stroke-default bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-line-container bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveNode')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -639,7 +639,7 @@ function DispatchForm({
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
-                  className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
+                  className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   {t('dagAddEdge')}
                 </Button>
@@ -649,7 +649,7 @@ function DispatchForm({
                   <NativeSelect
                     value={edge.from}
                     onChange={(e) => updateDagEdge(idx, 'from', e.target.value)}
-                    className="h-6 w-20 rounded-md border border-stroke-default bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-20 rounded-md border border-line-container bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   >
                     {dagNodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -661,7 +661,7 @@ function DispatchForm({
                   <NativeSelect
                     value={edge.to}
                     onChange={(e) => updateDagEdge(idx, 'to', e.target.value)}
-                    className="h-6 w-20 rounded-md border border-stroke-default bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-20 rounded-md border border-line-container bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   >
                     {dagNodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -674,12 +674,12 @@ function DispatchForm({
                     value={edge.condition}
                     onChange={(e) => updateDagEdge(idx, 'condition', e.target.value)}
                     placeholder={t('conditionPlaceholder')}
-                    className="h-6 flex-1 rounded-md border border-stroke-default bg-transparent px-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                   <button
                     type="button"
                     onClick={() => removeDagEdge(idx)}
-                    className="rounded-md border border-stroke-default bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-line-container bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveEdge')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -705,10 +705,10 @@ function DispatchForm({
                   type="button"
                   onClick={() => setMaxAttempts(n)}
                   className={
-                    'h-6 w-6 rounded-md border border-stroke-default text-size-caption font-medium transition-colors ' +
+                    'h-6 w-6 rounded-md border border-line-container text-size-caption font-medium transition-colors ' +
                     (maxAttempts === n
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                      : 'border-stroke-default bg-background text-muted-foreground hover:bg-muted')
+                      : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
                   }
                 >
                   {n}
@@ -725,7 +725,7 @@ function DispatchForm({
                 step={100}
                 value={delayMs}
                 onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-16 rounded-md border border-stroke-default bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-16 rounded-md border border-line-container bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
               <span className="text-size-caption text-muted-foreground">ms</span>
             </div>
@@ -753,7 +753,7 @@ function DispatchForm({
                 step={1000}
                 value={timeoutMs}
                 onChange={(e) => setTimeoutMs(Math.max(1000, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-full rounded-md border border-stroke-default bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
             <div>
@@ -764,7 +764,7 @@ function DispatchForm({
                 step={1000}
                 value={tokenQuota}
                 onChange={(e) => setTokenQuota(Math.max(1000, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-full rounded-md border border-stroke-default bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
             <div>
@@ -777,7 +777,7 @@ function DispatchForm({
                 onChange={(e) =>
                   setQuotaRetries(Math.min(3, Math.max(0, parseInt(e.target.value || '0', 10))))
                 }
-                className="h-6 w-full rounded-md border border-stroke-default bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
           </div>
@@ -851,7 +851,7 @@ function AutoPlanPanel() {
           onChange={(e) => setTask(e.target.value)}
           rows={3}
           placeholder={t('examplePlaceholder')}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.constraintsOptional')}>
@@ -863,7 +863,7 @@ function AutoPlanPanel() {
             max={20}
             value={maxAgents}
             onChange={(e) => setMaxAgents(e.target.value ? parseInt(e.target.value, 10) : '')}
-            className="h-6 w-16 rounded-md border border-stroke-default bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-6 w-16 rounded-md border border-line-container bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
         </div>
       </Field>
@@ -1069,7 +1069,7 @@ function CustomRolesPanel() {
           onChange={(e) => setAutoGenTask(e.target.value)}
           rows={2}
           placeholder={t('roleDescPlaceholder')}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-size-caption placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2 py-1.5 text-size-caption placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <Button
           size="sm"
@@ -1091,7 +1091,7 @@ function CustomRolesPanel() {
             setEditingRole(null)
             setShowForm(true)
           }}
-          className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+          className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
         >
           {t('manualCreate')}
         </button>
@@ -1122,14 +1122,14 @@ function CustomRolesPanel() {
                       setEditingRole(role)
                       setShowForm(true)
                     }}
-                    className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                   >
                     {t('edit')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(role.id)}
-                    className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                   >
                     {tcommon('delete')}
                   </button>
@@ -1236,7 +1236,7 @@ function CustomRoleForm({
           value={systemPrompt}
           onChange={(e) => setSystemPrompt(e.target.value)}
           rows={4}
-          className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2.5 py-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-line-container bg-transparent px-2.5 py-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
       </Field>
       <Field label={t('fields.skills')}>

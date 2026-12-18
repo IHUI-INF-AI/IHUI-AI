@@ -172,11 +172,11 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               data-testid={`permission-axes-preset-${preset}`}
               className={cn(
                 'h-auto',
-                'inline-flex h-6 items-center rounded-md border border-stroke-default px-1.5 text-size-badge font-medium transition-colors',
+                'inline-flex h-6 items-center rounded-md border border-line-container px-1.5 text-size-badge font-medium transition-colors',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 selected
-                  ? 'border-stroke-selected bg-primary/5 text-foreground'
-                  : 'border-stroke-default text-muted-foreground hover:border-stroke-strong hover:bg-muted/40 hover:text-foreground',
+                  ? 'border-line-selected bg-primary/5 text-foreground'
+                  : 'border-line-container text-muted-foreground hover:border-line-container-strong hover:bg-muted/40 hover:text-foreground',
               )}
             >
               {presetText(preset, t)}

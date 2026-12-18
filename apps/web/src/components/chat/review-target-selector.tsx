@@ -165,7 +165,7 @@ export function ReviewTargetSelector({
           aria-label={t('reviewTargetSnippetLabel')}
           data-testid="review-target-snippet-input"
           rows={3}
-          className="w-full resize-y rounded-md border border-stroke-default bg-transparent px-2 py-1 font-mono text-label shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="w-full resize-y rounded-md border border-line-container bg-transparent px-2 py-1 font-mono text-label shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
       )}
     </div>

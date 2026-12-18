@@ -90,7 +90,7 @@ const LABEL_KEY = {
 const HEAD_ACTION_CLASS =
   'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground ' +
   'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none ' +
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-40'
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-40'
 
 /** 滑块直径(px)。坐标层左右各让出半径 ⇒ 首末档手柄边缘与轨道两端齐平,真能拉到头。 */
 const KNOB_SIZE = 18
@@ -208,7 +208,7 @@ export function ReasoningEffortAxis({
         <div className="mt-2 px-3">
           <div
             className={cn(
-              'relative h-5 rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              'relative h-5 rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               railDisabled && 'opacity-60',
             )}
             role="radiogroup"
@@ -235,7 +235,7 @@ export function ReasoningEffortAxis({
             {/* 贯通紫轨道(参考样式:整条常亮,不是进度条);内阴影让它像一条实体滑轨 */}
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-md bg-violet-500 shadow-elevation-none ring-1 ring-inset ring-stroke-default"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-md bg-violet-500 shadow-elevation-none ring-1 ring-inset ring-line-container"
             />
             {/* 档位坐标层:左右各让出一个滑块半径,首末档的手柄边缘正好与轨道两端齐平
                 (2026-11-21 用户定档:手柄必须真能拉到头,不能留一截空当) */}
@@ -259,7 +259,7 @@ export function ReasoningEffortAxis({
               {activeIndex >= 0 && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white shadow-elevation-sm ring-1 ring-stroke-default transition-[left] duration-200 ease-out"
+                  className="pointer-events-none absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white shadow-elevation-sm ring-1 ring-line-container transition-[left] duration-200 ease-out"
                   style={{ left: `${percentOf(activeIndex)}%` }}
                   data-testid="reasoning-effort-knob"
                 />
@@ -281,7 +281,7 @@ export function ReasoningEffortAxis({
                     onClick={() => onChange?.(active ? undefined : effort)}
                     className={cn(
                       'absolute top-0 h-5 w-5 -translate-x-1/2 rounded-md transition-colors',
-                      ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                      ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       blocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-white/10',
                     )}
                     style={{ left: `${percentOf(index)}%` }}

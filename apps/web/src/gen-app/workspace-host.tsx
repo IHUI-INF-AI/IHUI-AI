@@ -277,7 +277,7 @@ export function GenAppWorkspaceHost() {
           <button
             type="button"
             onClick={() => void load()}
-            className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl border border-stroke-default bg-white px-4 py-2 text-body text-slate-700"
+            className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body text-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
             {t('retry')}
@@ -348,9 +348,9 @@ export function GenAppWorkspaceHost() {
               <div
                 key={tab.key}
                 className={cn(
-                  'font-[weight:inherit] group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-stroke-default border-b-0 px-2.5 py-1.5 text-label transition',
+                  'font-[weight:inherit] group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-line-container border-b-0 px-2.5 py-1.5 text-label transition',
                   active
-                    ? 'border-stroke-default bg-slate-50 text-slate-900'
+                    ? 'border-line-container bg-slate-50 text-slate-900'
                     : 'border-transparent text-slate-500 hover:bg-slate-50',
                 )}
               >
@@ -418,7 +418,7 @@ export function GenAppWorkspaceHost() {
           <span className="max-w-[240px] truncate section-title-sm text-slate-900">{app.name}</span>
           <span
             className={cn(
-              'rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium',
+              'rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium',
               app.status === 'published'
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-amber-50 text-amber-700',
@@ -443,7 +443,7 @@ export function GenAppWorkspaceHost() {
                   ),
                 )
               }
-              className="font-[weight:inherit] appearance-none rounded-md border border-stroke-default bg-white py-1.5 pl-3 pr-8 text-label text-slate-700 outline-none"
+              className="font-[weight:inherit] appearance-none rounded-md border border-line-container bg-white py-1.5 pl-3 pr-8 text-label text-slate-700 outline-none"
             >
               {tabPages.map((page) => (
                 <option key={page.id} value={page.path}>
@@ -489,7 +489,7 @@ export function GenAppWorkspaceHost() {
           <button
             type="button"
             onClick={() => void copyShareLink()}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-stroke-default px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -501,7 +501,7 @@ export function GenAppWorkspaceHost() {
           <button
             type="button"
             onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
-            className="inline-flex items-center gap-1 rounded-lg border border-stroke-default p-1.5 text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-line-container p-1.5 text-slate-600 hover:bg-slate-50"
             title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
           >
             {isFullscreen ? (

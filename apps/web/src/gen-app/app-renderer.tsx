@@ -97,7 +97,7 @@ export function AppRenderer({
   if (!parsed.spec) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <div className="font-[weight:inherit] rounded-2xl border border-stroke-danger bg-rose-50 p-5 text-body text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-line-danger bg-rose-50 p-5 text-body text-rose-700">
           <div className="flex items-center gap-2 font-semibold">
             <CircleAlert className="h-4 w-4" />
             AppSpec 校验失败
@@ -129,7 +129,7 @@ export function AppRenderer({
             <a
               key={item.id}
               href={item.path ? `${base}/${normalizePath(item.path)}` : base}
-              className="font-[weight:inherit] rounded-md border border-stroke-default bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
+              className="font-[weight:inherit] rounded-md border border-line-container bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
             >
               {item.title}
             </a>

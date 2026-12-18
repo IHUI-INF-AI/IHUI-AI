@@ -207,7 +207,7 @@ interface TemplateRowProps {
 
 function TemplateRow({ tpl, labelKey, label, onApply, onRemove, t }: TemplateRowProps) {
   return (
-    <div className="group flex items-center gap-2 rounded-md border border-transparent bg-muted/20 px-2 py-1.5 transition-colors hover:border-stroke-default hover:bg-accent/40">
+    <div className="group flex items-center gap-2 rounded-md border border-transparent bg-muted/20 px-2 py-1.5 transition-colors hover:border-line-container hover:bg-accent/40">
       <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <button
         type="button"

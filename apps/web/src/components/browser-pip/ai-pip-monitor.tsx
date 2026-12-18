@@ -768,7 +768,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={reconnect}
-              className="pointer-events-auto mt-2 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
+              className="pointer-events-auto mt-2 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
             </Button>
@@ -805,7 +805,7 @@ export function AiPipMonitor({
           </span>
         </div>
         <div className="flex flex-none items-center gap-0.5">
-          <span className="inline-flex h-5 items-center gap-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
+          <span className="inline-flex h-5 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
             <Lock className="h-2.5 w-2.5" />
             {labels.readOnly}
           </span>
@@ -904,7 +904,7 @@ export function AiPipMonitor({
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
             </TapTarget>
           ) : (
-            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-stroke-inverse dark:border-stroke-default bg-[#0d1117] px-2 py-1.5 shadow-elevation-xl">
+            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-line-inverse dark:border-line-container bg-[#0d1117] px-2 py-1.5 shadow-elevation-xl">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="flex-none text-size-badge uppercase tracking-[0.18em] text-slate-500">
                   {labels.task}
@@ -993,7 +993,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="inline-flex flex-none items-center gap-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 transition-colors hover:bg-white/15"
+              className="inline-flex flex-none items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 transition-colors hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

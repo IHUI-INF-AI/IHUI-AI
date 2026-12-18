@@ -394,7 +394,7 @@ export function AgentPanel() {
               variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 rounded-md border border-stroke-default px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
             </Button>
@@ -412,7 +412,7 @@ export function AgentPanel() {
                   <span
                     key={key}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md border border-stroke-default px-1.5 py-0.5 text-badge',
+                      'inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-badge',
                       count > 0 ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -525,7 +525,7 @@ export function AgentPanel() {
                     size="icon-3xs"
                     onClick={handleClear}
                     disabled={lines.length === 0}
-                    className="border border-stroke-default text-muted-foreground hover:text-foreground"
+                    className="border border-line-container text-muted-foreground hover:text-foreground"
                     title={t('clear')}
                     variant="icon-muted"
                   >

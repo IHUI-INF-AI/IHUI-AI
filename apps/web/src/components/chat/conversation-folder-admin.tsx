@@ -131,7 +131,7 @@ export function ConversationFolderAdmin() {
             <li
               key={f.id}
               data-testid={`org-admin-row-${f.id}`}
-              className="flex items-center gap-1 rounded-md border border-stroke-default px-1.5 py-1"
+              className="flex items-center gap-1 rounded-md border border-line-container px-1.5 py-1"
             >
               {editingId === f.id ? (
                 <>

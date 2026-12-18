@@ -1012,7 +1012,7 @@ function AgentTaskProgressPaneInner() {
           // (2026-07-31 根因修复:原 z-popover=2001 > z-modal=2000,pane 浮在登录框之上)
           'absolute z-sticky',
           'flex w-full min-[768px]:w-[280px] max-h-[60vh] flex-col',
-          'overflow-hidden rounded-lg border border-stroke-strong bg-popover text-popover-foreground shadow-elevation-md',
+          'overflow-hidden rounded-lg border border-line-container-strong bg-popover text-popover-foreground shadow-elevation-md',
         )}
         style={positionStyle}
         role="complementary"

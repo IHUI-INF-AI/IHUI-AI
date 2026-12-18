@@ -190,7 +190,7 @@ export function EditorTabBar() {
               overId === tab.id &&
                 dragId &&
                 dragId !== tab.id &&
-                'bg-muted/60 ring-1 ring-inset ring-stroke-strong',
+                'bg-muted/60 ring-1 ring-inset ring-line-container-strong',
               dragId === tab.id && 'opacity-50',
             )}
           >
@@ -223,7 +223,7 @@ export function EditorTabBar() {
       {menu && menuTab && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 右键菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互
         <div
-          className="fixed z-popover min-w-[160px] rounded-md border border-stroke-strong bg-popover py-1 text-label shadow-elevation-md"
+          className="fixed z-popover min-w-[160px] rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
             // 视口 clamp:右键菜单 5 项约 170px 高,防止贴近屏幕边缘时溢出
             left: Math.min(menu.x, window.innerWidth - 176),

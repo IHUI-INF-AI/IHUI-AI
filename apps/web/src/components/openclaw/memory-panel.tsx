@@ -135,7 +135,7 @@ export function MemoryPanel() {
               {memories.map((m) => (
                 <li
                   key={m.id}
-                  className="flex items-start gap-2 rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
+                  className="flex items-start gap-2 rounded-md border border-line-container bg-background px-3 py-2 text-body"
                 >
                   <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-label text-primary">
                     {m.type === 'fact'

@@ -81,7 +81,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
             rows={2}
             maxLength={2000}
             disabled={running}
-            className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
         <div className="space-y-1.5">
@@ -173,8 +173,8 @@ function WorldBranchCard({
   return (
     <div
       className={cn(
-        'flex flex-col gap-1.5 rounded-lg border border-stroke-default p-2.5 transition-colors',
-        adopted ? 'border-stroke-selected bg-primary/5' : 'border-stroke-default bg-card',
+        'flex flex-col gap-1.5 rounded-lg border border-line-container p-2.5 transition-colors',
+        adopted ? 'border-line-selected bg-primary/5' : 'border-line-container bg-card',
       )}
       data-testid={`world-branch-${branch.id}`}
       data-world-status={branch.status}

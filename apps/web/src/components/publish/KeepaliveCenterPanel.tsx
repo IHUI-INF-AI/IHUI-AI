@@ -164,7 +164,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
           type="button"
           onClick={() => void trigger()}
           disabled={busy}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-label hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden />
           {busy ? t('triggering') : t('triggerNow')}
@@ -199,7 +199,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             {needsAttention.slice(0, 8).map((item) => (
               <li
                 key={item.ref}
-                className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-default px-2 py-1 text-label"
+                className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-container px-2 py-1 text-label"
               >
                 <span className="min-w-0 truncate">
                   <span className={HEALTH_TONE[item.health]}>{t(HEALTH_LABEL[item.health])}</span>
@@ -220,7 +220,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
                     type="button"
                     onClick={() => void trigger(item.ref)}
                     disabled={busy}
-                    className="rounded-md border border-stroke-default px-1.5 py-0.5 hover:bg-muted disabled:opacity-50"
+                    className="rounded-md border border-line-container px-1.5 py-0.5 hover:bg-muted disabled:opacity-50"
                   >
                     {t('retry')}
                   </Button>

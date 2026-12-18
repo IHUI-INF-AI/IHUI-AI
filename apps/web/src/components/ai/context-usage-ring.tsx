@@ -707,7 +707,7 @@ export function ContextUsageRing({
             // 无障碍遍历、后续改样式的人)检查,类名上看不出它是浮层 —— 而"忘了写定位"
             // 正是弹层跟着页面滚走那一类事故的成因。top/left 仍由 inline 给(坐标是动态的)。
             className={cn(
-              'fixed ui-popover rounded-md border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              'fixed ui-popover rounded-md border border-line-container-strong bg-popover p-3 text-popover-foreground shadow-elevation-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               NESTED_FLOATING_Z_CLASS,
               'w-72',
             )}
@@ -960,7 +960,7 @@ export function ContextUsageRing({
                     disabled={compressDisabled}
                     className={cn(
                       'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       // 2026-07-19 中文 + 图标垂直对齐
@@ -981,7 +981,7 @@ export function ContextUsageRing({
                     disabled={compressDisabled}
                     className={cn(
                       'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       '[&>span]:translate-y-[var(--text-vcenter-offset)]',

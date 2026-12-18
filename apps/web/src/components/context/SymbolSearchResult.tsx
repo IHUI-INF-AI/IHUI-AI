@@ -38,8 +38,8 @@ export function SymbolSearchResult({ symbol, selected, onSelect }: SymbolSearchR
       type="button"
       onClick={() => onSelect?.(symbol)}
       className={cn(
-        'flex w-full items-start gap-2 rounded-md border border-stroke-default bg-card px-3 py-2 text-left transition-colors hover:bg-accent/60',
-        selected && 'border-stroke-selected bg-accent',
+        'flex w-full items-start gap-2 rounded-md border border-line-container bg-card px-3 py-2 text-left transition-colors hover:bg-accent/60',
+        selected && 'border-line-selected bg-accent',
       )}
     >
       <span

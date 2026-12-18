@@ -35,7 +35,7 @@ export function FeatureCenterNav() {
             className={cn(
               'flex items-center gap-1.5 border-b-2 px-4 py-2 text-body font-medium transition-colors',
               isActive
-                ? 'border-stroke-selected text-primary'
+                ? 'border-line-selected text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >

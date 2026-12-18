@@ -220,8 +220,8 @@ export function AttachmentsUpload({
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-6 text-center transition-colors hover:bg-muted/50',
-          dragOver && 'border-stroke-selected bg-primary/5',
+          'flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line-container px-4 py-6 text-center transition-colors hover:bg-muted/50',
+          dragOver && 'border-line-selected bg-primary/5',
         )}
       >
         <input

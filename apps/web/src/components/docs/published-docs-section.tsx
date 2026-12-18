@@ -88,7 +88,7 @@ export function PublishedDocsSection() {
             <li key={doc.slug}>
               <Link
                 href={`/docs/${encodeURIComponent(doc.slug)}`}
-                className="block rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent"
+                className="block rounded-lg border border-line-container bg-background p-3 transition-colors hover:bg-accent"
               >
                 <div className="font-medium text-body">{doc.title}</div>
                 {summary && (

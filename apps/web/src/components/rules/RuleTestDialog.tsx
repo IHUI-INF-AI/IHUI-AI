@@ -62,7 +62,7 @@ function RuleTestDialog() {
             onChange={(e) => setTestMessage(e.target.value)}
             placeholder={t('inputTestMessage')}
             rows={4}
-            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
+            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-line-focus"
           />
         </div>
         <div className="flex items-center justify-end gap-2">

@@ -231,7 +231,7 @@ export function InputStatusSlot({
         align="center"
         gap={6}
         testId="input-status-slot-panel"
-        className="flex w-56 flex-col overflow-hidden rounded-xl border border-stroke-strong bg-popover shadow-elevation-md"
+        className="flex w-56 flex-col overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
       >
         {others.map((kind) => {
           const Icon = STATUS_KIND_ICON[kind]

@@ -128,7 +128,7 @@ export function AnnotationStylePanel({
       role="group"
       aria-label={t('panelTitle')}
       className={cn(
-        'thin-scroll flex flex-col gap-2 overflow-auto rounded-xl border border-stroke-strong bg-popover p-3 shadow-elevation-lg animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified',
+        'thin-scroll flex flex-col gap-2 overflow-auto rounded-xl border border-line-container-strong bg-popover p-3 shadow-elevation-lg animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified',
         className,
       )}
       data-testid="annotation-style-panel"
@@ -179,7 +179,7 @@ export function AnnotationStylePanel({
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}
                 disabled={typeof styles[field] !== 'string'}
                 data-testid={`style-${field}`}
-                className="h-6 rounded-md border border-stroke-default bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
+                className="h-6 rounded-md border border-line-container bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:opacity-40"
               />
             </label>
           )
@@ -191,7 +191,7 @@ export function AnnotationStylePanel({
         onChange={(e) => setNote(e.target.value)}
         placeholder={t('annotationPlaceholder')}
         rows={2}
-        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         data-testid="annotation-note"
       />
 

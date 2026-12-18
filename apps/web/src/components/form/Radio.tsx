@@ -63,9 +63,9 @@ export function Radio({ options, value, onChange, inline = false, className }: R
               onClick={handleSelect}
               onKeyDown={handleKeyDown}
               className={cn(
-                'flex h-4 w-4 items-center justify-center rounded-md border border-stroke-default transition-colors',
-                isChecked && 'border-stroke-selected',
-                ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'flex h-4 w-4 items-center justify-center rounded-md border border-line-container transition-colors',
+                isChecked && 'border-line-selected',
+                ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
             >
               {isChecked && <span className="h-2 w-2 rounded-full bg-primary" />}

@@ -710,7 +710,7 @@ export function ConnectorConfigDialog({
                   value={opQuery}
                   onChange={(e) => setOpQuery(e.target.value)}
                   spellCheck={false}
-                  className="h-20 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
+                  className="h-20 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-line-focus"
                 />
               </div>
               <div className="space-y-1.5">
@@ -719,7 +719,7 @@ export function ConnectorConfigDialog({
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
                   spellCheck={false}
-                  className="h-24 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
+                  className="h-24 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-line-focus"
                 />
               </div>
             </div>
@@ -750,7 +750,7 @@ export function ConnectorConfigDialog({
             <DialogDescription>{t('openapiHint')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-stroke-default bg-muted/20 px-3 py-2 text-label">
+            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-container bg-muted/20 px-3 py-2 text-label">
               <Upload className="h-4 w-4 text-muted-foreground" />
               {t('openapiFile')}
               <input
@@ -768,7 +768,7 @@ export function ConnectorConfigDialog({
               onChange={(e) => setOpenapiRaw(e.target.value)}
               placeholder={t('openapiPaste')}
               spellCheck={false}
-              className="h-56 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
+              className="h-56 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-line-focus"
             />
           </div>
           <DialogFooter>

@@ -93,7 +93,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
           />
         </div>
       ) : isJson && jsonValid ? (
-        <pre className="max-h-[400px] overflow-auto rounded-lg border border-stroke-default bg-muted/30 p-3 text-label">
+        <pre className="max-h-[400px] overflow-auto rounded-lg border border-line-container bg-muted/30 p-3 text-label">
           {JSON.stringify(jsonData, null, 2)}
         </pre>
       ) : isMarkdown && content ? (
@@ -129,7 +129,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
           </ReactMarkdown>
         </div>
       ) : isText && content ? (
-        <pre className="max-h-[400px] overflow-auto rounded-lg border border-stroke-default bg-muted/30 p-3 text-label whitespace-pre-wrap">
+        <pre className="max-h-[400px] overflow-auto rounded-lg border border-line-container bg-muted/30 p-3 text-label whitespace-pre-wrap">
           {content}
         </pre>
       ) : downloadHref ? (

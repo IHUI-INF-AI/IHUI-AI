@@ -67,7 +67,7 @@ export function LifecycleTimeline({
               </span>
               {i < SPEC_LIFECYCLE_STAGES.length - 1 && (
                 <span
-                  className={`mt-1 flex-1 border-l ${i < currentIndex ? 'border-stroke-strong' : 'border-stroke-default'}`}
+                  className={`mt-1 flex-1 border-l ${i < currentIndex ? 'border-line-container-strong' : 'border-line-container'}`}
                   style={{ minHeight: '0.75rem' }}
                 />
               )}

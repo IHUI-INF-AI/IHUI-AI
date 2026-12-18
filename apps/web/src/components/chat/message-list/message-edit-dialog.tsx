@@ -61,9 +61,9 @@ export function MessageEditDialog(props: MessageEditDialogProps) {
           rows={5}
           data-testid={`message-edit-textarea-${messageId}`}
           className={cn(
-            'w-full resize-y rounded-md border border-stroke-default bg-background px-3 py-2 text-body',
+            'w-full resize-y rounded-md border border-line-container bg-background px-3 py-2 text-body',
             'text-foreground placeholder:text-muted-foreground',
-            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
           )}
           placeholder={t('message.edit')}
         />

@@ -49,10 +49,10 @@ export function GenerationTypeSelector({ value, onChange }: GenerationTypeSelect
             onClick={() => onChange(opt.value)}
             className={cn(
               'h-auto',
-              'inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1.5 text-label font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label font-medium transition-colors',
               active
-                ? 'outline outline-1 outline-stroke-selected bg-primary/10 text-primary'
-                : 'border-stroke-default bg-card text-muted-foreground hover:bg-accent',
+                ? 'outline outline-1 outline-line-selected bg-primary/10 text-primary'
+                : 'border-line-container bg-card text-muted-foreground hover:bg-accent',
             )}
           >
             <Icon className={cn('h-3.5 w-3.5', !active && opt.color)} />

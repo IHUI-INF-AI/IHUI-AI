@@ -65,7 +65,7 @@ export function AgentNoticeBar() {
           type="button"
           onClick={() => setSelectedAgentId(null)}
           data-testid="agent-notice-bar-reset"
-          className="w-fit rounded-md text-size-caption font-normal text-primary/80 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="w-fit rounded-md text-size-caption font-normal text-primary/80 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {t('agentNoticeBar.reset')}
         </button>

@@ -121,7 +121,7 @@ export function StreamInspector() {
         <NativeSelect
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}
-          className="h-7 rounded-md border border-stroke-default bg-card px-1.5 text-label"
+          className="h-7 rounded-md border border-line-container bg-card px-1.5 text-label"
           aria-label={t('filter')}
         >
           <option value="">{t('filterAll')}</option>

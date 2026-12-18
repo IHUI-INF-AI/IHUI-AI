@@ -67,8 +67,8 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           store.resizeNode(node.id, params.width, params.height, { history: false })
         }
         onResizeEnd={() => endEdit()}
-        lineClassName="!border-stroke-focus"
-        handleClassName="!h-2 !w-2 !rounded-xs !border !border-stroke-focus !bg-card"
+        lineClassName="!border-line-focus"
+        handleClassName="!h-2 !w-2 !rounded-xs !border !border-line-focus !bg-card"
       />
       <Handle
         type="target"
@@ -79,8 +79,8 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-testid={`canvas-node-${node.id}`}
         data-node-type={node.type}
         className={cn(
-          'flex h-full w-full flex-col overflow-hidden rounded-lg border border-stroke-default bg-card text-foreground shadow-elevation-sm transition-colors',
-          selected ? 'border-stroke-focus' : 'border-stroke-default hover:border-stroke-strong',
+          'flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-container bg-card text-foreground shadow-elevation-sm transition-colors',
+          selected ? 'border-line-focus' : 'border-line-container hover:border-line-container-strong',
         )}
       >
         <div className="canvas-node-drag-handle flex h-8 shrink-0 cursor-grab items-center gap-1.5 bg-muted/40 px-2.5 active:cursor-grabbing">

@@ -1342,7 +1342,7 @@ export function ModelSelector({
           className={cn(
             '',
             'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
-            'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
+            'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
           <BrandIconDeferred
@@ -1388,7 +1388,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[60vh] w-fit max-w-[460px] overflow-y-auto rounded-lg border border-stroke-default bg-card p-2 text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[60vh] w-fit max-w-[460px] overflow-y-auto rounded-lg border border-line-container bg-card p-2 text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
@@ -1660,11 +1660,11 @@ export function ModelSelector({
                             toggleCapFilter(key)
                           }}
                           className={cn(
-                            'inline-flex cursor-pointer select-none items-center rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption font-medium outline-none',
+                            'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-1.5 py-0.5 text-size-caption font-medium outline-none',
                             'focus:bg-accent focus:text-accent-foreground',
                             on
                               ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
-                              : 'border-stroke-default bg-muted/50 text-muted-foreground',
+                              : 'border-line-container bg-muted/50 text-muted-foreground',
                           )}
                         >
                           {t(labelKey)}

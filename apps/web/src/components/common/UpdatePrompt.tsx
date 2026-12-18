@@ -104,7 +104,7 @@ export function UpdatePrompt() {
 
   const shellClass =
     'pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6'
-  const cardClass = 'pointer-events-auto flex w-full flex-col border border-stroke-default bg-card'
+  const cardClass = 'pointer-events-auto flex w-full flex-col border border-line-container bg-card'
   const cardStyle: React.CSSProperties = {
     width: `min(${UPDATE_PROMPT.desktopWidth}px, calc(100vw - 2rem))`,
     borderRadius: UPDATE_PROMPT.card.radius,
@@ -277,7 +277,7 @@ export function UpdatePrompt() {
             <button
               type="button"
               onClick={dismissRollbackNotice}
-              className="flex shrink-0 items-center justify-center border border-stroke-default text-foreground transition-colors hover:bg-muted"
+              className="flex shrink-0 items-center justify-center border border-line-container text-foreground transition-colors hover:bg-muted"
               style={actionStyle}
             >
               {t('rollbackNoticeDismiss')}

@@ -28,11 +28,11 @@ const STEP_META: Record<
   { icon: React.ComponentType<{ className?: string }>; cls: string; ring: string }
 > = {
   // pending 此处用空心 Circle 是进度步专属视觉;running/done/error 是 1:1 通用语义走真相源。
-  pending: { icon: Circle, cls: 'text-muted-foreground', ring: 'border-stroke-default' },
+  pending: { icon: Circle, cls: 'text-muted-foreground', ring: 'border-line-container' },
   running: {
     icon: semanticIconComponent('loading'),
     cls: 'text-primary',
-    ring: 'border-stroke-selected',
+    ring: 'border-line-selected',
   },
   done: {
     icon: semanticIconComponent('success'),
@@ -42,7 +42,7 @@ const STEP_META: Record<
   error: {
     icon: semanticIconComponent('error'),
     cls: 'text-destructive',
-    ring: 'border-stroke-danger',
+    ring: 'border-line-danger',
   },
 }
 

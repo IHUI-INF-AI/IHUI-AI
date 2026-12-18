@@ -528,7 +528,7 @@ export function DiagramPreviewModal({
           role="application"
           aria-label={t('mermaidPreviewCanvas')}
           data-testid="diagram-preview-scroll"
-          className="h-[60vh] w-full overflow-auto outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="h-[60vh] w-full overflow-auto outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           style={{ touchAction: 'none' }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

@@ -200,11 +200,11 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                   }
                 }}
                 className={cn(
-                  'min-h-[64px] cursor-pointer rounded-md border border-stroke-default p-1 transition-colors',
+                  'min-h-[64px] cursor-pointer rounded-md border border-line-container p-1 transition-colors',
                   isCurrentMonth ? 'bg-card' : 'bg-muted/20 text-muted-foreground',
-                  isToday && 'border-stroke-selected',
-                  isSelected && 'ring-1 ring-stroke-focus',
-                  !isSelected && !isToday && 'border-stroke-subtle hover:border-stroke-default',
+                  isToday && 'border-line-selected',
+                  isSelected && 'ring-1 ring-line-focus',
+                  !isSelected && !isToday && 'border-line-divider hover:border-line-container',
                 )}
               >
                 <div className="text-right text-size-badge">{date.getDate()}</div>

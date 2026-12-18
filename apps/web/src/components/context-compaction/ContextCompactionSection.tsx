@@ -35,7 +35,7 @@ export function ContextCompactionSection() {
           onChange={(e) => setSessionId(e.target.value.trim())}
           placeholder={t('noSession')}
           aria-label={t('title')}
-          className="w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         {sessionId ? (
           <ContextCompactionPanel sessionId={sessionId} />

@@ -246,7 +246,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_up')}
-                  className="flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
+                  className="flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsUp className="h-3 w-3" />
                   {t('useful')}
@@ -255,7 +255,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_down')}
-                  className="flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
+                  className="flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsDown className="h-3 w-3" />
                   {t('useless')}
@@ -293,7 +293,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                           variant="outline"
                           type="button"
                           onClick={() => handleDiff(history[idx - 1]!.timestamp, entry.timestamp)}
-                          className="rounded-md border border-stroke-default px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
+                          className="rounded-md border border-line-container px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
                         >
                           {t('compareToPrev')}
                         </Button>
@@ -303,7 +303,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                         type="button"
                         onClick={() => handleRollback(entry.timestamp)}
                         disabled={rollingBack !== null}
-                        className="rounded-md border border-stroke-default px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
+                        className="rounded-md border border-line-container px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
                       >
                         {rollingBack === entry.timestamp ? t('rollingBack') : t('rollback')}
                       </Button>
@@ -329,7 +329,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
               onChange={(e) => setPredictPrompt(e.target.value)}
               placeholder={t('predictPromptPlaceholder')}
               rows={3}
-              className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
+              className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-line-focus"
             />
             <div className="flex items-center justify-end gap-2">
               <Button
@@ -409,7 +409,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('helpful')}
-                    className="flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
+                    className="flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsUp className="h-3 w-3" />
                     {t('helpful')}
@@ -418,7 +418,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('unhelpful')}
-                    className="flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
+                    className="flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}

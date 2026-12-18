@@ -413,7 +413,7 @@ export function PermissionHistoryPanel({
         // `button[data-state='closed']:focus-visible { box-shadow: none }` 抑制规则,
         // 否则面板关闭后 useEffect 把焦点归还到 trigger,焦点环会常驻显示。
         data-state={open ? 'open' : 'closed'}
-        className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         onClick={() => setOpen(!open)}
         variant="icon-muted"
       >
@@ -428,14 +428,14 @@ export function PermissionHistoryPanel({
         gap={8}
         testId="permission-history-panel"
         panelRef={panelRef}
-        className="w-[min(320px,calc(100vw-2rem))] rounded-xl border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md"
+        className="w-[min(320px,calc(100vw-2rem))] rounded-xl border border-line-container-strong bg-popover p-3 text-popover-foreground shadow-elevation-md"
       >
         {/* dialog 语义保留在内容层(PortalPanel 不透传 aria 属性与 tabIndex) */}
         <div
           role="dialog"
           aria-label={t('historyOpenExternal')}
           tabIndex={-1}
-          className="space-y-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="space-y-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {body}
         </div>

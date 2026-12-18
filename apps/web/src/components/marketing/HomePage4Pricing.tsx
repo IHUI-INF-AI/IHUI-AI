@@ -53,8 +53,8 @@ export function HomePage4Pricing() {
               <Card
                 className={
                   isRecommended
-                    ? 'relative flex h-full flex-col overflow-hidden rounded-lg border-2 border-stroke-selected bg-card p-3 shadow-elevation-lg shadow-primary/20 transition-all duration-300 animate-pulse-glow-light group-hover:border-stroke-selected group-hover:bg-primary/5'
-                    : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
+                    ? 'relative flex h-full flex-col overflow-hidden rounded-lg border-2 border-line-selected bg-card p-3 shadow-elevation-lg shadow-primary/20 transition-all duration-300 animate-pulse-glow-light group-hover:border-line-selected group-hover:bg-primary/5'
+                    : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-line-container bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
                 }
               >
                 {isRecommended && (

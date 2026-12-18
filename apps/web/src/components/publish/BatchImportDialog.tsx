@@ -224,7 +224,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                   {t('batchImport.export')}
                 </Button>
               </div>
-              <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-stroke-default bg-muted/20 p-3 hover:bg-muted/40">
+              <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-line-container bg-muted/20 p-3 hover:bg-muted/40">
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
                 <span className="text-label text-muted-foreground">CSV 格式,支持 36 平台</span>
@@ -256,7 +256,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                   </thead>
                   <tbody>
                     {rows.slice(0, 20).map((r, i) => (
-                      <tr key={i} className="border-stroke-default">
+                      <tr key={i} className="border-line-container">
                         <td className="py-1 pr-2 text-muted-foreground">{i + 1}</td>
                         <td className="py-1 pr-2 font-mono">{r.platform}</td>
                         <td className="py-1 pr-2">{r.nickname || '-'}</td>

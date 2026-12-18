@@ -208,7 +208,7 @@ export function ImportAnalysisDialog({
                           'p-2',
                           selectedId === s.id
                             ? 'text-foreground'
-                            : 'border-stroke-default hover:bg-accent',
+                            : 'border-line-container hover:bg-accent',
                         )}
                       >
                         <span className="block text-label font-medium">{s.title}</span>
@@ -229,7 +229,7 @@ export function ImportAnalysisDialog({
                   <NativeSelect
                     aria-label={t('analysisCategoryLabel')}
                     data-testid="import-analysis-category"
-                    className="w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-size-caption"
+                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-size-caption"
                     value={categoryId ?? ''}
                     onChange={(e) => setCategoryId(e.target.value || null)}
                   >
@@ -252,8 +252,8 @@ export function ImportAnalysisDialog({
                           className={cn(
                             'h-auto',
                             selectedId === s.id
-                              ? 'rounded-md border border-stroke-selected bg-primary/10 p-1.5 text-left text-size-caption'
-                              : 'rounded-md border border-stroke-default p-1.5 text-left text-size-caption hover:bg-accent',
+                              ? 'rounded-md border border-line-selected bg-primary/10 p-1.5 text-left text-size-caption'
+                              : 'rounded-md border border-line-container p-1.5 text-left text-size-caption hover:bg-accent',
                           )}
                         >
                           {s.title}

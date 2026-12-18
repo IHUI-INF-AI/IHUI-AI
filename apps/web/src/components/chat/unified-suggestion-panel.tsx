@@ -207,7 +207,7 @@ export function UnifiedSuggestionPanel({
       gap={8}
       overlayId={UNIFIED_SUGGESTION_PANEL_OVERLAY_ID}
       testId="unified-suggestion-panel"
-      className="flex w-96 flex-col overflow-hidden rounded-xl border border-stroke-strong bg-popover shadow-elevation-md"
+      className="flex w-96 flex-col overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
     >
       <SearchInput
         ref={inputRef}
@@ -328,21 +328,21 @@ export function UnifiedSuggestionPanel({
       {/* 底部:键盘提示行 + 引用计数 + 「引用标签不新增执行授权」安全声明(可见文本,非 aria-only)。 */}
       <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {t('hintClose')}
@@ -447,7 +447,7 @@ export function UnifiedPasteReferencePreview({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={tc('referencePreview.placeholder')}
           rows={2}
-          className="mt-1.5 w-full resize-y rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label focus:outline-none"
+          className="mt-1.5 w-full resize-y rounded-md border border-line-container bg-background px-2 py-1.5 text-label focus:outline-none"
         />
         {/* 「原始输入正文」分区:固定回显未编辑的粘贴原文,与草稿编辑态对照 */}
         <div className="mt-1 flex min-w-0 items-center gap-2">
@@ -471,7 +471,7 @@ export function UnifiedPasteReferencePreview({
                 prev ? `${prev} ${SAMPLE_CAPABILITY_TOKEN}` : SAMPLE_CAPABILITY_TOKEN,
               )
             }
-            className="h-auto rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="h-auto rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.select')}
           </Button>
@@ -480,7 +480,7 @@ export function UnifiedPasteReferencePreview({
             type="button"
             data-testid="unified-paste-editor-clear"
             onClick={() => setDraft('')}
-            className="h-auto rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="h-auto rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.clear')}
           </Button>

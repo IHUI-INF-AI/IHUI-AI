@@ -101,7 +101,7 @@ export const HUB_TOKENS = {
    * (globals.css 的 --lift-scale / --lift-offset + --shadow-elevation-lg)。
    * 显式挂类而不是只靠"main 内 bg-card 自动浮"那条选择器:本组件也可能被非 main 容器渲染。
    */
-  card: 'ui-lift group flex items-center gap-3 rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+  card: 'ui-lift group flex items-center gap-3 rounded-md border border-line-container bg-card p-3 shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
   /** 卡片图标砖:几何走 ICON_BRICK,与父项表头同尺寸 */
   cardIcon: `${ICON_BRICK} bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary`,
   cardGlyph: ICON_GLYPH,
@@ -111,10 +111,10 @@ export const HUB_TOKENS = {
   cardArrow:
     'h-4 w-4 shrink-0 -translate-x-1 text-muted-foreground/40 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-hover/parent:translate-x-0 group-hover/parent:opacity-100',
   /** 带 children 的父项面板 */
-  parentPanel: 'rounded-xl border border-stroke-default bg-muted/30 p-2.5 sm:p-3',
+  parentPanel: 'rounded-xl border border-line-container bg-muted/30 p-2.5 sm:p-3',
   /** 父项表头:gap-3 与普通卡片一致,图标砖 36×36 同档 */
   parentLink:
-    'group/parent flex items-center gap-3 rounded-lg px-1 py-1 transition-colors hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+    'group/parent flex items-center gap-3 rounded-lg px-1 py-1 transition-colors hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
   parentIcon: `${ICON_BRICK} bg-background text-muted-foreground transition-colors group-hover/parent:bg-primary/10 group-hover/parent:text-primary`,
   parentTitle: 'min-w-0 flex-1 truncate text-body font-medium text-foreground',
   parentCount: 'shrink-0 text-label tabular-nums text-muted-foreground',
@@ -122,11 +122,11 @@ export const HUB_TOKENS = {
   parentGrid: 'mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
   /** 搜索无结果 */
   empty:
-    'rounded-xl border border-dashed border-stroke-default bg-muted/20 px-4 py-10 text-center text-label text-muted-foreground',
+    'rounded-xl border border-dashed border-line-container bg-muted/20 px-4 py-10 text-center text-label text-muted-foreground',
   /** 常用/最近快捷条:胶囊按钮,与卡片网格区分,不重复抢占主列表注意力 */
   quickRow: 'flex flex-wrap gap-2',
   quickChip:
-    'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1.5 text-label text-foreground shadow-elevation-sm transition-colors hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+    'inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-2.5 py-1.5 text-label text-foreground shadow-elevation-sm transition-colors hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
   quickIcon: 'h-3.5 w-3.5 shrink-0 text-muted-foreground',
 } as const
 

@@ -35,7 +35,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       className={cn(
         'flex items-center gap-3 rounded-lg bg-card px-3 py-2.5 transition-colors',
         !rule.enabled && 'opacity-60',
-        isActive && 'ring-1 ring-stroke-default',
+        isActive && 'ring-1 ring-line-container',
       )}
     >
       <span className="font-[weight:inherit] w-6 shrink-0 text-right text-label text-muted-foreground">
@@ -87,10 +87,10 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
         className={cn(
           'h-auto',
-          'shrink-0 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge transition-colors',
+          'shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge transition-colors',
           rule.enabled
             ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20'
-            : 'border-stroke-default bg-muted text-muted-foreground hover:bg-accent',
+            : 'border-line-container bg-muted text-muted-foreground hover:bg-accent',
         )}
       >
         {rule.enabled ? t('enabled') : t('disabled')}

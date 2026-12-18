@@ -109,9 +109,9 @@ const WB_SWEEP_TONE_CLASS: Record<WbSweepTone, string> = {
   'cron-blocked': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
   // 配置已开却没跑起来:与"被总闸拦"同族(都得动服务端配置并重启),同为琥珀告警档。
   'not-registered': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'tasks-off': 'border-stroke-default bg-muted/40 text-muted-foreground',
-  loading: 'border-stroke-default bg-muted/40 text-muted-foreground',
-  unknown: 'border-stroke-default bg-muted/40 text-muted-foreground',
+  'tasks-off': 'border-line-container bg-muted/40 text-muted-foreground',
+  loading: 'border-line-container bg-muted/40 text-muted-foreground',
+  unknown: 'border-line-container bg-muted/40 text-muted-foreground',
 }
 
 export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] }) {
@@ -337,7 +337,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           ) : (
             // stroke-exempt: 自动巡检状态条,描边色由 WB_SWEEP_TONE_CLASS 状态映射给出
             <div
-              className={`mt-2 rounded-md border border-stroke-default px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
+              className={`mt-2 rounded-md border border-line-container px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
               data-testid="wb-task-sweep-status"
               data-tone={sweepView.tone}
             >
@@ -381,7 +381,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               </Label>
               <NativeSelect
                 id="wb-task-account"
-                className="mt-1 h-8 w-full rounded-md border border-stroke-default bg-background px-2 text-label"
+                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label"
                 value={accountId ?? ''}
                 onChange={(e) => {
                   setAccountId(Number(e.target.value))

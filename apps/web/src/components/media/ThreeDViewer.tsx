@@ -96,7 +96,7 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
           size="icon-3xs"
           onClick={() => setAutoRotate((v) => !v)}
           className={cn(
-            'absolute right-2 top-2 border border-stroke-default bg-background shadow-elevation-sm',
+            'absolute right-2 top-2 border border-line-container bg-background shadow-elevation-sm',
             autoRotate && 'text-primary',
           )}
           variant="icon-muted"

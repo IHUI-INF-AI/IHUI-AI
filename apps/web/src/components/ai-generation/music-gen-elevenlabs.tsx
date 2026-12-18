@@ -31,7 +31,7 @@ const LENGTHS = ['30000', '60000', '120000'] as const
 const MODELS = ['music_v1', 'music_v1_5'] as const
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 // ElevenLabs 音乐:同步接口,直接返回 base64 data URL 音频
 export function MusicGenElevenlabs() {

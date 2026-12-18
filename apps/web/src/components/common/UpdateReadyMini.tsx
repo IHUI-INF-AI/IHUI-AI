@@ -57,7 +57,7 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
       onClick={onRestart}
       aria-label={t('readyRestart')}
       title={t('readyRestart')}
-      className="update-mini-restart inline-flex shrink-0 items-center justify-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+      className="update-mini-restart inline-flex shrink-0 items-center justify-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       style={buttonStyle}
     >
       <span className="update-mini-content inline-flex items-center justify-center">

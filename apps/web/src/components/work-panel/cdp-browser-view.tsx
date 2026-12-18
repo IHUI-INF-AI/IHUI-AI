@@ -799,7 +799,7 @@ export function CdpBrowserView({
       )}
       {/* 2026-08-17:交互受限提示条 —— 诚实告知这是自动化截图视图,扫码用手机、完整操作走外部浏览器 */}
       {!hintDismissed && !error && (
-        <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-md border border-stroke-default bg-background px-2.5 py-1.5 shadow-elevation-sm">
+        <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-md border border-line-container bg-background px-2.5 py-1.5 shadow-elevation-sm">
           <span className="flex-1 text-size-badge leading-relaxed text-muted-foreground">
             {t('interactionHint')}
           </span>
@@ -818,7 +818,7 @@ export function CdpBrowserView({
         variant="bare"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="h-auto absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="h-auto absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
@@ -831,10 +831,10 @@ export function CdpBrowserView({
         onClick={() => setPickMode((o) => !o)}
         aria-pressed={pickMode}
         data-testid="pick-element-toggle"
-        className={`h-auto absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
+        className={`h-auto absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
           pickMode
-            ? 'border-stroke-selected bg-cta text-cta-foreground'
-            : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+            ? 'border-line-selected bg-cta text-cta-foreground'
+            : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <MousePointerClick className="h-3 w-3 shrink-0" />
@@ -848,10 +848,10 @@ export function CdpBrowserView({
           aria-pressed={pipActive}
           aria-label={pipActive ? t('pipMonitorActive') : t('pipMonitor')}
           data-testid="cdp-pip-toggle"
-          className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
+          className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
             pipOn
-              ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+              ? 'border-line-selected bg-cta text-cta-foreground'
+              : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
           }`}
         >
           <PictureInPicture2 className="h-3 w-3 shrink-0" />
@@ -867,7 +867,7 @@ export function CdpBrowserView({
         />
       )}
       {devToolsOpen && (
-        <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-stroke-default bg-background shadow-elevation-lg">
+        <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-line-container bg-background shadow-elevation-lg">
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-size-badge font-semibold">{t('devTools')}</span>
             <button
@@ -901,7 +901,7 @@ export function CdpBrowserView({
               value={jsCode}
               onChange={(e) => setJsCode(e.target.value)}
               placeholder={t('runJsPlaceholder')}
-              className="h-14 w-full resize-none rounded-md border border-stroke-default bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-14 w-full resize-none rounded-md border border-line-container bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               spellCheck={false}
             />
             <Button
@@ -929,7 +929,7 @@ export function CdpBrowserView({
           <div
             role="menu"
             tabIndex={-1}
-            className="fixed z-popover min-w-[180px] rounded-md border border-stroke-strong bg-popover p-1 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified focus:outline-none"
+            className="fixed z-popover min-w-[180px] rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified focus:outline-none"
             style={{
               left: Math.min(ctxMenu.x, window.innerWidth - 188),
               top: Math.min(ctxMenu.y, window.innerHeight - menuItems.length * 30 - 16),

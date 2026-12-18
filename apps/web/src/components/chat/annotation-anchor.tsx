@@ -212,7 +212,7 @@ export function AnnotationAnchorCapture({
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('taskInputPlaceholder')}
             rows={2}
-            className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             data-testid="annotation-anchor-note"
           />
           <div className="flex flex-wrap items-center gap-1">

@@ -371,10 +371,10 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             }}
             className={cn(
               'h-auto',
-              'rounded-md border border-stroke-default px-2.5 py-1 text-size-caption font-medium transition-colors',
+              'rounded-md border border-line-container px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
                 ? 'bg-violet-600 text-white'
-                : 'border-stroke-default bg-background text-muted-foreground hover:text-foreground',
+                : 'border-line-container bg-background text-muted-foreground hover:text-foreground',
             )}
           >
             {tab.label}
@@ -419,7 +419,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               <Button
                 variant="outline"
                 type="button"
-                className="ml-auto inline-flex items-center gap-1 rounded border border-stroke-subtle px-2 py-1 hover:bg-muted"
+                className="ml-auto inline-flex items-center gap-1 rounded border border-line-divider px-2 py-1 hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

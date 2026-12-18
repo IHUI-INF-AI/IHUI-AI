@@ -63,7 +63,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-cancel"
-          className="shrink-0 rounded-md border border-stroke-default bg-card px-2.5 py-1 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
+          className="shrink-0 rounded-md border border-line-container bg-card px-2.5 py-1 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('confirmCancel')}
         </Button>

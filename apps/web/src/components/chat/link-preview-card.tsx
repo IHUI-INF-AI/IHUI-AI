@@ -115,7 +115,7 @@ export function LinkPreviewCard({
     preview.status === 'ok'
       ? 'bg-gradient-to-br from-muted to-muted/40 text-foreground/70'
       : preview.status === 'loading'
-        ? 'border-stroke-default bg-muted/50 text-muted-foreground'
+        ? 'border-line-container bg-muted/50 text-muted-foreground'
         : preview.status === 'undetermined'
           ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
           : 'bg-destructive/10 text-destructive'
@@ -169,7 +169,7 @@ export function LinkPreviewCard({
       role="status"
       title={preview.status === 'ok' ? preview.url : undefined}
       className={cn(
-        'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-stroke-default bg-card px-2 py-1.5 text-label shadow-elevation-sm transition-colors hover:border-stroke-strong',
+        'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-line-container bg-card px-2 py-1.5 text-label shadow-elevation-sm transition-colors hover:border-line-container-strong',
         className,
       )}
     >
@@ -199,7 +199,7 @@ export function LinkPreviewCard({
         type="button"
         onClick={onDismiss}
         aria-label={t('dismiss')}
-        className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </TapTarget>

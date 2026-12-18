@@ -235,7 +235,7 @@ export function SamplingParamsCard() {
             placeholder={t('systemPromptPlaceholder')}
             onChange={(e) => set('systemPrompt')(e.target.value)}
             rows={3}
-            className="font-[weight:inherit] w-full resize-y rounded-md border border-stroke-default bg-transparent px-2.5 py-2 text-label leading-relaxed placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <p className="text-size-caption leading-snug text-muted-foreground">
             {t('systemPromptHint')}

@@ -164,7 +164,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         data-question-phase={phase}
         data-question-collapsed="true"
         className={cn(
-          'mx-auto flex w-full max-w-3xl items-center gap-2 rounded-lg border border-stroke-strong bg-popover px-3 py-2 text-body shadow-elevation-xl ring-1 ring-stroke-subtle',
+          'mx-auto flex w-full max-w-3xl items-center gap-2 rounded-lg border border-line-container-strong bg-popover px-3 py-2 text-body shadow-elevation-xl ring-1 ring-line-divider',
           className,
         )}
       >
@@ -304,7 +304,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         // 投影取 xl(项目最高档,与 AI 悬浮球 hover 同档):本卡紧贴输入框、背景同为页底,
         // 只有抬到顶档才有离地感;ring 补足贴边处的细边界,让卡片轮廓从背景里"切"出来。
         // 题多/面板窄时在卡内滚动,不把输入框挤出视野。
-        'font-[weight:inherit] mx-auto max-h-[min(60vh,32rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-stroke-strong bg-popover p-3 text-body shadow-elevation-xl ring-1 ring-stroke-subtle',
+        'font-[weight:inherit] mx-auto max-h-[min(60vh,32rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-line-container-strong bg-popover p-3 text-body shadow-elevation-xl ring-1 ring-line-divider',
         className,
       )}
     >
@@ -453,12 +453,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                       <label
                         key={option.id}
                         className={cn(
-                          'flex cursor-pointer items-start gap-2 rounded-lg border border-stroke-default px-2.5 py-2 transition-colors',
+                          'flex cursor-pointer items-start gap-2 rounded-lg border border-line-container px-2.5 py-2 transition-colors',
                           checked
-                            ? 'border-stroke-selected bg-primary/5'
-                            : 'border-stroke-subtle hover:border-stroke-strong hover:bg-accent/40',
+                            ? 'border-line-selected bg-primary/5'
+                            : 'border-line-divider hover:border-line-container-strong hover:bg-accent/40',
                           disabled && 'cursor-default opacity-80',
-                          'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-stroke-focus',
+                          'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-line-focus',
                         )}
                       >
                         <input

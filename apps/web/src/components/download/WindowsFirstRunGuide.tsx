@@ -71,7 +71,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                 {t('downloadWinGuideIntro')}
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-muted/40 px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted/40 px-2 py-1 text-label text-muted-foreground">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('downloadWinGuideTime')}
             </span>
@@ -91,7 +91,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                   className="inline-flex items-center gap-2 text-size-badge text-slate-400"
                 >
                   <span className="inline-block h-px w-2 bg-slate-400" />
-                  <span className="inline-block h-1.5 w-1.5 border border-stroke-strong" />
+                  <span className="inline-block h-1.5 w-1.5 border border-line-container-strong" />
                   <span className="text-size-caption leading-none">×</span>
                 </span>
               </div>
@@ -123,7 +123,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                     {t('downloadWinDialogMore')}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center rounded border border-stroke-default bg-white px-2.5 py-1 text-size-caption text-slate-700">
+                    <span className="inline-flex items-center rounded border border-line-container bg-white px-2.5 py-1 text-size-caption text-slate-700">
                       {t('downloadWinDialogDontRun')}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded bg-[#0067c0] px-3 py-1.5 text-size-label font-medium text-white">
@@ -144,7 +144,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               {steps.map((step, index) => (
                 <li
                   key={step.title}
-                  className="flex gap-2.5 rounded-lg border border-stroke-default bg-background p-2.5"
+                  className="flex gap-2.5 rounded-lg border border-line-container bg-background p-2.5"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-size-caption font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
                     {index + 1}

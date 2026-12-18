@@ -148,7 +148,7 @@ export const STREAM_HEADER_ROW_CLASS = cn(
 export const STREAM_RUNNING_TEXT_CLASS = 'text-sweep'
 
 export const STREAM_HEADER_ACTION_CLASS =
-  'inline-flex h-full w-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex h-full w-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
 
 /**
  * 组内正文左让位唯一档(2026-11-16 立):StreamGroup 的引导线占 `left-[7px]`,
@@ -648,7 +648,7 @@ export function StreamCode({
       className={cn(
         'max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 font-mono text-label leading-relaxed text-foreground/75',
         // 流式进行中:左侧 accent 边(teal)强化"正在生成"的视觉锚点;非流式保持中性无边
-        streaming && 'border-l-2 border-l-stroke-selected',
+        streaming && 'border-l-2 border-l-line-selected',
         className,
       )}
       data-testid={testId}

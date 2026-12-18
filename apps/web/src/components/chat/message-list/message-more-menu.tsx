@@ -77,7 +77,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
         side="top"
         align="end"
         gap={4}
-        className="max-h-72 w-52 overflow-y-auto rounded-xl border border-stroke-strong bg-popover p-1 shadow-elevation-lg"
+        className="max-h-72 w-52 overflow-y-auto rounded-xl border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
       >
         {items.map((item) => (
           <TapTarget

@@ -27,7 +27,7 @@ import {
 import { Button, NativeSelect } from '@ihui/ui-react'
 
 const SELECT_CLASS =
-  'h-7 rounded-md border border-stroke-default bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-7 rounded-md border border-line-container bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -67,7 +67,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
         <Palette className="h-4 w-4" aria-hidden="true" />
       </summary>
 
-      <div className="absolute right-0 top-9 z-50 w-64 space-y-2 rounded-md border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md">
+      <div className="absolute right-0 top-9 z-50 w-64 space-y-2 rounded-md border border-line-container-strong bg-popover p-3 text-popover-foreground shadow-elevation-md">
         <div className="flex items-center justify-between">
           <span className="text-size-caption font-medium">{t('messageStyleTitle')}</span>
           <Button

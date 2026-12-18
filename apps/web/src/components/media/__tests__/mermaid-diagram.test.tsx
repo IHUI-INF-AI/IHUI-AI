@@ -80,7 +80,7 @@ describe('MermaidDiagram', () => {
     mockMermaidRender.mockRejectedValue(new Error('parse error: invalid syntax'))
     const { container } = render(<MermaidDiagram code="invalid code" />)
     await waitFor(() => {
-      expect(container.innerHTML).toContain('border-stroke-danger')
+      expect(container.innerHTML).toContain('border-line-danger')
     })
     // 错误消息也应展示
     expect(container.innerHTML).toContain('parse error: invalid syntax')

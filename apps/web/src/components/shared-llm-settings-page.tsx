@@ -510,7 +510,7 @@ export function SharedLlmSettingsPage() {
                   key={tpl.code}
                   type="button"
                   onClick={openCreateProvider}
-                  className="rounded-md border border-stroke-default px-3 py-1 text-label transition-colors hover:border-stroke-selected hover:bg-primary/5"
+                  className="rounded-md border border-line-container px-3 py-1 text-label transition-colors hover:border-line-selected hover:bg-primary/5"
                 >
                   {tpl.name}
                 </Button>

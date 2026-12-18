@@ -83,9 +83,9 @@ export function MoveToGroupDialog({
             onClick={() => setSelected(null)}
             data-testid="move-target-none"
             className={cn(
-              'font-[weight:inherit] flex w-full items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1.5 text-left text-label transition-colors',
+              'font-[weight:inherit] flex w-full items-center gap-1.5 rounded-md border border-line-container px-2 py-1.5 text-left text-label transition-colors',
               selected === null && !newInput.trim()
-                ? 'border-stroke-selected bg-primary/5'
+                ? 'border-line-selected bg-primary/5'
                 : 'hover:bg-muted',
             )}
           >
@@ -98,9 +98,9 @@ export function MoveToGroupDialog({
               <div
                 key={folder}
                 className={cn(
-                  'flex items-center gap-1 rounded-md border border-stroke-default pr-1 transition-colors',
+                  'flex items-center gap-1 rounded-md border border-line-container pr-1 transition-colors',
                   selected === folder && !newInput.trim()
-                    ? 'border-stroke-selected bg-primary/5'
+                    ? 'border-line-selected bg-primary/5'
                     : 'hover:bg-muted',
                 )}
               >

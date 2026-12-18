@@ -34,7 +34,7 @@ const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
 const COUNTS = ['1', '2', '3', '4'] as const
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export const ImageGenQwen = React.memo(function ImageGenQwen() {
   const t = useTranslations('aiGeneration')

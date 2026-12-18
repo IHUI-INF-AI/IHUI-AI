@@ -305,7 +305,7 @@ export function SamplingParamsPanel({
               data-testid="sampling-personality-preset"
               value={activePreset ?? 'custom'}
               onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
-              className="w-full rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             >
               <option value="custom">{t('personalityCustom')}</option>
               {PERSONALITY_PRESETS.map((p) => (
@@ -323,8 +323,8 @@ export function SamplingParamsPanel({
               onChange={(e) => set('systemPrompt')(e.target.value)}
               rows={4}
               className={cn(
-                'w-full resize-y rounded-md border border-stroke-default bg-transparent px-2.5 py-2 text-label leading-relaxed',
-                'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed',
+                'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
             />
             <p className="text-size-caption leading-snug text-muted-foreground">
@@ -391,7 +391,7 @@ export function SamplingParamsButton({
           onClick={onOpen}
           className={cn(
             'relative bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            activeCount > 0 && 'text-primary ring-1 ring-stroke-selected',
+            activeCount > 0 && 'text-primary ring-1 ring-line-selected',
           )}
           variant="icon-muted"
         >

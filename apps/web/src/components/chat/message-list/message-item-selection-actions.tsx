@@ -63,7 +63,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onQuote}
         data-testid={`message-quote-selection-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-line-container-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       >
         <Quote className="h-3 w-3" aria-hidden />
         <span>{t('quoteSelection')}</span>
@@ -73,7 +73,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onAddAttachment}
         data-testid={`message-selection-attachment-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-line-container-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       >
         <Paperclip className="h-3 w-3" aria-hidden />
         <span>{t('selectionActions.addAsAttachment')}</span>
@@ -83,7 +83,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onAnnotate}
         data-testid={`message-selection-annotate-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-line-container-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       >
         <PenLine className="h-3 w-3" aria-hidden />
         <span>{t('selectionAnnotations.add')}</span>

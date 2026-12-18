@@ -125,7 +125,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void authorize(root)}
           disabled={!root || busy !== null}
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-authorize-btn"
           data-has-root={root ? 'true' : 'false'}
         >
@@ -138,7 +138,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void refresh()}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-refresh-btn"
         >
           <RefreshCw className="h-3 w-3" aria-hidden />
@@ -150,7 +150,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void scanIndex()}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-index-btn"
         >
           <FolderTree className="h-3 w-3" aria-hidden />
@@ -162,7 +162,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void buildFulltext()}
           disabled={!root || busy !== null}
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-build-btn"
         >
           <Database className="h-3 w-3" aria-hidden />
@@ -191,7 +191,7 @@ export function HostGitSection() {
           variant="outline"
           type="submit"
           disabled={!root || busy !== null || query.trim() === ''}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-search-btn"
         >
           <Search className="h-3 w-3" aria-hidden />

@@ -132,7 +132,7 @@ const PILLAR_STYLE: Record<string, string> = {
 
 const PILLAR_ORDER = ['rules', 'hook', 'spec', 'context', 'subagent', 'terminal', 'budget']
 
-const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-stroke-subtle'
+const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-line-divider'
 
 function pillarStyle(pillar?: string): string {
   if (!pillar) return PILLAR_FALLBACK
@@ -364,7 +364,7 @@ function EventFeedTab() {
             <span
               key={k}
               className={cn(
-                'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge tabular-nums',
+                'rounded border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums',
                 pillarStyle(k),
               )}
             >
@@ -394,10 +394,10 @@ function EventFeedTab() {
           onClick={() => setPillarFilter(null)}
           className={cn(
             'h-auto',
-            'rounded-md border border-stroke-default px-2 py-1 text-label transition-colors',
+            'rounded-md border border-line-container px-2 py-1 text-label transition-colors',
             pillarFilter === null
-              ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-muted/40 text-muted-foreground hover:bg-muted',
+              ? 'border-line-selected bg-cta text-cta-foreground'
+              : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
           )}
         >
           {t('events.filterAll')}
@@ -410,9 +410,9 @@ function EventFeedTab() {
             onClick={() => setPillarFilter(p)}
             className={cn(
               'h-auto',
-              'rounded-md border border-stroke-default px-2 py-1 text-label transition-colors',
+              'rounded-md border border-line-container px-2 py-1 text-label transition-colors',
               pillarFilter === p
-                ? 'border-stroke-selected bg-cta text-cta-foreground'
+                ? 'border-line-selected bg-cta text-cta-foreground'
                 : cn('hover:opacity-80', pillarStyle(p)),
             )}
           >
@@ -438,7 +438,7 @@ function EventFeedTab() {
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', sevStyle.dot)} />
                   <span
                     className={cn(
-                      'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge font-medium',
+                      'rounded border border-line-container px-1.5 py-0.5 text-size-badge font-medium',
                       eventTypeStyle(eventType),
                     )}
                   >
@@ -446,7 +446,7 @@ function EventFeedTab() {
                   </span>
                   <span
                     className={cn(
-                      'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
+                      'rounded border border-line-container px-1.5 py-0.5 text-size-badge',
                       pillarStyle(e.pillar),
                     )}
                   >
@@ -581,7 +581,7 @@ function DecisionsTab() {
                         <span
                           key={ai}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
+                            'inline-flex items-center gap-1 rounded border border-line-container px-1.5 py-0.5 text-size-badge',
                             ok
                               ? 'bg-emerald-500/10 text-emerald-400'
                               : 'bg-red-500/10 text-red-400',
@@ -641,10 +641,10 @@ function DecisionsTab() {
                   disabled={isToggling}
                   className={cn(
                     'h-auto',
-                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-default px-1.5 text-size-badge transition-colors disabled:opacity-50',
+                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
                       ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'border-stroke-default bg-muted/40 text-muted-foreground hover:bg-muted',
+                      : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
                   )}
                 >
                   {isToggling ? (
@@ -996,7 +996,7 @@ function TelemetryTab() {
                 </Tooltip>
                 <span
                   className={cn(
-                    'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
+                    'rounded border border-line-container px-1.5 py-0.5 text-size-badge',
                     pillarStyle(tr.pillar),
                   )}
                 >

@@ -107,7 +107,7 @@ export function PresetCard() {
             {presets.map((preset) => (
               <li
                 key={preset.id}
-                className="flex items-center justify-between gap-2 rounded-md border border-stroke-default px-2.5 py-1.5"
+                className="flex items-center justify-between gap-2 rounded-md border border-line-container px-2.5 py-1.5"
               >
                 <span className="min-w-0 flex-1 truncate text-body" title={preset.name}>
                   {preset.name}

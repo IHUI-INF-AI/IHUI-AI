@@ -192,7 +192,7 @@ export function QueryThumbRail({ messages, containerRef }: QueryThumbRailProps) 
             aria-label={`${kindLabel(node.kind)}: ${node.preview}`}
           >
             {isHovered && (
-              <span className="pointer-events-none absolute right-full mr-2 flex max-w-56 items-center gap-1.5 truncate rounded-md border border-stroke-default bg-float-indicator-bg px-2 py-1 text-label text-foreground shadow-elevation-md">
+              <span className="pointer-events-none absolute right-full mr-2 flex max-w-56 items-center gap-1.5 truncate rounded-md border border-line-container bg-float-indicator-bg px-2 py-1 text-label text-foreground shadow-elevation-md">
                 <span className="shrink-0 text-size-badge font-medium uppercase tracking-wide text-muted-foreground">
                   {kindLabel(node.kind)}
                 </span>

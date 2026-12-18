@@ -33,7 +33,7 @@ const SIZES = ['1024x1024', '1280x720', '720x1280'] as const
 const MODELS = ['cogview-4-250304', 'cogview-4', 'cogview-3-flash'] as const
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface ZhipuImageResult {
   data?: Array<{ url?: string; b64_json?: string }>

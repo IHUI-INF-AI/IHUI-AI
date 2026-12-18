@@ -46,7 +46,7 @@ const STATUS_BAR_CLS: Record<PlanStepStatus, string> = {
   // 修复 #8:容器是 bg-muted/40,pending 段原来用 bg-muted-foreground/20 对比度不足,
   // 浅色模式下几乎不可见。改用 bg-muted-foreground/25 + dashed border 提高对比度,
   // 同时 dashed 暗示"待执行"状态(完整描边,非单边分割线,符合 AGENTS.md §4)
-  pending: 'bg-muted-foreground/25 border border-dashed border-stroke-strong',
+  pending: 'bg-muted-foreground/25 border border-dashed border-line-container-strong',
   in_progress: 'bg-primary/70',
   completed: 'bg-emerald-500/70',
   failed: 'bg-red-500/70',
@@ -440,7 +440,7 @@ function PlanStepItem({
               'inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-label',
               'text-muted-foreground/70 transition-colors',
               'hover:bg-accent/60 hover:text-foreground',
-              ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
             )}
           >
             {copied ? (
@@ -462,7 +462,7 @@ function PlanStepItem({
         // 组间分隔(空隙,非分割线)
         isGroupBoundary && 'mt-1.5',
         // 被对应消息 hover 时反向高亮
-        isHighlightedByHover && 'bg-accent/20 ring-1 ring-stroke-selected',
+        isHighlightedByHover && 'bg-accent/20 ring-1 ring-line-selected',
       )}
       aria-label={rowAriaLabel}
       data-status={s.status}

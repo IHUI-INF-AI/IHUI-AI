@@ -160,7 +160,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
                 value={paramsText}
                 onChange={(e) => setParamsText(e.target.value)}
                 spellCheck={false}
-                className="h-28 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
+                className="h-28 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-line-focus"
               />
               <p className="text-size-caption text-muted-foreground">{t.raw('paramsHint')}</p>
             </div>
@@ -187,7 +187,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             {result && (
               <div className="space-y-1.5">
                 <Label className="text-label text-muted-foreground">{t('resultTitle')}</Label>
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/30 p-2 text-size-caption leading-relaxed">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line-container bg-muted/30 p-2 text-size-caption leading-relaxed">
                   {result.content || JSON.stringify(result.data, null, 2)}
                 </pre>
               </div>

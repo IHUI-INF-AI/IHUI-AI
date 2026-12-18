@@ -41,13 +41,13 @@ export function PipWall({
       <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-size-badge text-slate-400">
         <LayoutGrid className="h-3 w-3 text-slate-500" />
         <span className="font-medium tracking-wide text-slate-200">{t('monitorWall')}</span>
-        <span className="rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] px-1.5 py-0.5 text-size-badge">
+        <span className="rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 py-0.5 text-size-badge">
           {t('monitorWallCount', { count })}
         </span>
         <span className="hidden truncate text-slate-500 md:inline" title={t('monitorWallHint')}>
           {t('monitorWallHint')}
         </span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] px-1.5 py-0.5 text-size-badge text-slate-300">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 py-0.5 text-size-badge text-slate-300">
           <Lock className="h-2.5 w-2.5" />
           {t('readOnly')}
         </span>
@@ -59,7 +59,7 @@ export function PipWall({
             <div
               key={session.sessionId}
               data-testid={`pip-wall-cell-${session.sessionId}`}
-              className="flex min-h-[160px] flex-col overflow-hidden rounded-lg border border-stroke-inverse dark:border-stroke-default bg-[#080b10]"
+              className="flex min-h-[160px] flex-col overflow-hidden rounded-lg border border-line-inverse dark:border-line-container bg-[#080b10]"
             >
               <div className="flex h-6 shrink-0 items-center gap-1.5 px-2 text-size-badge text-slate-400">
                 <span className="font-mono text-size-badge text-slate-500">

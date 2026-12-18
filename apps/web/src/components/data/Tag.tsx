@@ -40,8 +40,8 @@ export function Tag({
     <span
       style={style}
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-stroke-default',
-        !color && 'border-stroke-default bg-muted text-muted-foreground',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-container',
+        !color && 'border-line-container bg-muted text-muted-foreground',
         sizeMap[size],
         className,
       )}
@@ -52,7 +52,7 @@ export function Tag({
           type="button"
           onClick={onClose}
           aria-label={t('closeTag')}
-          className="ml-0.5 inline-flex items-center rounded-md hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="ml-0.5 inline-flex items-center rounded-md hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           <X className="h-3 w-3" />
         </button>

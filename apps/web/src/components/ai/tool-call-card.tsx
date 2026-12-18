@@ -281,7 +281,7 @@ export function RollbackPreviewBadge({ state }: { state: RollbackPreviewState })
     <span
       data-testid={style.testId}
 
-      className={`inline-flex h-5 items-center gap-1 rounded-md border border-stroke-default px-1.5 pt-px text-size-badge font-medium leading-none ${style.chip}`}
+      className={`inline-flex h-5 items-center gap-1 rounded-md border border-line-container px-1.5 pt-px text-size-badge font-medium leading-none ${style.chip}`}
     >
       <Icon className="h-3 w-3" />
       <span>{t(style.key)}</span>
@@ -634,7 +634,7 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
@@ -1025,7 +1025,7 @@ function ImageResultBlock({
   }, [imageUrl, fileName, copy])
 
   const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+    'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
 
   // D64 ②:画廊只在「多图 ∧ 当前图确在画廊内」时启用 —— 轮询取件的图片可能不在
   // 宿主画廊里(宿主只收集 tc.image_url),那时退回单图模式,绝不显示成别张图。
@@ -1251,7 +1251,7 @@ function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; prompt?: str
   }, [videoUrl, fileName, copy])
 
   const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+    'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
 
   return (
     <div className="space-y-2">
@@ -1473,7 +1473,7 @@ function PendingTaskBlock({
           type="button"
           onClick={onRefresh}
           disabled={checking}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-caption text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-divider px-1.5 py-0.5 text-size-caption text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? (
             <>
@@ -2159,7 +2159,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
               variant="outline"
               type="button"
               onClick={handleOpenInWorkPanel}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-badge hover:bg-muted/40"
+              className="inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-2 py-1 text-size-badge hover:bg-muted/40"
             >
               <ExternalLink className="h-3 w-3" />
               <span>{t('openInWorkPanel')}</span>

@@ -68,7 +68,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
           aria-hidden
           className="absolute inset-0 rounded-md bg-cta/25 blur-md transition-opacity duration-200 group-active:opacity-60"
         />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-stroke-subtle transition-transform duration-200 group-active:scale-95">
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-line-divider transition-transform duration-200 group-active:scale-95">
           <AudioLines className="h-5 w-5" aria-hidden="true" />
         </span>
       </button>

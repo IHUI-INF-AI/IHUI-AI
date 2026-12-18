@@ -78,7 +78,7 @@ export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentMa
                     onClick={() => onSelect?.(agent.id)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors',
-                      isSel ? 'bg-primary/10 ring-1 ring-stroke-focus' : 'hover:bg-muted/50',
+                      isSel ? 'bg-primary/10 ring-1 ring-line-focus' : 'hover:bg-muted/50',
                     )}
                   >
                     <Icon

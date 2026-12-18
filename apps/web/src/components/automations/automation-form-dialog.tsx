@@ -235,7 +235,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
               placeholder={t('form.promptPlaceholder')}
               rows={4}
               maxLength={8000}
-              className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
 
@@ -256,10 +256,10 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   onClick={() => patch({ scheduleType: value })}
                   className={cn(
                     'h-auto',
-                    'rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition-colors',
+                    'rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition-colors',
                     form.scheduleType === value
-                      ? 'border-stroke-selected bg-cta text-cta-foreground'
-                      : 'border-stroke-default bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
+                      ? 'border-line-selected bg-cta text-cta-foreground'
+                      : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
                   )}
                 >
                   {label}
@@ -286,7 +286,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   value={form.frequency}
                   onValueChange={(v) => patch({ frequency: v as Frequency })}
                 >
-                  <SelectTrigger className="h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus">
+                  <SelectTrigger className="h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -324,10 +324,10 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                           onClick={() => toggleDay(code)}
                           className={cn(
                             'h-auto',
-                            'rounded-md border border-stroke-default px-2.5 py-1 text-label font-medium transition-colors',
+                            'rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
                             active
-                              ? 'border-stroke-selected bg-cta text-cta-foreground'
-                              : 'border-stroke-default bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
+                              ? 'border-line-selected bg-cta text-cta-foreground'
+                              : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
                           )}
                         >
                           {t(WEEKDAY_LABEL_KEYS[code])}

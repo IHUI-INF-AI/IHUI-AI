@@ -273,7 +273,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {error && (
-            <section className="mb-3 rounded-md border border-stroke-danger bg-red-50 p-3 dark:border-stroke-danger dark:bg-red-950/30">
+            <section className="mb-3 rounded-md border border-line-danger bg-red-50 p-3 dark:border-line-danger dark:bg-red-950/30">
               <div className="flex items-center gap-1.5 text-label font-medium text-red-700 dark:text-red-400">
                 <AlertCircle className="h-3 w-3" />
                 {t('error')}
@@ -340,7 +340,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
               placeholder={t('placeholder')}
               disabled={status === 'running' || status === 'paused'}
               rows={2}
-              className="min-w-0 flex-1 resize-none rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus disabled:opacity-50"
+              className="min-w-0 flex-1 resize-none rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus disabled:opacity-50"
             />
             {/* 硬停(掐断本地流)与暂停(服务端在安全点停住循环)是两件事,所以两个动作
                 各留各的入口:运行中额外给一枚紧凑停止钮,主钮则分岔成 暂停 / 继续 / 执行。 */}

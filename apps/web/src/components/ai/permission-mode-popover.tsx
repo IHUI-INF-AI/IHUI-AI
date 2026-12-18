@@ -501,7 +501,7 @@ export function PermissionModePopover({
         // 触发器嵌在 + 菜单(z-[2200])第一层,PortalPanel 默认 z-popover(2001)
         // 会被外层盖住;层级走 floating-layer 唯一源。
         zIndexClassName={NESTED_FLOATING_Z_CLASS}
-        className="w-[min(360px,calc(100vw-2rem))] rounded-xl border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md"
+        className="w-[min(360px,calc(100vw-2rem))] rounded-xl border border-line-container-strong bg-popover p-3 text-popover-foreground shadow-elevation-md"
       >
         {/* dialog 语义与焦点属性保留在内容层(PortalPanel 容器只负责定位,
             不透传 aria 属性与 tabIndex;与原 panel div 属性一致,行为等价) */}
@@ -513,7 +513,7 @@ export function PermissionModePopover({
           // 处理器据此豁免(否则 mousedown 落在本面板时外层卸载,后续 click 丢失)。
           data-composer-nested-panel=""
           tabIndex={-1}
-          className="space-y-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="space-y-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {/* 顶部标题 + 了解更多链接(Codex 风格:左标题,右链接) */}
           <div className="flex items-start justify-between gap-2 px-1 pb-1">
@@ -584,15 +584,15 @@ export function PermissionModePopover({
                           'bg-primary/5',
                           // 高风险:琥珀色 outline(替代普通 border,避免双层边框)
                           opt.risk === 'high'
-                            ? 'outline outline-1 outline-stroke-focus bg-amber-500/5'
-                            : 'border border-stroke-selected',
+                            ? 'outline outline-1 outline-line-focus bg-amber-500/5'
+                            : 'border border-line-selected',
                         )
                       : cn(
-                          'border border-stroke-default',
-                          isFocused && 'outline outline-2 outline-offset-0 outline-stroke-focus',
+                          'border border-line-container',
+                          isFocused && 'outline outline-2 outline-offset-0 outline-line-focus',
                           opt.risk === 'high'
                             ? 'hover:bg-red-500/5'
-                            : 'hover:border-stroke-strong hover:bg-muted/30',
+                            : 'hover:border-line-container-strong hover:bg-muted/30',
                         ),
                   )}
                 >
@@ -648,10 +648,10 @@ export function PermissionModePopover({
             onClick={() => handleSelect('bypass-permissions')}
             disabled={updateMode.isPending}
             className={cn(
-              'mt-1 flex w-full items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-left transition-colors',
+              'mt-1 flex w-full items-center gap-2 rounded-md border border-line-container px-2 py-1.5 text-left transition-colors',
               currentMode === 'bypass-permissions'
                 ? 'bg-amber-500/5'
-                : 'border-stroke-subtle hover:bg-amber-500/5',
+                : 'border-line-divider hover:bg-amber-500/5',
               'disabled:cursor-not-allowed disabled:opacity-60',
             )}
           >
@@ -695,21 +695,21 @@ export function PermissionModePopover({
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
           <div className="flex items-center gap-1.5 px-1 pt-0.5 text-size-badge text-muted-foreground">
-            <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
               ↑
             </kbd>
-            <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
               ↓
             </kbd>
             <span>{t('kbdNavigate')}</span>
             <span className="ml-auto inline-flex items-center gap-0.5">
-              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
                 1
               </kbd>
-              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
                 2
               </kbd>
-              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
                 3
               </kbd>
             </span>

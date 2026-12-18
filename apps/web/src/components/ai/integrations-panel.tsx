@@ -163,7 +163,7 @@ export function IntegrationsPanel() {
             // @allow-rounded-full 通道开关胶囊(aria-pressed toggle,豁免 2 Switch 语义)
             className={cn(
               'h-auto',
-              'ml-auto rounded-md border border-stroke-default px-2 py-0.5 transition-colors',
+              'ml-auto rounded-md border border-line-container px-2 py-0.5 transition-colors',
               cfg.enabled
                 ? 'bg-accent font-medium text-accent-foreground'
                 : 'text-muted-foreground hover:bg-accent/50',
@@ -187,7 +187,7 @@ export function IntegrationsPanel() {
                 onClick={() => toggleChannelEvent(ch, ev as AgentHookEvent)}
                 className={cn(
                   'h-auto',
-                  'rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge transition-colors',
+                  'rounded-md border border-line-container px-1.5 py-0.5 text-size-badge transition-colors',
                   on
                     ? 'bg-accent font-medium text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50',
@@ -207,14 +207,14 @@ export function IntegrationsPanel() {
               value={cfg.repo ?? ''}
               onChange={(e) => updateChannel(ch, { repo: e.target.value })}
               placeholder={t('githubRepoPlaceholder')}
-              className="w-full rounded-md border border-stroke-default bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             />
             <input
               data-testid="integrations-github-trigger-id"
               value={cfg.triggerId ?? ''}
               onChange={(e) => updateChannel(ch, { triggerId: e.target.value })}
               placeholder={t('githubTriggerPlaceholder')}
-              className="w-full rounded-md border border-stroke-default bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             />
             <div className="grid grid-cols-2 gap-1">
               <Button
@@ -222,7 +222,7 @@ export function IntegrationsPanel() {
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
-                className="flex items-center justify-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
@@ -233,7 +233,7 @@ export function IntegrationsPanel() {
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
                 disabled={testing === 'github'}
-                className="rounded-md border border-stroke-default px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('githubTest')}
               </Button>
@@ -249,7 +249,7 @@ export function IntegrationsPanel() {
               value={cfg.webhookUrl ?? ''}
               onChange={(e) => updateChannel(ch, { webhookUrl: e.target.value })}
               placeholder={t('slackUrlPlaceholder')}
-              className="w-full rounded-md border border-stroke-default bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             />
             <Button
               variant="outline"
@@ -257,7 +257,7 @@ export function IntegrationsPanel() {
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
               disabled={testing === 'slack'}
-              className="w-full rounded-md border border-stroke-default px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('slackTest')}
             </Button>
@@ -274,7 +274,7 @@ export function IntegrationsPanel() {
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}
-              className="w-full rounded-md border border-stroke-default px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="w-full rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {permission === 'granted' ? t('pushTest') : t('pushRequest')}
             </Button>
@@ -319,7 +319,7 @@ export function IntegrationsPanel() {
           {log.length === 0 ? (
             <p
               data-testid="integrations-log-empty"
-              className="rounded-lg border border-stroke-default border-dashed px-3 py-3 text-center text-label text-muted-foreground"
+              className="rounded-lg border border-line-container border-dashed px-3 py-3 text-center text-label text-muted-foreground"
             >
               {t('noLog')}
             </p>

@@ -983,14 +983,14 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         placeholder={t('namePlaceholder')}
         aria-label={t('namePlaceholder')}
         maxLength={128}
-        className="w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none focus:border-stroke-focus"
+        className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none focus:border-line-focus"
       />
       <div className="flex gap-1">
         <NativeSelect
           value={category}
           onChange={(e) => setCategory(e.target.value as ChatSkillCategory)}
           aria-label={t('category')}
-          className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
+          className="flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none"
         >
           <option value="custom">{t('tabCustom')}</option>
           <option value="template">{t('tabTemplate')}</option>
@@ -1003,7 +1003,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           value={scenario}
           onChange={(e) => setScenario(e.target.value as ChatSkillScenario)}
           aria-label={t('scenario')}
-          className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
+          className="flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none"
         >
           <option value="custom">{t('scenarioCustom')}</option>
           <option value="writing">{t('scenarioWriting')}</option>
@@ -1019,7 +1019,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         aria-label={t('promptPlaceholder')}
         maxLength={10000}
         rows={4}
-        className="thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1 text-label leading-snug outline-none focus:border-stroke-focus"
+        className="thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-2 py-1 text-label leading-snug outline-none focus:border-line-focus"
       />
       <div className="flex items-center justify-end gap-1">
         <TapTarget
@@ -1267,8 +1267,8 @@ export function AiSkillInvokeDialog({
                 maxLength={maxLen}
                 rows={key === 'content' || key === 'text' ? 3 : 2}
                 className={cn(
-                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? '' : 'border-stroke-default',
+                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                  isMissing ? '' : 'border-line-container',
                 )}
               />
             ) : (
@@ -1292,8 +1292,8 @@ export function AiSkillInvokeDialog({
                 placeholder={td(placeholderKey)}
                 aria-label={td(labelKey)}
                 className={cn(
-                  'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? '' : 'border-stroke-default',
+                  'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                  isMissing ? '' : 'border-line-container',
                 )}
               />
             )}

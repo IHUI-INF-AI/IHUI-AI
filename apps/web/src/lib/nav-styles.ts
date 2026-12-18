@@ -107,7 +107,7 @@ export const SIDEBAR_QUICK_ICON_ACTIVE_CLASS =
  *  - text-xs 字号小,自动走 globals.css text-xs 专用 0.7px 偏移规则
  */
 export const CHIP_BASE_CLASS =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-stroke-default px-2.5 py-0 text-xs leading-none transition-colors'
+  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-2.5 py-0 text-xs leading-none transition-colors'
 
 /** 顶部标题栏 (h-14 = 56px,含主标题 + 副标题)
  *  - 用于 ai-side-panel / chat-header 等场景
@@ -191,7 +191,7 @@ export const SIDEBAR_ARROW_NUDGE_RIGHT =
  *  - 三元素同行,中间文字 span 加 translateY
  */
 export const MODEL_SELECTOR_TRIGGER_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-stroke-default bg-card px-2.5 text-sm font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-container bg-card px-2.5 text-sm font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
 /** 消息输入框附加状态栏 — 容器 (2026-08-07 立)
  *  - 位于 message-input.tsx 顶部第一行(权限模式/历史/添加 三按钮所在)

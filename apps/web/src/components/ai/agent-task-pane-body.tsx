@@ -381,7 +381,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
             type="button"
             onClick={jumpToLatest}
             aria-label={t('followEvents')}
-            className="h-auto absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
+            className="h-auto absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-line-container-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
             data-testid="pane-jump-latest"
           >
             {/* 与对话列滚动按钮同字形族:跳到最新一律 ChevronDown,不用带竖杆的 ArrowDown */}

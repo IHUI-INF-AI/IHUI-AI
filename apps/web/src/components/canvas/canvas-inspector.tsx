@@ -35,7 +35,7 @@ export function CanvasInspector({
   return (
     <aside
       data-testid="canvas-inspector"
-      className="absolute right-3 top-3 z-10 flex w-[252px] max-h-[calc(100%-24px)] flex-col overflow-y-auto rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-md"
+      className="absolute right-3 top-3 z-10 flex w-[252px] max-h-[calc(100%-24px)] flex-col overflow-y-auto rounded-lg border border-line-container bg-card p-3 shadow-elevation-md"
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-label font-medium">节点属性</span>
