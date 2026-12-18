@@ -288,7 +288,7 @@ export function PlanDetailScreen({
             </Text>
             <View style={styles.confirmActions}>
               <Button
-                variant="outline"
+                variant="tertiary"
                 style={styles.secondaryBtn}
                 onPress={() => setConfirmOpen(false)}
               >
