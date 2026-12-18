@@ -24435,35 +24435,6 @@
     "lightMode": "淺色"
   },
   "title": "管理後臺",
-  "tokenValue": {
-    "colAgent": "Agent",
-    "colAmount": "數量",
-    "colModel": "模型",
-    "colTime": "時間",
-    "colToken": "Token",
-    "currentBalance": "當前餘額",
-    "range30d": "近30天",
-    "range7d": "近7天",
-    "rangeCustom": "自定義",
-    "rangeToday": "今天",
-    "subtitle": "查看智匯值使用記錄和餘額",
-    "title": "我的智匯值",
-    "totalEarned": "累計獲得",
-    "totalUsed": "累計使用",
-    "balanceLabel": "可用算力(Token)",
-    "frozen": "凍結",
-    "totalCost": "累計消耗",
-    "packagesTitle": "儲值方案",
-    "popular": "熱門",
-    "tokenUnit": "Token",
-    "bonus": "贈送",
-    "recordsTitle": "消費記錄",
-    "empty": "暫無記錄",
-    "tab": {
-      "recharge": "儲值",
-      "cost": "消耗"
-    }
-  },
   "toolsPdfSplitPage": {
     "bookmarksHint": "將按 PDF 內置書簽（一級）自動拆分為多個文件。",
     "description": "將一個 PDF 按頁碼範圍、固定頁數或書簽拆分為多個文件",
@@ -25159,7 +25130,10 @@
     "convertMinHint": "最低 100 積分（¥1）",
     "convertAlreadyDone": "該兌換請求已處理過，未重複扣款",
     "convertSuccess": "已兌換 {points} AI 積分，當前積分餘額 {balance}",
-    "convertFailed": "兌換失敗，請稍後重試"
+    "convertFailed": "兌換失敗，請稍後重試",
+    "permanent": "永久餘額",
+    "dailyCredit": "今日贈送",
+    "balanceAfter": "變動後餘額"
   },
   "withdrawals": {
     "allStatus": "全部狀態",
@@ -25938,20 +25912,6 @@
     "amount": "金額",
     "empty": "暫無訂單",
     "noMore": "沒有更多了"
-  },
-  "pointHistory": {
-    "title": "積分明細",
-    "empty": "暫無積分記錄",
-    "balance": "餘額"
-  },
-  "pointsRecord": {
-    "tabAll": "全部",
-    "tabEarn": "獲得",
-    "tabSpend": "支出",
-    "title": "積分記錄",
-    "balance": "積分餘額",
-    "empty": "暫無積分記錄",
-    "balanceAfter": "變動後餘額"
   },
   "privacy": {
     "sectionData": "資料收集",

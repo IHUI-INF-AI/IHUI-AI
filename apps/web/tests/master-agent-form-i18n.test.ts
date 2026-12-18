@@ -46,6 +46,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/master-chat-fallback.ts',
+  'src/components/master/master-chat-stream-reader.ts',
   'src/components/chat/realtime-voice-dialog.tsx',
   'src/components/chat/chat-flow-canvas.tsx',
   'src/components/ai/spec-panel/useSpecHandlers.ts',

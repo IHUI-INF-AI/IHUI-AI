@@ -7598,7 +7598,8 @@
       "unknown": "未知",
       "workspace": "工作区",
       "agentIdRequired": "请先选择智能体",
-      "workspacePlaceholder": "留空使用默认工作区"
+      "workspacePlaceholder": "留空使用默认工作区",
+      "teamsLoadFailed": "团队列表加载失败"
     },
     "linkToMaster": "交给总管调度",
     "linkToMasterCreated": "已把「{name}」接进总管调度，现在可以派活给它。",
@@ -12112,7 +12113,9 @@
       "ceilingHint": "建议开始新对话，或减少上下文(如禁用不必要的 MCP 工具 / 技能)。",
       "dividerTitle": "上方历史已压缩为摘要",
       "dividerDescription": "上下文已从 {before} tokens 压缩至 {after} tokens,更早的对话被折叠为摘要",
-      "dividerSaved": "节省 {ratio}%"
+      "dividerSaved": "节省 {ratio}%",
+      "archiveLoadFailed": "压缩归档加载失败",
+      "archiveDetailLoadFailed": "归档原文加载失败"
     },
     "contextCompacted": "上下文已自动压缩",
     "contextCompactedDesc": "{before} → {after}(移除 {removed} 条历史)",
@@ -13102,7 +13105,8 @@
     "budgetResetTomorrow": "明日 0 点重置",
     "budgetTier": "({tier} 档)",
     "budgetCriticalTitle": "今日 AI 用量即将耗尽",
-    "budgetWarningTitle": "今日 AI 用量较高"
+    "budgetWarningTitle": "今日 AI 用量较高",
+    "issueBindingLoadFailed": "关联 Issue 状态加载失败"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -15320,7 +15324,9 @@
       "versionEmpty": "还没有版本记录，保存一次 AI 修订后会出现在这里",
       "versionDownload": "下载此版本",
       "versionLoadFailed": "版本加载失败，请稍后重试",
-      "reviseNoChanges": "AI 没有给出需要修改的内容，当前版本已经符合要求。"
+      "reviseNoChanges": "AI 没有给出需要修改的内容，当前版本已经符合要求。",
+      "reviseLoadProjectsFailed": "项目列表加载失败",
+      "reviseRetry": "重试"
     },
     "navAgent": "Agent 开发",
     "navApi": "API 文档",
@@ -21253,7 +21259,8 @@
     "developerCapabilities": "能力目录",
     "developerConversations": "开发者会话",
     "remoteTerminal": "远程终端",
-    "commissionPlan": "佣金计划"
+    "commissionPlan": "佣金计划",
+    "notificationsLoadFailed": "未读数加载失败"
   },
   "news": {
     "allCategories": "全部分类",
@@ -23388,7 +23395,8 @@
       "exists": "该 IP 已存在",
       "invalid": "请输入有效的 IP 地址",
       "placeholder": "请输入 IP 地址",
-      "title": "IP 白名单"
+      "title": "IP 白名单",
+      "loadFailed": "IP 白名单加载失败"
     },
     "labels": {
       "notificationSound": "通知声音",
@@ -24437,35 +24445,6 @@
     "lightMode": "浅色"
   },
   "title": "管理后台",
-  "tokenValue": {
-    "colAgent": "Agent",
-    "colAmount": "数量",
-    "colModel": "模型",
-    "colTime": "时间",
-    "colToken": "Token",
-    "currentBalance": "当前余额",
-    "range30d": "近30天",
-    "range7d": "近7天",
-    "rangeCustom": "自定义",
-    "rangeToday": "今天",
-    "subtitle": "查看智汇值使用记录和余额",
-    "title": "我的智汇值",
-    "totalEarned": "累计获得",
-    "totalUsed": "累计使用",
-    "balanceLabel": "当前余额",
-    "frozen": "冻结",
-    "totalCost": "累计消耗",
-    "packagesTitle": "充值套餐",
-    "popular": "热门",
-    "tokenUnit": "Token",
-    "bonus": "赠送",
-    "recordsTitle": "消费记录",
-    "empty": "暂无记录",
-    "tab": {
-      "recharge": "充值",
-      "cost": "消耗"
-    }
-  },
   "toolsPdfSplitPage": {
     "bookmarksHint": "将按 PDF 内置书签（一级）自动拆分为多个文件。",
     "description": "将一个 PDF 按页码范围、固定页数或书签拆分为多个文件",
@@ -25159,7 +25138,12 @@
     "convertFailed": "兑换失败，请稍后重试",
     "permanent": "永久余额",
     "dailyCredit": "今日赠送",
-    "balanceAfter": "变动后余额"
+    "balanceAfter": "变动后余额",
+    "convertTitle": "钱包余额兑换 AI 积分",
+    "convertRule": "1 分 = 1 积分，兑换后不可逆",
+    "convertBelowMin": "最低兑换 100 积分（¥1）",
+    "convertMinHint": "最低 100 积分（¥1）",
+    "convertSuccess": "已兑换 {points} AI 积分，当前积分余额 {balance}"
   },
   "withdrawals": {
     "allStatus": "全部状态",
@@ -25938,20 +25922,6 @@
     "amount": "金额",
     "empty": "暂无订单",
     "noMore": "没有更多了"
-  },
-  "pointHistory": {
-    "title": "智汇值明细",
-    "empty": "暂无智汇值记录",
-    "balance": "余额"
-  },
-  "pointsRecord": {
-    "tabAll": "全部",
-    "tabEarn": "获得",
-    "tabSpend": "支出",
-    "title": "智汇值记录",
-    "balance": "智汇值余额",
-    "empty": "暂无智汇值记录",
-    "balanceAfter": "变动后余额"
   },
   "privacy": {
     "sectionData": "数据收集",
@@ -29675,7 +29645,8 @@
     "rotateSecretTitle": "轮换密钥 Secret",
     "rotateSecretDesc": "轮换「{name}」的 secret 后，旧 secret 立即失效，使用旧 secret 的应用需更新。确认继续？",
     "deleteKeyTitle": "删除 API 密钥",
-    "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效，且无法恢复。"
+    "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效，且无法恢复。",
+    "actionFailed": "操作失败，请重试"
   },
   "knowledgeBase": {
     "backToList": "返回列表",

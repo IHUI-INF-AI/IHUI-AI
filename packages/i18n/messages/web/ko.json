@@ -24248,35 +24248,6 @@
     "lightMode": "라이트템플릿방식"
   },
   "title": "관리 대시보드",
-  "tokenValue": {
-    "colAgent": "Agent",
-    "colAmount": "수량",
-    "colModel": "모델",
-    "colTime": "시간",
-    "colToken": "Token",
-    "currentBalance": "현재 잔액",
-    "range30d": "최근 30일",
-    "range7d": "최근 7일",
-    "rangeCustom": "사용자 지정",
-    "rangeToday": "오늘",
-    "subtitle": "보기값애플사용및잔액",
-    "title": "나 값",
-    "totalEarned": "총 획득",
-    "totalUsed": "총 사용",
-    "balanceLabel": "현재 잔액",
-    "frozen": "동결",
-    "totalCost": "누적 소비",
-    "packagesTitle": "충전 상품",
-    "popular": "인기",
-    "tokenUnit": "Token",
-    "bonus": "증정",
-    "recordsTitle": "사용 기록",
-    "empty": "기록 없음",
-    "tab": {
-      "recharge": "충전",
-      "cost": "사용"
-    }
-  },
   "toolsPdfSplitPage": {
     "bookmarksHint": "PDF의 내장 책갈피(1단계)를 기준으로 자동으로 여러 파일로 분할합니다.",
     "description": "PDF를 페이지 범위, 고정 페이지 수 또는 책갈피로 여러 파일로 분할합니다",
@@ -24972,7 +24943,10 @@
     "convertMinHint": "최소 100포인트(¥1)",
     "convertAlreadyDone": "해당 교환 요청은 이미 처리되어 중복 차감되지 않았습니다",
     "convertSuccess": "{points} AI포인트를 교환했습니다. 현재 포인트 잔액: {balance}",
-    "convertFailed": "교환에 실패했습니다. 잠시 후 다시 시도하세요"
+    "convertFailed": "교환에 실패했습니다. 잠시 후 다시 시도하세요",
+    "permanent": "영구 잔액",
+    "dailyCredit": "오늘 지급",
+    "balanceAfter": "변동 후 잔액"
   },
   "withdrawals": {
     "allStatus": "모든 상태",
@@ -25751,20 +25725,6 @@
     "amount": "금액",
     "empty": "주문 없음",
     "noMore": "더 이상 없습니다"
-  },
-  "pointHistory": {
-    "title": "포인트 내역",
-    "empty": "포인트 기록 없음",
-    "balance": "잔액"
-  },
-  "pointsRecord": {
-    "tabAll": "전체",
-    "tabEarn": "획득",
-    "tabSpend": "지출",
-    "title": "포인트 기록",
-    "balance": "포인트 잔액",
-    "empty": "포인트 기록 없음",
-    "balanceAfter": "변동 후 잔액"
   },
   "privacy": {
     "sectionData": "데이터 수집",

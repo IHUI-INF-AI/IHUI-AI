@@ -15,6 +15,9 @@ export const MASTER_ERROR_MESSAGES: Record<MasterErrorsLocale, Record<string, st
     "timeout": "服务响应用时太久，稍后再试",
     "badData": "服务返回的数据不太对，刷新后再试",
     "generic": "操作没成功，稍后再试",
+    "streamFailed": "流式调用失败",
+    "streamUnavailable": "流式通道不可用（HTTP {status}）",
+    "fallbackFailed": "总管回复失败",
   },
   'zh-TW': {
     "auth": "登入狀態過期了，重新整理頁面並重新登入",
@@ -29,6 +32,9 @@ export const MASTER_ERROR_MESSAGES: Record<MasterErrorsLocale, Record<string, st
     "timeout": "服務回應耗時太久，稍後再試",
     "badData": "服務回傳的資料不太對，重新整理後再試",
     "generic": "操作沒成功，稍後再試",
+    "streamFailed": "串流呼叫失敗",
+    "streamUnavailable": "串流通道不可用（HTTP {status}）",
+    "fallbackFailed": "總管回覆失敗",
   },
   'en': {
     "auth": "Your session has expired. Refresh the page and sign in again.",
@@ -43,6 +49,9 @@ export const MASTER_ERROR_MESSAGES: Record<MasterErrorsLocale, Record<string, st
     "timeout": "The service took too long to respond. Try again later.",
     "badData": "The service returned unexpected data. Refresh and try again.",
     "generic": "The action did not succeed. Try again later.",
+    "streamFailed": "Streaming request failed",
+    "streamUnavailable": "Streaming channel unavailable (HTTP {status})",
+    "fallbackFailed": "Master reply failed",
   },
   'ja': {
     "auth": "ログイン状態が期限切れです。ページを更新して再ログインしてください",
@@ -57,6 +66,9 @@ export const MASTER_ERROR_MESSAGES: Record<MasterErrorsLocale, Record<string, st
     "timeout": "サービス応答に時間がかかりすぎました。後で再試行してください",
     "badData": "サービスから想定外のデータが返りました。更新して再試行してください",
     "generic": "操作に失敗しました。後で再試行してください",
+    "streamFailed": "ストリーミング呼び出しに失敗しました",
+    "streamUnavailable": "ストリーミングチャネルを利用できません（HTTP {status}）",
+    "fallbackFailed": "総管の応答に失敗しました",
   },
   'ko': {
     "auth": "로그인 상태가 만료되었습니다. 페이지를 새로고침한 뒤 다시 로그인하세요",
@@ -71,5 +83,8 @@ export const MASTER_ERROR_MESSAGES: Record<MasterErrorsLocale, Record<string, st
     "timeout": "서비스 응답이 너무 오래 걸립니다. 잠시 후 다시 시도하세요",
     "badData": "서비스가 예상치 못한 데이터를 반환했습니다. 새로고침 후 다시 시도하세요",
     "generic": "작업이 성공하지 못했습니다. 잠시 후 다시 시도하세요",
+    "streamFailed": "스트리밍 호출 실패",
+    "streamUnavailable": "스트리밍 채널을 사용할 수 없습니다(HTTP {status})",
+    "fallbackFailed": "총괄 응답 실패",
   },
 }
