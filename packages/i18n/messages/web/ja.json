@@ -23340,7 +23340,8 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略"
+        "strategy": "戦略",
+        "loginPrompt": "ログインしてゲートウェイの Combo チェーンを表示してください"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -23447,7 +23448,11 @@
           "local": "ローカル",
           "notConfigured": "未設定",
           "total": "合計"
-        }
+        },
+        "lastChecked": "最終確認:{time}",
+        "loadFailed": "読み込みに失敗しました",
+        "retryHint": "しばらくしてから再試行してください",
+        "retry": "再試行"
       },
       "subtitle": "Provider状態、Comboチェーン管理、Token圧縮デモ",
       "tabs": {

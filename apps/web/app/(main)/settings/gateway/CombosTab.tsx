@@ -90,7 +90,7 @@ export function CombosTab() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的网关 Combo 链" />
+        <AuthGatePrompt message={t('loginPrompt')} />
       ) : (
         <>
           {isLoading && (

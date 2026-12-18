@@ -23516,7 +23516,8 @@
         "empty": "No combo chains yet. Click \"New Combo\" to create one",
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
-        "strategy": "Strategy"
+        "strategy": "Strategy",
+        "loginPrompt": "Please sign in to view your gateway Combo chains"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -23623,7 +23624,11 @@
           "local": "Local",
           "notConfigured": "Not Configured",
           "total": "Total"
-        }
+        },
+        "lastChecked": "Last checked: {time}",
+        "loadFailed": "Failed to load",
+        "retryHint": "Please try again later",
+        "retry": "Retry"
       },
       "subtitle": "Provider health, Combo chain management, Token compaction demo",
       "tabs": {

@@ -281,6 +281,8 @@ const LOCALIZED_FILES = [
   'app/(main)/purchase/helpers.ts',
   'app/(main)/purchase/SubscribeTab.tsx',
   'app/(main)/purchase/TopupTab.tsx',
+  'app/(main)/settings/gateway/ProvidersHealthTab.tsx',
+  'app/(main)/settings/gateway/CombosTab.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
