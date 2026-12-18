@@ -299,7 +299,7 @@
     "saveFailed": "保存失败"
   },
   "repoWiki": {
-    "title": "Repo Wiki",
+    "title": "代码仓库百科",
     "description": "从本地代码仓库自动生成架构与模块知识库",
     "generateSection": "生成 Wiki",
     "repoNameLabel": "仓库名",
@@ -15426,7 +15426,7 @@
       "taskInput": "任务输入（JSON，可选）",
       "taskName": "任务名称",
       "taskStatus": "任务状态",
-      "title": "A2A 智能体互联"
+      "title": "智能体互联"
     },
     "aigc": {
       "3d": "3D 建模",
@@ -15466,7 +15466,7 @@
       "subtitle": "精选 AI 生成内容工具，助力教学与创作",
       "text": "文生文",
       "tips": "使用技巧",
-      "title": "AIGC 工具库",
+      "title": "AI 创作工具库",
       "total": "共 {n} 个工具",
       "useCases": "使用场景",
       "userCount": "用户量",
@@ -15809,17 +15809,17 @@
       "empty": "暂无数据",
       "error": "加载失败",
       "fields": "字段",
-      "inputSchema": "输入契约",
+      "inputSchema": "输入要求",
       "loading": "加载中...",
       "name": "人设名称",
       "noPersonas": "暂无可用人设",
       "optional": "可选",
-      "outputSchema": "输出契约",
+      "outputSchema": "输出要求",
       "required": "必填",
       "searchPlaceholder": "搜索人设...",
       "selectPersona": "选择一个人设查看详情",
-      "subtitle": "查看 AI 人设定义与输入输出契约",
-      "title": "Personas 人设中心"
+      "subtitle": "查看智能体人设定义与输入输出要求",
+      "title": "人设中心"
     },
     "policy": {
       "active": "生效中",
@@ -20553,8 +20553,8 @@
     "docs": "文档",
     "drama": "短剧",
     "edu": "教育",
-    "eduAiA2a": "A2A 智能体互联",
-    "eduAiAigc": "AIGC 工具库",
+    "eduAiA2a": "智能体互联",
+    "eduAiAigc": "AI 创作工具库",
     "eduAiCert": "教师 AI 认证",
     "eduAiCourses": "AI 课程",
     "eduAiDataRights": "数据权利",
@@ -20566,7 +20566,7 @@
     "eduAiMetaLearner": "自进化系统",
     "eduAiOrch": "编排中心",
     "eduAiOutbound": "外呼营销",
-    "eduAiPersonas": "Personas 人设",
+    "eduAiPersonas": "人设中心",
     "eduAiPolicy": "AI 政策库",
     "eduAiSecurity": "登录安全",
     "eduAiShop": "课程商城",
@@ -20687,7 +20687,7 @@
     "recruitment": "招聘",
     "registry": "注册中心",
     "relayParamOps": "参数覆盖",
-    "repoWiki": "Repo Wiki",
+    "repoWiki": "代码仓库百科",
     "resources": "资源",
     "restore": "还原",
     "schedule": "任务调度",

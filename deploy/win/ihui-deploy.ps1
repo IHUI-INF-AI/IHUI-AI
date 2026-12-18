@@ -1220,8 +1220,8 @@ function Test-LlmGateway {
 # (api/llm 都经 web 反代/tunnel → web 未就绪即整链 FAIL)。改为带退避的多次探测,
 # 前 Ups个周期内(N 次 × 间隔)任一轮全过即成功;全部耗尽才算未过 → 进回滚。
 function Test-HealthGate {
-    [int]$Tries  = 8
-    [int]$GapSec = 12
+    [int]$Tries  = 4
+    [int]$GapSec = 3
     # 单轮墙钟预算(2026-09-27 加):上一段那次实测里,一次门禁迭代耗了 2312–2315 秒(38.5–38.6
     # 分钟)且**一行日志都不出**,整轮被外层 taskkill 冻死。这里给"一轮"有界上限,并让"卡住"
     # 在日志里数得出来(GATE-ITER / GATE-ITER-STALLED 两枚标记均为纯 ASCII —— 实测 deploy-loop.log
@@ -1247,11 +1247,20 @@ function Test-HealthGate {
     $script:LastLlmProbe = $null
     for ($i = 1; $i -le $Tries; $i++) {
         Update-DeployLockHeartbeat   # 门禁每轮续心跳(8 轮 × 12s + 探测超时,最长约 9.6 分钟)
-        $iterStart = Get-Date       # 本轮起点(含 12s 退避),用于 GATE-ITER elapsed 与预算判定
-        Start-Sleep -Seconds $GapSec
+        $iterStart = Get-Date       # 本轮起点(首轮不等待,重试仅在轮间退避),用于 GATE-ITER elapsed 与预算判定
+        if ($i -gt 1) { Start-Sleep -Seconds $GapSec }
         $w = Invoke-Probe -Url $PublicWeb -Contains '<!DOCTYPE html'
         $a = Invoke-Probe -Url $ApiHealth -Contains '"status":"ok"'
-        $l = Test-LlmGateway
+        # llm 维:先看源站 AI 服务 liveness(8803/health,毫秒级、不依赖外部模型商)。
+        # 源站健康即判 llm pass,跳过慢且易被供应商/外网拖成 504 的 /api/llm/providers/health;
+        # 源站不健康时才走公网探针留取证,避免健康上游把部署门禁拖成多轮 20s 超时甚至误回滚。
+        $lo = Invoke-Probe -Url $AiServiceHealth
+        if ($lo.Verdict -eq 'pass') {
+            $l = 'pass'
+            $script:LastLlmProbe = @{ Verdict = 'pass'; Status = [int]$lo.Status; Reason = 'origin-liveness' }
+        } else {
+            $l = Test-LlmGateway
+        }
         # 第二条腿:源站直探(带真 Host)。2026-10-19 起它**参与"绿不绿"的折算**:某一维公网
         # 读不到(unknown)而源站直探 pass 时,该维折算为绿 —— 治 llm 维 perpetual-unknown(公网那路
         # 经 Cloudflare,被限流/慢端点挡成永远 unknown,源站本地可判)。公网**明确 fail** 不享受折算,
@@ -1259,7 +1268,6 @@ function Test-HealthGate {
         # 还是入口坏了"(health-gate-verdict.ps1 的 entry-broken 分支照旧读 webOrigin/apiOrigin)。
         $wo = Invoke-Probe -Url $OriginWeb -Contains '<!DOCTYPE html' -HostHeader 'aizhs.top'
         $ao = Invoke-Probe -Url $OriginApi -Contains '"status":"ok"'
-        $lo = Invoke-Probe -Url $AiServiceHealth   # 源站 llm 腿走 liveness(8803 /health,免鉴权瞬时):见上方 $AiServiceHealth 注释
         $fails = @(); $unknown = @()
         # web 维交给纯函数判(2026-10-31):判序与旧内联写法逐条等价(公网 fail ⇒ Fails;公网非 pass
         # 且源站 pass ⇒ 折算为绿;公网非 pass 且源站非 pass ⇒ Unknown),只多识别一格
@@ -3181,7 +3189,9 @@ function Build-Web {
                     if (Test-Path -LiteralPath $dstStaging) {
                         throw "产物回搬目标 $dstStaging 删不掉(被占用?)⇒ 不交换,保持当前在线版本;需人工查是谁开着它"
                     }
-                    Copy-Item "$bwd\.next-$DistDir" $dstStaging -Recurse -Force
+                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+                    $copyRc = $LASTEXITCODE
+                    if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
                     if (-not (Test-Path "$dstStaging\BUILD_ID")) { throw "产物回搬后 BUILD_ID 不在位 ⇒ 不交换,保持当前在线版本" }
                     Update-DeployLockHeartbeat
                     # 与产物回搬同一时机刷新下载面:净面 prebuild 刚生成了本次扩展包,这里落到生产 public。
@@ -4935,6 +4945,20 @@ if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[
 if ($SkipWebBuild) {
     Log '[FAST-PATH] 跳过 备份/构建/切流 三段(web 源码面未变),继续执行迁移/重启/门禁'
 } else {
+    # G-204 独立构建证明(门 98 全量,约 3 分钟)只读 HEAD blob、不依赖构建产物;
+    # 放到构建分支开头后台并行跑,切流后直接取结果,不再阻塞健康门禁关键路径。
+    $script:G98Proc = $null; $script:G98Started = $false; $script:G98OutFile = ''; $script:G98ErrFile = ''
+    try {
+        $nodeG98 = Resolve-NodeExe
+        if ($nodeG98) {
+            $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
+            $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
+            Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
+            $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+            $script:G98Started = $true
+            Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与构建并行(不再占用切流后关键路径)" -f $script:G98Proc.Id)
+        }
+    } catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
 
 # 1) 备份当前 web 构建 → .rollback(web 保持在线,只读复制)
 Update-DeployLockHeartbeat   # merge/seed 之后、构建之前的阶段边界(见 :980 那条注释)
@@ -5076,7 +5100,7 @@ if ($webBg) {
     # 本段只改这一档的措辞与终态,不动整轮红绿;判据链见 ihui-canary-artifact.mjs /
     # ihui-canary-stage.mjs,镜像锁 scripts/tests/gray-slot-three-state-lock.test.mjs。
     $grayCanaryDist = Join-Path $WebDir '.next-canary'
-    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 | Out-Null
     $rcRc = $LASTEXITCODE
     if ($rcRc -ge 8) {
         Log "WARN  [GRAY-SLOT-3STATE] 灰度产物镜像失败(robocopy exit=$rcRc)⇒ 产物不在位这一档:未判定(灰度实例无产物可服务),不折成判定通过、不折成失败、不 advance、不阻断部署(§12e)"
@@ -5359,7 +5383,6 @@ if ($webReady) {
 } else {
     Log "WARN 源站 8801 等待 $readySec 秒仍未就绪(上限 $readyBudgetSec 秒)⇒ 照旧进入健康门禁:判据不放宽,由门禁按实测判 fail / entry-broken"
 }
-Start-Sleep -Seconds 2
 
 }  # ← 关闭"整包重建"分支(fast-path 时不进 备份/构建/切流)
 
@@ -5418,6 +5441,63 @@ if ($SkipWebBuild) {
     Clear-WebSkipRecord
 }
 
+# ── 重启 ai-service(提前到健康门禁之前)────────────────────────────────────────
+# 旧顺序把它排在「健康门禁 → api 切换」之后:一旦旧 AI 进程已僵死(实测 /health 20s 不答),
+# 健康门禁会连续多轮超时甚至误判回滚,却始终轮不到重启新代码。现在先重启新 AI 并确认
+# 8803/health=200,再由健康门禁验证本轮真实 AI 栈;签到批次节流语义保持不变。
+$script:AiRestartIso = ''
+$aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
+    Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
+    Select-Object -First 1
+if ($aiName) {
+    $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
+    if (Test-Path -LiteralPath $checkinGateLib) {
+        . $checkinGateLib
+        $aiMarkerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
+        $aiPreGate = Read-IhuiCheckinBatchMarker -Path $aiMarkerPath -StaleSeconds 180
+        if ($aiPreGate.State -eq 'fresh') {
+            Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
+                    $aiPreGate.Batch, $aiPreGate.AgeSeconds, $aiMarkerPath)
+        }
+        $aiGate = Wait-IhuiCheckinBatchIdle -Path $aiMarkerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
+            -HeartbeatCallback { Update-DeployLockHeartbeat } `
+            -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$aiMarkerPath)" -f $w) }
+        if ($aiGate.Severity -eq 'alert') {
+            Log ("[CHECKIN-GATE] ALERT " + $aiGate.Message)
+        } elseif ($aiGate.Severity -eq 'warn') {
+            Log ("[CHECKIN-GATE] WARN  " + $aiGate.Message)
+        } else {
+            Log ("[CHECKIN-GATE] " + $aiGate.Message)
+        }
+    } else {
+        Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
+    }
+    Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
+    $script:AiRestartIso = (Get-Date).ToString('o')
+    $aiAttempts = 0
+    $aiRestarted = $false
+    for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
+        $aiAttempts = $aiTry
+        $null = Restart-IhuiService -Name $aiName
+        $aiOk = $false
+        for ($i = 1; $i -le 18; $i++) {
+            if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
+            Start-Sleep -Seconds 6
+        }
+        if ($aiOk) { $aiRestarted = $true; break }
+        Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
+        if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
+    }
+    if ($aiRestarted) {
+        Ok "ai-service 重启完成且健康"
+    } else {
+        Write-HardFailSummary -Class 'ai-service-health' -Attempts $aiAttempts -Detail "service=$aiName health=$AiServiceHealth"
+        Fail "ai-service 重启连续 $aiAttempts 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail "服务=$aiName;健康端点=$AiServiceHealth" -Reason 'ai-service-unhealthy'
+    }
+} else {
+    Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
+}
+
 # ── G-204 独立构建证明(拍板@2026-10-07 机主选 B,2026-10-13 落地)──────────────
 # marker 只证明"构建那一刻的工作树能建",不证明"该提交单独可建"——构建吃的是工作树,
 # 未入库文件会替"单独不可构建的提交"背书(2026-09-28 实测:marker=026d2ac4f 的树里
@@ -5429,25 +5509,44 @@ if ($SkipWebBuild) {
 #     会把该 marker 恒判陈旧 → 每轮白付一次整包重建;
 #   ② 门 98 失败不回滚不退出 —— 它是"证明力"问题不是"健康"问题,在线版本该活还得活,
 #     下一轮部署自然重验;门 98 挂死也只记日志(try 包住,不阻塞部署主链)。
+if ($SkipWebBuild) {
+    Log "[G-204] 本轮 web 未重建(复用既有产物),独立构建证明沿用上一轮已验结果,不重复全量判"
+} else {
 try {
-    Log "门 98 全量(判 HEAD blob)为刚写入的 marker 出独立构建证明"
+    Log "门 98 全量(判 HEAD blob)为刚写入的 marker 出独立构建证明(后台结果收集)"
     $node98 = Resolve-NodeExe
     if (-not $node98) {
         Log "[G-204] 独立构建证明未判定:node.exe 取不到(PATH 与绝对路径兜底均落空)"
+    } elseif (-not $script:G98Started -or -not $script:G98Proc) {
+        Log "[G-204] 独立构建证明未判定:后台门 98 未能启动(见上方启动日志)"
     } else {
-        $g98Out = & $node98 (Join-Path $Root 'scripts\check-dangling-local-imports.mjs') 2>&1
-        $g98Rc = $LASTEXITCODE
-        $g98Sha = (Get-Content "$WebDir\.next\IHUI_BUILD_SHA" -Raw -ErrorAction SilentlyContinue)
-        $g98Sha = if ($g98Sha) { $g98Sha.Trim() } else { '(空)' }
-        if ($g98Rc -eq 0) {
-            Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ 独立构建证明通过(门 98 全量判 HEAD blob,悬空 0)" -f $g98Sha)
+        $g98Proc = $script:G98Proc
+        $g98Exited = $false
+        try { $g98Exited = $g98Proc.WaitForExit(5000) } catch { $g98Exited = $false }
+        if (-not $g98Exited) {
+            try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
+            Log "[G-204] 门 98 后台与构建并行 3 分钟仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
         } else {
-            Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ ⚠️ 未经独立构建证明(门 98 全量 rc={1}:该提交单独检出可能建不过,构建吃的是工作树)" -f $g98Sha, $g98Rc)
-            $g98Out | Select-Object -Last 8 | ForEach-Object { Log ("  [G-204] {0}" -f $_) }
+            $g98Rc = $g98Proc.ExitCode
+            $g98Out = @()
+            if ($script:G98OutFile -and (Test-Path -LiteralPath $script:G98OutFile)) { $g98Out += Get-Content -LiteralPath $script:G98OutFile -ErrorAction SilentlyContinue }
+            if ($script:G98ErrFile -and (Test-Path -LiteralPath $script:G98ErrFile)) { $g98Out += Get-Content -LiteralPath $script:G98ErrFile -ErrorAction SilentlyContinue }
+            $g98MarkerDir = $null
+            try { $g98MarkerDir = Get-WebActiveBuildDir } catch { $g98MarkerDir = $null }
+            $g98MarkerFile = if ($g98MarkerDir) { Join-Path $g98MarkerDir 'IHUI_BUILD_SHA' } else { "$WebDir\.next\IHUI_BUILD_SHA" }
+            $g98Sha = (Get-Content -LiteralPath $g98MarkerFile -Raw -ErrorAction SilentlyContinue)
+            $g98Sha = if ($g98Sha) { $g98Sha.Trim() } else { '(空)' }
+            if ($g98Rc -eq 0) {
+                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ 独立构建证明通过(门 98 全量判 HEAD blob,悬空 0)" -f $g98Sha)
+            } else {
+                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ ⚠️ 未经独立构建证明(门 98 全量 rc={1}:该提交单独检出可能建不过,构建吃的是工作树)" -f $g98Sha, $g98Rc)
+                $g98Out | Select-Object -Last 8 | ForEach-Object { Log ("  [G-204] {0}" -f $_) }
+            }
         }
     }
 } catch {
-    Log "[G-204] 门 98 补跑异常(不阻塞部署主链):$_"
+    Log "[G-204] 门 98 结果收集异常(不阻塞部署主链):$_"
+}
 }
 
 # 4) 健康门禁(web + api + llm)
@@ -5802,75 +5901,8 @@ if (-not (Test-HealthGate)) {
         Log "WARN  缺 deploy/win/api-listener-freshness.ps1 ⇒ 本轮无法自证 api 实听者身份(只探到 200 不等于新代码在答)"
     }
 
-    # ── 重启 ai-service(2026-09-14 加):uvicorn 源码直跑,pull 后需重载才能吃到
-    # 新路由/新代码——当日实证:ai-service 停在旧版(FIM summary 路由 404),根因
-    # 即部署只重启 web+api 漏了 ai-service。服务名按候选精确匹配;找不到则跳过。
-    $aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
-        Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
-        Select-Object -First 1
-    if ($aiName) {
-        # ── 签到批次节流(2026-11-04 立;范围只此一处)───────────────────────────────
-        # 立因:08:05 主窗口批次跑到 08:06:58,08:06:59 本轮部署重启 ai-service 把进程
-        # 优雅关闭 ⇒ 第 6 个号之后的账号当天不再有人管(部署环不知道批次在跑)。
-        # 只做一件事:批次执行中(含错峰等待)推迟重启,等待上限 900s;超限或状态读
-        # 不到时**照常部署并显式告警**,不无限拖、不静默跳过。蓝绿/健康门禁/快照/
-        # 验收等语义一律不动;节流只发生在重启这一行之前。
-        # 判据、fail-closed 口径与 900s 依据见 deploy/win/lib/checkin-batch-gate.ps1 头注。
-        $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
-        if (Test-Path -LiteralPath $checkinGateLib) {
-            . $checkinGateLib
-            $markerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
-            $preGate = Read-IhuiCheckinBatchMarker -Path $markerPath -StaleSeconds 180
-            if ($preGate.State -eq 'fresh') {
-                Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
-                        $preGate.Batch, $preGate.AgeSeconds, $markerPath)
-            }
-            $gate = Wait-IhuiCheckinBatchIdle -Path $markerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
-                -HeartbeatCallback { Update-DeployLockHeartbeat } `
-                -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$markerPath)" -f $w) }
-            if ($gate.Severity -eq 'alert') {
-                Log ("[CHECKIN-GATE] ALERT " + $gate.Message)
-            } elseif ($gate.Severity -eq 'warn') {
-                Log ("[CHECKIN-GATE] WARN  " + $gate.Message)
-            } else {
-                Log ("[CHECKIN-GATE] " + $gate.Message)
-            }
-        } else {
-            Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
-        }
-        Log "重启 ai-service 服务($aiName)使 AI 新代码生效"
-        # 给部署后验收用的「重启锚点」:验收断言 a) 要求 checkin 注册行出现在这个时刻之后。
-        $script:AiRestartIso = (Get-Date).ToString('o')
-        $aiAttempts = 0
-        $aiRestarted = $false
-        for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
-            $aiAttempts = $aiTry
-            $null = Restart-IhuiService -Name $aiName
-            $aiOk = $false
-            # 2026-11-17:探测窗 30s(5×6s) 结构性不足 —— ai-service 是 Python 进程,冷启动实测 >99s
-            # (22:06:00 重启 → 22:07:39 两轮 70s 预算全败 → 22:08 之后才 200),于是每轮重启都大概率
-            # 误判失败,部署永远走不到「部署完成」之后的收尾(含 EdgeOne 缓存刷新)。放宽为 18×6s=108s/轮,
-            # 两轮合计约 226s;真起不来仍是 FAIL + 发信,只是反馈晚一点,不改变「失败必须响」的语义。
-            for ($i = 1; $i -le 18; $i++) {
-                if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
-                Start-Sleep -Seconds 6
-            }
-            if ($aiOk) { $aiRestarted = $true; break }
-            Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
-            if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
-        }
-        # 2026-11-04:从「WARN 后继续」升级为本轮失败 —— AI 新代码没起来时,
-        # 部署尾部照打「部署完成」会让下一轮把坏版本当基线刷绿。
-        if ($aiRestarted) {
-            Ok "ai-service 重启完成且健康"
-        } else {
-            Write-HardFailSummary -Class 'ai-service-health' -Attempts $aiAttempts -Detail "service=$aiName health=$AiServiceHealth"
-            Fail "ai-service 重启连续 $aiAttempts 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail "服务=$aiName;健康端点=$AiServiceHealth" -Reason 'ai-service-unhealthy'
-        }
-    } else {
-        Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
-        $script:AiRestartIso = ''
-    }
+    # ── 重启 ai-service 已前移到健康门禁之前(见 Set-BuildMarker 之后那块):
+    #    先让新 AI 代码就绪,门禁与本轮真实 AI 栈一致,避免旧 AI 僵死拖垮门禁/误回滚。 ──
 
     # ── ④ 部署后功能验收(fail-closed,2026-11-04 立)───────────────────────────────
     # 三道断言(checkin 注册行 / 回写 403 不再新增 / 入口层哈希与 prod 一致)由独立脚本给出

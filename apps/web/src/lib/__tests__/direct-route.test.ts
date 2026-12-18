@@ -8,9 +8,11 @@ import {
   buildDirectRouteBootScript,
   buildRouteSwitchUrl,
   DIRECT_ROUTE_BOOT_SCRIPT,
+  DESKTOP_DIRECT_UA_MARKER,
   FAST_DIRECT_ORIGIN,
   isDirectRouteEligibleLocation,
   isFastDirectLocation,
+  isLegacyDesktopShell,
   isProxyWebLocation,
   PROXY_WEB_ORIGIN,
   shouldSkipDirectRouteForUserAgent,
@@ -80,6 +82,14 @@ describe('direct-route — URL 切换与爬虫跳过', () => {
     expect(script).toContain('ihui_direct_route')
     expect(script).toContain('window.top!==window')
     expect(script).toContain('loc.replace')
+    expect(script).toContain(DESKTOP_DIRECT_UA_MARKER)
+  })
+
+  it('旧版桌面薄壳(无直连 UA 标记)跳过直连;新版带标记才放行', () => {
+    const normalUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36'
+    expect(isLegacyDesktopShell(normalUA, false)).toBe(false)
+    expect(isLegacyDesktopShell(normalUA, true)).toBe(true)
+    expect(isLegacyDesktopShell(`${normalUA} ${DESKTOP_DIRECT_UA_MARKER}`, true)).toBe(false)
   })
 })
 
