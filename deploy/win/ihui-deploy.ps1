@@ -3101,6 +3101,18 @@ function Build-Web {
             }
             # 上轮"零拷贝发布"把 dist 整份改名进了生产,缓存只留在 .cache 主仓 ⇒ 这里同样要吃回来。
             if (-not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and (Test-Path -LiteralPath $__turboKeep)) { $__turboKept = $true }
+            # 2026-12-18 兜底:构建缓存实测会随轮次长大(1.6GB→2.0GB),超过 6GB 直接丢弃一轮,
+            # 宁可冷构建一次也不让缓存无声吃盘。
+            if ($__turboKept) {
+                try {
+                    $__cBytes = (Get-ChildItem -LiteralPath $__turboKeep -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+                    if ($__cBytes -gt 6GB) {
+                        Log "[BUILD] 持久缓存 $([math]::Round($__cBytes/1GB,2))GB 超上限 6GB ⇒ 本轮丢弃重建,避免吃盘"
+                        [IO.Directory]::Delete($__turboKeep, $true)
+                        $__turboKept = $false
+                    }
+                } catch {}
+            }
             if ($__turboKept) {
                 try {
                     [void](New-Item -ItemType Directory -Path (Join-Path $__stage 'cache') -Force)
@@ -6426,10 +6438,34 @@ if (-not (Test-HealthGate)) {
         if ($frState -eq 'fresh') {
             Ok "api 实听者已是本轮新进程($frBody)"
         } elseif ($frState -eq 'stale') {
-            Log "ALERT STALE-API-LISTENER 健康 200 但应答进程早于本轮起点 ⇒ 新代码未上岗($frBody)"
-            Log '  出路:按上面 pids **精确** Stop-Process 旧树(禁止按映像名批杀,会连带杀掉部署环),再 Start-Service,然后复跑 deploy/win/api-listener-freshness.ps1'
-            Write-HardFailSummary -Class 'api-listener-stale' -Attempts 2 -Detail $frBody
-            Fail "api 实听者仍是旧进程(stale,复测 2 次):本轮失败,不打印部署完成、不刷绿" -Detail "FRESHNESS=$frBody" -Reason 'api-listener-stale'
+            # 2026-12-18 修(实测误报):api 蓝绿在目标色记录的代码 sha 与本次一致时会跳过重启
+            # (decideColorStart 的既有语义:同码不重起,避免无谓冷启动)。此时"应答进程早于本轮起点"
+            # 是**预期事实**,不是"新代码未上岗"。原判据只问进程年龄不问代码面 ⇒ 同一 sha 连续部署
+            # 时每轮必红,还会触发 10 分钟退避把部署环卡死(20:05 轮实证)。这里补一条事实核对:
+            # 运行记录里该活跃色通过健康门禁的代码 sha == 本轮代码 sha ⇒ 同码放行;不等(真换了代码)
+            # 仍按原口径硬失败,一格不放宽。
+            $apiSameCode = $false
+            try {
+                $rtFile = Join-Path $Root 'deploy\run\api-bluegreen-runtime.json'
+                $stFile2 = Join-Path $Root 'deploy\run\api-bluegreen.json'
+                if ($buildSha -and (Test-Path -LiteralPath $rtFile) -and (Test-Path -LiteralPath $stFile2)) {
+                    $rtJ = Get-Content -LiteralPath $rtFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $stJ = Get-Content -LiteralPath $stFile2 -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $activeCol = [string]$stJ.active
+                    if ($activeCol -and $rtJ.PSObject.Properties.Name -contains $activeCol) {
+                        $activeSha = [string]$rtJ.$activeCol.sha
+                        if ($activeSha -and $activeSha.ToLower() -eq $buildSha.ToLower()) { $apiSameCode = $true }
+                    }
+                }
+            } catch { Log "WARN  api 代码面核对失败(按原口径判红):$($_.Exception.Message)" }
+            if ($apiSameCode) {
+                Ok "api 实听者为本轮前起的既有进程,但代码面同一 sha($($buildSha.Substring(0,10)))⇒ 同码不重启属预期,身份校验按同码放行($frBody)"
+            } else {
+                Log "ALERT STALE-API-LISTENER 健康 200 但应答进程早于本轮起点 ⇒ 新代码未上岗($frBody)"
+                Log '  出路:按上面 pids **精确** Stop-Process 旧树(禁止按映像名批杀,会连带杀掉部署环),再 Start-Service,然后复跑 deploy/win/api-listener-freshness.ps1'
+                Write-HardFailSummary -Class 'api-listener-stale' -Attempts 2 -Detail $frBody
+                Fail "api 实听者仍是旧进程(stale,复测 2 次):本轮失败,不打印部署完成、不刷绿" -Detail "FRESHNESS=$frBody" -Reason 'api-listener-stale'
+            }
         } else {
             Log "WARN  api 实听者身份未判定 ⇒ 既不记绿也不冒红(undetermined,按既有语义只 warn、失败摘要里单列)($frBody)"
         }
