@@ -27,8 +27,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -246,10 +246,12 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
-              variant="danger"
-              description={dashboardError}
+            <ErrorState
+              message="编排状态加载失败"
+              hint={dashboardError}
+              onRetry={() => void handleRefresh()}
+              retryLabel="重试"
+              dense
             />
           ) : status ? (
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
@@ -316,10 +318,12 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
-              variant="danger"
-              description={dashboardError}
+            <ErrorState
+              message="编排仪表盘加载失败"
+              hint={dashboardError}
+              onRetry={() => void handleRefresh()}
+              retryLabel="重试"
+              dense
             />
           ) : dashboard ? (
             <>
@@ -461,16 +465,15 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : eventsError && events.length === 0 ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
-              variant="danger"
-              description={eventsError}
+            <ErrorState
+              message="编排事件流加载失败"
+              hint={eventsError}
+              onRetry={() => void handleRefresh()}
+              retryLabel="重试"
+              dense
             />
           ) : events.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-              <Radio className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noEvents')}</p>
-            </div>
+            <Empty icon={Radio} title={t('noEvents')} variant="dense" />
           ) : (
             <ul className="max-h-[480px] space-y-1.5 overflow-y-auto pr-1">
               {events.map((event, i) => (

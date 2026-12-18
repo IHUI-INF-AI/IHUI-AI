@@ -14,7 +14,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { paymentMethodLabel } from '../constants'
 
@@ -77,11 +77,7 @@ export function RefundsTab({
       </Card>
 
       {isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-          variant="danger"
-          description="加载退费记录失败，请稍后重试"
-        />
+        <ErrorState message="加载退费记录失败，请稍后重试" dense />
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">

@@ -34,9 +34,9 @@ import {
   DialogDescription,
 } from '@ihui/ui-react'
 
-import { ListPager, PageShell } from '@/components/common'
+import { Empty, ListPager, PageShell } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 // =============================================================================
 // 类型定义(与 packages/database/src/schema 对齐,禁止 any)
@@ -254,16 +254,15 @@ export default function EduAiLearnMapPage() {
             {t('loading')}
           </div>
         ) : mapQuery.error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
-            variant="danger"
-            description={(mapQuery.error as Error).message}
+          <ErrorState
+            message="学习地图加载失败"
+            hint={(mapQuery.error as Error).message}
+            onRetry={() => void mapQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : maps.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-            <MapIcon className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('empty')}</p>
-          </div>
+          <Empty icon={MapIcon} title={t('empty')} variant="dense" />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {maps.map((map) => {
@@ -338,16 +337,15 @@ export default function EduAiLearnMapPage() {
             {t('loading')}
           </div>
         ) : topicQuery.error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
-            variant="danger"
-            description={(topicQuery.error as Error).message}
+          <ErrorState
+            message="精品专题加载失败"
+            hint={(topicQuery.error as Error).message}
+            onRetry={() => void topicQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : topics.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-            <Layers className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('empty')}</p>
-          </div>
+          <Empty icon={Layers} title={t('empty')} variant="dense" />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {topics.map((topic) => (
@@ -431,10 +429,12 @@ export default function EduAiLearnMapPage() {
               {t('loading')}
             </div>
           ) : mapDetailQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
-              variant="danger"
-              description={(mapDetailQuery.error as Error).message}
+            <ErrorState
+              message="地图详情加载失败"
+              hint={(mapDetailQuery.error as Error).message}
+              onRetry={() => void mapDetailQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : mapDetail ? (
             <div className="space-y-4 text-body">
@@ -508,10 +508,12 @@ export default function EduAiLearnMapPage() {
               {t('loading')}
             </div>
           ) : topicDetailQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
-              variant="danger"
-              description={(topicDetailQuery.error as Error).message}
+            <ErrorState
+              message="专题详情加载失败"
+              hint={(topicDetailQuery.error as Error).message}
+              onRetry={() => void topicDetailQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : topicDetail ? (
             <div className="space-y-4 text-body">
@@ -547,16 +549,15 @@ export default function EduAiLearnMapPage() {
                     {t('loading')}
                   </div>
                 ) : topicLessonsQuery.isError ? (
-                  <AiAlert
-                    ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
-                    variant="danger"
-                    description={(topicLessonsQuery.error as Error).message}
+                  <ErrorState
+                    message="关联课程加载失败"
+                    hint={(topicLessonsQuery.error as Error).message}
+                    onRetry={() => void topicLessonsQuery.refetch()}
+                    retryLabel="重试"
+                    dense
                   />
                 ) : topicLessons.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-6">
-                    <Info className="h-6 w-6 text-muted-foreground" />
-                    <p className="text-label text-muted-foreground">{t('noCourses')}</p>
-                  </div>
+                  <Empty icon={Info} title={t('noCourses')} variant="dense" />
                 ) : (
                   <ul className="space-y-2">
                     {topicLessons.map((lesson) => (

@@ -25,8 +25,8 @@ import {
   Input,
 } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Empty, PageShell } from '@/components/common'
 
 interface Fund {
   id: string
@@ -76,7 +76,7 @@ export default function FundDataPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['fund-data', debounced],
     queryFn: () => {
       const qs = new URLSearchParams({ page: '1', pageSize: '50' })
@@ -133,17 +133,15 @@ export default function FundDataPage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
-              variant="danger"
-              title={t('error')}
-              description={(error as Error).message}
+            <ErrorState
+              message={t('error')}
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : funds.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
-              <DollarSign className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noFunds')}</p>
-            </div>
+            <Empty icon={DollarSign} title={t('noFunds')} variant="dense" />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">
@@ -214,17 +212,15 @@ export default function FundDataPage() {
               {t('loading')}
             </div>
           ) : historyQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
-              variant="danger"
-              title={t('error')}
-              description={(historyQuery.error as Error).message}
+            <ErrorState
+              message={t('error')}
+              hint={(historyQuery.error as Error).message}
+              onRetry={() => void historyQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : history.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-8">
-              <Calendar className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noFunds')}</p>
-            </div>
+            <Empty icon={Calendar} title={t('noFunds')} variant="dense" />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">

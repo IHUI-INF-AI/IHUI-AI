@@ -21,7 +21,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { paymentMethodLabel } from '../constants'
 
@@ -208,11 +208,7 @@ export function PaymentsTab({
       )}
 
       {isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-          variant="danger"
-          description="加载缴费记录失败，请稍后重试"
-        />
+        <ErrorState message="加载缴费记录失败，请稍后重试" dense />
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">

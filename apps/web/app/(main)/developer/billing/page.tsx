@@ -13,9 +13,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 const BILL_STATUS_KEYS: Record<'paid' | 'pending' | 'failed', string> = {
   paid: 'status.paid',
@@ -71,12 +71,9 @@ export default function BillingPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'billing'],
-    queryFn: () =>
-      apiOrThrow<BillingData>('/api/developer/billing').catch(
-        () => ({ bills: [], paymentMethods: [] }) as BillingData,
-      ),
+    queryFn: () => apiOrThrow<BillingData>('/api/developer/billing'),
     enabled: allow,
   })
 
@@ -101,16 +98,20 @@ export default function BillingPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.billing.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看账单与支付方式" />
+      ) : isLoading ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : error ? (
+        <ErrorState
+          message="账单数据加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : (
         <>
           <Card>
@@ -130,9 +131,7 @@ export default function BillingPage() {
                 </Button>
               </div>
               {paymentMethods.length === 0 ? (
-                <p className="py-3 text-center text-label text-muted-foreground">
-                  {t('noPaymentMethods')}
-                </p>
+                <Empty title={t('noPaymentMethods')} variant="dense" />
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {paymentMethods.map((p) => (
@@ -162,13 +161,8 @@ export default function BillingPage() {
           <Card>
             <CardContent className="p-0">
               <div className="px-4 py-2.5 section-title-sm">{t('billRecords')}</div>
-              {isLoading ? (
-                <div className="empty-state-center">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </div>
-              ) : bills.length === 0 ? (
-                <p className="py-8 text-center text-body text-muted-foreground">{t('noBills')}</p>
+              {bills.length === 0 ? (
+                <Empty title={t('noBills')} variant="dense" />
               ) : (
                 <div className="space-y-2">
                   {bills.map((b) => {

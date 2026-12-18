@@ -13,9 +13,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface PlanInfo {
   id: string
@@ -52,12 +52,9 @@ export default function SubscriptionPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'subscription'],
-    queryFn: () =>
-      apiOrThrow<SubscriptionData>('/api/developer/subscription').catch(
-        () => ({}) as SubscriptionData,
-      ),
+    queryFn: () => apiOrThrow<SubscriptionData>('/api/developer/subscription'),
     enabled: allow,
   })
 
@@ -99,15 +96,6 @@ export default function SubscriptionPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.subscription.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
-      {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看开发者订阅" />
       ) : isLoading ? (
@@ -115,6 +103,13 @@ export default function SubscriptionPage() {
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
+      ) : error ? (
+        <ErrorState
+          message="订阅信息加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : (
         <>
           {data?.planName && (
@@ -185,7 +180,9 @@ export default function SubscriptionPage() {
             </Card>
           )}
 
-          {plans.length > 0 && (
+          {plans.length === 0 ? (
+            <Empty title="暂无可选套餐" variant="dense" />
+          ) : (
             <div>
               <p className="mb-2 section-title-sm">{t('upgradePlans')}</p>
               <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ArrowRight, Loader2, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -41,7 +41,7 @@ export default function ContextOverviewPage() {
   const vizQ = useQuery({
     queryKey: ['context', 'visualization', 'overview'],
     enabled: allow,
-    queryFn: () => fetchVisualization().catch(() => null),
+    queryFn: fetchVisualization,
   })
 
   const [sources, setSources] = React.useState<ContextSource[]>([])
@@ -128,10 +128,13 @@ export default function ContextOverviewPage() {
               {dist ? (
                 <TokenPieChart distribution={dist} />
               ) : (
-                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
-                  <span>{t('tokenEmpty')}</span>
-                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.session_empty' }} />
-                </div>
+                <Empty
+                  title={t('tokenEmpty')}
+                  action={
+                    <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.session_empty' }} />
+                  }
+                  variant="dense"
+                />
               )}
             </CardContent>
           </Card>
@@ -148,10 +151,13 @@ export default function ContextOverviewPage() {
                   onBudgetChange={handleBudget}
                 />
               ) : (
-                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
-                  <span>{t('sourcesEmpty')}</span>
-                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.sources_empty' }} />
-                </div>
+                <Empty
+                  title={t('sourcesEmpty')}
+                  action={
+                    <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.sources_empty' }} />
+                  }
+                  variant="dense"
+                />
               )}
             </CardContent>
           </Card>

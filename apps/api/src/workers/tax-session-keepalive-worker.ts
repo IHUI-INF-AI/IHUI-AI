@@ -71,7 +71,7 @@ let pendingDbSync: {
   gatewayConfirmedOk: boolean
   probedAt: Date
 } | null = null
-const SSO_PROBE_MIN_INTERVAL_MS = 5 * 60_000
+const SSO_PROBE_MIN_INTERVAL_MS = 3 * 60_000
 let lastSsoProbeAt = 0
 let lastSsoAlive: boolean | null = null
 let lastSsoTokenSig = ''
@@ -255,7 +255,7 @@ async function runOfflineFallback(dbError: string): Promise<typeof lastTick> {
 }
 
 /**
- * 统一身份认证 SSO 保活：每 5 分钟用当前 SSO 主票调一次授权端点（不消费授权码）。
+ * 统一身份认证 SSO 保活：每 3 分钟用当前 SSO 主票调一次授权端点（不消费授权码）。
  * 这样 SSO 会话与服务端业务会话两层都保持活跃；一旦业务票失效，自动重授权链路才
  * 有可用 SSO 兜底。SSO 主票更新（重新登录后快照推送）时立即重新探测。
  */

@@ -17,7 +17,6 @@ import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface LogItem {
   id: string
@@ -95,14 +94,7 @@ export default function LogsPage() {
 
   return (
     <PageShell className="space-y-4">
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.logs.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
+      
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex shrink-0 flex-nowrap gap-1">
           {STATUS_FILTERS.map((f) => (

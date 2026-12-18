@@ -36,7 +36,8 @@ import {
 } from '@ihui/ui-react'
 
 import { Empty, ListPager, PageShell } from '@/components/common'
-import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
@@ -101,7 +102,7 @@ export default function EduAiPolicyPage() {
     setPage(1)
   }, [debouncedKeyword, level])
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['edu-ai', 'policy', page, debouncedKeyword, level],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -119,6 +120,7 @@ export default function EduAiPolicyPage() {
     isLoading: detailLoading,
     isError: detailError,
     error: detailErrorObj,
+    refetch: refetchDetail,
   } = useQuery({
     queryKey: ['edu-ai', 'policy', 'detail', selectedId],
     queryFn: () =>
@@ -213,10 +215,11 @@ export default function EduAiPolicyPage() {
           {t('loading')}
         </div>
       ) : isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="政策列表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       ) : list.length === 0 ? (
         <Empty
@@ -300,10 +303,12 @@ export default function EduAiPolicyPage() {
               {t('loading')}
             </div>
           ) : detailError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
-              variant="danger"
-              description={(detailErrorObj as Error).message}
+            <ErrorState
+              message="政策详情加载失败"
+              hint={(detailErrorObj as Error).message}
+              onRetry={() => void refetchDetail()}
+              retryLabel="重试"
+              dense
             />
           ) : detail ? (
             <div className="space-y-4">

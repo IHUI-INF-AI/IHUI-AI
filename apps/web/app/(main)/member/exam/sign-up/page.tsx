@@ -13,10 +13,10 @@ import { ClipboardList, Loader2, CalendarClock, Lock } from 'lucide-react'
 
 import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface SignUpRow {
   id: string
@@ -66,7 +66,7 @@ export default function MemberExamSignUpPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'exam', 'signups', page],
     queryFn: async () => {
       const r = await getMySignUps({ page, pageSize: PAGE_SIZE })
@@ -159,10 +159,12 @@ export default function MemberExamSignUpPage() {
       </div>
 
       {queryError && !denied && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.exam.sign-up.error' }}
-          variant="danger"
-          description={queryError.message}
+        <ErrorState
+          message="考试报名加载失败"
+          hint={queryError.message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+          dense
         />
       )}
 
@@ -174,16 +176,14 @@ export default function MemberExamSignUpPage() {
           {t('loading')}
         </div>
       ) : denied ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <Lock className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body font-medium">{t('adminOnly.title')}</p>
-          <p className="text-body text-muted-foreground">{t('adminOnly.description')}</p>
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <ClipboardList className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty
+          icon={Lock}
+          title={t('adminOnly.title')}
+          description={t('adminOnly.description')}
+          variant="dense"
+        />
+      ) : queryError ? null : rows.length === 0 ? (
+        <Empty icon={ClipboardList} title={t('empty')} variant="dense" />
       ) : (
         <div className="overflow-hidden rounded-lg">
           <div className="overflow-x-auto">

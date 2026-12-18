@@ -13,6 +13,8 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, BarChart3 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useToast } from '@/hooks/use-toast'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { StatsCards } from './StatsCards'
@@ -77,6 +79,7 @@ export default function HistoryPage() {
   const [tasks, setTasks] = React.useState<Task[]>([])
   const [stats, setStats] = React.useState<Stats>({})
   const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
   const [filterPlatform, setFilterPlatform] = React.useState<string>('all')
   const [filterStatus, setFilterStatus] = React.useState<string>('all')
   const [expanded, setExpanded] = React.useState<Set<number>>(new Set())
@@ -84,18 +87,25 @@ export default function HistoryPage() {
 
   const load = React.useCallback(
     async (silent = false) => {
-      if (!silent) setLoading(true)
+      if (!silent) {
+        setLoading(true)
+        setLoadError(null)
+      }
       try {
         const [histRes, statsRes] = await Promise.all([
           apiOrThrow<{ items?: Task[]; list?: Task[] } | Task[]>('/api/publish/tasks?limit=50'),
-          apiOrThrow<Stats>('/api/publish/stats').catch(() => ({})),
+          apiOrThrow<Stats>('/api/publish/stats'),
         ])
         const list = Array.isArray(histRes) ? histRes : (histRes.items ?? histRes.list ?? [])
         setTasks(list)
         setStats(statsRes)
       } catch (e) {
+        const message = (e as Error).message || '加载失败'
         // 后台轮询失败不弹 toast:网络抖动时不要让用户每隔 20 秒被打断一次。
-        if (!silent) toast.error((e as Error).message)
+        if (!silent) {
+          setLoadError(message)
+          toast.error(message)
+        }
       } finally {
         if (!silent) setLoading(false)
       }
@@ -200,11 +210,15 @@ export default function HistoryPage() {
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          message="发布历史加载失败"
+          hint={loadError}
+          onRetry={() => void load()}
+          retryLabel="重试"
+        />
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <BarChart3 className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('history.noHistory')}</p>
-        </div>
+        <Empty icon={BarChart3} title={t('history.noHistory')} variant="dense" />
       ) : (
         <div className="space-y-2">
           {filtered.map((task) => (

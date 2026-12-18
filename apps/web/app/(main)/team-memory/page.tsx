@@ -28,7 +28,7 @@ import {
 } from '@ihui/api-client'
 import { MemoryEditPanel, type EditingState } from './_components/MemoryEditPanel'
 import { MemoryCard } from './_components/MemoryCard'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
 const SCOPE_STORAGE_KEY = 'ihui:team-memory:scopeId'
@@ -199,14 +199,7 @@ export default function TeamMemoryPage() {
         </div>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.team-memory.error' }}
-          variant="danger"
-          description={error}
-          className="items-start"
-        />
-      )}
+      {error && <ErrorState message="团队记忆操作失败" hint={error} dense />}
 
       <div className="flex items-center justify-between">
         <h2 className="text-body font-medium">{t('listTitle')}</h2>

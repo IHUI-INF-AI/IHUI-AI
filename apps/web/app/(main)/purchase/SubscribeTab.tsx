@@ -23,6 +23,7 @@ import { Building2, Check, Loader2, Sparkles, Zap } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   fetchApiSubscriptionPlans,
@@ -33,7 +34,6 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { formatCents, formatCountdown, formatDate, formatTokens, windowPercent } from './helpers'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 type WindowType = SubscriptionWindowStatus['windowType']
 
@@ -172,7 +172,7 @@ export function SubscribeTab() {
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['purchase', 'subscriptions'],
     enabled: allow,
     queryFn: async () => {
@@ -217,10 +217,12 @@ export function SubscribeTab() {
   return (
     <div className="space-y-4">
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.purchase.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="订阅方案加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+          dense
         />
       )}
 

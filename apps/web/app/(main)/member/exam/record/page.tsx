@@ -12,10 +12,10 @@ import { Loader2, Award, FileText, CheckCircle, XCircle } from 'lucide-react'
 import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
-import { ListPager, PageShell } from '@/components/common'
+import { Empty, ListPager, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RecordRow {
   id: string
@@ -41,7 +41,7 @@ export default function MemberExamRecordPage() {
   const [page, setPage] = React.useState(1)
   const [detailId, setDetailId] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'exam', 'records', page],
     queryFn: async () => {
       const r = await getMyRecords({ page, pageSize: PAGE_SIZE })
@@ -83,24 +83,20 @@ export default function MemberExamRecordPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
       {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
+      ) : error ? (
+        <ErrorState
+          message="考试记录加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <Award className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Award} title={t('empty')} variant="dense" />
       ) : (
         <div className="overflow-hidden rounded-lg">
           <table className="w-full text-body">
@@ -184,10 +180,12 @@ export default function MemberExamRecordPage() {
               {t('loading')}
             </div>
           ) : detailQ.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
-              variant="danger"
-              description={(detailQ.error as Error).message}
+            <ErrorState
+              message="考试详情加载失败"
+              hint={(detailQ.error as Error).message}
+              onRetry={() => void detailQ.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : detail ? (
             <div className="space-y-4">

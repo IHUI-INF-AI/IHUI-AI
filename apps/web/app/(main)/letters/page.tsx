@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
 import { formatLetterTime } from './helpers'
 import type { LetterMember, LetterMembersData } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Empty, PageShell } from '@/components/common'
 
 const PAGE_SIZE = 100
 
@@ -36,7 +36,7 @@ export default function LettersPage() {
     return () => clearTimeout(tm)
   }, [keyword])
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['private-letters', 'members', debounced],
     queryFn: async () => {
       const qs = new URLSearchParams({
@@ -100,17 +100,16 @@ export default function LettersPage() {
                 </div>
               ) : isError ? (
                 <div className="p-3">
-                  <AiAlert
-                    ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
-                    variant="danger"
-                    description={(error as Error).message}
+                  <ErrorState
+                    message="联系人加载失败"
+                    hint={(error as Error).message}
+                    onRetry={() => void refetch()}
+                    retryLabel="重试"
+                    dense
                   />
                 </div>
               ) : members.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
-                  <MessageSquare className="h-8 w-8" />
-                  <p className="text-body">{t('empty')}</p>
-                </div>
+                <Empty icon={MessageSquare} title={t('empty')} variant="dense" />
               ) : (
                 <div className="space-y-1">
                   {members.map((m) => {

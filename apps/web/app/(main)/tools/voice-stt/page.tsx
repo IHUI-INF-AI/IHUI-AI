@@ -10,7 +10,7 @@ import { Mic, Upload, FileAudio, Loader2, Play, X } from 'lucide-react'
 import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
@@ -217,15 +217,7 @@ export default function VoiceSttPage() {
               )}
               {loading ? t('transcribing') : t('transcribe')}
             </Button>
-            {error && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.tools.voice-stt.error' }}
-                variant="danger"
-                title={t('error')}
-                description={error}
-                className="flex-1"
-              />
-            )}
+            {error && <ErrorState message={t('error')} hint={error} dense />}
           </div>
         </CardContent>
       </Card>

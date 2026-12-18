@@ -12,7 +12,6 @@ import { Loader2, LogIn } from 'lucide-react'
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { HistoryScreen } from '@ihui/rn-app/pilot'
 
-import { AiAlert } from '@/components/ai/ai-assist'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useTheme } from '@/hooks/use-theme'
 import { useAuthStore } from '@/stores/auth'
@@ -90,13 +89,6 @@ export default function MemberHistoryPage() {
 
   return (
     <div className="space-y-3 px-4">
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.history.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
       <HistoryScreen
         t={t}
         items={items}
