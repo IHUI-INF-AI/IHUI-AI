@@ -11,6 +11,7 @@ import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
@@ -38,7 +39,7 @@ const PAGE_SIZE = 10
 export default function EduReportsLessonStudyPage() {
   const [page, setPage] = React.useState(1)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'reports', 'lessonstudy', page],
     queryFn: () =>
       eduApi<PageData<LessonStudyReport>>(
@@ -161,7 +162,12 @@ export default function EduReportsLessonStudyPage() {
               报表接口未配置
             </div>
           ) : error ? (
-            <div className="text-destructive">{(error as Error).message}</div>
+            <ErrorState
+              dense
+              message="课程学习报表加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
           ) : (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />

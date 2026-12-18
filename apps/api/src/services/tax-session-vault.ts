@@ -782,6 +782,19 @@ export async function syncTaxSessionBackupToDb(
   return { applied: true }
 }
 
+/**
+ * 独立保活进程内部用：一次取出全部账号的解密凭据，用于为每个账号刷新本地加密备份。
+ * 只供服务端进程内调用，不经过任何对外路由，不返回给客户端。
+ */
+export async function listTaxSessionCredentials() {
+  const rows = await db.select().from(taxSessionVault)
+  return rows.map((row) => ({
+    accountKey: row.accountKey,
+    row,
+    creds: readCreds(row.credentialsEnc),
+  }))
+}
+
 export async function listTaxSessions() {
   const rows = await db.select().from(taxSessionVault)
   return rows.map((row) => toView(row, readCreds(row.credentialsEnc)))
