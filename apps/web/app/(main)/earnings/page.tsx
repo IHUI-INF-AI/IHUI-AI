@@ -21,12 +21,12 @@ import { EarningsOverview } from '@/components/earnings/EarningsOverview'
 import { ByokIncomeChart } from '@/components/earnings/ByokIncomeChart'
 import { ReferralStats } from '@/components/earnings/ReferralStats'
 import { ConversionFunnel } from '@/components/earnings/ConversionFunnel'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function EarningsPage() {
   const t = useTranslations('earnings')
-  const { overview, byokTrend, referral, funnel, loading, error } = useEarnings()
+  const { overview, byokTrend, referral, funnel, loading, error, refetch } = useEarnings()
 
   return (
     <PageShell className="max-w-[1152px] mx-auto w-full px-4 py-4 space-y-4">
@@ -77,11 +77,10 @@ export default function EarningsPage() {
 
       {/* 加载失败提示(真实数据加载失败时,刷新页面重试) */}
       {error && !loading && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.earnings.error' }}
-          variant="danger"
-          title="加载失败"
-          description={error.message}
+        <ErrorState
+          message={error.message || '加载失败'}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       )}
 
