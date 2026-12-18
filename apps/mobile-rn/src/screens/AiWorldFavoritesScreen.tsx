@@ -5,7 +5,7 @@
 /**
  * AiWorldFavoritesScreen AI 世界收藏列表(mobile-rn 端 wrapper)
  *
- * 承载 web `/ai-world/favorites`(apps/web/app/(main)/ai-world/favorites/page.tsx):
+ * 承载 web `/news/ai-world/favorites`(apps/web/app/(main)/news/ai-world/favorites/page.tsx):
  * GET /api/ai-world/favorites(需登录,未登录不发注定 401 的请求,与 web useAuthGate 同口径)。
  * UI 下沉共享层 @ihui/rn-app AiWorldCollectionScreen(variant='favorites'),
  * 文案经 t() 注入;条目点击进详情,登录引导跳 Login。

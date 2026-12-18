@@ -64,8 +64,8 @@ function formatDate(iso: string): string {
 /**
  * AiWorldCollectionScreen AI 世界收藏/历史列表(共享层,单组件双变体)
  *
- * 2026-10-26 Wave2 补屏立,承载 web `/ai-world/favorites` 与 `/ai-world/history`
- * (apps/web/app/(main)/ai-world/{favorites,history}/page.tsx)。两页结构同构
+ * 2026-10-26 Wave2 补屏立,承载 web `/news/ai-world/favorites` 与 `/news/ai-world/history`
+ * (apps/web/app/(main)/news/ai-world/{favorites,history}/page.tsx)。两页结构同构
  * (标题+副标题→登录门/加载/错误/空态→条目列表),仅端点、文案与图标不同,
  * 故收口为一个共享组件由 variant 分派,避免域内重复实现。
  * 取数、登录态、导航与文案(t())全部由 wrapper 注入。

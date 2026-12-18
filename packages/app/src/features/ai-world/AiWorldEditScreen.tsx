@@ -67,7 +67,7 @@ export interface AiWorldEditScreenProps {
 /**
  * AiWorldEditScreen AI 世界条目编辑(共享层)
  *
- * 2026-10-26 Wave2 补屏立,承载 web `/ai-world/edit/[id]`(apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx):
+ * 2026-10-26 Wave2 补屏立,承载 web `/news/ai-world/edit/[id]`(apps/web/app/(main)/news/ai-world/edit/[id]/PageClient.tsx):
  * 表单结构沿用本域 AiWorldCreateScreen 的字段布局(名称/描述/分类 chips/封面),
  * 提交改走 PUT /api/ai-world/:id。web 表单的 config 字段后端 zod 不存在(静默 strip),
  * 与 RN 创建屏同口径不提供。取数、水合、导航由 wrapper 注入。
