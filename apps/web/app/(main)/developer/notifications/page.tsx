@@ -79,6 +79,7 @@ export default function NotificationsPage() {
   // 2026-10-15 登录态门:GET/PUT /api/developer/notifications 后端 requireAuth,
   // 未就绪/未登录不发注定 401 的挂载请求,整页改为显登录引导
   const tGate = useTranslations('chatHistory')
+  const tc = useTranslations('common')
   const { allow } = useAuthGate()
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(DEFAULT_PREFS)
   const [loaded, setLoaded] = React.useState(false)
@@ -92,7 +93,7 @@ export default function NotificationsPage() {
       .then((d) => {
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch((e: Error) => setLoadError(e.message || '加载失败'))
+      .catch((e: Error) => setLoadError(e.message || t('loadErrorTitle')))
       .finally(() => setLoaded(true))
   }, [allow, reloadKey])
 
@@ -118,13 +119,13 @@ export default function NotificationsPage() {
     return (
       <div className="px-4 py-4">
         <ErrorState
-          message="通知偏好加载失败"
+          message={t('loadErrorTitle')}
           hint={loadError}
           onRetry={() => {
             setLoaded(false)
             setReloadKey((k) => k + 1)
           }}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       </div>
     )
@@ -192,10 +193,10 @@ export default function NotificationsPage() {
 
       {saveMut.isError && (
         <ErrorState
-          message="通知偏好保存失败"
+          message={t('saveErrorTitle')}
           hint={(saveMut.error as Error).message}
           onRetry={() => saveMut.mutate()}
-          retryLabel="重试保存"
+          retryLabel={t('retrySave')}
         />
       )}
     </PageShell>

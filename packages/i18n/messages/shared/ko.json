@@ -1155,7 +1155,17 @@
       "reloadPluginsSkillCount": "스킬 {count}개",
       "reloadPluginsCommandList": "사용 가능한 커맨드",
       "reloadPluginsNoCommand": "사용 가능한 명령 없음"
-    }
+    },
+    "telemetryWaiting": "응답 대기",
+    "telemetryThinking": "생각 중",
+    "telemetryTool": "도구 호출",
+    "telemetryWriting": "생성 중",
+    "telemetryDone": "완료",
+    "superAgentActionDelivery": "전달 실패",
+    "superAgentActionReview": "검토 대기",
+    "superAgentActionAnswer": "답변 대기",
+    "superAgentActionBlocked": "차단됨",
+    "superAgentActionFailed": "실행 실패"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail> <action>주입 중</action>"

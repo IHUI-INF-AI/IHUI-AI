@@ -52,9 +52,9 @@ import { PageShell } from '@/components/common'
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 
 const HISTORY_STATUS_KEY: Record<ImportHistoryItem['status'], string> = {
-  success: 'statusSuccess',
+  success: 'historyImported',
   partial: 'statusPartial',
-  failed: 'statusFailed',
+  failed: 'historyFailed',
 }
 
 /** i18n 静态映射表 — 用于消除 {s}Desc 形式的动态拼接 */
