@@ -4,7 +4,7 @@
 
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /**
  * 手机浏览器里的总管（/m/master）是李总在手机上唯一的入口。
@@ -71,6 +71,28 @@ describe('手机端总管页', () => {
     expect(agents.getAttribute('href')).toBe('/master')
     expect(tasks.getAttribute('href')).toBe('/master?view=tasks')
     expect(screen.getByRole('link', { name: '返回首页' }).getAttribute('href')).toBe('/')
+  })
+
+  it('2026-12-18 页头补齐为常驻 4 项 + 更多分组菜单，Esc 收起', async () => {
+    render(<MobileMasterPage />)
+    await screen.findByTestId('chat-panel')
+    expect(screen.getByRole('link', { name: '当前对话产物' }).getAttribute('href')).toBe(
+      '/master?view=artifacts',
+    )
+    expect(screen.getByRole('link', { name: '待你确认' }).getAttribute('href')).toBe(
+      '/master/approvals',
+    )
+    const trigger = screen.getByTestId('mobile-master-more')
+    const menu = screen.getByTestId('mobile-master-more-menu')
+    expect(menu.hidden).toBe(true)
+    fireEvent.click(trigger)
+    expect(menu.hidden).toBe(false)
+    expect(screen.getByRole('group', { name: '团队与人手' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: '定时任务' }).getAttribute('href')).toBe(
+      '/master?view=schedule',
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(menu.hidden).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

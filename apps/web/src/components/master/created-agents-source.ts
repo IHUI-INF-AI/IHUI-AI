@@ -163,6 +163,32 @@ export function useCreatedAgentsSource() {
     }
   }, [])
 
+  // 2026-12-18：对话流里的智能体名（「相关智能体」名字按钮）就地叫起单聊抽屉，
+  // 与 `?talk=` 走同一个详情接口与同一个 chatTarget；不刷新整页。
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onTalk = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id?.trim()
+      if (!id) return
+      void api<AgentDefinitionView>(`/api/agent-registry/definitions/${encodeURIComponent(id)}`)
+        .then((detail) => {
+          if (!detail?.id) return
+          setChatTarget({
+            id: detail.id,
+            name: detail.name,
+            displayName: detail.displayName,
+            description: detail.description,
+            role: detail.role,
+          })
+        })
+        .catch(() => {
+          // 读不到详情时保持原状，不弹空抽屉。
+        })
+    }
+    window.addEventListener('master:talk-definition', onTalk)
+    return () => window.removeEventListener('master:talk-definition', onTalk)
+  }, [])
+
   const load = useCallback(
     async (silent = false) => {
       // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。

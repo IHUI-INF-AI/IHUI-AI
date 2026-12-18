@@ -28,6 +28,7 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/
 import type { ChatMessage } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
+import { MasterAgentLinks } from './master-agent-links'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
 import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
 import { type FileMention } from '@/components/ai/markdown-stream'
@@ -1270,7 +1271,13 @@ const MessageItem = React.memo(function MessageItem({
                 <MessageFileChips toolCalls={m.toolCalls} />
               </>
             )}
-            {!isUser ? <MasterDefinitionLink toolCalls={m.toolCalls} /> : null}
+            {!isUser ? (
+              <>
+                {/* 2026-12-18：本轮工具回执里真实涉及的智能体 → 一排可点名字（单聊直达）。 */}
+                <MasterAgentLinks toolCalls={m.toolCalls} />
+                <MasterDefinitionLink toolCalls={m.toolCalls} />
+              </>
+            ) : null}
           </div>
         )}
       </div>

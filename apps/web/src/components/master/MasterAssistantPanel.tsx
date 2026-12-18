@@ -19,26 +19,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import type { LucideIcon } from 'lucide-react'
-import {
-  BookOpen,
-  CalendarClock,
-  ChevronDown,
-  Gauge,
-  ListTodo,
-  PackageOpen,
-  ShieldCheck,
-  Stethoscope,
-  Store,
-  UserPlus,
-  Users,
-  UsersRound,
-} from 'lucide-react'
+import { ChevronDown, Gauge } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { modelTierLabel } from './master-persona-options'
+import {
+  MASTER_MORE_GROUPS,
+  MASTER_PINNED_KEYS,
+  MASTER_QUICK_LINKS,
+  type MasterQuickLinkDef,
+} from './master-quick-links'
 import { MASTER_PERSONA_CHANGED_EVENT, useMasterPersona } from '@/hooks/use-master-persona'
 import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPageContext } from '@/hooks/use-master-page-context'
@@ -214,121 +206,46 @@ export function MasterAssistantPanel() {
   // 此前 10 个入口挤一条横滑，380–480px 面板一次只露 4–5 个，扩编 / 变现 / 定时任务
   // 要滚轮横滑才摸得到。现在常驻「待你确认 / 我的任务 / 当前对话产物 / 我的智能体」，
   // 其余进「更多」两组建制；任何带角标的入口一律晋升到常驻区，仍按「压着事的在前」排序。
-  interface PanelLink {
-    key: string
-    testId: string
-    href: string
-    icon: LucideIcon
-    label: string
+  interface PanelLink extends MasterQuickLinkDef {
     badge: number | null
     badgeClassName?: string
     badgeTestId?: string
     priority: number
   }
   const sickBadge = sickCount !== null && sickCount > 0 ? sickCount : null
-  const panelLinks: PanelLink[] = [
-    {
-      key: 'artifacts',
-      testId: 'master-open-artifacts',
-      href: '/master?view=artifacts',
-      icon: PackageOpen,
-      label: '当前对话产物',
-      badge: null,
-      priority: 2,
-    },
-    {
-      key: 'agents',
-      testId: 'master-open-agents',
-      href: '/master',
-      icon: Users,
-      label: '我的智能体',
-      badge: null,
-      priority: 2,
-    },
-    {
-      key: 'tasks',
-      testId: 'master-open-tasks',
-      href: '/master?view=tasks',
-      icon: ListTodo,
-      label: '我的任务',
-      badge: running,
-      badgeClassName: 'bg-master-green-soft text-master-green',
-      badgeTestId: 'master-running-badge',
-      priority: running !== null ? 1 : 2,
-    },
-    {
-      key: 'approvals',
-      testId: 'master-open-approvals',
-      href: '/master/approvals',
-      icon: ShieldCheck,
-      label: '待你确认',
-      badge: pending,
-      badgeClassName: 'bg-master-gold-soft text-master-gold',
-      priority: pending !== null ? 0 : 2,
-    },
-    {
-      key: 'teams',
-      testId: 'master-open-teams',
-      href: '/master?view=collab',
-      icon: UsersRound,
-      label: '协作团队',
-      badge: null,
-      priority: 2,
-    },
-    // 2026-12-18：运营四屏并入工作区页签后，快捷工具条也补上「体检」「经营账本」——
-    // 体检有红灯时带红色角标并自动前移，不再只藏在驾驶舱右栏。
-    {
-      key: 'health',
-      testId: 'master-open-health',
-      href: '/master?view=health',
-      icon: Stethoscope,
-      label: '体检',
-      badge: sickBadge,
-      badgeClassName: 'bg-master-red-soft text-master-red',
-      badgeTestId: 'master-health-badge',
-      priority: sickBadge !== null ? 1 : 2,
-    },
-    {
-      key: 'ledger',
-      testId: 'master-open-ledger',
-      href: '/master?view=ledger',
-      icon: BookOpen,
-      label: '经营账本',
-      badge: null,
-      priority: 2,
-    },
-    // 2026-12-18 补全：扩编 / 变现 / 定时任务此前只能从驾驶舱右栏或地址栏深链进来，
-    // 人在 AI 面板里跟总管聊到一半想切过去，还得先跳驾驶舱再找。三条深链主页面都已支持。
-    {
-      key: 'expand',
-      testId: 'master-open-expand',
-      href: '/master?view=expand',
-      icon: UserPlus,
-      label: '扩编',
-      badge: null,
-      priority: 2,
-    },
-    {
-      key: 'monetize',
-      testId: 'master-open-monetize',
-      href: '/master?view=monetize',
-      icon: Store,
-      label: '变现',
-      badge: null,
-      priority: 2,
-    },
-    {
-      key: 'schedule',
-      testId: 'master-open-schedule',
-      href: '/master?view=schedule',
-      icon: CalendarClock,
-      label: '定时任务',
-      badge: null,
-      priority: 2,
-    },
-  ]
-  const pinnedKeys = new Set(['artifacts', 'agents', 'tasks', 'approvals'])
-  // 稳定排序：同档位保持上面登记的先后顺序；带角标的入口优先露出，不被「更多」藏起来。
+  // 入口定义统一在 master-quick-links（桌面面板与手机 /m/master 共用同一份）；
+  // 这里只按 key 挂上各自的角标与优先级：带角标的一律晋升常驻区、压着事的排前面。
+  const panelLinks: PanelLink[] = MASTER_QUICK_LINKS.map((base) => {
+    if (base.key === 'tasks') {
+      return {
+        ...base,
+        badge: running,
+        badgeClassName: 'bg-master-green-soft text-master-green',
+        badgeTestId: 'master-running-badge',
+        priority: running !== null ? 1 : 2,
+      }
+    }
+    if (base.key === 'approvals') {
+      return {
+        ...base,
+        badge: pending,
+        badgeClassName: 'bg-master-gold-soft text-master-gold',
+        priority: pending !== null ? 0 : 2,
+      }
+    }
+    if (base.key === 'health') {
+      return {
+        ...base,
+        badge: sickBadge,
+        badgeClassName: 'bg-master-red-soft text-master-red',
+        badgeTestId: 'master-health-badge',
+        priority: sickBadge !== null ? 1 : 2,
+      }
+    }
+    return { ...base, badge: null, priority: 2 }
+  })
+  const pinnedKeys = MASTER_PINNED_KEYS
+  // 稳定排序：同档位保持 master-quick-links 登记的先后顺序；带角标的入口优先露出，不被「更多」藏起来。
   const primaryLinks = panelLinks
     .filter((link) => pinnedKeys.has(link.key) || link.badge !== null)
     .sort((a, b) => a.priority - b.priority)
@@ -339,20 +256,12 @@ export function MasterAssistantPanel() {
   )
   const overflowLinkOf = (key: string): PanelLink | null =>
     panelLinks.find((link) => link.key === key && overflowKeys.has(key)) ?? null
-  const overflowGroups: Array<{ label: string; links: PanelLink[] }> = [
-    {
-      label: '团队与人手',
-      links: ['teams', 'expand']
-        .map(overflowLinkOf)
-        .filter((link): link is PanelLink => link !== null),
-    },
-    {
-      label: '运营与计划',
-      links: ['health', 'ledger', 'monetize', 'schedule']
-        .map(overflowLinkOf)
-        .filter((link): link is PanelLink => link !== null),
-    },
-  ].filter((group) => group.links.length > 0)
+  const overflowGroups: Array<{ label: string; links: PanelLink[] }> = MASTER_MORE_GROUPS.map(
+    (group) => ({
+      label: group.label,
+      links: group.keys.map(overflowLinkOf).filter((link): link is PanelLink => link !== null),
+    }),
+  ).filter((group) => group.links.length > 0)
   const hasOverflow = overflowGroups.length > 0
 
   return (

@@ -1,14 +1,23 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ListChecks, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { LucideIcon } from 'lucide-react'
 
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
+import {
+  MASTER_MORE_GROUPS,
+  MASTER_PINNED_KEYS,
+  MASTER_QUICK_LINKS,
+  type MasterQuickLinkDef,
+} from '@/components/master/master-quick-links'
+import { useMasterHealth } from '@/hooks/use-master-health'
+import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 /**
@@ -20,11 +29,32 @@ import { useAiPanelStore } from '@/stores/ai-panel'
  *
  * 等 persist 水合完再挂面板：本页是直达入口，首帧 store 里还是 null，
  * 挂早了会把"上一场对话"当成新对话开一个。
+ *
+ * 2026-12-18：页头补齐成与桌面 AI 面板同一套入口（定义在 master-quick-links）：
+ * 第一行「返回 + 标题 + 更多」，第二行常驻 4 项（当前对话产物 / 我的智能体 /
+ * 我的任务 / 待你确认），其余收进「更多」两组建制；角标与桌面同源。
  */
+interface MobileQuickLink extends MasterQuickLinkDef {
+  badge: number | null
+  badgeClassName?: string
+  badgeTestId?: string
+  priority: number
+}
+
 export default function MobileMasterPage() {
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   const [hydrated, setHydrated] = useState(() => useAiPanelStore.persist.hasHydrated())
+  const pendingCount = useMasterPendingCount()
+  const pending = pendingCount !== null && pendingCount > 0 ? pendingCount : null
+  const runPulse = useMasterRunPulse()
+  const running = runPulse.active !== null && runPulse.active > 0 ? runPulse.active : null
+  const health = useMasterHealth()
+  const sickCount = health.unavailable ? null : health.counts.critical
+  const sickBadge = sickCount !== null && sickCount > 0 ? sickCount : null
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement | null>(null)
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     if (useAiPanelStore.persist.hasHydrated()) {
@@ -42,35 +72,174 @@ export default function MobileMasterPage() {
     if (useAiPanelStore.getState().open) useAiPanelStore.setState({ open: false })
   }, [hydrated])
 
+  // 「更多」菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）。
+  useEffect(() => {
+    if (!moreOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (moreRef.current?.contains(event.target as Node)) return
+      setMoreOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setMoreOpen(false)
+      moreButtonRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [moreOpen])
+
+  const links: MobileQuickLink[] = MASTER_QUICK_LINKS.map((base) => {
+    if (base.key === 'tasks') {
+      return {
+        ...base,
+        badge: running,
+        badgeClassName: 'bg-master-green-soft text-master-green',
+        badgeTestId: 'master-running-badge',
+        priority: running !== null ? 1 : 2,
+      }
+    }
+    if (base.key === 'approvals') {
+      return {
+        ...base,
+        badge: pending,
+        badgeClassName: 'bg-master-gold-soft text-master-gold',
+        priority: pending !== null ? 0 : 2,
+      }
+    }
+    if (base.key === 'health') {
+      return {
+        ...base,
+        badge: sickBadge,
+        badgeClassName: 'bg-master-red-soft text-master-red',
+        badgeTestId: 'master-health-badge',
+        priority: sickBadge !== null ? 1 : 2,
+      }
+    }
+    return { ...base, badge: null, priority: 2 }
+  })
+  const primaryLinks = links
+    .filter((link) => MASTER_PINNED_KEYS.has(link.key) || link.badge !== null)
+    .sort((a, b) => a.priority - b.priority)
+  const overflowLinkOf = (key: string): MobileQuickLink | null => {
+    const hit = links.find((link) => link.key === key)
+    if (!hit || MASTER_PINNED_KEYS.has(hit.key) || hit.badge !== null) return null
+    return hit
+  }
+  const overflowGroups: Array<{ label: string; links: MobileQuickLink[] }> = MASTER_MORE_GROUPS.map(
+    (group) => ({
+      label: group.label,
+      links: group.keys
+        .map(overflowLinkOf)
+        .filter((link): link is MobileQuickLink => link !== null),
+    }),
+  ).filter((group) => group.links.length > 0)
+
   return (
     <div className="flex h-[100dvh] flex-col bg-master-soft-2">
-      <header className="flex shrink-0 items-center gap-2 bg-master-canvas px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link
-          href="/"
-          aria-label="返回首页"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="truncate section-title-sm text-master-ink">AI 总管</p>
-          <p className="truncate text-size-caption text-master-ink-subtle">派活、查任务、收交付物</p>
+      <header className="relative z-20 shrink-0 bg-master-canvas pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2 px-3 py-2">
+          <Link
+            href="/"
+            aria-label="返回首页"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="truncate section-title-sm text-master-ink">AI 总管</p>
+            <p className="truncate text-size-caption text-master-ink-subtle">
+              派活、查任务、收交付物
+            </p>
+          </div>
+          {overflowGroups.length > 0 ? (
+            <div ref={moreRef} className="relative shrink-0">
+              <button
+                ref={moreButtonRef}
+                type="button"
+                data-testid="mobile-master-more"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                aria-controls="mobile-master-more-menu"
+                onClick={() => setMoreOpen((value) => !value)}
+                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink"
+              >
+                更多
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              <div
+                id="mobile-master-more-menu"
+                role="menu"
+                aria-label="更多工作区入口"
+                data-testid="mobile-master-more-menu"
+                hidden={!moreOpen}
+                className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-stroke-default bg-master-surface p-1.5 shadow-elevation-xl"
+              >
+                {overflowGroups.map((group) => (
+                  <div
+                    key={group.label}
+                    role="group"
+                    aria-label={group.label}
+                    className="pb-1 last:pb-0"
+                  >
+                    <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">
+                      {group.label}
+                    </p>
+                    {group.links.map((link) => {
+                      const Icon: LucideIcon = link.icon
+                      return (
+                        <Link
+                          key={link.key}
+                          href={link.href}
+                          role="menuitem"
+                          data-testid={link.testId}
+                          onClick={() => setMoreOpen(false)}
+                          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {link.label}
+                        </Link>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
-        <Link
-          href="/master"
-          aria-label="我的智能体"
-          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:bg-master-soft"
+        <div
+          data-testid="master-quick-links"
+          className="flex items-center gap-0.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <Users className="h-4 w-4" />
-          智能体
-        </Link>
-        <Link
-          href="/master?view=tasks"
-          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:bg-master-soft"
-        >
-          <ListChecks className="h-4 w-4" />
-          我的任务
-        </Link>
+          {primaryLinks.map((link) => {
+            const Icon: LucideIcon = link.icon
+            return (
+              <Link
+                key={link.key}
+                href={link.href}
+                data-testid={link.testId}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {link.label}
+                {link.badge !== null && link.badge > 0 && (
+                  <span
+                    data-testid={link.badgeTestId}
+                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${link.badgeClassName ?? ''}`}
+                  >
+                    {link.badge}
+                  </span>
+                )}
+              </Link>
+            )
+          })}
+        </div>
       </header>
       <main className="min-h-0 flex-1">
         {hydrated ? (
@@ -83,4 +252,3 @@ export default function MobileMasterPage() {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
