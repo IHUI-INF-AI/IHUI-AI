@@ -179,11 +179,11 @@ const styles = StyleSheet.create({
   },
   arrowTileGold: {
     backgroundColor: rnCssLight.black10,
-    borderColor: rnCssLight.strokeStrong,
+    borderColor: rnCssLight.lineContainerStrong,
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: rnCssLight.strokeInverse,
+    borderColor: rnCssLight.lineInverse,
   },
 })
 

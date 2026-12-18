@@ -451,7 +451,7 @@ function createStyles(tk: AppThemeTokens) {
     readOnlyBadge: {
       ...badgeBox,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: rnCssLight.strokeInverse,
+      borderColor: rnCssLight.lineInverse,
     },
     badgeText: {
       ...badgeTextStyle,
