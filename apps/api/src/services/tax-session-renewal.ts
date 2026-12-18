@@ -158,12 +158,19 @@ export function mergeSetCookieHeaders(
     let matchIdx = cookies.findIndex(
       (c) => c.name === parsed.name && samePath(c) && normalizeDomain(c.domain) === incomingDomain,
     )
-    // 税局常把原本挂在 .chinatax.gov.cn 的登录票用 host-only Set-Cookie 重发；
-    // 若不合并，会同时留着新旧两枚同名 Cookie，服务端可能取到旧值。
-    if (matchIdx < 0 && hostOnly) {
-      matchIdx = cookies.findIndex(
-        (c) => c.name === parsed.name && samePath(c) && domainCovers(c.domain || '', host),
-      )
+    // 税局可能把原本挂在 .chinatax.gov.cn 的登录票用 host-only 重发，或用父域 Domain
+    // 覆盖原 host-only 票；两者都按「同一枚票」原地换值，避免同时留新旧两枚同名 Cookie
+    // 导致服务端取到旧值。
+    if (matchIdx < 0) {
+      matchIdx = cookies.findIndex((c) => {
+        if (c.name !== parsed.name || !samePath(c)) return false
+        const existingDomain = normalizeDomain(c.domain)
+        if (hostOnly) return domainCovers(existingDomain, host)
+        return (
+          domainCovers(existingDomain, incomingDomain) ||
+          domainCovers(incomingDomain, existingDomain)
+        )
+      })
     }
 
     if (parsed.expired) {
@@ -189,7 +196,7 @@ export function mergeSetCookieHeaders(
         ...prev,
         name: parsed.name,
         value: parsed.value,
-        domain: prev.domain ?? incomingDomain,
+        domain: parsed.domain ?? prev.domain ?? incomingDomain,
         path,
         httpOnly: prev.httpOnly || parsed.httpOnly,
         secure: parsed.secure ?? prev.secure ?? true,

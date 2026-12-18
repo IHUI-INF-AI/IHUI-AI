@@ -86,6 +86,22 @@ describe('税局会话续期 Set-Cookie 合并', () => {
     expect(res.cookies).toEqual(base)
   })
 
+  it('父域 Domain 新票覆盖原 host-only 同名票，保留单一新值', () => {
+    const res = mergeSetCookieHeaders(
+      base,
+      ['JSESSIONID=rotated-domain-session; Domain=.chinatax.gov.cn; Path=/; Max-Age=3600; HttpOnly; Secure'],
+      { host: 'etax.jilin.chinatax.gov.cn', nowSec: 1_800_000_000 },
+    )
+    expect(res.changed).toBe(true)
+    const sessions = res.cookies.filter((c) => c.name === 'JSESSIONID')
+    expect(sessions).toHaveLength(1)
+    expect(sessions[0]).toMatchObject({
+      value: 'rotated-domain-session',
+      domain: 'chinatax.gov.cn',
+      expires: 1_800_003_600,
+    })
+  })
+
   it('Max-Age 优先于 Expires，并支持带引号的值与显式 Domain', () => {
     const res = mergeSetCookieHeaders(
       base,
