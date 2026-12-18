@@ -36,7 +36,7 @@ export default function AsksPageClient() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['asks', debounced],
     queryFn: async (): Promise<AsksData> => {
       const r = await getAsks({ page: 1, pageSize: PAGE_SIZE, search: debounced })
@@ -111,7 +111,7 @@ export default function AsksPageClient() {
     >
       <AsksFilter search={search} setSearch={setSearch} filter={filter} setFilter={setFilter} />
 
-      <AsksList list={list} isLoading={isLoading} error={error} />
+      <AsksList list={list} isLoading={isLoading} error={error} onRetry={() => void refetch()} />
     </FeaturePageShell>
   )
 }

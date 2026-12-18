@@ -35,6 +35,7 @@ export default function OfflineRecordsPage() {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['student', 'offline-records'],
     queryFn: () =>
@@ -137,6 +138,7 @@ export default function OfflineRecordsPage() {
           delPending={delMut.isPending}
           onEdit={openEdit}
           onDelete={handleDelete}
+          onRetry={() => void refetch()}
         />
       )}
 

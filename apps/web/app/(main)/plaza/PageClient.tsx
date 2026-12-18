@@ -63,11 +63,17 @@ export default function PlazaPageClient() {
             isLoading={circlesQuery.isLoading}
             error={circlesQuery.error}
             circles={circles}
+            onRetry={() => void circlesQuery.refetch()}
           />
         )}
 
         {tab === 'asks' && (
-          <AsksPanel isLoading={asksQuery.isLoading} error={asksQuery.error} asks={asks} />
+          <AsksPanel
+            isLoading={asksQuery.isLoading}
+            error={asksQuery.error}
+            asks={asks}
+            onRetry={() => void asksQuery.refetch()}
+          />
         )}
       </div>
     </PageShell>

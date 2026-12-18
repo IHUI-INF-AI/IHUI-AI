@@ -37,7 +37,7 @@ export default function AgentsMarketPageClient() {
     queryFn: fetchCategories,
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['agents', 'list', debounced, categoryId, page],
     queryFn: () => fetchAgents({ page, keyword: debounced, categoryId }),
   })
@@ -68,7 +68,7 @@ export default function AgentsMarketPageClient() {
             categories={categories}
           />
 
-          <AgentGrid agents={agents} isLoading={isLoading} error={error} />
+          <AgentGrid agents={agents} isLoading={isLoading} error={error} onRetry={() => void refetch()} />
 
           <ListPager
             summary={t('total', { total })}

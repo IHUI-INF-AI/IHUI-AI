@@ -36,7 +36,7 @@ export default function NewsPageClient() {
     queryFn: () => api<{ list: NewsCategory[] }>(`/api/news/categories`).then((d) => d.list ?? []),
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'articles', debounced, categoryId, page],
     queryFn: () => {
       const qs = new URLSearchParams({
@@ -75,6 +75,7 @@ export default function NewsPageClient() {
           totalPages={totalPages}
           total={total}
           onPageChange={setPage}
+          onRetry={() => void refetch()}
         />
         <NewsSidebar
           categories={categories}
