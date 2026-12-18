@@ -18,7 +18,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Bot, CheckCircle2, ShieldAlert } from 'lucide-react'
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
@@ -33,8 +32,6 @@ import {
   stripInternalIds,
 } from './master-utils'
 
-type NudgeT = (key: string, values?: Record<string, string | number>) => string
-
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 const REPORT_KEY_PREFIX = 'master:run-report-at:'
 
@@ -44,14 +41,14 @@ interface ApiBody<T> {
   data?: T
 }
 
-async function api<T>(path: string, t: NudgeT): Promise<T> {
+async function api<T>(path: string): Promise<T> {
   const response = await fetch(path, {
     credentials: 'include',
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
   })
   const body = (await response.json().catch(() => ({}))) as ApiBody<T>
   if (!response.ok || body.code !== 0 || body.data === undefined) {
-    throw new Error(body.message || t('requestFailed'))
+    throw new Error(body.message || '请求失败')
   }
   return body.data
 }
@@ -63,26 +60,20 @@ function reasonOf(run: MasterRunView): string {
   return oneLine.length > 48 ? `${oneLine.slice(0, 48)}…` : oneLine
 }
 
-function durationText(
-  start: string | null | undefined,
-  end: string | null | undefined,
-  t: NudgeT,
-): string {
+function durationText(start: string | null | undefined, end: string | null | undefined): string {
   if (!start || !end) return ''
   const from = Date.parse(start)
   const to = Date.parse(end)
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return ''
   const seconds = Math.round((to - from) / 1000)
-  if (seconds < 60) return t('durationSec', { seconds })
+  if (seconds < 60) return `${seconds} 秒`
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return rest > 0
-    ? t('durationMinSec', { minutes, seconds: rest })
-    : t('durationMin', { minutes })
+  return rest > 0 ? `${minutes} 分 ${rest} 秒` : `${minutes} 分`
 }
 
-function titleOf(run: MasterRunView, t: NudgeT): string {
-  return stripInternalIds(run.goal || run.definitionName || '') || t('justNow')
+function titleOf(run: MasterRunView): string {
+  return stripInternalIds(run.goal || run.definitionName || '') || '刚才那件'
 }
 import { Nudge } from './master-nudge-card'
 
@@ -100,7 +91,6 @@ interface RunReport {
 }
 
 export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
-  const t = useTranslations('masterNudge')
   const pending = useMasterPendingCount()
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
   const [report, setReport] = React.useState<RunReport | null>(null)
@@ -110,13 +100,12 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     try {
       const data = await api<{ items?: MasterRunView[] }>(
         `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
-        t,
       )
       setRuns(data.items ?? [])
     } catch {
       // 取不到就保持上一轮：一条已经说过的提醒，不该因为一次网络抖动突然消失。
     }
-  }, [sessionId, t])
+  }, [sessionId])
 
   React.useEffect(() => {
     setRuns(null)
@@ -148,31 +137,28 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     const latest = pickFinishedRunsSince(runs, since)[0]
     if (!latest) return
     advanceReportWatermark(storage, key, latest.endedAt ?? new Date().toISOString())
-    const title = titleOf(latest, t)
+    const title = titleOf(latest)
     if (latest.status === 'succeeded') {
       const parts: string[] = []
-      if (latest.artifactCount > 0) parts.push(t('artifactCount', { count: latest.artifactCount }))
-      const spent = durationText(latest.startedAt ?? latest.createdAt, latest.endedAt, t)
-      if (spent) parts.push(t('durationCost', { duration: spent }))
+      if (latest.artifactCount > 0) parts.push(`产物 ${latest.artifactCount} 个`)
+      const spent = durationText(latest.startedAt ?? latest.createdAt, latest.endedAt)
+      if (spent) parts.push(`耗时 ${spent}`)
       setReport({
         runId: latest.id,
         ok: true,
-        title: t('resultTitle'),
-        detail: t('resultDetail', {
-          title,
-          parts: parts.length > 0 ? `，${parts.join('，')}` : '',
-        }),
+        title: '你让我做的事有结果了',
+        detail: `「${title}」做完了${parts.length > 0 ? `，${parts.join('，')}` : ''}。`,
       })
     } else {
       const reason = reasonOf(latest)
       setReport({
         runId: latest.id,
         ok: false,
-        title: t('failedTitle'),
-        detail: t('failedDetail', { title, reasonPart: reason ? `：${reason}` : '' }),
+        title: '有一件没跑成',
+        detail: `「${title}」没跑成${reason ? `：${reason}` : ''}。要我换个做法就说一声。`,
       })
     }
-  }, [runs, sessionId, t])
+  }, [runs, sessionId])
 
   const pendingCount = pending ?? 0
 
@@ -194,8 +180,8 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
       <Nudge
         tone="gold"
         icon={ShieldAlert}
-        title={t('pendingTitle')}
-        body={t('pendingBody', { count: pendingCount })}
+        title="有件事卡在我这了"
+        body={`压着 ${pendingCount} 件删除申请，你不点头我不能动手。去主窗口「待你确认」处理一下。`}
         className={className}
       />
     )
@@ -210,14 +196,14 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
   })
 
   if (recentFailure) {
-    const title = titleOf(recentFailure, t)
+    const title = titleOf(recentFailure)
     const reason = reasonOf(recentFailure)
     return (
       <Nudge
         tone="red"
         icon={Bot}
-        title={t('recentFailTitle')}
-        body={t('recentFailDetail', { title, reasonPart: reason ? `：${reason}` : '' })}
+        title="刚才那件没跑成"
+        body={`「${title}」没跑成${reason ? `：${reason}` : ''}。细节在「我的任务」里，要我换个做法也可以直接说。`}
         className={className}
       />
     )

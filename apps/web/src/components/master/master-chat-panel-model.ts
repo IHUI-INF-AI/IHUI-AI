@@ -64,7 +64,6 @@ interface AttachmentContextBlock {
  */
 export async function readAttachmentContext(
   files: ChatAttachmentInput[],
-  translate: (key: string) => string,
 ): Promise<AttachmentContextBlock> {
   const chunks: string[] = []
   const failures: string[] = []
@@ -74,7 +73,7 @@ export async function readAttachmentContext(
     if (isImage) {
       // 总管这条链是纯文本 tool loop,图片正文进不来;如实说清并给出可走的路,
       // 比塞一句"已收到图片"然后让模型瞎猜要诚实。
-      failures.push(`${file.name}:${translate('attachmentImageUnreadable')}`)
+      failures.push(`${file.name}:图片暂时读不到内容,请用文字描述,或把图片放到工作区后告诉我路径`)
       continue
     }
     try {
@@ -85,12 +84,12 @@ export async function readAttachmentContext(
       const markdown = payload.success ? payload.data?.markdown : undefined
       if (!payload.success || typeof markdown !== 'string' || !markdown.trim()) {
         const why = payload.success ? undefined : payload.error
-        failures.push(`${file.name}:${why || translate('attachmentParseFailed')}`)
+        failures.push(`${file.name}:${why || '解析失败'}`)
         continue
       }
       chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
     } catch (err) {
-      failures.push(`${file.name}:${describeMasterError(err, translate('attachmentReadFailed'))}`)
+      failures.push(`${file.name}:${describeMasterError(err, '读取失败')}`)
     }
   }
 

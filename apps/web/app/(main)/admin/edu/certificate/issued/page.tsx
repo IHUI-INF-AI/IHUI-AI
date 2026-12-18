@@ -24,7 +24,6 @@ import {
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface IssuedCert {
@@ -58,7 +57,7 @@ export default function EduCertificateIssuedPage() {
     setPage(1)
   }, [source])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'cert', 'issued', debounced, source, page],
     queryFn: () =>
       eduApi<PageData<IssuedCert>>(
@@ -199,12 +198,7 @@ export default function EduCertificateIssuedPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <ErrorState
-              dense
-              message="发放记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <span className="text-destructive">{(error as Error).message}</span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <Award className="empty-state-icon" />

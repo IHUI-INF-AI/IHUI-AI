@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { ShieldCheck } from 'lucide-react'
 
 import {
@@ -60,7 +59,6 @@ export default function SecurityLogPage() {
   const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [reloadKey, setReloadKey] = React.useState(0)
   const [tab, setTab] = React.useState<TabKey>('all')
 
   const eventLabels: Record<string, string> = {
@@ -112,7 +110,7 @@ export default function SecurityLogPage() {
     return () => {
       cancelled = true
     }
-  }, [page, t, allow, reloadKey])
+  }, [page, t, allow])
 
   const filteredLogs = React.useMemo(() => {
     if (tab === 'all') return logs
@@ -164,12 +162,7 @@ export default function SecurityLogPage() {
                 {t('activityLoading')}
               </p>
             ) : error ? (
-              <ErrorState
-                message={t('activityLoadFailed')}
-                hint={error}
-                onRetry={() => setReloadKey((k) => k + 1)}
-                retryLabel="重试"
-              />
+              <p className="py-8 text-center text-body text-destructive">{error}</p>
             ) : filteredLogs.length === 0 ? (
               <p className="py-8 text-center text-body text-muted-foreground">
                 {t('activityEmpty')}

@@ -171,15 +171,11 @@ function safePreview(value: unknown, maxLength = 320): string {
   return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
 }
 
-type FlowTranslator = (key: string, values?: Record<string, string | number>) => string
-
-function toolStatusLabel(tc: ToolCall, translate: FlowTranslator): string {
-  if (tc.status === 'running') return translate('running')
-  if (tc.status === 'error' || tc.isError) return translate('failed')
-  if (tc.status === 'cancelled') return translate('cancelled')
-  return tc.retryCount && tc.retryCount > 0
-    ? translate('doneRetry', { count: tc.retryCount })
-    : translate('done')
+function toolStatusLabel(tc: ToolCall): string {
+  if (tc.status === 'running') return '执行中'
+  if (tc.status === 'error' || tc.isError) return '执行失败'
+  if (tc.status === 'cancelled') return '已取消'
+  return tc.retryCount && tc.retryCount > 0 ? `已完成 · 重试 ${tc.retryCount} 次` : '已完成'
 }
 
 export interface FlowBuildCache {
@@ -222,9 +218,7 @@ export function buildFlowNodes(
   messages: ChatMessage[],
   isStreaming: boolean,
   cache?: FlowBuildCache,
-  translate?: FlowTranslator,
 ): FlowNode[] {
-  const tr: FlowTranslator = translate ?? ((key) => key)
   const nodes: FlowNode[] = []
   const lastIndex = messages.length - 1
   const activeIds = cache ? new Set<string>() : null
@@ -250,7 +244,7 @@ export function buildFlowNodes(
         messageNodes.push({
           id: `${baseId}-u-0`,
           kind: 'user',
-          title: tr('you'),
+          title: '你输入',
           text: '',
           time,
           messageId: message.id,
@@ -260,7 +254,7 @@ export function buildFlowNodes(
           messageNodes.push({
             id: `${baseId}-u-${blockIndex}`,
             kind: 'user',
-            title: blockIndex === 0 ? tr('you') : tr('youCont', { index: blockIndex + 1 }),
+            title: blockIndex === 0 ? '你输入' : `你输入 · 续 ${blockIndex + 1}`,
             text: block,
             time,
             messageId: message.id,
@@ -273,7 +267,7 @@ export function buildFlowNodes(
         messageNodes.push({
           id: `${baseId}-r`,
           kind: 'reasoning',
-          title: tr('reasoningTitle'),
+          title: '思考过程',
           text: reasoning,
           time,
           streaming:
@@ -290,13 +284,13 @@ export function buildFlowNodes(
         const argsText = safePreview(toolCall.partialArgs ?? toolCall.args)
         const resultText = safePreview(toolCall.result)
         const detailParts: string[] = []
-        if (argsText) detailParts.push(`${tr('argsLabel')}\n${argsText}`)
-        if (resultText) detailParts.push(`${tr('resultLabel')}\n${resultText}`)
-        if (toolCall.partialDiff) detailParts.push(`${tr('diffPreviewLabel')}\n${toolCall.partialDiff}`)
+        if (argsText) detailParts.push(`入参\n${argsText}`)
+        if (resultText) detailParts.push(`结果\n${resultText}`)
+        if (toolCall.partialDiff) detailParts.push(`改动预览\n${toolCall.partialDiff}`)
         messageNodes.push({
           id: `${baseId}-t-${toolCall.id || toolIndex}`,
           kind: 'tool',
-          title: toolCall.toolName || tr('toolCall'),
+          title: toolCall.toolName || '工具调用',
           text: detailParts.join('\n\n'),
           time,
           streaming: toolCall.status === 'running',
@@ -313,7 +307,7 @@ export function buildFlowNodes(
           messageNodes.push({
             id: `${baseId}-c-${blockIndex}`,
             kind: 'output',
-            title: blockIndex === 0 ? tr('aiOutput') : tr('aiOutputCont', { index: blockIndex + 1 }),
+            title: blockIndex === 0 ? 'AI 输出' : `AI 输出 · 续 ${blockIndex + 1}`,
             text: block,
             time,
             streaming: isStreamingThis && isLastBlock && message.streamCompleted !== true,
@@ -326,7 +320,7 @@ export function buildFlowNodes(
         messageNodes.push({
           id: `${baseId}-e`,
           kind: 'error',
-          title: tr('errorTitle'),
+          title: '出错了',
           text: String(message.error),
           time,
           messageId: message.id,
@@ -339,7 +333,7 @@ export function buildFlowNodes(
           messageNodes.push({
             id: `${baseId}-pending`,
             kind: 'pending',
-            title: tr('aiThinking'),
+            title: 'AI 正在思考',
             text: '',
             time,
             streaming: true,
@@ -366,7 +360,7 @@ export function buildFlowNodes(
     const nextTail: FlowNode = {
       id: `pending-tail-${messages.length}`,
       kind: 'pending',
-      title: tr('aiThinking'),
+      title: 'AI 正在思考',
       text: '',
       time: '',
       streaming: true,
@@ -382,13 +376,13 @@ export function buildFlowNodes(
   return nodes
 }
 
-const KIND_LABEL_KEYS: Record<FlowNodeKind, string> = {
-  user: 'kindInput',
-  reasoning: 'kindReasoning',
-  tool: 'kindTool',
-  output: 'kindOutput',
-  pending: 'kindPending',
-  error: 'kindError',
+const KIND_LABEL: Record<FlowNodeKind, string> = {
+  user: '输入',
+  reasoning: '思考',
+  tool: '工具',
+  output: '输出',
+  pending: '等待',
+  error: '错误',
 }
 
 function flowNodeExcerpt(node: FlowNode): string {
@@ -416,7 +410,6 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
   onApplyDiff,
   onRejectDiff,
 }: FlowNodeCardProps) {
-  const t = useTranslations('chatFlow')
   const tc = node.toolCall
   const diffInfo = tc?.diffInfo
   const applyStatus = tc?.applyStatus ?? diffInfo?.applyStatus ?? 'pending'
@@ -461,13 +454,13 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
               node.kind === 'pending' && 'bg-muted text-muted-foreground',
             )}
           >
-            {t(KIND_LABEL_KEYS[node.kind])}
+            {KIND_LABEL[node.kind]}
           </span>
           <span className="min-w-0 truncate text-label font-medium">{node.title}</span>
           {isStreamingNode && (
             <span className="inline-flex shrink-0 items-center gap-1 text-size-caption text-primary">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              {node.kind === 'tool' ? t('running') : t('streamingOutput')}
+              {node.kind === 'tool' ? '执行中' : '流式输出中'}
             </span>
           )}
           {node.time && (
@@ -484,10 +477,10 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
                   type="button"
                   size="2xs"
                   variant="ghost"
-                  aria-label={t('quoteAria')}
+                  aria-label="引用到输入框"
                   onClick={() => onQuote(node.text)}
                 >
-                  {t('quote')}
+                  引用
                 </Button>
               )}
             <Button
@@ -497,7 +490,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
               className="shrink-0"
               onClick={() => onCopy(node)}
             >
-              {copied ? t('copied') : t('copy')}
+              {copied ? '已复制' : '复制'}
             </Button>
           </div>
         )}
@@ -516,7 +509,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
               style={{ animationDelay: '300ms' }}
             />
           </span>
-          {t('pendingHint')}
+          等待模型输出，下一段内容会自动落成新的框…
         </div>
       )}
 
@@ -535,7 +528,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
           data-flow-selectable="true"
           className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-body leading-relaxed"
         >
-          {node.text || t('emptyInput')}
+          {node.text || '（空输入）'}
         </div>
       )}
 
@@ -551,7 +544,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
                 tc.status === 'cancelled' && 'bg-muted text-muted-foreground',
               )}
             >
-              {toolStatusLabel(tc, t)}
+              {toolStatusLabel(tc)}
             </span>
             {typeof tc.durationMs === 'number' && tc.durationMs >= 0 && (
               <span className="tabular-nums">{Math.round(tc.durationMs)} ms</span>
@@ -568,12 +561,12 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
           {diffInfo && node.messageId && (
             <div className="flex flex-wrap items-center gap-1.5" data-flow-no-pan>
               <span className="min-w-0 truncate text-size-caption text-muted-foreground">
-                {t('modifiedFile', { name: diffInfo.file_path || t('codeFile') })}
+                修改文件：{diffInfo.file_path || '代码文件'}
               </span>
               {applyStatus === 'applied' ? (
-                <span className="text-size-caption text-primary">{t('applied')}</span>
+                <span className="text-size-caption text-primary">已应用</span>
               ) : applyStatus === 'rejected' ? (
-                <span className="text-size-caption text-muted-foreground">{t('rejected')}</span>
+                <span className="text-size-caption text-muted-foreground">已拒绝</span>
               ) : (
                 <>
                   <Button
@@ -582,7 +575,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
                     variant="outline"
                     onClick={() => void onApplyDiff?.(node.messageId ?? '', tc.id, diffInfo)}
                   >
-                    {t('applyChanges')}
+                    应用改动
                   </Button>
                   <Button
                     type="button"
@@ -590,7 +583,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
                     variant="ghost"
                     onClick={() => onRejectDiff?.(node.messageId ?? '', tc.id)}
                   >
-                    {t('reject')}
+                    拒绝
                   </Button>
                 </>
               )}
@@ -642,13 +635,12 @@ export function ChatFlowCanvas({
   onQuote,
 }: ChatFlowCanvasProps) {
   const t = useTranslations('chat')
-  const flowT = useTranslations('chatFlow')
   const tCommon = useTranslations('common')
 
   const flowCacheRef = React.useRef<FlowBuildCache>({ byMessageId: new Map() })
   const nodes = React.useMemo(
-    () => buildFlowNodes(messages, isStreaming, flowCacheRef.current, flowT),
-    [messages, isStreaming, flowT],
+    () => buildFlowNodes(messages, isStreaming, flowCacheRef.current),
+    [messages, isStreaming],
   )
 
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
@@ -883,7 +875,7 @@ export function ChatFlowCanvas({
     [nodes],
   )
 
-  /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End {flowT('backToLatest')} */
+  /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End 回到最新输出 */
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -1092,7 +1084,7 @@ export function ChatFlowCanvas({
           <p className="max-w-[260px] text-size-caption leading-relaxed text-muted-foreground">
             {isLoading
               ? (loadingLabel ?? t('loading'))
-              : flowT('emptyHintLong')}
+              : '在下方输入框输入指令，AI 输出会以一个个节点框在这张无限画布上向下流式生成。'}
           </p>
         </div>
       )
@@ -1130,7 +1122,7 @@ export function ChatFlowCanvas({
       data-flow-visible-count={visibleNodes.length}
       tabIndex={0}
       role="application"
-      aria-label={flowT('canvasAria')}
+      aria-label="对话无限画布"
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -1181,7 +1173,7 @@ export function ChatFlowCanvas({
                   onLoadMoreHistory()
                 }}
               >
-                {loadingMoreHistory ? flowT('loadingHistory') : flowT('loadEarlier')}
+                {loadingMoreHistory ? '加载历史中…' : '加载更早的对话'}
               </Button>
             </div>
           )}
@@ -1194,10 +1186,7 @@ export function ChatFlowCanvas({
                 variant="outline"
                 onClick={() => setVisibleFloor((prev) => Math.max(0, prev - FLOW_VISIBLE_STEP))}
               >
-                {flowT('showEarlier', {
-                  shown: Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP),
-                  hidden: hiddenNodeCount,
-                })}
+                {`显示更早的 ${Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP)} 个框（还有 ${hiddenNodeCount} 个）`}
               </Button>
             </div>
           )}
@@ -1226,7 +1215,7 @@ export function ChatFlowCanvas({
             <div className="flex justify-center pb-1">
               <span className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                {flowT('streamingHint')}
+                流式输出中，新内容会继续落成下方的框
               </span>
             </div>
           )}
@@ -1239,26 +1228,26 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           {!compact && (
-            <span className="text-size-caption font-medium text-foreground">{flowT('canvasTitle')}</span>
+            <span className="text-size-caption font-medium text-foreground">无限画布</span>
           )}
           <span className="text-size-badge tabular-nums text-muted-foreground">
-            {flowT('frameCount', { count: nodes.length })}
+            {nodes.length} 个框
           </span>
           {isStreaming && (
             <span className="inline-flex items-center gap-1 text-size-badge text-primary">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              {flowT('liveStreaming')}
+              实时流式
             </span>
           )}
           <Button
             type="button"
             size="2xs"
             variant={outlineOpen ? 'default' : 'ghost'}
-            aria-label={flowT('outlineAria')}
+            aria-label="节点目录"
             aria-expanded={outlineOpen}
             onClick={() => setOutlineOpen((open) => !open)}
           >
-            {flowT('outline')}
+            目录
           </Button>
         </div>
         <div
@@ -1270,9 +1259,9 @@ export function ChatFlowCanvas({
             size="2xs"
             variant="ghost"
             onClick={() => zoomBy(1 / 1.2)}
-            aria-label={flowT('zoomOutAria')}
+            aria-label="缩小画布"
           >
-            {flowT('zoomOut')}
+            缩小
           </Button>
           <Button
             type="button"
@@ -1280,7 +1269,7 @@ export function ChatFlowCanvas({
             variant="ghost"
             className="min-w-10 tabular-nums"
             onClick={resetZoom}
-            aria-label={flowT('zoomResetAria')}
+            aria-label="重置缩放为百分之百"
           >
             {Math.round(transform.scale * 100)}%
           </Button>
@@ -1289,12 +1278,12 @@ export function ChatFlowCanvas({
             size="2xs"
             variant="ghost"
             onClick={() => zoomBy(1.2)}
-            aria-label={flowT('zoomInAria')}
+            aria-label="放大画布"
           >
-            {flowT('zoomIn')}
+            放大
           </Button>
           <Button type="button" size="2xs" variant="outline" onClick={fitView}>
-            {flowT('fit')}
+            适应
           </Button>
         </div>
       </div>
@@ -1305,9 +1294,9 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
-            <span className="text-size-caption font-medium text-foreground">{flowT('outlineTitle')}</span>
+            <span className="text-size-caption font-medium text-foreground">节点目录</span>
             <span className="text-size-badge tabular-nums text-muted-foreground">
-              {flowT('outlineTotal', { count: nodes.length })}
+              共 {nodes.length} 个框
             </span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1">
@@ -1318,22 +1307,14 @@ export function ChatFlowCanvas({
                   size="2xs"
                   variant="ghost"
                   className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                  aria-label={flowT('jumpToAria', {
-                    index: index + 1,
-                    kind: flowT(KIND_LABEL_KEYS[node.kind]),
-                    excerpt: flowNodeExcerpt(node),
-                  })}
+                  aria-label={`跳转到第 ${index + 1} 个框：${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
                   onClick={() => {
                     setOutlineOpen(false)
                     jumpToNode(node.id)
                   }}
                 >
                   <span className="min-w-0 truncate">
-                    {flowT('outlineItem', {
-                      index: index + 1,
-                      kind: flowT(KIND_LABEL_KEYS[node.kind]),
-                      excerpt: flowNodeExcerpt(node),
-                    })}
+                    {`${index + 1}. [${KIND_LABEL[node.kind]}] ${flowNodeExcerpt(node)}`}
                   </span>
                 </Button>
               </div>
@@ -1353,7 +1334,9 @@ export function ChatFlowCanvas({
             variant="default"
             className="pointer-events-auto rounded-md shadow-elevation-md"
             onClick={resumeFollow}
-          >{flowT('backToLatest')}</Button>
+          >
+            回到最新输出
+          </Button>
         </div>
       )}
     </div>

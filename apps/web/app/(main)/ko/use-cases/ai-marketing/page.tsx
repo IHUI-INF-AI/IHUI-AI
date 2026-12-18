@@ -152,15 +152,15 @@ const capabilities = [
 const cases = [
   {
     title: '소비재 브랜드:6 플랫폼 콘텐츠 산출 10배',
-    desc: '어느 소비재 브랜드가 AI 마케팅 Agent를 도입, XHS/Douyin/Weibo/WeChat/LinkedIn/Twitter 6개 플랫폼 카피를 자동 생성, 콘텐츠 산출 10배, 자연 유입 38% 증가.',
+    desc: '某 소비재 브랜드가 AI 마케팅 Agent를 도입, XHS/Douyin/Weibo/WeChat/LinkedIn/Twitter 6개 플랫폼 카피를 자동 생성, 콘텐츠 산출 10배, 자연 유입 38% 증가.',
   },
   {
     title: 'B2B SaaS:SEO 자연 유입 +150%',
-    desc: '어느 B2B SaaS가 AI 마케팅 Agent로 주 5회 SEO 블로그 발행, 키워드 300+ 커버, 자연 유입 5개월 내 0에서 월 8만 UV로 성장, 세일즈 리드 120% 증가.',
+    desc: '某 B2B SaaS가 AI 마케팅 Agent로 주 5회 SEO 블로그 발행, 키워드 300+ 커버, 자연 유입 5개월 내 0에서 월 8만 UV로 성장, 세일즈 리드 120% 증가.',
   },
   {
     title: '크로스보더 커머스:CTR 3.2%로 향상',
-    desc: '어느 크로스보더 커머스가 AI 마케팅 Agent의 A/B 테스트 기능 활용, 광고 카피 CTR 0.8%에서 3.2%로 4배 향상, ROAS 2.1배 증가.',
+    desc: '某 크로스보더 커머스가 AI 마케팅 Agent의 A/B 테스트 기능 활용, 광고 카피 CTR 0.8%에서 3.2%로 4배 향상, ROAS 2.1배 증가.',
   },
 ]
 
@@ -172,7 +172,7 @@ const toolchain = [
     purpose: '멀티 플랫폼 카피 + A/B 테스트 + SEO 추천 엔진',
   },
   { name: 'MCP 도구 프로토콜', purpose: 'XHS/Douyin/Weibo/WeChat/LinkedIn/Twitter 플랫폼 어댑터' },
-  { name: 'Tauri 2 데스크톱', purpose: '오프라인 콘텐츠 에디터와 로컬 자료 라이브러리' },
+  { name: 'Tauri 2 데스크톱', purpose: '오프라인 콘텐츠 에디터와 로컬 자료庫' },
   { name: 'WXT 브라우저 확장', purpose: '경쟁사 페이지/트렌드 페이지 원클릭 수집' },
   { name: 'Taro 4 미니프로그램', purpose: '모바일 콘텐츠 미리보기 + 팀 승인' },
   { name: 'CLI 명령행', purpose: '일괄 콘텐츠 임포트 + 데이터 내보내기' },

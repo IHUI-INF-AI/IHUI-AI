@@ -25,7 +25,6 @@
  */
 
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { ChevronRight, Coins, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -44,7 +43,6 @@ export function MasterMonetizeBoard({
   onClose: () => void
   className?: string
 }) {
-  const t = useTranslations('masterMonetize')
   const router = useRouter()
   const b = useMasterMonetize(onClose)
   const suggestedName = b.draftState.status === 'ok' ? b.draftState.data.title : b.focusName
@@ -55,9 +53,9 @@ export function MasterMonetizeBoard({
       <div className="flex h-10 shrink-0 items-center justify-between px-3">
         <span className="inline-flex items-center gap-1.5 text-body font-medium">
           <Coins className="h-4 w-4 text-master-gold" aria-hidden />
-          {t('boardTitle')}
+          变现路径
           <span className="text-caption font-normal text-master-ink-subtle">
-            {t('boardStepSubtitle')}
+            盘点 → 方案 → 去落地
           </span>
         </span>
         <div className="flex items-center gap-1">
@@ -65,16 +63,16 @@ export function MasterMonetizeBoard({
             variant="ghost"
             size="2xs"
             onClick={b.refreshAll}
-            aria-label={t('refreshAria')}
+            aria-label="重新读产物与上架记录"
             className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <RefreshCw className={cn('h-3 w-3', b.loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
+            刷新
           </Button>
           <TapTarget
             type="button"
             onClick={onClose}
-            aria-label={t('closeAria')}
+            aria-label="关闭变现路径"
             className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -104,11 +102,11 @@ export function MasterMonetizeBoard({
 
       <div className="flex shrink-0 flex-col gap-0.5 px-3 pb-1.5">
         <span className="text-size-badge leading-4 text-master-ink-faint">
-          {t('boardDataNote', { note: b.artifactNote })}
+          数字来自在编花名册、产物库与市场上架记录，不估算。{b.artifactNote}
         </span>
         {b.dataPartial ? (
           <span className="text-size-badge leading-4 text-master-gold">
-            {t('boardPartial')}
+            有数据源暂时读不到 —— 这一格写的是「—」，不是 0。
           </span>
         ) : null}
       </div>
@@ -143,16 +141,16 @@ export function MasterMonetizeBoard({
           size="xs"
           onClick={() => b.askMaster(b.monetizePrompt)}
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-          aria-label={t('boardAskMasterAria')}
+          aria-label="让总管根据产物与账本写变现方案"
         >
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" aria-hidden />
-            {t('boardAskMasterBtn')}
+            让总管给我写变现方案（只出方案，不替我对外动作）
           </span>
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>
         <p className="px-2 pt-1 text-size-badge leading-4 text-master-ink-faint">
-          {t('boardFootnote')}
+          对外发送、上架、收款这些动作不会替你按下去 —— 方案出来，最后一步由你在对应页面确认。
         </p>
       </div>
     </div>

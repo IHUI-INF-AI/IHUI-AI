@@ -12,7 +12,7 @@ import { eduAttendanceExport } from '@ihui/api-client'
 import { Button, Input, Label } from '@ihui/ui-react'
 
 import { ClassSelect } from './ClassSelect'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 考勤导出(text/csv,后端带 BOM):GET /api/edu-ai-management/attendance/export */
 export function ExportButton({
@@ -105,7 +105,11 @@ export function ExportButton({
         {t('exportCsv')}
       </Button>
       {failed && (
-        <ErrorState message={failureMessage || t('exportFailed')} dense />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+          variant="danger"
+          description={failureMessage || t('exportFailed')}
+        />
       )}
     </div>
   )

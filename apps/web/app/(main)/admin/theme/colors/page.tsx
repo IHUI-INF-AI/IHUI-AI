@@ -12,7 +12,7 @@ import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ColorScheme {
   id: string
@@ -91,12 +91,10 @@ export default function ColorsPage() {
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (
-        <ErrorState
-          message="配色方案加载失败"
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.colors.error' }}
+          variant="danger"
+          description={error}
         />
       )}
 
@@ -123,7 +121,6 @@ export default function ColorsPage() {
               <div className="flex gap-1">
                 {c.colors.map((color, i) => (
                   <Tooltip key={i} content={color}>
-                    {/* stroke-exempt: 色板预览色块，边框用于浅色样本与白底分离 */}
                     <div
                       className="h-8 flex-1 rounded border border-line-container"
                       style={{ backgroundColor: color }}

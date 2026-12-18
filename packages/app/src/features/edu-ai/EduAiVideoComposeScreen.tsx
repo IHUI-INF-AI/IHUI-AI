@@ -457,9 +457,8 @@ export function EduAiVideoComposeScreen({
                         </Text>
                       </Tappable>
                     ) : null}
-                    {/* error-presentation-exempt: 视频合成失败步骤的步骤详情，属于任务步骤数据而非请求提示 */}
                     {step.status === 'failed' && step.error ? (
-                      <Text style={styles.stepIssueText}>{step.error}</Text>
+                      <Text style={styles.stepError}>{step.error}</Text>
                     ) : null}
                     {step.status === 'failed' ? (
                       <Button

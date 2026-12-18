@@ -12,7 +12,6 @@ import { Check, Copy, Loader2, TrendingUp, Users } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -55,7 +54,7 @@ export default function ReferralPage() {
   }
   const { ready, allow } = useAuthGate()
   const [copied, setCopied] = useState(false)
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['vip-referral-me'],
     queryFn: () => apiOrThrow<ReferralMe>('/api/vip/referral/me'),
     enabled: allow,
@@ -89,12 +88,6 @@ export default function ReferralPage() {
         <div className="font-[weight:inherit] flex items-center gap-2 text-body text-[var(--color-text-secondary)]">
           <Loader2 className="h-4 w-4 animate-spin" /> {tc('loading')}
         </div>
-      ) : error ? (
-        <ErrorState
-          message="推荐信息加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
       ) : (
         <>
           <Card>

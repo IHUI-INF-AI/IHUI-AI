@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -229,7 +229,9 @@ export function PublishAiDraftScreen() {
             </View>
           )}
 
-          {error ? <ErrorToast message={error} /> : null}
+          {error ? (
+            <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
+          ) : null}
           <Button
             variant="default"
             size="lg"
@@ -245,7 +247,9 @@ export function PublishAiDraftScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
@@ -270,7 +274,6 @@ export function PublishAiDraftScreen() {
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
-                /* error-presentation-exempt: 发布前合规检查的阻断项明细清单，属于校验结果清单数据 */
                 <Text
                   key={`${check.code ?? index}`}
                   style={[styles.detail, { color: tk.danger.deepText }]}
@@ -294,7 +297,6 @@ export function PublishAiDraftScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -324,12 +326,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
+  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: { marginTop: rnSpacing.md },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
-    marginTop: rnSpacingFor.cardGap,
+    marginTop: rnSpacing.md,
   },
   draftTitle: {
     fontSize: rnType.titleLg.size,

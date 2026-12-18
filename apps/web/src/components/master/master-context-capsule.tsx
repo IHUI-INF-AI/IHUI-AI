@@ -16,7 +16,6 @@
 import { RotateCcw, X } from 'lucide-react'
 import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 
-import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterChatPageContext } from './master-chat-panel-types'
 import { cn } from '@/lib/utils'
@@ -38,7 +37,6 @@ export function MasterContextCapsule({
   onRestore,
   className,
 }: MasterContextCapsuleProps) {
-  const t = useTranslations('masterContextCapsule')
   const alert = context.alert?.trim() ?? ''
 
   return (
@@ -61,7 +59,7 @@ export function MasterContextCapsule({
             ) : (
               <Eye className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
             )}
-            <span className="shrink-0 pt-px">{off ? t('labelOff') : t('labelOn')}</span>
+            <span className="shrink-0 pt-px">{off ? '这次不带页面' : '正在看'}</span>
             {off ? null : (
               <TooltipProvider>
                 <Tooltip content={context.heading ?? context.pageName}>
@@ -76,7 +74,7 @@ export function MasterContextCapsule({
                 <Tooltip content={alert}>
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-md bg-master-red"
-                    aria-label={t('alertAria', { alert })}
+                    aria-label={`这一页有可见提示：${alert}`}
                   />
                 </Tooltip>
               </TooltipProvider>
@@ -88,11 +86,11 @@ export function MasterContextCapsule({
               variant="ghost"
               size="2xs"
               onClick={onRestore}
-              aria-label={t('restoreAria', { page: context.pageName })}
+              aria-label={`重新带上「${context.pageName}」的页面上下文`}
               className="shrink-0 gap-1 px-1.5 text-size-badge"
             >
               <RotateCcw className="h-3 w-3" aria-hidden />
-              {t('restore')}
+              恢复
             </Button>
           ) : (
             <Button
@@ -100,7 +98,7 @@ export function MasterContextCapsule({
               variant="ghost"
               size="icon-3xs"
               onClick={onDismiss}
-              aria-label={t('dismissAria', { page: context.pageName })}
+              aria-label={`这次不带「${context.pageName}」的页面上下文`}
               className="shrink-0 [&_svg]:size-3"
             >
               <X aria-hidden />

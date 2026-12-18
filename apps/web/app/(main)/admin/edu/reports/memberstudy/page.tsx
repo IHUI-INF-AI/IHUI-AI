@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
@@ -48,7 +47,7 @@ export default function EduReportsMemberStudyPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'reports', 'memberstudy', debounced, page],
     queryFn: () =>
       eduApi<PageData<MemberStudyReport>>(
@@ -155,12 +154,7 @@ export default function EduReportsMemberStudyPage() {
               报表接口未配置
             </div>
           ) : error ? (
-            <ErrorState
-              dense
-              message="学员学习报表加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />

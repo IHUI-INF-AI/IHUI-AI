@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
 import { CheckCircle2, Loader2, RefreshCw, Table2 } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -22,8 +21,6 @@ import {
   type GenTableDetail,
   type GenTableRow,
 } from '../gen-ui-shared'
-import { LogPager } from '@/components/common'
-
 import { DataTable } from '@/components/data/DataTable'
 
 const TABLE_PAGE_SIZE = 100
@@ -34,8 +31,6 @@ interface TableImportPanelProps {
 }
 
 export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps) {
-  const t = useTranslations('genUiPanels')
-  const locale = useLocale()
   const queryClient = useQueryClient()
   const [importTableId, setImportTableId] = React.useState<number | null>(null)
   const [importName, setImportName] = React.useState('')
@@ -108,7 +103,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
   const importTable = useMutation({
     mutationFn: async () => {
       const tableName = importName.trim().toLowerCase()
-      if (!tableName) throw new Error(t('tableNameRequired'))
+      if (!tableName) throw new Error('请先填写要导入的表名')
       return apiOrThrow<{ tableId: number; tableName: string; columnCount: number }>(
         '/api/gen-table/import',
         { method: 'POST', body: JSON.stringify({ tableName }) },
@@ -116,7 +111,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
     },
     onSuccess: (result) => {
       setPanelError(null)
-      setNotice(t('importedNotice', { table: result.tableName, columns: result.columnCount }))
+      setNotice(`已导入 ${result.tableName}（${result.columnCount} 列），可以生成页面草稿。`)
       setImportTableId(result.tableId)
       void queryClient.invalidateQueries({ queryKey: ['gen-ui', 'gen-tables'] })
     },
@@ -132,7 +127,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       columnName: string
       patch: Record<string, string>
     }) => {
-      if (importTableId === null) throw new Error(t('selectImportedTable'))
+      if (importTableId === null) throw new Error('请先选择一张已导入的表')
       return apiOrThrow<{ column: GenTableColumnRow }>(
         `/api/gen-table/tables/${importTableId}/columns/${input.columnId}`,
         { method: 'PATCH', body: JSON.stringify(input.patch) },
@@ -142,9 +137,9 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       setPanelError(null)
       const changed =
         Object.entries(input.patch)
-          .map(([key, value]) => `${key}=${value === '' ? t('autoUnset') : value}`)
-          .join(', ') || t('noChanges')
-      setNotice(t('columnSaved', { column: input.columnName, changed }))
+          .map(([key, value]) => `${key}=${value === '' ? '自动/未设置' : value}`)
+          .join('，') || '无变化'
+      setNotice(`字段设置已保存：${input.columnName}（${changed}），草稿摘要已重算。`)
       void queryClient.invalidateQueries({ queryKey: ['gen-ui', 'gen-table', importTableId] })
     },
     onError: (mutationError: Error) => {
@@ -160,7 +155,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
 
   const saveReadOnly = useMutation({
     mutationFn: async (readOnly: boolean) => {
-      if (importTableId === null) throw new Error(t('selectImportedTable'))
+      if (importTableId === null) throw new Error('请先选择一张已导入的表')
       return apiOrThrow<{ tableId: number; tableName: string; readOnly: boolean }>(
         `/api/gen-table/tables/${importTableId}/options`,
         { method: 'PATCH', body: JSON.stringify({ readOnly }) },
@@ -170,8 +165,8 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       setPanelError(null)
       setNotice(
         result.readOnly
-          ? t('readOnlyEnabledNotice', { table: result.tableName })
-          : t('readOnlyDisabledNotice', { table: result.tableName }),
+          ? `已开启「${result.tableName}」只读保护：新建/编辑/删除能力不再生成，接口写请求返回 403。`
+          : `已关闭「${result.tableName}」只读保护：重新生成后可恢复新建/编辑/删除。`,
       )
       void queryClient.invalidateQueries({ queryKey: ['gen-ui', 'gen-table', importTableId] })
     },
@@ -183,7 +178,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
 
   const importDraft = useMutation({
     mutationFn: async () => {
-      if (!generated) throw new Error(t('selectTable'))
+      if (!generated) throw new Error('请先选择一张表')
       if (!generated.ok) throw new Error(generated.error)
       const specId = generated.page.spec.id
       await savePageSpec(specId, generated.page.spec, webSpecStore, 'draft')
@@ -202,10 +197,10 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
     <div className="space-y-3 rounded-lg bg-muted/20 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-body font-medium">
-          <Table2 className="h-4 w-4" />{t('importHeading')}
+          <Table2 className="h-4 w-4" />从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
         </div>
         <span className="font-[weight:inherit] text-label text-muted-foreground">
-          {t('importCapabilityHint')}
+          能力指向 /api/gen-data/&lt;表名&gt;，表未导入时接口返回 404
         </span>
       </div>
 
@@ -227,7 +222,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           onKeyDown={(event) => {
             if (event.key === 'Enter') importTable.mutate()
           }}
-          placeholder={t('tableNamePlaceholder')}
+          placeholder="直接输入业务表名，如 e2e_gen_widget"
           className="font-[weight:inherit] h-9 w-64 rounded-md border border-line-container bg-transparent px-3 text-body"
         />
         <Button
@@ -240,17 +235,17 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           ) : (
             <Table2 className="mr-1 h-4 w-4" />
           )}
-          {t('importAndRead')}
+          导入并读取结构
         </Button>
         <span className="font-[weight:inherit] text-label text-muted-foreground">
-          {t('schemaHint')}
+          表必须在 public schema 中真实存在；重复导入返回 409。
         </span>
       </div>
 
       {tablesQuery.isLoading ? (
         <div className="font-[weight:inherit] text-label text-muted-foreground">
           <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
-          {t('loadingTables')}
+          读取已导入表…
         </div>
       ) : tablesQuery.data && tablesQuery.data.list.length > 0 ? (
         <NativeSelect
@@ -261,7 +256,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           }}
           className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-line-container bg-transparent px-3 text-body"
         >
-          <option value="">{t('selectTableOption')}</option>
+          <option value="">选择一张已导入的表</option>
           {tablesQuery.data.list.map((table) => (
             <option key={table.tableId} value={table.tableId}>
               {table.tableName}
@@ -271,24 +266,40 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
         </NativeSelect>
       ) : (
         <div className="font-[weight:inherit] text-label text-muted-foreground">
-          {t('noTablesHint')}
+          还没有导入的表。在上方输入业务表名，点“导入并读取结构”即可。
         </div>
       )}
 
       {tablesQuery.data && tablesQuery.data.total > TABLE_PAGE_SIZE && (
-        <LogPager
-          summary={t('tablePager', { total: tablesQuery.data.total, page: tablePage, pages: tableTotalPages })}
-          page={tablePage}
-          totalPages={tableTotalPages}
-          onPrev={() => setTablePage((p) => Math.max(1, p - 1))}
-          onNext={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+          <span>
+            共 {tablesQuery.data.total} 张表，第 {tablePage} / {tableTotalPages} 页
+          </span>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={tablePage <= 1}
+              onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+            >
+              上一页
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={tablePage >= tableTotalPages}
+              onClick={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
+            >
+              下一页
+            </Button>
+          </div>
+        </div>
       )}
 
       {detailQuery.isFetching && (
         <div className="font-[weight:inherit] text-label text-muted-foreground">
           <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
-          {t('loadingStructure')}
+          读取表结构…
         </div>
       )}
 
@@ -296,10 +307,10 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-label font-medium">
-              {t('columnMetaHeading', { count: detailQuery.data.columns.length })}
+              字段元数据（{detailQuery.data.columns.length} 列，可改字典与可见性）
             </span>
             <span className="text-size-caption text-muted-foreground">
-              {t('columnMetaHint')}
+              改完立即保存；表结构本身仍以数据库为准
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/20 px-3 py-2">
@@ -312,10 +323,10 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 onChange={(event) => saveReadOnly.mutate(event.target.checked)}
                 className="h-4 w-4"
               />
-              {t('readOnlyLabel')}
+              只读保护（禁止新建/编辑/删除）
             </label>
             <span className="text-size-caption text-muted-foreground">
-              {t('readOnlyHint')}
+              开启后重新生成只生成列表能力；直接写接口返回 403；不改物理表结构
             </span>
           </div>
           {saveReadOnly.isSuccess && saveReadOnly.data && (
@@ -323,19 +334,20 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               data-testid="gen-ui-readonly-save-status"
               className="rounded-md bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
-              {saveReadOnly.data.readOnly ? t('readOnlySavedOn', { table: saveReadOnly.data.tableName }) : t('readOnlySavedOff', { table: saveReadOnly.data.tableName })}
+              只读保护已{saveReadOnly.data.readOnly ? '开启' : '关闭'}：
+              {saveReadOnly.data.tableName}
             </div>
           )}
           {saveReadOnly.isError && (
             <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
-              {t('readOnlySaveFailed', { error: saveReadOnly.error.message })}
+              保存只读保护失败：{saveReadOnly.error.message}
             </div>
           )}
           <DataTable<GenTableColumnRow>
             columns={[
               {
                 key: 'columnName',
-                title: t('colField'),
+                title: '字段',
                 render: (column) => (
                   <>
                     <div className="font-mono text-size-caption">{column.columnName}</div>
@@ -349,7 +361,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               },
               {
                 key: 'columnType',
-                title: t('colType'),
+                title: '类型',
                 render: (column) => (
                   <span className="font-mono text-size-caption text-muted-foreground">
                     {column.columnType}
@@ -358,7 +370,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               },
               {
                 key: 'columnDefault',
-                title: t('colDefault'),
+                title: 'DB 默认值',
                 render: (column) => (
                   <span className="font-mono text-size-caption text-muted-foreground">
                     {column.columnDefault || '—'}
@@ -367,7 +379,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               },
               {
                 key: 'dictType',
-                title: t('colDictType'),
+                title: '字典类型',
                 render: (column) => {
                   const dictType = column.dictType ?? ''
                   const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
@@ -379,14 +391,14 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       onChange={(event) => patchColumn(column, { dictType: event.target.value })}
                       className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-line-container bg-transparent px-2 text-label"
                     >
-                      <option value="">{t('autoUnset')}</option>
+                      <option value="">自动/未设置</option>
                       {dictTypesQuery.data?.map((item) => (
                         <option key={item.dictType} value={item.dictType}>
                           {item.dictName}（{item.dictType}）
                         </option>
                       ))}
                       {dictType && !known && (
-                        <option value={dictType}>{t('dictNotInTable', { dictType })}</option>
+                        <option value={dictType}>{dictType}（未在字典类型表）</option>
                       )}
                     </NativeSelect>
                   )
@@ -394,7 +406,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               },
               ...(['isList', 'isEdit', 'isQuery'] as const).map((flag) => ({
                 key: flag,
-                title: flag === 'isList' ? t('colList') : flag === 'isEdit' ? t('colForm') : t('colFilter'),
+                title: flag === 'isList' ? '列表' : flag === 'isEdit' ? '表单' : '筛选',
                 align: 'center' as const,
                 render: (column: GenTableColumnRow) => (
                   <input
@@ -419,21 +431,21 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               data-testid="gen-ui-column-save-status"
               className="rounded-md bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
-              {t('columnSavedPrefix', { column: saveColumn.variables.columnName })}
+              字段设置已保存：{saveColumn.variables.columnName}（
               {Object.entries(saveColumn.variables.patch)
-                .map(([key, value]) => `${key}=${value === '' ? t('autoUnset') : value}`)
-                .join(', ')}
-              )
+                .map(([key, value]) => `${key}=${value === '' ? '自动/未设置' : value}`)
+                .join('，')}
+              ）
             </div>
           )}
           {saveColumn.isError && (
             <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
-              {t('columnSaveFailed', { error: saveColumn.error.message })}
+              保存字段失败：{saveColumn.error.message}
             </div>
           )}
           {dictTypesQuery.isError && (
             <div className="text-size-caption text-destructive">
-              {t('dictLoadFailed', { error: dictTypesQuery.error.message })}
+              字典类型读取失败：{dictTypesQuery.error.message}
             </div>
           )}
         </div>
@@ -442,7 +454,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       {importTableId !== null && (
         <div className="space-y-2 rounded-md bg-background p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-label font-medium">{t('recentAudit')}</span>
+            <span className="text-label font-medium">最近写入（审计）</span>
             <Button
               variant="outline"
               type="button"
@@ -451,16 +463,18 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
-              {t('refresh')}
+              刷新
             </Button>
           </div>
           <p className="text-size-caption text-muted-foreground">
-            {t('auditDesc', { table: auditQuery.data?.tableName ?? detailQuery.data?.table.tableName ?? '' })}
+            来自全局 audit_logs：记录{' '}
+            {auditQuery.data?.tableName ?? detailQuery.data?.table.tableName ?? ''} 的
+            POST/PATCH/DELETE，参数只展示字段名，不展示值。
           </p>
           {auditQuery.isLoading ? (
             <div className="flex items-center text-size-caption text-muted-foreground">
               <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-              {t('loadingAudit')}
+              读取审计记录…
             </div>
           ) : auditQuery.data ? (
             <div data-testid="gen-ui-audit-list">
@@ -468,31 +482,31 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 columns={[
                   {
                     key: 'createdAt',
-                    title: t('colTime'),
+                    title: '时间',
                     render: (row) => (
                       <span className="whitespace-nowrap text-size-caption text-muted-foreground">
-                        {new Date(row.createdAt).toLocaleString(locale, { hour12: false })}
+                        {new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false })}
                       </span>
                     ),
                   },
                   {
                     key: 'action',
-                    title: t('colAction'),
+                    title: '动作',
                     render: (row) => (
                       <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption">
                         {row.action === 'POST'
-                          ? t('actionCreate')
+                          ? '新建'
                           : row.action === 'PATCH'
-                            ? t('actionUpdate')
+                            ? '更新'
                             : row.action === 'DELETE'
-                              ? t('actionDelete')
+                              ? '删除'
                               : row.action}
                       </span>
                     ),
                   },
                   {
                     key: 'resourceId',
-                    title: t('colRowId'),
+                    title: '行 id',
                     render: (row) => (
                       <span className="font-mono text-size-caption text-muted-foreground">
                         {row.resourceId ?? '—'}
@@ -501,12 +515,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                   },
                   {
                     key: 'actor',
-                    title: t('colActor'),
+                    title: '操作者',
                     render: (row) => <span className="text-size-caption">{row.actor}</span>,
                   },
                   {
                     key: 'statusCode',
-                    title: t('colResult'),
+                    title: '结果',
                     render: (row) => {
                       const ok =
                         row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
@@ -524,7 +538,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                   },
                   {
                     key: 'changedFields',
-                    title: t('colChangedFields'),
+                    title: '字段',
                     render: (row) => (
                       <span className="text-size-caption text-muted-foreground">
                         {row.changedFields.length > 0 ? row.changedFields.join('、') : '—'}
@@ -535,13 +549,13 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 data={auditQuery.data.list}
                 rowKey={(row) => row.id}
                 rowClassName="even:bg-muted/30"
-                emptyState={t('noAuditRecords')}
+                emptyState="暂无写操作记录"
               />
             </div>
           ) : null}
           {auditQuery.isError && (
             <div className="text-size-caption text-destructive">
-              {t('auditLoadFailed', { error: auditQuery.error.message })}
+              审计记录读取失败：{auditQuery.error.message}
             </div>
           )}
         </div>
@@ -551,18 +565,18 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
         (generated.ok ? (
           <div className="font-[weight:inherit] space-y-2 text-label">
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-              <span>{t('summaryTable', { table: detailQuery.data?.table.tableName ?? '' })}</span>
-              <span>{t('summaryColumns', { count: generated.page.spec.columns.length })}</span>
-              <span>{t('summaryFormFields', { count: generated.page.spec.form.fields.length })}</span>
-              <span>{t('summaryFilters', { count: generated.page.spec.filters.length })}</span>
+              <span>表 {detailQuery.data?.table.tableName}</span>
+              <span>{generated.page.spec.columns.length} 列</span>
+              <span>{generated.page.spec.form.fields.length} 表单字段</span>
+              <span>{generated.page.spec.filters.length} 筛选</span>
               <span data-testid="gen-ui-generated-actions">
-                {t('summaryActions', { count: generated.page.spec.actions.length })}
+                {generated.page.spec.actions.length} 动作
               </span>
             </div>
             <div className="text-muted-foreground">
-              {t('skippedColumns')}
-              {generated.page.skipped.map((item) => `${item.column}(${item.reason})`).join(', ') ||
-                t('none')}
+              跳过列：
+              {generated.page.skipped.map((item) => `${item.column}(${item.reason})`).join('、') ||
+                '无'}
             </div>
             <div className="font-mono text-size-caption text-muted-foreground">
               {generated.page.capabilities.map((capability) => capability.id).join(' · ')}
@@ -576,7 +590,8 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                     : 'bg-destructive/10 text-destructive',
                 )}
               >
-                {t('validationSummary', { status: generatedCheck.ok ? t('validationPassed') : t('validationFailed'), errors: generatedCheck.errors.length, warnings: generatedCheck.warnings.length })}
+                校验{generatedCheck.ok ? '通过' : '未通过'} · 错误 {generatedCheck.errors.length}
+                ，警告 {generatedCheck.warnings.length}
                 {generatedCheck.errors[0] ? ` · ${generatedCheck.errors[0]}` : ''}
               </div>
             )}
@@ -589,12 +604,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               ) : (
                 <CheckCircle2 className="mr-1 h-4 w-4" />
               )}
-              {t('generateAndSaveDraft')}
+              生成并存草稿
             </Button>
           </div>
         ) : (
           <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-2 py-1 text-label text-destructive">
-            {t('generationFailed', { error: generated.error })}
+            生成失败：{generated.error}
           </div>
         ))}
     </div>

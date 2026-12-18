@@ -28,7 +28,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -67,7 +66,7 @@ export interface AiWorldEditScreenProps {
 /**
  * AiWorldEditScreen AI 世界条目编辑(共享层)
  *
- * 2026-10-26 Wave2 补屏立,承载 web `/news/ai-world/edit/[id]`(apps/web/app/(main)/news/ai-world/edit/[id]/PageClient.tsx):
+ * 2026-10-26 Wave2 补屏立,承载 web `/ai-world/edit/[id]`(apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx):
  * 表单结构沿用本域 AiWorldCreateScreen 的字段布局(名称/描述/分类 chips/封面),
  * 提交改走 PUT /api/ai-world/:id。web 表单的 config 字段后端 zod 不存在(静默 strip),
  * 与 RN 创建屏同口径不提供。取数、水合、导航由 wrapper 注入。
@@ -186,13 +185,12 @@ export function AiWorldEditScreen({
                 color={tk.text.secondary}
               />
             ) : categoriesError ? (
-              <ErrorState
-                message={categoriesError}
-                onRetry={onRetryCategories}
-                retryLabel={t('common.retry')}
-                colorScheme={colorScheme}
-                dense
-              />
+              <View style={styles.inlineError}>
+                <Text style={styles.errorText}>{categoriesError}</Text>
+                <Button variant="ghost" size="sm" onPress={onRetryCategories}>
+                  <Text style={styles.retryText}>{t('common.retry')}</Text>
+                </Button>
+              </View>
             ) : (
               <>
                 {/* 分类选择统一走 CategoryMenu(换行平铺);''=无分类 */}
@@ -232,7 +230,7 @@ export function AiWorldEditScreen({
             />
           </View>
 
-          {formError ? <FieldError colorScheme={colorScheme} message={formError} /> : null}
+          {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
 
           <Button
             variant="default"
@@ -258,12 +256,6 @@ export function AiWorldEditScreen({
 function createAiWorldEditStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerTitle: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -273,11 +265,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    muted: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
     card: {
       ...cardSurface(tk),
@@ -309,6 +296,17 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     },
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
+    inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
+    errorText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },

@@ -960,7 +960,7 @@ const styles = StyleSheet.create({
   // ── 价格卡片 Tab ──
   planCard: {
     ...cardSurface(tokens),
-    marginTop: rnSpacingFor.cardGap,
+    marginTop: rnSpacing['sm-loose'],
     marginHorizontal: rnSpacingFor.pagePadX,
     padding: rnSpacing['md-loose'],
   } as ViewStyle,
@@ -1119,7 +1119,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   qrCodeBox: {
     ...cardSurface(tokens),
-    marginTop: rnSpacingFor.cardGap,
+    marginTop: rnSpacing.lg,
     width: 220,
     height: 220,
     alignItems: 'center',

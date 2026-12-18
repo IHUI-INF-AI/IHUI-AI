@@ -8,9 +8,9 @@ import { createDb } from '../src/client.js'
 const db = createDb(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/ihui')
 
 /**
- * 网关定价 seed(2026-09-13 立)。
+ * 中转站定价 seed(2026-09-13 立)。
  *
- * 背景:relay discovery 审批落库的 120 个网关模型全部 input/output=0 + multiplier=1.0,
+ * 背景:relay discovery 审批落库的 120 个中转站模型全部 input/output=0 + multiplier=1.0,
  *       导致计费 calculateCost 恒为 0 分,公开价目(/api/relay/models/public)全为免费。
  *
  * 三步(全部幂等,可重复执行):
@@ -22,7 +22,7 @@ const db = createDb(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@lo
  *      (2026-09-13:价格列 integer→numeric(18,6),小数进价可回填,不再 ::int 归零)
  */
 export async function seedRelayPricing(): Promise<void> {
-  // ── 1. 倍率:仅把仍是默认 1.0000 的网关公开模型提到 1.2 ──
+  // ── 1. 倍率:仅把仍是默认 1.0000 的中转站公开模型提到 1.2 ──
   const mulRes = await db.execute(sql`
     UPDATE ai_model_config_models
     SET relay_price_multiplier = '1.2000'
@@ -117,7 +117,7 @@ export async function seedRelayPricing(): Promise<void> {
   `)
   // drizzle db.execute 的 rowCount 不可靠(恒 0),以库内实查为准
 
-  // ── 3. ai_pricing 有效价回填到网关公开模型的 0/0 进价 ──
+  // ── 3. ai_pricing 有效价回填到中转站公开模型的 0/0 进价 ──
   //      2026-09-13:价格列已 integer→numeric(18,6),小数进价可直接回填,不再 ::int 归零
   const backfillRes = await db.execute(sql`
     UPDATE ai_model_config_models m

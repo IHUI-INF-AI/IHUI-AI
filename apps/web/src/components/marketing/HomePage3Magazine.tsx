@@ -265,12 +265,12 @@ export function HomePage3Magazine() {
     const diffMs = Date.now() - last.getTime()
     const diffMin = Math.max(0, Math.floor(diffMs / 60000))
     let rel: string
-    if (diffMin < 1) rel = t('agoJustNow')
-    else if (diffMin < 60) rel = t('agoMinutes', { count: diffMin })
-    else if (diffMin < 60 * 24) rel = t('agoHours', { count: Math.floor(diffMin / 60) })
-    else rel = t('agoDays', { count: Math.floor(diffMin / 60 / 24) })
+    if (diffMin < 1) rel = '刚刚'
+    else if (diffMin < 60) rel = `${diffMin} 分钟前`
+    else if (diffMin < 60 * 24) rel = `${Math.floor(diffMin / 60)} 小时前`
+    else rel = `${Math.floor(diffMin / 60 / 24)} 天前`
     return { todayTotal, rel }
-  }, [status, t])
+  }, [status])
 
   const items = React.useMemo(() => {
     const categories = TAB_CATEGORY_MAP[activeTab]
@@ -329,9 +329,9 @@ export function HomePage3Magazine() {
           {headerMeta && (
             <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
               <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500/80" />
-              <span>{t('todayCount', { count: headerMeta.todayTotal })}</span>
+              <span>今日精选 {headerMeta.todayTotal} 条</span>
               <span className="text-muted-foreground/40">·</span>
-              <span>{t('lastUpdated', { time: headerMeta.rel })}</span>
+              <span>最后更新 {headerMeta.rel}</span>
             </p>
           )}
         </div>

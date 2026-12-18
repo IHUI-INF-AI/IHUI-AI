@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BookOpen, Megaphone } from 'lucide-react-native'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -17,10 +16,9 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { CloseButton, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
+import { CloseButton, cardSurface, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
   courseId: string
@@ -56,7 +54,7 @@ export interface HomeDashboardScreenProps {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    scroll: { gap: rnSpacingFor.cardGap, paddingBottom: rnSpacingFor.pageBottom },
+    scroll: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     greeting: { gap: rnSpacing['2xs'] },
     greetingTitle: {
       fontSize: rnType.heading.size,
@@ -85,7 +83,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       overflow: 'hidden',
     },
     cardHeader: {
@@ -207,7 +205,7 @@ export function HomeDashboardScreen({
             </Tappable>
           ) : (
             progress.items.map((item) => {
-              const pct = clampPercent(Math.round((item.progress ?? 0) * 100))
+              const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
               return (
                 <Tappable
                   key={item.courseId}

@@ -16,10 +16,9 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
+import { getMyPerfReviews } from '@ihui/api-client'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 
 const PERF = '/api/hr-perf'
@@ -34,17 +33,28 @@ type Review = {
   cycleId: string
 }
 
+function useSelfAuth() {
+  // 登录态判定复用 useAuthGate 先例:未登录出 AuthGatePrompt
+  const [ready, setReady] = React.useState<boolean | null>(null)
+  React.useEffect(() => {
+    getMyPerfReviews()
+      .then((r) => setReady(r.status !== 401))
+      .catch(() => setReady(false))
+  }, [])
+  return ready
+}
+
 export default function MyPerfPage() {
   const t = useTranslations('hrGap')
   const qc = useQueryClient()
   const [score, setScore] = React.useState('')
   const [comment, setComment] = React.useState('')
-  const { ready, allow } = useAuthGate()
+  const ready = useSelfAuth()
 
   const listQ = useQuery({
     queryKey: ['hrp', 'my'],
     queryFn: () => api<{ list: Review[] }>(`${PERF}/my/reviews`),
-    enabled: allow,
+    enabled: ready === true,
   })
   const rows = listQ.data?.list ?? []
 
@@ -75,7 +85,7 @@ export default function MyPerfPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  if (!ready) {
+  if (ready === null) {
     return (
       <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
@@ -83,34 +93,12 @@ export default function MyPerfPage() {
       </div>
     )
   }
-  if (!allow) return <AuthGatePrompt message="请先登录后查看我的绩效" />
-  if (listQ.isError) {
-    return (
-      <FeaturePageShell title={t('myPerfTitle')}>
-        <ErrorState
-          message="绩效记录加载失败"
-          hint={(listQ.error as Error).message}
-          onRetry={() => void listQ.refetch()}
-          retryLabel="重试"
-        />
-      </FeaturePageShell>
-    )
-  }
-  if (listQ.isLoading) {
-    return (
-      <FeaturePageShell title={t('myPerfTitle')}>
-        <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      </FeaturePageShell>
-    )
-  }
+  if (ready === false) return <AuthGatePrompt message="请先登录后查看我的绩效" />
 
   return (
     <FeaturePageShell title={t('myPerfTitle')}>
       {rows.length === 0 ? (
-        <Empty title={t('noData')} variant="dense" />
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (

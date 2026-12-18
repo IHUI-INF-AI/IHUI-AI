@@ -13,9 +13,9 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, EmptyState, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -151,7 +151,20 @@ export function AiOrchestrationScreen() {
           看编排中心是否在跑、最近处理了多少事件与决策，以及各支柱的健康度。
         </Text>
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+          </View>
+        ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {dashboard ? (
@@ -160,7 +173,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -168,7 +183,6 @@ export function AiOrchestrationScreen() {
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                   {t('eduAi.orch.status')}
                 </Text>
-                {/* error-presentation-exempt: 编排服务运行/停止状态词的状态着色，属于状态数据而非错误提示条 */}
                 <Text
                   style={{
                     color: dashboard.status.running ? tk.success.deepText : tk.danger.DEFAULT,
@@ -196,7 +210,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -204,7 +220,6 @@ export function AiOrchestrationScreen() {
               {Object.entries(dashboard.pillar_health).map(([key, value]) => (
                 <View key={key} style={styles.row}>
                   <Text style={{ color: tk.text.primary }}>{PILLAR_LABELS[key] ?? key}</Text>
-                  {/* error-presentation-exempt: 支柱健康卡片中的事件数与失败次数统计，属于监控指标数据 */}
                   <Text
                     style={{
                       color:
@@ -225,7 +240,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -256,7 +273,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >

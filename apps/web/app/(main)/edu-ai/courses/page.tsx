@@ -19,8 +19,9 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Empty, ListPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { ListPager, PageShell } from '@/components/common'
+
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   Button,
   Card,
@@ -117,7 +118,7 @@ export default function EduAICoursesPage() {
     setDetailId(null)
   }
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu-ai', 'courses', tab, debounced, page],
     queryFn: () => {
       const qs = new URLSearchParams({
@@ -326,14 +327,16 @@ export default function EduAICoursesPage() {
             {t('loading')}
           </div>
         ) : error ? (
-          <ErrorState
-            message="课程列表加载失败"
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.courses.error' }}
+            variant="danger"
+            description={(error as Error).message}
           />
         ) : items.length === 0 ? (
-          <Empty icon={BookOpen} title={t('empty')} variant="dense" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+            <BookOpen className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
+          </div>
         ) : (
           <div className="space-y-3">
             {items.map(renderListItem)}
@@ -372,12 +375,10 @@ export default function EduAICoursesPage() {
                 {t('loading')}
               </div>
             ) : detailQuery.isError ? (
-              <ErrorState
-                message="课程详情加载失败"
-                hint={(detailQuery.error as Error).message}
-                onRetry={() => void detailQuery.refetch()}
-                retryLabel="重试"
-                dense
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.courses.error' }}
+                variant="danger"
+                description={(detailQuery.error as Error).message}
               />
             ) : !detail ? (
               <div className="empty-state-center">{t('noDetail')}</div>

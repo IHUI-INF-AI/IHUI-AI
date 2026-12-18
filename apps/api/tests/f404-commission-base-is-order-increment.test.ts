@@ -37,11 +37,10 @@ describe('F-404:返佣基数必须是本单 token 增量(非钱包总余额)', (
 
   it('接线锁:按本单充值流水(opType=0 + relatedOrderNo)取增量', () => {
     const src = readFileSync(svc, 'utf8')
-    expect(src).toContain('zhihuiValueTransactions')
-    // 充值流水判据:related_order_no = 本单 orderNo 且 type = earn / source = recharge
-    expect(src).toMatch(/eq\(\s*zhihuiValueTransactions\.relatedOrderNo,\s*lockedOrder\.orderNo\s*\)/)
-    expect(src).toMatch(/eq\(\s*zhihuiValueTransactions\.type,\s*'earn'\s*\)/)
-    expect(src).toMatch(/eq\(\s*zhihuiValueTransactions\.source,\s*'recharge'\s*\)/)
+    expect(src).toContain('tokenFlows')
+    // 充值流水判据:related_order_no = 本单 orderNo 且 op_type = 0(充值)
+    expect(src).toMatch(/eq\(\s*tokenFlows\.relatedOrderNo,\s*lockedOrder\.orderNo\s*\)/)
+    expect(src).toMatch(/eq\(\s*tokenFlows\.opType,\s*0\s*\)/)
   })
 
   it('行为锁:普通用户父级返佣用本单增量 baseTokens,非 user.tokenQuantity', () => {

@@ -139,7 +139,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                       return (
                         <div
                           key={`${t}|${tool}`}
-                          className={` relative h-6 rounded-md ${cellColor(count)} cursor-default transition-colors hover:ring-1 hover:ring-line-focus`}
+                          className={`relative h-6 rounded-md border border-line-divider ${cellColor(count)} cursor-default transition-colors hover:ring-1 hover:ring-line-focus`}
                           onMouseEnter={() => setHover({ time: t, tool })}
                           onMouseLeave={() => setHover(null)}
                         >

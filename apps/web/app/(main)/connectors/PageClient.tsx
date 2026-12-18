@@ -14,8 +14,7 @@ import {
   type ConnectorListResponse,
 } from '@ihui/api-client/endpoints/connectors'
 import { useAuthStore } from '@/stores/auth'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
@@ -26,14 +25,14 @@ import { ConnectorInvokeDialog } from '@/components/connectors/connector-invoke-
 import { ConnectorCard } from '@/components/connectors/connector-card'
 import { ManagedQuickSection } from '@/components/connectors/managed-quick-section'
 import { WecomRobotSection } from '@/components/connectors/wecom-robot-section'
-import { WechatClawbotSection } from '@/components/connectors/wechat-clawbot-section'
 import { WechatHubSection } from '@/components/connectors/wechat-hub-section'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
+import { CoveragePanel } from '@/components/connectors/coverage/coverage-panel'
 
 /**
  * 连接器接入中心。
  *
- * 上半部分:预置平台一键接入(托管凭据)与微信相关渠道入口;
+ * 上半部分:预置平台一键接入(托管凭据)+ 平台 API 目录覆盖探测;
  * 下半部分:已配置连接器列表(调用 / 同步 / 自检 / 编辑 / 删除)。
  */
 export default function ConnectorsPageClient() {
@@ -47,7 +46,6 @@ export default function ConnectorsPageClient() {
     data: list,
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ['connectors', 'list', principalId ?? 'anonymous'],
     enabled: allow,
@@ -73,6 +71,7 @@ export default function ConnectorsPageClient() {
     void queryClient.invalidateQueries({
       queryKey: ['connectors', 'list', principalId ?? 'anonymous'],
     })
+    void queryClient.invalidateQueries({ queryKey: ['connectors', 'coverage'] })
   }
 
   const actions = useConnectorActions(refresh)
@@ -96,12 +95,10 @@ export default function ConnectorsPageClient() {
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
-        {allow && (
-          <Button variant="outline" onClick={actions.openCreate}>
-            <Settings2 className="mr-1.5 h-3.5 w-3.5" />
-            {t('advancedAdd')}
-          </Button>
-        )}
+        <Button variant="outline" onClick={actions.openCreate}>
+          <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+          {t('advancedAdd')}
+        </Button>
       </header>
 
       {allow && quickTemplates.length > 0 && (
@@ -117,11 +114,10 @@ export default function ConnectorsPageClient() {
 
       {allow && <WecomRobotSection />}
 
-      {allow && <WechatClawbotSection />}
-
       {allow && <WechatHubSection />}
 
-      
+      {allow && <CoveragePanel connectors={connectors} onRefresh={refresh} />}
+
       {allow && catalog?.unsupported?.length ? (
         <div className="space-y-1 rounded-lg bg-muted/30 p-3">
           <p className="text-label font-medium">{t('unsupportedTitle')}</p>
@@ -145,24 +141,20 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <ErrorState
-          message={t('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={t('retry')}
-        />
+        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+          {t('loadFailed')}
+        </div>
       )}
 
       {allow && !isLoading && !error && connectors.length === 0 && (
-        <Empty
-          icon={Plug}
-          title={t('empty')}
-          action={
-            <Button variant="outline" onClick={actions.openCreate}>
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
-              {t('add')}
-            </Button>
-          }
-        />
+        <div className="flex flex-col items-center gap-3 rounded-lg bg-card py-12 text-center">
+          <Plug className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <Button variant="outline" onClick={actions.openCreate}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {t('add')}
+          </Button>
+        </div>
       )}
 
       {allow && !isLoading && !error && connectors.length > 0 && (

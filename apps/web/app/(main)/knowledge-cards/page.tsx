@@ -31,7 +31,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   createKnowledgeCard,
   deleteKnowledgeCard,
@@ -380,7 +380,14 @@ export default function KnowledgeCardsPage() {
         <p className="page-subtitle">{t('description')}</p>
       </div>
 
-      {error && <ErrorState message="知识卡片操作失败" hint={error} dense />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.knowledge-cards.error' }}
+          variant="danger"
+          description={error}
+          className="items-start"
+        />
+      )}
 
       {/* 仓库区:仓库名 + 加载 + 新建 */}
       <Card>
@@ -560,7 +567,7 @@ export default function KnowledgeCardsPage() {
                   if (e.key === 'Enter') void handleSearch()
                 }}
                 placeholder={t('searchPlaceholder')}
-                wrapperClassName="max-w-56"
+                wrapperClassName="w-56"
                 aria-label={t('searchLabel')}
               />
               <Button

@@ -14,8 +14,7 @@
  */
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useRef } from 'react'
 
 import { Activity, Network } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
@@ -30,15 +29,15 @@ import { ClearConfirmDialog } from './shared-master-tasks-clear-dialog'
 import { RunDetailDialog } from './shared-master-tasks-run-detail'
 import { useMasterTasksFeed } from './shared-master-tasks-feed'
 import { loadRunSteps } from './shared-master-tasks-store'
-import { createMasterTasksT } from './shared-master-tasks-texts'
+import { t } from './shared-master-tasks-texts'
 
 /** 右栏数字卡点进来时顶部那行提示用的人话。 */
-const STATUS_GROUP_KEYS: Record<MasterTaskStatusGroup, string> = {
-  running: 'statusRunning',
-  blocked: 'statusBlocked',
-  failed: 'statusFailed',
-  succeeded: 'statusSucceeded',
-  endedOther: 'statusEndedOther',
+const STATUS_GROUP_TEXT: Record<MasterTaskStatusGroup, string> = {
+  running: '在跑',
+  blocked: '卡住',
+  failed: '失败',
+  succeeded: '已完成',
+  endedOther: '其他结局',
 }
 
 export interface SharedMasterTasksViewProps {
@@ -53,16 +52,12 @@ export interface SharedMasterTasksViewProps {
 }
 
 export function SharedMasterTasksView({
-  masterName,
+  masterName = '总管',
   className = '',
   statusGroup = null,
   initialRunId = null,
   onClearStatusGroup,
 }: SharedMasterTasksViewProps) {
-  const t = useTranslations('sharedMasterTasks')
-  const locale = useLocale()
-  const screenT = useMemo(() => createMasterTasksT(locale), [locale])
-  const masterLabel = masterName ?? t('defaultMasterName')
   const {
     clearBusy,
     clearOpen,
@@ -102,14 +97,14 @@ export function SharedMasterTasksView({
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-2">
         {statusGroup ? (
           <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
-            <span>{t('filterOnly', { label: t(STATUS_GROUP_KEYS[statusGroup]) })}</span>
+            <span>只看「{STATUS_GROUP_TEXT[statusGroup]}」的任务</span>
             {onClearStatusGroup ? (
               <button
                 type="button"
                 onClick={onClearStatusGroup}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
-                {t('viewAll')}
+                看全部
               </button>
             ) : null}
           </div>
@@ -120,7 +115,7 @@ export function SharedMasterTasksView({
           className="ml-auto"
         >
           <Network className="h-3.5 w-3.5" />
-          <span>{t('dispatchLive')}</span>
+          <span>派单实况</span>
         </MasterButton>
       </div>
 
@@ -130,7 +125,7 @@ export function SharedMasterTasksView({
             tone="success"
             action={
               <MasterButton size="badge" type="button" onClick={() => setNotice('')}>
-                {t('gotIt')}
+                知道了
               </MasterButton>
             }
           >
@@ -141,7 +136,7 @@ export function SharedMasterTasksView({
 
       <div className="min-h-0 flex-1">
         <MasterTasksScreen
-          t={screenT}
+          t={t}
           colorScheme={colorScheme}
           runs={runs}
           loading={loading}
@@ -152,11 +147,11 @@ export function SharedMasterTasksView({
           grouped
           showStats
           statusGroup={statusGroup}
-          emptyAskAiLabel={t('emptyAskAiLabel')}
-          emptyAskAiPrompt={t('emptyAskAiPrompt')}
+          emptyAskAiLabel="问总管怎么办"
+          emptyAskAiPrompt="我的总管任务列表是空的。请结合运行账本告诉我现在该怎么开始：如果确实一件都没派过，给我一句最小、可直接派发的活；如果派过但列表被清掉了，告诉我怎么查回来。"
           filteredHint={
             statusGroup
-              ? t('filteredHint', { label: t(STATUS_GROUP_KEYS[statusGroup]) })
+              ? `没有「${STATUS_GROUP_TEXT[statusGroup]}」的任务，点上面的「看全部」看全部任务。`
               : undefined
           }
           hierarchy={hierarchy}
@@ -164,7 +159,7 @@ export function SharedMasterTasksView({
           clearBusy={clearBusy}
           onInspect={(run) => setDetailRun(run)}
           onSelectRun={(run) => openControl(run.id)}
-          onLoadSteps={async (runId) => (await loadRunSteps(runId, t('loadStepsFailed'))).steps}
+          onLoadSteps={async (runId) => (await loadRunSteps(runId)).steps}
           onControlRun={async (runId, action) => {
             // 与「精确控制」同一控制面；成功后静默刷新列表，按钮不用等用户手动点刷新。
             await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
@@ -177,12 +172,12 @@ export function SharedMasterTasksView({
       {!onlyHierarchy && (
         <details
           ref={controlRef}
-          className="group mx-5 mb-5 shrink-0 rounded-xl bg-master-canvas"
+          className="group mx-5 mb-5 shrink-0 rounded-xl border border-line-divider bg-master-canvas"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-size-caption text-master-ink-muted [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-2">
               <Activity className="h-3.5 w-3.5 text-master-gold" />
-              {t('controlSummary')}
+              卡住的任务？按编号精确控制
             </span>
             <ChevronDown className="h-3.5 w-3.5 text-master-ink-faint transition group-open:rotate-180" />
           </summary>
@@ -190,7 +185,7 @@ export function SharedMasterTasksView({
             <MasterRunControlPanel
               key={controlRunId || 'manual-control'}
               compact
-              masterName={masterLabel}
+              masterName={masterName}
               initialRunId={controlRunId}
             />
           </div>

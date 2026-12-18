@@ -18,7 +18,7 @@ export function buildFooter(slug) {
   return (
     `\n\n---\n\n` +
     `*This article was originally published on the ` +
-    `[IHUI AI Blog](${SITE_URL}/news/blog/${slug}). ` +
+    `[IHUI AI Blog](${SITE_URL}/blog/${slug}). ` +
     `Follow us on [GitHub](${GITHUB_URL}) for more AI engineering content.*\n`
   )
 }

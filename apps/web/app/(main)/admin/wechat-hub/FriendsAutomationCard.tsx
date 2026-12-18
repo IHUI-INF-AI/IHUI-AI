@@ -21,7 +21,7 @@ import { ApiError } from '@ihui/api-client'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { WechatFriendRequestKind } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const MIN_LIMIT = 1
 const MAX_LIMIT = 10
@@ -305,7 +305,12 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             </p>
           )}
           {policyError ? (
-            <ErrorState message={policyError.title} hint={policyError.detail || undefined} dense />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title={policyError.title}
+              description={policyError.detail || undefined}
+            />
           ) : null}
         </div>
 
@@ -315,7 +320,12 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             title="桥未开启好友自动化（BRIDGE_FRIENDS_AUTOMATION），扫描不可用"
           />
         ) : scan?.status === 'failed' ? (
-          <ErrorState message="申请扫描失败" hint={scan.reason || '桥未返回原因'} dense />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="申请扫描失败"
+            description={scan.reason || '桥未返回原因'}
+          />
         ) : scan ? (
           <div className="space-y-2">
             {scan.stale ? (
@@ -387,11 +397,21 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         )}
 
         {acceptError ? (
-          <ErrorState message={acceptError.title} hint={acceptError.detail || undefined} dense />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title={acceptError.title}
+            description={acceptError.detail || undefined}
+          />
         ) : null}
 
         {exportError ? (
-          <ErrorState message="导出审计失败" hint={exportError} dense />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="导出审计失败"
+            description={exportError}
+          />
         ) : null}
 
         {lastQuota ? (
@@ -434,12 +454,13 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         </div>
 
         {overviewQuery.isError ? (
-          <ErrorState
-            message="读取新朋友数据失败"
-            hint={overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined}
-            onRetry={() => void overviewQuery.refetch()}
-            retryLabel="重试"
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="读取新朋友数据失败"
+            description={
+              overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined
+            }
           />
         ) : null}
         {/* useConfirm 的弹窗必须挂进组件树，否则二次确认点了没反应 */}

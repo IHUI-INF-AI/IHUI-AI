@@ -5,7 +5,7 @@
 /**
  * /api/public/status/* 公开状态页路由(2026-07-31 立)。
  *
- * 面向公众展示 IHUI-AI 网关各模型可用性,类似 status.openai.com 风格。
+ * 面向公众展示 IHUI-AI 中转站各模型可用性,类似 status.openai.com 风格。
  * 无需鉴权,但加 IP 限流(每分钟 60 次)+ Redis 缓存(TTL 30 秒)保护后端。
  *
  * 端点清单(注册前缀 /api/public):

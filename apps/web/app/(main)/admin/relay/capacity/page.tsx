@@ -25,7 +25,6 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 
@@ -163,16 +162,9 @@ export default function CapacityPage() {
       </div>
 
       {err && (
-        <ErrorState
-          dense
-          message="容量与趋势数据加载失败"
-          hint={(err as Error).message}
-          onRetry={() => {
-            void summaryQ.refetch()
-            void keyTrendQ.refetch()
-            void callTrendQ.refetch()
-          }}
-        />
+        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+          {(err as Error).message}
+        </p>
       )}
 
       {summaryQ.isLoading ? (

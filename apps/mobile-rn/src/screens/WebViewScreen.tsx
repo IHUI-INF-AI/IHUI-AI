@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View } from 'react-native'
-import { Loading } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { useNavigation } from '@react-navigation/native'
@@ -25,7 +25,7 @@ import {
 import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 
 // react-native-webview 的类型把带 ref 的 props 折叠成 never,这里按运行时能力声明句柄
 type WebViewHandle = {
@@ -531,14 +531,18 @@ export function WebViewScreen({
         ) : null}
         {failed ? (
           <View
-            className="absolute inset-0 justify-center"
+            className="absolute inset-0 items-center justify-center"
             style={{ backgroundColor: tokens.surface.bg }}
           >
-            <ErrorState
-              colorScheme={resolvedTheme}
-              message={t('webView.loadFailed')}
-              onRetry={retry}
-            />
+            <Text className="mb-3 text-sm text-muted-foreground">{t('webView.loadFailed')}</Text>
+            <Button
+              variant="tertiary"
+              size="regular"
+              onPress={retry}
+              accessibilityLabel={t('webView.retry')}
+            >
+              <Text className="text-sm">{t('webView.retry')}</Text>
+            </Button>
           </View>
         ) : null}
       </View>

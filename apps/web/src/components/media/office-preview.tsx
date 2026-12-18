@@ -338,23 +338,16 @@ export function buildXlsxWorkbookReviewBlocks(sheets: readonly XlsxReviewSheet[]
   return { blocks, truncated }
 }
 
-function officeReviewLabel(
-  kind: 'docx' | 'xlsx',
-  block: AiReviewBlock,
-  translate: (key: string, values?: Record<string, string | number>) => string,
-): string {
+function officeReviewLabel(kind: 'docx' | 'xlsx', block: AiReviewBlock): string {
   if (kind === 'docx') {
     const start = Number(block.anchor.paragraph)
     const end = Number(block.anchor.paragraphEnd)
     if (Number.isInteger(start) && Number.isInteger(end) && end > start) {
-      return translate('docxLabelRange', { start, end })
+      return `文档第 ${start}-${end} 段 · AI 全文`
     }
-    return translate('docxLabelSingle', { start })
+    return `文档第 ${start} 段 · AI 全文`
   }
-  return translate('sheetLabel', {
-    sheet: String(block.anchor.sheet ?? ''),
-    range: String(block.anchor.range ?? ''),
-  })
+  return `${String(block.anchor.sheet ?? '')} · ${String(block.anchor.range ?? '')} · AI 全文`
 }
 
 interface XlsxMergeSpan {
@@ -458,7 +451,6 @@ function DocxBody({
   onParagraphsChange,
 }: DocxBodyProps) {
   const t = useTranslations('chat')
-  const reviewT = useTranslations('officeReview')
   const ref = React.useRef<HTMLDivElement | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [rendered, setRendered] = React.useState(0)
@@ -547,7 +539,7 @@ function DocxBody({
       marker.type = 'button'
       marker.dataset.testid = 'docx-annotation-pin'
       marker.dataset.annotationId = pin.id
-      marker.setAttribute('aria-label', reviewT('viewAnnotation', { label: pin.label }))
+      marker.setAttribute('aria-label', `查看批注：${pin.label}`)
       marker.title = `${pin.label} · ${pin.body}`
       marker.textContent = '●'
       marker.style.cssText = [
@@ -586,7 +578,7 @@ function DocxBody({
         item.paragraph.style.position = item.position
       }
     }
-  }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered, reviewT])
+  }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered])
 
   if (failed) {
     return <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
@@ -666,7 +658,6 @@ function XlsxGrid({
   onRowsChange,
 }: XlsxGridProps) {
   const t = useTranslations('chat')
-  const reviewT = useTranslations('officeReview')
   const [state, setState] = React.useState<XlsxGridState>(INITIAL_XLSX_STATE)
   const [failed, setFailed] = React.useState(false)
   const gridRef = React.useRef<HTMLDivElement>(null)
@@ -789,7 +780,7 @@ function XlsxGrid({
       type="button"
       data-testid="xlsx-annotation-pin"
       data-annotation-id={pin.id}
-      aria-label={reviewT('viewAnnotation', { label: pin.label })}
+      aria-label={`查看批注：${pin.label}`}
       title={`${pin.label} · ${pin.body}`}
       onClick={(event) => {
         event.stopPropagation()
@@ -981,7 +972,6 @@ export function OfficePreview({
   onAnnotationsMutated,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
-  const reviewT = useTranslations('officeReview')
   const kind = ext.toLowerCase().replace(/^\./, '')
   const [status, setStatus] = React.useState<OfficePreviewStatus>(() =>
     SUPPORTED_EXTS.has(kind) ? 'probing' : 'unsupported',
@@ -1108,15 +1098,13 @@ export function OfficePreview({
     setAiReviewBusy(true)
     try {
       const findings = await reviewDocumentBlocks({
-        title:
-          documentName ||
-          (reviewKind === 'docx' ? reviewT('docxWord') : reviewT('docxExcel')),
+        title: documentName || (reviewKind === 'docx' ? 'Word 文档' : 'Excel 工作簿'),
         blocks: reviewPayload.blocks,
       })
       if (findings.length === 0) {
         toast.success(
-          `${reviewT('fullReviewDoneOffice', { count: reviewPayload.blocks.length })}${
-            reviewPayload.truncated ? reviewT('truncatedSuffix') : ''
+          `AI 已通读 ${reviewPayload.blocks.length} 个位置：没有发现需要标注的问题${
+            reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
           }`,
         )
         return
@@ -1135,7 +1123,7 @@ export function OfficePreview({
         if (!block) continue
         const saved = await saveAiFindings({
           documentId,
-          label: officeReviewLabel(reviewKind, block, reviewT),
+          label: officeReviewLabel(reviewKind, block),
           anchorKind: reviewKind,
           anchor: block.anchor,
           findings: group.slice(0, 5),
@@ -1145,18 +1133,17 @@ export function OfficePreview({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? `${reviewT('fullReviewNewOffice', {
-              count: reviewPayload.blocks.length,
-              created,
-            })}${reviewPayload.truncated ? reviewT('truncatedSuffix') : ''}`
-          : reviewT('fullReviewDupOffice'),
+          ? `AI 已通读 ${reviewPayload.blocks.length} 个位置，发现 ${created} 条新意见${
+              reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
+            }`
+          : 'AI 已通读全文：同一位置的意见已存在',
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : reviewT('fullReviewFailed'))
+      toast.error(error instanceof Error ? error.message : 'AI 全文预审失败，请稍后重试')
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload, reviewT])
+  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload])
 
   return (
     <div
@@ -1178,11 +1165,11 @@ export function OfficePreview({
               data-testid="office-ai-full-review"
               onClick={() => void runOfficeFullReview()}
               disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
-              aria-label={reviewT('aiReviewFull')}
+              aria-label="AI 全文预审"
               title={
                 reviewPayload.truncated
-                  ? reviewT('aiReviewFullOfficeTruncatedTip')
-                  : reviewT('aiReviewFullOfficeTip')
+                  ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
+                  : 'AI 通读全文并把结论落到段落/单元格'
               }
               className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
             >
@@ -1191,7 +1178,7 @@ export function OfficePreview({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              <span>{reviewT('aiReviewFull')}</span>
+              <span>AI 全文预审</span>
             </Button>
           ) : null}
           <PreviewViewSwitch mode={view} onModeChange={setView} source={sourceAvailability} />

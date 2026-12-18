@@ -13,50 +13,12 @@
  * ai_budget_defaults.dailyPoints（创作者 100 / 专业 300 / 操盘手·企业 500）。
  */
 
+import type { UserPoints } from '@ihui/database'
 import { DAILY_GRANT_POINTS } from '../constants/daily-credits.js'
 import { ensureDailyCreditRow, resolveDailyGrantPoints } from '../db/gamification-queries.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
 export { DAILY_GRANT_POINTS }
-
-export interface UserPointsBalanceView {
-  points: number
-  dailyPoints: number
-  dailyPointsDate: string | null
-  reservedPoints?: number
-}
-
-/** 统一智汇值账户表的原始字段视图（与 UserPointsBalanceView 数值同单位，均为「分」）。 */
-export interface ZhihuiValueBalanceView {
-  balanceCents: number
-  dailyCents: number
-  dailyDate: string | null
-  reservedCents?: number
-}
-
-type PointsBalanceView = UserPointsBalanceView | ZhihuiValueBalanceView
-
-function normalizeBalanceView(row: PointsBalanceView): {
-  permanent: number
-  daily: number
-  date: string | null
-  reserved: number
-} {
-  if ('balanceCents' in row) {
-    return {
-      permanent: row.balanceCents,
-      daily: row.dailyCents,
-      date: row.dailyDate,
-      reserved: Math.max(0, row.reservedCents ?? 0),
-    }
-  }
-  return {
-    permanent: row.points,
-    daily: row.dailyPoints,
-    date: row.dailyPointsDate,
-    reserved: Math.max(0, row.reservedPoints ?? 0),
-  }
-}
 
 export interface DailyCreditState {
   /** 该额度所属业务日 YYYY-MM-DD（Asia/Shanghai，见 utils/biz-day） */
@@ -71,7 +33,7 @@ export interface DailyCreditState {
 
 /** 积分行 → 今日赠送状态（纯函数：调用方已经拿到对齐后的行时不必再查一次库）。 */
 export function dailyCreditStateOf(
-  row: UserPointsBalanceView,
+  row: UserPoints,
   at: Date = new Date(),
   grantPoints: number = DAILY_GRANT_POINTS,
 ): DailyCreditState {
@@ -135,13 +97,16 @@ export async function getSpendableBalance(
 
 /** 积分行 → 总可用；口径与 spend 的 balance_after 一致（跨日未刷新的赠送额不计入，负数欠费夹到 0）。 */
 export function availableOf(
-  row: PointsBalanceView,
+  row: Pick<UserPoints, 'points' | 'dailyPoints' | 'dailyPointsDate'> & {
+    reservedPoints?: number
+  },
   at: Date = new Date(),
 ): number {
   // 永久余额允许为负:上游已发生、冻结不足时形成的欠费记在这里,
   // 后续充值/赠送先抵消欠费;对外仍把 available 夹到 0,不允许继续透支。
-  const view = normalizeBalanceView(row)
-  const daily = view.date === bizDayKey(at) ? Math.max(0, view.daily) : 0
-  return Math.max(0, view.permanent + daily - view.reserved)
+  const permanent = row.points
+  const daily = row.dailyPointsDate === bizDayKey(at) ? Math.max(0, row.dailyPoints) : 0
+  const reserved = Math.max(0, row.reservedPoints ?? 0)
+  return Math.max(0, permanent + daily - reserved)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

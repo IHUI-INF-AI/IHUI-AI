@@ -368,7 +368,7 @@ async function rewardReferrerTx(
 // 2. redeemCoupon — 核销券(调用前预检)
 // =============================================================================
 
-/** 券适用范围:relay=网关 / subscription=订阅(all 表示两者皆可) */
+/** 券适用范围:relay=中转站 / subscription=订阅(all 表示两者皆可) */
 export type CouponScope = 'relay' | 'subscription'
 
 /** 券不可用的内部原因码(预览与核销共用同一套词汇) */

@@ -19,7 +19,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 
@@ -46,50 +45,45 @@ export interface CanvasToolbarProps {
   onSwitchToDag: () => void
 }
 
-function syncChip(
-  dirty: boolean,
-  hasProject: boolean,
-  sync: CanvasSyncState,
-  translate: (key: string) => string,
-) {
+function syncChip(dirty: boolean, hasProject: boolean, sync: CanvasSyncState) {
   if (!hasProject) {
     return {
       icon: <CloudOff className="h-3.5 w-3.5" />,
-      text: translate('localDraft'),
+      text: '本地草稿 · 未保存到云端',
       tone: 'text-muted-foreground',
     }
   }
   if (sync.status === 'saving') {
     return {
       icon: <Loader2 className="h-3.5 w-3.5 animate-spin" />,
-      text: translate('saving'),
+      text: '保存中…',
       tone: 'text-muted-foreground',
     }
   }
   if (sync.status === 'conflict') {
     return {
       icon: <AlertTriangle className="h-3.5 w-3.5" />,
-      text: translate('remoteNewer'),
+      text: '云端有新版本',
       tone: 'text-amber-600 dark:text-amber-400',
     }
   }
   if (sync.status === 'error') {
     return {
       icon: <AlertTriangle className="h-3.5 w-3.5" />,
-      text: sync.error ?? translate('syncFailed'),
+      text: sync.error ?? '同步失败',
       tone: 'text-destructive',
     }
   }
   if (dirty) {
     return {
       icon: <Loader2 className="h-3.5 w-3.5" />,
-      text: translate('dirtySaving'),
+      text: '有修改 · 自动保存中',
       tone: 'text-muted-foreground',
     }
   }
   return {
     icon: <Check className="h-3.5 w-3.5" />,
-    text: translate('synced'),
+    text: '已同步云端',
     tone: 'text-emerald-600 dark:text-emerald-400',
   }
 }
@@ -117,22 +111,21 @@ export function CanvasToolbar({
   sync,
   onSwitchToDag,
 }: CanvasToolbarProps) {
-  const t = useTranslations('canvasWorkbench')
-  const chip = syncChip(dirty, hasProject, sync, t)
+  const chip = syncChip(dirty, hasProject, sync)
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2">
       <Button
         type="button"
         size="icon-sm"
         variant={paletteOpen ? 'secondary' : 'icon-muted'}
-        aria-label={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}
+        aria-label={paletteOpen ? '收起侧栏' : '展开侧栏'}
         onClick={onTogglePalette}
       >
         <PanelLeft className="h-4 w-4" />
       </Button>
       <Input
         value={title}
-        aria-label={t('titleAria')}
+        aria-label="画布标题"
         onFocus={onTitleEditStart}
         onBlur={onTitleEditEnd}
         onChange={(e) => onTitleChange(e.target.value)}
@@ -151,7 +144,7 @@ export function CanvasToolbar({
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label={t('undo')}
+          aria-label="撤销"
           disabled={!canUndo}
           onClick={onUndo}
         >
@@ -161,7 +154,7 @@ export function CanvasToolbar({
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label={t('redo')}
+          aria-label="重做"
           disabled={!canRedo}
           onClick={onRedo}
         >
@@ -172,7 +165,7 @@ export function CanvasToolbar({
             type="button"
             size="icon-sm"
             variant="icon-muted"
-            aria-label={t('zoomOut')}
+            aria-label="缩小"
             onClick={onZoomOut}
           >
             <ZoomOut className="h-4 w-4" />
@@ -184,7 +177,7 @@ export function CanvasToolbar({
             type="button"
             size="icon-sm"
             variant="icon-muted"
-            aria-label={t('zoomIn')}
+            aria-label="放大"
             onClick={onZoomIn}
           >
             <ZoomIn className="h-4 w-4" />
@@ -194,14 +187,14 @@ export function CanvasToolbar({
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label={t('fitAll')}
+          aria-label="适配全部节点"
           onClick={onFitView}
         >
           <Maximize className="h-4 w-4" />
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onImportAiPanels}>
           <Sparkles className="h-3.5 w-3.5" />
-          <span>{t('importPanels')}</span>
+          <span>导入 AI 面板组件</span>
         </Button>
         <Button type="button" size="sm" onClick={onSave} disabled={sync.saving}>
           {sync.saving ? (
@@ -209,11 +202,11 @@ export function CanvasToolbar({
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}
-          <span>{t('save')}</span>
+          <span>保存</span>
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onSwitchToDag}>
           <Workflow className="h-3.5 w-3.5" />
-          <span>{t('dagMode')}</span>
+          <span>DAG 编排</span>
         </Button>
       </div>
     </div>

@@ -52,7 +52,7 @@ import { fetchConfigs } from '@/lib/user-llm-configs'
 import { providerToTemplateCode, hasPresetTemplate } from '@/lib/llm-templates'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-// 展示货币换算(2026-11-14 立):卡片 USD 价与网关 CNY 价统一按实时汇率折算
+// 展示货币换算(2026-11-14 立):卡片 USD 价与中转站 CNY 价统一按实时汇率折算
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import {
@@ -352,7 +352,7 @@ export function ModelsMarketplace({
     [isAuthenticated, setModel, openPanel, router],
   )
 
-  /** P0-5g 网关「获取 API Key」快捷入口:跳转到 developer/relay/keys(未登录先引导登录) */
+  /** P0-5g 中转站「获取 API Key」快捷入口:跳转到 developer/relay/keys(未登录先引导登录) */
   const handleRelayKeys = React.useCallback(() => {
     if (!isAuthenticated) {
       openLoginDialogOnce('/models')
@@ -701,7 +701,7 @@ function ModelCardGrid({
   onTry: (m: Model) => void
   onToggleFavorite: (id: string) => void
   onConfigure: (m: Model) => void
-  /** P0-5g 网关「获取 API Key」回调(跳转 developer/relay/keys) */
+  /** P0-5g 中转站「获取 API Key」回调(跳转 developer/relay/keys) */
   onRelayKeys: () => void
 }) {
   const t = useTranslations('models')
@@ -713,7 +713,7 @@ function ModelCardGrid({
   const description = model.description ? t(model.description) : t('market.defaultDescription')
 
   const handleViewRanking = () => {
-    router.push(`/news/ai-news?model=${encodeURIComponent(model.id)}`)
+    router.push(`/ai-news?model=${encodeURIComponent(model.id)}`)
   }
 
   return (
@@ -818,7 +818,7 @@ function ModelCardGrid({
         </div>
       )}
 
-      {/* 网关价格对比(2026-09-16 立):官方价 vs 实付价 + 倍率 + 缓存读写价 */}
+      {/* 中转站价格对比(2026-09-16 立):官方价 vs 实付价 + 倍率 + 缓存读写价 */}
       {model.relayPublic && !isMeteredRelay(model) && <RelayPriceCompare model={model} />}
 
       {/* 上架时间 — 单独一行,无容器包裹(仅当存在 releasedAt) */}
@@ -834,7 +834,7 @@ function ModelCardGrid({
 
       {model.features.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {/* P0-5g 网关可用徽章(优先展示,占第一位) */}
+          {/* P0-5g 中转站可用徽章(优先展示,占第一位) */}
           {model.relayPublic && (
             <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
           )}
@@ -850,7 +850,7 @@ function ModelCardGrid({
           ))}
         </div>
       )}
-      {/* P0-5g 网关可用徽章(独立行展示,当无 features 时也要显示) */}
+      {/* P0-5g 中转站可用徽章(独立行展示,当无 features 时也要显示) */}
       {model.relayPublic && model.features.length === 0 && (
         <div className="flex flex-wrap gap-1">
           <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
@@ -934,7 +934,7 @@ function ModelCardList({
   onTry: (m: Model) => void
   onToggleFavorite: (id: string) => void
   onConfigure: (m: Model) => void
-  /** P0-5g 网关「获取 API Key」回调(跳转 developer/relay/keys) */
+  /** P0-5g 中转站「获取 API Key」回调(跳转 developer/relay/keys) */
   onRelayKeys: () => void
 }) {
   const t = useTranslations('models')
@@ -943,7 +943,7 @@ function ModelCardList({
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
 
   const handleViewRanking = () => {
-    router.push(`/news/ai-news?model=${encodeURIComponent(model.id)}`)
+    router.push(`/ai-news?model=${encodeURIComponent(model.id)}`)
   }
 
   return (
@@ -984,7 +984,7 @@ function ModelCardList({
               </span>
             </Tooltip>
           )}
-          {/* P0-5g 网关可用 inline 徽章(nowrap:439px 面板里被挤时宁可换行,不竖排四字) */}
+          {/* P0-5g 中转站可用 inline 徽章(nowrap:439px 面板里被挤时宁可换行,不竖排四字) */}
           {model.relayPublic && (
             <span className="shrink-0 whitespace-nowrap">
               <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
@@ -1049,7 +1049,7 @@ function ModelCardList({
 
       {/*
         List 视图动作区(2026-12-15 二修):第一版把四颗描边按钮收成"右侧一列小字",
-        但列宽仍有 ~87px,在 439px 面板里模型名被截成「OpenAI Fas…」、「网关可用」
+        但列宽仍有 ~87px,在 439px 面板里模型名被截成「OpenAI Fas…」、「中转站可用」
         徽章被压成竖排四字。二修改成**信息区内的第三行**横排小字:动作拿到整行宽度,
         名称/价格/徽章各归其位,一行放不下时自然换行,不再挤压信息。
       */}
@@ -1262,9 +1262,9 @@ function EmptyState({ onReset }: { onReset: () => void }) {
 }
 
 /**
- * 网关可用徽章(P0-5g,2026-07-29 立)。
+ * 中转站可用徽章(P0-5g,2026-07-29 立)。
  *
- * 模型已上架到网关(isRelayPublic=true)时展示,提示用户可:
+ * 模型已上架到中转站(isRelayPublic=true)时展示,提示用户可:
  * - 用平台 API Key 通过 OpenAI 兼容 /v1/chat/completions 端点调用此模型
  * - 在 developer/relay/keys 创建/管理 API Key
  *
@@ -1313,12 +1313,12 @@ function toYuanPerMillion(centsPer1k: number): number {
 }
 
 /**
- * 网关价格对比块(2026-09-16 立)。
+ * 中转站价格对比块(2026-09-16 立)。
  *
- * 对齐同类网关的价格透明度:把"官方参考价 vs 网关实付价"并排展示,
+ * 对齐同类中转站的价格透明度:把"官方参考价 vs 中转站实付价"并排展示,
  * 并给出定价倍率(含分时高峰)、缓存读/写价与订阅专享标记。
  * 价格统一换算为「¥/百万 token」,与卡片上方既有价格行口径一致。
- * 仅在模型已上架网关(relayPublic)时渲染。
+ * 仅在模型已上架中转站(relayPublic)时渲染。
  */
 function RelayPriceCompare({ model }: { model: Model }) {
   const t = useTranslations('models')

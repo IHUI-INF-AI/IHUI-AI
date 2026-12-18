@@ -27,7 +27,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -147,7 +146,6 @@ export function CloudRunsScreen({
             {detail.status === 'running' ? (
               <Text style={styles.outputText}>{t('cloudRuns.runningHint')}</Text>
             ) : detail.error ? (
-              /* error-presentation-exempt: 云运行历史任务的结果详情，属于任务输出数据而非请求提示 */
               <Text style={styles.outputText}>{detail.error}</Text>
             ) : detail.output ? (
               <View style={styles.outputBlock}>
@@ -187,7 +185,7 @@ export function CloudRunsScreen({
               hitSlop={8}
               onPress={onRefresh}
             >
-              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
             </Button>
           </View>
         </PageShell.Header>

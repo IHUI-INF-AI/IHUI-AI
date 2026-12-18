@@ -264,8 +264,10 @@ export function LlmModelFormSheet({
     marginBottom: rnSpacing.xs,
   }
   const boxStyle = {
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tone.line.container,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tone.surface.inputBg,
+    backgroundColor: tone.surface.card,
   }
 
   const body = (

@@ -206,7 +206,7 @@ export function HomeScreen({
                   <ProgressBar
                     value={Math.round((firstProgress.progress ?? 0) * 100)}
                     height={HOME_PROGRESS_BAR_HEIGHT_PX}
-                    fillColor={tk.success.deepText}
+                    fillColor={tk.success.DEFAULT}
                     style={styles.progressSpacing}
                   />
                   <Text style={styles.metaText}>
@@ -394,7 +394,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: HOME_CARD_PADDING_PX,
       overflow: 'hidden',
     },
-    /* 金色微光装饰层:absoluteFill + 同圆角,pointerEvents none,只做「光」不做底 */
+    /* 金色微光装饰层:absoluteFill + 同圆角,pointerEvents none,只做"光"不做底 */
     discoverGlow: {
       position: 'absolute',
       top: 0,
@@ -421,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: HOME_CARD_PADDING_PX,
       // 暗色下 surface.light 是 #262626、页面底 #242424,只差 2 阶卡片融进背景;
       // surface.card 亮色同为白、暗色降到 #1A1A1A(与 web 暗色 --color-card 同值),层次才成立。
-      // 不再叠 1px 硬边框:底色已分区,描边会把卡片读成「凹下去的洞」
+      // 不再叠 1px 硬边框:底色已分区,描边会把卡片读成"凹下去的洞"
     },
     cardSpacing: { marginTop: rnSpacing['sm-loose'] },
     cardHeaderRow: {

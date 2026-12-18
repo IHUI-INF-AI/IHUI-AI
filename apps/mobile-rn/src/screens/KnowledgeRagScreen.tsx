@@ -367,7 +367,6 @@ export function KnowledgeRagScreen() {
                     disabled={deleting}
                     className="mt-2 self-start rounded-md px-2 py-1"
                   >
-                    {/* error-presentation-exempt: 删除单条知识库内容的破坏性操作危险色文案，不是错误提示 */}
                     <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
                     </Text>

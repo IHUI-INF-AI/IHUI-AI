@@ -12,26 +12,16 @@
  */
 
 import { Cloud, RefreshCw } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { ChannelState } from './remote-types'
 import { Button } from '@ihui/ui-react'
 
-export type RemoteT = (
-  key:
-    | 'agoJustNow'
-    | 'agoMinutes'
-    | 'agoHours'
-    | 'agoDays',
-  values?: { count: number },
-) => string
-
-export function describeAgo(ts: number, translate: RemoteT): string {
+export function describeAgo(ts: number): string {
   const diff = Math.max(0, Date.now() - ts)
-  if (diff < 60_000) return translate('agoJustNow')
-  if (diff < 3_600_000) return translate('agoMinutes', { count: Math.floor(diff / 60_000) })
-  if (diff < 86_400_000) return translate('agoHours', { count: Math.floor(diff / 3_600_000) })
-  return translate('agoDays', { count: Math.floor(diff / 86_400_000) })
+  if (diff < 60_000) return '刚刚连过'
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前连过`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前连过`
+  return `${Math.floor(diff / 86_400_000)} 天前连过`
 }
 
 export function StatusDot({ tone }: { tone: 'online' | 'offline' | 'idle' | 'busy' }) {
@@ -65,18 +55,17 @@ export function RemoteChannelBar({
   onRefresh,
   onRepair,
 }: Props) {
-  const t = useTranslations('remote')
   const online = channel?.online === true
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-card px-3 py-2">
       <div className="flex items-center gap-2">
         <StatusDot tone={busy ? 'busy' : online ? 'online' : 'offline'} />
         <span className="font-[weight:inherit] text-body text-foreground">
-          {busy ? t('checkingChannel') : online ? t('channelOnline') : t('channelOffline')}
+          {busy ? '正在检测通道…' : online ? '通道在线' : '通道离线'}
         </span>
         {online && typeof channel?.latencyMs === 'number' && (
           <span className="font-[weight:inherit] text-label text-muted-foreground">
-            {t('channelLatencyPort', { latency: channel.latencyMs, port: channel.port })}
+            {channel.latencyMs}ms · 端口 {channel.port}
           </span>
         )}
         {!online && channel?.error && (
@@ -91,7 +80,7 @@ export function RemoteChannelBar({
           className="h-auto font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
-          {t('refresh')}
+          刷新
         </Button>
         {!online && (
           <Button
@@ -100,17 +89,17 @@ export function RemoteChannelBar({
             disabled={busy}
             className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label font-medium text-cta-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {t('repairTunnel')}
+            一键修复隧道
           </Button>
         )}
       </div>
       <div className="font-[weight:inherit] ml-auto flex items-center gap-2 text-label text-muted-foreground">
         <Cloud className="h-3.5 w-3.5" />
         {serverBacked
-          ? t('hostsCloud')
+          ? '主机库已上云,换设备也能一键连'
           : hostsError
-            ? t('hostsCloudDown')
-            : t('hostsSyncing')}
+            ? '云端不可用,本机仍可连'
+            : '正在同步主机库…'}
       </div>
     </div>
   )

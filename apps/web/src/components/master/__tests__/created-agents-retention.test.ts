@@ -8,18 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { retentionText as retentionTextRaw } from '../created-agents-card-meta'
-
-// 2026-12-18 收编：retentionText 已迁 i18n（第二参 t）。断言面逐字不动，
-// 这里给一枚与线上 zh-CN 同文案的替身，避免用例缺第二参编译不过。
-const ZH_RETENTION: Record<string, string> = {
-  retentionToday: '今天到期',
-  retentionDays: '剩 {days} 天可恢复',
-}
-const tCard = (key: string, values?: Record<string, string | number>): string =>
-  (ZH_RETENTION[key] ?? key).replace(/\{(\w+)\}/g, (_m, k: string) => String(values?.[k] ?? ''))
-const retentionText = (purgeAfter: string | null | undefined): string =>
-  retentionTextRaw(purgeAfter, tCard)
+import { retentionText } from '../created-agents-card-meta'
 
 afterEach(() => {
   vi.useRealTimers()

@@ -65,29 +65,16 @@ export interface OrderScreenProps {
   onAskAi?: () => void
 }
 
-/** 智汇值账户（平台注入，与 @ihui/api-client ZhihuiValueAccount 同源；金额单位一律「分」，1 智汇值 = 100 分） */
+/** 钱包余额信息(平台注入,字段对齐 @ihui/api-client WalletBalance) */
 export interface WalletBalance {
-  /** 永久余额（分） */
-  balanceCents: number
-  /** 今日赠送剩余（分） */
-  dailyCents: number
-  /** 预扣占用（分） */
-  reservedCents: number
-  /** 提现冻结（分） */
-  frozenCents: number
-  /** 可用智汇值（分）= 永久余额 + 今日赠送 − 预扣 */
-  availableCents: number
-  /** 累计获得（分） */
-  totalEarnedCents: number
-  /** 累计消耗（分） */
-  totalSpentCents: number
-  /** 等级 */
-  level: number
-  experience: number
-  commissionTotalCents: number
-  withdrawableCents: number
-  withdrawalPendingCents: number
-  withdrawnCents: number
+  /** 可用余额 */
+  balance: number
+  /** 冻结金额 */
+  frozenBalance: number
+  /** 累计充值 */
+  totalRecharge: number
+  /** 累计提现 */
+  totalWithdraw: number
 }
 
 /**
@@ -122,18 +109,16 @@ export interface WalletRecordItem {
   createdAt: string
 }
 
-/** 智汇值流水行（平台注入；金额单位「分」，有符号；时间为平台格式化好的文本） */
+/** 资金流水行(平台注入;金额单位分,时间为平台格式化好的文本) */
 export interface WalletFlowItem {
   id: string
-  /** 业务来源（机器可读） */
-  source: string
-  /** 业务来源中文名（平台注入，用于显示） */
-  sourceLabel: string
-  /** 变动金额（分，有符号：入账为正、出账为负） */
-  amountCents: number
-  /** 变动后余额（分） */
-  balanceAfterCents: number
-  description: string | null
+  /** 1 充值 / 2 扣减 / 3 过期 / 4 退款 / 5 佣金;其余值原样展示数字 */
+  opType: number
+  /** 变动金额(分) */
+  quantity: number
+  /** 变动后余额(分) */
+  balanceAfter: number
+  remark: string | null
   /** 平台格式化好的流水时间文本 */
   createdAtText: string
 }
@@ -150,6 +135,15 @@ export interface WalletFlowsState {
   error?: string
   /** true ⇒ 未登录:不渲染列表,显示占位文案 + 登录入口 */
   loginRequired?: boolean
+}
+
+/** 钱包余额兑换积分:共享屏只渲染,取数与提交由端壳注入 */
+export interface WalletConvertState {
+  amount: string
+  onAmountChange: (value: string) => void
+  onSubmit: () => void
+  busy: boolean
+  message?: string | null
 }
 
 /** Wallet 屏 props */
@@ -182,6 +176,8 @@ export interface WalletScreenProps {
   onFlowsPageChange?: (page: number) => void
   /** 契约别名:流水重试(未传 onRetryFlows 时生效) */
   onRetry?: () => void
+  /** 余额兑换积分;undefined ⇒ 不渲染兑换区(旧行为) */
+  convert?: WalletConvertState
 }
 
 /** 退款状态(用户端共享屏展示子集,与后端 /api/refund 契约对齐)。
@@ -293,10 +289,7 @@ export interface WithdrawScreenProps {
   /** RN 走银行卡号输入;web/小程序改传 accountInfo */
   bankCardId?: string
   loading: boolean
-  /** 字段级/本地校验错误(共享屏用 FieldError 就近展示) */
   error: string
-  /** 非阻断请求/网络失败(统一走顶部 ErrorToast 滑下提示;小程序/Web 可暂不传) */
-  toastError?: string
   success: string
   onAmountChange: (text: string) => void
   onBankCardIdChange?: (text: string) => void

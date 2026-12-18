@@ -102,10 +102,6 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
   }, [normalizedQuery, t])
 
   const openItem = (key: string) => {
-    if (key === 'AiMain') {
-      navigation.navigate('Main', { screen: 'AiMain' })
-      return
-    }
     if (key === 'CompanyHub') {
       navigation.navigate('Main', { screen: 'CompanyMain' })
       return
@@ -228,22 +224,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing['sm-loose'],
-  },
-  headerTitle: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.title.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  headerSpacer: {
-    width: 40,
-  },
   scroll: {
     flex: 1,
   },
@@ -252,7 +232,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   section: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   sectionHeader: {
     ...cardSurface(tokens),

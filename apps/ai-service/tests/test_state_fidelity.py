@@ -180,6 +180,19 @@ def test_parking_brake_only_kept_when_requested_and_not_already():
     assert "activateParkingBrake" not in [c.name for c in already]
 
 
+def test_sole_redundant_vehicle_call_is_removed_to_empty():
+    """启动成功后下一轮单独发 releaseBrakePedal 必须删空,不能回退保留原批。"""
+    release_only = [_Call("releaseBrakePedal", {"pedalPosition": 0.0})]
+    assert trim_redundant_calls(release_only, "start the engine") == []
+
+    parking_only = [_Call("activateParkingBrake", {"mode": "engage"})]
+    assert trim_redundant_calls(parking_only, "start the engine") == []
+
+    # 用户明确要求松开刹车时仍保留
+    kept = trim_redundant_calls(release_only, "release the brake pedal")
+    assert [call.name for call in kept] == ["releaseBrakePedal"]
+
+
 def test_start_engine_prerequisites_moved_before_it():
     calls = [
         _Call("startEngine", {"ignitionMode": "START"}),

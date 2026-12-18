@@ -137,11 +137,7 @@ export function EduOutboundScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -152,7 +148,9 @@ export function EduOutboundScreen() {
           style={[
             styles.card,
             {
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
+              borderColor: tk.line.container,
             },
           ]}
         >
@@ -211,7 +209,9 @@ export function EduOutboundScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -221,7 +221,6 @@ export function EduOutboundScreen() {
                 </Text>
                 <Text style={[styles.status, { color: tk.text.secondary }]}>{row.status}</Text>
               </View>
-              {/* error-presentation-exempt: 外呼统计中的总呼叫与失败次数统计，属于统计指标数据 */}
               <Text style={[styles.meta, { color: tk.text.tertiary }]}>
                 {t('outboundScreen.total')}: {row.totalCalls} · {t('outboundScreen.answered')}:{' '}
                 {row.answeredCalls} · {t('outboundScreen.failed')}: {row.failedCalls}
@@ -287,7 +286,7 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   hint: {
     fontSize: rnType.bodySm.size,
@@ -296,11 +295,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
   },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   card: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

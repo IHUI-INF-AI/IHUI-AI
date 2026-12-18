@@ -18,7 +18,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -54,17 +53,13 @@ import type { ChatAttachmentInput } from '@ihui/types'
 export type { MasterChatPanelProps } from './master-chat-panel-types'
 
 export function MasterChatPanel({
-  masterName,
+  masterName = '总管',
   initialSessionId,
   onSessionIdChange,
   focusOnMount = false,
   pageContext = null,
   showPageContextCapsule = true,
 }: MasterChatPanelProps) {
-  const t = useTranslations('masterChat')
-  const tPlan = useTranslations('masterDispatch')
-  // 名字缺省时按当前语言取「总管 / Supervisor」，不再硬编码中文。
-  const displayName = masterName || t('masterName')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
   // 2026-12-16：对话里不再做 per-turn 的模型覆盖（通用模型下拉会把人格设置里的档位架空）。
@@ -143,7 +138,7 @@ export function MasterChatPanel({
         setSessionId(previousSid)
         onSessionIdChange?.(previousSid ?? null)
         setMessages(previousMessages)
-        toast.error(t('toastError'), { description: t('toastErrorDesc') })
+        toast.error('这段对话没读出来', { description: '先留在上一段，稍后再试一次。' })
         return
       }
       setMessages(restored)
@@ -220,7 +215,7 @@ export function MasterChatPanel({
   }, [])
 
   const sendMessage = useMasterChatSend({
-    masterName: displayName,
+    masterName,
     model,
     pageContext: effectivePageContext,
     sessionId,
@@ -242,11 +237,11 @@ export function MasterChatPanel({
     const onConfirmPlan = (event: Event) => {
       const detail = (event as CustomEvent<{ plan?: DispatchPlan }>).detail
       if (!detail?.plan) return
-      sendMessage(buildPlanConfirmText(detail.plan, tPlan))
+      sendMessage(buildPlanConfirmText(detail.plan))
     }
     window.addEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
     return () => window.removeEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
-  }, [sendMessage, tPlan])
+  }, [sendMessage])
 
   // 2026-12-09：失败任务卡的「重试 / 换人重跑 / 我接手」把一句人话放进队列。
   // 这里的口径：不打断正在流式的那一轮；等它结束（sending=false）再取队头发出去。
@@ -275,7 +270,7 @@ export function MasterChatPanel({
         isStreaming={sending}
         onSend={sendMessage}
         onStop={stop}
-        placeholder={t('inputPlaceholder', { name: displayName })}
+        placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
         model={model}
         onModelChange={handleModelChange}
         messageListBefore={
@@ -314,22 +309,22 @@ export function MasterChatPanel({
           </>
         }
         messageListProps={{
-          emptyTitle: t('emptyTitle', { name: displayName }),
-          emptyHint: t('emptyHint'),
+          emptyTitle: `嗨，我是${masterName}！`,
+          emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',
           emptyExtra: (
             <div className="space-y-2">
               <MasterTodayBoard />
               <MasterChatWelcome
-                masterName={displayName}
+                masterName={masterName}
                 onPrompt={(prompt) => void sendMessage(prompt)}
               />
             </div>
           ),
-          assistantLabel: displayName,
+          assistantLabel: masterName,
         }}
         composerSlot={
           <WebMasterComposer
-            placeholder={t('inputPlaceholder', { name: displayName })}
+            placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
             isStreaming={sending}
             onSend={sendMessage}
             onStop={stop}

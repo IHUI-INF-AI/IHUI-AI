@@ -557,7 +557,12 @@ export function ProfileScreen() {
       icon: Wallet,
       onPress: () => (user ? navigateRoot(rootNav, 'Wallet') : rootNav?.navigate('Login')),
     },
-
+    {
+      key: 'TokenValue',
+      label: t('tokenValue.title'),
+      icon: Gem,
+      onPress: () => (user ? navigateRoot(rootNav, 'TokenValue') : rootNav?.navigate('Login')),
+    },
     {
       key: 'Vip',
       label: t('menu.vip'),
@@ -1155,7 +1160,7 @@ function EditProfileModal({
       footer={
         <View style={styles.editProfileBtnRow}>
           <Button
-            variant="outline"
+            variant="tertiary"
             size="touch"
             style={styles.editProfileActionBtn}
             onPress={onClose}

@@ -104,14 +104,7 @@ export function ReceiptDetailDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {detail.isError ? (
-          <div className="space-y-2 py-8 text-center">
-            <p className="text-body text-destructive">{t('detail.loadFailed')}</p>
-            <Button size="sm" variant="outline" onClick={() => void detail.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </div>
-        ) : detail.isLoading || !p ? (
+        {detail.isLoading || !p ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('common.loading')}
@@ -167,7 +160,7 @@ export function ReceiptDetailDialog({
             {/* 明细 */}
             <div>
               <h4 className="mb-2 section-title-sm">{t('detail.itemsTitle')}</h4>
-              <div className="overflow-x-auto rounded-md">
+              <div className="overflow-x-auto rounded-md border border-line-container">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
                     <tr>

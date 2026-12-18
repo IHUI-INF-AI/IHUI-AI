@@ -49,6 +49,13 @@ class _ScriptedLLM:
         return item
 
 
+def test_filter_by_case_ids_preserves_order_and_handles_empty():
+    cases = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    assert ab._filter_by_case_ids(cases, "") == cases
+    assert ab._filter_by_case_ids(cases, " c , a ") == [{"id": "a"}, {"id": "c"}]
+    assert ab._filter_by_case_ids(cases, "missing") == []
+
+
 def test_web_search_loader_variants_and_answer_aliases():
     base = ab.load_web_search_cases("base")
     assert len(base) == 100
@@ -324,6 +331,8 @@ def test_supply_error_detector_matches_workbuddy_cooldown_message():
     assert ab._is_supply_error("WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中")
     assert ab._is_supply_error("openai_compat_http_429: rate limited")
     assert ab._is_supply_error("WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)")
+    assert ab._is_supply_error("upstream 422 MODEL_NOT_CONFIGURED")
+    assert ab._is_supply_error("cursor 流异常: The pending stream has been canceled")
     assert not ab._is_supply_error("")
     assert not ab._is_supply_error("agentic:answer_not_found")
     placeholder = {
@@ -374,6 +383,42 @@ def test_web_search_suite_aborts_after_consecutive_supply_failures(tmp_path, mon
     assert res["accuracy"] == 0.0
     assert len(calls) == 2
     assert out.exists()
+
+
+def test_web_search_suite_retries_supply_failure_in_place(tmp_path, monkeypatch):
+    calls = []
+
+    async def fake_run_web_case(case, llm, **kwargs):
+        calls.append(case["id"])
+        first = len(calls) == 1
+        return {
+            "id": case["id"],
+            "suite": case.get("suite"),
+            "ok": not first,
+            "error": "upstream 422 MODEL_NOT_CONFIGURED" if first else "",
+            "verdict": {"valid": not first},
+            "final_text": "[error] upstream 422 MODEL_NOT_CONFIGURED" if first else "42",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_web_case", fake_run_web_case)
+    cases = [{"id": "w1", "suite": "web_search_base"}]
+    res = asyncio.run(
+        ab.run_web_search_suite(
+            cases,
+            object(),
+            suite_name="web_search_base",
+            results_out=tmp_path / "web.partial.json",
+            abort_on_supply=2,
+            supply_retries=1,
+            supply_retry_wait=0,
+        )
+    )
+    assert calls == ["w1", "w1"]
+    assert res["passed"] == 1
+    assert res["executed"] == 1
+    assert res["aborted_due_to_supply"] is False
 
 
 def test_memory_suite_runs_prereq_per_scenario_and_scores_cases(tmp_path, monkeypatch):

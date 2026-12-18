@@ -9,7 +9,6 @@
  */
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import {
@@ -21,7 +20,6 @@ import {
 import { describeMasterError } from './master-error-text'
 
 export function useMasterReportClipboard() {
-  const t = useTranslations('masterReport')
   const [copyingBriefing, setCopyingBriefing] = useState(false)
 
   const copyBriefing = async (
@@ -31,7 +29,7 @@ export function useMasterReportClipboard() {
   ) => {
     if (copyingBriefing || items.length === 0) return
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      toast.error(t('copyFailedTitle'), { description: t('clipboardUnsupported') })
+      toast.error('没复制成', { description: '当前环境不支持剪贴板，请打开完整记录手动复制。' })
       return
     }
     setCopyingBriefing(true)
@@ -39,13 +37,11 @@ export function useMasterReportClipboard() {
       await navigator.clipboard.writeText(
         buildReportBriefing(items, new Date(), { execution, total }),
       )
-      toast.success(t('briefingCopiedTitle'), {
-        description: t('briefingCopiedDesc'),
+      toast.success('今日简报已复制', {
+        description: '可以直接粘贴发给同事，或记到今天的日报里。',
       })
     } catch (err) {
-      toast.error(t('copyFailedTitle'), {
-        description: describeMasterError(err, t('retryLater')),
-      })
+      toast.error('没复制成', { description: describeMasterError(err, '稍后再试一次') })
     } finally {
       setCopyingBriefing(false)
     }
@@ -53,18 +49,16 @@ export function useMasterReportClipboard() {
 
   const copyReport = async (item: MasterReportItem) => {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      toast.error(t('copyFailedTitle'), { description: t('clipboardUnsupported') })
+      toast.error('没复制成', { description: '当前环境不支持剪贴板，请打开完整记录手动复制。' })
       return
     }
     try {
       await navigator.clipboard.writeText(buildReportShareText(item))
-      toast.success(t('reportCopiedTitle'), {
-        description: t('reportCopiedDesc'),
+      toast.success('这条汇报已复制', {
+        description: '可以直接粘贴发给同事，或贴进工单里。',
       })
     } catch (err) {
-      toast.error(t('copyFailedTitle'), {
-        description: describeMasterError(err, t('retryLater')),
-      })
+      toast.error('没复制成', { description: describeMasterError(err, '稍后再试一次') })
     }
   }
 

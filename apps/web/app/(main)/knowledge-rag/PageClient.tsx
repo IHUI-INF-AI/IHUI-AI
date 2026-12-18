@@ -21,8 +21,7 @@ import {
   Button,
 } from '@ihui/ui-react'
 import { UploadDialog } from './UploadDialog'
-import { Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { PageShell } from '@/components/common'
 
 interface DocSummary {
   id: number
@@ -45,7 +44,6 @@ export default function KnowledgeRagPageClient() {
   const tSource = useTranslations('knowledgeRag.list.sourceType')
   const tSearch = useTranslations('knowledgeRag.list.search')
   const tChunks = useTranslations('knowledgeRag.chunks')
-  const tc = useTranslations('common')
   const locale = useLocale()
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -135,14 +133,13 @@ export default function KnowledgeRagPageClient() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void (isSearchMode ? searchQuery.refetch() : listQuery.refetch())}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : isSearchMode ? (
         hits.length === 0 ? (
-          <Empty icon={Search} title={tSearch('empty')} />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+            <Search className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">{tSearch('empty')}</p>
+          </div>
         ) : (
           <div className="space-y-3">
             {hits.map((h) => (
@@ -171,7 +168,10 @@ export default function KnowledgeRagPageClient() {
           </div>
         )
       ) : docs.length === 0 ? (
-        <Empty icon={FileText} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+          <FileText className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {docs.map((d) => (

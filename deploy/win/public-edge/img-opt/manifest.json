@@ -1,18 +1,63 @@
 {
   "/images/logo.png": {
-    "avif": "6644ca96f971cf54.avif"
+    "avif": "6644ca96f971cf54.avif",
+    "webp": "6644ca96f971cf54.webp",
+    "sizes": {
+      "28": {
+        "avif": "6644ca96f971cf54-w28.avif",
+        "webp": "6644ca96f971cf54-w28.webp"
+      },
+      "56": {
+        "avif": "6644ca96f971cf54-w56.avif",
+        "webp": "6644ca96f971cf54-w56.webp"
+      }
+    },
+    "baseWidth": 84
   },
   "/images/xiaofang-assets/xiaofang.png": {
     "avif": "26f5ffd94602e40a.avif",
-    "webp": "26f5ffd94602e40a.webp"
+    "webp": "26f5ffd94602e40a.webp",
+    "sizes": {
+      "120": {
+        "avif": "26f5ffd94602e40a-w120.avif",
+        "webp": "26f5ffd94602e40a-w120.webp"
+      },
+      "240": {
+        "avif": "26f5ffd94602e40a-w240.avif",
+        "webp": "26f5ffd94602e40a-w240.webp"
+      }
+    },
+    "baseWidth": 360
   },
   "/images/logo.svg": {
     "avif": "c98457ae07aa79cc.avif",
-    "webp": "c98457ae07aa79cc.webp"
+    "webp": "c98457ae07aa79cc.webp",
+    "sizes": {
+      "80": {
+        "avif": "c98457ae07aa79cc-w80.avif",
+        "webp": "c98457ae07aa79cc-w80.webp"
+      },
+      "160": {
+        "avif": "c98457ae07aa79cc-w160.avif",
+        "webp": "c98457ae07aa79cc-w160.webp"
+      }
+    },
+    "baseWidth": 240
   },
   "/images/logo-dark.svg": {
     "avif": "02b94b8c4fe267ab.avif",
-    "webp": "02b94b8c4fe267ab.webp"
+    "webp": "02b94b8c4fe267ab.webp",
+    "sizes": {
+      "80": {
+        "avif": "02b94b8c4fe267ab-w80.avif",
+        "webp": "02b94b8c4fe267ab-w80.webp"
+      },
+      "160": {
+        "avif": "02b94b8c4fe267ab-w160.avif",
+        "webp": "02b94b8c4fe267ab-w160.webp"
+      }
+    },
+    "baseWidth": 240
   },
   "/footer/model/2.png": {
     "avif": "a153a05053f11651.avif",
@@ -47,63 +92,220 @@
   },
   "/footer/tuiguangpingtai/xiaohongshu.png": {
     "avif": "bde4701fe8cc49b1.avif",
-    "webp": "bde4701fe8cc49b1.webp"
+    "webp": "bde4701fe8cc49b1.webp",
+    "sizes": {
+      "36": {
+        "avif": "bde4701fe8cc49b1-w36.avif",
+        "webp": "bde4701fe8cc49b1-w36.webp"
+      }
+    },
+    "baseWidth": 72
   },
   "/footer/tuiguangpingtai/douyin.png": {
     "avif": "f0ff162bba34f420.avif",
-    "webp": "f0ff162bba34f420.webp"
+    "webp": "f0ff162bba34f420.webp",
+    "sizes": {
+      "36": {
+        "avif": "f0ff162bba34f420-w36.avif",
+        "webp": "f0ff162bba34f420-w36.webp"
+      },
+      "72": {
+        "avif": "f0ff162bba34f420-w72.avif",
+        "webp": "f0ff162bba34f420-w72.webp"
+      }
+    },
+    "baseWidth": 96
   },
   "/footer/tuiguangpingtai/wechat-channels.png": {
     "avif": "d70c3dc264a91dd3.avif",
-    "webp": "d70c3dc264a91dd3.webp"
+    "sizes": {
+      "36": {
+        "avif": "d70c3dc264a91dd3-w36.avif",
+        "webp": "d70c3dc264a91dd3-w36.webp"
+      },
+      "72": {
+        "avif": "d70c3dc264a91dd3-w72.avif",
+        "webp": "d70c3dc264a91dd3-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/kuaishou.png": {
     "avif": "71339d5fe0e0fa50.avif",
-    "webp": "71339d5fe0e0fa50.webp"
+    "sizes": {
+      "36": {
+        "avif": "71339d5fe0e0fa50-w36.avif",
+        "webp": "71339d5fe0e0fa50-w36.webp"
+      },
+      "72": {
+        "avif": "71339d5fe0e0fa50-w72.avif",
+        "webp": "71339d5fe0e0fa50-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/wechat.png": {
     "avif": "c9e2201bac3a6ee2.avif",
-    "webp": "c9e2201bac3a6ee2.webp"
+    "webp": "c9e2201bac3a6ee2.webp",
+    "sizes": {
+      "36": {
+        "avif": "c9e2201bac3a6ee2-w36.avif",
+        "webp": "c9e2201bac3a6ee2-w36.webp"
+      },
+      "72": {
+        "avif": "c9e2201bac3a6ee2-w72.avif",
+        "webp": "c9e2201bac3a6ee2-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/qq.png": {
     "avif": "408d3a74c9eecd89.avif",
-    "webp": "408d3a74c9eecd89.webp"
+    "webp": "408d3a74c9eecd89.webp",
+    "sizes": {
+      "36": {
+        "avif": "408d3a74c9eecd89-w36.avif",
+        "webp": "408d3a74c9eecd89-w36.webp"
+      },
+      "72": {
+        "avif": "408d3a74c9eecd89-w72.avif",
+        "webp": "408d3a74c9eecd89-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/bilibili.png": {
     "avif": "1efc84acaf089a56.avif",
-    "webp": "1efc84acaf089a56.webp"
+    "webp": "1efc84acaf089a56.webp",
+    "sizes": {
+      "36": {
+        "avif": "1efc84acaf089a56-w36.avif",
+        "webp": "1efc84acaf089a56-w36.webp"
+      },
+      "72": {
+        "avif": "1efc84acaf089a56-w72.avif",
+        "webp": "1efc84acaf089a56-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/youtube.png": {
     "avif": "db03aca3436de64a.avif",
-    "webp": "db03aca3436de64a.webp"
+    "webp": "db03aca3436de64a.webp",
+    "sizes": {
+      "36": {
+        "avif": "db03aca3436de64a-w36.avif",
+        "webp": "db03aca3436de64a-w36.webp"
+      },
+      "72": {
+        "avif": "db03aca3436de64a-w72.avif",
+        "webp": "db03aca3436de64a-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/x.png": {
     "avif": "b6a65b8211fe1b19.avif",
-    "webp": "b6a65b8211fe1b19.webp"
+    "webp": "b6a65b8211fe1b19.webp",
+    "sizes": {
+      "36": {
+        "avif": "b6a65b8211fe1b19-w36.avif",
+        "webp": "b6a65b8211fe1b19-w36.webp"
+      },
+      "72": {
+        "avif": "b6a65b8211fe1b19-w72.avif",
+        "webp": "b6a65b8211fe1b19-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/facebook.png": {
     "avif": "87dec98c99dac4d5.avif",
-    "webp": "87dec98c99dac4d5.webp"
+    "webp": "87dec98c99dac4d5.webp",
+    "sizes": {
+      "36": {
+        "avif": "87dec98c99dac4d5-w36.avif",
+        "webp": "87dec98c99dac4d5-w36.webp"
+      },
+      "72": {
+        "avif": "87dec98c99dac4d5-w72.avif",
+        "webp": "87dec98c99dac4d5-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/baidu.png": {
     "avif": "f13ac7b0ec4bf349.avif",
-    "webp": "f13ac7b0ec4bf349.webp"
+    "sizes": {
+      "36": {
+        "avif": "f13ac7b0ec4bf349-w36.avif",
+        "webp": "f13ac7b0ec4bf349-w36.webp"
+      },
+      "72": {
+        "avif": "f13ac7b0ec4bf349-w72.avif",
+        "webp": "f13ac7b0ec4bf349-w72.webp"
+      }
+    },
+    "baseWidth": 100
   },
   "/footer/tuiguangpingtai/weibo.png": {
     "avif": "36cc3bf3a6640e0b.avif",
-    "webp": "36cc3bf3a6640e0b.webp"
+    "sizes": {
+      "36": {
+        "avif": "36cc3bf3a6640e0b-w36.avif",
+        "webp": "36cc3bf3a6640e0b-w36.webp"
+      },
+      "72": {
+        "avif": "36cc3bf3a6640e0b-w72.avif",
+        "webp": "36cc3bf3a6640e0b-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/telegram.png": {
     "avif": "3bb82a2e68af6df0.avif",
-    "webp": "3bb82a2e68af6df0.webp"
+    "webp": "3bb82a2e68af6df0.webp",
+    "sizes": {
+      "36": {
+        "avif": "3bb82a2e68af6df0-w36.avif",
+        "webp": "3bb82a2e68af6df0-w36.webp"
+      },
+      "72": {
+        "avif": "3bb82a2e68af6df0-w72.avif",
+        "webp": "3bb82a2e68af6df0-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/google.png": {
     "avif": "d6959e146089093b.avif",
-    "webp": "d6959e146089093b.webp"
+    "webp": "d6959e146089093b.webp",
+    "sizes": {
+      "36": {
+        "avif": "d6959e146089093b-w36.avif",
+        "webp": "d6959e146089093b-w36.webp"
+      },
+      "72": {
+        "avif": "d6959e146089093b-w72.avif",
+        "webp": "d6959e146089093b-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/github.png": {
     "avif": "776cbfb0faa2841a.avif",
-    "webp": "776cbfb0faa2841a.webp"
+    "webp": "776cbfb0faa2841a.webp",
+    "sizes": {
+      "36": {
+        "avif": "776cbfb0faa2841a-w36.avif",
+        "webp": "776cbfb0faa2841a-w36.webp"
+      },
+      "72": {
+        "avif": "776cbfb0faa2841a-w72.avif",
+        "webp": "776cbfb0faa2841a-w72.webp"
+      }
+    },
+    "baseWidth": 108
   },
   "/footer/tuiguangpingtai/reddit-36.png": {
     "avif": "9c22bed3c2150efa.avif",
@@ -111,43 +313,134 @@
   },
   "/brands/bbx.svg": {
     "avif": "51e531de3e99dbb1.avif",
-    "webp": "51e531de3e99dbb1.webp"
+    "webp": "51e531de3e99dbb1.webp",
+    "sizes": {
+      "144": {
+        "avif": "51e531de3e99dbb1-w144.avif",
+        "webp": "51e531de3e99dbb1-w144.webp"
+      },
+      "288": {
+        "avif": "51e531de3e99dbb1-w288.avif",
+        "webp": "51e531de3e99dbb1-w288.webp"
+      }
+    },
+    "baseWidth": 390
   },
   "/brands/zhipu-160.webp": {
-    "avif": "61ba93e8543874ef.avif"
+    "avif": "61ba93e8543874ef.avif",
+    "sizes": {
+      "144": {
+        "avif": "61ba93e8543874ef-w144.avif"
+      }
+    },
+    "baseWidth": 149
   },
   "/brands/brand8-160.webp": {
     "avif": "8192c15367a72086.avif"
   },
   "/brands/ali-160.webp": {
-    "avif": "31b704e3e3f3942e.avif"
+    "avif": "31b704e3e3f3942e.avif",
+    "webp": "31b704e3e3f3942e.webp",
+    "sizes": {
+      "144": {
+        "avif": "31b704e3e3f3942e-w144.avif",
+        "webp": "31b704e3e3f3942e-w144.webp"
+      }
+    },
+    "baseWidth": 224
   },
   "/brands/dbsfdx-160.webp": {
-    "avif": "f8f6553bea81a82e.avif"
+    "avif": "f8f6553bea81a82e.avif",
+    "webp": "f8f6553bea81a82e.webp",
+    "sizes": {
+      "144": {
+        "avif": "f8f6553bea81a82e-w144.avif",
+        "webp": "f8f6553bea81a82e-w144.webp"
+      },
+      "288": {
+        "avif": "f8f6553bea81a82e-w288.avif",
+        "webp": "f8f6553bea81a82e-w288.webp"
+      }
+    },
+    "baseWidth": 432
   },
   "/brands/jldx-160.webp": {
-    "avif": "84af1c276b8c0fc3.avif"
+    "avif": "84af1c276b8c0fc3.avif",
+    "webp": "84af1c276b8c0fc3.webp",
+    "sizes": {
+      "144": {
+        "avif": "84af1c276b8c0fc3-w144.avif",
+        "webp": "84af1c276b8c0fc3-w144.webp"
+      },
+      "288": {
+        "avif": "84af1c276b8c0fc3-w288.avif",
+        "webp": "84af1c276b8c0fc3-w288.webp"
+      }
+    },
+    "baseWidth": 409
   },
   "/brands/openai-160.webp": {
-    "avif": "d279d04aacba974b.avif"
+    "avif": "d279d04aacba974b.avif",
+    "webp": "d279d04aacba974b.webp",
+    "sizes": {
+      "144": {
+        "avif": "d279d04aacba974b-w144.avif",
+        "webp": "d279d04aacba974b-w144.webp"
+      },
+      "288": {
+        "avif": "d279d04aacba974b-w288.avif",
+        "webp": "d279d04aacba974b-w288.webp"
+      }
+    },
+    "baseWidth": 297
   },
   "/brands/ybx-160.webp": {
-    "avif": "3ac2c0a2cc686eba.avif"
+    "avif": "3ac2c0a2cc686eba.avif",
+    "webp": "3ac2c0a2cc686eba.webp"
   },
   "/brands/yushu-160.webp": {
-    "avif": "fd755f630f438198.avif"
+    "avif": "fd755f630f438198.avif",
+    "webp": "fd755f630f438198.webp",
+    "sizes": {
+      "144": {
+        "avif": "fd755f630f438198-w144.avif",
+        "webp": "fd755f630f438198-w144.webp"
+      }
+    },
+    "baseWidth": 204
   },
   "/footer/shujuku/1.png": {
     "webp": "81a111a88f4a1f0b.webp"
   },
   "/footer/shujuku/2.png": {
-    "webp": "8840b00cf122c3b4.webp"
+    "webp": "8840b00cf122c3b4.webp",
+    "sizes": {
+      "14": {
+        "avif": "8840b00cf122c3b4-w14.avif",
+        "webp": "8840b00cf122c3b4-w14.webp"
+      }
+    },
+    "baseWidth": 36
   },
   "/footer/shujuku/3.png": {
-    "webp": "cadd5b3fe915f0a7.webp"
+    "webp": "cadd5b3fe915f0a7.webp",
+    "sizes": {
+      "14": {
+        "avif": "cadd5b3fe915f0a7-w14.avif",
+        "webp": "cadd5b3fe915f0a7-w14.webp"
+      }
+    },
+    "baseWidth": 36
   },
   "/footer/shujuku/4.png": {
     "avif": "6863017c320bc454.avif",
-    "webp": "6863017c320bc454.webp"
+    "webp": "6863017c320bc454.webp",
+    "sizes": {
+      "14": {
+        "avif": "6863017c320bc454-w14.avif",
+        "webp": "6863017c320bc454-w14.webp"
+      }
+    },
+    "baseWidth": 36
   }
 }

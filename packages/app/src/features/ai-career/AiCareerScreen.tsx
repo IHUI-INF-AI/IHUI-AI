@@ -25,7 +25,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { cardSurface, Button, buttonForeground, OptionChip, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -139,7 +138,7 @@ export function AiCareerScreen({
           </View>
         ))}
 
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <View style={styles.submitContainer}>
           <Button
@@ -230,11 +229,10 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    backBtn: { paddingBottom: rnSpacing.xs },
     questionCard: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     questionTitle: {
       fontSize: rnType.title.size,
@@ -276,6 +274,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
     },
     scoreText: {
       fontSize: rnType.title.size,
@@ -304,6 +304,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,
+    },
+    errorText: {
+      color: tk.danger.deepText,
+      fontSize: rnType.body.size,
+      marginBottom: rnSpacing.sm,
     },
     submitContainer: {
       paddingVertical: rnSpacing['2xl'],
@@ -362,11 +367,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.strong.lineHeight,
-    },
-    emptyHint: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
   })
 }

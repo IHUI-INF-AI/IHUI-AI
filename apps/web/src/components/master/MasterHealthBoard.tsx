@@ -36,38 +36,37 @@ import {
   refreshMasterHealth,
   useMasterHealth,
   type HealthVerdict,
+  type MasterHealthRow,
 } from '@/hooks/use-master-health'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { MasterRunErrorNotice } from './master-run-error'
-import { diagnosePrompt, REVIEW_ALL_PROMPT } from './master-health-prompts'
+import { MasterRunErrorNotice, cleanRunError } from './master-run-error'
 import { formatMonthDayTime } from '@/lib/format'
-import { useTranslations } from 'next-intl'
 
 /**
  * 四档的读法：色、词、图标三样都要对得上，不能只靠颜色区分（色弱用户读不到色差）。
  */
 const VERDICT_META: Record<
   HealthVerdict,
-  { key: string; text: string; soft: string; icon: typeof CircleCheck }
+  { label: string; text: string; soft: string; icon: typeof CircleCheck }
 > = {
   critical: {
-    key: 'verdictCritical',
+    label: '需处置',
     text: 'text-master-red',
     soft: 'bg-master-red-soft',
     icon: AlertTriangle,
   },
-  watch: { key: 'verdictWatch', text: 'text-master-gold', soft: 'bg-master-gold-soft', icon: Activity },
+  watch: { label: '留意', text: 'text-master-gold', soft: 'bg-master-gold-soft', icon: Activity },
   idle: {
-    key: 'verdictIdle',
+    label: '未参战',
     text: 'text-master-ink-subtle',
     soft: 'bg-master-soft',
     icon: CircleDashed,
   },
   healthy: {
-    key: 'verdictHealthy',
+    label: '正常',
     text: 'text-master-green',
     soft: 'bg-master-green-soft',
     icon: CircleCheck,
@@ -77,14 +76,21 @@ const VERDICT_META: Record<
 const timeText = formatMonthDayTime
 
 /** 平均耗时给人看的形态：不到 1 秒说毫秒，1 分钟内说秒，再往上说分。 */
-function durationText(
-  ms: number | null,
-  t: (key: string, values?: Record<string, string | number>) => string,
-): string {
+function durationText(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms) || ms < 0) return ''
-  if (ms < 1000) return t('durationMs', { value: Math.round(ms) })
-  if (ms < 60_000) return t('durationSec', { value: (ms / 1000).toFixed(ms < 10_000 ? 1 : 0) })
-  return t('durationMin', { value: Math.round(ms / 60_000) })
+  if (ms < 1000) return `${Math.round(ms)} 毫秒`
+  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} 秒`
+  return `${Math.round(ms / 60_000)} 分钟`
+}
+
+/** 递给总管的诊断话术：点明是哪一只、已经是什么结论，要求它去查而不是再报一遍数。 */
+function diagnosePrompt(row: MasterHealthRow, windowDays: number): string {
+  const head = `「${row.displayName}」这个智能体最近 ${windowDays} 天跑了 ${row.total} 次，失败 ${row.failed} 次，当前结论是「${row.reason}」。`
+  // 报错原文先清洗再递：不清洗的话模型读到的是 `…：True <一串内部编号>`，
+  // 它会拿这串东西当线索去猜。展示与递话用同一条清洗口径。
+  const cleaned = cleanRunError(row.lastErrorMessage)
+  const tail = cleaned ? `它最近一次失败报的是：${cleaned.slice(0, 300)}。` : ''
+  return `${head}${tail}请查清它为什么失败：用 run_summary 与它的运行记录核实数字，把失败原因归类，最后给最多两条能当场动手的改法。取不到数据就直说取不到，不要编。`
 }
 
 export function MasterHealthBoard({
@@ -94,15 +100,6 @@ export function MasterHealthBoard({
   onClose: () => void
   className?: string
 }) {
-  const t = useTranslations('masterHealth')
-  const verdictLabel = (v: HealthVerdict) =>
-    v === 'critical'
-      ? t('verdictCritical')
-      : v === 'watch'
-        ? t('verdictWatch')
-        : v === 'idle'
-          ? t('verdictIdle')
-          : t('verdictHealthy')
   const health = useMasterHealth()
   const [filter, setFilter] = React.useState<HealthVerdict | 'all'>('all')
 
@@ -114,7 +111,7 @@ export function MasterHealthBoard({
     (text: string) => {
       useAiPanelStore.getState().openMaster()
       useMasterFollowupStore.getState().enqueue(text)
-      toast.success(t('toastDone'), { description: t('toastDesc') })
+      toast.success('已递给总管', { description: '右下面板里它已经开始查了' })
       onClose()
     },
     [onClose],
@@ -132,10 +129,10 @@ export function MasterHealthBoard({
       <div className="flex h-10 shrink-0 items-center justify-between px-3">
         <span className="inline-flex items-center gap-1.5 text-body font-medium">
           <Stethoscope className="h-4 w-4 text-master-ink-muted" aria-hidden />
-          {t('title')}
+          全员体检
           {!health.unavailable ? (
             <span className="text-caption font-normal text-master-ink-subtle">
-              {t('window', { days: health.windowDays, count: health.counts.agents })}
+              近 {health.windowDays} 天 · {health.counts.agents} 个智能体
             </span>
           ) : null}
         </span>
@@ -144,16 +141,16 @@ export function MasterHealthBoard({
             variant="ghost"
             size="2xs"
             onClick={refreshMasterHealth}
-            aria-label={t('refreshAria')}
+            aria-label="重新体检"
             className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
+            刷新
           </Button>
           <TapTarget
             type="button"
             onClick={onClose}
-            aria-label={t('closeAria')}
+            aria-label="关闭体检"
             className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -177,14 +174,8 @@ export function MasterHealthBoard({
               aria-pressed={active}
               aria-label={
                 active
-                  ? t('tileAriaActive', {
-                      label: verdictLabel(tile.key),
-                      value: tile.value ?? t('unknownValue'),
-                    })
-                  : t('tileAriaInactive', {
-                      label: verdictLabel(tile.key),
-                      value: tile.value ?? t('unknownValue'),
-                    })
+                  ? `${meta.label} ${tile.value ?? '未取到'} 个，再点一次看全部`
+                  : `只看${meta.label}的智能体，共 ${tile.value ?? '未取到'} 个`
               }
               className={cn(
                 'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
@@ -194,7 +185,7 @@ export function MasterHealthBoard({
             >
               <span className={cn('inline-flex items-center gap-1 text-size-caption', meta.text)}>
                 <Icon className="h-3 w-3" aria-hidden />
-                {verdictLabel(tile.key)}
+                {meta.label}
               </span>
               <span className={cn('text-base font-semibold tabular-nums', meta.text)}>
                 {tile.value === null ? (loading ? '…' : '—') : tile.value}
@@ -207,8 +198,8 @@ export function MasterHealthBoard({
       <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
         <span className="text-size-badge leading-4 text-master-ink-faint">
           {filter === 'all'
-? t('allHint')
-            : t('filteredHint', { label: verdictLabel(filter), count: visible.length })}
+            ? '全员都在这里，点任意一档可只看那一档'
+            : `只看「${VERDICT_META[filter].label}」· 共 ${visible.length} 只`}
         </span>
         {filter === 'all' ? null : (
           <Button
@@ -217,18 +208,18 @@ export function MasterHealthBoard({
             onClick={() => setFilter('all')}
             className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
           >
-            {t('seeAll')}
+            看全部
           </Button>
         )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {loading ? (
-          <p className="mt-4 text-size-label text-master-ink-subtle">{t('loading')}</p>
+          <p className="mt-4 text-size-label text-master-ink-subtle">正在给全员体检…</p>
         ) : health.unavailable ? (
           <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">
-              {t('unavailable')}
+              体检数据暂时读不到，这不是「一切正常」，只是没读到。
             </p>
             <Button
               variant="ghost"
@@ -237,20 +228,20 @@ export function MasterHealthBoard({
               className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
-              {t('retry')}
+              再试一次
             </Button>
           </div>
         ) : visible.length === 0 ? (
           <p className="mt-4 text-size-label leading-5 text-master-ink-subtle">
             {rows.length === 0
-              ? t('emptyAll')
-              : t('emptyFilter')}
+              ? '还没有智能体。先在左边建一个，或者让总管替你建。'
+              : '这一档暂时没有智能体。'}
           </p>
         ) : (
           <>
             {visible.some((row) => row.verdict === 'idle') ? (
               <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                {t('idleHint')}
+                灰灯＝这个窗口里一次都没派过活，不代表它坏了，也不代表它好。
               </p>
             ) : null}
             <ul className="space-y-0.5">
@@ -258,17 +249,13 @@ export function MasterHealthBoard({
                 const meta = VERDICT_META[row.verdict]
                 const Icon = meta.icon
                 const lastError = row.lastErrorMessage?.trim()
-                const avg = durationText(row.avgDurationMs, t)
+                const avg = durationText(row.avgDurationMs)
                 return (
                   <li key={row.definitionId}>
                     <TapTarget
                       type="button"
                       onClick={() => askMaster(diagnosePrompt(row, health.windowDays))}
-                      aria-label={t('diagnoseAria', {
-                        name: row.displayName,
-                        label: verdictLabel(row.verdict),
-                        reason: row.reason,
-                      })}
+                      aria-label={`让总管诊断「${row.displayName}」：${meta.label}，${row.reason}`}
                       className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-master-soft"
                     >
                       <div className="flex items-center gap-1.5">
@@ -285,11 +272,11 @@ export function MasterHealthBoard({
                             meta.text,
                           )}
                         >
-                          {verdictLabel(row.verdict)}
+                          {meta.label}
                         </span>
                         {row.inFlight > 0 ? (
                           <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-[10px] font-semibold leading-4 tabular-nums text-master-green">
-                            {t('inFlight', { count: row.inFlight })}
+                            {row.inFlight} 在跑
                           </span>
                         ) : null}
                         <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge text-master-ink-faint">
@@ -338,13 +325,15 @@ export function MasterHealthBoard({
           variant="ghost"
           size="xs"
           onClick={() =>
-            askMaster(REVIEW_ALL_PROMPT)
+            askMaster(
+              '给全部智能体做一次体检复盘：用 run_summary 的真实数字说清这几天的成功率，把需处置的几个逐个讲清错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。取不到就直说取不到，不要编。',
+            )
           }
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
           <span className="inline-flex items-center gap-1.5">
             <Stethoscope className="h-3 w-3" aria-hidden />
-            {t('explain')}
+            让总管把体检结果讲一遍
           </span>
           <ChevronRight className="h-3 w-3" aria-hidden />
         </Button>

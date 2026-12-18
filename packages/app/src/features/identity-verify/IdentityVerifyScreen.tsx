@@ -13,7 +13,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
 const STATUS_KEY: Record<IdentityVerifyStatus, string> = {
@@ -85,7 +84,7 @@ export function IdentityVerifyScreen({
           <Text style={[styles.status, status === 'verified' && styles.statusOk]}>
             {t(STATUS_KEY[status])}
           </Text>
-          {reason ? <FieldError colorScheme={colorScheme} message={reason} /> : null}
+          {reason ? <Text style={styles.errorText}>{reason}</Text> : null}
         </View>
         {status !== 'verified' && status !== 'pending' ? (
           <View style={styles.card}>
@@ -102,7 +101,7 @@ export function IdentityVerifyScreen({
                 </Button>
               </View>
             ))}
-            {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
             <Button
               variant="default"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -127,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     subtitle: {
       fontSize: rnType.body.size,
@@ -159,6 +158,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       lineHeight: rnType.display.lineHeight,
       color: tk.text.medium,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
     },
     submitBtn: {
       marginTop: rnSpacing.md,

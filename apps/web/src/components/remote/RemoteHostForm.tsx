@@ -14,7 +14,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Loader2, Server, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
@@ -51,7 +50,6 @@ export function RemoteHostForm({
   onSubmit,
   onClose,
 }: Props) {
-  const t = useTranslations('remote')
   // 打开表单就把光标放到「主机」栏 —— 项目禁 autoFocus 属性,这里用 ref 主动聚焦
   const hostRef = React.useRef<HTMLInputElement>(null)
   React.useEffect(() => {
@@ -63,41 +61,41 @@ export function RemoteHostForm({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-body font-medium text-foreground">
           <Server className="h-4 w-4 text-muted-foreground" />
-          {t('newSsh')}
+          新建 SSH 连接
         </div>
         <TapTarget
           type="button"
           className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}
-          aria-label={t('close')}
+          aria-label="关闭"
         >
           <X className="h-4 w-4" />
         </TapTarget>
       </div>
 
-      <Field label={t('fieldName')}>
+      <Field label="名称(可留空)">
         <input
           className={INPUT_CLS}
           value={draft.name}
           onChange={(e) => onPatch({ name: e.target.value })}
-          placeholder={t('placeholderName')}
+          placeholder="例如 生产服务器"
         />
       </Field>
 
       <div className="flex gap-3">
         <div className="flex-1">
-          <Field label={t('fieldHost')}>
+          <Field label="主机">
             <input
               ref={hostRef}
               className={INPUT_CLS}
               value={draft.host}
               onChange={(e) => onPatch({ host: e.target.value })}
-              placeholder={t('placeholderHost')}
+              placeholder="IP 或域名"
             />
           </Field>
         </div>
         <div className="w-24 shrink-0">
-          <Field label={t('fieldPort')}>
+          <Field label="端口">
             <input
               className={INPUT_CLS}
               type="number"
@@ -110,7 +108,7 @@ export function RemoteHostForm({
         </div>
       </div>
 
-      <Field label={t('fieldUsername')}>
+      <Field label="用户名">
         <input
           className={INPUT_CLS}
           value={draft.username}
@@ -123,8 +121,8 @@ export function RemoteHostForm({
       <div className="flex gap-1 rounded-lg bg-muted/40 p-1">
         {(
           [
-            ['windows', t('osWindows')],
-            ['linux', t('osLinux')],
+            ['windows', 'Windows(自动切 UTF-8)'],
+            ['linux', 'Linux'],
           ] as const
         ).map(([v, label]) => (
           <TapTarget
@@ -146,9 +144,9 @@ export function RemoteHostForm({
       <div className="flex gap-1 rounded-lg bg-muted/40 p-1">
         {(
           [
-            ['keyPath', t('authKeyPath')],
-            ['password', t('authPassword')],
-            ['privateKey', t('authPrivateKey')],
+            ['keyPath', '私钥路径(推荐)'],
+            ['password', '密码'],
+            ['privateKey', '私钥正文'],
           ] as const
         ).map(([m, label]) => (
           <TapTarget
@@ -168,7 +166,7 @@ export function RemoteHostForm({
       </div>
 
       {draft.authMethod === 'keyPath' ? (
-        <Field label={t('fieldKeyPath')}>
+        <Field label="私钥文件路径(服务端本机可读)">
           <input
             className={INPUT_CLS}
             value={draft.privateKeyPath ?? ''}
@@ -177,18 +175,18 @@ export function RemoteHostForm({
           />
         </Field>
       ) : draft.authMethod === 'password' ? (
-        <Field label={t('fieldPassword')}>
+        <Field label="密码(只存本机浏览器,不上云端)">
           <input
             className={INPUT_CLS}
             type="password"
             value={draft.password ?? ''}
             onChange={(e) => onPatch({ password: e.target.value })}
-            placeholder={t('placeholderPassword')}
+            placeholder="SSH 登录密码"
           />
         </Field>
       ) : (
         <>
-          <Field label={t('fieldPrivateKey')}>
+          <Field label="私钥(OpenSSH / PEM 原文,只存本机浏览器)">
             <Textarea
               className="font-[weight:inherit] min-h-[96px] w-full resize-y rounded-md border border-line-container bg-background p-2 font-mono text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
               value={draft.privateKey ?? ''}
@@ -196,7 +194,7 @@ export function RemoteHostForm({
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
             />
           </Field>
-          <Field label={t('fieldPassphrase')}>
+          <Field label="私钥口令(有加密时填)">
             <input
               className={INPUT_CLS}
               type="password"
@@ -207,12 +205,12 @@ export function RemoteHostForm({
         </>
       )}
 
-      <Field label={t('fieldNote')}>
+      <Field label="备注(可留空)">
         <input
           className={INPUT_CLS}
           value={draft.note ?? ''}
           onChange={(e) => onPatch({ note: e.target.value })}
-          placeholder={t('placeholderNote')}
+          placeholder="例如 生产服务器,部署目录 C:\IHUI-AI"
         />
       </Field>
 
@@ -229,14 +227,14 @@ export function RemoteHostForm({
           className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {busy || loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {t('saveAndConnect')}
+          保存并连接
         </Button>
         <TapTarget
           type="button"
           onClick={onClose}
           className="font-[weight:inherit] rounded-md px-3 py-2 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          {t('cancel')}
+          取消
         </TapTarget>
       </div>
     </form>

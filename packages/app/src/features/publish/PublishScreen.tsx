@@ -224,9 +224,8 @@ export function PublishScreen({
           <Text style={[styles.statValue, styles.statValueSuccess]}>{successCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.danger.light }]}>
-          <Text style={[styles.statLabel, styles.statLabelDanger]}>{t('publish.statsFailed')}</Text>
-          {/* error-presentation-exempt: 发布统计中的失败次数数值，属于统计指标数据 */}
-          <Text style={[styles.statValue, styles.statValueDanger]}>{failedCount}</Text>
+          <Text style={[styles.statLabel, styles.statLabelFailed]}>{t('publish.statsFailed')}</Text>
+          <Text style={[styles.statValue, styles.statValueFailed]}>{failedCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
           <Text style={styles.statLabel}>{t('publish.statsRate')}</Text>
@@ -287,8 +286,7 @@ export function PublishScreen({
                     : ''}
                 </Text>
                 {item.errorMessage ? (
-                  /* error-presentation-exempt: 发布记录卡片里的历史失败原因详情，属于历史记录数据 */
-                  <Text style={styles.cardIssueText} numberOfLines={2}>
+                  <Text style={styles.cardError} numberOfLines={2}>
                     {item.errorMessage}
                   </Text>
                 ) : null}
@@ -354,12 +352,6 @@ function createStyles(tk: AppThemeTokens) {
       opacity: 0.6,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
     /* 统计条:四卡两行(窄屏可读,宽屏仍保持两列) */
     statsRow: {
       flexDirection: 'row',
@@ -391,10 +383,10 @@ function createStyles(tk: AppThemeTokens) {
     statValueSuccess: {
       color: tk.success.deepText, // text-emerald-700 dark:text-emerald-300
     },
-    statLabelDanger: {
+    statLabelFailed: {
       color: tk.danger.deepText, // text-red-600 dark:text-red-300
     },
-    statValueDanger: {
+    statValueFailed: {
       color: tk.danger.deepText, // text-red-700 dark:text-red-300
     },
     /* 列表 */
@@ -405,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 任务卡 */
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap, // mb-3
+      marginBottom: rnSpacing.md, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
       borderColor: 'transparent', // border-line-container
       padding: rnSpacing.lg, // p-4
@@ -439,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'], // mt-1.5
       color: tk.text.medium, // text-gray-400
     },
-    cardIssueText: {
+    cardError: {
       fontSize: rnType.label.size, // text-xs
       marginTop: rnSpacing['xs-loose'], // mt-1.5
       color: tk.danger.deepText, // text-red-500

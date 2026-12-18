@@ -16,8 +16,6 @@ import { CertificateTemplate } from '@/components/certificate'
 import { fetchApi } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { useAuthStore } from '@/stores/auth'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface CertificateDetail {
   id: string
@@ -36,9 +34,8 @@ interface CertificateDetail {
 export default function CertificateDetailClient() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('certificate.detail')
-  const tc = useTranslations('common')
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['certificates', 'detail', id],
     queryFn: async (): Promise<CertificateDetail | null> => {
       const r = await fetchApi<{ certificate: CertificateDetail }>(`/api/certificates/${id}`)
@@ -114,13 +111,12 @@ export default function CertificateDetailClient() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : !data ? (
-        <Empty icon={Award} title={t('notFound')} />
+        <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
+          <Award className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+          {t('notFound')}
+        </div>
       ) : (
         <>
           <CertificateTemplate

@@ -85,7 +85,7 @@ export default function AsksPage() {
           <Card
             key={a.id}
             className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => openItemInWeb(`/community/asks/${encodeURIComponent(a.id)}`)}
+            onClick={() => openItemInWeb(`/asks/${encodeURIComponent(a.id)}`)}
           >
             <CardHeader className="px-3 py-2">
               <CardTitle className="text-sm leading-snug line-clamp-2">{a.title}</CardTitle>

@@ -12,7 +12,6 @@
  * buildTimelineEvents 是纯函数,判据钉在 __tests__/master-dispatch-timeline.test.ts。
  */
 import { useMemo } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import {
   Flag,
   MessageSquare,
@@ -37,12 +36,12 @@ export interface TimelineEvent {
   detail?: string
 }
 
-const MESSAGE_KIND_KEYS: Record<AgentMessage['messageType'], string> = {
-  task: 'msgTask',
-  review: 'msgReview',
-  critique: 'msgCritique',
-  vote: 'msgVote',
-  result: 'msgResult',
+const MESSAGE_KIND_LABELS: Record<AgentMessage['messageType'], string> = {
+  task: '分派任务',
+  review: '评审',
+  critique: '批评',
+  vote: '投票',
+  result: '结果回传',
 }
 
 /** 消息类型 → 时间轴点样式(色取 master 语义色板) */
@@ -73,7 +72,6 @@ const KIND_ICON: Record<TimelineEvent['kind'], LucideIcon> = {
 export function buildTimelineEvents(
   dispatch: Pick<SubagentDispatch, 'id' | 'goal' | 'createdAt'>,
   messages: AgentMessage[],
-  dispatchTitle = '',
 ): TimelineEvent[] {
   const events: TimelineEvent[] = []
   const created = Date.parse(dispatch.createdAt)
@@ -82,7 +80,7 @@ export function buildTimelineEvents(
       id: `dispatch-${dispatch.id}`,
       at: new Date(created).toISOString(),
       kind: 'dispatch',
-      title: dispatchTitle,
+      title: '派单创建',
       detail: dispatch.goal?.trim() || undefined,
     })
   }
@@ -100,10 +98,10 @@ export function buildTimelineEvents(
   return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
 }
 
-function clockText(iso: string, locale: string, unknownLabel: string): string {
+function clockText(iso: string): string {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return unknownLabel
-  return date.toLocaleString(locale, {
+  if (Number.isNaN(date.getTime())) return '时刻未知'
+  return date.toLocaleString('zh-CN', {
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',
@@ -119,20 +117,15 @@ interface DispatchTimelineProps {
 }
 
 export function DispatchTimeline({ dispatch, messages, isLoading }: DispatchTimelineProps) {
-  const t = useTranslations('masterDispatch')
-  const locale = useLocale()
-  const events = useMemo(
-    () => buildTimelineEvents(dispatch, messages, t('eventDispatch')),
-    [dispatch, messages, t],
-  )
+  const events = useMemo(() => buildTimelineEvents(dispatch, messages), [dispatch, messages])
 
   if (isLoading) {
-    return <p className="py-8 text-center text-size-caption text-master-ink-faint">{t('loading')}</p>
+    return <p className="py-8 text-center text-size-caption text-master-ink-faint">正在读取步骤…</p>
   }
   if (events.length <= 1) {
     return (
       <p className="py-8 text-center text-size-caption text-master-ink-faint">
-        {t('timelineEmpty')}
+        这条派单还没有产生消息事件。子智能体之间开始对话后，这里会按时间排成一条步骤轴。
       </p>
     )
   }
@@ -160,10 +153,10 @@ export function DispatchTimeline({ dispatch, messages, isLoading }: DispatchTime
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-size-label font-semibold text-master-ink">{event.title}</span>
                 <span className="text-size-badge text-master-ink-faint">
-                  {event.kind === 'dispatch' ? t('eventDispatchBadge') : t(MESSAGE_KIND_KEYS[event.kind])}
+                  {event.kind === 'dispatch' ? '派单' : MESSAGE_KIND_LABELS[event.kind]}
                 </span>
                 <span className="ml-auto shrink-0 text-size-badge tabular-nums text-master-ink-faint">
-                  {clockText(event.at, locale, t('clockUnknown'))}
+                  {clockText(event.at)}
                 </span>
               </div>
               {event.detail && (

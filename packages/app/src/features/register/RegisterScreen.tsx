@@ -24,7 +24,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Checkbox } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -199,7 +198,7 @@ export function RegisterScreen({
             </Button>
           </View>
           {codeSendErrorProp || codeSendError ? (
-            <FieldError colorScheme={colorScheme} message={codeSendErrorProp || codeSendError} />
+            <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
           ) : null}
           <Text style={styles.label}>{t('register.password')}</Text>
           <PasswordField
@@ -227,7 +226,7 @@ export function RegisterScreen({
             hideLabel={t('a11y.hidePassword')}
             textContentType="newPassword"
           />
-          {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           {enableAgreement ? (
             <View style={styles.agreementRow}>
               <View style={styles.agreementRowMain}>
@@ -260,7 +259,7 @@ export function RegisterScreen({
                 </Text>
               </View>
               {showAgreeErr && !agreed ? (
-                <FieldError colorScheme={colorScheme} message={t('auth.agreeRequired')} />
+                <Text style={styles.agreementErrorText}>{t('auth.agreeRequired')}</Text>
               ) : null}
             </View>
           ) : null}
@@ -322,16 +321,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
-    labelRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    passwordToggle: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      marginTop: rnSpacing.md,
-    },
     phoneInput: { flex: 1 },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     codeInput: { flex: 1 },
@@ -347,6 +336,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.md,
+    },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
     agreementRowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -358,6 +353,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     agreementLink: { color: tk.brand.DEFAULT },
+    agreementErrorText: {
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     submitBtn: {
       marginTop: rnSpacing.lg,
     },

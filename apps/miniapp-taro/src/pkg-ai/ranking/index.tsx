@@ -174,7 +174,7 @@ export default function RankingIndex() {
               const title = tt('aiWorld.title', 'AI 世界')
               Taro.navigateTo({
                 url: `/pages/webview/index?url=${encodeURIComponent(
-                  `${WEB_BASE_URL}/news/ai-world`,
+                  `${WEB_BASE_URL}/ai-world`,
                 )}&title=${encodeURIComponent(title)}`,
               })
             }}

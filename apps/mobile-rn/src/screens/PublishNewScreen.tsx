@@ -34,7 +34,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, TextField, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -274,7 +274,7 @@ export default function PublishNewScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <ErrorToast message={t('publishNew.accountLoadFailed')} />
+            <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
             <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -428,7 +428,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -443,6 +443,7 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
+    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -451,6 +452,8 @@ function makeStyles() {
     notice: {
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.line.container,
       backgroundColor: tokens.warning.orangeLight,
       gap: rnSpacing.xs,
     },
@@ -492,9 +495,6 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     fileBox: { gap: rnSpacing.sm },
-    outlineBtn: {
-      gap: rnSpacing['xs-loose'],
-    },
     outlineBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

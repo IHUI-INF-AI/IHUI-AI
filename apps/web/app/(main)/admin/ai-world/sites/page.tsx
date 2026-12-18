@@ -13,8 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AiCategory {
   id: string
@@ -64,7 +64,7 @@ const ICON_LABEL_KEY: Record<IconKey, string> = {
 
 export default function AdminAiWorldSitesPage() {
   const t = useTranslations('aiWorld.admin.sites')
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['admin', 'ai-world'],
     queryFn: () => apiOrThrow<AiWorldData>('/api/ai-world'),
   })
@@ -113,11 +113,10 @@ export default function AdminAiWorldSitesPage() {
       <Alert variant="info" description={t('notice')} />
 
       {isError && (
-        <ErrorState
-          message="AI 资讯站点加载失败"
-          hint={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.ai-world.sites.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
 

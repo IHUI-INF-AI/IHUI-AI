@@ -160,7 +160,6 @@ export function PlanDetailScreen({
             accessibilityLabel={t('planPage.delete')}
             onPress={() => setConfirmOpen(true)}
           >
-            {/* error-presentation-exempt: 删除计划这一破坏性操作的危险色按钮文案，不是错误提示 */}
             <Text style={[styles.headerBtnText, { color: tk.error.onBg }]}>
               {t('planPage.delete')}
             </Text>

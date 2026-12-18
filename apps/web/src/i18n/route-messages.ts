@@ -266,7 +266,7 @@ export function sliceNavMessages(
  * 所有路由的首屏词库裁剪（2026-12-13）。
  *
  * 全局壳固定下发；页面自身命名空间按路径前缀匹配（如 /company → company*、
- * /admin/users → admin*、/news/ai-world → aiWorld*），避免每个路由都把 1.5MB 全量词库
+ * /admin/users → admin*、/ai-world → aiWorld*），避免每个路由都把 1.5MB 全量词库
  * 塞进 RSC payload。匹配不到的页面由客户端空闲补全兜底。
  */
 export function routeMessageKeys(

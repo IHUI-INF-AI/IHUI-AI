@@ -931,7 +931,7 @@ export function ScanLoginDialog({
                  */
                 <div className="flex flex-col items-center gap-3">
                   <div
-                    className="relative flex h-60 w-60 animate-pulse items-center justify-center rounded-md bg-background"
+                    className="relative flex h-60 w-60 animate-pulse items-center justify-center rounded-md border border-dashed border-line-container bg-background"
                     data-testid="qr-placeholder"
                   >
                     <Loader2 className="h-10 w-10 animate-spin text-primary" />

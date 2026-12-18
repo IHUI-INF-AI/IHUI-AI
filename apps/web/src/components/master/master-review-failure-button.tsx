@@ -16,12 +16,11 @@
  */
 import { ChevronRight } from 'lucide-react'
 
-import { useTranslations } from 'next-intl'
-import { agentDisplayName } from '@ihui/shared'
 import { TapTarget } from '@ihui/ui-react'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { failureBriefPrompt, isFailureRun } from './master-failure-brief'
+import { agentLabel } from './my-tasks-labels'
 
 /** 够用的最小运行形状：两份任务详情（Web / 共享屏）的 run 字段都能直接传进来。 */
 export interface MasterReviewFailureSource {
@@ -42,12 +41,11 @@ export interface MasterReviewFailureButtonProps {
 }
 
 export function MasterReviewFailureButton({ run, onDone, className }: MasterReviewFailureButtonProps) {
-  const t = useTranslations('masterReviewFailure')
   if (!isFailureRun(run.status)) return null
 
   // 定义名常常是英文 slug（实测 `researcher`），先过 agentLabel 换中文，
   // 否则预填出去的是「查一下「researcher」…」——用户读不懂，总管也未必认得。
-  const agentName = agentDisplayName(run.metadata?.leadAgent || run.definitionName, t('executor'))
+  const agentName = agentLabel(run.metadata?.leadAgent || run.definitionName)
 
   const review = () => {
     setPendingAiPrompt(
@@ -71,10 +69,10 @@ export function MasterReviewFailureButton({ run, onDone, className }: MasterRevi
       <TapTarget
         type="button"
         onClick={review}
-        aria-label={t('aria', { name: agentName })}
+        aria-label={`让总管查「${agentName}」这次运行为什么失败`}
         className="inline-flex items-center gap-0.5 text-size-caption text-master-gold transition hover:opacity-80"
       >
-        {t('button')}
+        让总管查这次失败的原因
         <ChevronRight className="h-3 w-3" aria-hidden />
       </TapTarget>
     </div>

@@ -119,7 +119,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   return (
     <ul
-      className="rounded-lg space-y-2"
+      className="rounded-lg border border-line-container space-y-2"
       data-testid="file-version-list"
     >
       {rows.map((row) => (

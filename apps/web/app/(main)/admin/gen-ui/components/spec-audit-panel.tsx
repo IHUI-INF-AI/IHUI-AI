@@ -5,11 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { SpecEventAudit } from '@/gen-ui/spec/events'
-import { formatMetaTime, SPEC_SOURCE_KEYS } from '../gen-ui-shared'
+import { formatMetaTime, SPEC_SOURCE_LABEL } from '../gen-ui-shared'
 
 export interface AuditVerifyState {
   status: 'idle' | 'checking' | 'valid' | 'invalid'
@@ -57,8 +56,6 @@ export function SpecAuditPanel({
   reconciling,
   onReconcile,
 }: SpecAuditPanelProps) {
-  const t = useTranslations('genUiPanels')
-  const locale = useLocale()
   const filteredEvents = React.useMemo(() => {
     const list = audit?.list ?? []
     const query = filter.trim().toLowerCase()
@@ -78,14 +75,15 @@ export function SpecAuditPanel({
     <div data-testid="gen-ui-audit-panel" className="space-y-2 rounded-xl p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-label font-medium">
-          {audit ? t('auditTitleCount', { shown: filteredEvents.length, total: audit.list.length }) : t('auditTitle')}
+          变更审计
+          {audit ? `（${filteredEvents.length}/${audit.list.length}）` : ''}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
             data-testid="gen-ui-audit-filter"
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
-            placeholder={t('auditFilterPlaceholder')}
+            placeholder="筛选操作者/动作/指令"
             wrapperClassName="w-40"
           />
           <Button
@@ -96,7 +94,7 @@ export function SpecAuditPanel({
             disabled={!audit}
             onClick={onExport}
           >
-            {t('exportJson')}
+            导出 JSON
           </Button>
           <Button
             variant="outline"
@@ -105,7 +103,7 @@ export function SpecAuditPanel({
             className="rounded-md border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
             onClick={onExportAll}
           >
-            {t('exportAll')}
+            导出全部
           </Button>
           <label className="cursor-pointer rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
             <input
@@ -119,7 +117,7 @@ export function SpecAuditPanel({
                 if (file) onVerify(file)
               }}
             />
-            {t('verifyExport')}
+            校验导出包
           </label>
           <a
             data-testid="gen-ui-public-verify-link"
@@ -128,7 +126,7 @@ export function SpecAuditPanel({
             rel="noreferrer"
             className="rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
           >
-            {t('publicVerify')}
+            公开验签页
           </a>
           {verify.status !== 'idle' && (
             <span
@@ -146,7 +144,7 @@ export function SpecAuditPanel({
             </span>
           )}
           <span className="text-size-caption text-muted-foreground">
-            {t('auditChainHint')}
+            服务端追加 · 操作者取登录会话 · 与生产内容 sha256 绑定 · HMAC 签名
           </span>
         </div>
       </div>
@@ -165,15 +163,15 @@ export function SpecAuditPanel({
         >
           <span className="font-medium">
             {integrity.status === 'ok'
-              ? t('integrityOk')
+              ? '审计链通过'
               : BAD_INTEGRITY.includes(integrity.status)
-                ? t('integrityBad')
-                : t('integrityReview')}
+                ? '审计异常'
+                : '审计需复核'}
           </span>
           {' · '}
           {integrity.message}
-          {integrity.windowStart ? ` · ${t('windowStart', { start: integrity.windowStart })}` : ''}
-          {` · ${t('signedUnsigned', { signed: integrity.signedEvents, unsigned: integrity.unsignedEvents })}`}
+          {integrity.windowStart ? ` · 窗口从 #${integrity.windowStart} 开始` : ''}
+          {` · 已签名 ${integrity.signedEvents} / 未签名 ${integrity.unsignedEvents}`}
         </div>
       )}
 
@@ -186,14 +184,14 @@ export function SpecAuditPanel({
           disabled={reconciling}
           onClick={onReconcile}
         >
-          {reconciling ? t('reconciling') : t('reconcileAudit')}
+          {reconciling ? '补记中…' : '补记审计（需人工确认生产内容）'}
         </Button>
       ) : null}
 
       {isLoading ? (
-        <p className="text-size-caption text-muted-foreground">{t('loadingAuditEvents')}</p>
+        <p className="text-size-caption text-muted-foreground">读取审计事件…</p>
       ) : isError ? (
-        <p className="text-size-caption text-destructive">{t('auditReadFailed', { error: errorMessage ?? '' })}</p>
+        <p className="text-size-caption text-destructive">审计读取失败：{errorMessage}</p>
       ) : audit ? (
         filteredEvents.length > 0 ? (
           <ul className="max-h-44 space-y-1 overflow-y-auto pr-1">
@@ -207,13 +205,13 @@ export function SpecAuditPanel({
                   <span className="font-mono text-muted-foreground">#{event.version}</span>
                   <span className="font-medium">
                     {event.action === 'rollback'
-                      ? t('actionRollback')
+                      ? '回滚'
                       : event.action === 'reconcile'
-                        ? t('actionReconcile')
-                        : t('actionPublish')}
+                        ? '补记'
+                        : '发布'}
                   </span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                    {t(SPEC_SOURCE_KEYS[event.source])}
+                    {SPEC_SOURCE_LABEL[event.source]}
                   </span>
                   <span
                     className={cn(
@@ -223,10 +221,10 @@ export function SpecAuditPanel({
                         : 'bg-muted text-muted-foreground',
                     )}
                   >
-                    {event.signature ? t('signed') : t('unsigned')}
+                    {event.signature ? '已签名' : '未签名'}
                   </span>
                   <span className="text-muted-foreground">
-                    {event.actorName} · {formatMetaTime(event.at, locale)}
+                    {event.actorName} · {formatMetaTime(event.at)}
                   </span>
                 </div>
                 {(event.instruction || event.note) && (
@@ -238,17 +236,17 @@ export function SpecAuditPanel({
                   </div>
                 )}
                 <div className="mt-0.5 font-mono text-size-badge text-muted-foreground">
-                  {t('contentHash', { hash: event.specHash.slice(0, 12), bytes: event.specBytes })}
+                  内容哈希 {event.specHash.slice(0, 12)}… · {event.specBytes} B
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-size-caption text-muted-foreground">{t('noMatchingAudit')}</p>
+          <p className="text-size-caption text-muted-foreground">没有匹配的审计事件。</p>
         )
       ) : (
         <p className="text-size-caption text-muted-foreground">
-          {t('noServerEvents')}
+          还没有服务端事件；下一次发布/回滚会写入。
         </p>
       )}
     </div>

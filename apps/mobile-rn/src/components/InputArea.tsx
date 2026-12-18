@@ -1294,7 +1294,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  // button-exempt: 模型触发钮沿用输入条统一控件圆角
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1395,7 +1394,6 @@ const styles = StyleSheet.create({
   },
   // 清除钮（对齐 Web 文本区右上角 Brush，24 方钮、卡片底遮字）：移动端无 hover 常显。
   // button-exempt: 输入区绝对定位清除钮需用卡片底遮住下方文字，位置与遮字底色由输入区布局决定
-  // button-exempt: 清除钮悬浮在输入文字上方，需要卡片底色遮挡文字
   clearInTextRow: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.clearRight,

@@ -206,7 +206,7 @@ function TurnRow({
   const iterations = groupToolIterations(row.tools)
   const showIterations = iterations.length > 1 || (iterations[0]?.iteration ?? 0) > 0
   return (
-    <View style={[styles.row, failed && styles.rowDangerTint]}>
+    <View style={[styles.row, failed && styles.rowFailed]}>
       <Tappable
         onPress={onToggle}
         accessibilityRole="button"
@@ -215,8 +215,7 @@ function TurnRow({
         <View style={styles.rowHead}>
           <Text style={styles.rowTitle}>{t('chat.traceRound', { n: row.ordinal })}</Text>
           <View style={styles.rowHeadRight}>
-            {/* error-presentation-exempt: 工具调用诊断面板中的单轮执行状态词（成功/失败），属于运行诊断数据 */}
-            <Text style={[styles.rowStatus, failed && styles.rowStatusDanger]}>
+            <Text style={[styles.rowStatus, failed && styles.rowStatusFailed]}>
               {t(failed ? 'chat.traceStatusError' : 'chat.traceStatusOk')}
             </Text>
             <ChevronDown
@@ -268,8 +267,7 @@ function TurnRow({
                         ? t('chat.traceIteration', { n: group.iteration })
                         : t('chat.traceIterationUnknown')}
                     </Text>
-                    {/* error-presentation-exempt: 工具调用诊断面板中的分组状态样式（失败组标红），属于运行诊断数据 */}
-                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusDanger]}>
+                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusFailed]}>
                       {[
                         t('chat.traceTools', { n: group.tools.length }),
                         group.durationMs > 0 ? formatDuration(group.durationMs) : null,
@@ -308,13 +306,12 @@ function ToolDetail({ tool, t }: { tool: TurnTraceToolDetail; t: TFunction }) {
   const status = toolStatusLabel(tool.status, t)
   const args = formatArgs(tool.args)
   return (
-    <View style={[styles.tool, tool.status === 'error' && styles.toolDangerBorder]}>
+    <View style={[styles.tool, tool.status === 'error' && styles.toolFailed]}>
       <View style={styles.toolHead}>
         <Text style={styles.toolName} numberOfLines={1}>
           {name}
         </Text>
-        {/* error-presentation-exempt: 工具调用诊断面板中的单次工具状态词（成功/失败），属于运行诊断数据 */}
-        <Text style={[styles.toolStatus, tool.status === 'error' && styles.rowStatusDanger]}>
+        <Text style={[styles.toolStatus, tool.status === 'error' && styles.rowStatusFailed]}>
           {status}
         </Text>
       </View>
@@ -322,8 +319,7 @@ function ToolDetail({ tool, t }: { tool: TurnTraceToolDetail; t: TFunction }) {
         {tool.durationMs > 0 ? formatDuration(tool.durationMs) : t('chat.traceNoTools')}
         {args ? ` · ${t('chat.traceToolArgs')}: ${args}` : ''}
       </Text>
-      {/* error-presentation-exempt: 工具调用诊断面板中的单次工具错误原文，属于运行诊断详情而非请求提示 */}
-      {tool.error ? <Text style={styles.toolDiagnosticText}>{tool.error}</Text> : null}
+      {tool.error ? <Text style={styles.toolError}>{tool.error}</Text> : null}
     </View>
   )
 }
@@ -466,7 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
   },
-  rowDangerTint: {
+  rowFailed: {
     borderColor: tokens.line.danger,
     backgroundColor: tokens.danger.light,
   },
@@ -485,7 +481,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.success.deepText,
   },
-  rowStatusDanger: {
+  rowStatusFailed: {
     color: tokens.danger.deepText,
   },
   rowLabel: {
@@ -568,7 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
   },
-  toolDangerBorder: {
+  toolFailed: {
     borderColor: tokens.line.danger,
   },
   toolHead: {
@@ -593,7 +589,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
-  toolDiagnosticText: {
+  toolError: {
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,

@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: {

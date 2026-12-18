@@ -172,6 +172,9 @@
       "securitySettings": {
         "label": "Security Settings"
       },
+      "mySubscription": {
+        "label": "Subscription Management"
+      },
       "settings": {
         "label": "Settings"
       },
@@ -1266,17 +1269,7 @@
       "reloadPluginsSkillCount": "{count} skills",
       "reloadPluginsCommandList": "Available commands",
       "reloadPluginsNoCommand": "No commands available"
-    },
-    "telemetryWaiting": "Waiting for response",
-    "telemetryThinking": "Thinking",
-    "telemetryTool": "Calling tools",
-    "telemetryWriting": "Writing",
-    "telemetryDone": "Done",
-    "superAgentActionDelivery": "Delivery failed",
-    "superAgentActionReview": "Needs review",
-    "superAgentActionAnswer": "Needs reply",
-    "superAgentActionBlocked": "Blocked",
-    "superAgentActionFailed": "Failed"
+    }
   },
   "richAnchorProbe": {
     "flow": "<action>Injecting</action> <detail>{target}</detail>"
@@ -2179,11 +2172,7 @@
     "withdrawAccount": "Withdrawal Account",
     "errAmountMin": "Amount must be at least 0.01",
     "errAmountMax": "Amount exceeds available balance",
-    "errAccountRequired": "Please enter a withdrawal account",
-    "permanent": "Permanent Balance",
-    "dailyCredit": "Daily grant",
-    "balanceAfter": "Balance after",
-    "overviewTitle": "Earnings & Withdrawals"
+    "errAccountRequired": "Please enter a withdrawal account"
   },
   "courseCatalog": {
     "title": "Course Catalog",
@@ -2466,26 +2455,19 @@
   "favorite": {
     "title": "My Favorites",
     "empty": "No favorites yet",
-    "heroSubtitle": "Keep what you love and come back anytime",
-    "heroCountLabel": "saved items",
     "tab_all": "All",
-    "tab_project": "Projects",
-    "tab_file": "Files",
-    "tab_doc": "Docs",
+    "tab_course": "Courses",
+    "tab_live": "Live",
     "tab_post": "Posts",
-    "tab_comment": "Comments",
-    "tab_aiworld": "AI World",
-    "tab_agent": "Agents",
+    "tab_aigc": "AI Works",
+    "tab_news": "News",
     "total": "Saved",
     "items_unit": "items",
     "collected_at": "Saved on",
     "cancel": "Remove favorite",
     "loading_more": "Load more",
     "no_more": "No more items",
-    "go_discover": "Discover",
-    "loadFailed": "Failed to load favorites",
-    "deleteTitle": "Remove favorite",
-    "deleteFailed": "Delete failed"
+    "go_discover": "Discover"
   },
   "checkIn": {
     "title": "Daily Check-in",
@@ -3601,8 +3583,8 @@
     }
   },
   "capabilityMarket": {
-    "title": "Capability Management",
-    "subtitle": "Browse the platform's tools, resources and prompts. Enable what you need and every AI assistant can use it.",
+    "title": "Capability Market",
+    "subtitle": "Browse the platform's built-in MCP capabilities, enable exposure in one click to extend the Agent toolset",
     "count": "{count} capabilities",
     "searchPlaceholder": "Search by name or description",
     "allCategories": "All categories",
@@ -3628,22 +3610,7 @@
     "actionFailed": "Action failed, please retry later",
     "enableSuccess": "{name} enabled",
     "disableSuccess": "{name} disabled",
-    "notFound": "Capability not found",
-    "empty": "No matching capabilities. Try another keyword or category.",
-    "retry": "Reload",
-    "catBrowser": "Browser",
-    "catComputer": "Computer use",
-    "catSystem": "System",
-    "catKnowledge": "Knowledge",
-    "catCode": "Code",
-    "catFile": "Files",
-    "catWeb": "Web",
-    "catMedia": "Media",
-    "catContent": "Content",
-    "catPublish": "Publishing",
-    "catAgent": "Agent",
-    "catInfrastructure": "Infrastructure",
-    "catOther": "Other"
+    "notFound": "Capability not found"
   },
   "stepDecision": {
     "decision": {
@@ -7092,6 +7059,98 @@
       "q3": "Will my beta data be kept?",
       "a3": "Data is saved normally during the test; export anything important before switching back to the stable version."
     }
+  },
+  "ecosystem": {
+    "moreSection": "More entry points",
+    "agentsEntry": {
+      "title": "Agents",
+      "desc": "Browse, create and dispatch agents, then wire them into your workflows"
+    },
+    "capabilityEntry": {
+      "title": "Capability Market",
+      "desc": "Browse and enable platform-built capabilities to extend agent tooling"
+    },
+    "featureEntry": {
+      "title": "Feature Center",
+      "desc": "Explore every platform feature by category and jump straight to what you need"
+    },
+    "plazaEntry": {
+      "title": "Plaza",
+      "desc": "Browse community posts and updates, and join the conversation"
+    },
+    "appsEntry": {
+      "title": "Apps",
+      "desc": "Discover installable third-party apps and integrations"
+    },
+    "packMembers": "Includes {count} markets",
+    "skillsSection": "Skill Market",
+    "emptySkills": "No skills to show yet",
+    "skillInstalls": "{count} installs",
+    "connectorsSection": "Connector Authorization",
+    "connectorsHint": "See each connector's authorization state and readable scope; configuration and syncing stay on the Connectors page",
+    "emptyConnectors": "No connectors yet — add one on the Connectors page first",
+    "connectorAuthDetail": "Authorization details",
+    "countPending": "Counting",
+    "countFailed": "Counts unavailable",
+    "expertPackFooterHint": "Expert bundles add no new capability; they only chain existing markets into one workflow path",
+    "packNotFound": "Expert bundle not found",
+    "packsListLink": "View all expert bundles",
+    "packStepsHint": "Walk through each market in this bundle in order",
+    "entrySample": "Start with one",
+    "backToEcosystem": "Ecosystem hub",
+    "connectorNotFound": "Connector not found, or its configuration was deleted",
+    "connectorAuthReadonlyHint": "This page is read-only; to change secrets, sync, or delete, go to the Connectors page",
+    "connectorAuthStateTitle": "Authorization state",
+    "connectorAuthConfigLabel": "Credentials",
+    "connectorAuthEnableLabel": "Enabled state",
+    "installedAt": "Added at",
+    "lastErrorLabel": "Latest error",
+    "connectorAuthScopeTitle": "Readable scope",
+    "capDocList": "Document list",
+    "capFetchDoc": "Single document body",
+    "capSupported": "Supported",
+    "capUnsupported": "Not supported",
+    "connectorNoDocs": "No documents synced yet",
+    "manageConnectors": "Configure and sync on the Connectors page",
+    "title": "Ecosystem",
+    "description": "Several market entries that used to sit side by side now converge on one page: skills, MCP, capabilities, connectors and expert bundles, all reachable from here.",
+    "marketsSection": "Capability Markets",
+    "bundlesSection": "Expert Bundles",
+    "bundlesHint": "Capabilities from several markets grouped by expert workflow; tap a tag to go straight to its page",
+    "cards": {
+      "aiSkills": {
+        "title": "AI Skills",
+        "desc": "Attach AI skills to agents to extend conversations and tasks"
+      },
+      "mcpStore": {
+        "title": "MCP Store",
+        "desc": "Browse built-in MCP servers and register them in one click"
+      },
+      "capabilityMarket": {
+        "title": "Capability Market",
+        "desc": "Enable first-party MCP capabilities (tools, resources, prompts)"
+      },
+      "skillsMarket": {
+        "title": "Skill Market",
+        "desc": "Self-evolving skills: install, rate and subscribe"
+      },
+      "connectors": {
+        "title": "Connectors",
+        "desc": "Connect Yuque, Feishu, WeCom and DingTalk document sources"
+      }
+    },
+    "bundles": {
+      "contentCreator": {
+        "title": "Content Creator Bundle",
+        "desc": "A combined entry for the writing and publishing workflow: AI skills, skill market and connectors"
+      },
+      "developerExtension": {
+        "title": "Developer Extension Bundle",
+        "desc": "A combined entry for the tooling workflow: MCP store registration and platform capabilities"
+      }
+    },
+    "contentCreator": "Content creator",
+    "developerExtension": "Developer extension"
   },
   "downloadHub": {
     "loading": "Loading download details",

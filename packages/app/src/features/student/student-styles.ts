@@ -294,6 +294,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     formRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
+    formErr: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: STUDENT_PALETTE.rejected.fg,
+    },
     formActions: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
   })
 }

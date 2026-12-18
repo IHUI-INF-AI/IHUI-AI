@@ -9,7 +9,6 @@ import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
 import { MasterButton } from '@/components/master/master-button'
 import { Button } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
 
 export function AgentCreateSeedPanel({
   oneLiner,
@@ -22,21 +21,20 @@ export function AgentCreateSeedPanel({
   applySeed: (seed: ReturnType<typeof seedAgentDraft>) => void
   draftNote: string
 }) {
-  const t = useTranslations('masterAgentForm')
   return (
     <div className="mt-3 rounded-xl bg-master-surface p-2.5">
       <label
         htmlFor="master-agent-one-liner"
         className="mb-1 block text-size-caption font-medium text-master-ink-muted"
       >
-        {t('seedTitle')}
+        一句话说你要它干什么
       </label>
       <div className="flex flex-wrap gap-2">
         <input
           id="master-agent-one-liner"
           value={oneLiner}
           onChange={(event) => setOneLiner(event.target.value)}
-          placeholder={t('seedPlaceholder')}
+          placeholder="例如：把一周的群消息整理成一份周报"
           maxLength={120}
           className={`${inputClass} min-w-0 flex-1`}
         />
@@ -45,7 +43,7 @@ export function AgentCreateSeedPanel({
           size="compact"
           onClick={() => applySeed(seedAgentDraft(oneLiner))}
         >
-          {t('seedGenerate')}
+          生成草案
         </MasterButton>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">

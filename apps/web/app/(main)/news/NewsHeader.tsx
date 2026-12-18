@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
+import { Input, SearchInput } from '@ihui/ui-react'
 
 interface Props {
   search: string
@@ -22,7 +22,7 @@ export function NewsHeader({ search, onSearchChange }: Props) {
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={t('search')}
         aria-label={t('search')}
-        wrapperClassName="w-full max-w-md"
+        wrapperClassName="w-full @[960px]:max-w-md"
       />
     </>
   )

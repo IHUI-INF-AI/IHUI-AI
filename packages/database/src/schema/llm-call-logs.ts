@@ -68,7 +68,7 @@ export const llmCallLogs = pgTable(
     conversationId: varchar('conversation_id', { length: 100 }),
     metadata: jsonb('metadata').default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    /** P0 网关造血能力批次(2026-08-01):8 个审计/统计字段 */
+    /** P0 中转站造血能力批次(2026-08-01):8 个审计/统计字段 */
     /** 调用所用 API Key id(关联 developer_api_keys.id) */
     apiKeyId: uuid('api_key_id'),
     /** 上游 provider 代码(如 'openai'/'anthropic'/'stepfun') */

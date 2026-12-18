@@ -11,13 +11,9 @@
 // 共同 import 本模块,禁止各自重写一份导致两处文案漂移。
 
 export interface FailureKindMeta {
-  /** i18n 标签键(ai.pane 命名空间) */
-  labelKey: string
-  /** i18n 处置提示键(ai.pane 命名空间) */
-  adviceKey: string
-  /** 中文标签(保留给纯逻辑测试与兜底) */
+  /** 中文标签(如"限流") */
   label: string
-  /** 处置提示(保留给纯逻辑测试与兜底) */
+  /** 处置提示(回答用户"该等还是该改") */
   advice: string
   /** Tailwind 文字色 class */
   tone: string
@@ -25,43 +21,31 @@ export interface FailureKindMeta {
 
 export const FAILURE_KIND_META: Record<string, FailureKindMeta> = {
   rate_limited: {
-    labelKey: 'failureKind.rate_limited.label',
-    adviceKey: 'failureKind.rate_limited.advice',
     label: '限流',
     advice: '窗口滑过后重发可能成功',
     tone: 'text-amber-500',
   },
   transient: {
-    labelKey: 'failureKind.transient.label',
-    adviceKey: 'failureKind.transient.advice',
     label: '瞬时故障',
     advice: '重发可能成功',
     tone: 'text-amber-500',
   },
   credentials_rejected: {
-    labelKey: 'failureKind.credentials_rejected.label',
-    adviceKey: 'failureKind.credentials_rejected.advice',
     label: '凭据被拒',
     advice: '同路重发必败,需重新登录/换凭据',
     tone: 'text-red-500',
   },
   endpoint_unavailable: {
-    labelKey: 'failureKind.endpoint_unavailable.label',
-    adviceKey: 'failureKind.endpoint_unavailable.advice',
     label: '端点不可用',
     advice: '需换一条路径,等不好',
     tone: 'text-red-500',
   },
   contract_mismatch: {
-    labelKey: 'failureKind.contract_mismatch.label',
-    adviceKey: 'failureKind.contract_mismatch.advice',
     label: '契约不匹配',
     advice: '确定失败,重发与换路均无效',
     tone: 'text-red-500',
   },
   aborted: {
-    labelKey: 'failureKind.aborted.label',
-    adviceKey: 'failureKind.aborted.advice',
     label: '已放弃',
     advice: '调用方主动放弃,非失败',
     tone: 'text-muted-foreground/60',
@@ -86,11 +70,11 @@ export const KNOWN_FAILURE_KINDS: ReadonlySet<string> = new Set(Object.keys(FAIL
  *   tool=violet(工具调用失败,与前三者都不同色)
  * FAILURE_SOURCE_LABEL 从 META 派生保持向后兼容(活跃层与测试仍可只用 label)。
  */
-export const FAILURE_SOURCE_META: Record<string, { label: string; labelKey: string; tone: string }> = {
-  provider: { label: '上游模型', labelKey: 'failureSource.provider', tone: 'text-amber-500' },
-  runtime: { label: '本地运行时', labelKey: 'failureSource.runtime', tone: 'text-muted-foreground' },
-  network: { label: '网络', labelKey: 'failureSource.network', tone: 'text-sky-500' },
-  tool: { label: '工具调用', labelKey: 'failureSource.tool', tone: 'text-violet-500' },
+export const FAILURE_SOURCE_META: Record<string, { label: string; tone: string }> = {
+  provider: { label: '上游模型', tone: 'text-amber-500' },
+  runtime: { label: '本地运行时', tone: 'text-muted-foreground' },
+  network: { label: '网络', tone: 'text-sky-500' },
+  tool: { label: '工具调用', tone: 'text-violet-500' },
 }
 
 /** 失败来源中文标签(深化X:从 META 派生,向后兼容既有引用与测试) */

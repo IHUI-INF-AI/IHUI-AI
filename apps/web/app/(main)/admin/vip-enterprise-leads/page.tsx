@@ -11,7 +11,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { LogPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
 
 interface EnterpriseLead {
@@ -55,7 +54,7 @@ export default function AdminVipEnterpriseLeadsPage() {
   const [page, setPage] = useState(1)
   const queryClient = useQueryClient()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['vip-enterprise-leads', page],
     queryFn: () => apiOrThrow<LeadsPage>(`/api/admin/vip/enterprise/leads?page=${page}&limit=20`),
   })
@@ -89,12 +88,9 @@ export default function AdminVipEnterpriseLeadsPage() {
               读取中
             </div>
           ) : error ? (
-            <ErrorState
-              dense
-              message="企业版线索加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <div className="font-[weight:inherit] text-body text-danger">
+              {(error as Error).message}
+            </div>
           ) : (data?.items.length ?? 0) === 0 ? (
             <div className="font-[weight:inherit] py-6 text-center text-body text-text-secondary">
               还没有线索。企业版询价页上线后，客户留资会排在这里。

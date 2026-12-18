@@ -8,76 +8,50 @@ import { shiftDate } from '../utils/checkin-helpers.js'
 import { bizDayKey } from '../utils/biz-day.js'
 import { DAILY_GRANT_POINTS, DAILY_GRANT_POINTS_MAX } from '../constants/daily-credits.js'
 import {
-  zhihuiValueAccounts,
-  zhihuiValueTransactions,
+  userPoints,
+  pointTransactions,
   signInRecords,
   levels,
   users,
   userVips,
   vipLevels,
+  type UserPoints,
+  type PointTransaction,
   type SignInRecord,
   type Level,
 } from '@ihui/database'
-
-/** 对外兼容的账户视图：列已迁到 zhihui_value_accounts，字段别名保持旧调用方口径。 */
-export interface UserPointsRow {
-  id: string
-  userId: string
-  points: number
-  reservedPoints: number
-  totalEarned: number
-  totalSpent: number
-  level: number
-  experience: number
-  dailyPoints: number
-  dailyPointsDate: string | null
-  updatedAt: Date
-}
-
-/** 对外兼容的流水视图：与账户视图同口径，金额单位均为“分”。 */
-export interface ZhihuiValueTransactionRow {
-  id: string
-  userId: string
-  type: string
-  source: string
-  amount: number
-  balanceAfter: number
-  description: string | null
-  referenceId: string | null
-  createdAt: Date
-}
 
 // =============================================================================
 // 字段选择（与 $inferSelect 等价的完整列集合）
 // =============================================================================
 
 const userPointsFields = {
-  id: zhihuiValueAccounts.id,
-  userId: zhihuiValueAccounts.userId,
-  points: zhihuiValueAccounts.balanceCents,
-  reservedPoints: zhihuiValueAccounts.reservedCents,
-  totalEarned: zhihuiValueAccounts.totalEarnedCents,
-  totalSpent: zhihuiValueAccounts.totalSpentCents,
-  level: zhihuiValueAccounts.level,
-  experience: zhihuiValueAccounts.experience,
-  dailyPoints: zhihuiValueAccounts.dailyCents,
-  dailyPointsDate: zhihuiValueAccounts.dailyDate,
-  updatedAt: zhihuiValueAccounts.updatedAt,
+  id: userPoints.id,
+  userId: userPoints.userId,
+  points: userPoints.points,
+  reservedPoints: userPoints.reservedPoints,
+  totalEarned: userPoints.totalEarned,
+  totalSpent: userPoints.totalSpent,
+  level: userPoints.level,
+  experience: userPoints.experience,
+  dailyPoints: userPoints.dailyPoints,
+  dailyPointsDate: userPoints.dailyPointsDate,
+  updatedAt: userPoints.updatedAt,
 }
 
 /** 供每日赠送服务复用同一份列清单(禁止各写一份,AGENTS §0.6)。 */
 export { userPointsFields }
 
 const transactionFields = {
-  id: zhihuiValueTransactions.id,
-  userId: zhihuiValueTransactions.userId,
-  type: zhihuiValueTransactions.type,
-  source: zhihuiValueTransactions.source,
-  amount: zhihuiValueTransactions.amountCents,
-  balanceAfter: zhihuiValueTransactions.balanceAfterCents,
-  description: zhihuiValueTransactions.description,
-  referenceId: zhihuiValueTransactions.referenceId,
-  createdAt: zhihuiValueTransactions.createdAt,
+  id: pointTransactions.id,
+  userId: pointTransactions.userId,
+  type: pointTransactions.type,
+  source: pointTransactions.source,
+  amount: pointTransactions.amount,
+  balanceAfter: pointTransactions.balanceAfter,
+  description: pointTransactions.description,
+  referenceId: pointTransactions.referenceId,
+  createdAt: pointTransactions.createdAt,
 }
 
 const signInFields = {
@@ -158,21 +132,21 @@ const DEFAULT_LEVELS: Level[] = [
 // User Points
 // =============================================================================
 
-export async function findUserPoints(userId: string): Promise<UserPointsRow | undefined> {
+export async function findUserPoints(userId: string): Promise<UserPoints | undefined> {
   const rows = await db
     .select(userPointsFields)
-    .from(zhihuiValueAccounts)
-    .where(eq(zhihuiValueAccounts.userId, userId))
+    .from(userPoints)
+    .where(eq(userPoints.userId, userId))
     .limit(1)
   return rows[0]
 }
 
 /** 确保用户积分行存在，不存在则按默认值创建。 */
-export async function ensureUserPoints(userId: string): Promise<UserPointsRow> {
+export async function ensureUserPoints(userId: string): Promise<UserPoints> {
   const existing = await findUserPoints(userId)
   if (existing) return existing
   try {
-    const rows = await db.insert(zhihuiValueAccounts).values({ userId }).returning(userPointsFields)
+    const rows = await db.insert(userPoints).values({ userId }).returning(userPointsFields)
     const inserted = rows[0]
     if (inserted) return inserted
   } catch {
@@ -186,9 +160,9 @@ export async function ensureUserPoints(userId: string): Promise<UserPointsRow> {
 /** 仅更新用户等级字段（由 points-service.updateLevel 调用）。 */
 export async function setUserLevel(userId: string, level: number): Promise<void> {
   await db
-    .update(zhihuiValueAccounts)
+    .update(userPoints)
     .set({ level, updatedAt: new Date() })
-    .where(eq(zhihuiValueAccounts.userId, userId))
+    .where(eq(userPoints.userId, userId))
 }
 
 /**
@@ -237,27 +211,27 @@ export async function resolveDailyGrantPoints(
 export async function ensureDailyCreditRow(
   userId: string,
   at: Date = new Date(),
-): Promise<UserPointsRow> {
+): Promise<UserPoints> {
   const today = bizDayKey(at)
   const current = await ensureUserPoints(userId)
   if (current.dailyPointsDate === today) return current
 
   const grantPoints = await resolveDailyGrantPoints(userId, at)
   const granted = await db
-    .update(zhihuiValueAccounts)
+    .update(userPoints)
     .set({
       // 负 points 是已发生但未补缴的欠费。每日赠送按“赠送先抵消欠费”口径,
       // 先补平负余额,剩余部分才进入当天可花额度;否则赠送跨日作废后欠费仍在,
       // 用户会白丢这份抵消权。
-      balanceCents: sql`${zhihuiValueAccounts.balanceCents} + LEAST(${grantPoints}, GREATEST(0, -${zhihuiValueAccounts.balanceCents}))`,
-      dailyCents: sql`${grantPoints} - LEAST(${grantPoints}, GREATEST(0, -${zhihuiValueAccounts.balanceCents}))`,
-      dailyDate: today,
+      points: sql`${userPoints.points} + LEAST(${grantPoints}, GREATEST(0, -${userPoints.points}))`,
+      dailyPoints: sql`${grantPoints} - LEAST(${grantPoints}, GREATEST(0, -${userPoints.points}))`,
+      dailyPointsDate: today,
       updatedAt: new Date(),
     })
     .where(
       and(
-        eq(zhihuiValueAccounts.userId, userId),
-        or(isNull(zhihuiValueAccounts.dailyDate), ne(zhihuiValueAccounts.dailyDate, today)),
+        eq(userPoints.userId, userId),
+        or(isNull(userPoints.dailyPointsDate), ne(userPoints.dailyPointsDate, today)),
       ),
     )
     .returning(userPointsFields)
@@ -285,15 +259,15 @@ export interface CreateTransactionInput {
 
 export async function createPointTransaction(
   data: CreateTransactionInput,
-): Promise<ZhihuiValueTransactionRow> {
+): Promise<PointTransaction> {
   const rows = await db
-    .insert(zhihuiValueTransactions)
+    .insert(pointTransactions)
     .values({
       userId: data.userId,
       type: data.type,
       source: data.source,
-      amountCents: data.amount,
-      balanceAfterCents: data.balanceAfter,
+      amount: data.amount,
+      balanceAfter: data.balanceAfter,
       description: data.description,
       referenceId: data.referenceId,
     })
@@ -327,7 +301,7 @@ export type { DbTx }
 export async function adjustPoints(
   data: AdjustPointsInput,
   tx?: DbTx,
-): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+): Promise<{ points: UserPoints; transaction: PointTransaction }> {
   const amount = Math.abs(data.amount)
   if (amount === 0) throw new Error('调整积分数不能为 0')
 
@@ -343,18 +317,18 @@ async function adjustPointsInTx(
   tx: DbTx,
   data: AdjustPointsInput,
   amount: number,
-): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+): Promise<{ points: UserPoints; transaction: PointTransaction }> {
   if (data.type === 'earn') {
     // earn 路径:原子 UPDATE 累加 points/totalEarned/experience,DB 级串行执行无 lost update
     const updated = await tx
-      .update(zhihuiValueAccounts)
+      .update(userPoints)
       .set({
-        balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${amount}`,
-        totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${amount}`,
-        experience: sql`${zhihuiValueAccounts.experience} + ${amount}`,
+        points: sql`${userPoints.points} + ${amount}`,
+        totalEarned: sql`${userPoints.totalEarned} + ${amount}`,
+        experience: sql`${userPoints.experience} + ${amount}`,
         updatedAt: new Date(),
       })
-      .where(eq(zhihuiValueAccounts.userId, data.userId))
+      .where(eq(userPoints.userId, data.userId))
       .returning(userPointsFields)
     const pointsRow = updated[0]
     if (!pointsRow) throw new Error('用户积分记录不存在')
@@ -364,21 +338,21 @@ async function adjustPointsInTx(
     let finalPoints = pointsRow
     if (levelRow.level !== pointsRow.level) {
       const reUpdated = await tx
-        .update(zhihuiValueAccounts)
+        .update(userPoints)
         .set({ level: levelRow.level, updatedAt: new Date() })
-        .where(eq(zhihuiValueAccounts.userId, data.userId))
+        .where(eq(userPoints.userId, data.userId))
         .returning(userPointsFields)
       finalPoints = reUpdated[0] ?? pointsRow
     }
 
     const transaction = await tx
-      .insert(zhihuiValueTransactions)
+      .insert(pointTransactions)
       .values({
         userId: data.userId,
         type: data.type,
         source: data.source,
-        amountCents: amount,
-        balanceAfterCents:
+        amount,
+        balanceAfter:
           finalPoints.points +
           (finalPoints.dailyPointsDate === bizDayKey() ? finalPoints.dailyPoints : 0) -
           finalPoints.reservedPoints,
@@ -397,17 +371,17 @@ async function adjustPointsInTx(
   // 因此并发扣费不会出现“两头都只扣了一部分”的中间态(0 行影响 = 总可用不足或用户不存在)。
   // total_spent 只累计永久余额扣减:每日赠送是平台补贴,不进财务口径的“累计消费”。
   const updated = await tx
-    .update(zhihuiValueAccounts)
+    .update(userPoints)
     .set({
-      dailyCents: sql`GREATEST(${zhihuiValueAccounts.dailyCents} - ${amount}, 0)`,
-      balanceCents: sql`${zhihuiValueAccounts.balanceCents} - GREATEST(${amount} - ${zhihuiValueAccounts.dailyCents}, 0)`,
-      totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + GREATEST(${amount} - ${zhihuiValueAccounts.dailyCents}, 0)`,
+      dailyPoints: sql`GREATEST(${userPoints.dailyPoints} - ${amount}, 0)`,
+      points: sql`${userPoints.points} - GREATEST(${amount} - ${userPoints.dailyPoints}, 0)`,
+      totalSpent: sql`${userPoints.totalSpent} + GREATEST(${amount} - ${userPoints.dailyPoints}, 0)`,
       updatedAt: new Date(),
     })
     .where(
       and(
-        eq(zhihuiValueAccounts.userId, data.userId),
-        sql`${zhihuiValueAccounts.dailyCents} + ${zhihuiValueAccounts.balanceCents} - ${zhihuiValueAccounts.reservedCents} >= ${amount}`,
+        eq(userPoints.userId, data.userId),
+        sql`${userPoints.dailyPoints} + ${userPoints.points} - ${userPoints.reservedPoints} >= ${amount}`,
       ),
     )
     .returning(userPointsFields)
@@ -415,21 +389,21 @@ async function adjustPointsInTx(
   if (!pointsRow) {
     const [existing] = await tx
       .select(userPointsFields)
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, data.userId))
+      .from(userPoints)
+      .where(eq(userPoints.userId, data.userId))
       .limit(1)
     if (!existing) throw new Error('用户积分记录不存在')
     throw new Error('积分余额不足')
   }
 
   const transaction = await tx
-    .insert(zhihuiValueTransactions)
+    .insert(pointTransactions)
     .values({
       userId: data.userId,
       type: data.type,
       source: data.source,
-      amountCents: -amount,
-      balanceAfterCents: pointsRow.points + pointsRow.dailyPoints - pointsRow.reservedPoints,
+      amount: -amount,
+      balanceAfter: pointsRow.points + pointsRow.dailyPoints - pointsRow.reservedPoints,
       description: data.description,
       referenceId: data.referenceId,
     })
@@ -456,23 +430,23 @@ export async function deductPermanentPoints(data: {
   description?: string
   referenceId?: string
   at?: Date
-}): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+}): Promise<{ points: UserPoints; transaction: PointTransaction }> {
   const amount = Math.abs(data.amount)
   if (amount === 0) throw new Error('扣减积分数不能为 0')
   await ensureDailyCreditRow(data.userId, data.at)
 
   return db.transaction(async (tx) => {
     const updated = await tx
-      .update(zhihuiValueAccounts)
+      .update(userPoints)
       .set({
-        balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
-        totalSpentCents: sql`${zhihuiValueAccounts.totalSpentCents} + ${amount}`,
+        points: sql`${userPoints.points} - ${amount}`,
+        totalSpent: sql`${userPoints.totalSpent} + ${amount}`,
         updatedAt: new Date(),
       })
       .where(
         and(
-          eq(zhihuiValueAccounts.userId, data.userId),
-          sql`${zhihuiValueAccounts.balanceCents} - ${zhihuiValueAccounts.reservedCents} >= ${amount}`,
+          eq(userPoints.userId, data.userId),
+          sql`${userPoints.points} - ${userPoints.reservedPoints} >= ${amount}`,
         ),
       )
       .returning(userPointsFields)
@@ -480,16 +454,16 @@ export async function deductPermanentPoints(data: {
     if (!pointsRow) throw new Error('积分余额不足')
 
     const transaction = await tx
-      .insert(zhihuiValueTransactions)
+      .insert(pointTransactions)
       .values({
         userId: data.userId,
         type: 'spend',
         source: data.source,
-        amountCents: -amount,
+        amount: -amount,
         // 与余额页同口径:总可用 = 永久余额 + 当日仍然有效的赠送额。
         // 这里不引 services/daily-credits 的 availableOf —— 那一层反向 import 本文件,
         // 互相 import 会形成环,故按同一判据就地算(跨日未刷新的赠送额不计入)。
-        balanceAfterCents:
+        balanceAfter:
           Math.max(0, pointsRow.points) +
           (pointsRow.dailyPointsDate === bizDayKey(data.at)
             ? Math.max(0, pointsRow.dailyPoints)
@@ -516,22 +490,22 @@ export interface FindTransactionsInput {
 
 export async function findPointTransactions(
   input: FindTransactionsInput,
-): Promise<{ list: ZhihuiValueTransactionRow[]; total: number }> {
-  const conds = [eq(zhihuiValueTransactions.userId, input.userId)]
-  if (input.type) conds.push(eq(zhihuiValueTransactions.type, input.type))
-  if (input.source) conds.push(eq(zhihuiValueTransactions.source, input.source))
+): Promise<{ list: PointTransaction[]; total: number }> {
+  const conds = [eq(pointTransactions.userId, input.userId)]
+  if (input.type) conds.push(eq(pointTransactions.type, input.type))
+  if (input.source) conds.push(eq(pointTransactions.source, input.source))
   const where = and(...conds)
   const [list, totalRows] = await Promise.all([
     db
       .select(transactionFields)
-      .from(zhihuiValueTransactions)
+      .from(pointTransactions)
       .where(where)
-      .orderBy(desc(zhihuiValueTransactions.createdAt))
+      .orderBy(desc(pointTransactions.createdAt))
       .limit(input.pageSize)
       .offset((input.page - 1) * input.pageSize),
     db
       .select({ count: sql<number>`COUNT(*)` })
-      .from(zhihuiValueTransactions)
+      .from(pointTransactions)
       .where(where),
   ])
   return { list, total: Number(totalRows[0]?.count ?? 0) }
@@ -577,7 +551,7 @@ export interface CreateSignInInput {
 export async function signInWithPoints(
   data: CreateSignInInput,
   rewardDescription: string,
-): Promise<{ record: SignInRecord; points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+): Promise<{ record: SignInRecord; points: UserPoints; transaction: PointTransaction }> {
   return db.transaction(async (tx) => {
     const record = await createSignInRecord(data, tx)
     const { points, transaction } = await adjustPoints(
@@ -742,16 +716,16 @@ export interface LeaderboardRow {
 export async function findLeaderboard(limit = 100): Promise<LeaderboardRow[]> {
   return db
     .select({
-      userId: zhihuiValueAccounts.userId,
+      userId: userPoints.userId,
       nickname: users.nickname,
       avatar: users.avatar,
-      points: zhihuiValueAccounts.balanceCents,
-      level: zhihuiValueAccounts.level,
-      experience: zhihuiValueAccounts.experience,
+      points: userPoints.points,
+      level: userPoints.level,
+      experience: userPoints.experience,
     })
-    .from(zhihuiValueAccounts)
-    .leftJoin(users, eq(zhihuiValueAccounts.userId, users.id))
-    .orderBy(desc(zhihuiValueAccounts.balanceCents), desc(zhihuiValueAccounts.experience))
+    .from(userPoints)
+    .leftJoin(users, eq(userPoints.userId, users.id))
+    .orderBy(desc(userPoints.points), desc(userPoints.experience))
     .limit(limit)
 }
 

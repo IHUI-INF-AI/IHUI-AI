@@ -4,7 +4,7 @@
 
 // RN AI 输入卡结构对齐 web 生产实测(2026-12-18):
 //   web 真实 DOM = 外层 rounded-xl 1px field 描边(聚焦叠紫辉光)
-//     + 文本区包裹 px-3 pt-2 + 内层 textarea 自带 1px stroke-default 描边/圆角 6/py-2 px-3/默认 3 行高
+//     + 文本区包裹 px-3 pt-2 + 内层 textarea 自带 1px line-container 描边/圆角 6/py-2 px-3/默认 3 行高
 //     + 底部工具栏 px-2 pt-1 pb-2 / 32 高 ghost 按钮(左 +，右语音+模型+发送);
 //     聚焦时外层紫辉光 + 内层 TextField 墨档描边并存。
 // 2026-12-18 早前一版误判 web 是单层外框，把内层描边设透明导致与 web 不一致；这里改为钉住真实形态。
@@ -25,10 +25,10 @@ const cssBlock = (text, selector) => {
   return open >= 0 && close > open ? text.slice(open + 1, close) : ''
 }
 
-test('RN 大输入框:外层 fieldShell + 内层带 stroke-default 描边的 TextField,结构与 web 一致', () => {
+test('RN 大输入框:外层 fieldShell + 内层带 line-container 描边的 TextField,结构与 web 一致', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
-  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
-  assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
+  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.line\.container/)
+  assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?borderColor: tokens\.line\.container/)
   // 内层文字框保留共享 TextField 基座的 field/focus 描边，不得再压成透明（那会退化成 web 没有的单外框）。
   assert.doesNotMatch(src, /focusedStyle=\{styles\.inputFocusTransparent\}/)
   assert.doesNotMatch(src, /inputFocusTransparent:/)
@@ -78,7 +78,7 @@ test('RN 共享聊天输入壳:内层文字容器静息透明,外层壳统一取
   }
 })
 
-test('小程序 AI 输入壳:field 灰描边走 stroke-default 单源(2rpx = 1px)', () => {
+test('小程序 AI 输入壳:field 灰描边走 line-container 单源(2rpx = 1px)', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
   assert.match(block, /border:\s*2rpx solid var\(--color-line-container\)/)

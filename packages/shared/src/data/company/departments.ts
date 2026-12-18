@@ -101,12 +101,17 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理后台总入口，汇总用户、订单、内容与系统状态。',
             href: '/admin',
             adminOnly: true,
-            pages: [p('经营统计', '/admin/statistics'), p('业务驾驶舱', '/admin/bi-dashboard')],
+            pages: [
+              p('经营统计', '/admin/statistics'),
+              p('业务驾驶舱', '/admin/bi-dashboard'),
+              p('绩效看板', '/admin/performance-dashboard'),
+              p('错误看板', '/admin/error-dashboard'),
+            ],
           },
           {
             name: '组织治理',
             summary: '用户、成员、角色与工作流一处编排。',
-            href: '/admin/users',
+            href: '/admin/org-governance',
             adminOnly: true,
             pages: [p('成员管理', '/members'), p('工作流审批', '/admin/workflows')],
           },
@@ -122,7 +127,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理操作、系统操作与授权审计统一检索。',
             href: '/admin/logs',
             adminOnly: true,
-            pages: [p('系统操作日志', '/admin/system/operation-logs')],
+            pages: [
+              p('系统操作日志', '/admin/system/operation-logs'),
+              p('授权审计', '/admin/oauth-audit-dashboard'),
+            ],
           },
           {
             name: '主题与品牌',
@@ -143,10 +151,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/all',
           },
           {
-            name: '插件市场',
-            summary: '找插件、开功能，一键添加到 AI 对话。',
-            href: '/plugins',
-            pages: [p('AI应用', '/agents'), p('广场', '/community/plaza')],
+            name: '生态市场',
+            summary: '应用、广场与外部生态的统一入口。',
+            href: '/ecosystem',
+            pages: [p('AI应用', '/agents'), p('广场', '/plaza')],
           },
         ],
       },
@@ -188,7 +196,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '考试与错题',
             summary: '考试、错题本与每日复习闭环。',
             href: '/exam',
-            pages: [p('错题本', '/exam/wrong-questions'), p('每日复习', '/learn/review')],
+            pages: [
+              p('错题本', '/exam/wrong-questions'),
+              p('每日复习', '/learn/review'),
+            ],
           },
           {
             name: '课表与出勤',
@@ -265,7 +276,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '教研与听评课',
-            summary: '教研报表与听课评课。',
+            summary: '教研报表、听课评课与课程审核。',
             href: '/admin/edu/reports/lessonstudy',
             adminOnly: true,
             pages: [
@@ -273,6 +284,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('学员学习报表', '/admin/edu/reports/memberstudy'),
               p('报名统计', '/admin/edu/reports/signup'),
               p('教师审核', '/admin/edu/teacher/review'),
+              p('课程审核', '/admin/edu/course/audit'),
             ],
           },
         ],
@@ -353,28 +365,29 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'community',
         title: '社区与资讯',
-        summary: '广场、资讯、问答、圈子与资源。',
+        summary: '广场、资讯、话题、问答、圈子与资源。',
         capabilities: [
           {
             name: '广场',
             summary: '全站内容与创作者动态。',
-            href: '/community/plaza',
+            href: '/plaza',
           },
           {
             name: '资讯与公告',
             summary: '资讯发布与站内公告。',
             href: '/news',
-            pages: [p('公告', '/news/announcements')],
+            pages: [p('公告', '/announcements')],
           },
           {
-            name: '问答',
-            summary: '提问、回答与经验交流。',
-            href: '/community/asks',
+            name: '话题与问答',
+            summary: '话题讨论与问答。',
+            href: '/topics',
+            pages: [p('问答', '/asks')],
           },
           {
             name: '圈子与资源',
             summary: '圈子、资源库与标签。',
-            href: '/community/circles',
+            href: '/circles',
             pages: [p('资源库', '/resources'), p('标签', '/tags')],
           },
         ],
@@ -385,9 +398,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         summary: '站内消息、私信与群组。',
         capabilities: [
           {
-            name: '通知中心',
-            summary: '系统通知、订单、项目、评论与关注提醒。',
-            href: '/notifications',
+            name: '站内消息',
+            summary: '通知、评论、粉丝、点赞、收藏与私信。',
+            href: '/messages/notice',
           },
           {
             name: '私信与群组',
@@ -416,7 +429,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '技术博客',
             summary: '对外技术文章与品牌内容。',
-            href: '/news/blog',
+            href: '/blog',
           },
           {
             name: '授权平台',
@@ -453,24 +466,24 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/activities',
           },
           {
-            name: '市场与能力入口',
-            summary: '插件、技能与能力市场统一入口，插件可直接添加到 AI 对话。',
-            href: '/plugins',
+            name: '生态市场',
+            summary: '应用商店、广场与生态合作入口。',
+            href: '/ecosystem',
             pages: [
               p('AI应用', '/agents'),
               p('AI 技能', '/ai-skills'),
               p('技能市场', '/skills/market'),
-              p('能力管理', '/capability-market'),
+              p('能力市场', '/capability-market'),
               p('生成应用广场', '/app-square'),
               p('我的应用', '/apps'),
               p('MCP 商店', '/mcp-store'),
+              p('插件市场', '/plugins'),
               p('工具市场', '/tools'),
               p('模型广场', '/models'),
               p('模型价格', '/models-pricing'),
               p('规格中心', '/spec'),
-              p('AI 世界', '/news/ai-world'),
-              p('广场', '/community/plaza'),
-              p('连接器', '/connectors'),
+              p('AI 世界', '/ai-world'),
+              p('广场', '/plaza'),
             ],
           },
         ],
@@ -487,14 +500,14 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('口播创作', '/self-media/koubo'),
               p('多平台发布', '/publish/history'),
-              p('技术博客', '/news/blog'),
+              p('技术博客', '/blog'),
             ],
           },
           {
             name: '资讯投放',
             summary: '资讯与公告的对外投放。',
             href: '/news',
-            pages: [p('公告', '/news/announcements')],
+            pages: [p('公告', '/announcements')],
           },
         ],
       },
@@ -512,8 +525,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: 'AI 世界',
             summary: 'AI 资讯、收藏与趋势观察。',
-            href: '/news/ai-world',
-            pages: [p('AI 收藏', '/news/ai-world/favorites')],
+            href: '/ai-world',
+            pages: [p('AI 收藏', '/ai-world/favorites')],
           },
           {
             name: '经营看板',
@@ -531,7 +544,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '企业客户',
             summary: '企业资料、团队与客户消息。',
             href: '/enterprise',
-            pages: [p('团队', '/teams'), p('通知中心', '/notifications')],
+            pages: [p('团队', '/teams'), p('客户消息', '/messages/notice')],
           },
           {
             name: '外呼营销',
@@ -567,21 +580,21 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/vip/details',
           },
           {
-            name: '我的智汇值',
-            summary: '智汇值余额、充值、提现与流水。',
-            href: '/assets?tab=zhihui-value',
+            name: '钱包',
+            summary: '余额、充值、提现与流水。',
+            href: '/assets?tab=wallet',
           },
           {
             name: '发票',
             summary: '开票申请与发票管理。',
-            href: '/settings/billing',
+            href: '/invoices',
           },
         ],
       },
       {
         id: 'member',
         title: '会员与权益',
-        summary: '会员中心、订阅、优惠券、智汇值与 VIP。',
+        summary: '会员中心、订阅、优惠券、积分与 VIP。',
         capabilities: [
           {
             name: '会员中心',
@@ -596,14 +609,15 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('意见反馈', '/feedback'),
               p('帮助中心', '/help'),
               p('设置', '/settings'),
-              p('智汇值', '/assets?tab=zhihui-value'),
+              p('积分', '/assets?tab=points'),
+              p('教育积分', '/assets?tab=edu-points'),
               p('VIP', '/vip'),
             ],
           },
           {
             name: '会员订阅',
             summary: '订阅计划、续费与退款。',
-            href: '/vip',
+            href: '/user/subscription',
             pages: [p('退款', '/refund'), p('邀请奖励', '/invitations')],
           },
         ],
@@ -668,7 +682,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '账套与申报',
             summary: '客户、凭证复核、报表结账与税务申报。',
-            href: '/finance-accounting',
+            href: '/admin/fin-accounting',
             adminOnly: true,
           },
         ],
@@ -681,7 +695,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '收支总览',
             summary: '钱包余额、收益与流水。',
-            href: '/assets?tab=zhihui-value',
+            href: '/assets?tab=wallet',
             pages: [p('收益中心', '/earnings')],
           },
           {
@@ -692,7 +706,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '发票与退款',
             summary: '开票、退款与售后结算。',
-            href: '/settings/billing',
+            href: '/invoices',
             pages: [p('退款', '/refund')],
           },
         ],
@@ -705,13 +719,14 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '会员订阅',
             summary: '会员订阅计划与续费。',
-            href: '/vip',
+            href: '/user/subscription',
           },
           {
             name: '开发者账单',
             summary: 'API 订阅、账单与用量计费。',
             href: '/developer/billing',
             pages: [
+              p('开发者订阅', '/developer/subscription'),
               p('API 订阅包', '/developer/relay/subscriptions'),
             ],
           },
@@ -812,11 +827,11 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         capabilities: [
           {
             name: '开发者总台',
-            summary: 'API 文档、网关、密钥与用量。',
+            summary: 'API 文档、中转站、密钥与用量。',
             href: '/developer',
             pages: [
               p('API 文档', '/developer/api-docs'),
-              p('网关', '/developer/relay'),
+              p('中转站', '/developer/relay'),
               p('API 密钥', '/developer/relay/keys'),
               p('API 用量', '/developer/relay/usage'),
               p('API 订阅包', '/developer/relay/subscriptions'),
@@ -843,6 +858,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('开发者设置', '/developer/settings'),
               p('开发者账单', '/developer/billing'),
+              p('开发者订阅', '/developer/subscription'),
               p('购买 API', '/purchase'),
             ],
           },
@@ -957,14 +973,18 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'cockpit',
         title: '运营总览',
-        summary: '经营与监控。',
+        summary: '经营、监控与错误看板。',
         capabilities: [
           {
             name: '运营后台',
-            summary: '管理后台总入口与经营统计。',
+            summary: '管理后台总入口、经营统计与绩效/错误看板。',
             href: '/admin',
             adminOnly: true,
-            pages: [p('经营统计', '/admin/statistics')],
+            pages: [
+              p('经营统计', '/admin/statistics'),
+              p('绩效看板', '/admin/performance-dashboard'),
+              p('错误看板', '/admin/error-dashboard'),
+            ],
           },
           {
             name: '业务看板',
@@ -973,12 +993,13 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '监控大屏',
-            summary: '监控大屏、告警与漏斗。',
+            summary: '监控大屏、告警、漏斗与系统监控。',
             href: '/admin/monitor/panels',
             adminOnly: true,
             pages: [
               p('告警', '/admin/monitor/alerts'),
               p('漏斗', '/admin/monitor/funnel'),
+              p('系统监控', '/admin/system/monitor'),
             ],
           },
         ],
@@ -1012,7 +1033,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '社区、广场与用户反馈。',
             href: '/community',
             adminOnly: true,
-            pages: [p('广场', '/community/plaza'), p('用户反馈', '/admin/feedbacks')],
+            pages: [p('广场', '/plaza'), p('用户反馈', '/admin/feedbacks')],
           },
         ],
       },
@@ -1023,26 +1044,28 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         capabilities: [
           {
             name: '智能体市场',
-            summary: '智能体、分类与审核。',
+            summary: '智能体、分类、审核、结算与需求广场。',
             href: '/admin/agents',
             adminOnly: true,
             pages: [
               p('分类', '/admin/agents/categories'),
               p('审核', '/admin/agents/examine'),
+              p('结算', '/admin/agents/settlement'),
+              p('需求广场', '/admin/demand-square'),
             ],
           },
           {
             name: '营销活动',
             summary: '活动、公告与分销。',
             href: '/activities',
-            pages: [p('公告', '/news/announcements'), p('分销', '/distribution')],
+            pages: [p('公告', '/announcements'), p('分销', '/distribution')],
           },
         ],
       },
       {
         id: 'system',
         title: '系统与发布',
-        summary: '工作流与 API 运维。',
+        summary: '工作流、灰度、事件总线、数据库与 API 运维。',
         capabilities: [
           {
             name: '工作流',
@@ -1051,10 +1074,25 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             adminOnly: true,
           },
           {
-            name: 'API 运维',
-            summary: '接口调用与系统日志。',
-            href: '/admin/logs',
+            name: '灰度与事件',
+            summary: '灰度发布、事件总线与数据库优化。',
+            href: '/admin/gray-release',
             adminOnly: true,
+            pages: [
+              p('事件总线监控', '/admin/event-bus-monitor'),
+              p('数据库优化', '/admin/database-optimization'),
+            ],
+          },
+          {
+            name: 'API 运维',
+            summary: 'API 调试、分组、日志与用量。',
+            href: '/admin/api-debug',
+            adminOnly: true,
+            pages: [
+              p('API 分组', '/admin/api-groups'),
+              p('API 日志', '/admin/api-logs'),
+              p('API 用量', '/admin/api-usage'),
+            ],
           },
         ],
       },
@@ -1111,7 +1149,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '订单售后',
             summary: '订单与发票售后。',
             href: '/orders',
-            pages: [p('账单与发票', '/settings/billing')],
+            pages: [p('发票', '/invoices')],
           },
         ],
       },
@@ -1131,11 +1169,11 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             ],
           },
           {
-            name: '授权应用',
-            summary: 'OAuth 授权应用与令牌。',
-            href: '/admin/oauth/apps',
+            name: '授权审计',
+            summary: 'OAuth 审计、应用与令牌。',
+            href: '/admin/oauth-audit-dashboard',
             adminOnly: true,
-            pages: [p('授权令牌', '/admin/oauth/tokens')],
+            pages: [p('授权应用', '/admin/oauth/apps'), p('授权令牌', '/admin/oauth/tokens')],
           },
           {
             name: '数据权利',
@@ -1145,9 +1183,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '人事合规',
-            summary: '人事审批。',
+            summary: '人事审批与操作日志。',
             href: '/admin/hr-approval',
             adminOnly: true,
+            pages: [p('审计日志', '/admin/logs')],
           },
         ],
       },
@@ -1168,8 +1207,8 @@ export const COMPANY_PLAN_DEPARTMENTS: CompanyPlanDepartment[] = COMPANY_PLAN_DE
 
 export const COMPANY_PUBLIC_ASSETS = [
   { href: '/agents', labelKey: 'market' },
-  { href: '/community/plaza', labelKey: 'plaza' },
-  { href: '/plugins', labelKey: 'pluginMarket' },
+  { href: '/plaza', labelKey: 'plaza' },
+  { href: '/ecosystem', labelKey: 'ecosystemHub' },
   { href: '/all', labelKey: 'allFeatures' },
   { href: '/settings', labelKey: 'settings' },
 ] as const
@@ -1221,4 +1260,3 @@ export const COMPANY_PLAN_REGISTERED_PAGES = (() => {
   }
   return set.size
 })()
-

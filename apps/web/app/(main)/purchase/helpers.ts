@@ -29,31 +29,23 @@ export function formatTokens(n: number): string {
   return String(v)
 }
 
-type CountdownTranslator = (
-  key: 'countdownHoursMinutes' | 'countdownMinutesSeconds' | 'countdownSeconds',
-  values: Record<string, number>,
-) => string
-
 /** 秒 → 倒计时显示(如 3小时20分 / 12分30秒)。 */
-export function formatCountdown(
-  seconds: number,
-  t: CountdownTranslator,
-): string {
+export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  if (h > 0) return t('countdownHoursMinutes', { h, m })
-  if (m > 0) return t('countdownMinutesSeconds', { m, sec })
-  return t('countdownSeconds', { sec })
+  if (h > 0) return `${h}小时${m}分`
+  if (m > 0) return `${m}分${sec}秒`
+  return `${sec}秒`
 }
 
 /** ISO 时间 → 本地日期显示(YYYY-MM-DD)。 */
-export function formatDate(iso: string | null | undefined, locale = 'zh-CN'): string {
+export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '-'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '-'
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

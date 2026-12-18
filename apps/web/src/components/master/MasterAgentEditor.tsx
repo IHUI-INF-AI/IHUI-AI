@@ -17,7 +17,6 @@
 
 import { History, Loader2, Save, X } from 'lucide-react'
 import { useId } from 'react'
-import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 
 import { createAgentEditorActions } from './master-agent-editor-actions'
@@ -49,9 +48,8 @@ export function MasterAgentEditor({
   onClose,
   onSaved,
 }: MasterAgentEditorProps) {
-  const t = useTranslations('agentEditor')
   const src = useAgentEditorModel(definitionId, knownTools, knownSkills)
-  const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved }, t)
+  const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved })
   const { detail, error, loading, reloadDetail, saving, setTab, tab } = src
   // 2026-12-13 真实页面：抽屉开着按 Esc 没反应，只能去点右上角。
   // 有嵌套的版本回滚确认时先让内层处理，避免一次按键关掉两层。
@@ -74,15 +72,15 @@ export function MasterAgentEditor({
   const titleLabel = detail
     ? unifiedRowLabel({ displayName: detail.displayName, name: detail.name }).title
     : readOnly
-      ? t('viewAgent')
-      : t('editAgent')
+      ? '查看智能体'
+      : '编辑智能体'
   // 编辑器常被挂在带 transform 的右侧面板里：fixed 会相对面板定位，
   // 遮罩只盖住右栏，左边页面看起来还能点。挂到 body 才是真正的全屏模态。
   const drawer = (
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label={readOnly ? t('closeViewing') : t('closeEditing')}
+        aria-label={readOnly ? '关闭查看' : '关闭编辑'}
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           if (!saving) onClose()
@@ -100,27 +98,23 @@ export function MasterAgentEditor({
               id="agent-editor-title"
               className="truncate text-size-title font-semibold text-master-ink"
             >
-              {detail
-                ? readOnly
-                  ? t('headerView', { name: titleLabel })
-                  : t('headerEdit', { name: titleLabel })
-                : titleLabel}
+              {detail ? `${readOnly ? '查看' : '编辑'}「${titleLabel}」` : titleLabel}
             </h3>
             <p className="mt-0.5 text-size-caption text-master-ink-subtle">
               {detail
                 ? readOnly
-                  ? t('builtinHint')
-                  : t('versionHint', { version: detail.version })
+                  ? '系统内置定义，字段只读；提示词、模型与工具可完整查看'
+                  : `v${detail.version} · 保存会生成新版本，可随时回到旧版`
                 : loading
-                  ? t('loading')
-                  : t('loadFailedHint')}
+                  ? '正在读取…'
+                  : '没读出来，可点上面的「重新读取」再试一次'}
             </p>
           </div>
           <TapTarget
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label={t('closeAria')}
+            aria-label="关闭"
             className="rounded-md p-1.5 text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
@@ -145,7 +139,7 @@ export function MasterAgentEditor({
               ) : (
                 <History className="h-3.5 w-3.5" />
               )}
-              {key === 'edit' ? t('tabBasic') : t('tabVersions')}
+              {key === 'edit' ? '基本信息' : '版本历史'}
             </Button>
           ))}
         </div>
@@ -157,7 +151,7 @@ export function MasterAgentEditor({
               action={
                 !loading && !detail ? (
                   <MasterButton size="label" onClick={reloadDetail}>
-                    {t('reload')}
+                    重新读取
                   </MasterButton>
                 ) : undefined
               }
@@ -172,7 +166,7 @@ export function MasterAgentEditor({
           className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-5 py-4"
         >
           {loading ? (
-            <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取…</p>
           ) : tab === 'edit' && detail ? (
             // 2026-12-13：只读查看只做展示 —— TokenListField 在 disabled 态不再画叉、不再给输入框。
             <AgentEditorEditForm src={src} readOnly={readOnly} />
@@ -180,7 +174,7 @@ export function MasterAgentEditor({
             <AgentEditorVersions src={src} readOnly={readOnly} />
           ) : !loading && !detail ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">
-              {t('emptyFailed')}
+              没读出来，点上面的「重新读取」再试一次。
             </p>
           ) : null}
         </fieldset>
@@ -194,7 +188,7 @@ export function MasterAgentEditor({
               disabled={saving}
               className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
             >
-              {t('cancel')}
+              取消
             </Button>
             <MasterButton
               tone="inkSolid"
@@ -207,7 +201,7 @@ export function MasterAgentEditor({
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              {t('save')}
+              保存
             </MasterButton>
           </footer>
         )}
@@ -219,7 +213,7 @@ export function MasterAgentEditor({
               onClick={onClose}
               className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
             >
-              {t('closeBtn')}
+              关闭
             </Button>
           </footer>
         )}

@@ -26,7 +26,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatBroadcastResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function BroadcastCard({ accountId }: { accountId: string }) {
   const [text, setText] = React.useState('')
@@ -109,10 +109,11 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
           />
         ) : null}
         {mutation.isError ? (
-          <ErrorState
-            message="群发失败"
-            hint={mutation.error instanceof Error ? mutation.error.message : '未知错误'}
-            dense
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="群发失败"
+            description={mutation.error instanceof Error ? mutation.error.message : '未知错误'}
           />
         ) : null}
         <Button

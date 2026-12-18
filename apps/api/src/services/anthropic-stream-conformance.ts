@@ -5,7 +5,7 @@
 /**
  * Anthropic Messages 流式序列的一致性判据（第三十八轮）。
  *
- * 为什么需要它：网关把 OpenAI 兼容流翻译成 Anthropic SSE 事件，客户端是官方 SDK
+ * 为什么需要它：中转站把 OpenAI 兼容流翻译成 Anthropic SSE 事件，客户端是官方 SDK
  * 或 Claude Code 这类严格解析器。事件序列一旦违反协议（两个 block 同时打开、
  * delta 的 index 指向一个已经关掉的 block），客户端不是"效果差一点"，而是直接报错、
  * 丢掉整轮工具调用。而这类错误在普通单测里看不出来 —— 单测只断言"包含某个事件"。
@@ -84,9 +84,7 @@ export function checkAnthropicEventSequence(events: AnthropicSSEEvent[]): Confor
   let toolBlockCount = 0
 
   const push = (code: ConformanceCode, ordinal: number, detail: string, index?: number): void => {
-    violations.push(
-      index === undefined ? { code, ordinal, detail } : { code, ordinal, index, detail },
-    )
+    violations.push(index === undefined ? { code, ordinal, detail } : { code, ordinal, index, detail })
   }
 
   for (let ordinal = 0; ordinal < events.length; ordinal += 1) {
@@ -101,29 +99,17 @@ export function checkAnthropicEventSequence(events: AnthropicSSEEvent[]): Confor
     switch (event.type) {
       case 'message_start': {
         if (sawMessageStart) push('duplicate-message-start', ordinal, '第二个 message_start')
-        else if (ordinal !== 0)
-          push('message-start-not-first', ordinal, 'message_start 不是第一个事件')
+        else if (ordinal !== 0) push('message-start-not-first', ordinal, 'message_start 不是第一个事件')
         sawMessageStart = true
         break
       }
       case 'content_block_start': {
-        if (sawMessageDelta)
-          push('event-after-message-stop', ordinal, 'message_delta 之后又开 block')
+        if (sawMessageDelta) push('event-after-message-stop', ordinal, 'message_delta 之后又开 block')
         if (openBlock !== null) {
-          push(
-            'concurrent-blocks',
-            ordinal,
-            `block ${openBlock} 还开着就开了 block ${event.index}`,
-            event.index,
-          )
+          push('concurrent-blocks', ordinal, `block ${openBlock} 还开着就开了 block ${event.index}`, event.index)
         }
         if (event.index !== nextExpectedIndex) {
-          push(
-            'block-sequence',
-            ordinal,
-            `期望 block ${nextExpectedIndex}，实际 ${event.index}`,
-            event.index,
-          )
+          push('block-sequence', ordinal, `期望 block ${nextExpectedIndex}，实际 ${event.index}`, event.index)
         }
         const kind = event.content_block.type
         blocks.set(event.index, { kind, partialJson: [], deltaChars: 0 })
@@ -133,12 +119,7 @@ export function checkAnthropicEventSequence(events: AnthropicSSEEvent[]): Confor
           toolBlockCount += 1
           const blk = event.content_block
           if (!blk.id || !blk.name) {
-            push(
-              'tool-block-metadata',
-              ordinal,
-              `tool_use block 缺 id/name（id=${blk.id || '空'}）`,
-              event.index,
-            )
+            push('tool-block-metadata', ordinal, `tool_use block 缺 id/name（id=${blk.id || '空'}）`, event.index)
           }
         }
         break
@@ -201,12 +182,7 @@ export function checkAnthropicEventSequence(events: AnthropicSSEEvent[]): Confor
                 push('tool-json-invalid', ordinal, 'tool 参数不是 JSON 对象', event.index)
               }
             } catch {
-              push(
-                'tool-json-invalid',
-                ordinal,
-                `tool 参数不是合法 JSON：${joined.slice(0, 60)}`,
-                event.index,
-              )
+              push('tool-json-invalid', ordinal, `tool 参数不是合法 JSON：${joined.slice(0, 60)}`, event.index)
             }
           }
         }

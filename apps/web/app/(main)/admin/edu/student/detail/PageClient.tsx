@@ -35,7 +35,6 @@ import {
 import { formatDateOnly } from '@/lib/date-utils'
 import { toast } from 'sonner'
 import { LEVEL_NUM_KEY } from '../helpers'
-import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
@@ -62,7 +61,7 @@ export default function EduStudentDetailPage() {
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'student', 'detail', id],
     queryFn: async () => {
       // 后端返回 { user: {...} },这里解包
@@ -130,12 +129,7 @@ export default function EduStudentDetailPage() {
             {t('backToList')}
           </Link>
         </Button>
-        <ErrorState
-          message={t('loadFailed')}
-          hint={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <p className="text-body text-destructive">{(error as Error)?.message ?? t('loadFailed')}</p>
       </div>
     )
 

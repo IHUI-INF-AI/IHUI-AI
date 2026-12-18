@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -29,7 +30,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BrandHero, BackChevron, CategoryMenu, PageShell, ErrorState } from '@ihui/rn-app'
+import { BrandHero, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -247,7 +248,9 @@ export function EduHomeworkManagementScreen() {
                     style={[
                       styles.summaryCard,
                       {
+                        borderWidth: STROKE_WIDTH.base,
                         backgroundColor: tk.surface.card,
+                        borderColor: tk.line.divider,
                       },
                     ]}
                   >
@@ -259,25 +262,18 @@ export function EduHomeworkManagementScreen() {
             </>
           }
           ListEmptyComponent={
-            error ? (
-              <ErrorState
-                colorScheme={resolvedTheme}
-                dense
-                message={error}
-                onRetry={() => void load()}
-              />
-            ) : (
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>
-                这个班级还没有作业提交
-              </Text>
-            )
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {error || '这个班级还没有作业提交'}
+            </Text>
           }
           renderItem={({ item }) => (
             <View
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
@@ -321,7 +317,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
   summaryCard: {

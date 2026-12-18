@@ -9,7 +9,6 @@
 'use client'
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
 
 import { describeMasterError } from './master-error-text'
 import type { AgentDefinitionDetail, VersionView } from './master-agent-editor-api'
@@ -20,7 +19,6 @@ export function useAgentEditorModel(
   knownTools: string[],
   knownSkills: string[],
 ) {
-  const t = useTranslations('agentEditor')
   const [detail, setDetail] = useState<AgentDefinitionDetail | null>(null)
   const [tab, setTab] = useState<'edit' | 'versions'>('edit')
   const [loading, setLoading] = useState(true)
@@ -79,7 +77,7 @@ export function useAgentEditorModel(
         )
         if (alive) fill(view)
       } catch (err) {
-        if (alive) setError(describeMasterError(err, t('loadFailed')))
+        if (alive) setError(describeMasterError(err, '读取失败'))
       } finally {
         if (alive) setLoading(false)
       }
@@ -87,7 +85,7 @@ export function useAgentEditorModel(
     return () => {
       alive = false
     }
-  }, [definitionId, detailReloadKey, fill, t])
+  }, [definitionId, detailReloadKey, fill])
 
   const loadVersions = useCallback(async () => {
     setVersionsLoading(true)
@@ -97,11 +95,11 @@ export function useAgentEditorModel(
       )
       setVersions(body.items ?? [])
     } catch (err) {
-      setError(describeMasterError(err, t('versionsLoadFailed')))
+      setError(describeMasterError(err, '版本历史读取失败'))
     } finally {
       setVersionsLoading(false)
     }
-  }, [definitionId, t])
+  }, [definitionId])
 
   useEffect(() => {
     if (tab === 'versions' && versions.length === 0) void loadVersions()

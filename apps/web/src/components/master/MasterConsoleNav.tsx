@@ -12,7 +12,6 @@
 'use client'
 
 import { Bot } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { Fragment, type ComponentType } from 'react'
 import { TapTarget, Button } from '@ihui/ui-react'
 
@@ -41,11 +40,10 @@ export function MasterConsoleNav<K extends string>({
   onSelect,
   variant,
 }: MasterConsoleNavProps<K>) {
-  const t = useTranslations('masterConsoleNav')
   if (variant === 'tabs') {
     return (
       <nav
-        aria-label={t('tabsAria')}
+        aria-label="总管工作区页签"
         className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-size-label"
       >
         {items.map((item) => {

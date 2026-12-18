@@ -343,14 +343,16 @@ export function Button({
     typeof style === 'function'
       ? (state: PressableStateCallbackType) => [baseStyle, variantStyle, style(state)]
       : [baseStyle, variantStyle, style]
+  // 按压反馈字面量留在 JSX 的 className 上(而非只埋进 boxClassName 变量):
+  // 交互卫生守门 H2 只读标签自己的 props 区,埋进变量会让它看不见 active:opacity-60。
   const boxClassName = stripOverriddenButtonClasses(
-    cn(buttonVariants({ variant, size }), 'active:opacity-60', disabled && 'opacity-50', className),
+    cn(buttonVariants({ variant, size }), disabled && 'opacity-50', className),
     flatStyle,
   )
 
   return (
     <Pressable
-      className={boxClassName}
+      className={cn(boxClassName, 'active:opacity-60')}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

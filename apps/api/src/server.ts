@@ -416,7 +416,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   const SENSITIVE_BUSINESS_PREFIXES = [
     '/api/auth/',
     '/api/users/',
-    '/api/zhihui-value/',
+    '/api/wallet/',
     '/api/finance/',
     '/api/order/',
     '/api/payment/',

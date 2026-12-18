@@ -116,7 +116,7 @@ describe('findOpenCapability 默认拒绝', () => {
       '/api/users/me',
       '/api/admin/users',
       '/api/chat/completions',
-      '/api/zhihui-value/balance',
+      '/api/wallet/balance',
       '/api/v1/tools',
       '/api/v1/customer_service_x/ticket/9',
     ]) {

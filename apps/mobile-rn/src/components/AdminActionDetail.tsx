@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, ErrorState, ErrorToast, FieldError } from '@ihui/rn-app'
+import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
 import { Button, Input } from '@ihui/ui-native'
@@ -119,7 +119,6 @@ function LegacyAdminActionDetail({
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState('')
   const [actionError, setActionError] = useState('')
-  const [rejectError, setRejectError] = useState('')
   const [actionOk, setActionOk] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -212,6 +211,8 @@ function LegacyAdminActionDetail({
 
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.line.container,
+    borderWidth: STROKE_WIDTH.base,
   }
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const inputStyle = [
@@ -250,16 +251,12 @@ function LegacyAdminActionDetail({
         plain
         multiline
         value={reason}
-        onChangeText={(v: string) => {
-          setReason(v)
-          if (rejectError) setRejectError('')
-        }}
+        onChangeText={setReason}
         placeholder="填写原因，便于申请人知道怎么改"
         placeholderTextColor={tk.text.tertiary}
         maxLength={500}
         style={[...inputStyle, styles.textarea]}
       />
-      <FieldError message={rejectError} />
     </View>
   )
 
@@ -285,7 +282,12 @@ function LegacyAdminActionDetail({
       {loading ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
       ) : error ? (
-        <ErrorState colorScheme={colorScheme} dense message={error} onRetry={() => void load()} />
+        <View style={styles.block}>
+          <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
+          <Button variant="outline" size="sm" onPress={() => void load()}>
+            重试
+          </Button>
+        </View>
       ) : !row ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>没有数据。</Text>
       ) : (
@@ -295,7 +297,11 @@ function LegacyAdminActionDetail({
               ✓ {actionOk}
             </Text>
           ) : null}
-          <ErrorToast message={actionError} />
+          {actionError ? (
+            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
+              {actionError}
+            </Text>
+          ) : null}
 
           {kind === 'demand-audit' ? (
             <>
@@ -344,7 +350,7 @@ function LegacyAdminActionDetail({
                         disabled={busy !== ''}
                         onPress={() => {
                           if (!reason.trim()) {
-                            setRejectError('驳回必须填写原因')
+                            setActionError('驳回必须填写原因')
                             return
                           }
                           void run(
@@ -416,7 +422,7 @@ function LegacyAdminActionDetail({
                         disabled={busy !== ''}
                         onPress={() => {
                           if (!reason.trim()) {
-                            setRejectError('驳回必须填写原因')
+                            setActionError('驳回必须填写原因')
                             return
                           }
                           void run(
@@ -480,7 +486,6 @@ function LegacyAdminActionDetail({
                     style={styles.deleteLink}
                     onPress={() => setConfirmDelete(true)}
                   >
-                    {/* error-presentation-exempt: 删除需求这一破坏性操作的危险色文案，不是错误提示 */}
                     <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
                       删除该需求
                     </Text>

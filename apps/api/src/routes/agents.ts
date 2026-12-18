@@ -2126,6 +2126,46 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     })
   })
 
+  server.get('/token/balance/:userUuid', async (request, reply) => {
+    const { userUuid } = z.object({ userUuid: z.string().min(1) }).parse(request.params)
+    // 2026-10-31 安全强化第 10 批 R10：**归属闸**。此前任何登录用户换一个 uuid 就能读
+    // 任意人的余额与冻结额（余额是资金面数据，可用来挑选"肥羊"账号做定向社工/盗号）。
+    // 读自己恒允许（前端 /api/token/balance 就是查自己）；读他人仅管理员。
+    // 不改成 admin-only 是为了不打断既有自查询链路。
+    if (userUuid !== request.userId && !isSystemAdmin(request, { includeInternalChannel: false })) {
+      return reply.status(403).send(error(403, '只能查询自己的余额'))
+    }
+    const rows = await dbRead.execute(
+      sql`SELECT user_uuid, balance, frozen_balance, updated_at FROM user_token_balance WHERE user_uuid = ${userUuid} LIMIT 1`,
+    )
+    const row = rows[0] as
+      | {
+          user_uuid: string
+          balance: string | number
+          frozen_balance: string | number
+          updated_at: Date
+        }
+      | undefined
+    if (!row) {
+      return reply.send(
+        success({
+          userUuid,
+          balance: 0,
+          frozenBalance: 0,
+          message: '用户 token 余额记录不存在，默认为 0',
+        }),
+      )
+    }
+    return reply.send(
+      success({
+        userUuid: row.user_uuid,
+        balance: Number(row.balance),
+        frozenBalance: Number(row.frozen_balance),
+        updatedAt: row.updated_at,
+      }),
+    )
+  })
+
   server.post('/clear-cache', async (_request, reply) => {
     return reply.send(success({ message: '智能体缓存已清理', clearedAt: new Date().toISOString() }))
   })
@@ -2518,6 +2558,65 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(500).send(error(500, `签名验证失败: ${toUserFriendlyMessage(e)}`))
     }
   })
+
+  // 14. PUT /agentZhsApi/agents/token/balance/:userUuid - 真实 UPDATE
+  //
+  // 2026-10-31 安全强化第 10 批 R10：**加 admin 闸**。此前本路由只有插件级 `checkAuth`
+  // —— 任意登录用户 PUT 自己的 uuid 与 `balance: 1e9` 即可凭空造币。该余额正是直播
+  // 礼物扣款源（routes/live-gifts.ts 扣的就是 user_token_balance），等价于"任意用户
+  // 无上限白嫖礼物并向主播转移价值"，是直接的资金面。财务改写只允许管理员，
+  // 判据走 `requireAdmin`（resolveAdminRoleId + includeInternalChannel:false 单源，
+  // 与 admin 面同一条；内部密钥 + 伪造 X-User-Id 不构成 admin 提权）。
+  server.put(
+    '/agentZhsApi/agents/token/balance/:userUuid',
+    { preHandler: requireAdmin },
+    async (request, reply) => {
+      try {
+        const { userUuid } = z.object({ userUuid: z.string().min(1) }).parse(request.params)
+        const parsed = z
+          .object({
+            balance: z.number().optional(),
+            frozen_balance: z.number().optional(),
+            reason: z.string().optional(),
+          })
+          .safeParse(request.body ?? {})
+        if (!parsed.success) {
+          return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+        }
+        const { balance, frozen_balance, reason } = parsed.data
+        // 真实 SQL: 尝试 UPDATE user_token_balance, 无表则尝试 zhs_credit_records
+        const setObj: Record<string, unknown> = { updated_at: new Date() }
+        if (balance !== undefined) setObj.balance = balance
+        if (frozen_balance !== undefined) setObj.frozen_balance = frozen_balance
+        try {
+          await db.execute(
+            sql`UPDATE user_token_balance SET balance = COALESCE(${balance ?? null}, balance), frozen_balance = COALESCE(${frozen_balance ?? null}, frozen_balance), updated_at = now() WHERE user_uuid = ${userUuid}`,
+          )
+        } catch {
+          // 表不存在时 fallback 写 zhs_credit_records
+          try {
+            await db.execute(
+              sql`INSERT INTO zhs_credit_records (user_uuid, change_amount, reason, created_at) VALUES (${userUuid}, ${balance ?? 0}, ${reason ?? 'manual_adjust'}, now())`,
+            )
+          } catch {
+            // 静默失败, 仍返回 OK 表示已尝试
+          }
+        }
+        return reply.send(
+          success({
+            userUuid,
+            applied: { balance, frozen_balance, reason },
+            message:
+              '余额更新已尝试(若 user_token_balance 表存在则生效, 否则写入 zhs_credit_records 审计)',
+          }),
+        )
+      } catch (e) {
+        return reply
+          .status(500)
+          .send(error(500, `更新 token 余额失败: ${toUserFriendlyMessage(e)}`))
+      }
+    },
+  )
 
   // 15. POST /agentZhsApi/agents/user/billing - 真实查 agentBillings + 统计
   server.post('/agentZhsApi/agents/user/billing', async (request, reply) => {

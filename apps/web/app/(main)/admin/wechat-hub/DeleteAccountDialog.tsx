@@ -18,7 +18,7 @@ import {
 
 import type { WechatAccountView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function DeleteAccountDialog({
   account,
@@ -48,7 +48,12 @@ export default function DeleteAccountDialog({
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <ErrorState message="删除失败" hint={error} dense />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="删除失败"
+            description={error}
+          />
         ) : null}
         <p className="font-[weight:inherit] text-body">确认删除「{account?.label}」？</p>
         <DialogFooter>

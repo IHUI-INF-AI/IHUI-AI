@@ -31,7 +31,7 @@ test('未登记角色被点名;家族豁免生效', () => {
   assert.ok(r.uncovered.includes('mystery'))
   assert.ok(!r.uncovered.includes('success-500'))
   assert.ok(!r.uncovered.includes('background'))
-  assert.ok(!r.uncovered.includes('stroke-subtle'))
+  assert.ok(!r.uncovered.includes('line-divider'))
 })
 
 test('高对比块排在皮肤段之前 ⇒ 判红并点名顺序', () => {

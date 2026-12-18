@@ -24,7 +24,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       alignItems: 'center',
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing['sm-loose'],
     },
     userName: {
       fontSize: rnType.title.size,
@@ -49,7 +49,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     infoCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing['sm-loose'],
     },
     infoTitle: {
       fontSize: rnType.strong.size,
@@ -82,7 +82,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.panel,
       paddingVertical: rnSpacing.md,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing['sm-loose'],
     },
     entryItem: { flex: 1, alignItems: 'center', gap: rnSpacing.xs },
     iconWell: {

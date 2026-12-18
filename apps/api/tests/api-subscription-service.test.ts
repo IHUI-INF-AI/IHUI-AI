@@ -64,7 +64,7 @@ function sqlText(value: unknown): string {
 /** 构建 db.insert 链:db.insert(table).values(rows).returning() */
 function insertChain(returnValue: unknown): { values: ReturnType<typeof vi.fn> } {
   const returning = vi.fn().mockResolvedValue(returnValue)
-  const values = vi.fn().mockReturnValue({ returning, onConflictDoNothing: vi.fn().mockResolvedValue(undefined) })
+  const values = vi.fn().mockReturnValue({ returning })
   return { values }
 }
 
@@ -122,15 +122,6 @@ vi.mock('../src/db/index.js', () => ({
 }))
 
 vi.mock('@ihui/database', () => ({
-  zhihuiValueAccounts: new Proxy({} as Record<string, unknown>, {
-    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
-  }),
-  zhihuiValueTransactions: new Proxy({} as Record<string, unknown>, {
-    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
-  }),
-  apiQuotaGrants: new Proxy({} as Record<string, unknown>, {
-    get: (cache, prop) => (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
-  }),
   // 2026-11-19 补:上游导出里新增 users,手抄 mock 缺它 ⇒ 模块加载期整片崩。
   // 纯表身份桩(列对象按属性名缓存,保证 eq(users.id) 两次取值同引用)。
   users: new Proxy({} as Record<string, unknown>, {
@@ -507,11 +498,11 @@ describe('api-subscription-service — API 订阅核心 service', () => {
       const flowValues = flowInsert.values.mock.calls[0]![0]
       expect(flowValues).toEqual(
         expect.objectContaining({
-          kind: 'grant',
-          amount: -1,
+          opType: 6,
+          quantity: -1,
           // -1 = 该 Key 落库后的真实余额(无限),不能是 0
           balanceAfter: -1,
-          orderNo: 'order-u-1',
+          relatedOrderNo: 'order-u-1',
         }),
       )
     })
@@ -533,10 +524,10 @@ describe('api-subscription-service — API 订阅核心 service', () => {
       const flowValues = flowInsert.values.mock.calls[0]![0]
       expect(flowValues).toEqual(
         expect.objectContaining({
-          kind: 'grant',
-          amount: 0,
+          opType: 6,
+          quantity: 0,
           balanceAfter: -1,
-          orderNo: 'order-u-3',
+          relatedOrderNo: 'order-u-3',
         }),
       )
     })
@@ -583,10 +574,10 @@ describe('api-subscription-service — API 订阅核心 service', () => {
       const flowValues = flowInsert.values.mock.calls[0]![0]
       expect(flowValues).toEqual(
         expect.objectContaining({
-          kind: 'grant',
-          amount: 500000,
+          opType: 6,
+          quantity: 500000,
           balanceAfter: 501000,
-          orderNo: 'order-f-1',
+          relatedOrderNo: 'order-f-1',
         }),
       )
     })

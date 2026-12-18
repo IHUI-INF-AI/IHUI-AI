@@ -300,7 +300,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       onKeyDownCapture={handleCardKeyDown}
       className={cn(
         // 悬浮层形态(2026-12-13):挂在输入框上方,用项目浮层同一套视觉
-        // (bg-popover + stroke-strong 描边 + ring-subtle 紧边 + elevation-xl 投影)。
+        // (bg-popover + line-container-strong 描边 + line-divider 紧边 + elevation-xl 投影)。
         // 投影取 xl(项目最高档,与 AI 悬浮球 hover 同档):本卡紧贴输入框、背景同为页底,
         // 只有抬到顶档才有离地感;ring 补足贴边处的细边界,让卡片轮廓从背景里"切"出来。
         // 题多/面板窄时在卡内滚动,不把输入框挤出视野。

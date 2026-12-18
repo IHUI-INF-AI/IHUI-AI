@@ -20,7 +20,6 @@ import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { formatNumber } from '@/lib/date-utils'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface BiTrend {
@@ -166,7 +165,7 @@ const STAT_CARDS = [
 ]
 
 export default function BiDashboardPage() {
-  const { data, isLoading, error, refetch } = useQuery<BiDashboardData>({
+  const { data, isLoading, error } = useQuery<BiDashboardData>({
     queryKey: ['bi-dashboard'],
     queryFn: async () => {
       const r = await fetchApi<BiDashboardData>('/api/admin/bi-dashboard')
@@ -288,12 +287,9 @@ export default function BiDashboardPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message="BI 数据加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+          BI 数据加载失败:{(error as Error).message}
+        </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1280px]:grid-cols-6">

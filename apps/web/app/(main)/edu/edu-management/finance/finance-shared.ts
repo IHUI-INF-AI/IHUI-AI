@@ -150,8 +150,8 @@ export interface ReminderStats {
 /* ─── Constants ─── */
 
 
-export const BILLING_CYCLE_KEYS: Map<string, string> = new Map(
-  BILLING_CYCLES.map((c) => [c.value, c.labelKey]),
+export const BILLING_CYCLE_MAP: Map<string, string> = new Map(
+  BILLING_CYCLES.map((c) => [c.value, c.label]),
 )
 
 
@@ -159,12 +159,12 @@ export const BILLING_CYCLE_KEYS: Map<string, string> = new Map(
 
 
 export const TUITION_STATUSES = [
-  { value: 'active', labelKey: 'tuitionActive', color: 'bg-green-500' },
-  { value: 'inactive', labelKey: 'tuitionInactive', color: 'bg-gray-500' },
+  { value: 'active', label: '生效', color: 'bg-green-500' },
+  { value: 'inactive', label: '失效', color: 'bg-gray-500' },
 ] as const
 
-export const TUITION_STATUS_KEYS: Map<string, string> = new Map(
-  TUITION_STATUSES.map((s) => [s.value, s.labelKey]),
+export const TUITION_STATUS_MAP: Map<string, string> = new Map(
+  TUITION_STATUSES.map((s) => [s.value, s.label]),
 )
 export const TUITION_STATUS_COLOR_MAP: Map<string, string> = new Map(
   TUITION_STATUSES.map((s) => [s.value, s.color]),

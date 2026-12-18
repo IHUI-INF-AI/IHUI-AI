@@ -5,7 +5,7 @@
 /**
  * 免费 provider 专用 seed 脚本(P0-5f,2026-07-30 立)
  *
- * 目的:确保免费 provider 的模型在网关上架(is_relay_public=true)+ 定价 0
+ * 目的:确保免费 provider 的模型在中转站上架(is_relay_public=true)+ 定价 0
  *      (relay_price_multiplier='0.0000' + input/output_price=0),免费用户可在
  *      /v1/models 看到并调用真实免费模型(零成本引流核心)。
  *
@@ -94,16 +94,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 50,
     models: [
-      {
-        model_id: 'glm-4-flash',
-        display_name: 'GLM-4 Flash (智谱永久免费)',
-        context_window: 128000,
-      },
-      {
-        model_id: 'glm-4-flashx',
-        display_name: 'GLM-4 FlashX (智谱永久免费)',
-        context_window: 128000,
-      },
+      { model_id: 'glm-4-flash', display_name: 'GLM-4 Flash (智谱永久免费)', context_window: 128000 },
+      { model_id: 'glm-4-flashx', display_name: 'GLM-4 FlashX (智谱永久免费)', context_window: 128000 },
     ],
   },
   {
@@ -114,11 +106,7 @@ const FREE_PROVIDERS = [
     sort_order: 51,
     models: [
       { model_id: 'kimi-k2', display_name: 'Kimi K2 (8B 永久免费)', context_window: 131072 },
-      {
-        model_id: 'moonshot-v1-8k',
-        display_name: 'Moonshot v1 8K (15M tokens/月体验)',
-        context_window: 8192,
-      },
+      { model_id: 'moonshot-v1-8k', display_name: 'Moonshot v1 8K (15M tokens/月体验)', context_window: 8192 },
     ],
   },
   {
@@ -128,11 +116,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 52,
     models: [
-      {
-        model_id: 'qwen-turbo',
-        display_name: 'Qwen Turbo (100M tokens 免费)',
-        context_window: 1000000,
-      },
+      { model_id: 'qwen-turbo', display_name: 'Qwen Turbo (100M tokens 免费)', context_window: 1000000 },
     ],
   },
   {
@@ -142,11 +126,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 53,
     models: [
-      {
-        model_id: 'ernie-speed-8k',
-        display_name: 'ERNIE Speed 8K (永久免费)',
-        context_window: 8192,
-      },
+      { model_id: 'ernie-speed-8k', display_name: 'ERNIE Speed 8K (永久免费)', context_window: 8192 },
       { model_id: 'ernie-lite-8k', display_name: 'ERNIE Lite 8K (永久免费)', context_window: 8192 },
       { model_id: 'ernie-tiny-8k', display_name: 'ERNIE Tiny 8K (永久免费)', context_window: 8192 },
     ],
@@ -178,16 +158,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 56,
     models: [
-      {
-        model_id: 'Qwen/Qwen2.5-7B-Instruct',
-        display_name: 'Qwen2.5 7B (SiliconCloud 永久免费)',
-        context_window: 32768,
-      },
-      {
-        model_id: 'deepseek-ai/DeepSeek-V2-Chat',
-        display_name: 'DeepSeek V2 Chat (SiliconCloud 免费)',
-        context_window: 32768,
-      },
+      { model_id: 'Qwen/Qwen2.5-7B-Instruct', display_name: 'Qwen2.5 7B (SiliconCloud 永久免费)', context_window: 32768 },
+      { model_id: 'deepseek-ai/DeepSeek-V2-Chat', display_name: 'DeepSeek V2 Chat (SiliconCloud 免费)', context_window: 32768 },
     ],
   },
   {
@@ -197,11 +169,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 57,
     models: [
-      {
-        model_id: 'abab6.5s-chat',
-        display_name: 'ABAB 6.5s Chat (1M tokens 免费)',
-        context_window: 245760,
-      },
+      { model_id: 'abab6.5s-chat', display_name: 'ABAB 6.5s Chat (1M tokens 免费)', context_window: 245760 },
     ],
   },
   {
@@ -211,11 +179,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 58,
     models: [
-      {
-        model_id: 'deepseek-chat',
-        display_name: 'DeepSeek V3 Chat (1元体验额度)',
-        context_window: 65536,
-      },
+      { model_id: 'deepseek-chat', display_name: 'DeepSeek V3 Chat (1元体验额度)', context_window: 65536 },
     ],
   },
   {
@@ -225,11 +189,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 59,
     models: [
-      {
-        model_id: 'doubao-pro-32k',
-        display_name: 'Doubao Pro 32K (5M tokens 免费)',
-        context_window: 32000,
-      },
+      { model_id: 'doubao-pro-32k', display_name: 'Doubao Pro 32K (5M tokens 免费)', context_window: 32000 },
     ],
   },
 
@@ -241,16 +201,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 60,
     models: [
-      {
-        model_id: 'llama-3.3-70b-versatile',
-        display_name: 'Llama 3.3 70B (Groq 免费层)',
-        context_window: 128000,
-      },
-      {
-        model_id: 'llama-3.1-8b-instant',
-        display_name: 'Llama 3.1 8B Instant (Groq 免费)',
-        context_window: 128000,
-      },
+      { model_id: 'llama-3.3-70b-versatile', display_name: 'Llama 3.3 70B (Groq 免费层)', context_window: 128000 },
+      { model_id: 'llama-3.1-8b-instant', display_name: 'Llama 3.1 8B Instant (Groq 免费)', context_window: 128000 },
       { model_id: 'gemma2-9b-it', display_name: 'Gemma 2 9B (Groq 免费)', context_window: 8192 },
     ],
   },
@@ -261,16 +213,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 61,
     models: [
-      {
-        model_id: 'mistral-large-latest',
-        display_name: 'Mistral Large (500K tokens/周免费)',
-        context_window: 128000,
-      },
-      {
-        model_id: 'codestral-latest',
-        display_name: 'Codestral (1M tokens/周免费)',
-        context_window: 256000,
-      },
+      { model_id: 'mistral-large-latest', display_name: 'Mistral Large (500K tokens/周免费)', context_window: 128000 },
+      { model_id: 'codestral-latest', display_name: 'Codestral (1M tokens/周免费)', context_window: 256000 },
     ],
   },
   {
@@ -280,11 +224,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 62,
     models: [
-      {
-        model_id: 'command-r',
-        display_name: 'Command R (1000 calls/月免费)',
-        context_window: 128000,
-      },
+      { model_id: 'command-r', display_name: 'Command R (1000 calls/月免费)', context_window: 128000 },
     ],
   },
   {
@@ -294,16 +234,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 63,
     models: [
-      {
-        model_id: 'meta-llama/llama-3.3-70b-instruct:free',
-        display_name: 'Llama 3.3 70B (OpenRouter :free)',
-        context_window: 131072,
-      },
-      {
-        model_id: 'google/gemini-flash-1.5:free',
-        display_name: 'Gemini Flash 1.5 (OpenRouter :free)',
-        context_window: 1048576,
-      },
+      { model_id: 'meta-llama/llama-3.3-70b-instruct:free', display_name: 'Llama 3.3 70B (OpenRouter :free)', context_window: 131072 },
+      { model_id: 'google/gemini-flash-1.5:free', display_name: 'Gemini Flash 1.5 (OpenRouter :free)', context_window: 1048576 },
     ],
   },
   {
@@ -313,16 +245,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 64,
     models: [
-      {
-        model_id: 'meta-llama/Llama-3.3-70B-Instruct',
-        display_name: 'Llama 3.3 70B (HF 1000 req/天免费)',
-        context_window: 131072,
-      },
-      {
-        model_id: 'mistralai/Mistral-7B-Instruct-v0.3',
-        display_name: 'Mistral 7B (HF 免费)',
-        context_window: 32768,
-      },
+      { model_id: 'meta-llama/Llama-3.3-70B-Instruct', display_name: 'Llama 3.3 70B (HF 1000 req/天免费)', context_window: 131072 },
+      { model_id: 'mistralai/Mistral-7B-Instruct-v0.3', display_name: 'Mistral 7B (HF 免费)', context_window: 32768 },
     ],
   },
   {
@@ -332,16 +256,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 65,
     models: [
-      {
-        model_id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-        display_name: 'Llama 3.3 70B (CF 10000 neurons/天)',
-        context_window: 32768,
-      },
-      {
-        model_id: '@cf/qwen/qwq-32b',
-        display_name: 'Qwen QwQ 32B (CF 免费)',
-        context_window: 32768,
-      },
+      { model_id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', display_name: 'Llama 3.3 70B (CF 10000 neurons/天)', context_window: 32768 },
+      { model_id: '@cf/qwen/qwq-32b', display_name: 'Qwen QwQ 32B (CF 免费)', context_window: 32768 },
     ],
   },
   {
@@ -351,16 +267,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 66,
     models: [
-      {
-        model_id: 'gpt-4o',
-        display_name: 'GPT-4o (GitHub Models 150 req/天)',
-        context_window: 128000,
-      },
-      {
-        model_id: 'Phi-3.5-mini-instruct',
-        display_name: 'Phi-3.5 Mini (GitHub Models 免费)',
-        context_window: 131072,
-      },
+      { model_id: 'gpt-4o', display_name: 'GPT-4o (GitHub Models 150 req/天)', context_window: 128000 },
+      { model_id: 'Phi-3.5-mini-instruct', display_name: 'Phi-3.5 Mini (GitHub Models 免费)', context_window: 131072 },
     ],
   },
   {
@@ -370,16 +278,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 67,
     models: [
-      {
-        model_id: 'meta/llama-3.3-70b-instruct',
-        display_name: 'Llama 3.3 70B (NIM 1000 credits)',
-        context_window: 131072,
-      },
-      {
-        model_id: 'deepseek-ai/deepseek-r1',
-        display_name: 'DeepSeek R1 (NIM 免费)',
-        context_window: 65536,
-      },
+      { model_id: 'meta/llama-3.3-70b-instruct', display_name: 'Llama 3.3 70B (NIM 1000 credits)', context_window: 131072 },
+      { model_id: 'deepseek-ai/deepseek-r1', display_name: 'DeepSeek R1 (NIM 免费)', context_window: 65536 },
     ],
   },
   {
@@ -389,11 +289,7 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 68,
     models: [
-      {
-        model_id: 'llama3.1-8b',
-        display_name: 'Llama 3.1 8B (Cerebras 2000 RPM 免费)',
-        context_window: 131072,
-      },
+      { model_id: 'llama3.1-8b', display_name: 'Llama 3.1 8B (Cerebras 2000 RPM 免费)', context_window: 131072 },
     ],
   },
   {
@@ -403,16 +299,8 @@ const FREE_PROVIDERS = [
     api_key: 'sk-placeholder-need-real-key',
     sort_order: 69,
     models: [
-      {
-        model_id: 'Meta-Llama-3.3-70B-Instruct',
-        display_name: 'Llama 3.3 70B (SambaNova 免费)',
-        context_window: 131072,
-      },
-      {
-        model_id: 'DeepSeek-R1',
-        display_name: 'DeepSeek R1 (SambaNova 免费)',
-        context_window: 65536,
-      },
+      { model_id: 'Meta-Llama-3.3-70B-Instruct', display_name: 'Llama 3.3 70B (SambaNova 免费)', context_window: 131072 },
+      { model_id: 'DeepSeek-R1', display_name: 'DeepSeek R1 (SambaNova 免费)', context_window: 65536 },
     ],
   },
 
@@ -424,11 +312,7 @@ const FREE_PROVIDERS = [
     api_key: 'no-key-required',
     sort_order: 70,
     models: [
-      {
-        model_id: 'openai-fast',
-        display_name: 'OpenAI Fast (Pollinations 永久免费)',
-        context_window: 16384,
-      },
+      { model_id: 'openai-fast', display_name: 'OpenAI Fast (Pollinations 永久免费)', context_window: 16384 },
       { model_id: 'gpt-5', display_name: 'GPT-5 (Pollinations 免费)', context_window: 16384 },
       { model_id: 'claude', display_name: 'Claude (Pollinations 免费)', context_window: 16384 },
       { model_id: 'deepseek', display_name: 'DeepSeek (Pollinations 免费)', context_window: 16384 },
@@ -445,16 +329,8 @@ const FREE_PROVIDERS = [
       { model_id: 'gpt-4o-mini', display_name: 'GPT-4o Mini (LLM7 免费)', context_window: 16384 },
       { model_id: 'gpt-4.1', display_name: 'GPT-4.1 (LLM7 免费)', context_window: 16384 },
       { model_id: 'gpt-5.6', display_name: 'GPT-5.6 (LLM7 免费)', context_window: 16384 },
-      {
-        model_id: 'claude-3.5-sonnet',
-        display_name: 'Claude 3.5 Sonnet (LLM7 免费)',
-        context_window: 200000,
-      },
-      {
-        model_id: 'claude-sonnet-4.5',
-        display_name: 'Claude Sonnet 4.5 (LLM7 免费)',
-        context_window: 200000,
-      },
+      { model_id: 'claude-3.5-sonnet', display_name: 'Claude 3.5 Sonnet (LLM7 免费)', context_window: 200000 },
+      { model_id: 'claude-sonnet-4.5', display_name: 'Claude Sonnet 4.5 (LLM7 免费)', context_window: 200000 },
       { model_id: 'o1-mini', display_name: 'O1 Mini (LLM7 免费)', context_window: 128000 },
     ],
   },
@@ -475,16 +351,8 @@ const FREE_PROVIDERS = [
     api_key: 'no-key-required',
     sort_order: 73,
     models: [
-      {
-        model_id: 'opencode/big-pickle-stealth',
-        display_name: 'Big Pickle Stealth (OpenCode 免费)',
-        context_window: 32768,
-      },
-      {
-        model_id: 'opencode/deepseek-v4-flash-free',
-        display_name: 'DeepSeek V4 Flash Free (OpenCode)',
-        context_window: 32768,
-      },
+      { model_id: 'opencode/big-pickle-stealth', display_name: 'Big Pickle Stealth (OpenCode 免费)', context_window: 32768 },
+      { model_id: 'opencode/deepseek-v4-flash-free', display_name: 'DeepSeek V4 Flash Free (OpenCode)', context_window: 32768 },
     ],
   },
 ]
@@ -502,8 +370,7 @@ async function seedFreeProviders(db, isDryRun) {
 
   for (const p of FREE_PROVIDERS) {
     const encKey = encryptApiKey(p.api_key)
-    const existing =
-      await db`SELECT id FROM ai_model_config WHERE provider_code = ${p.provider_code}`
+    const existing = await db`SELECT id FROM ai_model_config WHERE provider_code = ${p.provider_code}`
     let configId = existing[0]?.id
 
     if (configId) {
@@ -581,26 +448,24 @@ async function seedFreeProviders(db, isDryRun) {
 }
 
 async function verifyRelayVisibility() {
-  console.log('\n--- 验证:免费模型网关上架状态 ---')
+  console.log('\n--- 验证:免费模型中转站上架状态 ---')
   const rows = await sql`
     SELECT c.provider_code, m.model_id, m.display_name,
            m.is_relay_public, m.relay_price_multiplier,
            m.input_price_per_1k, m.output_price_per_1k
     FROM ai_model_config_models m
     INNER JOIN ai_model_config c ON c.id = m.config_id
-    WHERE c.provider_code = ANY(${sql.array(FREE_PROVIDERS.map((p) => p.provider_code))})
+    WHERE c.provider_code = ANY(${sql.array(
+      FREE_PROVIDERS.map((p) => p.provider_code),
+    )})
     ORDER BY c.provider_code, m.model_id
   `
   if (rows.length === 0) {
     console.log('(无免费模型记录,dry-run 模式下不写 DB)')
     return
   }
-  console.log(
-    'provider_code          | model_id                              | relay | mult  | in/out',
-  )
-  console.log(
-    '-----------------------+---------------------------------------+-------+-------+-------',
-  )
+  console.log('provider_code          | model_id                              | relay | mult  | in/out')
+  console.log('-----------------------+---------------------------------------+-------+-------+-------')
   let listedCount = 0
   let zeroPriceCount = 0
   for (const r of rows) {
@@ -619,9 +484,7 @@ async function verifyRelayVisibility() {
 async function main() {
   console.log(`\n========== 免费 provider 专用 seed 脚本 ${dryRun ? '(DRY-RUN)' : ''} ==========`)
   console.log(`对齐 ai-service free_provider_registry,共 ${FREE_PROVIDERS.length} 个免费 provider`)
-  console.log(
-    '策略:enabled=true + is_relay_public=true + relay_price_multiplier=0.0000 + byok_commission_rate=0.0000',
-  )
+  console.log('策略:enabled=true + is_relay_public=true + relay_price_multiplier=0.0000 + byok_commission_rate=0.0000')
   console.log('  (免费模型上架 /v1/models,BYOK 用户零成本,平台零抽成)')
 
   if (dryRun) {

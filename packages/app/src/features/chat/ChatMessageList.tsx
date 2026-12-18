@@ -4,14 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import {
-
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   canComputeJumpVisibility,
   computeJumpVisibility,
@@ -501,7 +494,7 @@ function createStyles(tk: AppThemeTokens) {
     codeWrap: {
       marginVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.inputBg,
+      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     codeHead: {

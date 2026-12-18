@@ -10,7 +10,6 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Card, CardContent, SearchInput, SelectableChip } from '@ihui/ui-react'
-import { ErrorState } from '@/components/common/ErrorState'
 
 import { FeatureCard } from './FeatureCard'
 import { FeatureCenterHeader } from './FeatureCenterHeader'
@@ -56,10 +55,7 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
   itemHeight = 180,
 }: FeatureCenterListPageProps<T>) {
   const t = useTranslations(namespace)
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [queryKey],
-    queryFn: fetchItems,
-  })
+  const { data, isLoading } = useQuery({ queryKey: [queryKey], queryFn: fetchItems })
   const [keyword, setKeyword] = React.useState('')
   const [category, setCategory] = React.useState('全部')
 
@@ -109,12 +105,6 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      ) : error ? (
-        <ErrorState
-          message="功能列表加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-        />
       ) : list.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center text-body text-muted-foreground">

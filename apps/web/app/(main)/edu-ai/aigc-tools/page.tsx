@@ -23,8 +23,8 @@ import {
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { Empty, ListPager, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { ListPager, PageShell } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type ToolCategory = 'text' | 'image' | 'video' | 'audio' | 'code' | '3d' | 'agent'
 
@@ -153,7 +153,7 @@ export default function EduAiAigcToolsPage() {
     return () => clearTimeout(tm)
   }, [keyword])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu-ai', 'aigc-tools', debounced, category, page],
     queryFn: () => {
       const qs = new URLSearchParams({
@@ -228,14 +228,16 @@ export default function EduAiAigcToolsPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message="工具列表加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       ) : tools.length === 0 ? (
-        <Empty icon={Sparkles} title={tc('empty')} variant="dense" />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+          <Sparkles className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{tc('empty')}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {tools.map((tool) => (
@@ -349,12 +351,10 @@ export default function EduAiAigcToolsPage() {
               {t('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <ErrorState
-              message="工具详情加载失败"
-              hint={(detailQuery.error as Error).message}
-              onRetry={() => void detailQuery.refetch()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
+              variant="danger"
+              description={(detailQuery.error as Error).message}
             />
           ) : detail ? (
             <div className="space-y-4 text-body">

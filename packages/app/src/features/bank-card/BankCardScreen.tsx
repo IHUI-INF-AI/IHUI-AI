@@ -25,8 +25,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -66,8 +64,7 @@ export function BankCardScreen({
   const [number, setNumber] = useState('')
   const [formDefault, setFormDefault] = useState(false)
   const [formBusy, setFormBusy] = useState(false)
-  const [formFieldError, setFormFieldError] = useState('')
-  const [formToastError, setFormToastError] = useState('')
+  const [formError, setFormError] = useState('')
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
@@ -77,8 +74,7 @@ export function BankCardScreen({
     setHolder('')
     setNumber('')
     setFormDefault(false)
-    setFormFieldError('')
-    setFormToastError('')
+    setFormError('')
     setAdding(false)
   }
 
@@ -86,16 +82,15 @@ export function BankCardScreen({
     if (!onAddCard || formBusy) return
     const digits = number.replace(/[\s-]/g, '')
     if (!bankName.trim() || !holder.trim()) {
-      setFormFieldError(t('bankCard.formIncomplete'))
+      setFormError(t('bankCard.formIncomplete'))
       return
     }
     if (!/^\d{12,19}$/.test(digits)) {
-      setFormFieldError(t('bankCard.invalidNumber'))
+      setFormError(t('bankCard.invalidNumber'))
       return
     }
     setFormBusy(true)
-    setFormFieldError('')
-    setFormToastError('')
+    setFormError('')
     try {
       await onAddCard({
         number: digits,
@@ -105,7 +100,7 @@ export function BankCardScreen({
       })
       resetForm()
     } catch {
-      setFormToastError(t('bankCard.addFailed'))
+      setFormError(t('bankCard.addFailed'))
     } finally {
       setFormBusy(false)
     }
@@ -169,9 +164,8 @@ export function BankCardScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="bank-card-hero"
       />
-      {error ? <ErrorToast message={error} /> : null}
-      {actionError ? <ErrorToast message={actionError} /> : null}
-      {formToastError ? <ErrorToast message={formToastError} /> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
       {adding && onAddCard ? (
         <View style={styles.form}>
@@ -234,9 +228,7 @@ export function BankCardScreen({
             </Text>
           </View>
 
-          {formFieldError ? (
-            <FieldError message={formFieldError} colorScheme={colorScheme} />
-          ) : null}
+          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
           <View style={styles.formActions}>
             <Button
@@ -380,9 +372,15 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
+    error: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     form: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -409,6 +407,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
+    },
+    formError: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     formActions: {
       flexDirection: 'row',
@@ -451,7 +454,7 @@ function createStyles(tk: AppThemeTokens) {
     readOnlyBadge: {
       ...badgeBox,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: rnCssLight.lineInverse,
+      borderColor: rnCssLight.strokeInverse,
     },
     badgeText: {
       ...badgeTextStyle,

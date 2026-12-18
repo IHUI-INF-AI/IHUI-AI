@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -155,7 +155,20 @@ export function AiPersonasScreen() {
           accessibilityLabel="搜索名称或说明"
         />
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
+          </View>
+        ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
         {!loading && filtered.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>
@@ -189,7 +202,9 @@ export function AiPersonasScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.container,
                     },
                   ]}
                 >
@@ -275,7 +290,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  section: { gap: rnSpacingFor.cardGap },
+  section: { gap: rnSpacing.xs },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: {

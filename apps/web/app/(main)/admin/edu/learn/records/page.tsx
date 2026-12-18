@@ -11,7 +11,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ListOrdered } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   Button,
@@ -61,7 +60,7 @@ export default function EduLearnRecordsPage() {
     setPage(1)
   }, [typeFilter])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'learn', 'records', debounced, typeFilter, page],
     queryFn: () =>
       eduApi<PageData<LearnRecord>>(
@@ -155,12 +154,7 @@ export default function EduLearnRecordsPage() {
         // 报错与“没有记录”分开：取不到数据不能显示成学员没学习。
         emptyState={
           error ? (
-            <ErrorState
-              dense
-              message="学习记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <span className="text-destructive">{(error as Error).message}</span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <ListOrdered className="empty-state-icon" />

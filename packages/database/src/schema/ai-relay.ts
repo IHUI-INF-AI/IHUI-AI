@@ -21,7 +21,7 @@ import { sql } from 'drizzle-orm'
 import { users } from './users.js'
 
 /**
- * 网关 Key 池表 (ai_relay_key_pool)。
+ * 中转站 Key 池表 (ai_relay_key_pool)。
  *
  * P0-5c(2026-07-29 立):同 provider 多 key 负载均衡/故障转移。
  * - 关联 ai_model_config 的 providerCode(不直接 FK,允许灵活引用)
@@ -319,7 +319,7 @@ export const aiRelayProxyPool = pgTable(
 )
 
 /**
- * 网关动态发现待审批表 (ai_relay_discovery)。
+ * 中转站动态发现待审批表 (ai_relay_discovery)。
  *
  * P0-5c(2026-07-29 立):从上游 provider 拉取新模型 → 待审批 → 入库上架。
  * - status: pending(待审批)/ approved(已通过,已写入 aiModelConfigModels)/ rejected(已驳回)/ discovered(刚发现,等待人工触发审批)

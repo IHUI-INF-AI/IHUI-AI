@@ -5,7 +5,6 @@
 'use client'
 
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -32,7 +31,6 @@ export interface AgentChatManageItem {
 }
 
 export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] }) {
-  const t = useTranslations('agentChatManage')
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
@@ -76,14 +74,14 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
         onClick={() => setOpen((value) => !value)}
         className={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink focus-visible:bg-master-soft-2 focus-visible:text-master-ink aria-expanded:bg-master-soft-2 aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
       >
-        {t('manage')}
+        管理
         <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </TapTarget>
       <div
         ref={menuRef}
         id={menuId}
         role="menu"
-        aria-label={t('manageAria')}
+        aria-label="管理这个智能体"
         data-testid="agent-chat-manage-menu"
         hidden={!open}
         className="absolute left-0 top-full z-50 mt-1 w-[168px] rounded-xl border border-line-container bg-master-surface p-1 shadow-elevation-xl"

@@ -6,27 +6,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('next-intl', async () => {
-  const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
-  const data = (mod.default ?? mod) as Record<string, unknown>
-  const lookup = (ns: string, key: string): string => {
-    let cur: unknown = data
-    for (const part of `${ns}.${key}`.split('.')) {
-      if (cur && typeof cur === 'object' && part in cur) cur = (cur as Record<string, unknown>)[part]
-      else return `${ns}.${key}`
-    }
-    return typeof cur === 'string' ? cur : `${ns}.${key}`
-  }
-  return {
-    useTranslations: (ns: string) => (key: string, values?: Record<string, unknown>) => {
-      const tpl = lookup(ns, key)
-      return values
-        ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`))
-        : tpl
-    },
-    useLocale: () => 'zh-CN',
-  }
-})
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
 
 import {
   ADD_TEXT_REFERENCE_EVENT,

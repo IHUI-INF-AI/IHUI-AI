@@ -34,7 +34,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <Workflow className="h-3 w-3" />
           )}
-          <span>{p.pipelineLoading ? t('pipelineRunning') : t('startPipeline')}</span>
+          <span>{p.pipelineLoading ? '执行中' : '启动全流程'}</span>
         </Button>
         <label className="flex items-center gap-1 text-label text-muted-foreground">
           <input
@@ -49,7 +49,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           type="text"
           value={p.pipelineIdInput}
           onChange={(e) => p.setPipelineIdInput(e.target.value)}
-          placeholder={t('pipelineIdPlaceholder')}
+          placeholder="pipeline ID(查询用)"
           className="h-7 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
         <Button
@@ -60,7 +60,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           size="xs"
         >
           <History className="h-3 w-3" />
-          <span>{t('refreshStatus')}</span>
+          <span>刷新状态</span>
         </Button>
         {(p.pipelineResult?.backupDir || p.pipelineStatus?.backupDir) && (
           <Button
@@ -72,14 +72,15 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             size="xs"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>{t('rollback')}</span>
+            <span>回滚</span>
           </Button>
         )}
       </div>
       {/* 5 阶段进度条 */}
       {stages.length === 0 ? (
         <p className="text-label text-muted-foreground p-2">
-          {t('pipelineEmptyHint')}
+          点击「启动全流程」执行 apply_spec → apply_patch → typecheck → test → commit,
+          失败时自动备份可回滚
         </p>
       ) : (
         <div className="space-y-1 rounded-md bg-background p-2">
@@ -111,7 +112,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             </div>
           ))}
           <div className="flex items-center gap-2 pt-1">
-            <span className="text-label text-muted-foreground">{t('overallLabel')}</span>
+            <span className="text-label text-muted-foreground">整体:</span>
             <span
               className={cn(
                 'rounded px-1.5 py-0.5 text-size-badge font-bold',

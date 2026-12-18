@@ -4,8 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Network, Loader2, Eye } from 'lucide-react'
@@ -13,10 +11,9 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { fetchActiveDispatches, fetchStats, fetchQueue } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { StatsCards } from '@/components/subagents/StatsCards'
-import { QueueList, PRIORITY_BADGE, PRIORITY_KEYS } from '@/components/subagents/QueueList'
+import { QueueList, PRIORITY_BADGE, PRIORITY_LABEL } from '@/components/subagents/QueueList'
 import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import DispatchHistoryPanel from '@/components/subagents/DispatchHistoryPanel'
 
 const STATUS_BADGE: Record<DispatchStatus, string> = {
@@ -27,13 +24,13 @@ const STATUS_BADGE: Record<DispatchStatus, string> = {
   cancelled: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
   paused: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
 }
-const STATUS_KEY: Record<DispatchStatus, string> = {
-  pending: 'pending',
-  running: 'running',
-  completed: 'completed',
-  failed: 'failed',
-  cancelled: 'cancelled',
-  paused: 'paused',
+const STATUS_LABEL: Record<DispatchStatus, string> = {
+  pending: '等待',
+  running: '运行中',
+  completed: '已完成',
+  failed: '失败',
+  cancelled: '已取消',
+  paused: '已暂停',
 }
 
 const ROLE_BADGE: Record<AgentRole, string> = {
@@ -43,28 +40,22 @@ const ROLE_BADGE: Record<AgentRole, string> = {
   architect: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
   debugger: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
 }
-const ROLE_KEY: Record<AgentRole, string> = {
-  researcher: 'roleResearcher',
-  coder: 'roleCoder',
-  reviewer: 'roleReviewer',
-  architect: 'roleArchitect',
-  debugger: 'roleDebugger',
+const ROLE_LABEL: Record<AgentRole, string> = {
+  researcher: '研究员',
+  coder: '编码员',
+  reviewer: '评审员',
+  architect: '架构师',
+  debugger: '调试员',
 }
 
+const dateFmt = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
 export default function SubagentsListPage() {
-  const t = useTranslations('subagentsPage')
-  const tq = useTranslations('subagentQueue')
-  const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
   const router = useRouter()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
@@ -83,52 +74,36 @@ export default function SubagentsListPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
-          <p className="page-subtitle">{t('subtitle')}</p>
+          <h1 className="page-title">Subagent 派单</h1>
+          <p className="page-subtitle">多智能体团队调度 · 对齐 AI 工作台</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => router.push('/subagents/topology')}>
             <Network className="h-4 w-4" />
-            {t('swarmTopology')}
+            Swarm 拓扑
           </Button>
           <Button size="sm" onClick={() => router.push('/subagents/dispatch')}>
             <Plus className="h-4 w-4" />
-            {t('newDispatch')}
+            新建派单
           </Button>
         </div>
       </div>
 
-      {statsQ.error ? (
-        <ErrorState
-          dense
-          message={t('statsLoadFailed')}
-          hint={(statsQ.error as Error).message}
-          onRetry={() => void statsQ.refetch()}
-        />
-      ) : (
-        <StatsCards stats={statsQ.data} isLoading={statsQ.isLoading} />
-      )}
+      <StatsCards stats={statsQ.data} isLoading={statsQ.isLoading} />
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1fr_320px]">
         <Card>
           <CardHeader className="p-3">
-            <CardTitle className="text-body">{t('activeDispatches', { count: dispatches.length })}</CardTitle>
+            <CardTitle className="text-body">活跃派单({dispatches.length})</CardTitle>
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {activeQ.isLoading ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('loading')}
+                加载中...
               </div>
-            ) : activeQ.error ? (
-              <ErrorState
-                dense
-                message={t('activeLoadFailed')}
-                hint={(activeQ.error as Error).message}
-                onRetry={() => void activeQ.refetch()}
-              />
             ) : dispatches.length === 0 ? (
-              <p className="py-10 text-center text-body text-muted-foreground">{t('noActive')}</p>
+              <p className="py-10 text-center text-body text-muted-foreground">无活跃派单</p>
             ) : (
               <ul className="space-y-1.5">
                 {dispatches.map((d) => (
@@ -139,20 +114,20 @@ export default function SubagentsListPage() {
                     <span
                       className={`shrink-0 rounded px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE[d.status]}`}
                     >
-                      {t(STATUS_KEY[d.status])}
+                      {STATUS_LABEL[d.status]}
                     </span>
                     {d.priority && (
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-label font-medium ${PRIORITY_BADGE[d.priority]}`}
                       >
-                        {tq(PRIORITY_KEYS[d.priority])}
+                        {PRIORITY_LABEL[d.priority]}
                       </span>
                     )}
                     {d.agentRole && (
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-label font-medium ${ROLE_BADGE[d.agentRole]}`}
                       >
-                        {t(ROLE_KEY[d.agentRole])}
+                        {ROLE_LABEL[d.agentRole]}
                       </span>
                     )}
                     <span className="flex-1 truncate text-body">{d.goal}</span>
@@ -174,24 +149,11 @@ export default function SubagentsListPage() {
           </CardContent>
         </Card>
 
-        {queueQ.error ? (
-          <Card>
-            <CardContent>
-              <ErrorState
-                dense
-                message={t('queueLoadFailed')}
-                hint={(queueQ.error as Error).message}
-                onRetry={() => void queueQ.refetch()}
-              />
-            </CardContent>
-          </Card>
-        ) : (
-          <QueueList
-            queue={queueQ.data?.queue}
-            isLoading={queueQ.isLoading}
-            onItemClick={(id) => router.push(`/subagents/${id}`)}
-          />
-        )}
+        <QueueList
+          queue={queueQ.data?.queue}
+          isLoading={queueQ.isLoading}
+          onItemClick={(id) => router.push(`/subagents/${id}`)}
+        />
       </div>
 
       <DispatchHistoryPanel />

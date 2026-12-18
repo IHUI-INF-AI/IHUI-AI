@@ -5,7 +5,7 @@
 /**
  * 管理后台鉴权/教育/学习路由（11 个端点）。
  * 替代 admin-missing-routes.ts 中的 registerEmptyStub 空桩。
- * 复用现有 userAuthInfo/zhihuiValueAccounts/captchas/systemConfigs/lessons/lessonChapters/resources/learnMaps/eduNotification/users 表。
+ * 复用现有 userAuthInfo/userMargins/captchas/systemConfigs/lessons/lessonChapters/resources/learnMaps/eduNotification/users 表。
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -18,7 +18,7 @@ import { isUuidString } from '../utils/uuid.js'
 import { encryptField, decryptField } from '../utils/crypto.js'
 import {
   userAuthInfo,
-  zhihuiValueAccounts,
+  userMargins,
   captchas,
   lessons,
   lessonChapters,
@@ -312,13 +312,13 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 
-  // 2. /auth-user-margin — zhihuiValueAccounts 表 CRUD
+  // 2. /auth-user-margin — userMargins 表 CRUD
   // 映射: userId→id/userUuid, tokenQuantity→tokenQuantity, frozenQuantity→tokenFree, updatedAt→createdTime
-  const mapMargin = (r: typeof zhihuiValueAccounts.$inferSelect) => ({
+  const mapMargin = (r: typeof userMargins.$inferSelect) => ({
     id: r.userId,
     userUuid: r.userId,
-    tokenQuantity: r.balanceCents,
-    tokenFree: r.frozenCents,
+    tokenQuantity: r.tokenQuantity,
+    tokenFree: r.frozenQuantity,
     aument: 0,
     field1: 0,
     field2: 0,
@@ -331,20 +331,20 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
     const { page, pageSize, search } = q.data
     const where = search
-      ? sql`${zhihuiValueAccounts.userId}::text ilike '%' || ${search} || '%'`
+      ? sql`${userMargins.userId}::text ilike '%' || ${search} || '%'`
       : undefined
     const rows = await db
       .select()
-      .from(zhihuiValueAccounts)
+      .from(userMargins)
       .where(where)
-      .orderBy(desc(zhihuiValueAccounts.updatedAt))
+      .orderBy(desc(userMargins.updatedAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
     const total =
       (
         await db
           .select({ c: sql<number>`count(*)::int` })
-          .from(zhihuiValueAccounts)
+          .from(userMargins)
           .where(where)
       )[0]?.c ?? 0
     return reply.send(success({ list: rows.map(mapMargin), total, page, pageSize }))
@@ -356,8 +356,8 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
     const [r] = await db
       .select()
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, p.data.id))
+      .from(userMargins)
+      .where(eq(userMargins.userId, p.data.id))
       .limit(1)
     if (!r) return reply.status(404).send(error(404, '记录不存在'))
     return reply.send(success(mapMargin(r)))
@@ -377,11 +377,11 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
     const [row] = await db
-      .insert(zhihuiValueAccounts)
+      .insert(userMargins)
       .values({
         userId: body.data.userUuid,
-        balanceCents: body.data.tokenQuantity,
-        frozenCents: body.data.tokenFree,
+        tokenQuantity: body.data.tokenQuantity,
+        frozenQuantity: body.data.tokenFree,
       })
       .returning()
     if (!row) return reply.status(500).send(error(500, '创建失败'))
@@ -402,13 +402,13 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
     const [row] = await db
-      .update(zhihuiValueAccounts)
+      .update(userMargins)
       .set({
-        ...(body.data.tokenQuantity !== undefined && { balanceCents: body.data.tokenQuantity }),
-        ...(body.data.tokenFree !== undefined && { frozenCents: body.data.tokenFree }),
+        ...(body.data.tokenQuantity !== undefined && { tokenQuantity: body.data.tokenQuantity }),
+        ...(body.data.tokenFree !== undefined && { frozenQuantity: body.data.tokenFree }),
         updatedAt: new Date(),
       })
-      .where(eq(zhihuiValueAccounts.userId, p.data.id))
+      .where(eq(userMargins.userId, p.data.id))
       .returning()
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
     return reply.send(success(mapMargin(row)))
@@ -422,11 +422,11 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     // 先查 margin 是否有资金,有余额/冻结时禁止硬删,防资金丢失(P0 修复)
     const [margin] = await db
       .select({
-        tokenQuantity: zhihuiValueAccounts.balanceCents,
-        frozenQuantity: zhihuiValueAccounts.frozenCents,
+        tokenQuantity: userMargins.tokenQuantity,
+        frozenQuantity: userMargins.frozenQuantity,
       })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, p.data.id))
+      .from(userMargins)
+      .where(eq(userMargins.userId, p.data.id))
       .limit(1)
 
     if (!margin) {
@@ -446,9 +446,9 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const removed = await db
-      .delete(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, p.data.id))
-      .returning({ userId: zhihuiValueAccounts.userId })
+      .delete(userMargins)
+      .where(eq(userMargins.userId, p.data.id))
+      .returning({ userId: userMargins.userId })
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 

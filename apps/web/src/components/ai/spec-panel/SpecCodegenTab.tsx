@@ -10,7 +10,6 @@ import { DiffView } from './components'
 import { Button } from '@ihui/ui-react'
 
 export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
-  const { t } = p
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -30,7 +29,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <Code2 className="h-3 w-3" />
           )}
-          <span>{p.applyLoading ? t('codegenGenerating') : t('codegenGenerate')}</span>
+          <span>{p.applyLoading ? '生成中' : '生成 patch'}</span>
         </Button>
         {p.applyResult?.patch && (
           <Button
@@ -50,7 +49,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
             ) : (
               <CheckCircle className="h-3 w-3" />
             )}
-            <span>{t('codegenApply')}</span>
+            <span>应用 patch</span>
           </Button>
         )}
         {p.applyResult?.summary && (
@@ -64,7 +63,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
       )}
       {!p.applyResult?.patch && (
         <p className="text-label text-muted-foreground p-2">
-          {t('codegenEmptyHint')}
+          点击「生成 patch」对比新旧 spec 生成代码补丁
         </p>
       )}
     </div>

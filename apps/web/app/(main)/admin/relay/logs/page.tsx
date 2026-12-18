@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Clock, Coins, Eye, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
@@ -25,7 +25,6 @@ import {
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { LogDetailDialog } from './LogDetailDialog'
@@ -74,7 +73,6 @@ interface StatsData {
 
 export default function AdminRelayLogsPage() {
   const locale = useLocale()
-  const t = useTranslations('relayLogs')
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const [model, setModel] = React.useState('')
@@ -102,7 +100,7 @@ export default function AdminRelayLogsPage() {
     return p.toString()
   }, [groupBy, startDate, endDate])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'logs', qs],
     queryFn: async () => {
       const r = await fetchApi<ListData>(`/api/admin/relay/logs?${qs}`)
@@ -111,12 +109,7 @@ export default function AdminRelayLogsPage() {
     },
   })
 
-  const {
-    data: statsData,
-    isLoading: statsLoading,
-    error: statsError,
-    refetch: refetchStats,
-  } = useQuery({
+  const { data: statsData, isLoading: statsLoading } = useQuery({
     queryKey: ['admin', 'relay', 'logs', 'stats', statsQs],
     queryFn: async () => {
       const r = await fetchApi<StatsData>(`/api/admin/relay/logs/stats?${statsQs}`)
@@ -137,12 +130,12 @@ export default function AdminRelayLogsPage() {
   const statsColumns: Column<StatsRow>[] = [
     {
       key: 'groupKey',
-      title: t('colGroup'),
+      title: '分组',
       render: (r) => <span className="font-medium">{r.groupKey}</span>,
     },
     {
       key: 'callCount',
-      title: t('colCalls'),
+      title: '调用',
       align: 'right',
       render: (r) => <span className="tabular-nums">{numFmt.format(r.callCount)}</span>,
     },
@@ -154,7 +147,7 @@ export default function AdminRelayLogsPage() {
     },
     {
       key: 'successCount',
-      title: t('colSuccess'),
+      title: '成功',
       align: 'right',
       render: (r) => (
         <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
@@ -164,7 +157,7 @@ export default function AdminRelayLogsPage() {
     },
     {
       key: 'errorCount',
-      title: t('colFailed'),
+      title: '失败',
       align: 'right',
       render: (r) => (
         <span className="tabular-nums text-red-600 dark:text-red-400">
@@ -174,13 +167,13 @@ export default function AdminRelayLogsPage() {
     },
     {
       key: 'avgLatencyMs',
-      title: t('colAvgLatency'),
+      title: '均延迟(ms)',
       align: 'right',
       render: (r) => <span className="tabular-nums">{numFmt.format(r.avgLatencyMs)}</span>,
     },
     {
       key: 'totalCostCents',
-      title: t('colCost'),
+      title: '成本(¥)',
       align: 'right',
       render: (r) => <span className="tabular-nums">{(r.totalCostCents / 100).toFixed(4)}</span>,
     },
@@ -189,7 +182,7 @@ export default function AdminRelayLogsPage() {
   const columns: Column<LogRow>[] = [
     {
       key: 'createdAt',
-      title: t('colTime'),
+      title: '时间',
       render: (l) => (
         <span className="text-label text-muted-foreground">
           {fmt.format(new Date(l.createdAt))}
@@ -198,7 +191,7 @@ export default function AdminRelayLogsPage() {
     },
     {
       key: 'user',
-      title: t('colUser'),
+      title: '用户',
       render: (l) => (
         <div>
           <div className="text-label">{l.username ?? l.userId.slice(0, 8)}</div>
@@ -206,7 +199,7 @@ export default function AdminRelayLogsPage() {
         </div>
       ),
     },
-    { key: 'model', title: t('colModel'), render: (l) => <span className="text-label">{l.model}</span> },
+    { key: 'model', title: '模型', render: (l) => <span className="text-label">{l.model}</span> },
     {
       key: 'tokens',
       title: 'Tokens',
@@ -222,13 +215,13 @@ export default function AdminRelayLogsPage() {
     },
     {
       key: 'latencyMs',
-      title: t('colLatency'),
+      title: '延迟(ms)',
       align: 'right',
       render: (l) => <span className="text-label tabular-nums">{l.latencyMs}</span>,
     },
     {
       key: 'status',
-      title: t('colStatus'),
+      title: '状态',
       render: (l) => (
         <span
           className={`rounded-md px-2 py-0.5 text-label ${
@@ -237,28 +230,28 @@ export default function AdminRelayLogsPage() {
               : 'bg-red-500/10 text-red-600 dark:text-red-400'
           }`}
         >
-          {l.status === 'success' ? t('statusSuccess') : t('statusError')}
+          {l.status === 'success' ? '成功' : '错误'}
         </span>
       ),
     },
     {
       key: 'errorMessage',
-      title: t('colError'),
+      title: '错误',
       render: (l) => (
         <span className="text-label text-red-600 dark:text-red-400">{l.errorMessage ?? '-'}</span>
       ),
     },
     {
       key: 'action',
-      title: t('colAction'),
+      title: '操作',
       align: 'right',
       render: (l) => (
         <div className="flex items-center justify-end">
-          <Tooltip content={t('viewDetailTooltip')}>
+          <Tooltip content="查看单条详情">
             <span className="inline-flex">
               <Button size="icon-2xs" variant="ghost" onClick={() => setDetailId(l.id)}>
                 <Eye className="h-4 w-4" />
-                <span className="sr-only">{t('viewDetailAria')}</span>
+                <span className="sr-only">查看该条请求详情</span>
               </Button>
             </span>
           </Tooltip>
@@ -272,24 +265,22 @@ export default function AdminRelayLogsPage() {
       <div>
         <AdminPageTitle className="flex items-center gap-2">
           <FileText className="h-6 w-6 text-primary" />
-          {t('title')}
+          调用日志
         </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
+        <p className="page-subtitle">中转站请求日志与按维度聚合统计</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between gap-2 text-label font-medium text-muted-foreground">
-              <span className="min-w-0 truncate">{t('rangeCalls')}</span>
+              <span className="min-w-0 truncate">区间调用次数</span>
               <Clock className="h-4 w-4 shrink-0 text-primary" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-20" />
-            ) : statsError ? (
-              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">{numFmt.format(totalCalls)}</div>
             )}
@@ -298,15 +289,13 @@ export default function AdminRelayLogsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between gap-2 text-label font-medium text-muted-foreground">
-              <span className="min-w-0 truncate">{t('rangeTokens')}</span>
+              <span className="min-w-0 truncate">区间 Token 总量</span>
               <Coins className="h-4 w-4 shrink-0 text-amber-600" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-24" />
-            ) : statsError ? (
-              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">
                 {numFmt.format(totalTokens)}
@@ -317,15 +306,13 @@ export default function AdminRelayLogsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between gap-2 text-label font-medium text-muted-foreground">
-              <span className="min-w-0 truncate">{t('rangeCost')}</span>
+              <span className="min-w-0 truncate">区间成本(¥)</span>
               <Coins className="h-4 w-4 shrink-0 text-emerald-600" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-24" />
-            ) : statsError ? (
-              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">
                 {(totalCostCents / 100).toFixed(2)}
@@ -342,7 +329,7 @@ export default function AdminRelayLogsPage() {
             setPage(1)
             setSearch(e.target.value)
           }}
-          placeholder={t('searchPlaceholder')}
+          placeholder="搜索 model / errorMessage"
           wrapperClassName="max-w-xs flex-1"
         />
         <Input
@@ -351,7 +338,7 @@ export default function AdminRelayLogsPage() {
             setPage(1)
             setModel(e.target.value)
           }}
-          placeholder={t('modelPlaceholder')}
+          placeholder="model 精确匹配"
           className="h-8 w-40 text-label"
         />
         <Select
@@ -361,13 +348,13 @@ export default function AdminRelayLogsPage() {
             setStatus(v as 'all' | 'success' | 'error')
           }}
         >
-          <SelectTrigger className={selectClass} aria-label={t('colStatus')}>
+          <SelectTrigger className={selectClass} aria-label="状态">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t('allStatus')}</SelectItem>
-            <SelectItem value="success">{t('statusSuccess')}</SelectItem>
-            <SelectItem value="error">{t('statusError')}</SelectItem>
+            <SelectItem value="all">全部状态</SelectItem>
+            <SelectItem value="success">成功</SelectItem>
+            <SelectItem value="error">错误</SelectItem>
           </SelectContent>
         </Select>
         <Input
@@ -375,74 +362,54 @@ export default function AdminRelayLogsPage() {
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           className="h-8 w-36 text-label"
-          aria-label={t('startDate')}
+          aria-label="开始日期"
         />
         <Input
           type="date"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
           className="h-8 w-36 text-label"
-          aria-label={t('endDate')}
+          aria-label="结束日期"
         />
       </div>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-label font-medium uppercase text-muted-foreground">{t('aggregateStats')}</h3>
+          <h3 className="text-label font-medium uppercase text-muted-foreground">聚合统计</h3>
           <Select value={groupBy} onValueChange={(v) => setGroupBy(v as 'model' | 'day' | 'user')}>
-            <SelectTrigger className={selectClass} aria-label={t('colGroup')}>
+            <SelectTrigger className={selectClass} aria-label="分组">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="model">{t('groupModel')}</SelectItem>
-              <SelectItem value="day">{t('groupDay')}</SelectItem>
-              <SelectItem value="user">{t('groupUser')}</SelectItem>
+              <SelectItem value="model">按模型</SelectItem>
+              <SelectItem value="day">按日期</SelectItem>
+              <SelectItem value="user">按用户</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        {statsError ? (
-          <ErrorState
-            message={t('statsFailed')}
-            hint={(statsError as Error).message}
-            onRetry={() => void refetchStats()}
-            retryLabel={t('retry')}
-            dense
-          />
-        ) : (
-          <DataTable
-            columns={statsColumns}
-            data={statsRows}
-            rowKey={(r) => r.groupKey}
-            loading={statsLoading}
-            loadingRows={3}
-            emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
-            maxHeight={360}
-          />
-        )}
+        <DataTable
+          columns={statsColumns}
+          data={statsRows}
+          rowKey={(r) => r.groupKey}
+          loading={statsLoading}
+          loadingRows={3}
+          emptyState={<span className="text-muted-foreground">暂无数据</span>}
+          maxHeight={360}
+        />
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-label font-medium uppercase text-muted-foreground">{t('callDetails')}</h3>
-        {error ? (
-          <ErrorState
-            message={t('listFailed')}
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel={t('retry')}
-            dense
-          />
-        ) : (
-          <DataTable
-            columns={columns}
-            data={list}
-            rowKey={(l) => l.id}
-            loading={isLoading}
-            loadingRows={8}
-            emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
-            pagination={{ page, pageSize: PAGE_SIZE, total }}
-            onPageChange={setPage}
-          />
-        )}
+        <h3 className="text-label font-medium uppercase text-muted-foreground">调用明细</h3>
+        <DataTable
+          columns={columns}
+          data={list}
+          rowKey={(l) => l.id}
+          loading={isLoading}
+          loadingRows={8}
+          emptyState={<span className="text-muted-foreground">暂无数据</span>}
+          pagination={{ page, pageSize: PAGE_SIZE, total }}
+          onPageChange={setPage}
+        />
       </section>
 
       <LogDetailDialog logId={detailId} onOpenChange={(open) => !open && setDetailId(null)} />

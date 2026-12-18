@@ -12,8 +12,6 @@ import { cn } from '@/lib/utils'
 import { STATUS_STYLE, statusKey } from './helpers'
 import type { Paper } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: Paper[]
@@ -21,13 +19,11 @@ interface Props {
   error: Error | null
   delPending: boolean
   onDelete: (paper: Paper) => void
-  onRetry?: () => void
 }
 
-export function PapersList({ list, isLoading, error, delPending, onDelete, onRetry }: Props) {
+export function PapersList({ list, isLoading, error, delPending, onDelete }: Props) {
   const t = useTranslations('papers')
   const tc = useTranslations('student')
-  const tcom = useTranslations('common')
 
   if (isLoading) {
     return (
@@ -38,16 +34,15 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
     )
   }
   if (error) {
-    return (
-      <ErrorState
-        message={error.message || tcom('loadFailed')}
-        onRetry={onRetry}
-        retryLabel={tcom('retry')}
-      />
-    )
+    return <div className="form-error-box">{error.message}</div>
   }
   if (list.length === 0) {
-    return <Empty icon={FileText} title={t('empty')} />
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+        <FileText className="h-8 w-8 text-muted-foreground" />
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
+      </div>
+    )
   }
   return (
     <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

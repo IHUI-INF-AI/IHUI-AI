@@ -13,7 +13,6 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { PageShell, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface BehaviorStatistics {
   watchTotal: number
@@ -36,14 +35,14 @@ export default function BehaviorPage() {
   const [page, setPage] = React.useState(1)
   const pageSize = 20
 
-  const { data: statistics, isLoading: loadingStats, error: statsError, refetch: refetchStats } = useQuery({
+  const { data: statistics, isLoading: loadingStats } = useQuery({
     queryKey: ['behavior', 'statistics'],
     queryFn: () =>
       apiOrThrow<{ statistics: BehaviorStatistics }>(`/api/admin/behavior/statistics`).then(
         (d) => d.statistics,
       ),
   })
-  const { data: watchData, isLoading: loadingList, error: listError, refetch: refetchList } = useQuery({
+  const { data: watchData, isLoading: loadingList } = useQuery({
     queryKey: ['behavior', 'watch-list', page],
     queryFn: () =>
       apiOrThrow<{ list: WatchRecord[]; total: number }>(
@@ -112,13 +111,6 @@ export default function BehaviorPage() {
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
-        ) : statsError ? (
-          <ErrorState
-            dense
-            message="行为统计加载失败"
-            hint={(statsError as Error).message}
-            onRetry={() => void refetchStats()}
-          />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
             {cards.map((c) => (
@@ -146,16 +138,6 @@ export default function BehaviorPage() {
           data={watchData?.list ?? []}
           rowKey={(w) => w.id}
           loading={loadingList}
-          errorState={
-            listError ? (
-              <ErrorState
-                dense
-                message="浏览记录加载失败"
-                hint={(listError as Error).message}
-                onRetry={() => void refetchList()}
-              />
-            ) : undefined
-          }
           emptyState={
             <div className="flex flex-col items-center justify-center gap-2 py-3">
               <Eye className="h-8 w-8 text-muted-foreground" />

@@ -227,14 +227,14 @@ describe('business logic', () => {
   // 签到奖励
   // ===========================================================================
   describe('sign-in rewards', () => {
-    it('POST /api/zhihui-value/checkin 成功签到返回 201 与积分', async () => {
+    it('POST /api/sign-in 成功签到返回 201 与积分', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(undefined)
       vi.mocked(calculateConsecutiveDays).mockResolvedValue(1)
       vi.mocked(signInWithPoints).mockResolvedValue(mockSignInWithPointsResult)
 
       const res = await server.inject({
         method: 'POST',
-        url: '/api/zhihui-value/checkin',
+        url: '/api/sign-in',
         headers: AUTH_HEADERS,
       })
       expect(res.statusCode).toBe(201)
@@ -242,7 +242,7 @@ describe('business logic', () => {
       expect(body.code).toBe(0)
       expect(body.data.record.signInDate).toBe(TODAY)
       expect(body.data.record.rewardPoints).toBe(10)
-      expect(body.data.points.balanceCents).toBe(10)
+      expect(body.data.points.points).toBe(10)
       // signInWithPoints 应以签到数据和奖励描述调用
       expect(vi.mocked(signInWithPoints)).toHaveBeenCalledWith(
         {
@@ -255,12 +255,12 @@ describe('business logic', () => {
       )
     })
 
-    it('POST /api/zhihui-value/checkin 当天重复签到返回 409', async () => {
+    it('POST /api/sign-in 当天重复签到返回 409', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(mockSignInRecord)
 
       const res = await server.inject({
         method: 'POST',
-        url: '/api/zhihui-value/checkin',
+        url: '/api/sign-in',
         headers: AUTH_HEADERS,
       })
       expect(res.statusCode).toBe(409)
@@ -271,12 +271,12 @@ describe('business logic', () => {
       expect(vi.mocked(signInWithPoints)).not.toHaveBeenCalled()
     })
 
-    it('GET /api/zhihui-value/checkin/today 获取签到状态返回 200', async () => {
+    it('GET /api/sign-in/today 获取签到状态返回 200', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(undefined)
 
       const res = await server.inject({
         method: 'GET',
-        url: '/api/zhihui-value/checkin/today',
+        url: '/api/sign-in/today',
         headers: AUTH_HEADERS,
       })
       expect(res.statusCode).toBe(200)
@@ -286,12 +286,12 @@ describe('business logic', () => {
       expect(body.data.record).toBeFalsy()
     })
 
-    it('GET /api/zhihui-value/checkin/today 已签到时返回 signedIn=true 与记录', async () => {
+    it('GET /api/sign-in/today 已签到时返回 signedIn=true 与记录', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(mockSignInRecord)
 
       const res = await server.inject({
         method: 'GET',
-        url: '/api/zhihui-value/checkin/today',
+        url: '/api/sign-in/today',
         headers: AUTH_HEADERS,
       })
       expect(res.statusCode).toBe(200)
@@ -301,7 +301,7 @@ describe('business logic', () => {
       expect(body.data.record.signInDate).toBe(TODAY)
     })
 
-    it('GET /api/zhihui-value/checkin/history 获取签到日历返回 200', async () => {
+    it('GET /api/sign-in/history 获取签到日历返回 200', async () => {
       vi.mocked(findSignInHistory).mockResolvedValue({
         list: [mockSignInRecord],
         total: 1,
@@ -309,7 +309,7 @@ describe('business logic', () => {
 
       const res = await server.inject({
         method: 'GET',
-        url: '/api/zhihui-value/checkin/history',
+        url: '/api/sign-in/history',
         headers: AUTH_HEADERS,
       })
       expect(res.statusCode).toBe(200)

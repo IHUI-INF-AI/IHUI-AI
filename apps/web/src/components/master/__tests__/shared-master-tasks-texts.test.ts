@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { TEXTS, createMasterTasksT, t } from '../shared-master-tasks-texts'
+import { TEXTS, t } from '../shared-master-tasks-texts'
 
 /**
  * 这张 Web 文案表的防漂移锁（2026-12-14）。
@@ -74,25 +74,6 @@ describe('Web 任务文案表', () => {
 
   it('取不到键时返回键本身（让上面那条测试能抓住，而不是静默空串）', () => {
     expect(t('masterTasks.notARealKey')).toBe('masterTasks.notARealKey')
-  })
-
-  it('五个语种都能取到对应译文（不再五语界面一律中文）', () => {
-    expect(createMasterTasksT('en')('masterTasks.pause')).toBe('Pause')
-    expect(createMasterTasksT('ja')('masterTasks.title')).toBe('マイタスク')
-    expect(createMasterTasksT('ko')('masterTasks.taskCount', { count: 2 })).toBe('2개 작업')
-    expect(createMasterTasksT('zh-TW')('masterTasks.pause')).toBe(t('masterTasks.pause'))
-  })
-
-  it('每一种语言的紧凑表都与 shared 词包逐字一致', () => {
-    const root = path.resolve(HERE, '../../../../../../packages/i18n/messages/shared')
-    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const) {
-      const pack = JSON.parse(fs.readFileSync(path.join(root, `${locale}.json`), 'utf8'))
-        .masterTasks as Record<string, string>
-      const translate = createMasterTasksT(locale)
-      for (const [key, value] of Object.entries(pack)) {
-        expect(translate(`masterTasks.${key}`), `${locale}.${key}`).toBe(value)
-      }
-    }
   })
 
   /**

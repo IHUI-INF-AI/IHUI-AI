@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Boxes } from 'lucide-react'
 
 import {
+  Button,
   Select,
   SelectContent,
   SelectItem,
@@ -27,8 +28,7 @@ import { McpUseManager } from '@/components/mcp/mcp-use-manager'
 import { McpPromptManager } from '@/components/mcp/mcp-prompt-manager'
 import { McpResourceViewer, type McpResource } from '@/components/mcp/mcp-resource-viewer'
 import { McpDataStructure } from '@/components/mcp/mcp-data-structure'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export default function McpProjectsPageClient() {
@@ -117,17 +117,23 @@ function McpResourceBrowser() {
 
   if (isError) {
     return (
-      <ErrorState
-        message={tm('loadFailed')}
-        hint={error instanceof Error && error.message ? error.message : undefined}
-        onRetry={() => void refetch()}
-        retryLabel={tm('retry')}
-      />
+      <div className="rounded-lg bg-card p-6 text-center">
+        <p className="text-body text-destructive">
+          {error instanceof Error && error.message ? error.message : tm('loadFailed')}
+        </p>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+          {tm('retry')}
+        </Button>
+      </div>
     )
   }
 
   if (resources.length === 0) {
-    return <Empty title={tm('noContent')} />
+    return (
+      <p className="ui-card rounded-lg border border-line-container border-dashed p-12 text-center text-body text-muted-foreground">
+        {tm('noContent')}
+      </p>
+    )
   }
 
   return (

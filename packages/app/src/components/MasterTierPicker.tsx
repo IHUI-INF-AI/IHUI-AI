@@ -11,11 +11,18 @@
  * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
  */
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
-import { STROKE_WIDTH, ICON_SIZES, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
@@ -99,7 +106,6 @@ export function MasterTierPicker({
   const triggerStyle: ViewStyle[] = [
     styles.trigger,
     {
-      borderRadius: SPEC.trigger.radius,
       backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
       borderColor: triggerFocused ? tk.line.focus : tk.line.divider,
       opacity: blocked ? 0.5 : 1,
@@ -126,11 +132,10 @@ export function MasterTierPicker({
 
   return (
     <>
-      <Button
+      <Tappable
         ref={triggerRef}
-        variant="secondary"
-        size="mini"
         testID="master-tier-picker-trigger"
+        role="button"
         disabled={blocked}
         accessibilityLabel={`模型档位：${modelTierLabel(tier)}，点击切换`}
         accessibilityState={{ selected: tier !== 'auto', disabled: blocked }}
@@ -143,21 +148,25 @@ export function MasterTierPicker({
         onBlur={() => setTriggerFocused(false)}
         style={triggerStyle}
       >
-        <Gauge size={ICON_SIZES.sm} color={palette.masterGold} />
+        <Gauge size={SPEC.trigger.icon} color={palette.masterGold} />
         <Text style={[styles.triggerText, { color: palette.masterInkMuted }]} numberOfLines={1}>
           {modelTierLabel(tier)}
         </Text>
         <View style={open ? styles.chevronOpen : undefined}>
-          <ChevronDown size={ICON_SIZES.sm} color={palette.masterInkFaint} />
+          <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
         </View>
-      </Button>
+      </Tappable>
 
-      <AppModal visible={open} variant="none" onRequestClose={close} statusBarTranslucent>
+      <AppModal
+        visible={open}
+        variant="none"
+        onRequestClose={close}
+        statusBarTranslucent
+      >
         <View style={styles.modalRoot}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
-            accessibilityRole="button"
             accessibilityLabel="关闭模型档位选择"
           />
           <View
@@ -231,13 +240,14 @@ export function MasterTierPicker({
 }
 
 const styles = StyleSheet.create({
-  // button-exempt: 档位选择器触发钮按共享 MASTER_COMPOSER_SPEC 定尺寸，Web/RN 同源
   trigger: {
     height: SPEC.trigger.height,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPEC.trigger.gap,
     paddingHorizontal: SPEC.trigger.padX,
+    borderRadius: SPEC.trigger.radius,
+    borderWidth: SPEC.trigger.borderWidth,
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
@@ -253,8 +263,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: SPEC.panel.width,
     borderRadius: SPEC.panel.radius,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
+    borderWidth: SPEC.panel.borderWidth,
     padding: SPEC.panel.pad,
   },
   panelHint: {
@@ -271,8 +280,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPEC.option.padX,
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
+    borderWidth: SPEC.option.borderWidth,
   },
   optionTitleRow: {
     flexDirection: 'row',

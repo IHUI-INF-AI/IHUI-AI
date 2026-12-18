@@ -86,7 +86,7 @@ const NEWS_ENTRIES: NewsEntry[] = [
   {
     title: 'C 端 resource 字段配套 + 分类 join 修复',
     description: '前后端字段命名对齐,categoryName join 落地,管理端资源列表查询性能提升 30%。',
-    path: '/news/articles',
+    path: '/articles',
     daysAgo: 1,
     category: 'product',
     source: 'docs/CHANGELOG.md#unreleased-changed',

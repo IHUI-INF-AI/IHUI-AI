@@ -33,7 +33,7 @@ const DAY = 24 * 60 * 60 * 1000
 
 const SEED_ANNOUNCEMENTS: SeedAnnouncement[] = [
   {
-    title: '🚀 中继 API 网关上线:一个 Key 直达全球大模型',
+    title: '🚀 中继 API 中转站上线:一个 Key 直达全球大模型',
     content:
       '智汇 AI 中继网关(Relay)全面开放:OpenAI 兼容协议,实时同步 GPT-5.4 / Claude Opus 5 / Gemini 3.8 / GLM-5.3 / DeepSeek-V4 / Kimi-K3 等旗舰模型;个人号池与团队池双轨并存,支持签到自动续期。配合 101 个内置模型目录与 19 个原生 Provider 适配器,一个 API Key 走天下。',
     type: 'update',

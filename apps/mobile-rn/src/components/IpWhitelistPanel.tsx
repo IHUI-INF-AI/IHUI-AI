@@ -9,7 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
@@ -17,7 +17,7 @@ import {
   rnRadiusFor,
   rnSpacing,
 } from '@ihui/design-tokens'
-import { EmptyState, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
+import { EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -43,7 +43,6 @@ export function IpWhitelistPanel() {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [actionToast, setActionToast] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -67,18 +66,17 @@ export function IpWhitelistPanel() {
     if (busy) return
     setBusy(true)
     setActionError(null)
-    setActionToast(null)
     try {
       const res = await req()
       if (!res.success) {
-        // 400 = 服务端判定的 IP 格式校验错误,留在输入区旁;其余请求/服务端失败统一走顶部 ErrorToast
-        if (res.status === 400) setActionError(t('securityCenter.ipInvalid'))
-        else setActionToast(t('securityCenter.actionFailed'))
+        setActionError(
+          res.status === 400 ? t('securityCenter.ipInvalid') : t('securityCenter.actionFailed'),
+        )
         return
       }
       setIps(Array.isArray(res.data) ? res.data : [])
     } catch {
-      setActionToast(t('securityCenter.actionFailed'))
+      setActionError(t('securityCenter.actionFailed'))
     } finally {
       setBusy(false)
     }
@@ -118,15 +116,16 @@ export function IpWhitelistPanel() {
           <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <ErrorState
-          message={loadError}
-          onRetry={() => void load()}
-          colorScheme={resolvedTheme}
-          dense
-        />
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={() => void load()}
+          accessibilityLabel={loadError}
+        >
+          <Text style={styles.errorText}>{loadError}</Text>
+        </Button>
       ) : ips.length === 0 ? (
         <EmptyState
-          colorScheme={resolvedTheme}
           title={t('securityCenter.ipEmpty')}
           bare
           bareSize="label"
@@ -176,8 +175,7 @@ export function IpWhitelistPanel() {
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
         </Button>
       </View>
-      {actionError ? <FieldError colorScheme={resolvedTheme} message={actionError} /> : null}
-      {actionToast ? <ErrorToast message={actionToast} /> : null}
+      {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
     </View>
   )
 }
@@ -205,8 +203,9 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-  
-backgroundColor: tokens.surface.inputBg,},
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+  },
   ip: {
     flex: 1,
     fontSize: rnType.bodySm.size,
@@ -226,6 +225,11 @@ backgroundColor: tokens.surface.inputBg,},
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
+  },
+  errorText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.danger.deepText,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -159,6 +159,7 @@ vi.mock('@/components/feedback/ConfirmDialog', () => ({ ConfirmDialog: () => nul
 vi.mock('@/components/data', () => ({
   Badge: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }))
+vi.mock('@/components/mcp/mcp-quality-dashboard', () => ({ McpQualityDashboard: () => null }))
 vi.mock('@/components/mcp/mcp-scoring-badges', () => ({
   ReviewBadge: () => null,
   ScoringBadges: () => null,

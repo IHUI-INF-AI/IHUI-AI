@@ -24,13 +24,7 @@ import {
   type AiSkillMeta,
   type SkillImportData,
 } from '@ihui/api-client'
-import {
-  AiSkillScreen as SharedAiSkillScreen,
-  ErrorToast,
-  FieldError,
-  TextField,
-  type AiSkillListItem,
-} from '@ihui/rn-app'
+import { AiSkillScreen as SharedAiSkillScreen, TextField, type AiSkillListItem } from '@ihui/rn-app'
 import { semanticIconName } from '@ihui/shared/icons'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -69,8 +63,7 @@ export function AiSkillScreen() {
   const [error, setError] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   const [importJson, setImportJson] = useState('')
-  const [importFieldError, setImportFieldError] = useState('')
-  const [importToastError, setImportToastError] = useState('')
+  const [importError, setImportError] = useState('')
   const [importing, setImporting] = useState(false)
 
   const load = useCallback(async () => {
@@ -106,8 +99,7 @@ export function AiSkillScreen() {
   }
 
   const openImport = () => {
-    setImportFieldError('')
-    setImportToastError('')
+    setImportError('')
     setImportOpen(true)
   }
 
@@ -123,24 +115,24 @@ export function AiSkillScreen() {
   const handleImport = async () => {
     const trimmed = importJson.trim()
     if (!trimmed) {
-      setImportFieldError(t('aiSkill.importInvalidJson'))
+      setImportError(t('aiSkill.importInvalidJson'))
       return
     }
     let parsed: Record<string, unknown>
     try {
       const rawParsed: unknown = JSON.parse(trimmed)
       if (typeof rawParsed !== 'object' || rawParsed === null || Array.isArray(rawParsed)) {
-        setImportFieldError(t('aiSkill.importInvalidJson'))
+        setImportError(t('aiSkill.importInvalidJson'))
         return
       }
       parsed = rawParsed as Record<string, unknown>
     } catch {
-      setImportFieldError(t('aiSkill.importInvalidJson'))
+      setImportError(t('aiSkill.importInvalidJson'))
       return
     }
     const name = parsed.name
     if (typeof name !== 'string' || !name.trim()) {
-      setImportFieldError(t('aiSkill.importMissingName'))
+      setImportError(t('aiSkill.importMissingName'))
       return
     }
 
@@ -156,13 +148,12 @@ export function AiSkillScreen() {
       sourceUrl: typeof parsed.sourceUrl === 'string' ? parsed.sourceUrl : '',
     }
 
-    setImportFieldError('')
-    setImportToastError('')
+    setImportError('')
     setImporting(true)
     try {
       const r = await importAiSkill(data)
       if (!r.success) {
-        setImportToastError(r.error || t('aiSkill.importFailed'))
+        setImportError(r.error || t('aiSkill.importFailed'))
         return
       }
       setImportOpen(false)
@@ -170,7 +161,7 @@ export function AiSkillScreen() {
       appAlert(t('aiSkill.importSuccess'))
       void load()
     } catch {
-      setImportToastError(t('aiSkill.importFailed'))
+      setImportError(t('aiSkill.importFailed'))
     } finally {
       setImporting(false)
     }
@@ -207,8 +198,7 @@ export function AiSkillScreen() {
             value={importJson}
             onChangeText={(value) => {
               setImportJson(value)
-              setImportFieldError('')
-              setImportToastError('')
+              if (importError) setImportError('')
             }}
             multiline
             textAlignVertical="top"
@@ -218,10 +208,7 @@ export function AiSkillScreen() {
             placeholder='{"name": "my-skill"}'
             style={styles.importInput}
           />
-          {importFieldError ? (
-            <FieldError colorScheme={resolvedTheme} message={importFieldError} />
-          ) : null}
-          {importToastError ? <ErrorToast message={importToastError} /> : null}
+          {importError ? <Text style={styles.importError}>{importError}</Text> : null}
           <View style={styles.importActions}>
             <Button variant="outline" size="sm" onPress={closeImport} disabled={importing}>
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
@@ -267,6 +254,11 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontFamily: RN_FONT_FAMILIES.mono,
   },
+  importError: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.danger.deepText,
+  },
   importActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -277,9 +269,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
-  },
-  successButton: {
-    gap: rnSpacing['2xs'],
   },
   successText: {
     fontSize: rnType.body.size,

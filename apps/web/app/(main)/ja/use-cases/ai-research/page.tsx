@@ -125,7 +125,7 @@ const problems = [
 const capabilities = [
   {
     title: '30+ DB 横断検索',
-    desc: 'arXiv / PubMed / IEEE / CNKI / Wanfang / Springer / Elsevier などの学術 DB を統合検索、新論文を毎日自動で取り込み。',
+    desc: 'arXiv / PubMed / IEEE / CNKI / Wanfang / Springer / Elsevier などの学術 DB を統合検索、新論文を毎日自動入库。',
   },
   {
     title: 'PDF スマート解析',
@@ -173,7 +173,7 @@ const toolchain = [
     purpose: 'arXiv / PubMed / CNKI / Wanfang などのデータソースアダプタ',
   },
   { name: 'Tauri 2 デスクトップ', purpose: 'オフライン文献庫 + ローカル PDF 注釈' },
-  { name: 'WXT ブラウザ拡張', purpose: 'Google Scholar / PubMed 上でワンクリックで取り込み' },
+  { name: 'WXT ブラウザ拡張', purpose: 'Google Scholar / PubMed 上でワンクリック入库' },
   { name: 'Taro 4 ミニプログラム', purpose: 'モバイル文献速読 + メモ' },
   { name: 'CLI コマンドライン', purpose: '文献の一括管理と BibTeX エクスポート' },
 ]

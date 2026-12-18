@@ -268,7 +268,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    playerIcon: { fontSize: GLYPH_BOX_SIZES.lg, color: rnCssLight.white95 },
     playerHint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,

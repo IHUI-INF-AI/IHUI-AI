@@ -161,7 +161,7 @@ export class QoderUpstreamError extends Error {
 
 /**
  * 网关对外模型名 → 上游裸名。
- * 网关对外用 `provider/model` 形态(如 `qoder/auto`,与 workbuddy/xxx 同族),
+ * 中转站对外用 `provider/model` 形态(如 `qoder/auto`,与 workbuddy/xxx 同族),
  * 而 SDK 的 `options.model` 只认上游自己的名字(`auto` / 具体模型 id),
  * 带前缀传过去会被当成不存在的模型 —— 故在出网前剥掉第一段前缀。
  */
@@ -186,19 +186,13 @@ export function buildBridgeBody(req: NormalizedChatRequest): Record<string, unkn
           if (m.role === 'tool') {
             const id = (m as { tool_call_id?: string }).tool_call_id
             const raw = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '')
-            return {
-              role: 'user',
-              content: `${id ? `【工具结果 ${id}】` : '【工具结果】'}\n${raw}`,
-            }
+            return { role: 'user', content: `${id ? `【工具结果 ${id}】` : '【工具结果】'}\n${raw}` }
           }
           return { role: m.role, content: m.content }
         })
     : []
   if (messages.length > 0 && messages[messages.length - 1]?.role !== 'user') {
-    messages.push({
-      role: 'user',
-      content: '请基于以上工具结果继续完成任务;若已完成,直接给出最终答复。',
-    })
+    messages.push({ role: 'user', content: '请基于以上工具结果继续完成任务;若已完成,直接给出最终答复。' })
   }
   // 文本工具桥(2026-12-12):qoder 桥的 options.tools 是 SDK 内置工具白名单,
   // 不收外部 schema(桥内固定 tools=[]),故把协议作为 system 消息注入正文面。
@@ -292,8 +286,7 @@ async function* parseBridgeSseWithTools(
     if (typeof content === 'string') text += content
   }
   const head = chunks[0] ?? {}
-  const id =
-    typeof head['id'] === 'string' ? head['id'] : `chatcmpl-qoder-${Date.now().toString(36)}`
+  const id = typeof head['id'] === 'string' ? head['id'] : `chatcmpl-qoder-${Date.now().toString(36)}`
   const model = typeof head['model'] === 'string' ? head['model'] : 'qoder'
   const created =
     typeof head['created'] === 'number' ? head['created'] : Math.floor(Date.now() / 1000)

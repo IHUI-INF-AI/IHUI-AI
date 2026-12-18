@@ -250,11 +250,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
-  cancelText: {
-    color: tokens.text.secondary,
-    fontSize: rnType.body.size,
-    marginTop: rnSpacing.xs,
-  },
   // ── 已授权:相机层(恒白文字 + 阴影) ──
   overlay: {
     position: 'absolute',

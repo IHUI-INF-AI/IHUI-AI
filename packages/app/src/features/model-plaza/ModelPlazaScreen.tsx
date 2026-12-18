@@ -14,7 +14,14 @@ import type {
 } from '../../types'
 import { sortModelProviders, MODEL_PLAZA_ALL_PROVIDERS } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  rnSpacingFor,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -49,7 +56,7 @@ const TYPE_TABS: { id: ModelPlazaTypeFilter; labelKey: string }[] = [
  * 厂商图标首字母映射。
  * 品牌底色不在此写字面量:唯一来源是 provider-colors.ts 的 PROVIDER_BRAND_COLORS
  * (外部品牌资产、不随主题变换,该文件在此前是无人 import 的死代码)。
- * 这里只保留「厂商 id → 首字母」的展示映射,bg 在 providerIcon() 里按 id 现取单一源。
+ * 这里只保留"厂商 id → 首字母"的展示映射,bg 在 providerIcon() 里按 id 现取单一源。
  */
 const PROVIDER_LETTERS: Record<string, string> = {
   openai: 'O',
@@ -263,7 +270,7 @@ export function ModelPlazaScreen({
         ListEmptyComponent={
           // 骨架屏只在「真的还没有任何数据」时出现。
           // 2026-12-16 真机复现:搜索无结果时若只看 loading 标记,会一直停在 4 条骨架卡上,
-          // 用户以为还在加载,实际是「搜不到」 —— 有数据打底就一律走空态。
+          // 用户以为还在加载,实际是"搜不到" —— 有数据打底就一律走空态。
           loading && items.length === 0 ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : error ? (
@@ -382,8 +389,8 @@ function createStyles(tk: AppThemeTokens) {
     providerTabIconText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
-      // 品牌底上的文字走主题 onBrand 档(浅色白字 / 深色黑字),不写死浅色 token
-      color: tk.surface.onBrand,
+      // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
+      color: rnCssLight.primaryForeground,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {
@@ -391,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     providerHeader: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)

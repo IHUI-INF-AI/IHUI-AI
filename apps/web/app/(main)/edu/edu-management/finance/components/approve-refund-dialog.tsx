@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 
 import {
@@ -43,7 +42,6 @@ export function ApproveRefundDialog({
   refund: ApproveRefundTarget | null
   onApprove: (id: string, status: 'approved' | 'rejected', remark: string) => Promise<void>
 }) {
-  const t = useTranslations('eduFinance')
   const [remark, setRemark] = React.useState('')
   const [processing, setProcessing] = React.useState(false)
 
@@ -66,36 +64,34 @@ export function ApproveRefundDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('approveTitle')}</DialogTitle>
+          <DialogTitle>审批退费申请</DialogTitle>
         </DialogHeader>
         {refund && (
           <div className="space-y-3 py-2">
             <div className="rounded-md p-3 text-body space-y-1">
               <p>
-                <span className="text-muted-foreground">{t('studentPrefix')}</span>
+                <span className="text-muted-foreground">学员：</span>
                 {refund.studentName}
               </p>
               <p>
-                <span className="text-muted-foreground">{t('classPrefix')}</span>
+                <span className="text-muted-foreground">班级：</span>
                 {refund.className}
               </p>
               <p>
-                <span className="text-muted-foreground">{t('amountPrefix')}</span>
-                <span className="font-medium">
-                  {t('amountYuan', { amount: refund.amount.toLocaleString() })}
-                </span>
+                <span className="text-muted-foreground">金额：</span>
+                <span className="font-medium">{refund.amount.toLocaleString()}元</span>
               </p>
               <p>
-                <span className="text-muted-foreground">{t('reasonPrefix')}</span>
+                <span className="text-muted-foreground">原因：</span>
                 {refund.reason}
               </p>
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('reviewRemark')}</Label>
+              <Label>审批意见</Label>
               <Input
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                placeholder={t('reviewRemarkPlaceholder')}
+                placeholder="可选，审批意见"
               />
             </div>
           </div>
@@ -111,7 +107,7 @@ export function ApproveRefundDialog({
             ) : (
               <XCircle className="mr-1 h-4 w-4" />
             )}
-            {t('reject')}
+            驳回
           </Button>
           <Button variant="default" onClick={() => handleAction('approved')} disabled={processing}>
             {processing ? (
@@ -119,7 +115,7 @@ export function ApproveRefundDialog({
             ) : (
               <CheckCircle2 className="mr-1 h-4 w-4" />
             )}
-            {t('approve')}
+            批准
           </Button>
         </DialogFooter>
       </DialogContent>

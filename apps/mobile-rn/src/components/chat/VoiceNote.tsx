@@ -50,7 +50,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react-native'
-import { CategoryMenu, SearchInput, TextField, FieldError } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import {
   createVoiceNote,
   deleteVoiceNote,
@@ -388,11 +388,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {errorCode && (
-            <FieldError
-              colorScheme={currentRnTheme()}
-              message={t(`chat.voiceNote.errors.${errorCode}`)}
-              testID="voice-note-error"
-            />
+            <Text style={styles.errorText} testID="voice-note-error">
+              {t(`chat.voiceNote.errors.${errorCode}`)}
+            </Text>
           )}
 
           {phase === 'completed' && transcript && (
@@ -548,11 +546,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {listError && (
-            <FieldError
-              colorScheme={currentRnTheme()}
-              message={t('chat.voiceNote.errors.loadFailed')}
-              testID="voice-note-list-error"
-            />
+            <Text style={styles.errorText} testID="voice-note-list-error">
+              {t('chat.voiceNote.errors.loadFailed')}
+            </Text>
           )}
 
           {/* 归档列表(服务端事实源:新建→落库→插入对话→归档/分组/删除) */}
@@ -690,6 +686,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
+  errorText: {
+    fontSize: rnType.label.size,
+    color: tokens.danger.deepText,
+    marginBottom: rnSpacing.sm,
+  },
   pendingText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -697,12 +698,13 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   transcriptBox: {
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.containerStrong,
     borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
     maxHeight: 128,
-  
-backgroundColor: tokens.surface.inputBg,},
+  },
   transcriptText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -742,6 +744,7 @@ backgroundColor: tokens.surface.inputBg,},
     marginBottom: rnSpacing.sm,
   },
   chip: {
+    borderWidth: STROKE_WIDTH.base,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,

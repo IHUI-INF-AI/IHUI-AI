@@ -18,7 +18,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Theme {
   id: string
@@ -43,26 +43,15 @@ export default function ExportPage() {
   const [importPreview, setImportPreview] = React.useState<string | null>(null)
   const fileRef = React.useRef<HTMLInputElement>(null)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const r = await fetchApi<Theme[]>('/api/admin/themes')
-      if (!r.success) throw new Error(r.error ?? '加载主题失败')
-      if (r.data) {
+  React.useEffect(() => {
+    fetchApi<Theme[]>('/api/admin/themes').then((r) => {
+      if (r.success && r.data) {
         setThemes(r.data)
         if (r.data[0]) setThemeId(r.data[0].id)
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '加载主题失败')
-    } finally {
       setLoading(false)
-    }
+    })
   }, [])
-
-  React.useEffect(() => {
-    void load()
-  }, [load])
 
   async function genPreview() {
     if (!themeId) return
@@ -139,12 +128,10 @@ export default function ExportPage() {
       </div>
 
       {error && (
-        <ErrorState
-          message="主题导出失败"
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel="刷新列表"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.export.error' }}
+          variant="danger"
+          description={error}
         />
       )}
 

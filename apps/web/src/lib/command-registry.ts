@@ -164,7 +164,7 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     id: 'ai-world',
     group: 'navigate',
     icon: Globe,
-    action: { type: 'navigate', href: '/news/ai-world' },
+    action: { type: 'navigate', href: '/ai-world' },
   },
   {
     id: 'profile',

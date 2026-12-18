@@ -21,7 +21,6 @@ import {
   type SubagentGlobalStats,
 } from '@ihui/api-client'
 import { RunDetail } from './DispatchHistoryRunDetail'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
@@ -49,14 +48,12 @@ export default function DispatchHistoryPanel() {
   const [dispatches, setDispatches] = React.useState<SubagentDispatch[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [statsError, setStatsError] = React.useState(false)
   const [filter, setFilter] = React.useState<StatusFilter>('all')
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
   const refresh = React.useCallback(async () => {
     setLoading(true)
     setError(null)
-    setStatsError(false)
     try {
       const [allRes, statsRes] = await Promise.all([
         getAllSubagentDispatches({ limit: 200 }),
@@ -64,7 +61,6 @@ export default function DispatchHistoryPanel() {
       ])
       setDispatches(allRes.dispatches)
       setStats(statsRes)
-      setStatsError(statsRes === null)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -87,14 +83,11 @@ export default function DispatchHistoryPanel() {
     [dispatches, selectedId],
   )
 
-  const statChips: { label: string; value: number | string }[] = [
-    {
-      label: t('statsTotal'),
-      value: statsError ? '—' : (stats?.total ?? stats?.totalDispatches ?? dispatches.length),
-    },
-    { label: t('statsActive'), value: statsError ? '—' : (stats?.active ?? 0) },
-    { label: t('statsCompleted'), value: statsError ? '—' : (stats?.completed ?? 0) },
-    { label: t('statsFailed'), value: statsError ? '—' : (stats?.failed ?? 0) },
+  const statChips: { label: string; value: number }[] = [
+    { label: t('statsTotal'), value: stats?.total ?? stats?.totalDispatches ?? dispatches.length },
+    { label: t('statsActive'), value: stats?.active ?? 0 },
+    { label: t('statsCompleted'), value: stats?.completed ?? 0 },
+    { label: t('statsFailed'), value: stats?.failed ?? 0 },
   ]
 
   return (
@@ -124,14 +117,6 @@ export default function DispatchHistoryPanel() {
         ))}
       </div>
 
-      {statsError && (
-        <ErrorState
-          dense
-          message="统计数据加载失败"
-          onRetry={() => void refresh()}
-          className="mb-4"
-        />
-      )}
       {error && <p className="mb-4 text-body text-destructive">{error}</p>}
 
       {/* 状态筛选 + 列表/详情双栏 */}

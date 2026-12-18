@@ -23,7 +23,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { zhihuiValueAccounts } from '@ihui/database'
+import { userMargins } from '@ihui/database'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
@@ -104,20 +104,20 @@ const h = vi.hoisted(() => {
   const applyMarginWrite = (values: any, conflict: any) => {
     if (!state.marginRowExists) {
       state.marginRowExists = true
-      state.balance = Number(values?.balanceCents ?? 0)
-      return [{ balanceCents: state.balance }]
+      state.balance = Number(values?.tokenQuantity ?? 0)
+      return [{ tokenQuantity: state.balance }]
     }
-    const setValue = conflict?.set?.balanceCents
+    const setValue = conflict?.set?.tokenQuantity
     if (typeof setValue === 'number') {
       state.balance = setValue
-      return [{ balanceCents: state.balance }]
+      return [{ tokenQuantity: state.balance }]
     }
     const params = numericParamsOf(setValue)
     if (params.length === 0) {
       throw new Error('F-10 夹具:无法从 set 表达式解析增量参数')
     }
     state.balance += params[params.length - 1]
-    return [{ balanceCents: state.balance }]
+    return [{ tokenQuantity: state.balance }]
   }
 
   const insert = vi.fn((table: unknown) => {
@@ -125,7 +125,7 @@ const h = vi.hoisted(() => {
     const p: any = {}
     p.values = (values: any) => {
       state.writes.push({ table: name, kind: 'insert', values })
-      if (name === 'zhihui_value_transactions') state.flows.push(values)
+      if (name === 'token_flows') state.flows.push(values)
       const q: any = Promise.resolve(undefined)
       q.onConflictDoUpdate = (conflict: any) => {
         state.writes.push({ table: name, kind: 'conflict', conflict })
@@ -158,8 +158,8 @@ const h = vi.hoisted(() => {
     selectChain((table) => {
       state.txSelectTables.push(table)
       // 并发旧读快照:两个事务都读到同一旧行版本
-      if (table === 'zhihui_value_accounts') {
-        return [{ userId: 'user-1', balanceCents: state.staleSnapshot, frozenCents: 0 }]
+      if (table === 'user_margins') {
+        return [{ userId: 'user-1', tokenQuantity: state.staleSnapshot, frozenQuantity: 0 }]
       }
       return []
     }),
@@ -173,8 +173,8 @@ const h = vi.hoisted(() => {
       state.dbReadSelectTables.push(table)
       if (table === 'usdt_payments') return state.orderQueue.shift() ?? []
       if (table === 'system_configs') return state.configRows
-      if (table === 'zhihui_value_accounts') {
-        return [{ userId: 'user-1', balanceCents: state.staleSnapshot, frozenCents: 0 }]
+      if (table === 'user_margins') {
+        return [{ userId: 'user-1', tokenQuantity: state.staleSnapshot, frozenQuantity: 0 }]
       }
       return []
     }),
@@ -234,7 +234,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
+describe('F-10 USDT 入账 user_margins 必须原子增量', () => {
   it('① 两笔确认后余额为两笔之和(旧读快照不会覆盖已入账增量)', async () => {
     h.state.orderQueue.push([pendingOrder(ORDER_A, AMOUNT_A)])
     h.state.orderQueue.push([pendingOrder(ORDER_B, AMOUNT_B)])
@@ -247,33 +247,33 @@ describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
     expect(r2).toEqual({ orderId: ORDER_B, status: 'confirmed', tokensCredited: 2000 })
     // 读后写实现会停在 5000+2000=7000(第一笔被覆盖)
     expect(h.state.balance).toBe(OLD_BALANCE + 1000 + 2000)
-    expect(h.state.flows.map((flow) => flow.balanceAfterCents)).toEqual([6000, 8000])
+    expect(h.state.flows.map((flow) => flow.balanceAfter)).toEqual([6000, 8000])
   })
 
-  it('② 落库是单条 `balance_cents + $n` 自增表达式,且事务内不再读 zhihui_value_accounts', async () => {
+  it('② 落库是单条 `token_quantity + $n` 自增表达式,且事务内不再读 user_margins', async () => {
     h.state.orderQueue.push([pendingOrder(ORDER_A, AMOUNT_A)])
     await confirmUsdtPayment(ORDER_A, '0xf10a', AMOUNT_A)
 
     const conflictWrite = h.state.writes.find(
-      (write) => write.table === 'zhihui_value_accounts' && write.kind === 'conflict',
+      (write) => write.table === 'user_margins' && write.kind === 'conflict',
     )
     expect(conflictWrite).toBeTruthy()
 
-    const setValue = conflictWrite!.conflict.set.balanceCents
+    const setValue = conflictWrite!.conflict.set.tokenQuantity
     // 应用层相加后的绝对值(读后写的产物)必须不存在
     expect(typeof setValue).not.toBe('number')
 
     const rendered = dialect.sqlToQuery(setValue)
-    expect(rendered.sql).toMatch(/balance_cents"?\s*\+\s*\$\d+/)
+    expect(rendered.sql).toMatch(/token_quantity"?\s*\+\s*\$\d+/)
     expect(rendered.params).toEqual([1000])
 
     // 冲突目标必须是 user_id 主键,保证并发落在同一行上重算
-    expect(conflictWrite!.conflict.target).toBe(zhihuiValueAccounts.userId)
+    expect(conflictWrite!.conflict.target).toBe(userMargins.userId)
 
     // 读后写的另一半:事务内 SELECT user_margins 或写绝对值 UPDATE,都算回退
-    expect(h.state.txSelectTables).not.toContain('zhihui_value_accounts')
+    expect(h.state.txSelectTables).not.toContain('user_margins')
     expect(
-      h.state.writes.filter((write) => write.table === 'zhihui_value_accounts' && write.kind === 'update'),
+      h.state.writes.filter((write) => write.table === 'user_margins' && write.kind === 'update'),
     ).toEqual([])
   })
 
@@ -282,11 +282,11 @@ describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
     await confirmUsdtPayment(ORDER_A, '0xf10a', AMOUNT_A)
 
     expect(h.state.flows).toHaveLength(1)
-    expect(h.state.flows[0].balanceAfterCents).toBe(OLD_BALANCE + 1000)
-    expect(h.state.flows[0].balanceAfterCents).not.toBe(OLD_BALANCE)
+    expect(h.state.flows[0].balanceAfter).toBe(OLD_BALANCE + 1000)
+    expect(h.state.flows[0].balanceAfter).not.toBe(OLD_BALANCE)
   })
 
-  it('④ zhihui_value_accounts 无行时保留创建兜底,首笔从 0 起算', async () => {
+  it('④ user_margins 无行时保留创建兜底,首笔从 0 起算', async () => {
     h.state.marginRowExists = false
     h.state.balance = 0
     h.state.staleSnapshot = 0
@@ -296,7 +296,7 @@ describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
 
     expect(r).toEqual({ orderId: ORDER_A, status: 'confirmed', tokensCredited: 1000 })
     expect(h.state.balance).toBe(1000)
-    expect(h.state.flows[0].balanceAfterCents).toBe(1000)
+    expect(h.state.flows[0].balanceAfter).toBe(1000)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

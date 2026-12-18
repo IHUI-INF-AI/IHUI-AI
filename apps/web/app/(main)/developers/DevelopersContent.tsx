@@ -20,8 +20,6 @@ import {
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { useTranslations } from 'next-intl'
 
 interface RateLimit {
   qps: number
@@ -76,8 +74,7 @@ const TIER_LABELS: Array<{ key: keyof DeveloperInfo['rateLimits']; label: string
 const numFmt = new Intl.NumberFormat('zh-CN')
 
 export function DevelopersContent(): React.JSX.Element {
-  const tc = useTranslations('common')
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['developer-info'],
     queryFn: fetchDevInfo,
   })
@@ -94,13 +91,9 @@ export function DevelopersContent(): React.JSX.Element {
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl ui-card form-error-box">
         <h1 className="sr-only">开发者门户</h1>
-        <ErrorState
-          message={(error as Error)?.message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        {(error as Error)?.message ?? '加载开发者信息失败'}
       </div>
     )
   }

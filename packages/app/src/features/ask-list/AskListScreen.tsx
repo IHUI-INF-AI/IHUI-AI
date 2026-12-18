@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskListScreenProps } from '../../types'
 
 import {
-
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnControlHeight,
@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     cardIcon: {
       width: rnControlHeight.medium,
@@ -175,6 +175,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.divider,
       backgroundColor: tk.surface.muted,
     },
     cardMain: { flex: 1, minWidth: 0 },

@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   // 失败轮错误卡片(与 web D22 / miniapp 同形态:警示头 + 正文 + 重试出口)
-  msgAlertCard: {
+  msgErrorCard: {
     width: '100%',
     borderRadius: rnRadiusFor.card,
     borderWidth: STROKE_WIDTH.base,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.error.bg,
     overflow: 'hidden',
   },
-  msgAlertHeader: {
+  msgErrorHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
@@ -154,19 +154,19 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     backgroundColor: tokens.danger.light,
   },
-  msgAlertTitle: {
+  msgErrorTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.error.onBg,
   },
-  msgAlertBody: {
+  msgErrorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.error.onBg,
   },
-  msgAlertRetry: {
+  msgErrorRetry: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  msgAlertRetryText: {
+  msgErrorRetryText: {
     fontSize: rnType.label.size,
     color: tokens.error.onBg,
   },
@@ -475,21 +475,18 @@ export function ChatMessageItem({
           {isFailed ? (
             // 失败轮:错误卡片(警示头 + 正文 + 重试出口),整块替换正文 —— 与 web D22 /
             // miniapp 同一形态,跨端一致:失败不产出内容,也不能看起来像一次正常回答。
-            <View testID={`message-error-card-${item.id}`} style={styles.msgAlertCard}>
-              <View style={styles.msgAlertHeader}>
+            <View testID={`message-error-card-${item.id}`} style={styles.msgErrorCard}>
+              <View style={styles.msgErrorHeader}>
                 <AlertTriangle size={ICON_SIZES.sm} color={tokens.error.onBg} />
-                {/* error-presentation-exempt: 聊天失败轮整块错误卡片的标题，属于消息级不可替代状态展示而非请求提示 */}
-                <Text testID={`message-error-title-${item.id}`} style={styles.msgAlertTitle}>
+                <Text testID={`message-error-title-${item.id}`} style={styles.msgErrorTitle}>
                   {errorView?.title ?? t('chatAlert.errorTitle')}
                 </Text>
               </View>
-              {/* error-presentation-exempt: 聊天失败轮整块错误卡片的详情正文，属于消息级不可替代状态展示而非请求提示 */}
-              <Text style={styles.msgAlertBody} selectable>
+              <Text style={styles.msgErrorBody} selectable>
                 {errorView?.detail ?? item.content}
               </Text>
               {(catalogNextStep ?? errorView?.actionLabel) ? (
-                /* error-presentation-exempt: 聊天失败轮整块错误卡片的下一步建议，属于消息级不可替代状态展示而非请求提示 */
-                <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgAlertBody}>
+                <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgErrorBody}>
                   {catalogNextStep ?? errorView?.actionLabel}
                 </Text>
               ) : null}
@@ -497,12 +494,12 @@ export function ChatMessageItem({
                 <Button
                   variant="ghost"
                   size="mini"
-                  style={styles.msgAlertRetry}
+                  style={styles.msgErrorRetry}
                   onPress={retryLastTurn}
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
                   <RefreshCw size={ICON_SIZES.sm} color={tokens.error.onBg} />
-                  <Text style={styles.msgAlertRetryText}>{t('chatAlert.errorRetry')}</Text>
+                  <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
                 </Button>
               ) : null}
             </View>

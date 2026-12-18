@@ -157,21 +157,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      maxWidth: '60%',
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     headerSpacer: {
       width: 40,
     },
@@ -199,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chunkCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
     },
     chunkIndex: {

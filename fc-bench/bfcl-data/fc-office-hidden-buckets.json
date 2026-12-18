@@ -1,0 +1,88 @@
+[
+  {
+    "bucket": "请假",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "报销",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "审批",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "日程",
+    "total": 3,
+    "graded": 3,
+    "passed": 2,
+    "failed": 1,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 0.6666666666666666,
+    "failed_ids": [
+      "fc-office-011"
+    ],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "文档",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "表格",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  },
+  {
+    "bucket": "交付物",
+    "total": 3,
+    "graded": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "missing": 0,
+    "pass_rate": 1.0,
+    "failed_ids": [],
+    "skipped_ids": []
+  }
+]

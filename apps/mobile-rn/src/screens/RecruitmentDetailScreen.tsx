@@ -15,8 +15,9 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -54,13 +55,10 @@ export function RecruitmentDetailScreen() {
   const [plan, setPlan] = useState<RecruitmentPlan | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
   const highlight = Number(route.params?.id ?? -1)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    setError('')
     void (async () => {
       try {
         const res = await fetchApi<RecruitmentPlan>('/api/recruitment')
@@ -76,7 +74,7 @@ export function RecruitmentDetailScreen() {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [])
 
   const tk = tokens
 
@@ -100,12 +98,9 @@ export function RecruitmentDetailScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载计划…</Text>
         </View>
       ) : error ? (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={error}
-          onRetry={() => setReloadKey((k) => k + 1)}
-        />
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+        </View>
       ) : !plan ? null : (
         <ScrollView contentContainerStyle={styles.body}>
           <BrandHero
@@ -126,7 +121,9 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.stat,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: index === highlight ? tk.brand.cta : tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -163,7 +160,9 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -183,7 +182,9 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -201,7 +202,6 @@ export function RecruitmentDetailScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     minWidth: 100,
     gap: rnSpacing['2xs'],
   },
-  section: { gap: rnSpacingFor.cardGap, marginTop: rnSpacing.sm },
+  section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
   sectionTitle: {
     fontSize: rnType.subtitle.size,
     lineHeight: rnType.subtitle.lineHeight,

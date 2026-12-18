@@ -25,7 +25,6 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -222,21 +221,10 @@ export default function DeveloperEnterprisePage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {profileQ.isError ? (
-            <ErrorState
-              message="企业认证信息加载失败"
-              hint={profileQ.error instanceof Error ? profileQ.error.message : undefined}
-              onRetry={() => void profileQ.refetch()}
-              retryLabel="重试"
-            />
-          ) : profileQ.isLoading ? (
-            <p className="py-4 text-center text-body text-muted-foreground">加载中…</p>
-          ) : (
-            <>
-              {p?.status === 'rejected' && p.rejectReason && (
-                <p className="text-label text-destructive">驳回原因:{p.rejectReason}</p>
-              )}
-              {p?.status === 'approved' ? (
+          {p?.status === 'rejected' && p.rejectReason && (
+            <p className="text-label text-destructive">驳回原因:{p.rejectReason}</p>
+          )}
+          {p?.status === 'approved' ? (
             <p className="text-body text-muted-foreground">
               {p.companyName} 已通过认证,可签署企业合同与申请开票。
             </p>
@@ -287,8 +275,6 @@ export default function DeveloperEnterprisePage() {
               >
                 <span>{p ? '重新提交认证' : '提交认证'}</span>
               </Button>
-            </>
-          )}
             </>
           )}
         </CardContent>
@@ -438,13 +424,6 @@ export default function DeveloperEnterprisePage() {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
               加载中...
             </div>
-          ) : listsQ.isError ? (
-            <ErrorState
-              message="合同列表加载失败"
-              hint={listsQ.error instanceof Error ? listsQ.error.message : undefined}
-              onRetry={() => void listsQ.refetch()}
-              retryLabel="重试"
-            />
           ) : (listsQ.data?.contracts ?? []).length === 0 ? (
             <div className="flex flex-col items-start gap-2">
               <p className="text-label text-muted-foreground">

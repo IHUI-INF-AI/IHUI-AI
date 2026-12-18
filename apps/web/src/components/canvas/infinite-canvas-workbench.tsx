@@ -32,7 +32,6 @@ import {
   viewportForPinch,
   type CanvasNode,
 } from '@ihui/shared/canvas'
-import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { CanvasWorkbenchContext, type CanvasWorkbenchContextValue } from './canvas-context'
@@ -69,9 +68,6 @@ function buildFlowNode(node: CanvasNode, selected: boolean): CanvasFlowNode {
 
 /** Web 端 LibTV 风格无限画布工作台(与 RN 共用 shared/canvas 的文档模型与同步控制器) */
 export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () => void }) {
-  const t = useTranslations('canvasWorkbench')
-  const tRef = React.useRef(t)
-  tRef.current = t
   const store = React.useMemo(() => createCanvasStore(createStarterCanvasDocument()), [])
   const controller = React.useMemo(
     () => new CanvasSyncController(store, webCanvasSyncAdapter),
@@ -165,17 +161,17 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
 
   const handleSave = React.useCallback(async () => {
     if (controller.getState().status === 'conflict') {
-      toast.info(tRef.current('conflictChooseFirst'))
+      toast.info('请先在画布下方选择保留本地或采用云端版本')
       return
     }
     if (controller.getState().currentProjectId) {
       const saved = await controller.saveNow()
-      if (saved) toast.success(tRef.current('saved'))
+      if (saved) toast.success('画布已保存')
       return
     }
     try {
       await controller.createProject(store.getState().doc.title, store.getState().doc)
-      toast.success(tRef.current('savedToCloud'))
+      toast.success('画布已保存到云端')
     } catch {
       /* 错误状态由同步状态条与底部提示条展示 */
     }
@@ -211,7 +207,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
       if (panel === 'all') {
         store.replaceDocument(createAiPanelBoardDocument(), { markClean: false, resetHistory: true })
         try {
-          await controller.createProject(tRef.current('boardName'), store.getState().doc)
+          await controller.createProject('AI 面板画布', store.getState().doc)
         } catch {
           /* 保持本地草稿,登录/网络恢复后可点保存 */
         }
@@ -350,10 +346,10 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
   )
 
   const handleCreateStarter = React.useCallback(async () => {
-    const starter = createStarterCanvasDocument(tRef.current('starterName'))
+    const starter = createStarterCanvasDocument('新的画布')
     try {
-      await controller.createProject(tRef.current('starterName'), starter)
-      toast.success(tRef.current('createdStarter'))
+      await controller.createProject('新的画布', starter)
+      toast.success('已创建新画布')
     } catch {
       store.replaceDocument(starter, { markClean: false, resetHistory: true })
     }
@@ -362,8 +358,8 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
   const handleCreateAiBoard = React.useCallback(async () => {
     const board = createAiPanelBoardDocument()
     try {
-      await controller.createProject(tRef.current('boardName'), board)
-      toast.success(tRef.current('createdBoard'))
+      await controller.createProject('AI 面板画布', board)
+      toast.success('已创建 AI 面板画布:全部组件已放到画布上')
     } catch {
       store.replaceDocument(board, { markClean: false, resetHistory: true })
     }
@@ -377,7 +373,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
         if (!saved) {
           const status = controller.getState().status
           if (status === 'conflict' || status === 'error') {
-            toast.error(tRef.current('switchCancelled'))
+            toast.error('当前画布尚未保存成功,已取消切换')
             return
           }
         }
@@ -392,21 +388,21 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
       const wasCurrent = controller.getState().currentProjectId === id
       const ok = await controller.deleteProject(id)
       if (!ok) {
-        toast.error(tRef.current('deleteFailed'))
+        toast.error('删除画布失败')
         return
       }
       if (wasCurrent) {
         store.replaceDocument(createStarterCanvasDocument(), { markClean: true, resetHistory: true })
       }
-      toast.success(tRef.current('deleted'))
+      toast.success('画布已删除')
     },
     [controller, store],
   )
 
   const handleImportAiPanels = React.useCallback(() => {
     const added = store.importAiPanelComponents()
-    if (added > 0) toast.success(tRef.current('importedCount', { count: added }))
-    else toast.info(tRef.current('allImported'))
+    if (added > 0) toast.success(`已导入 ${added} 个 AI 面板组件`)
+    else toast.info('AI 面板组件已经全部在画布中')
   }, [store])
 
   const selectedNode =
@@ -444,7 +440,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
         <div
           ref={containerRef}
           data-testid="infinite-canvas"
-          className="relative h-[calc(100vh-210px)] min-h-[520px] overflow-hidden rounded-lg bg-card"
+          className="relative h-[calc(100vh-210px)] min-h-[520px] overflow-hidden rounded-lg border border-line-container bg-card"
         >
           <ReactFlow
             nodes={rfNodes}
@@ -511,26 +507,26 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
           {doc.nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <p className="rounded-lg bg-card px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
-                {t('emptyHint')}
+                双击空白处添加文本节点,或从左侧物料库添加节点 / AI 面板组件
               </p>
             </div>
           )}
 
           {sync.status === 'conflict' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="text-label text-foreground">{sync.error ?? t('remoteUpdated')}</span>
+              <span className="text-label text-foreground">{sync.error ?? '云端画布已有更新版本'}</span>
               <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
-                {t('overwriteRemote')}
+                保留本地并覆盖云端
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => void controller.adoptRemote()}>
-                {t('adoptRemote')}
+                采用云端版本
               </Button>
             </div>
           )}
 
           {sync.status === 'error' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="truncate text-label text-destructive">{sync.error ?? t('saveFailed')}</span>
+              <span className="truncate text-label text-destructive">{sync.error ?? '保存失败'}</span>
               <Button
                 type="button"
                 size="sm"
@@ -540,7 +536,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
                   else void handleSave()
                 }}
               >
-                {t('retry')}
+                重试
               </Button>
             </div>
           )}

@@ -22,8 +22,6 @@ import { ToolCallCard } from '@/components/ai/tool-call-card'
 // P3 #39 阶段2(2026-09-16 立):执行轨迹回放
 import { TraceReplay } from '@/components/ai/trace-replay'
 import type { ToolCall } from '@/stores/chat'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Message {
   id: string
@@ -51,10 +49,9 @@ export default function ChatSharePage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('aiChat')
-  const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['chat', 'share', params.id],
     queryFn: () => {
       // 判断是否为token模式（16位字母数字）
@@ -128,13 +125,12 @@ export default function ChatSharePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : messages.length === 0 ? (
-        <Empty icon={Share2} title={t('noContent')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
+          <Share2 className="h-8 w-8 opacity-40" />
+          <p className="text-body">{t('noContent')}</p>
+        </div>
       ) : (
         <div className="space-y-4">
           {messages.map((msg: Message) => {

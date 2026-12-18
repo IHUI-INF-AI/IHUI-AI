@@ -15,8 +15,6 @@ import { apiOrThrow } from '@/lib/api'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Avatar, VipBadge } from '@/components/data'
 import { DescriptionList } from '@/components/data/DescriptionList'
 import { AgentPublicPanel } from '@/components/agents/agent-public-panel'
@@ -143,7 +141,6 @@ export default function AgentDetailPage() {
     data: agent,
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ['agents', 'detail', id],
     queryFn: () => apiOrThrow<Agent>(`/api/agents/${id}`),
@@ -264,13 +261,12 @@ export default function AgentDetailPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : !agent ? (
-        <Empty icon={Sparkles} title={t('notFound')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
+          <Sparkles className="h-10 w-10 text-muted-foreground/40" />
+          <p className="text-body text-muted-foreground">{t('notFound')}</p>
+        </div>
       ) : (
         <>
           <div className="overflow-hidden rounded-lg">
@@ -422,7 +418,7 @@ export default function AgentDetailPage() {
               <PermissionConfirmDialog open={permOpen} onOpenChange={setPermOpen} toolCall={null} />
             </TabsContent>
             <TabsContent value="runtime" className="mt-3 space-y-4">
-              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg">
+              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg border border-line-container">
                 <AgentRuntimePanel />
               </div>
             </TabsContent>

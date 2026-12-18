@@ -8,10 +8,10 @@ import { View } from 'react-native'
 import type { BarHaloBlurTargetProps } from './types'
 
 /**
- * 正文取样容器(默认变体:iOS / Web / 小程序)。
+ * 正文取样容器(普通容器,三端同实现)。
  *
- * 这些平台没有 Android 那种"必须显式指定取样目标"的限制,所以只做一个不改变布局的
- * 普通容器并照常回报就绪,保持调用方代码三端一致;真机模糊只在 Android 变体里发生。
+ * 自研 Android 原生模糊视图直接采样宿主窗口根视图,不再需要 `BlurTargetView` 这类
+ * 显式取样目标宿主;这里只保留不改变布局的普通容器与就绪回报,让调用方代码三端一致。
  */
 export function BarHaloBlurTarget({
   targetRef,

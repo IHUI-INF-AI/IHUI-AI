@@ -16,7 +16,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
 import { History, Plus } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
@@ -51,7 +50,6 @@ export function MasterSessionBar({
   onCurrentDeleted,
   busy = false,
 }: MasterSessionBarProps) {
-  const t = useTranslations('masterSession')
   const [open, setOpen] = useState(false)
   /** 值班汇报收件箱：与历史对话下拉互斥，避免两层浮层叠在同一行上。 */
   const [inboxOpen, setInboxOpen] = useState(false)
@@ -152,19 +150,19 @@ export function MasterSessionBar({
         setRenamingText('')
       } catch (err) {
         // 失败保留行内输入让用户重试，同时明确告诉他没改成，不要静默吞掉。
-        toast.error(t('renameFailed'), { description: describeMasterError(err, t('fallbackRetry')) })
+        toast.error('名称没改成', { description: describeMasterError(err, '稍后再试一次') })
       } finally {
         setRenameBusy(false)
       }
     },
-    [queryClient, renameBusy, t],
+    [queryClient, renameBusy],
   )
 
   /** 删一段总管会话：成功后失效列表；正删的是当前会话就通知面板清屏。 */
   const deleteSession = useCallback(
     async (sid: string) => {
       if (busy) {
-        toast.info(t('busyDelete'))
+        toast.info('总管正在回答，等它说完再删这段对话')
         setPendingDeleteId(null)
         return
       }
@@ -176,18 +174,18 @@ export function MasterSessionBar({
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
       } catch (err) {
         // 失败保持列表原样，并给一句明确反馈。
-        toast.error(t('deleteFailed'), { description: describeMasterError(err, t('fallbackRetry')) })
+        toast.error('没删掉这段对话', { description: describeMasterError(err, '稍后再试一次') })
       } finally {
         setPendingDeleteId(null)
       }
     },
-    [busy, onCurrentDeleted, queryClient, sessionId, t],
+    [busy, onCurrentDeleted, queryClient, sessionId],
   )
 
   const switchTo = (sid: string) => {
     if (busy) {
-      toast.info(t('busySwitch'), {
-        description: t('busySwitchDesc'),
+      toast.info('总管正在回答，等它说完再切换对话', {
+        description: '回答还在写，半路切走会让它落在错误的地方。',
       })
       return
     }
@@ -198,8 +196,8 @@ export function MasterSessionBar({
 
   const startNew = () => {
     if (busy) {
-      toast.info(t('busyNew'), {
-        description: t('busyNewDesc'),
+      toast.info('总管正在回答，等它说完再新开对话', {
+        description: '先让它把这句说完，再开新的一段。',
       })
       return
     }
@@ -239,18 +237,18 @@ export function MasterSessionBar({
             className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
-            <span>{t('history')}</span>
+            <span>历史对话</span>
           </Button>
           {open ? (
             <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
               {sessionsQuery.isPending ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-                  {t('loading')}
+                  正在读取…
                 </p>
               ) : sessionsQuery.isError ? (
                 <div className="px-3 py-5 text-center">
                   <p className="font-[weight:inherit] text-label text-master-ink-muted">
-                    {t('loadFailed')}
+                    会话列表读取失败，稍后再试。
                   </p>
                   <Button
                     variant="bare"
@@ -258,21 +256,21 @@ export function MasterSessionBar({
                     onClick={() => void sessionsQuery.refetch()}
                     className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
                   >
-                    {t('reload')}
+                    重新读取
                   </Button>
                 </div>
               ) : allSessions.length === 0 ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                  {t('empty')}
+                  还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
                 </p>
               ) : (
                 <div>
                   <SearchInput
                     value={sessionFilter}
                     onChange={(event) => setSessionFilter(event.target.value)}
-                    placeholder={t('searchPlaceholder')}
-                    aria-label={t('searchAria')}
-                    clearAriaLabel={t('clearSearch')}
+                    placeholder="搜索对话标题或内容"
+                    aria-label="搜索历史对话"
+                    clearAriaLabel="清空搜索"
                     wrapperClassName="sticky top-0 z-10 mb-1"
                   />
                   <MasterSessionList
@@ -306,10 +304,12 @@ export function MasterSessionBar({
                         onClick={() => void sessionsQuery.fetchNextPage()}
                         className="h-auto rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
                       >
-                        {sessionsQuery.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
+                        {sessionsQuery.isFetchingNextPage
+                          ? '正在读取更早的对话…'
+                          : '加载更早的对话'}
                       </Button>
                       <p className="font-[weight:inherit] mt-0.5 text-size-caption text-master-ink-faint">
-                        {t('loadedCount', { loaded: allSessions.length, total: totalSessions })}
+                        已加载 {allSessions.length} / 共 {totalSessions} 条
                       </p>
                     </div>
                   ) : null}
@@ -338,7 +338,7 @@ export function MasterSessionBar({
         className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-        <span>{t('newChat')}</span>
+        <span>新对话</span>
       </Button>
     </div>
   )

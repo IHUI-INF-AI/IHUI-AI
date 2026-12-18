@@ -232,14 +232,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     headerSpacer: {
       width: 32,
     },
@@ -294,7 +286,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

@@ -17,7 +17,7 @@ import type { WechatMomentArchiveView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { formatMomentComments, dedupeMomentLikeUsers } from './moment-comment-format'
 import MomentLocalMedia from './MomentLocalMedia'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const ARCHIVE_PAGE_SIZE = 50
 
@@ -81,12 +81,13 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       ) : null}
 
       {archiveQuery.isError ? (
-        <ErrorState
-          message="归档加载失败"
-          hint={archiveQuery.error instanceof Error ? archiveQuery.error.message : '未知错误'}
-          onRetry={() => void archiveQuery.refetch()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="归档加载失败"
+          description={
+            archiveQuery.error instanceof Error ? archiveQuery.error.message : '未知错误'
+          }
         />
       ) : null}
 

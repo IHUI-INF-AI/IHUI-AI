@@ -18,15 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
-import {
-  BrandHero,
-  CategoryMenu,
-  SearchInput,
-  TextField,
-  ErrorState,
-  ErrorToast,
-  FieldError,
-} from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -73,10 +65,7 @@ export function TeamMemoryScreen() {
   const [rows, setRows] = useState<TeamMemoryDTO[]>([])
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [listError, setListError] = useState('')
-  const [toastError, setToastError] = useState('')
-  const [scopeError, setScopeError] = useState('')
-  const [formError, setFormError] = useState('')
+  const [error, setError] = useState('')
   const [editing, setEditing] = useState<EditState | null>(null)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState('')
@@ -91,11 +80,10 @@ export function TeamMemoryScreen() {
   const load = useCallback(
     async (scope: string, k: TeamMemoryKind | '', kw: string, silent = false) => {
       if (!scope.trim()) {
-        setScopeError(t('teamMemory.needScope'))
+        setError(t('teamMemory.needScope'))
         return
       }
-      setScopeError('')
-      setListError('')
+      setError('')
       if (!silent) setLoading(true)
       try {
         setRows(
@@ -106,7 +94,7 @@ export function TeamMemoryScreen() {
           }),
         )
       } catch (e) {
-        setListError(toFriendlyOr(e, t('common.loadFailed')))
+        setError(toFriendlyOr(e, t('common.loadFailed')))
         setRows([])
       } finally {
         setLoading(false)
@@ -136,16 +124,15 @@ export function TeamMemoryScreen() {
 
   const startCreate = useCallback(() => {
     if (!scopeId.trim()) {
-      setScopeError(t('teamMemory.needScope'))
+      setError(t('teamMemory.needScope'))
       return
     }
-    setScopeError('')
-    setFormError('')
+    setError('')
     setEditing({ ...EMPTY_EDIT })
   }, [scopeId, t])
 
   const startEdit = useCallback((row: TeamMemoryDTO) => {
-    setFormError('')
+    setError('')
     setEditing({
       id: row.id,
       kind: row.kind,
@@ -158,11 +145,11 @@ export function TeamMemoryScreen() {
   const onSave = useCallback(() => {
     if (!editing) return
     if (!editing.title.trim()) {
-      setFormError(t('teamMemory.needTitle'))
+      setError(t('teamMemory.needTitle'))
       return
     }
     if (!editing.content.trim()) {
-      setFormError(t('teamMemory.needContent'))
+      setError(t('teamMemory.needContent'))
       return
     }
     const tags = editing.tags
@@ -170,8 +157,7 @@ export function TeamMemoryScreen() {
       .map((s) => s.trim())
       .filter(Boolean)
     setSaving(true)
-    setFormError('')
-    setToastError('')
+    setError('')
     void (async () => {
       try {
         if (editing.id) {
@@ -193,7 +179,7 @@ export function TeamMemoryScreen() {
         setEditing(null)
         await load(scopeId, kind, keyword)
       } catch (e) {
-        setToastError(toFriendlyOr(e, t('teamMemory.saveFailed')))
+        setError(toFriendlyOr(e, t('teamMemory.saveFailed')))
       } finally {
         setSaving(false)
       }
@@ -214,7 +200,7 @@ export function TeamMemoryScreen() {
                 await deleteTeamMemory(row.id)
                 await load(scopeId, kind, keyword)
               } catch (e) {
-                setToastError(toFriendlyOr(e, t('teamMemory.saveFailed')))
+                appAlert(t('common.failed'), toFriendlyOr(e, t('teamMemory.saveFailed')))
               } finally {
                 setBusyId('')
               }
@@ -267,17 +253,13 @@ export function TeamMemoryScreen() {
           <TextField
             colorScheme={resolvedTheme}
             value={scopeId}
-            onChangeText={(v) => {
-              setScopeId(v)
-              if (scopeError) setScopeError('')
-            }}
+            onChangeText={setScopeId}
             placeholder={t('teamMemory.scopePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
             className="mt-2 h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
           />
-          <FieldError message={scopeError} />
           <View className="mt-2 flex-row items-center">
             <View className="mr-2 flex-1">
               <SearchInput
@@ -293,7 +275,11 @@ export function TeamMemoryScreen() {
           </View>
         </View>
 
-        <ErrorToast message={toastError || (listError && rows.length > 0 ? listError : '')} />
+        {error ? (
+          <View className="mt-1">
+            <Text className="text-sm text-danger-text">{error}</Text>
+          </View>
+        ) : null}
 
         <View className="flex-row items-center justify-between pt-2">
           <Text className="text-sm font-semibold text-foreground">{t('teamMemory.listTitle')}</Text>
@@ -307,10 +293,7 @@ export function TeamMemoryScreen() {
             <TextField
               colorScheme={resolvedTheme}
               value={editing.title}
-              onChangeText={(v) => {
-                setFormError('')
-                setEditing((prev) => (prev ? { ...prev, title: v } : prev))
-              }}
+              onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, title: v } : prev))}
               placeholder={t('teamMemory.titlePlaceholder')}
               placeholderTextColor={tokens.text.secondary}
               className="h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
@@ -318,10 +301,7 @@ export function TeamMemoryScreen() {
             <TextField
               colorScheme={resolvedTheme}
               value={editing.content}
-              onChangeText={(v) => {
-                setFormError('')
-                setEditing((prev) => (prev ? { ...prev, content: v } : prev))
-              }}
+              onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, content: v } : prev))}
               placeholder={t('teamMemory.contentPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
               multiline
@@ -335,7 +315,6 @@ export function TeamMemoryScreen() {
               placeholderTextColor={tokens.text.secondary}
               className="mt-2 h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
             />
-            <FieldError message={formError} />
             <View className="mt-2 flex-row flex-wrap">
               {KINDS.map((k) => {
                 const active = editing.kind === k
@@ -366,13 +345,6 @@ export function TeamMemoryScreen() {
           <View className="items-center py-16">
             <Text className="text-sm text-muted-foreground">{t('teamMemory.loading')}</Text>
           </View>
-        ) : listError && rows.length === 0 ? (
-          <ErrorState
-            colorScheme={resolvedTheme}
-            dense
-            message={listError}
-            onRetry={() => void load(scopeId, kind, keyword)}
-          />
         ) : rows.length === 0 ? (
           <View className="items-center py-16">
             <Text className="text-sm text-muted-foreground">{t('teamMemory.empty')}</Text>

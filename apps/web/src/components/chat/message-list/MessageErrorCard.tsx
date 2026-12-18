@@ -246,7 +246,7 @@ export function MessageErrorCard({
             onRetry={onRetry}
             retryTestId={`message-retry-${messageId}`}
             onSwitchTier={onSwitchTier}
-            addPointsHref="/assets?tab=zhihui-value"
+            addPointsHref="/assets?tab=points"
             upgradePlanHref="/vip"
             viewUsageHref="/models/usage"
             reLogin={onReLogin}

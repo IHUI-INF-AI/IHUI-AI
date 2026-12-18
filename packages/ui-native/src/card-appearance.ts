@@ -26,7 +26,7 @@ import { STROKE_WIDTH, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
   surface: { card: string }
-  stroke?: { default?: string; subtle?: string }
+  line?: { divider?: string; container?: string }
 }
 
 /** 卡片内边距唯一档(px):与 card-spec 的 CARD_PADDING_PX 同值,屏内不再写 12/14/16 */

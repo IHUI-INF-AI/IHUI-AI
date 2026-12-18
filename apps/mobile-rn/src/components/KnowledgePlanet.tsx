@@ -32,10 +32,17 @@ import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { badgeBox, cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -311,7 +318,7 @@ const styles = StyleSheet.create({
     width: '100%',
   } as ViewStyle,
   card: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     padding: CARD_PADDING,
   } as ViewStyle,
   cardPressed: {

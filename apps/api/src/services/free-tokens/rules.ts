@@ -109,9 +109,9 @@ export function prefilter(text: string): PrefilterResult {
  */
 export const REJECT_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
   {
-    // 网关：把别人的 API 转一手卖钱，额度随时跑路
+    // 中转站：把别人的 API 转一手卖钱，额度随时跑路
     code: 'relay_station',
-    label: 'API 网关',
+    label: 'API 中转站',
     pattern: /中转站|中轉站|api\s*中转|one-?api|new-?api|接口站|代理站点|转发站/i,
   },
   {

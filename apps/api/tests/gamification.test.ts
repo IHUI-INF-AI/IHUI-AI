@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+import { describe, it, expect, afterAll, vi } from 'vitest'
 import Fastify from 'fastify'
 
 // Mock config 避免导入?env 校验触发 process.exit(1)
@@ -30,34 +30,56 @@ describe('gamification routes', () => {
     await server.close()
   })
 
-  beforeAll(async () => {
-    await server.register(gamificationRoutes, { prefix: '/api/zhihui-value' })
+  it('GET /api/points 未登录返?401', async () => {
+    await server.register(gamificationRoutes, { prefix: '/api' })
     await server.ready()
-  })
 
-  const AUTHED: Array<[string, 'GET' | 'POST', string]> = [
-    ['GET /api/zhihui-value/leaderboard 未登录返 401', 'GET', '/api/zhihui-value/leaderboard'],
-    ['POST /api/zhihui-value/checkin 未登录返 401', 'POST', '/api/zhihui-value/checkin'],
-    ['GET /api/zhihui-value/checkin/today 未登录返 401', 'GET', '/api/zhihui-value/checkin/today'],
-    ['GET /api/zhihui-value/checkin/history 未登录返 401', 'GET', '/api/zhihui-value/checkin/history'],
-    ['GET /api/zhihui-value/levels 未登录返 401', 'GET', '/api/zhihui-value/levels'],
-    ['GET /api/zhihui-value/levels/current 未登录返 401', 'GET', '/api/zhihui-value/levels/current'],
-  ]
-
-  it.each(AUTHED)('%s', async (_label, method, url) => {
-    const res = await server.inject({ method, url })
+    const res = await server.inject({ method: 'GET', url: '/api/points' })
     expect(res.statusCode).toBe(401)
   })
 
-  const REMOVED: Array<[string, 'GET' | 'POST', string]> = [
-    ['旧积分总览', 'GET', '/api/zhihui-value/points'],
-    ['旧积分流水', 'GET', '/api/zhihui-value/points/transactions'],
-    ['旧管理员调整', 'POST', '/api/zhihui-value/points/admin/adjust'],
-    ['旧签到路径', 'POST', '/api/zhihui-value/sign-in'],
-  ]
+  it('GET /api/points/transactions 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/points/transactions' })
+    expect(res.statusCode).toBe(401)
+  })
 
-  it.each(REMOVED)('%s 已下线(404)', async (_label, method, url) => {
-    const res = await server.inject({ method, url, ...(method === 'POST' ? { payload: {} } : {}) })
-    expect(res.statusCode).toBe(404)
+  it('POST /api/points/admin/adjust 未登录返?401', async () => {
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/points/admin/adjust',
+      body: { userId: '00000000-0000-4000-8000-000000000001', amount: 10 },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/leaderboard 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/leaderboard' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('POST /api/sign-in 未登录返?401', async () => {
+    const res = await server.inject({ method: 'POST', url: '/api/sign-in' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/sign-in/today 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/sign-in/today' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/sign-in/history 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/sign-in/history' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/levels 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/levels' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/levels/current 未登录返?401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/levels/current' })
+    expect(res.statusCode).toBe(401)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

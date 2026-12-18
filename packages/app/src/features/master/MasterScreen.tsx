@@ -34,8 +34,7 @@ import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
 import { Button, KeyboardAware } from '@ihui/ui-native'
-import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -115,7 +114,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               标题不再被右槽占位挤离屏幕中心。 */}
           {/* 2026-12-17 最优形态:BrandHero 不承载动态状态(副标题本就是页面说明位),
               运行三态改由卡片下方独立状态行承载,可点按重试。 */}
-          {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 24dp 加号(复用顶栏动作图标共享规格 NAVBAR_ACTION_GLYPH_PX),
+          {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 28dp 加号,
               文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
           <Button
             variant="icon-muted"
@@ -125,7 +124,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
 
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+            <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
           </Button>
           <Button
             variant="icon-muted"
@@ -135,7 +134,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
 
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+            <MoreHorizontal size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
           </Button>
         </PageShell.Header>
       }

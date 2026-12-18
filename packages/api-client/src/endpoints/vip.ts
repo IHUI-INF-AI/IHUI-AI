@@ -43,11 +43,10 @@ export interface MembershipInfo {
   daysRemaining: number
 }
 
-/** 智汇值总览（单位：分；展示时 ÷100 保留两位小数） */
 export interface PointsInfo {
-  balanceCents: number
-  totalEarnedCents: number
-  totalSpentCents: number
+  balance: number
+  totalEarned: number
+  totalSpent: number
   todaySignedIn: boolean
   continuousDays: number
 }
@@ -162,30 +161,7 @@ export async function getMembershipInfo(): Promise<ApiResult<MembershipInfo | nu
 }
 
 export async function getPoints(): Promise<ApiResult<PointsInfo>> {
-  const [acc, today] = await Promise.all([
-    fetchApi<{
-      availableCents?: number
-      balanceCents?: number
-      totalEarnedCents?: number
-      totalSpentCents?: number
-    }>('/api/zhihui-value/account'),
-    fetchApi<{ signedIn?: boolean; consecutiveDays?: number }>(
-      '/api/zhihui-value/checkin/today',
-    ).catch(() => null),
-  ])
-  if (!acc.success) return acc as unknown as ApiResult<PointsInfo>
-  const d = acc.data ?? {}
-  const t = today && today.success ? today.data : null
-  return {
-    ...acc,
-    data: {
-      balanceCents: d.availableCents ?? d.balanceCents ?? 0,
-      totalEarnedCents: d.totalEarnedCents ?? 0,
-      totalSpentCents: d.totalSpentCents ?? 0,
-      todaySignedIn: Boolean(t?.signedIn),
-      continuousDays: t?.consecutiveDays ?? 0,
-    },
-  }
+  return fetchApi<PointsInfo>('/points')
 }
 
 export async function signIn(): Promise<
@@ -194,17 +170,9 @@ export async function signIn(): Promise<
     continuousDays: number
   }>
 > {
-  const res = await fetchApi<{
-    record?: { rewardPoints?: number; consecutiveDays?: number }
-  }>('/api/zhihui-value/checkin', { method: 'POST' })
-  if (!res.success) return res
-  return {
-    ...res,
-    data: {
-      points: res.data.record?.rewardPoints ?? 0,
-      continuousDays: res.data.record?.consecutiveDays ?? 0,
-    },
-  }
+  return fetchApi<{ points: number; continuousDays: number }>('/api/sign-in', {
+    method: 'POST',
+  })
 }
 
 export async function getCoupons(

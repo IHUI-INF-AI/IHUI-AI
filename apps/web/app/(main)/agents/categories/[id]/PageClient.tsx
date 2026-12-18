@@ -16,8 +16,6 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { CategoryHeader, AgentAvatar } from '@ihui/rn-app/pilot'
 import { cn } from '@/lib/utils'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface Category {
   categoryId: string
@@ -53,7 +51,6 @@ export default function AgentCategoryDetailPage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('agentsCategoriesPage')
-  const tc = useTranslations('common')
   const { resolvedTheme } = useTheme()
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light'
 
@@ -61,19 +58,13 @@ export default function AgentCategoryDetailPage() {
     data: category,
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ['agents', 'category', params.id],
     queryFn: () => apiOrThrow<Category>(`/api/categories/${params.id}`),
     enabled: !!params.id,
   })
 
-  const {
-    data: agentsData,
-    isLoading: agentsLoading,
-    error: agentsError,
-    refetch: refetchAgents,
-  } = useQuery({
+  const { data: agentsData } = useQuery({
     queryKey: ['agents', 'list', params.id],
     queryFn: () =>
       apiOrThrow<AgentsData>(
@@ -113,15 +104,7 @@ export default function AgentCategoryDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        {error ? (
-          <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
-            onRetry={() => void refetch()}
-            retryLabel={tc('retry')}
-          />
-        ) : (
-          <Empty icon={Sparkles} title={t('notExists')} />
-        )}
+        <div className="form-error-box">{(error as Error)?.message ?? t('notExists')}</div>
       </div>
     )
   }
@@ -161,22 +144,14 @@ export default function AgentCategoryDetailPage() {
           </span>
         </div>
 
-        {agentsLoading ? (
-          <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {t('loadingAgents')}
-          </div>
-        ) : agentsError ? (
-          <ErrorState
-            dense
-            message={(agentsError as Error).message || tc('loadFailed')}
-            onRetry={() => void refetchAgents()}
-            retryLabel={tc('retry')}
-          />
-        ) : agents.length === 0 ? (
-          <Empty icon={Sparkles} title={t('emptyAgents')} />
-        ) : (
-          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+        {agentsData ? (
+          agents.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+              <Sparkles className="h-8 w-8 text-muted-foreground/40" />
+              <p className="text-body text-muted-foreground">{t('emptyAgents')}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
               {agents.map((agent: Agent) => (
                 <Link
                   key={agent.agentId}
@@ -210,6 +185,12 @@ export default function AgentCategoryDetailPage() {
                 </Link>
               ))}
             </div>
+          )
+        ) : (
+          <div className="flex items-center justify-center py-10 text-muted-foreground">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {t('loadingAgents')}
+          </div>
         )}
       </div>
     </div>

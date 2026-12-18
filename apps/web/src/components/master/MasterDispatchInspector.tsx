@@ -13,19 +13,18 @@
 'use client'
 
 import { useCallback, useId, useRef, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, Network, RefreshCw, X } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
 import { describeMasterError } from './master-error-text'
 import { MasterInlineNotice } from './master-inline-notice'
 import { useSmartPoll } from './master-poll'
-import { masterRoleLabelKey } from './master-role-label-keys'
+import { masterRoleLabel } from './master-utils'
 import { DispatchDetail } from './dispatch-inspector-detail'
 import {
   STATUS_FALLBACK,
+  STATUS_LABELS,
   STATUS_STYLES,
-  dispatchStatusLabel,
   dispatchTitle,
   timeText,
 } from './dispatch-inspector-meta'
@@ -38,9 +37,6 @@ interface MasterDispatchInspectorProps {
 }
 
 export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProps) {
-  const t = useTranslations('masterDispatch')
-  const roleT = useTranslations('masterAgentForm')
-  const locale = useLocale()
   const [dispatches, setDispatches] = useState<SubagentDispatch[]>([])
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
@@ -58,11 +54,11 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
       setDispatches(result.dispatches ?? [])
       setListError('')
     } catch (err) {
-      setListError(describeMasterError(err, t('listFailed')))
+      setListError(describeMasterError(err, '派单列表读取失败'))
     } finally {
       if (!silent) setListLoading(false)
     }
-  }, [t])
+  }, [])
 
   // 有在跑的单就 2.5 秒一拍，静止 12 秒；页面隐藏不跑，切回来立即补一拍。
   const hasActive = dispatches.some(
@@ -77,7 +73,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
     <div className="fixed inset-0 z-modal flex justify-end" data-testid="master-dispatch-inspector">
       <button
         type="button"
-        aria-label={t('closeAria')}
+        aria-label="关闭派单实况"
         className="absolute inset-0 bg-black/30"
         onClick={onClose}
       />
@@ -85,7 +81,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('inspectorTitle')}
+        aria-label="派单实况"
         className="relative flex h-full w-full max-w-[620px] flex-col bg-master-surface shadow-elevation-xl"
       >
         <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
@@ -94,7 +90,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               <TapTarget
                 type="button"
                 onClick={() => setSelected(null)}
-                aria-label={t('backToListAria')}
+                aria-label="返回派单列表"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -102,15 +98,12 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             )}
             <div className="min-w-0">
               <h2 className="truncate text-size-subtitle font-semibold text-master-ink">
-                {selected ? dispatchTitle(selected, t) : t('inspectorTitle')}
+                {selected ? dispatchTitle(selected) : '派单实况'}
               </h2>
               <p className="truncate text-size-caption text-master-ink-faint">
                 {selected
-                  ? t('detailSubtitle', {
-                      status: dispatchStatusLabel(selected.status, t),
-                      time: timeText(selected.createdAt, locale),
-                    })
-                  : t('listSubtitle')}
+                  ? `${STATUS_LABELS[selected.status] ?? selected.status} · ${timeText(selected.createdAt)} 派出`
+                  : '当前账号的子智能体派单，点开看 DAG、配额与消息'}
               </p>
             </div>
           </div>
@@ -119,7 +112,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               size="icon"
               onClick={() => void loadList(false)}
               disabled={listLoading}
-              aria-label={t('refreshAria')}
+              aria-label="刷新派单列表"
               className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
               variant="icon-muted"
             >
@@ -128,7 +121,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             <Button
               size="icon"
               onClick={onClose}
-              aria-label={t('closeAria')}
+              aria-label="关闭派单实况"
               className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
               variant="icon-muted"
             >
@@ -149,17 +142,17 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                   onClick={() => void loadList(false)}
                   className="underline underline-offset-2"
                 >
-                  {t('retry')}
+                  重试
                 </button>
               }
             >
               {listError}
             </MasterInlineNotice>
           ) : listLoading && dispatches.length === 0 ? (
-            <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loadingList')}</p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取派单…</p>
           ) : dispatches.length === 0 ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">
-              {t('emptyList')}
+              当前没有子智能体派单。跟总管说一句要并行做的事，派单后会出现在这里。
             </p>
           ) : (
             <ul className="space-y-1.5">
@@ -173,20 +166,20 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                     <div className="flex items-center gap-2">
                       <Network className="h-3.5 w-3.5 shrink-0 text-master-gold" />
                       <span className="min-w-0 flex-1 truncate text-size-label font-semibold text-master-ink">
-                        {dispatchTitle(dispatch, t)}
+                        {dispatchTitle(dispatch)}
                       </span>
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-size-badge ${
                           STATUS_STYLES[dispatch.status] ?? STATUS_FALLBACK
                         }`}
                       >
-                        {dispatchStatusLabel(dispatch.status, t)}
+                        {STATUS_LABELS[dispatch.status] ?? dispatch.status}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-                      {dispatch.agentRole && <span>{roleT(masterRoleLabelKey(dispatch.agentRole))}</span>}
-                      <span>· {t('dispatchedAt', { time: timeText(dispatch.createdAt, locale) })}</span>
-                      <span>{t('dispatchNumber', { id: dispatch.id.slice(0, 8) })}</span>
+                      {dispatch.agentRole && <span>{masterRoleLabel(dispatch.agentRole)}</span>}
+                      <span>· {timeText(dispatch.createdAt)} 派出</span>
+                      <span>· 编号 {dispatch.id.slice(0, 8)}</span>
                     </div>
                   </TapTarget>
                 </li>

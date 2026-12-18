@@ -34,7 +34,7 @@
     {
       "shared": "packages/app/src/features/agent-create/AgentCreateScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/AgentCreateScreen.tsx",
-      "miniapp": "pkg-ai/agent-create/index"
+      "miniapp": "pkg-user/agent-create/index"
     },
     {
       "shared": "packages/app/src/features/agent-detail/AgentDetailScreen.tsx",
@@ -872,9 +872,24 @@
       "miniapp": "pages/plaza/index/index"
     },
     {
+      "shared": "packages/app/src/features/point-history/PointHistoryScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PointHistoryScreen.tsx",
+      "miniapp": "pages/member/integral"
+    },
+    {
       "shared": "packages/app/src/features/point-rule/PointRuleScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/PointRuleScreen.tsx",
       "miniapp": "pkg-mirror3/point-rule/index"
+    },
+    {
+      "shared": "packages/app/src/features/points-record/PointsRecordScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PointsRecordScreen.tsx",
+      "miniapp": "pkg-mirror3/points-record/index"
+    },
+    {
+      "shared": "packages/app/src/features/points/PointsScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PointsScreen.tsx",
+      "miniapp": "pkg-mirror3/points/index"
     },
     {
       "shared": "packages/app/src/features/post-create/PostCreateScreen.tsx",
@@ -934,7 +949,7 @@
     {
       "shared": "packages/app/src/features/real-name-auth/RealNameAuthScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/RealNameAuthScreen.tsx",
-      "miniapp": "pkg-user/user/realname"
+      "miniapp": "pkg-mirror3/real-name-auth/index"
     },
     {
       "shared": "packages/app/src/features/recruitment/RecruitmentScreen.tsx",
@@ -1127,6 +1142,11 @@
       "miniapp": "pkg-user/team-workspace/index"
     },
     {
+      "shared": "packages/app/src/features/token-value/TokenValueScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
+      "miniapp": "pkg-shop/token/balance"
+    },
+    {
       "shared": "packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/PdfToolsHubScreen.tsx",
       "miniapp": "pkg-user/pdf-tools-hub/index"
@@ -1194,6 +1214,11 @@
     {
       "shared": "packages/app/src/features/vip/VipScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/VipScreen.tsx",
+      "miniapp": "pages/member/index"
+    },
+    {
+      "shared": "packages/app/src/features/vip/VipScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/VipScreen.tsx",
       "miniapp": "pkg-shop/vip/index"
     },
     {
@@ -1230,6 +1255,11 @@
       "shared": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/WrongQuestionsScreen.tsx",
       "miniapp": "pages/exam/wrong-list/index"
+    },
+    {
+      "shared": "packages/app/src/features/developer/DeveloperScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/DeveloperScreen.tsx",
+      "miniapp": "pkg-ai/dev-enter/cover/index"
     },
     {
       "shared": "packages/app/src/features/finance-ai/FinanceAiHubScreen.tsx",

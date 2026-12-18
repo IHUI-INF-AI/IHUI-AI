@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -184,6 +184,8 @@ export function ForgeScreen() {
 
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.line.container,
+    borderWidth: STROKE_WIDTH.base,
   }
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
@@ -208,10 +210,10 @@ export function ForgeScreen() {
           style={{ marginBottom: rnSpacing.sm }}
         />
         {error ? (
-          <>
-            <ErrorToast message={error} />
+          <View style={[styles.card, card, { borderColor: tk.line.danger }]}>
+            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
             <Text style={caption}>锻造台依赖 ai-service（8803）在线；离线时本页取不到数据。</Text>
-          </>
+          </View>
         ) : null}
 
         <View style={styles.grid}>
@@ -374,7 +376,7 @@ export function ForgeScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

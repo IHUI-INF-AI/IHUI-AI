@@ -15,8 +15,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Loading, OptionChip } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
+import { Button, Loading, OptionChip } from '@ihui/ui-native'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -169,7 +169,12 @@ export function GenAppViewScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在打开应用…</Text>
         </View>
       ) : error ? (
-        <ErrorState colorScheme={resolvedTheme} dense message={error} onRetry={() => void load()} />
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            <Text style={[styles.retry, { color: tk.text.primary }]}>重试</Text>
+          </Button>
+        </View>
       ) : !spec ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
@@ -225,7 +230,6 @@ export function GenAppViewScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,

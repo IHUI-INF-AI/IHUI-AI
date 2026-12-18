@@ -85,18 +85,13 @@ export function ApiKeyListCard({
       desc,
       pending: false,
       destructive,
-      error: null,
       onConfirm: async () => {
-        setConfirm((s) => ({ ...s, pending: true, error: null }))
+        setConfirm((s) => ({ ...s, pending: true }))
         try {
           await action(k.id)
           closeConfirm()
-        } catch (e) {
-          setConfirm((s) => ({
-            ...s,
-            pending: false,
-            error: e instanceof Error && e.message ? e.message : t('apiKeysPage.actionFailed'),
-          }))
+        } catch {
+          setConfirm((s) => ({ ...s, pending: false }))
         }
       },
     })
@@ -241,11 +236,6 @@ export function ApiKeyListCard({
             <DialogTitle>{confirm.title}</DialogTitle>
           </DialogHeader>
           <p className="text-body text-muted-foreground">{confirm.desc}</p>
-          {confirm.error && (
-            <p role="alert" className="text-label text-destructive">
-              {t('apiKeysPage.actionFailed')}: {confirm.error}
-            </p>
-          )}
           <DialogFooter>
             <Button
               type="button"

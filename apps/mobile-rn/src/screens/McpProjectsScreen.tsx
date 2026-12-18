@@ -14,16 +14,9 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
+import { BrandHero, CategoryMenu, EmptyState, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
-  BrandHero,
-  CategoryMenu,
-  EmptyState,
-  PageShell,
-  SegmentedTabs,
-  getTokens,
-  ErrorToast,
-} from '@ihui/rn-app'
-import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -195,7 +188,20 @@ export function McpProjectsScreen() {
           testID="mcp-projects-tabs"
         />
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+          </View>
+        ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {tab === 'servers' ? (
@@ -211,7 +217,9 @@ export function McpProjectsScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.container,
                     },
                   ]}
                 >
@@ -261,7 +269,9 @@ export function McpProjectsScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.container,
                   },
                 ]}
               >
@@ -297,7 +307,9 @@ export function McpProjectsScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.container,
                   },
                 ]}
               >
@@ -338,7 +350,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  list: { gap: rnSpacingFor.cardGap },
+  list: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
     fontSize: rnType.body.size,

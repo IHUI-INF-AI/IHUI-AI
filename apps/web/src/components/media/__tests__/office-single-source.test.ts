@@ -166,8 +166,13 @@ describe('办公能力单一真相源', () => {
     expect(kind).toContain('export const OFFICE_CONVERT_EXTS')
   })
 
-  it('对象存储旧页面目录已物理删除，不得回潮', () => {
-    expect(existsSync(path.join(WEB_ROOT, 'app/(main)/admin/oss/files'))).toBe(false)
+  it('对象存储预览也走统一查看器,不再自带第二套弹窗', () => {
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'app/(main)/admin/oss/files/OssFileDialog.tsx'),
+      'utf8',
+    )
+    expect(source).toContain('FileViewerDialog')
+    expect(source).not.toMatch(/import\s*\{[^}]*\bFilePreview\b[^}]*\}/s)
   })
 
   it('media barrel 不得再导出 PDFViewer 给业务页直用', () => {

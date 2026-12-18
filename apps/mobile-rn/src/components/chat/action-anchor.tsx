@@ -137,11 +137,6 @@ const styles = StyleSheet.create({
   // 用 row + wrap 而不是 <Text> 内嵌 <View>:RN 里把 Tappable 塞进 <Text>
   // 属"能跑但各端不一致"的写法(iOS/Android 行内视图命中区域与基线对齐都有差异),
   // 这里要的是**可预测的点击区域**,故让文字片段与芯片同为行内块、随行换行。
-  anchorParagraph: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
   anchorChip: {
     flexDirection: 'row',
     alignItems: 'center',

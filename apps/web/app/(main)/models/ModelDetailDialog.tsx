@@ -56,7 +56,7 @@ interface Props {
  * - 价格同时展示输入价 / 输出价(若 outputPrice 缺失,按 inputPrice*3 推算并标注"估算")
  * - 已配置:header 显示 ✓ 已配置徽章;底部「立即体验」+「更新 Key」(打开 QuickKeyDialog)
  * - 可配置但未配置:header 显示 ⚠ 可配置;底部「立即体验」+「一键配置 Key」(打开 QuickKeyDialog)
- * - P0-5g 网关:模型已上架网关时显示"网关可用"徽章 + 网关定价(基础价 × 倍率)+「获取 API Key」按钮
+ * - P0-5g 中转站:模型已上架中转站时显示"中转站可用"徽章 + 中转站定价(基础价 × 倍率)+「获取 API Key」按钮
  */
 export function ModelDetailDialog({
   model,
@@ -86,7 +86,7 @@ export function ModelDetailDialog({
     onConfigure(model)
   }, [model, onConfigure, onOpenChange])
 
-  /** P0-5g 跳转网关 API Key 管理页 */
+  /** P0-5g 跳转中转站 API Key 管理页 */
   const handleRelayKeys = React.useCallback(() => {
     onOpenChange(false)
     router.push('/developer/relay/keys')
@@ -101,7 +101,7 @@ export function ModelDetailDialog({
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
   const description = model.description ? t(model.description) : t('market.defaultDescription')
 
-  // P0-5g 网关定价:与模型卡片 RelayPriceCompare 同源(CNY 分/千 token ×10 = 元/百万),
+  // P0-5g 中转站定价:与模型卡片 RelayPriceCompare 同源(CNY 分/千 token ×10 = 元/百万),
   // 不再用 inputPrice(USD)×倍率现算 —— 否则同一模型在卡片与弹窗的中转价可能对不上。
   const relayMultiplier = model.relayPriceMultiplier ?? 1
   const toYuanPerMillion = (centsPer1k: number | undefined) =>
@@ -141,7 +141,7 @@ export function ModelDetailDialog({
                     {t('quickKey.configured')}
                   </span>
                 )}
-                {/* P0-5g 网关可用徽章 */}
+                {/* P0-5g 中转站可用徽章 */}
                 {model.relayPublic && (
                   <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
                     <Cable className="h-2.5 w-2.5" />
@@ -180,7 +180,7 @@ export function ModelDetailDialog({
             </div>
           )}
 
-          {/* P0-5g 网关可用提示条 */}
+          {/* P0-5g 中转站可用提示条 */}
           {model.relayPublic && (
             <div className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-size-caption text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
               <Cable className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -236,7 +236,7 @@ export function ModelDetailDialog({
           {/* 媒体/动态成本模型:按单位或实际成本展示,禁止 0 渲染成“免费” */}
           {model.relayPublic && isMetered && <RelayMeteredPanel model={model} />}
 
-          {/* P0-5g 网关定价区(模型已上架中转即显示,倍率=1 也展示;价格与卡片同源) */}
+          {/* P0-5g 中转站定价区(模型已上架中转即显示,倍率=1 也展示;价格与卡片同源) */}
           {model.relayPublic &&
             !isMetered &&
             (typeof relayInputPrice === 'number' || typeof relayOutputPrice === 'number') && (
@@ -312,7 +312,7 @@ export function ModelDetailDialog({
               {isConfigured ? t('market.updateKey') : t('market.configureKey')}
             </Button>
           )}
-          {/* P0-5g 网关可用时,加「获取 API Key」CTA */}
+          {/* P0-5g 中转站可用时,加「获取 API Key」CTA */}
           {model.relayPublic && (
             <Button variant="outline" size="sm" className="gap-1.5" onClick={handleRelayKeys}>
               <KeyRound className="h-3.5 w-3.5" />

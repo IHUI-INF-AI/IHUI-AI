@@ -12,7 +12,6 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
 import { Gamepad2 } from 'lucide-react'
 
 interface RemoteGamePanelProps {
@@ -33,21 +32,20 @@ export function RemoteGamePanel({
   onToggleGameKeys,
   onClose,
 }: RemoteGamePanelProps) {
-  const t = useTranslations('remoteUi')
   return (
     <div className="absolute bottom-3 left-3 z-40 w-64 rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-label text-white/85 shadow-elevation-lg">
       <div className="mb-2 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 font-medium text-white">
           <Gamepad2 className="h-4 w-4" />
-          {t('gamePanelTitle')}
+          手柄与键位
         </span>
         <button
           type="button"
           onClick={onClose}
-          aria-label={t('gamePanelCloseAria')}
+          aria-label="关闭手柄面板"
           className="rounded-md px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
         >
-          {t('gamePanelClose')}
+          关闭
         </button>
       </div>
       <button
@@ -61,14 +59,14 @@ export function RemoteGamePanel({
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
         }
       >
-        <span>{t('gamepadMapping')}</span>
-        <span className="text-[10px]">{padOn ? t('gamepadStatusOn') : t('gamepadStatusOff')}</span>
+        <span>手柄映射</span>
+        <span className="text-[10px]">{padOn ? '已开启' : '已关闭'}</span>
       </button>
       <div className="mt-1 min-h-4 text-[10px] text-white/60">
-        {padInfo || t('gamepadWakeHint')}
+        {padInfo || '开启后按一下手柄任意键唤醒'}
       </div>
       <div className="mt-1 text-[10px] leading-5 text-white/55">
-        {t('gamepadLegend')}
+        左摇杆=光标 · A=左键 · B=右键 · X=中键 · LB/RB=滚轮 · Start=Esc · 十字键=方向键
       </div>
       <button
         type="button"
@@ -81,8 +79,8 @@ export function RemoteGamePanel({
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
         }
       >
-        <span>{t('gameKeysLabel')}</span>
-        <span className="text-[10px]">{gameKeys ? t('gameKeysWasd') : t('gamepadStatusOff')}</span>
+        <span>游戏键位</span>
+        <span className="text-[10px]">{gameKeys ? 'WASD=方向键' : '已关闭'}</span>
       </button>
     </div>
   )

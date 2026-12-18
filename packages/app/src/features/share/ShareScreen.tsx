@@ -23,7 +23,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
 export type { ShareScreenProps }
 
@@ -92,7 +91,7 @@ export function ShareScreen({
             </Text>
           </Button>
           {loading ? <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} /> : null}
-          {error ? <ErrorToast message={error} /> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           {result ? (
             <View style={styles.card}>
               <Text style={styles.cardLabel}>{t('share.url')}</Text>
@@ -163,11 +162,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    muted: {
+    error: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      textAlign: 'center',
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     card: {
       marginTop: rnSpacing.lg,

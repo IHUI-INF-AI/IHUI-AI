@@ -27,7 +27,6 @@ import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
 
 import { Button, Switch } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 问答创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理)。
  *
@@ -150,7 +149,7 @@ export function AskCreateScreen({
         testID="ask-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -269,11 +268,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: {
-      marginTop: rnSpacing.sm,
+    error: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
     },
     title: {
       marginTop: rnSpacing.sm,

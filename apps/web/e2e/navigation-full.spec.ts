@@ -18,10 +18,10 @@ import { test, expect } from '@playwright/test'
 const TOP_LEVEL_PAGES = [
   '/',
   '/login',
-  '/sso/register',
-  '/community/plaza',
-  '/community/circles',
-  '/community/asks',
+  '/register',
+  '/plaza',
+  '/circles',
+  '/asks',
   '/learn',
   '/exam',
   '/vip',
@@ -68,7 +68,7 @@ test.describe('全站导航 - 导航元素', () => {
   })
 
   test('面包屑可见(若存在)', async ({ page }) => {
-    await page.goto('/community/plaza')
+    await page.goto('/plaza')
     await page.waitForLoadState('domcontentloaded')
     // 面包屑可能是 nav 或 ol
     const breadcrumb = page.locator('[aria-label="breadcrumb"], nav ol, .breadcrumb').first()

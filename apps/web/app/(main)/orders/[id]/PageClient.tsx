@@ -18,7 +18,6 @@ import { TruncatedText } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 type OrderStatus =
   'pending' | 'paid' | 'cancelled' | 'refunding' | 'refunded' | 'completed' | 'failed'
@@ -148,7 +147,7 @@ export default function OrderDetailPage() {
 
   if (error || !order) {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
+      <div className="mx-auto max-w-2xl space-y-4">
         <Button
           variant="ghost"
           size="sm"
@@ -158,7 +157,7 @@ export default function OrderDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
           {tc('back')}
         </Button>
-        <ErrorState message={(error as Error)?.message || t('empty')} />
+        <div className="form-error-box">{(error as Error)?.message ?? t('empty')}</div>
         <AiDiagnosisCard
           ctx={{
             channel: 'list',
@@ -306,7 +305,7 @@ export default function OrderDetailPage() {
           <Button
             variant="outline"
             className="shrink-0 whitespace-nowrap"
-            onClick={() => router.push(`/learn/payment/confirm?orderNo=${order.orderNo}`)}
+            onClick={() => router.push(`/payment/checkout?orderNo=${order.orderNo}`)}
           >
             {t('pay')}
           </Button>

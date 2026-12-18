@@ -6,12 +6,12 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useTranslations } from 'next-intl'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { masterApi as api } from './master-api'
 import { isMasterOpsView } from './registry-console-meta'
 import {
+  DEFAULT_MASTER_NAME,
   type ConsoleView,
   type MasterProfileView,
 } from './registry-console-shared'
@@ -45,7 +45,6 @@ export function useRegistryConsoleEffects({
   setApprovalTab,
   setSelected,
 }: RegistryConsoleEffectsArgs) {
-  const t = useTranslations('registryConsole')
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
     // 否则未登录或注册表接口暂不可用时会弹错,而用户只是想在总管首页看这次产物。
@@ -75,7 +74,7 @@ export function useRegistryConsoleEffects({
       try {
         const profile = await api<MasterProfileView>('/api/master/profile')
         if (!alive) return
-        setMasterName(profile.displayName || t('defaultMasterName'))
+        setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
         if (profile.maxLength) setMasterNameMax(profile.maxLength)
       } catch {
         // 未登录或接口暂不可用时保持默认名，不阻断注册表和对话。
@@ -87,19 +86,19 @@ export function useRegistryConsoleEffects({
   }, [])
 
   useEffect(() => {
-    const keys: Partial<Record<ConsoleView, string>> = {
-      registry: 'docRegistry',
-      approvals: 'docApprovals',
-      tasks: 'docTasks',
-      health: 'docHealth',
-      ledger: 'docLedger',
-      expand: 'docExpand',
-      monetize: 'docMonetize',
-      collab: 'docCollab',
+    const titles: Partial<Record<ConsoleView, string>> = {
+      registry: '我的智能体',
+      approvals: '待你确认',
+      tasks: '我的任务',
+      health: '全员体检',
+      ledger: '经营账本',
+      expand: '扩编',
+      monetize: '变现路径',
+      collab: '协作团队',
     }
-    const label = t(keys[view] ?? 'docArtifacts')
-    document.title = t('docTitle', { name: masterName, label })
-  }, [masterName, t, view])
+    const label = titles[view] ?? '当前对话产物'
+    document.title = `${masterName} · ${label}`
+  }, [masterName, view])
 
   useEffect(() => {
     if (view !== 'approvals') {

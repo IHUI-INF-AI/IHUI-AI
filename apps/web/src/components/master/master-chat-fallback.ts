@@ -13,7 +13,6 @@
  */
 import { fetchApi } from '@ihui/api-client'
 import type { MasterReply } from './master-chat-panel-types'
-import { masterErrorText } from './master-error-text'
 
 export async function postMasterFallback(requestBody: string, signal: AbortSignal) {
   const payload = await fetchApi<MasterReply>('/api/master/chat', {
@@ -24,7 +23,7 @@ export async function postMasterFallback(requestBody: string, signal: AbortSigna
   })
   if (!payload.success || !payload.data) {
     const reason = payload.success ? undefined : payload.errorCode || payload.error
-    throw new Error(reason || masterErrorText('fallbackFailed'))
+    throw new Error(reason || '总管回复失败')
   }
   return payload.data
 }

@@ -117,7 +117,7 @@ const STEPS: SeedStep[] = [
   },
   {
     index: 13,
-    name: '网关定价配置',
+    name: '中转站定价配置',
     description: '倍率 1.0→1.2 + glm-5.3-flash 保底价 + ai_pricing 有效价回填(幂等)',
     fn: seedRelayPricing,
   },

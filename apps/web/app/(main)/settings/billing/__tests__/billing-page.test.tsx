@@ -62,6 +62,10 @@ vi.mock('@/components/billing/credits-heatmap-card', () => ({
   CreditsHeatmapCard: () => <div data-testid="heatmap" />,
 }))
 
+// 订单/发票两页签不是本票改造面,替身挡住其表格实现(数据装配由原测试面负责)
+vi.mock('../OrdersTab', () => ({
+  OrdersTab: () => <div data-testid="orders-tab" />,
+}))
 vi.mock('../InvoicesTab', () => ({
   InvoicesTab: () => <div data-testid="invoices-tab" />,
 }))

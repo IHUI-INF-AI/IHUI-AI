@@ -24,7 +24,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 证书验证共享屏 — props 注入式跨端组件 */
 export type { CertVerifyScreenProps }
 
@@ -80,7 +79,7 @@ export function CertVerifyScreen({
           {loading ? t('common.loading') : t('certVerify.verify')}
         </Button>
         {loading ? <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} /> : null}
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         {result ? (
           <View style={[styles.resultCard, result.valid ? styles.validCard : styles.invalidCard]}>
             <Text
@@ -152,19 +151,18 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
-    muted: {
+    error: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      textAlign: 'center',
+      color: tk.danger.deepText,
     },
     resultCard: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-
-      backgroundColor: tk.surface.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
     },
     validCard: { borderColor: 'transparent', backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.line.danger, backgroundColor: tk.danger.light },

@@ -9,7 +9,7 @@
 // **不占文档流**:出现/消失都不推动下方页面容器(旧实现是 <main> 里的流内横条,一出现整块下移)。
 //
 // 材质(2026-12-14 李总叫停液态玻璃,全项目转纯色):**不透明 `--color-card` 实底**
-// (暗档自动翻深)+ 同款 12px 圆角、stroke-default 细描边、elevation-lg 投影;
+// (暗档自动翻深)+ 同款 12px 圆角、line-container 细描边、elevation-lg 投影;
 // 不再做背景模糊、不再取半透明玻璃底。差异仍落在**图标语义色**
 // (断网红 / 慢网琥珀 / 未判定中性),文字统一 text-foreground,暗档由 token 自动翻转。
 //
@@ -56,13 +56,12 @@ export function ConnectivityBanner() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-20 z-[9999] flex justify-center px-4">
-      {/* stroke-exempt: 全局连接状态浮层横幅，压在主内容上方按 L3 压图浮层保留 1px 描边 */}
       <div
         role="status"
         aria-live="polite"
         data-testid="connectivity-banner"
         data-kind={banner}
-        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg"
+        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl px-4 py-2.5 text-body text-foreground shadow-elevation-lg bg-card"
       >
         <Icon
           className="h-[18px] w-[18px] shrink-0"

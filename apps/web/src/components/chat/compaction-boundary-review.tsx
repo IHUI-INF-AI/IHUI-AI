@@ -6,10 +6,9 @@
 
 import * as React from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import {
-  BOUNDARY_ANCHOR_LABEL_KEYS,
+  BOUNDARY_ANCHOR_LABELS,
   summarizeCompactBoundary,
   useLatestCompactionBoundary,
   type BoundarySummaryRow,
@@ -24,7 +23,6 @@ const ANCHOR_ORDER: Array<BoundarySummaryRow['key']> = ['head', 'anchor', 'tail'
  *  - 无 boundary（旧帧/未压缩）⇒ 整段不渲染，既有文案原样不变。
  */
 function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: string | null }) {
-  const t = useTranslations('chat.compaction')
   const { boundary } = useLatestCompactionBoundary(conversationId)
   const [open, setOpen] = React.useState(false)
 
@@ -50,7 +48,7 @@ function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: stri
         ) : (
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         )}
-        <span>{t('boundaryToggle')}</span>
+        <span>查看压缩前关键片段</span>
         <span className="ml-auto shrink-0 text-size-caption font-normal text-muted-foreground">
           {boundary.tokensBefore} → {boundary.tokensAfter} tokens
         </span>
@@ -67,14 +65,14 @@ function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: stri
                 data-testid={`compaction-boundary-anchor-${key}`}
               >
                 <div className="flex items-baseline gap-1.5 text-muted-foreground">
-                  <span className="shrink-0">{t(BOUNDARY_ANCHOR_LABEL_KEYS[key])}</span>
+                  <span className="shrink-0">{BOUNDARY_ANCHOR_LABELS[key]}</span>
                   {row ? (
                     <>
                       <span className="shrink-0 rounded-md bg-muted px-1">{row.role}</span>
                       <span className="shrink-0 tabular-nums">#{row.index}</span>
                     </>
                   ) : (
-                    <span className="shrink-0">{t('boundaryNotProvided')}</span>
+                    <span className="shrink-0">未提供</span>
                   )}
                 </div>
                 {row ? (
@@ -83,15 +81,12 @@ function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: stri
               </div>
             )
           })}
-          {summary.removedRange ? (
+          {summary.removedRangeText ? (
             <p
               className="text-size-caption text-muted-foreground"
               data-testid="compaction-boundary-removed-range"
             >
-              {t('boundaryRemovedRange', {
-                start: summary.removedRange.start,
-                end: summary.removedRange.end,
-              })}
+              {summary.removedRangeText}
             </p>
           ) : null}
           {typeof boundary.durationMs === 'number' ? (

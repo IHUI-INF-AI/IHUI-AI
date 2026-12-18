@@ -16,7 +16,6 @@
  * PAT 输入:一次性凭证,提交后立即清空本地状态,不写 localStorage、不进 URL、不回显。
  */
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -55,11 +54,11 @@ export interface CreatedSession {
   intervalSeconds: number
 }
 
-const KIND_LABEL_KEYS: Record<string, string> = {
-  device_flow: 'kindDeviceFlow',
-  pat: 'kindPat',
-  redirect_pkce: 'kindRedirectPkce',
-  cookie_exchange: 'kindCookieExchange',
+const KIND_LABELS: Record<string, string> = {
+  device_flow: '设备授权(扫码/输码,免客户端)',
+  pat: '个人访问令牌(PAT 直贴)',
+  redirect_pkce: '授权码 + PKCE(未接线)',
+  cookie_exchange: '浏览器 Cookie 换票(未接线)',
 }
 
 export function RelayAuthSessionCreateDialog({
@@ -71,11 +70,6 @@ export function RelayAuthSessionCreateDialog({
   onOpenChange: (v: boolean) => void
   onCreated: (s: CreatedSession) => void
 }) {
-  const t = useTranslations('relayAuthSession')
-  const kindLabel = (k: string) => {
-    const key = KIND_LABEL_KEYS[k]
-    return key ? t(key) : k
-  }
   const [caps, setCaps] = React.useState<CapabilityItem[]>([])
   const [provider, setProvider] = React.useState('qoder')
   const [kind, setKind] = React.useState('device_flow')
@@ -89,12 +83,12 @@ export function RelayAuthSessionCreateDialog({
         if (!cancelled) setCaps(r.items)
       })
       .catch(() => {
-        if (!cancelled) toast.error(t('capsLoadFailed'))
+        if (!cancelled) toast.error('能力声明读取失败,可稍后重试')
       })
     return () => {
       cancelled = true
     }
-  }, [open, t])
+  }, [open])
 
   // 关窗即丢票:绝不把 PAT 留在 state 里等下次复用
   React.useEffect(() => {
@@ -114,10 +108,10 @@ export function RelayAuthSessionCreateDialog({
       setSecret('')
       onCreated(s)
       onOpenChange(false)
-      if (s.status === 'pending') toast.success(t('sessionCreated'))
-      else if (s.status === 'imported') toast.success(t('imported'))
+      if (s.status === 'pending') toast.success('授权会话已建,请在别处完成授权')
+      else if (s.status === 'imported') toast.success('已入池(默认停用,请核对通路后启用)')
     },
-    onError: (e: Error) => toast.error(e.message || t('startFailed')),
+    onError: (e: Error) => toast.error(e.message || '发起授权失败'),
   })
 
   const selected = caps.find((c) => c.providerCode === provider && c.kind === kind) ?? null
@@ -127,11 +121,11 @@ export function RelayAuthSessionCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>授权入池(免客户端)</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 p-3">
           <div className="space-y-1.5">
-            <Label htmlFor="auth-provider">{t('platform')}</Label>
+            <Label htmlFor="auth-provider">平台</Label>
             <Input
               id="auth-provider"
               list="auth-provider-list"
@@ -147,7 +141,7 @@ export function RelayAuthSessionCreateDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t('kind')}</Label>
+            <Label>授权形态</Label>
             <div className="flex flex-wrap gap-2">
               {caps
                 .filter((c) => c.providerCode === provider)
@@ -160,12 +154,12 @@ export function RelayAuthSessionCreateDialog({
                     disabled={!c.verified}
                     onClick={() => setKind(c.kind)}
                   >
-                    {kindLabel(c.kind)}
+                    {KIND_LABELS[c.kind] ?? c.kind}
                   </Button>
                 ))}
               {caps.filter((c) => c.providerCode === provider).length === 0 && (
                 <p className="text-body text-muted-foreground">
-                  {t('noCapability')}
+                  这个平台还没有登记的授权面。现有通道:本机提取或 JSON / tokens 导入。
                 </p>
               )}
             </div>
@@ -177,12 +171,12 @@ export function RelayAuthSessionCreateDialog({
 
           {kind === 'pat' && (
             <div className="space-y-1.5">
-              <Label htmlFor="auth-secret">{t('patLabel')}</Label>
+              <Label htmlFor="auth-secret">个人访问令牌</Label>
               <PasswordInput
                 id="auth-secret"
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
-                placeholder={t('patPlaceholder')}
+                placeholder="粘贴上游生成的 PAT"
                 autoComplete="off"
               />
               {selected?.issuanceUrl && (
@@ -192,18 +186,18 @@ export function RelayAuthSessionCreateDialog({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {t('patLink')}
+                  去上游生成 PAT
                 </a>
               )}
               <p className="text-label text-muted-foreground">
-                {t('patHint')}
+                入池默认停用:通路被确认前不会进转发选路,也不会在任何界面回显票面。
               </p>
             </div>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t('cancel')}
+            取消
           </Button>
           <Button
             onClick={() => create.mutate()}
@@ -215,7 +209,7 @@ export function RelayAuthSessionCreateDialog({
             }
           >
             {create.isPending && <Loader2 className="animate-spin" />}
-            {t('submit')}
+            发起授权
           </Button>
         </DialogFooter>
       </DialogContent>

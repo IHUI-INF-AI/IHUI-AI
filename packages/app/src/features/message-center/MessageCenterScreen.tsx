@@ -25,7 +25,6 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SectionHeader } from '../../components/SectionHeader'
@@ -34,7 +33,6 @@ import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
@@ -134,7 +132,7 @@ export function MessageCenterScreen({
 
               accessibilityLabel={t('messageCenter.settings')}
             >
-              <Settings size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} strokeWidth={2} />
+              <Settings size={ICON_SIZES['4xl']} color={tk.text.medium} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>
@@ -194,7 +192,7 @@ export function MessageCenterScreen({
         items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
       />
 
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {hasCustomBody ? (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.listBody}>
@@ -357,18 +355,13 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    headerAction: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      justifyContent: 'center',
-    },
     // ── 通知横幅(小程序 NavBar notification 插槽同形) ──
     banner: {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
@@ -397,6 +390,12 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
       color: tk.surface.light,
+    },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     // 2026-12-15 真机:此前 ScrollView 没给 style,按内容高度撑开。Android 的
     // SwipeRefreshLayout 在父级高度不足/不确定时会把转圈圆盘(CircleImageView,40dp 白圆)
@@ -449,7 +448,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    convActionBtn: { paddingHorizontal: rnSpacing.xs, justifyContent: 'center' },
     loadMoreBtn: {
       alignSelf: 'center',
       marginTop: rnSpacing.md,

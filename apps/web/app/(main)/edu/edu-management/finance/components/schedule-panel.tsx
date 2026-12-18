@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { eduFeeSchedule, eduFeeScheduleGenerate } from '@ihui/api-client'
@@ -61,7 +60,6 @@ interface GenerateScheduleBody {
  * 账期表没有业务入口时，到期分级、提前提醒、按账期摊派都会空转，所以这块是财务页主干。
  */
 export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoster[] }) {
-  const t = useTranslations('eduFinance')
   const queryClient = useQueryClient()
   const [enrollmentId, setEnrollmentId] = React.useState('')
   const [periodCount, setPeriodCount] = React.useState(2)
@@ -126,20 +124,13 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
       // 摊派自证由后端算好回传：两者不等说明展开器算错，必须当场显示而不是静默
       const sumTip =
         Math.abs(res.planTotal - res.amountTotal) < 0.005
-          ? t('sumMatch', { plan: res.planTotal.toFixed(2) })
-          : t('sumMismatch', {
-              plan: res.planTotal.toFixed(2),
-              amount: res.amountTotal.toFixed(2),
-            })
+          ? `逐期相加 ${res.planTotal.toFixed(2)} 元与应缴一致`
+          : `⚠️ 摊派不符：逐期合计 ${res.planTotal.toFixed(2)} ≠ 应缴 ${res.amountTotal.toFixed(2)}`
       toast.success(
-        t('scheduleGenerated', {
-          count: res.createdCount,
-          replaced: res.replaced ? t('replacedSuffix') : '',
-          tip: sumTip,
-        }),
+        `已生成 ${res.createdCount} 期账期${res.replaced ? '（已替换旧账期）' : ''} · ${sumTip}`,
       )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('scheduleGenerateFailed'))
+      toast.error(err instanceof Error ? err.message : '账期生成失败')
     } finally {
       setBusy(false)
     }
@@ -148,24 +139,19 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-body">{t('scheduleTitle')}</CardTitle>
+        <CardTitle className="text-body">账期 / 缴费计划</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-1.5">
-          <Label>{t('enrollmentLabel')}</Label>
+          <Label>报名（期次）</Label>
           <Select value={enrollmentId} onValueChange={setEnrollmentId}>
             <SelectTrigger>
-              <SelectValue placeholder={t('enrollmentPlaceholder')} />
+              <SelectValue placeholder="选择学员的某一期报名" />
             </SelectTrigger>
             <SelectContent>
               {enrollments.map((e) => (
                 <SelectItem key={e.enrollmentId} value={e.enrollmentId}>
-                  {t('scheduleEnrollmentOption', {
-                    student: e.studentName,
-                    class: e.className,
-                    total: e.totalFee,
-                    due: e.dueAmount,
-                  })}
+                  {`${e.studentName} · ${e.className} · 应缴 ${e.totalFee} 欠费 ${e.dueAmount}`}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -175,20 +161,20 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
         {selected ? (
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>{t('cycleLabel')}</Label>
+              <Label>分期方式</Label>
               <Select value={cycle} onValueChange={(v) => setCycle(v as typeof cycle)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="once">{t('cycleOnce')}</SelectItem>
-                  <SelectItem value="monthly">{t('cycleMonthly')}</SelectItem>
-                  <SelectItem value="termly">{t('cycleTermly')}</SelectItem>
+                  <SelectItem value="once">一次缴清</SelectItem>
+                  <SelectItem value="monthly">按月</SelectItem>
+                  <SelectItem value="termly">按学期间隔</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('periodCount')}</Label>
+              <Label>期数</Label>
               <Input
                 type="number"
                 min={1}
@@ -199,7 +185,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('firstDueDate')}</Label>
+              <Label>首期到期日</Label>
               <Input
                 type="date"
                 value={firstDueDate}
@@ -207,7 +193,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('graceDays')}</Label>
+              <Label>逾期宽限（天）</Label>
               <Input
                 type="number"
                 min={0}
@@ -218,7 +204,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
             </div>
             {cycle === 'termly' ? (
               <div className="grid gap-1.5">
-                <Label>{t('monthsPerPeriod')}</Label>
+                <Label>每期间隔（月）</Label>
                 <Input
                   type="number"
                   min={1}
@@ -234,7 +220,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
                 checked={replace}
                 onChange={(e) => setReplace(e.target.checked)}
               />
-              {t('replaceSchedule')}
+              已有账期时替换（会断开旧账期上的缴费归属）
             </label>
           </div>
         ) : null}
@@ -245,17 +231,17 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
           ) : (
             <CalendarDays className="mr-1 h-3.5 w-3.5" />
           )}
-          {t('generateSchedule')}
+          生成账期
         </Button>
 
         {enrollmentId ? (
           listQuery.isLoading ? (
             <div className="flex items-center gap-2 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {t('reloading')}
+              加载中…
             </div>
           ) : schedules.length === 0 ? (
-            <div className="text-body text-muted-foreground">{t('noSchedules')}</div>
+            <div className="text-body text-muted-foreground">该报名还没有账期</div>
           ) : (
             <ul className="space-y-1">
               {schedules.map((s) => (
@@ -263,22 +249,8 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
                   key={s.id}
                   className="flex items-center justify-between text-label text-muted-foreground"
                 >
-                  <span>
-                    {t('scheduleLine', {
-                      period: s.periodLabel,
-                      due: s.dueDate,
-                      amount: s.amountDue,
-                    })}
-                  </span>
-                  <span>
-                    {t('schedulePaidLine', {
-                      status: s.status,
-                      paid: s.paidAmount,
-                      refund: s.refundAmount
-                        ? t('scheduleRefundPart', { amount: s.refundAmount })
-                        : '',
-                    })}
-                  </span>
+                  <span>{`${s.periodLabel} · ${s.dueDate} · 应缴 ${s.amountDue}`}</span>
+                  <span>{`${s.status} 已缴 ${s.paidAmount}${s.refundAmount ? ` 退 ${s.refundAmount}` : ''}`}</span>
                 </li>
               ))}
             </ul>

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 网关 Key 池健康巡检 BullMQ Worker。
+ * 中转站 Key 池健康巡检 BullMQ Worker。
  *
  * 消费 relay-health-check-queue 队列任务，定时巡检所有启用的 key。
  * - repeat job `check-all`：每 5 分钟触发一次，调 checkAllKeys
@@ -14,7 +14,10 @@
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import { Queue, Worker } from 'bullmq'
-import { checkAllKeys, type HealthCheckSummary } from '../services/relay-health-check-service.js'
+import {
+  checkAllKeys,
+  type HealthCheckSummary,
+} from '../services/relay-health-check-service.js'
 import { queueNameWithDbIdentity } from '../services/relay-queue-name.js'
 import { DistributedLock } from '../utils/distributed-lock.js'
 
@@ -78,10 +81,11 @@ export async function runHealthCheckTick(
     lock = acquireInProcessLock()
   } else {
     try {
-      const acquired = await new DistributedLock(redis).tryLock(HEALTH_CHECK_LOCK_NAME, undefined, {
-        ttlMs: HEALTH_CHECK_LOCK_TTL_MS,
-        watchdog: true,
-      })
+      const acquired = await new DistributedLock(redis).tryLock(
+        HEALTH_CHECK_LOCK_NAME,
+        undefined,
+        { ttlMs: HEALTH_CHECK_LOCK_TTL_MS, watchdog: true },
+      )
       lock = acquired
         ? {
             release: async () => {

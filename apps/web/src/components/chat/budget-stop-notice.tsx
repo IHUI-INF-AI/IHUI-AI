@@ -6,11 +6,10 @@
 
 import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
-import { BUDGET_STOP_FALLBACK_KEY, budgetStopReasonKey } from '@ihui/shared/chat/budget-stop-note'
+import { BUDGET_STOP_FALLBACK_TEXT, budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import {
   getBudgetConversationId,
   getBudgetEvent,
@@ -51,10 +50,8 @@ interface BudgetStopFacts {
 
 /** 内联提示条本体：只展示服务端算好的百分比字段，不再二次计算。 */
 function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
-  const t = useTranslations('chat')
-  const reasonKey = budgetStopReasonKey(facts.reasonCode)
-  const reasonText = t(reasonKey)
-  const isKnownReason = reasonKey !== BUDGET_STOP_FALLBACK_KEY
+  const reasonText = budgetStopReasonText(facts.reasonCode)
+  const isKnownReason = reasonText !== BUDGET_STOP_FALLBACK_TEXT
   const hasUsage = typeof facts.usedTokens === 'number' || typeof facts.limitTokens === 'number'
   // 服务端已给出 usagePercent/percent 时原样展示；两者都缺席就不编造百分比。
   const percent =
@@ -80,26 +77,24 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
           >
             {hasUsage ? (
               <>
-                {t('budgetStopNotice.used')}{' '}
+                已用{' '}
                 {typeof facts.usedTokens === 'number' ? formatTokenCount(facts.usedTokens) : '—'}
                 {' / '}
-                {t('budgetStopNotice.limit')}{' '}
+                限额{' '}
                 {typeof facts.limitTokens === 'number'
                   ? formatContextWindow(facts.limitTokens)
                   : '—'}
               </>
             ) : (
-              t('budgetStopNotice.noUsage')
+              '用量与限额未提供'
             )}
-            {percent !== null ? t('budgetStopNotice.percent', { percent }) : ''}
+            {percent !== null ? `（${percent}%）` : ''}
             {typeof facts.remainingTokens === 'number'
-              ? ` · ${t('budgetStopNotice.remaining', {
-                  remaining: formatContextWindow(facts.remainingTokens),
-                })}`
+              ? ` · 剩余 ${formatContextWindow(facts.remainingTokens)}`
               : ''}
           </p>
           <p className="mt-0.5 text-size-caption text-amber-800/80 dark:text-amber-300/80">
-            {t('budgetStopNotice.hint')}
+            可调整预算或稍后重试。
           </p>
         </div>
       </div>
@@ -129,7 +124,7 @@ function latestStopped(items: BudgetStopApiItem[]): BudgetStopApiItem | null {
  * - 流内 `onBudget(level='stopped')` 到达时立即优先展示 live 帧；
  * - 查询失败静默 —— 不打断聊天，也不弹 toast（停止帧自身已提示一次）。
  */
-function SessionBudgetStopNoticeImpl({ conversationId }: { conversationId: string | null }) {
+export function SessionBudgetStopNotice({ conversationId }: { conversationId: string | null }) {
   const liveEvent = React.useSyncExternalStore(
     subscribeBudgetEvent,
     getBudgetEvent,
@@ -204,6 +199,4 @@ function SessionBudgetStopNoticeImpl({ conversationId }: { conversationId: strin
 
   return null
 }
-
-export const SessionBudgetStopNotice = React.memo(SessionBudgetStopNoticeImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -50,18 +50,14 @@ export interface WebMasterComposerProps {
   onNewSession?: () => void
 }
 
-function describeRejections(
-  rejections: AttachmentRejection[],
-  translate: (key: string, values?: Record<string, string | number>) => string,
-): string {
+function describeRejections(rejections: AttachmentRejection[]): string {
   return rejections
     .map((item) => {
       const names = item.fileNames.slice(0, 3).join('、')
-      const more =
-        item.fileNames.length > 3 ? translate('filesMore', { count: item.fileNames.length }) : ''
-      if (item.code === 'accept') return translate('rejectUnsupported', { names, more })
-      if (item.code === 'max_file_size') return translate('rejectTooLarge', { names, more })
-      return translate('rejectTooMany', { names, more })
+      const more = item.fileNames.length > 3 ? ` 等 ${item.fileNames.length} 个文件` : ''
+      if (item.code === 'accept') return `${names}${more}这种文件不支持`
+      if (item.code === 'max_file_size') return `${names}${more}超过 50MB`
+      return `${names}${more}超出单条消息附件数量上限`
     })
     .join('；')
 }
@@ -77,7 +73,6 @@ export function WebMasterComposer({
   onNewSession,
 }: WebMasterComposerProps) {
   const t = useTranslations('chat')
-  const tc = useTranslations('masterComposerExtra')
   const { resolvedTheme } = useTheme()
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -108,10 +103,10 @@ export function WebMasterComposer({
       if (files.length === 0) return
       const rejections = refs.addFileReferences(files)
       if (rejections.length > 0) {
-        toast.error(tc('someRejected'), { description: describeRejections(rejections, tc) })
+        toast.error('有些附件没加上', { description: describeRejections(rejections) })
       }
     },
-    [refs, tc],
+    [refs],
   )
 
   const buildAttachments = React.useCallback((): ChatAttachmentInput[] => {
@@ -130,12 +125,14 @@ export function WebMasterComposer({
 
   const guardAttachments = React.useCallback((): boolean => {
     if (attachmentsReady) return true
-    toast.error(blockingReason === 'uploading' ? tc('attachmentsUploading') : tc('attachmentsUploadFailed'), {
+    toast.error(blockingReason === 'uploading' ? '附件还在上传' : '有附件上传失败', {
       description:
-        blockingReason === 'uploading' ? tc('waitUploadDesc') : tc('fixFailedDesc'),
+        blockingReason === 'uploading'
+          ? '等全部上传完再发送，避免附件漏掉。'
+          : '移除或重试失败的附件后再发送。',
     })
     return false
-  }, [attachmentsReady, blockingReason, tc])
+  }, [attachmentsReady, blockingReason])
 
   const clearDraft = React.useCallback(() => {
     setValue('')
@@ -188,11 +185,11 @@ export function WebMasterComposer({
           {refs.references.map((item) => (
             <div
               key={item.id}
-              className="flex max-w-full items-center gap-1 rounded-md bg-card px-2 py-1 text-label"
+              className="flex max-w-full items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-label"
             >
               <span className="max-w-52 truncate text-foreground">{item.label}</span>
               {item.uploadState === 'uploading' ? (
-                <span className="shrink-0 text-muted-foreground">{tc('uploading')}</span>
+                <span className="shrink-0 text-muted-foreground">上传中</span>
               ) : item.uploadState === 'error' || item.uploadState === 'terminal' ? (
                 <>
                   <Button
@@ -201,14 +198,14 @@ export function WebMasterComposer({
                     className="shrink-0 text-destructive"
                     onClick={() => refs.retryReference(item.id)}
                   >
-                    {tc('retryUpload')}
+                    上传失败，重试
                   </Button>
                 </>
               ) : null}
               <Button
                 variant="icon-muted"
                 size="icon-3xs"
-                aria-label={tc('removeAttachmentAria', { label: item.label })}
+                aria-label={`移除 ${item.label}`}
                 onClick={() => refs.removeReference(item.id)}
               >
                 <X className="h-3 w-3" />
@@ -220,7 +217,7 @@ export function WebMasterComposer({
       {menuOpen ? (
         <div
           role="menu"
-          className="absolute bottom-full left-0 z-30 mb-1 flex min-w-40 flex-col gap-0.5 rounded-md border border-line-container bg-popover p-1 shadow-elevation-md"
+          className="absolute bottom-full left-0 z-30 mb-1 flex min-w-40 flex-col gap-0.5 rounded-md border border-line-container bg-popover p-1 shadow-md"
         >
           <Button
             variant="ghost"
@@ -232,7 +229,7 @@ export function WebMasterComposer({
               fileInputRef.current?.click()
             }}
           >
-            {tc('addAttachment')}
+            添加附件
           </Button>
           {onNewSession ? (
             <Button
@@ -245,7 +242,7 @@ export function WebMasterComposer({
                 onNewSession()
               }}
             >
-              {tc('newChat')}
+              新对话
             </Button>
           ) : null}
           {value.length > 0 || refs.references.length > 0 ? (
@@ -256,7 +253,7 @@ export function WebMasterComposer({
               role="menuitem"
               onClick={clearDraft}
             >
-              {tc('clearInput')}
+              清空输入
             </Button>
           ) : null}
         </div>
@@ -311,13 +308,13 @@ export function WebMasterComposer({
         onInterruptAndSend={onInterruptAndSend ? handleInterrupt : undefined}
         sendLabel={t('send')}
         stopLabel={t('stop')}
-        interruptLabel={tc('interruptSend')}
+        interruptLabel="打断并发送"
         clearLabel={t('clearInputAriaLabel')}
         charCountLabel={(count) => t('charCount', { count })}
         onPlusPress={() => setMenuOpen((open) => !open)}
         plusActive={menuOpen}
         plusDisabled={!hasMenu && !menuOpen}
-        plusLabel={menuOpen ? tc('collapsePanel') : tc('expandPanel')}
+        plusLabel={menuOpen ? '收起面板' : '展开面板'}
         voiceMode="tap"
         onVoicePress={() => setVoiceOpen(true)}
         voiceAccessibilityLabel={t('voiceRealtime')}

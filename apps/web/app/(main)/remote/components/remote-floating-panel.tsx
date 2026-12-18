@@ -13,7 +13,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { MoreHorizontal, X } from 'lucide-react'
 
@@ -129,14 +128,13 @@ export function RemoteFloatingPanel({
   onPushClipboard,
   onDisconnect,
 }: RemoteFloatingPanelProps) {
-  const t = useTranslations('remoteUi')
   if (!visible) return null
 
   return (
     <>
       <button
         type="button"
-        aria-label={panelOpen ? t('collapsePanel') : t('openPanel')}
+        aria-label={panelOpen ? '收起遥控面板' : '打开遥控面板'}
         onPointerDown={(e) => {
           // 悬浮球与画面是两个兄弟层：这里必须断掉冒泡，
           // 否则 Android WebView 会把同一次触摸再递给画面手势层，
@@ -183,18 +181,18 @@ export function RemoteFloatingPanel({
           style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
         >
           <div className="flex items-center justify-between px-0.5">
-            <span className="font-[weight:inherit] text-white/60">{t('mouseOperation')}</span>
+            <span className="font-[weight:inherit] text-white/60">鼠标操作</span>
             <button
               type="button"
               onClick={() => onPanelOpenChange(false)}
-              aria-label={t('collapsePanelShort')}
+              aria-label="收起面板"
               className="rounded-md p-1 text-white/60 hover:bg-white/10"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
           <div className="grid grid-cols-3 gap-1">
-            {TOUCH_MODE_OPTIONS.map(({ value, labelKey }) => (
+            {TOUCH_MODE_OPTIONS.map(({ value, label }) => (
               <button
                 key={value}
                 type="button"
@@ -206,7 +204,7 @@ export function RemoteFloatingPanel({
                     : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
                 }
               >
-                {t(labelKey)}
+                {label}
               </button>
             ))}
           </div>
@@ -216,7 +214,7 @@ export function RemoteFloatingPanel({
               onClick={() => onZoomChange(Math.max(1, Number((zoom - 0.5).toFixed(2))))}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('zoomOut')}
+              缩小
             </button>
             <button
               type="button"
@@ -230,7 +228,7 @@ export function RemoteFloatingPanel({
               onClick={() => onZoomChange(Math.min(3, Number((zoom + 0.5).toFixed(2))))}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('zoomIn')}
+              放大
             </button>
             <button
               type="button"
@@ -242,7 +240,7 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('keyboard')}
+              键盘
             </button>
           </div>
           <div className="grid grid-cols-4 gap-1">
@@ -252,54 +250,54 @@ export function RemoteFloatingPanel({
               onClick={onToggleFullscreen}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {fullscreen ? t('exitFullscreen') : t('fullscreen')}
+              {fullscreen ? '退出全屏' : '全屏'}
             </Button>
             <button
               type="button"
               onClick={() => onSendCombo('KeyD')}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('desktop')}
+              桌面
             </button>
             <button
               type="button"
               onClick={() => onSendCombo('Tab')}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('window')}
+              窗口
             </button>
             <button
               type="button"
               onClick={onToggleRotate}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {cssRotate ? t('portrait') : t('landscape')}
+              {cssRotate ? '竖屏' : '横屏'}
             </button>
           </div>
           <div className="grid grid-cols-4 gap-1">
             <button
               type="button"
               onClick={() => onSendKey('AudioVolumeDown')}
-              aria-label={t('volumeDown')}
+              aria-label="音量减"
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('volumeMinus')}
+              音量-
             </button>
             <button
               type="button"
               onClick={() => onSendKey('AudioVolumeMute')}
-              aria-label={t('mute')}
+              aria-label="静音"
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('mute')}
+              静音
             </button>
             <button
               type="button"
               onClick={() => onSendKey('AudioVolumeUp')}
-              aria-label={t('volumeUp')}
+              aria-label="音量加"
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('volumePlus')}
+              音量+
             </button>
             <button
               type="button"
@@ -312,7 +310,7 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('privacyScreen')}
+              隐私屏
             </button>
           </div>
           <div className="grid grid-cols-4 gap-1">
@@ -329,7 +327,7 @@ export function RemoteFloatingPanel({
                     : 'border-line-inverse dark:border-line-container hover:bg-white/10')
                 }
               >
-                {t(QUALITY_PRESETS[key].labelKey)}
+                {QUALITY_PRESETS[key].label}
               </button>
             ))}
           </div>
@@ -345,7 +343,7 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('clipboardState', { state: clipboardOn ? t('on') : t('off') })}
+              剪贴板{clipboardOn ? '开' : '关'}
             </Button>
             <Button
               type="button"
@@ -358,7 +356,7 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('soundState', { state: audioOn ? t('on') : t('off') })}
+              声音{audioOn ? '开' : '关'}
             </Button>
             <button
               type="button"
@@ -371,14 +369,14 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('terminal')}
+              终端
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="rounded-md border border-line-inverse dark:border-line-container px-1 py-1.5 hover:bg-white/10"
             >
-              {t('sendFile')}
+              传文件
             </button>
             <button
               type="button"
@@ -391,14 +389,14 @@ export function RemoteFloatingPanel({
                   : 'border-line-inverse dark:border-line-container hover:bg-white/10')
               }
             >
-              {t('mini')}
+              小窗
             </button>
           </div>
           <div className="flex gap-1">
             <input
               value={downloadPath}
               onChange={(e) => onDownloadPathChange(e.target.value)}
-              placeholder={t('pcPathPlaceholder')}
+              placeholder="电脑文件路径"
               className="h-8 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
             />
             <Button
@@ -407,7 +405,7 @@ export function RemoteFloatingPanel({
               onClick={onDownloadFile}
               className="rounded-md border border-line-inverse dark:border-line-container px-2 text-label hover:bg-white/10"
             >
-              {t('retrieve')}
+              取回
             </Button>
           </div>
           {monitors.length > 1 && (
@@ -425,7 +423,7 @@ export function RemoteFloatingPanel({
                       : 'border-line-inverse dark:border-line-container hover:bg-white/10')
                   }
                 >
-                  {t('screenNumber', { index: m.index + 1 })}
+                  屏 {m.index + 1}
                 </button>
               ))}
             </div>
@@ -446,9 +444,9 @@ export function RemoteFloatingPanel({
             </div>
           )}
           <div className="flex items-center justify-between px-1 text-label text-white/55">
-            <span>{latency !== null ? t('latencyValue', { latency }) : t('latencyMeasuring')}</span>
+            <span>延迟 {latency !== null ? `${latency}ms` : '测量中…'}</span>
             <button type="button" onClick={onPushClipboard} className="hover:text-white">
-              {t('pushClipboard')}
+              本机剪贴板 → 电脑
             </button>
           </div>
           <button
@@ -456,7 +454,7 @@ export function RemoteFloatingPanel({
             onClick={onDisconnect}
             className="mt-0.5 rounded-md bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
           >
-            {t('disconnectNow')}
+            断开连接
           </button>
         </div>
       )}

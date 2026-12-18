@@ -6,8 +6,9 @@
 // 守门(本文件自述):`ApiKeyPermission` 的**三面对账** —— 类型联合 ↔ web 两处标签表 ↔ 五语言 `apiKeyPerms.*`。
 //
 // 立因(2026-10-16 实测):远端一枚提交给 `packages/types/src/api-key.ts` 的 `API_KEY_PERMISSIONS` 加了
-// 第 63 个成员 `voice:stt`,但没同批改 `apps/web/app/(main)/settings/api-keys/PermissionSelector.tsx` 的
-// `PERM_LABELS`(`Record<ApiKeyPermission, string>` ⇒ 少键即 TS2741),也没补五语言 `apiKeyPerms.voiceStt`。
+// 第 63 个成员 `voice:stt`,但没同批改 `apps/web/app/(main)/admin/developer/DeveloperKeyDialog.tsx` 的
+// `PERMISSION_LABELS` / `apps/web/app/(main)/settings/api-keys/PermissionSelector.tsx` 的 `PERM_LABELS`
+// (两处都是 `Record<ApiKeyPermission, string>` ⇒ 少键即 TS2741),也没补五语言 `apiKeyPerms.voiceStt`。
 // 后果不是"本地报错":那枚提交走的是旁路落地(不跑钩子),红点在 **CI 的 web 生产构建**才现形,
 // 于是 `e2e.yml` 每次 push 全红,连带挡掉所有会话的交付门槛(§20)。typecheck 门本身能抓到,
 // 但它跑在被审面上 ⇒ 输入分在别的会话手里时,谁都不该替别人红;所以这里做一条**便宜、按输入面触发**的专用判据。
@@ -38,6 +39,7 @@ import { gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const UNION_FILE = 'packages/types/src/api-key.ts'
 const LABEL_MAPS = [
+  'apps/web/app/(main)/admin/developer/DeveloperKeyDialog.tsx',
   'apps/web/app/(main)/settings/api-keys/PermissionSelector.tsx',
 ]
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']

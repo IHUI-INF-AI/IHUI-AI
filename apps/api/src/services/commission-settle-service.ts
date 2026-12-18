@@ -92,7 +92,7 @@ export async function calibrateCommissionSettlement(): Promise<CommissionSettleR
       // 否则 calcReturnToken(user.tokenQuantity ?? 0) 恒为 0,普通上级 token 佣金永不补建
       const userLike: UserLike = {
         id: order.userId,
-        balanceCents: await getBalance(order.userId),
+        tokenQuantity: await getBalance(order.userId),
       }
       const orderLike: OrderLike = {
         id: order.id,

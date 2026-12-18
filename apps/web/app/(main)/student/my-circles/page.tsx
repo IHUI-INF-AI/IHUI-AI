@@ -15,8 +15,7 @@ import { Users, Loader2, Trash2, Eye } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyCircle {
@@ -42,7 +41,6 @@ const PAGE_SIZE = 20
 
 export default function MyCirclesPage() {
   const t = useTranslations('student')
-  const tCommon = useTranslations('common')
   const tc = useTranslations('myCircles')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -50,7 +48,7 @@ export default function MyCirclesPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['student', 'my-circles', page],
     queryFn: () => apiOrThrow<CirclesData>(`/api/circles/mine?page=${page}&pageSize=${PAGE_SIZE}`),
     enabled: allow,
@@ -84,26 +82,25 @@ export default function MyCirclesPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message={tCommon('loginRequired')} />
+        <AuthGatePrompt message="请先登录后查看我的圈子" />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tCommon('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tCommon('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : list.length === 0 ? (
-        <Empty icon={Users} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+          <Users className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {list.map((circle) => (
               <Card key={circle.id} className="overflow-hidden transition-colors hover:bg-accent">
-                <Link href={`/community/circles/${circle.id}`}>
+                <Link href={`/circles/${circle.id}`}>
                   <div className="relative aspect-video w-full overflow-hidden bg-muted">
                     {circle.coverImage ? (
                       <Image
@@ -121,7 +118,7 @@ export default function MyCirclesPage() {
                 </Link>
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/community/circles/${circle.id}`} className="min-w-0 flex-1">
+                    <Link href={`/circles/${circle.id}`} className="min-w-0 flex-1">
                       <h3 className="font-medium hover:text-primary">{circle.name}</h3>
                     </Link>
                     <Button

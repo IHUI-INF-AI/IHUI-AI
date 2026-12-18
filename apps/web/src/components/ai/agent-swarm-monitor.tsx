@@ -80,7 +80,7 @@ export function AgentSwarmMonitor({
         <CardTitle className="text-base">{t('title')}</CardTitle>
         <div className="flex items-center gap-1">
           {/* 视图切换按钮组(列表 / 拓扑,2026-07-22 立) */}
-          <div className="flex items-center rounded-md">
+          <div className="flex items-center rounded-md border border-line-container">
             <TapTarget
               type="button"
               onClick={() => setViewMode('list')}
@@ -157,7 +157,7 @@ export function AgentSwarmMonitor({
             {agentList.length > 0 && (
               <div>
                 <h4 className="mb-2 text-body font-medium">{t('agentStatus')}</h4>
-                <div className="overflow-hidden rounded-lg">
+                <div className="overflow-hidden rounded-lg border border-line-container">
                   <div className="overflow-x-auto">
                     <table className="w-full text-body">
                       <thead className="bg-muted/30">

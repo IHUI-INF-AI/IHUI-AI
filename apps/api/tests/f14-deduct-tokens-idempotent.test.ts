@@ -25,9 +25,9 @@ import Fastify from 'fastify'
 // =============================================================================
 interface FlowRow {
   id: string
-  source: string
-  amountCents: number
-  balanceAfterCents: number
+  opType: number
+  quantity: number
+  balanceAfter: number
   relatedOrderNo: string | null
 }
 
@@ -95,25 +95,10 @@ vi.mock('../src/db/index.js', () => ({
 }))
 
 vi.mock('@ihui/database', () => ({
-  zhihuiValueAccounts: {
+  userMargins: {
     userId: 'user_id',
-    balanceCents: 'balance_cents',
-    totalEarnedCents: 'total_earned_cents',
-    totalSpentCents: 'total_spent_cents',
+    tokenQuantity: 'token_quantity',
     updatedAt: 'updated_at',
-  },
-  zhihuiValueTransactions: {
-    id: 'id',
-    userId: 'user_id',
-    amountCents: 'amount_cents',
-    balanceAfterCents: 'balance_after_cents',
-    relatedOrderNo: 'related_order_no',
-    source: 'source',
-  },
-  apiQuotaGrants: {
-    id: 'id',
-    orderNo: 'order_no',
-    kind: 'kind',
   },
   users: {
     id: 'id',
@@ -149,7 +134,6 @@ function buildSelectChain(returnValue: unknown): any {
 const mockTx: any = {
   execute: vi.fn(),
   update: vi.fn(),
-  select: vi.fn(),
 }
 
 describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
@@ -180,60 +164,60 @@ describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
     mockDbSelect.mockClear()
     mockTx.execute.mockClear()
     mockTx.update.mockClear()
-    mockTx.select.mockClear()
-    mockTx.select.mockImplementation(() => buildSelectChain([{ balanceCents: balance }]))
 
     mockDbSelect.mockImplementation(() =>
-      buildSelectChain([{ balanceCents: balance, isVip: 0 }]),
+      buildSelectChain([{ tokenQuantity: balance, isVip: 0 }]),
     )
 
     // 流水表写入/回填:唯一键 (related_order_no, op_type) 冲突即 0 行
     mockTx.execute.mockImplementation((sqlObj: any) => {
       const { text, params } = parseSql(sqlObj)
-      if (text.includes('INSERT INTO "zhihui_value_transactions"')) {
+      if (text.includes('INSERT INTO "token_flows"')) {
         if (text.includes('RETURNING "id"')) {
-          // 占位:VALUES (${userId}, 'spend', 'api_call', ${-amount}, 0, ${reason}, ${idempotencyKey}, now())
-          const amountCents = Math.abs(Number(params[1]))
+          // 占位:VALUES (${userId}, 1, ${quantity}, ${remark}, ${idempotencyKey}, now())
+          const quantity = Number(params[1])
           const relatedOrderNo = String(params[3])
-          if (flows.some((f) => f.relatedOrderNo === relatedOrderNo && f.source === 'api_call')) {
+          if (flows.some((f) => f.relatedOrderNo === relatedOrderNo && f.opType === 1)) {
             return Promise.resolve([]) // ON CONFLICT DO NOTHING
           }
           flowSeq += 1
           const id = `flow-${flowSeq}`
-          flows.push({ id, source: 'api_call', amountCents, balanceAfterCents: 0, relatedOrderNo })
-          writeLog.push('INSERT zhihui_value_transactions(claim)')
+          flows.push({ id, opType: 1, quantity, balanceAfter: 0, relatedOrderNo })
+          writeLog.push('INSERT token_flows(claim)')
           return Promise.resolve([{ id }])
         }
-        const amountCents = Math.abs(Number(params[1]))
-        const balanceAfterCents = Number(params[2])
+        // 无幂等键时的普通流水(扣减后写)
+        // VALUES (${userId}, 1, ${quantity}, ${balanceAfter}, ${remark}, ${null}, now())
+        const quantity = Number(params[1])
+        const balanceAfter = Number(params[2])
         const relatedOrderNo = params[4] === null ? null : String(params[4])
         flowSeq += 1
-        flows.push({ id: `flow-${flowSeq}`, source: 'api_call', amountCents, balanceAfterCents, relatedOrderNo })
-        writeLog.push('INSERT zhihui_value_transactions')
+        flows.push({ id: `flow-${flowSeq}`, opType: 1, quantity, balanceAfter, relatedOrderNo })
+        writeLog.push('INSERT token_flows')
         return Promise.resolve([])
       }
-      if (text.includes('UPDATE "zhihui_value_transactions" SET "balance_after_cents"')) {
+      if (text.includes('UPDATE "token_flows" SET "balance_after"')) {
         const newBalance = Number(params[0])
         const id = String(params[1])
         const row = flows.find((f) => f.id === id)
-        if (row) row.balanceAfterCents = newBalance
-        writeLog.push('UPDATE zhihui_value_transactions(balance_after)')
+        if (row) row.balanceAfter = newBalance
+        writeLog.push('UPDATE token_flows(balance_after)')
         return Promise.resolve([])
       }
       return Promise.resolve([])
     })
 
-    // zhihui_value_accounts 原子 UPDATE:WHERE balance_cents >= amount → 0 行即余额不足
+    // user_margins 原子 UPDATE:WHERE token_quantity >= amount → 0 行即余额不足
     mockTx.update.mockImplementation(() => ({
       set: (values: any) => ({
         where: vi.fn().mockReturnValue({
           returning: vi.fn().mockImplementation(() => {
-            const { params } = parseSql(values.balanceCents)
-            const amount = Number(params[params.length - 1])
-            writeLog.push('UPDATE zhihui_value_accounts')
+            const { params } = parseSql(values.tokenQuantity)
+            const amount = Number(params[1])
+            writeLog.push('UPDATE user_margins')
             if (balance >= amount) {
               balance -= amount
-              return Promise.resolve([{ balanceCents: balance }])
+              return Promise.resolve([{ tokenQuantity: balance }])
             }
             return Promise.resolve([])
           }),
@@ -268,9 +252,9 @@ describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
     expect(second).toEqual({ success: true, remaining: 90 })
     expect(balance).toBe(90)
     expect(flows).toHaveLength(1)
-    expect(flows[0]!.amountCents).toBe(10)
+    expect(flows[0]!.quantity).toBe(10)
     // 第二次命中占位冲突,不应再出现第二条 UPDATE user_margins
-    expect(writeLog.filter((w) => w === 'UPDATE zhihui_value_accounts')).toHaveLength(1)
+    expect(writeLog.filter((w) => w === 'UPDATE user_margins')).toHaveLength(1)
   })
 
   it('①b 同一幂等键并发两次,余额仍只减一次', async () => {
@@ -285,7 +269,7 @@ describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
     expect(results.every((r) => r.success)).toBe(true)
     expect(balance).toBe(90)
     expect(flows).toHaveLength(1)
-    expect(writeLog.filter((w) => w === 'UPDATE zhihui_value_accounts')).toHaveLength(1)
+    expect(writeLog.filter((w) => w === 'UPDATE user_margins')).toHaveLength(1)
   })
 
   it('② 不同幂等键正常各扣一次', async () => {
@@ -311,7 +295,7 @@ describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
     expect(result).toEqual({ success: false, remaining: 5 })
     expect(balance).toBe(5)
     // 占位 INSERT 曾经发生过,但被回滚 —— 库里不留流水,重试不会被误判成「已处理」
-    expect(writeLog).toContain('INSERT zhihui_value_transactions(claim)')
+    expect(writeLog).toContain('INSERT token_flows(claim)')
     expect(flows).toHaveLength(0)
 
     // 占位没留下,同一幂等键在余额补足后可以正常扣减一次
@@ -327,16 +311,16 @@ describe('F-14 deductTokens 幂等键抢占先于扣减', () => {
 
     await server.tokenBalance.deductTokens(userId, 10, 'crew:d', 'crew:d')
 
-    const claimIdx = writeLog.indexOf('INSERT zhihui_value_transactions(claim)')
-    const deductIdx = writeLog.indexOf('UPDATE zhihui_value_accounts')
+    const claimIdx = writeLog.indexOf('INSERT token_flows(claim)')
+    const deductIdx = writeLog.indexOf('UPDATE user_margins')
     expect(claimIdx).toBeGreaterThanOrEqual(0)
     expect(deductIdx).toBeGreaterThan(claimIdx)
     expect(writeLog).toEqual([
-      'INSERT zhihui_value_transactions(claim)',
-      'UPDATE zhihui_value_accounts',
-      'UPDATE zhihui_value_transactions(balance_after)',
+      'INSERT token_flows(claim)',
+      'UPDATE user_margins',
+      'UPDATE token_flows(balance_after)',
     ])
-    expect(flows[0]!.balanceAfterCents).toBe(90)
+    expect(flows[0]!.balanceAfter).toBe(90)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

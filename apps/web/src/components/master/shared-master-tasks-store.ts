@@ -34,10 +34,7 @@ export function writeHidden(value: Set<string>) {
   }
 }
 
-export async function loadRunSteps(
-  runId: string,
-  fallbackError: string,
-): Promise<{ steps: MasterRunStep[]; error?: string }> {
+export async function loadRunSteps(runId: string): Promise<{ steps: MasterRunStep[]; error?: string }> {
   try {
     const result = await api<{ items?: Array<{ type?: string; payload?: MasterRunStep }> }>(
       `/api/agent-registry/runs/${runId}/logs`,
@@ -45,7 +42,7 @@ export async function loadRunSteps(
     // 日志→步骤的口径已上收到 @ihui/shared（2026-12-09）：三端共用一份过滤与字段守卫。
     return { steps: toMasterRunSteps(result.items) }
   } catch (err) {
-    return { steps: [], error: describeMasterError(err, fallbackError) }
+    return { steps: [], error: describeMasterError(err, '执行明细没取回来') }
   }
 }
 

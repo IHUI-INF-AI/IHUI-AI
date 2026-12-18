@@ -15,7 +15,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import { ArrowRight, CheckCircle2, Loader2, PenLine, Sparkles, TriangleAlert } from 'lucide-react'
 
 import { Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
@@ -25,10 +24,9 @@ import { useToast } from '@/hooks/use-toast'
 import { apiOrThrow } from '@/lib/api'
 
 import {
-  DEFAULT_DRAFT_TONE,
-  DRAFT_TONE_OPTIONS,
   buildPrepareDraftPayload,
   collectBlockingChecks,
+  failureTitle,
   type PrepareDraftResult,
 } from './helpers'
 import {
@@ -54,14 +52,13 @@ function platformName(platform: string): string {
 }
 
 export default function AiDraftPage() {
-  const t = useTranslations('aiDraft')
   const { allow } = useAuthGate()
   const toast = useToast()
   const [accounts, setAccounts] = React.useState<Account[]>([])
   const [loadingAccounts, setLoadingAccounts] = React.useState(false)
   const [brief, setBrief] = React.useState('')
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
-  const [tone, setTone] = React.useState<string>(DEFAULT_DRAFT_TONE)
+  const [tone, setTone] = React.useState('口语化、自然聊天')
   const [generating, setGenerating] = React.useState(false)
   const [result, setResult] = React.useState<PrepareDraftResult | null>(null)
 
@@ -92,7 +89,7 @@ export default function AiDraftPage() {
         })
       })
       .catch((err) => {
-        if (!cancelled) toast.error(t('accountsLoadFailed'), (err as Error).message)
+        if (!cancelled) toast.error('账号列表没有拉到', (err as Error).message)
       })
       .finally(() => {
         if (!cancelled) setLoadingAccounts(false)
@@ -100,22 +97,7 @@ export default function AiDraftPage() {
     return () => {
       cancelled = true
     }
-  }, [allow, toast, t])
-
-  function failureTitle(result: PrepareDraftResult | null): string {
-    switch (result?.errorCode) {
-      case 'NO_ACCOUNT':
-        return t('failing')
-      case 'PREFLIGHT_BLOCKED':
-        return t('blocked')
-      case 'GENERATION_FAILED':
-        return t('genFailedTitle')
-      case 'MISSING_BRIEF':
-        return t('briefTitle')
-      default:
-        return result?.message || t('incomplete')
-    }
-  }
+  }, [allow, toast])
 
   /** 已接入的账号平台集合:只有这些能直接勾选发布。 */
   const connectedPlatforms = React.useMemo(() => {
@@ -146,11 +128,11 @@ export default function AiDraftPage() {
 
   async function generate() {
     if (!brief.trim()) {
-      toast.error(t('briefRequired'))
+      toast.error('先写一句你要什么')
       return
     }
     if (selected.size === 0) {
-      toast.error(t('platformRequired'))
+      toast.error('至少选一个发布平台')
       return
     }
     setGenerating(true)
@@ -165,14 +147,14 @@ export default function AiDraftPage() {
       })
       setResult(data)
       if (data.ok) {
-        toast.success(t('draftReady'))
+        toast.success('草稿已生成，下一步是你确认')
       } else {
         toast.error(failureTitle(data), data.message)
       }
     } catch (err) {
-      const message = (err as Error).message || t('requestFailed')
+      const message = (err as Error).message || '请求失败'
       setResult({ ok: false, message })
-      toast.error(t('generateFailed'), message)
+      toast.error('出稿失败', message)
     } finally {
       setGenerating(false)
     }
@@ -185,19 +167,19 @@ export default function AiDraftPage() {
     <div className="mx-auto max-w-4xl space-y-4">
       <section className="space-y-2">
         <p className="text-caption font-medium tracking-wider text-muted-foreground">
-          {t('eyebrow')}
+          智汇AI · 内容流水线
         </p>
-        <h2 className="text-heading font-semibold tracking-tight">{t('pageTitle')}</h2>
+        <h2 className="text-heading font-semibold tracking-tight">一句话，落到草稿箱</h2>
         <p className="text-body leading-relaxed text-muted-foreground">
-          {t('pageDesc')}
+          说出你要讲什么，AI 按口播规则出稿并自检；通过后只落草稿，不会自己发出去。
         </p>
       </section>
 
       <Card>
         <CardContent className="space-y-4 p-4">
           <Textarea
-            label={t('briefLabel')}
-            placeholder={t('briefPlaceholder')}
+            label="一句话需求"
+            placeholder="例如：讲清楚为什么 AI 时代一人公司要先把发布链路跑通，给做内容的小团队看"
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
             maxLength={2000}
@@ -208,18 +190,19 @@ export default function AiDraftPage() {
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-label font-medium">{t('platformsLabel')}</span>
+              <span className="text-label font-medium">发到哪些平台</span>
               <Link href="/account-pool" className="text-caption text-primary hover:underline">
-                {t('accountPool')}
+                账号池
               </Link>
             </div>
             {loadingAccounts ? (
-              <p className="text-caption text-muted-foreground">{t('loadingAccounts')}</p>
+              <p className="text-caption text-muted-foreground">正在读账号…</p>
             ) : (
               <div className="space-y-2">
                 {connectedPlatforms.size === 0 && (
                   <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
-                    {t('noAccounts', { count: platforms.length })}
+                    现在还没有已接入的账号。下面 {platforms.length}{' '}
+                    个平台全部可点：点任意一个去账号池接入，接好回来就能勾选发布。标着“需授权”的平台要走官方开发者授权，扫码登录发不出去。
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -234,8 +217,8 @@ export default function AiDraftPage() {
                           href={`/publish/accounts?platform=${encodeURIComponent(platform)}`}
                           aria-label={
                             needsOauth
-                              ? t('oauthRequiredAria', { platform: platformName(platform) })
-                              : t('goConnectAria', { platform: platformName(platform) })
+                              ? `${platformName(platform)} 需官方开发者授权,扫码登录无法发布`
+                              : `${platformName(platform)} 还未接入，去账号池扫码配置`
                           }
                           className="inline-flex items-center gap-1 rounded-md border border-line-container border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
                         >
@@ -252,7 +235,7 @@ export default function AiDraftPage() {
                                 : 'text-size-badge text-primary'
                             }
                           >
-                            {needsOauth ? t('oauthRequired') : t('goConnect')}
+                            {needsOauth ? '需授权' : '去接入'}
                           </span>
                         </Link>
                       )
@@ -280,23 +263,23 @@ export default function AiDraftPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-label font-medium">{t('toneLabel')}</span>
-            {DRAFT_TONE_OPTIONS.map((option) => (
+            <span className="text-label font-medium">语气</span>
+            {['口语化、自然聊天', '专业、克制', '轻松、有梗'].map((value) => (
               <SelectableChip
-                key={option.value}
+                key={value}
                 size="sm"
                 className="px-2.5 py-1 text-caption font-medium"
-                selected={tone === option.value}
-                onClick={() => setTone(option.value)}
+                selected={tone === value}
+                onClick={() => setTone(value)}
               >
-                {t(option.labelKey)}
+                {value}
               </SelectableChip>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/30 px-3 py-2">
             <span className="text-caption text-muted-foreground">
-              {t('fixedSpec')}
+              固定口径：470–490 字 · 标题 16 字 · 5 个话题词
             </span>
             <Button onClick={generate} disabled={!canSubmit} className="gap-2">
               {generating ? (
@@ -304,7 +287,7 @@ export default function AiDraftPage() {
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
-              {generating ? t('generating') : t('generate')}
+              {generating ? '正在出稿并自检…' : '生成并落草稿'}
             </Button>
           </div>
         </CardContent>
@@ -314,7 +297,7 @@ export default function AiDraftPage() {
         <Card>
           <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            {t('generatingHint')}
+            正在生成、自检、落库；通常需要几十秒，别重复点。
           </CardContent>
         </Card>
       )}
@@ -330,13 +313,13 @@ export default function AiDraftPage() {
             {result.errorCode === 'NO_ACCOUNT' && (
               <div className="space-y-2 text-caption text-muted-foreground">
                 {result.missingPlatforms && result.missingPlatforms.length > 0 && (
-                  <p>{t('missingAccounts', { list: result.missingPlatforms.map((code) => platformName(code)).join('、') })}</p>
+                  <p>缺账号：{result.missingPlatforms.map(platformName).join('、')}</p>
                 )}
                 {result.availablePlatforms && result.availablePlatforms.length > 0 && (
-                  <p>{t('availableAccounts', { list: result.availablePlatforms.map((code) => platformName(code)).join('、') })}</p>
+                  <p>已有账号：{result.availablePlatforms.map(platformName).join('、')}</p>
                 )}
                 <Link href="/account-pool" className="inline-flex text-primary hover:underline">
-                  {t('goPool')}
+                  去账号池接入
                   <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden />
                 </Link>
               </div>
@@ -345,7 +328,7 @@ export default function AiDraftPage() {
               <ul className="space-y-1 text-caption text-muted-foreground">
                 {blocking.map((item, index) => (
                   <li key={`${item.code ?? 'block'}-${index}`}>
-                    · {item.message ?? item.code ?? t('blockedItem')}
+                    · {item.message ?? item.code ?? '未通过项'}
                     {item.detail ? `：${item.detail}` : ''}
                   </li>
                 ))}
@@ -353,13 +336,13 @@ export default function AiDraftPage() {
             )}
             {result.content && (
               <div className="space-y-2 rounded-md bg-muted/30 p-3">
-                <p className="text-caption text-muted-foreground">{t('generatedUnstored')}</p>
+                <p className="text-caption text-muted-foreground">这次生成的稿（未落库）</p>
                 {result.title && <p className="text-body font-medium">{result.title}</p>}
                 <p className="whitespace-pre-wrap text-body leading-relaxed">{result.content}</p>
               </div>
             )}
             <Button variant="outline" onClick={generate} disabled={generating}>
-              {t('retry')}
+              改一下需求，再试
             </Button>
           </CardContent>
         </Card>
@@ -370,17 +353,17 @@ export default function AiDraftPage() {
           <CardContent className="space-y-4 p-4">
             <div className="flex items-center gap-2 text-body font-medium">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden />
-              {t('savedTitle')}
+              草稿已落库，等你确认
             </div>
             <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span>{t('statusLabel', { status: result.status ?? 'draft' })}</span>
-              {typeof result.charCount === 'number' && <span>{t('charCount', { n: result.charCount })}</span>}
-              {typeof result.titleLength === 'number' && <span>{t('titleLength', { n: result.titleLength })}</span>}
+              <span>状态：{result.status ?? 'draft'}</span>
+              {typeof result.charCount === 'number' && <span>正文 {result.charCount} 字</span>}
+              {typeof result.titleLength === 'number' && <span>标题 {result.titleLength} 字</span>}
               {typeof result.hashtagCount === 'number' && (
-                <span>{t('hashtagCount', { n: result.hashtagCount })}</span>
+                <span>{result.hashtagCount} 个话题词</span>
               )}
               {result.contentCheck?.score !== undefined && (
-                <span>{t('selfCheckScore', { n: result.contentCheck.score })}</span>
+                <span>自检 {result.contentCheck.score} 分</span>
               )}
             </div>
             {result.title && <p className="text-body font-medium">{result.title}</p>}
@@ -394,9 +377,7 @@ export default function AiDraftPage() {
             )}
             {result.targets && result.targets.length > 0 && (
               <p className="text-caption text-muted-foreground">
-                {t('targets', {
-                  list: result.targets.map((target) => platformName(target.platform ?? '')).join('、'),
-                })}
+                目标：{result.targets.map((t) => platformName(t.platform ?? '')).join('、')}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -408,7 +389,7 @@ export default function AiDraftPage() {
                       : '/publish/history?status=draft'
                   }
                 >
-                  {t('goDrafts')}
+                  去草稿箱确认
                   <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
                 </Link>
               </Button>
@@ -420,7 +401,7 @@ export default function AiDraftPage() {
                 }}
               >
                 <PenLine className="mr-1 h-4 w-4" aria-hidden />
-                {t('writeAnother')}
+                再写一条
               </Button>
             </div>
           </CardContent>

@@ -262,7 +262,7 @@ export function StudyIndexScreen({
             <View style={styles.gridAuthorRow}>
               {item.avatar ? (
                 <Avatar
-                  size={12}
+                  size={'xs'}
                   name={author}
                   source={{ uri: item.avatar }}
                   style={{ marginRight: rnSpacing.sm }}
@@ -546,7 +546,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.panel,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
     } as ViewStyle,
     previewModelIcon: {
       width: 36,

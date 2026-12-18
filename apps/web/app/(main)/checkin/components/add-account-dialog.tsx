@@ -71,28 +71,17 @@ export function AddAccountDialog({
   const runSmartScan = React.useCallback(async () => {
     setScanScanning(true)
     setScanMsg('')
-    const [traeRes, qoderRes, minimaxRes] = await Promise.allSettled([
-      checkinCaptureJwts(),
-      checkinCaptureQoder(),
-      checkinCaptureMinimax(),
+    const results = await Promise.all([
+      checkinCaptureJwts().catch(() => [] as CapturedTraeAccount[]),
+      checkinCaptureQoder().catch(() => [] as CapturedQoderSession[]),
+      checkinCaptureMinimax().catch(() => [] as CapturedMinimaxSession[]),
     ])
-    const trae = traeRes.status === 'fulfilled' ? traeRes.value : []
-    const qoder = qoderRes.status === 'fulfilled' ? qoderRes.value : []
-    const minimax = minimaxRes.status === 'fulfilled' ? minimaxRes.value : []
-    const reason = (e: unknown) => (e instanceof Error && e.message ? e.message : '未知错误')
-    const failures: string[] = []
-    if (traeRes.status === 'rejected') failures.push(`Trae 扫描失败：${reason(traeRes.reason)}`)
-    if (qoderRes.status === 'rejected') failures.push(`Qoder 扫描失败：${reason(qoderRes.reason)}`)
-    if (minimaxRes.status === 'rejected') {
-      failures.push(`MiniMax 扫描失败：${reason(minimaxRes.reason)}`)
-    }
-    setScanTrae(trae)
-    setScanQoder(qoder)
-    setScanMinimax(minimax)
-    setScanTraeSel(new Set(trae.filter((a) => a.jwt).map((a) => a.user_id)))
-    setScanQoderSel(new Set(qoder.map((s) => s.uid || s.app_dir)))
-    setScanMinimaxSel(new Set(minimax.map((m) => m.uid || m.auth_file)))
-    setScanMsg(failures.join('；'))
+    setScanTrae(results[0]!)
+    setScanQoder(results[1]!)
+    setScanMinimax(results[2]!)
+    setScanTraeSel(new Set(results[0]!.filter((a) => a.jwt).map((a) => a.user_id)))
+    setScanQoderSel(new Set(results[1]!.map((s) => s.uid || s.app_dir)))
+    setScanMinimaxSel(new Set(results[2]!.map((m) => m.uid || m.auth_file)))
     setScanScanning(false)
   }, [])
 

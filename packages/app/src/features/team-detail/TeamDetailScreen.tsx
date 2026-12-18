@@ -45,14 +45,14 @@ export function TeamDetailScreen({
       member
         ? [
             {
-              label: t('teamDetail.transactionVolume'),
+              label: t('teamDetail.transactionVolume') || '成交额',
               value: '¥' + formatPrice(member.transactionVolume),
             },
             {
-              label: t('teamDetail.commission'),
+              label: t('teamDetail.commission') || '获取佣金',
               value: '¥' + formatPrice(member.commission),
             },
-            { label: t('teamDetail.orderNum'), value: String(member.orderNum) },
+            { label: t('teamDetail.orderNum') || '成交订单数', value: String(member.orderNum) },
           ]
         : [],
     [member, t],
@@ -63,7 +63,7 @@ export function TeamDetailScreen({
     return (
       <PageShell
         style={styles.root}
-        title={t('teamDetail.title')}
+        title={t('teamDetail.title') || '团队成员详情'}
         onBack={onBack}
         backLabel={t('common.back')}
         colorScheme={colorScheme}
@@ -71,7 +71,7 @@ export function TeamDetailScreen({
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
-          title={t('teamDetail.title')}
+          title={t('teamDetail.title') || '团队成员详情'}
           style={{ marginBottom: rnSpacing.sm }}
           testID="team-detail-hero"
         />
@@ -86,7 +86,7 @@ export function TeamDetailScreen({
           />
         ) : (
           <EmptyState
-            title={t('teamDetail.empty')}
+            title={t('teamDetail.empty') || '暂无成员信息'}
             actionLabel={t('common.retry')}
             onAction={onRetry}
             colorScheme={colorScheme}
@@ -99,7 +99,7 @@ export function TeamDetailScreen({
   return (
     <PageShell
       style={styles.root}
-      title={t('teamDetail.title')}
+      title={t('teamDetail.title') || '团队成员详情'}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -107,14 +107,14 @@ export function TeamDetailScreen({
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
-        title={t('teamDetail.title')}
+        title={t('teamDetail.title') || '团队成员详情'}
         style={{ marginBottom: rnSpacing.sm }}
         testID="team-detail-hero"
       />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <Avatar
-            size={48}
+            size={'lg'}
             name={member.nickname}
             backgroundColor={tk.brand.cta}
             textColor={tk.brand.ctaForeground}
@@ -145,18 +145,18 @@ export function TeamDetailScreen({
             size="lg"
             style={styles.actionSlot}
             onPress={onContact}
-            accessibilityLabel={t('teamDetail.contact')}
+            accessibilityLabel={t('teamDetail.contact') || '联系成员'}
           >
-            {t('teamDetail.contact')}
+            {t('teamDetail.contact') || '联系'}
           </Button>
           <Button
             variant="outline"
             size="lg"
             style={styles.actionSlot}
             onPress={onViewOrders}
-            accessibilityLabel={t('teamDetail.viewOrders')}
+            accessibilityLabel={t('teamDetail.viewOrders') || '查看订单'}
           >
-            {t('teamDetail.viewOrders')}
+            {t('teamDetail.viewOrders') || '查看订单'}
           </Button>
         </View>
       </ScrollView>
@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     memberCard: {
       ...cardSurface(tk),

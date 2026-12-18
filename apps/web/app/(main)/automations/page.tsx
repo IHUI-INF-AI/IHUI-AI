@@ -13,8 +13,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Trash2, Zap } from 'lucide-react'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Button, Badge } from '@ihui/ui-react'
 import {
   listAutomations,
@@ -210,13 +208,13 @@ export default function AutomationsPage() {
           {t('loading')}
         </div>
       ) : loadError ? (
-        <ErrorState
-          message={loadError}
-          onRetry={() => void load()}
-          retryLabel="重试"
-        />
+        <div className="rounded-md bg-destructive/10 px-4 py-3 text-body text-destructive">
+          {loadError}
+        </div>
       ) : items.length === 0 ? (
-        <Empty icon={Zap} title={t('empty')} />
+        <div className="rounded-md bg-muted/40 px-4 py-16 text-center text-body text-muted-foreground">
+          {t('empty')}
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           {items.map((a) => (

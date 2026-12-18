@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
-
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -88,11 +88,7 @@ export function AgentPlanProgressScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -125,7 +121,9 @@ export function AgentPlanProgressScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -155,7 +153,9 @@ export function AgentPlanProgressScreen() {
                   style={[
                     styles.taskRow,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.container,
                     },
                   ]}
                 >

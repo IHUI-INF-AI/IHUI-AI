@@ -451,7 +451,7 @@ export default function GenUiConsolePage() {
       {importOpen && <TableImportPanel open={importOpen} onDraftCreated={handleDraftCreated} />}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <div className="rounded-lg">
+        <div className="rounded-lg border border-line-container">
           <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
@@ -497,7 +497,7 @@ export default function GenUiConsolePage() {
 
         <div className="space-y-3">
           {!selected ? (
-            <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
+            <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
               左侧选一个页面开始编辑
             </div>
           ) : (
@@ -641,7 +641,7 @@ export default function GenUiConsolePage() {
               {drift.isLoading ? (
                 <div
                   data-testid="gen-ui-drift-panel"
-                  className="font-[weight:inherit] flex items-center rounded-lg bg-muted/30 px-3 py-2 text-label text-muted-foreground"
+                  className="font-[weight:inherit] flex items-center rounded-lg px-3 py-2 text-label text-muted-foreground"
                 >
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                   正在核对来源表结构…

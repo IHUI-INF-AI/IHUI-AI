@@ -5,14 +5,14 @@
 /**
  * 「AI 总管」来源页解析(RN 与小程序共用,2026-12-05)。
  *
- * 移动端没有 Web 那种常驻侧栏,用户的真实路径是「从某一页跳进总管问这一页的事」。
+ * 移动端没有 Web 那种常驻侧栏,用户的真实路径是"从某一页跳进总管问这一页的事"。
  * 总管屏只需要「页名 + 记录号」两样东西,而页名字典三端只有一份
  * (@ihui/shared/chat/page-names,380 条路由)——所以这里只做「端路由名 → 路径」的
  * 薄映射,再交给字典翻成中文,不在本端另养一张中文表(§22c 单一真相源)。
  *
  * 登记口径:**只收路径语义确凿的路由**。未登记的路由宁可返回 null 不显示感知条,
  * 也不猜 —— 错误页名会让 AI 认错现场,比没有上下文更糟。
- * 端专属页(小程序「圈子/学习」、RN 未收录路由)在条目上显式写 pageName;
+ * 端专属页(小程序"圈子/学习"、RN 未收录路由)在条目上显式写 pageName;
  * 凡是字典能命中的路径**不得**重复写 pageName —— 测试会对账,覆盖即红。
  * 带参数的路由(详情页)把 id 作为 entityId 传出去,AI 才能直接查这一条记录。
  */
@@ -40,8 +40,7 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   Settings: { pathname: '/settings' },
   Favorites: { pathname: '/favorites' },
   Subscriptions: { pathname: '/subscriptions' },
-  // 2026-12-18 页面治理:站内消息已并入通知中心,总管来源条 / web 落点同步改真路径
-  MessageCenter: { pathname: '/notifications' },
+  MessageCenter: { pathname: '/messages/notice' },
   // 2026-12-14:原写 `/profile`(`/user/profile` 才是 web 真页,`/profile` 无此路由),
   // 字典查不到 ⇒ 总管来源条解析不出页名(测试红)。改真路径并显式给名。
   ProfileEdit: { pathname: '/user/profile', pageName: '编辑资料' },
@@ -66,13 +65,13 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
  * 兜底,`pages/distribution/plan-*` 单独给「分销计划」。共 132 条;详情页按源码 `navigateTo` 的 query 键登记 entityParam(17 条),
  * 取不到参数时自动退化列表页语义,不拼假记录号。
  * Webview、AI 对话页本身(`pkg-ai/ai/chat`)、总管自身(`pages/master/index` `pkg-mirror/master/index`)
- * 等无「来源页」语义的页不登记。
+ * 等无"来源页"语义的页不登记。
  */
 export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/agent-market/index': { pathname: '/agents' },
-  'pages/ask/create': { pathname: '/community/asks' },
-  'pages/ask/detail': { pathname: '/community/asks' },
-  'pages/ask/list': { pathname: '/community/asks' },
+  'pages/ask/create': { pathname: '/asks' },
+  'pages/ask/detail': { pathname: '/asks' },
+  'pages/ask/list': { pathname: '/asks' },
   'pages/circle/create': { pathname: '/circle', pageName: '圈子' },
   'pages/circle/detail': { pathname: '/circle', pageName: '圈子' },
   'pages/circle/index': { pathname: '/circle', pageName: '圈子' },
@@ -100,7 +99,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/member/coupon-list': { pathname: '/member/dashboard' },
   'pages/member/integral': { pathname: '/member/dashboard' },
   'pages/news/index': { pathname: '/news' },
-  'pages/plaza/index/index': { pathname: '/community/plaza' },
+  'pages/plaza/index/index': { pathname: '/plaza' },
   'pages/register/index': { pathname: '/register', pageName: '注册' },
   'pages/setting/cache': { pathname: '/settings' },
   'pages/setting/index': { pathname: '/settings' },
@@ -137,7 +136,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-content/invitations/index': { pathname: '/invitations' },
   'pkg-content/letters/index': { pathname: '/letters' },
   'pkg-content/news/detail': { pathname: '/news', entityParam: 'id' },
-  'pkg-content/plaza/detail/index': { pathname: '/community/plaza', entityParam: 'id' },
+  'pkg-content/plaza/detail/index': { pathname: '/plaza', entityParam: 'id' },
   'pkg-content/search/index': { pathname: '/search' },
   'pkg-content/topic/detail': { pathname: '/community', entityParam: 'id' },
   'pkg-learn/course/detail': { pathname: '/learn', entityParam: 'id' },
@@ -156,6 +155,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-mirror2/home/index': { pathname: '/' },
   'pkg-mirror2/memory/index': { pathname: '/memory' },
   'pkg-mirror3/payment/index': { pathname: '/vip/details' },
+  'pkg-mirror3/points/index': { pathname: '/assets' },
   'pkg-mirror3/promote/index': { pathname: '/promote', pageName: '推广' },
   'pkg-mirror3/self-media/index': { pathname: '/self-media', pageName: '自媒体' },
   'pkg-mirror3/spec/index': { pathname: '/spec' },
@@ -175,7 +175,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-shop/wallet/commission/index': { pathname: '/distribution/commission' },
   'pkg-shop/wallet/index': { pathname: '/assets' },
   'pkg-user/account-pool/index': { pathname: '/account-pool' },
-  'pkg-user/ai-world/index': { pathname: '/news/ai-world' },
+  'pkg-user/ai-world/index': { pathname: '/ai-world' },
   'pkg-user/automations/index': { pathname: '/automations' },
   'pkg-user/certificate/index': { pathname: '/certificate/verify' },
   'pkg-user/circle-detail/index': { pathname: '/circle', pageName: '圈子', entityParam: 'id' },

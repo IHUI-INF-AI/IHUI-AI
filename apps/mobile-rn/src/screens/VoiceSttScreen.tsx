@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   card: {
@@ -265,8 +265,9 @@ const styles = StyleSheet.create({
   fileBox: {
     padding: rnSpacing.md,
     borderRadius: rnRadius.md,
-  
-backgroundColor: tokens.surface.inputBg,},
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.divider,
+  },
   fileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   fileMain: { flex: 1, gap: rnSpacing['2xs'] },
   fileName: {

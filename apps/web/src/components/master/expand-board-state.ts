@@ -7,7 +7,6 @@
 /** 扩编面板的状态与动作（2026-12-18 从 MasterExpandBoard.tsx 拆出）：状态、请求与提示都留在这里，外层只做排版。 */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
@@ -34,7 +33,6 @@ export type ExpandAlwaysOnState = { status: ExpandAlwaysOnStatus; message?: stri
 export type ExpandBatch = { teamName: string; goal: string; members: AlwaysOnMember[] }
 
 export function useExpandBoard() {
-  const t = useTranslations('masterExpand')
   const ledger = useMasterLedger()
   const loading = !ledger.settled
   const staffUnread = ledger.settled && ledger.roster === null
@@ -64,7 +62,7 @@ export function useExpandBoard() {
           made.push(item.displayName)
           madeMembers.push({ name: item.displayName, duty: item.summary })
         } catch (err) {
-          failed.push({ name: item.displayName, reason: describeMasterError(err, t('buildFailed')) })
+          failed.push({ name: item.displayName, reason: describeMasterError(err, '没建成') })
         }
       }
       setResults((prev) => ({ ...prev, [kit.id]: { created: made, failed } }))
@@ -79,20 +77,18 @@ export function useExpandBoard() {
           }),
         )
         ledger.refresh()
-        toast.success(t('kitHiredTitle', { name: kit.name, count: made.length }), {
-          description: t('kitHiredDesc'),
+        toast.success(`「${kit.name}」补进 ${made.length} 个岗位`, {
+          description: '已在你的智能体库里，可派活、可排班',
         })
       }
       if (failed.length > 0) {
-        toast.error(t('rolesFailedTitle', { count: failed.length }), {
-          description: failed[0]
-            ? t('roleFailedLine', { name: failed[0].name, reason: failed[0].reason })
-            : undefined,
+        toast.error(`有 ${failed.length} 个岗位没建成`, {
+          description: failed[0] ? `${failed[0].name}：${failed[0].reason}` : undefined,
         })
       }
       setBusyKit('')
     },
-    [busyKit, existing, ledger, t],
+    [busyKit, existing, ledger],
   )
 
   // 按目标自动拆岗位（2026-12-17 立）：先让模型拆成候选岗位给人过目，老板点头才建岗，绝不点一次建两遍。
@@ -123,16 +119,18 @@ export function useExpandBoard() {
       })
       const list = teamProposalsOf(res?.agents)
       if (list.length === 0) {
-        setProposeError(t('planEmpty'))
+        setProposeError(
+          '这次没拆出可用岗位（模型可能正忙或超时）。可以再点一次，或直接挑下面的现成班组。',
+        )
         return
       }
       setProposals(list)
     } catch (err) {
-      setProposeError(describeMasterError(err, t('planFailed')))
+      setProposeError(describeMasterError(err, '拆岗位没成功，可以再试一次'))
     } finally {
       setProposing(false)
     }
-  }, [goal, proposing, t])
+  }, [goal, proposing])
 
   const teamOnDuty = React.useCallback(
     (displayName: string) => existing.has(displayName) || teamCreated.includes(displayName),
@@ -158,14 +156,14 @@ export function useExpandBoard() {
         made.push(item.displayName)
         madeMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
       } catch (err) {
-        failed.push({ name: item.displayName, reason: describeMasterError(err, t('buildFailed')) })
+        failed.push({ name: item.displayName, reason: describeMasterError(err, '没建成') })
       }
     }
     setTeamResult({ created: made, failed })
     if (made.length > 0) {
       setTeamCreated((prev) => [...prev, ...made])
       setCreatedAll((prev) => [...prev, ...made])
-      setLastBatch({ teamName: t('teamDefaultName'), goal: goal.trim(), members: madeMembers })
+      setLastBatch({ teamName: '按目标拆出的新班子', goal: goal.trim(), members: madeMembers })
       setAlwaysOnState({ status: 'idle' })
       window.dispatchEvent(
         new CustomEvent('master:registry-changed', {
@@ -173,19 +171,17 @@ export function useExpandBoard() {
         }),
       )
       ledger.refresh()
-      toast.success(t('teamHiredTitle', { count: made.length }), {
-        description: t('kitHiredDesc'),
+      toast.success(`按目标补进 ${made.length} 个岗位`, {
+        description: '已在你的智能体库里，可派活、可排班',
       })
     }
     if (failed.length > 0) {
-      toast.error(t('rolesFailedTitle', { count: failed.length }), {
-        description: failed[0]
-          ? t('roleFailedLine', { name: failed[0].name, reason: failed[0].reason })
-          : undefined,
+      toast.error(`有 ${failed.length} 个岗位没建成`, {
+        description: failed[0] ? `${failed[0].name}：${failed[0].reason}` : undefined,
       })
     }
     setHiringTeam(false)
-  }, [hiringTeam, teamMissing, ledger, t])
+  }, [hiringTeam, teamMissing, ledger])
 
   // 给刚建好的一批岗位一键开启 7×24 常驻运转：不排钟点，约每 5 分钟接一轮并立刻先跑第一轮。
   const startAlwaysOn = React.useCallback(async () => {
@@ -196,7 +192,7 @@ export function useExpandBoard() {
       members: lastBatch.members,
     })
     if (!payload) {
-      setAlwaysOnState({ status: 'error', message: t('alwaysOnMissing') })
+      setAlwaysOnState({ status: 'error', message: '这批岗位里没有可开启常驻运转的岗位' })
       return
     }
     setAlwaysOnState({ status: 'saving' })
@@ -205,20 +201,17 @@ export function useExpandBoard() {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      const message = t('alwaysOnDoneMsg', {
-        count: lastBatch.members.length,
-        minutes: ALWAYS_ON_INTERVAL_MINUTES,
-      })
+      const message = `已开启 7×24 常驻运转（${lastBatch.members.length} 个新岗位）：现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，全天候不停；产出会回报到总管对话，可在「待办」里暂停或撤销。`
       setAlwaysOnState({ status: 'ok', message })
-      toast.success(t('alwaysOnDoneTitle'), {
-        description: t('alwaysOnDoneDesc', { minutes: ALWAYS_ON_INTERVAL_MINUTES }),
+      toast.success('已开启 7×24 常驻运转', {
+        description: `现在开第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，产出回报到总管对话`,
       })
     } catch (err) {
-      const message = describeMasterError(err, t('alwaysOnFailFallback'))
+      const message = describeMasterError(err, '常驻运转没开启成功，可以到「待办」里手动建')
       setAlwaysOnState({ status: 'error', message })
-      toast.error(t('alwaysOnFailTitle'), { description: message })
+      toast.error('常驻运转没开启成功', { description: message })
     }
-  }, [lastBatch, alwaysOnState.status, t])
+  }, [lastBatch, alwaysOnState.status])
 
   const teamBusy = proposing || hiringTeam
 

@@ -8,7 +8,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import {
   ArrowUpRight,
   Check,
@@ -63,7 +62,6 @@ function asResult(value: unknown): GenAppToolResult | null {
 }
 
 export function GenAppResultCard({ result }: { result: unknown }) {
-  const t = useTranslations('genAppResult')
   const data = asResult(result)
   const [copied, setCopied] = React.useState(false)
   // 剪贴板被策略禁用(非 https 环境、无权限、WebView 拦截)时的兜底:
@@ -76,7 +74,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
   const plan = data.plan
   if (!app?.id && !plan?.pages?.length) return null
 
-  const title = app?.name || plan?.appName || t('defaultTitle')
+  const title = app?.name || plan?.appName || 'AI 应用'
   const pages = plan?.pages ?? []
   const collections = plan?.collections ?? []
   const workspacePath = data.workspacePath || (app?.id ? `/apps/${app.id}` : '')
@@ -107,11 +105,11 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate section-title-sm text-slate-900">{title}</h3>
             <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-badge font-medium text-emerald-700">
-              {app?.status === 'published' ? t('published') : t('planBadge')}
+              {app?.status === 'published' ? '已发布' : '方案'}
             </span>
           </div>
           <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label leading-5 text-slate-500">
-            {plan?.summary || data.message || t('defaultSummary')}
+            {plan?.summary || data.message || 'AI 已按需求规划页面与数据结构。'}
           </p>
         </div>
       </header>
@@ -121,7 +119,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
               <Layers3 className="h-3.5 w-3.5 text-emerald-600" />
-              {t('pageCount', { count: pages.length })}
+              {pages.length} 个页面
             </div>
             <div className="flex flex-wrap gap-1.5">
               {pages.slice(0, 8).map((page, index) => (
@@ -130,7 +128,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                   className="inline-flex items-center gap-1 rounded-lg border border-line-container bg-white px-2 py-1 text-caption text-slate-600"
                 >
                   <LayoutGrid className="h-3 w-3 text-slate-400" />
-                  {page.title || page.path || t('pageDefault', { index: index + 1 })}
+                  {page.title || page.path || `页面 ${index + 1}`}
                 </span>
               ))}
               {pages.length > 8 && (
@@ -144,7 +142,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
               <Database className="h-3.5 w-3.5 text-emerald-600" />
-              {t('collections')}
+              数据集合
             </div>
             <div className="space-y-1.5">
               {collections.map((collection) => (
@@ -172,7 +170,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
 
         {data.publishWarning && (
           <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-caption leading-5 text-amber-700">
-            {t('publishWarning', { warning: data.publishWarning ?? '' })}
+            发布未完成：{data.publishWarning}。应用已保存，可在工作区设置里重试发布。
           </p>
         )}
 
@@ -182,7 +180,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
               href={workspacePath}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-label font-medium text-white shadow-elevation-sm transition hover:bg-emerald-700"
             >
-              {t('openWorkspace')}
+              打开工作区
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -192,7 +190,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 href={publicPath}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-line-container bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:text-emerald-700"
               >
-                {t('openPublic')}
+                打开公开页
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
               <Button
@@ -206,7 +204,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                {copied ? t('copied') : t('copyLink')}
+                {copied ? '已复制' : '复制链接'}
               </Button>
             </>
           )}
@@ -214,7 +212,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         {copyFallback && (
           <input
             readOnly
-            aria-label={t('publicLinkAria')}
+            aria-label="公开链接（手动复制）"
             value={copyFallback}
             onFocus={(event) => event.currentTarget.select()}
             onClick={(event) => event.currentTarget.select()}
@@ -223,7 +221,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         )}
         {!app?.id && (
           <p className="text-caption text-slate-400">
-            {t('previewNote')}
+            这是方案预览；回复“按这个方案生成”后创建真实应用。
           </p>
         )}
       </div>

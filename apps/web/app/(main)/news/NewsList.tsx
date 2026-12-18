@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { Loader2, Eye, Pin, FileText, Newspaper } from 'lucide-react'
+import { Eye, Pin, FileText } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { fmtDate, PAGE_SIZE } from './helpers'
 import type { NewsArticle } from './types'
@@ -39,11 +39,24 @@ export function NewsList({
   const tc = useTranslations('common')
 
   return (
-    <div className="min-w-0 flex-1 space-y-4">
+    <div className="min-w-0 space-y-4">
       {isLoading ? (
-        <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
+        <div className="space-y-3" role="status" aria-label={t('loading')}>
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-4 min-[640px]:p-4">
+                <div className="animate-pulse space-y-2.5">
+                  <div className="h-4 w-3/4 rounded-md bg-muted" />
+                  <div className="h-3.5 w-full rounded-md bg-muted/80" />
+                  <div className="h-3.5 w-2/3 rounded-md bg-muted/80" />
+                  <div className="flex gap-3 pt-1">
+                    <div className="h-3 w-16 rounded-md bg-muted/70" />
+                    <div className="h-3 w-24 rounded-md bg-muted/70" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       ) : error ? (
         <ErrorState
@@ -56,11 +69,11 @@ export function NewsList({
       ) : (
         <div className="space-y-3">
           {items.map((item, idx) => (
-            <Link key={item.id} href={`/news/${item.id}`} className="block">
-              <Card className="overflow-hidden transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 flex gap-4 p-3">
-                  <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-muted">
-                    {item.coverImage ? (
+            <Link key={item.id} href={`/news/${item.id}`} className="group block">
+              <Card className="overflow-hidden transition-colors hover:bg-accent/40">
+                <CardContent className="flex gap-4 p-4 min-[640px]:p-4">
+                  {item.coverImage ? (
+                    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted @[520px]:h-[88px] @[520px]:w-[132px]">
                       <Image
                         fill
                         src={item.coverImage}
@@ -68,32 +81,38 @@ export function NewsList({
                         // 首条新闻封面是列表 LCP,加 priority 预加载;其余懒加载
                         priority={idx === 0 && page === 1}
                         loading={idx === 0 && page === 1 ? 'eager' : 'lazy'}
-                        sizes="(max-width: 640px) 160px, 160px"
+                        sizes="(max-width: 640px) 112px, 132px"
                         className="h-full w-full object-cover"
                       />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Newspaper className="h-8 w-8 text-muted-foreground/50" />
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : null}
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-2">
                       {item.isPinned && (
-                        <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-label font-medium text-primary">
+                        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium leading-none text-primary">
                           <Pin className="h-3 w-3" />
                           {t('pinned')}
                         </span>
                       )}
-                      <h2 className="font-medium transition-colors group-hover:text-primary">
-                        {item.title}
+                      <h2 className="min-w-0 flex-1 text-title transition-colors group-hover:text-primary">
+                        <span className="line-clamp-2">{item.title}</span>
                       </h2>
                     </div>
-                    {item.summary && <p className="page-subtitle">{item.summary}</p>}
-                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
-                      {item.authorName && <span>{item.authorName}</span>}
+                    {item.summary && (
+                      <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
+                        {item.summary}
+                      </p>
+                    )}
+                    <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-label text-muted-foreground">
+                      {item.authorName && (
+                        <>
+                          <span className="font-medium text-foreground/75">{item.authorName}</span>
+                          <span aria-hidden className="text-muted-foreground/40">·</span>
+                        </>
+                      )}
                       <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span aria-hidden className="text-muted-foreground/40">·</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
                         <Eye className="h-3.5 w-3.5" />
                         {t('viewCount', { count: item.viewCount })}
                       </span>

@@ -44,7 +44,7 @@ export interface CourseFileListBodyProps<T extends CourseFileRow> {
  * 课程文件列表正文(附件 / 资源共用) — 错误条 + 骨架 + 分隔线列表 + 右侧动作。
  *
  * 立因(2026-12-13 第 43 笔):`CourseAnnexScreen` 与 `CourseResourceScreen`
- * 行级相似 0.73,除标题/空态两条词条、行内说明文本、动作文案与「是否可点」
+ * 行级相似 0.73,除标题/空态两条词条、行内说明文本、动作文案与"是否可点"
  * 之外逐字相同(含 createStyles 整套)。收成一份正文后两者共用同一套排布。
  *
  * 页头与外层由调用方给(各自一条 PageShell),页面级入口仍归屏自己所有。

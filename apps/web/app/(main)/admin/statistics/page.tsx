@@ -26,7 +26,6 @@ import { api, buildOverviewCards } from './helpers'
 import type { OverviewStatistics, SnapshotListData, SnapshotType } from './types'
 import { formatNumber } from '@/lib/date-utils'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface UserGrowthPoint {
   date: string
@@ -47,7 +46,7 @@ export default function StatisticsPage() {
   const t = useTranslations('statistics')
   const queryClient = useQueryClient()
 
-  const { data, error, refetch } = useQuery<StatisticsData>({
+  const { data, error } = useQuery<StatisticsData>({
     queryKey: ['statistics', 'admin'],
     queryFn: async () => {
       const r = await fetchApi<StatisticsData>('/api/admin/statistics')
@@ -154,12 +153,9 @@ export default function StatisticsPage() {
           </Button>
         </div>
         {error ? (
-          <ErrorState
-            message="统计加载失败"
-            hint={(error as Error).message}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-          />
+          <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+            统计加载失败:{(error as Error).message}
+          </div>
         ) : !d ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />

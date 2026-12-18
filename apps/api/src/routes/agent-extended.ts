@@ -21,7 +21,7 @@ import { requireActiveUser } from '../plugins/auth.js'
 import { calculateAgentPermission } from '../services/agent-service.js'
 import { calculateNextChargeTimeFrom } from '../services/subscription-service.js'
 // requireStepUpForTwoFactorUser 的唯一消费点(/withdrawal/create)已在 2026-10-31
-// 安全强化第 10 批 R10 随该端点下线一并移除 —— 提现资金动作现只走 /api/zhihui-value/withdraw,
+// 安全强化第 10 批 R10 随该端点下线一并移除 —— 提现资金动作现只走 /api/wallet/withdraw,
 // 那里有同源的 step-up 闸。此处不再 import（保留这行注释是为了让后来者知道它没被"漏掉"）。
 import { getConversationHistory } from '../services/context-manager-service.js'
 import { generateOrderNumber } from '../utils/crypto-random.js'
@@ -912,7 +912,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     // （实测 grep），已随本端点下线一并移除，从未接过 UI。
     //
     // 保留 410 而非 404：调用方拿到明确语义（能力已移除），而不是"路由不存在"的迷雾。
-    // 正规通道 = POST /api/zhihui-value/withdraw（applyWithdrawal 在事务内原子执行
+    // 正规通道 = POST /api/wallet/withdraw（applyWithdrawal 在事务内原子执行
     // token -= amount / frozen += amount / INSERT withdrawal_flows，资金链路完整）。
     void withdrawalCreateSchema
     request.log.warn(
@@ -922,7 +922,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     return reply.code(410).send({
       code: 410,
       message:
-        '该提现入口已下线：它不校验可提现余额、也不冻结资金。请使用 POST /api/zhihui-value/withdraw（资金在事务内原子扣减与冻结）。',
+        '该提现入口已下线：它不校验可提现余额、也不冻结资金。请使用 POST /api/wallet/withdraw（资金在事务内原子扣减与冻结）。',
       data: null,
     })
   })

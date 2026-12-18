@@ -23,6 +23,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -46,8 +47,6 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 export interface WorkflowInfoInput {
   name: string
   description: string
@@ -427,7 +426,7 @@ export function WorkflowDetailScreen({
             </View>
           ) : null}
 
-          {actionErr ? <ErrorToast message={actionErr} /> : null}
+          {actionErr ? <Text style={styles.errorText}>{actionErr}</Text> : null}
         </View>
 
         {/* 运行记录/流程定义切换走全仓唯一分段页签 */}
@@ -474,10 +473,9 @@ export function WorkflowDetailScreen({
                     {`${t('workflowsPage.completedAt')}: ${formatDateTime(i.completedAt)}`}
                   </Text>
                   {i.error ? (
-                    <FieldError
-                      colorScheme={colorScheme}
-                      message={`${t('workflowsPage.errorLabel')}: ${i.error}`}
-                    />
+                    <Text style={styles.errorText}>
+                      {`${t('workflowsPage.errorLabel')}: ${i.error}`}
+                    </Text>
                   ) : null}
                   <View style={styles.instActions}>
                     <Button
@@ -646,7 +644,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     card: {
       ...cardSurface(tk),
@@ -731,6 +729,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.danger.deepText,
       lineHeight: rnType.label.lineHeight,
     },
+    errorText: {
+      fontSize: rnType.label.size,
+      color: tk.danger.deepText,
+      lineHeight: rnType.label.lineHeight,
+    },
     secondaryBtn: {
       alignSelf: 'center',
       paddingHorizontal: rnSpacing['md-loose'],
@@ -771,6 +774,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
+      borderWidth: STROKE_WIDTH.hairline,
     },
     chipText: {
       fontSize: rnType.label.size,

@@ -38,8 +38,8 @@ const TX = {
     set: (values: Record<string, unknown>) => ({
       where: () => ({
         returning: async () => {
-          if (table !== 'zhihuiValueAccounts') return [values]
-          const vals = (values.balanceCents as { vals?: unknown[] } | undefined)?.vals ?? []
+          if (table !== 'userMargins') return [values]
+          const vals = (values.tokenQuantity as { vals?: unknown[] } | undefined)?.vals ?? []
           const amount = Number(vals.find((v) => typeof v === 'number') ?? 0)
           if (store.wallet < amount) return []
           store.wallet -= amount
@@ -50,7 +50,7 @@ const TX = {
   }),
   insert: (table: unknown) => ({
     values: (values: Record<string, unknown>) => {
-      if (table === 'zhihuiValueTransactions') store.giftFlows.push(values)
+      if (table === 'tokenFlows') store.giftFlows.push(values)
       return {
         returning: async () => [{ id: 'gift-1', ...values }],
       }
@@ -72,8 +72,8 @@ vi.mock('@ihui/database', () => ({
   liveGift: 'liveGift',
   liveGiftCatalog: 'liveGiftCatalog',
   users: { id: 'users.id', nickname: 'users.nickname' },
-  zhihuiValueAccounts: 'zhihuiValueAccounts',
-  zhihuiValueTransactions: 'zhihuiValueTransactions',
+  userMargins: 'userMargins',
+  tokenFlows: 'tokenFlows',
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -139,7 +139,7 @@ beforeEach(() => {
 })
 
 describe('F-68 礼物统一到钱包主账本', () => {
-  it('钱包 100 的用户送礼成功:扣 user_margins 并写 zhihui_value_transactions', async () => {
+  it('钱包 100 的用户送礼成功:扣 user_margins 并写 token_flows(opType=1)', async () => {
     const reply = makeReply()
     await SEND({ userId: 'u1', params: { id: '1' }, body: { quantity: 1, liveId: 9 } }, reply)
 
@@ -148,10 +148,9 @@ describe('F-68 礼物统一到钱包主账本', () => {
     expect(store.giftFlows).toHaveLength(1)
     expect(store.giftFlows[0]).toMatchObject({
       userId: 'u1',
-      type: 'spend',
-      source: 'live_gift',
-      amountCents: -10,
-      balanceAfterCents: 90,
+      opType: 1,
+      quantity: 10,
+      balanceAfter: 90,
     })
     // 改前余额读 user_token_balance(恒 0)⇒ 400 余额不足,本断言红。
     // 且改前根本不写 token_flows ⇒ giftFlows 为空,第二条也红。

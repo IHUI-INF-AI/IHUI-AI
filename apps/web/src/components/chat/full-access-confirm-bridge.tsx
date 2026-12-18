@@ -38,7 +38,7 @@ export function FullAccessConfirmBridge() {
       const result = await switchPermissionMode('bypass-permissions')
       if (!result.ok) {
         // switchPermissionMode 内部已做乐观回滚，这里只补 toast
-        toast.error(t('switchedToFullError', { error: result.error ?? t('unknownError') }))
+        toast.error(t('switchedToFullError', { error: result.error ?? '未知错误' }))
         return
       }
       // 补一条历史记录（confirm-dialog 来源），并覆盖 message-input useEffect 默认写入的 'popover'

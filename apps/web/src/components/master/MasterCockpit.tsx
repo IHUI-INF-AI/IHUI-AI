@@ -20,7 +20,6 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
@@ -62,7 +61,6 @@ const OPS_OVERLAY_ID = 'master-cockpit-ops'
 const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
 
 export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
-  const t = useTranslations('masterCockpit')
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
@@ -189,11 +187,11 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         <section
           className={cn(
             // 实底面板：不透明、无背景模糊，与页底纯色画布分两层。
-            // 描边与右栏（动态栏）同一档 stroke-subtle：同级容器用同档线。
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm',
+            // 描边与右栏（动态栏）同一档 line-divider：同级容器用同档线。
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line-divider bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
-          aria-label={t('libraryAria')}
+          aria-label="智能体库"
         >
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
@@ -242,11 +240,11 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           className="fixed inset-0 z-modal flex bg-black/25"
           role="dialog"
           aria-modal="true"
-          aria-label={t('workspaceAria')}
+          aria-label="总管工作区"
         >
           <button
             type="button"
-            aria-label={t('closeWorkspaceAria')}
+            aria-label="关闭工作区"
             className="min-w-0 flex-1 cursor-default"
             onClick={closeOps}
           />
@@ -256,18 +254,18 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
               从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
           <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-body font-medium">{t('workspaceTitle')}</span>
+              <span className="text-body font-medium">总管工作区</span>
               <div className="flex items-center gap-2">
                 <Link
                   href="/workspace"
                   className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
                 >
-                  {t('backToWorkspace')}
+                  回工作空间
                 </Link>
                 <TapTarget
                   type="button"
                   onClick={closeOps}
-                  aria-label={t('collapseWorkspaceAria')}
+                  aria-label="收起工作区"
                   className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
                 >
                   <X className="h-4 w-4" aria-hidden />

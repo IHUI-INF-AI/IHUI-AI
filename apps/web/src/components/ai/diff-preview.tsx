@@ -48,7 +48,7 @@ export function DiffPreview({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-md bg-background',
+        'overflow-hidden rounded-md border border-line-container bg-background',
         className,
       )}
     >

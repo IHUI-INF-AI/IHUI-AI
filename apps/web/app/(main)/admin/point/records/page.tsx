@@ -12,7 +12,6 @@ import { ChevronLeft, History } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -74,7 +73,7 @@ export default function AdminPointRecordsPage() {
     return () => clearTimeout(tm)
   }, [memberId])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'point', 'records', debouncedMember, type, page],
     queryFn: () => fetchRecords({ page, memberId: debouncedMember, type }),
   })
@@ -175,12 +174,7 @@ export default function AdminPointRecordsPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <ErrorState
-              dense
-              message="积分记录加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-            />
+            <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
               <History className="empty-state-icon" />

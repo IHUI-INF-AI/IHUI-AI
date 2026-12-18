@@ -61,6 +61,11 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
+    errorText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     tileRow: { flexDirection: 'row', gap: rnSpacing.xs },
     tile: {
       flex: 1,

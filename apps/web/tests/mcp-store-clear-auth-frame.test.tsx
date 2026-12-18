@@ -66,6 +66,9 @@ vi.mock('@ihui/api-client/endpoints/mcp', () => ({
   getMcpServerScore: vi.fn(),
 }))
 
+vi.mock('@/components/mcp/mcp-quality-dashboard', () => ({
+  McpQualityDashboard: () => null,
+}))
 
 vi.mock('@/components/mcp/mcp-scoring-badges', () => ({
   ReviewBadge: () => null,

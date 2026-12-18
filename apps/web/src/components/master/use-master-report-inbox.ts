@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -37,10 +36,7 @@ import {
 import { toast } from '@/components/common/Toaster'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useMasterReportItemActions } from './use-master-report-item-actions'
-
-const REPORT_INBOX_OVERLAY_ID = 'master-report-inbox'
 
 export function useMasterReportInbox({
   open,
@@ -52,7 +48,6 @@ export function useMasterReportInbox({
   onOpenSession?: (sid: string) => void
 }) {
   const queryClient = useQueryClient()
-  const t = useTranslations('masterReport')
   const [marking, setMarking] = useState(false)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [expandedLimit, setExpandedLimit] = useState(REPORT_GROUP_PAGE_SIZE)
@@ -82,18 +77,13 @@ export function useMasterReportInbox({
 
   useEffect(() => {
     if (!open) return
-    pushOverlay(REPORT_INBOX_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (!isTopOverlay(REPORT_INBOX_OVERLAY_ID)) return
       event.stopPropagation()
       onClose()
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      popOverlay(REPORT_INBOX_OVERLAY_ID)
-    }
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
   const data = reportsQuery.data
@@ -160,9 +150,7 @@ export function useMasterReportInbox({
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await reportsQuery.refetch()
     } catch (err) {
-      toast.error(t('markReadFailed'), {
-        description: describeMasterError(err, t('retryLater')),
-      })
+      toast.error('没标成已读', { description: describeMasterError(err, '稍后再试一次') })
     } finally {
       setMarking(false)
     }

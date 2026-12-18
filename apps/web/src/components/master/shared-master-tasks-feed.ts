@@ -9,7 +9,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import {
   hierarchyChildrenOf,
   isHierarchyFinished,
@@ -29,9 +28,9 @@ import {
   readHidden,
   writeHidden,
 } from './shared-master-tasks-store'
+import { t } from './shared-master-tasks-texts'
 
 export function useMasterTasksFeed() {
-  const t = useTranslations('sharedMasterTasks')
   const [runs, setRuns] = useState<MasterRunView[]>([])
   const [hierarchy, setHierarchy] = useState<MasterHierarchyView | null>(null)
   const [loading, setLoading] = useState(true)
@@ -84,18 +83,18 @@ export function useMasterTasksFeed() {
         const children = hierarchyChildrenOf(mapped, parent)
         const loaded = await Promise.all(
           children.map(async (run) => {
-            const result2 = await loadRunSteps(run.id, t('loadStepsFailed'))
+            const result2 = await loadRunSteps(run.id)
             return { run, steps: result2.steps, stepsError: result2.error }
           }),
         )
         setHierarchy({ parent, children: loaded })
       }
     } catch (err) {
-      setError(describeMasterError(err, t('loadFailed')))
+      setError(describeMasterError(err, t('masterTasks.loadFailed')))
     } finally {
       if (!silent) setLoading(false)
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     void load(false)
@@ -126,15 +125,15 @@ export function useMasterTasksFeed() {
       try {
         await clearMasterSession(sessionId)
       } catch (err) {
-        memoryError = describeMasterError(err, t('clearMemoryFailed'))
+        memoryError = describeMasterError(err, '清空对话记录失败')
       }
     }
     let hideError = ''
     try {
       const hidden = await hideTaskRuns(ids)
-      if (hidden !== ids.length) hideError = t('hidePartial', { hidden, total: ids.length })
+      if (hidden !== ids.length) hideError = `服务器只收起了 ${hidden}/${ids.length} 条`
     } catch (err) {
-      hideError = describeMasterError(err, t('hideFailed'))
+      hideError = describeMasterError(err, '服务器隐藏失败')
     }
     for (const id of ids) hiddenRef.current.add(id)
     writeHidden(hiddenRef.current)
@@ -142,13 +141,15 @@ export function useMasterTasksFeed() {
     setHierarchy(null)
     setClearOpen(false)
     setClearBusy(false)
-    const notes = [t('hiddenLocal')]
-    notes.push(hideError ? t('hiddenLocalOnly', { error: hideError }) : t('hiddenSynced'))
-    if (memoryError) notes.push(t('memoryError', { error: memoryError }))
-    else if (sessionId) notes.push(t('memoryCleared'))
-    notes.push(t('artifactsKept'))
+    const notes = ['已从「我的任务」收起这组记录。']
+    notes.push(
+      hideError ? `服务器同步失败，本次只在本机收起：${hideError}` : '服务器也已同步收起。',
+    )
+    if (memoryError) notes.push(`对话记忆没清掉：${memoryError}`)
+    else if (sessionId) notes.push('这次对话的上下文记忆已清空。')
+    notes.push('已经生成的文件和审计记录都保留。')
     setNotice(notes.join(' '))
-  }, [clearBusy, hierarchy, t])
+  }, [clearBusy, hierarchy])
   const onlyHierarchy =
     hierarchy !== null && runs.length > 0 && runs.every((run) => !run.parentRunId)
   return {

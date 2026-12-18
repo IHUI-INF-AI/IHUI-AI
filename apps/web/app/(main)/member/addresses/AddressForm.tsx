@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
 
 import type { AddressInput } from './types'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Props {
   editing: AddressInput
@@ -93,7 +93,13 @@ export function AddressForm({
               {t('cancel')}
             </Button>
           </div>
-          {errorMessage && <ErrorState message={errorMessage} dense />}
+          {errorMessage && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.member.addresses.error' }}
+              variant="danger"
+              description={errorMessage}
+            />
+          )}
         </form>
       </CardContent>
     </Card>

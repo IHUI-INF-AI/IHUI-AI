@@ -342,7 +342,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
 }
 
 // P1 #28(2026-09-16):代码块运行结果内联输出面板。
-// 2026-11-21 用户口径:过程类容器不画底色、不画描边 —— 本面板不再套 bg-muted-soft / stroke-default 外框,
+// 2026-11-21 用户口径:过程类容器不画底色、不画描边 —— 本面板不再套 bg-muted-soft / line-container 外框,
 // 命令行、合并输出、exitCode 徽章直接落在画布上,层级靠缩进与字号表达。
 function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => void }) {
   const t = useTranslations('chat')

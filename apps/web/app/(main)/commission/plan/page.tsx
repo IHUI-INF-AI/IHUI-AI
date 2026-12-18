@@ -55,10 +55,6 @@ export default function CommissionPlanPage() {
   // 分佣比例真值的空态/标题取自跨端共享词条(shared 词包,web 端由 i18n-provider 深合并)
   const te = useTranslations('earnCommission')
   const [copied, setCopied] = React.useState(false)
-  const [siteOrigin, setSiteOrigin] = React.useState('')
-  React.useEffect(() => {
-    setSiteOrigin(window.location.origin)
-  }, [])
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -81,13 +77,8 @@ export default function CommissionPlanPage() {
   })
 
   const loading = overviewQ.isLoading || inviteQ.isLoading
+  const inviteUrl = inviteQ.data?.inviteUrl ?? ''
   const inviteCode = inviteQ.data?.inviteCode ?? ''
-  // invite-info 端点的 inviteUrl 恒 null：用真实 inviteCode 拼统一注册入口（与 RN/小程序同一口径）
-  const inviteUrl =
-    inviteQ.data?.inviteUrl ||
-    (inviteCode && siteOrigin
-      ? `${siteOrigin}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}`
-      : '')
   // 空态/错误态都不以硬编比例顶位:键与值原样取自 system_configs(category=distribution)
   const rateRows = Object.entries(ratesQ.data?.rates ?? {}).map(([level, rate]) => ({
     level,
@@ -218,7 +209,7 @@ export default function CommissionPlanPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
                 {rateRows.map((row) => (
-                  <div key={row.level} className="rounded-lg bg-muted/30 p-3">
+                  <div key={row.level} className="rounded-lg p-3">
                     <div className="flex items-center justify-between">
                       <span className="section-title-sm">{row.level}</span>
                       <span className="text-lg font-bold text-primary">{row.rate}</span>

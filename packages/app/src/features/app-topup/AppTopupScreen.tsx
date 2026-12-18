@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
@@ -45,8 +44,7 @@ export { TOPUP_TIERS } from './view-model'
 function formatTokenValue(value: number): string {
   if (value >= 100000000) return `${(value / 100000000).toFixed(2)}亿`
   if (value >= 10000) return `${(value / 10000).toFixed(2)}万`
-  if (!Number.isInteger(value)) return value.toFixed(2)
-  return String(value)
+  return String(Math.floor(value))
 }
 
 export function AppTopupScreen({
@@ -105,7 +103,6 @@ export function AppTopupScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
@@ -126,12 +123,12 @@ export function AppTopupScreen({
 
         {seg.showBalance ? (
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '可用智汇值'}</Text>
-            <Text style={styles.balanceValue}>{'智汇值 ' + formatPrice(balance ?? 0)}</Text>
+            <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '账户余额'}</Text>
+            <Text style={styles.balanceValue}>{'¥' + formatPrice(balance ?? 0)}</Text>
           </View>
         ) : null}
 
-        <View>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{tx.amountTitle ?? '选择金额'}</Text>
           {/* 三档比例展示(对齐原项目 top-up/index.vue 的充值比例区,当前档位高亮) */}
           <View style={styles.rateBox}>
@@ -170,7 +167,7 @@ export function AppTopupScreen({
           />
         </View>
 
-        <View>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{tx.methodTitle ?? '支付方式'}</Text>
           <View style={styles.payList}>
             {payMethods.map((method) => (
@@ -233,12 +230,12 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
-    scrollContent: { gap: rnSpacingFor.cardGap },
     userCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
+      margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },
@@ -253,6 +250,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     balanceCard: {
+      margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
       backgroundColor: tk.brand.cta,
@@ -269,6 +267,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
+    section: {
+      marginBottom: rnSpacing.md,
+    },
     sectionTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -277,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     rateBox: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.card,
@@ -336,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     payList: {
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
     },
     payItem: {
       flexDirection: 'row',

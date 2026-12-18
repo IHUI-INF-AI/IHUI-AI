@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -123,7 +123,9 @@ export function AgentTimelineScreen() {
           style={[
             styles.card,
             {
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
+              borderColor: tk.line.container,
             },
           ]}
         >
@@ -151,7 +153,20 @@ export function AgentTimelineScreen() {
           </Button>
         </View>
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
+          </View>
+        ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {data ? (
@@ -159,7 +174,9 @@ export function AgentTimelineScreen() {
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.line.container,
               },
             ]}
           >
@@ -194,7 +211,9 @@ export function AgentTimelineScreen() {
               style={[
                 styles.event,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -248,7 +267,7 @@ function Row({
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

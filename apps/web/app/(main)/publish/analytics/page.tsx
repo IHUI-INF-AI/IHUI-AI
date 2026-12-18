@@ -28,7 +28,6 @@ import {
 import { DouyinOfficialCard, type DouyinAnalytics } from '@/components/publish/DouyinOfficialCard'
 import { dedupeContent, rankTopContent, type ContentPerformance } from '@/lib/publish/top-content'
 import { PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface OverviewResponse {
   totalPublished: number
@@ -54,57 +53,51 @@ export default function AnalyticsPage() {
   const [douyinRefreshing, setDouyinRefreshing] = React.useState(false)
   const lastDouyinRefreshRef = React.useRef(0)
   const [loading, setLoading] = React.useState(true)
-  const [overviewError, setOverviewError] = React.useState<string | null>(null)
-  const [accountsError, setAccountsError] = React.useState<string | null>(null)
-  const [douyinError, setDouyinError] = React.useState<string | null>(null)
 
-  const load = React.useCallback(async (p: AnalyticsPeriod) => {
-    setLoading(true)
-    setDouyinLoading(true)
-    setOverviewError(null)
-    setAccountsError(null)
-    setDouyinError(null)
-    const days = p === '7d' ? 7 : p === '30d' ? 30 : 90
-    const message = (reason: unknown) =>
-      reason instanceof Error && reason.message ? reason.message : '加载失败'
-    const [ovResult, acResult, dyResult] = await Promise.allSettled([
-      apiOrThrow<OverviewResponse>(`/api/publish/analytics/overview?period=${p}`),
-      apiOrThrow<AccountHealth[]>(`/api/publish/analytics/accounts?period=${p}`),
-      apiOrThrow<DouyinAnalytics>(`/api/douyin-workspace/analytics?days=${days}`),
-    ])
-    if (ovResult.status === 'fulfilled') {
-      const ovRes = ovResult.value
-      setOverview({
-        totalPublished: ovRes.totalPublished,
-        successRate: ovRes.successRate,
-        avgDurationMs: ovRes.avgDurationMs,
-        activeAccounts: ovRes.activeAccounts,
-        trend: ovRes.trend,
-        platformDistribution: ovRes.platformDistribution,
-        failureReasons: ovRes.failureReasons,
-        metrics: ovRes.metrics ?? null,
-      })
-      setTopContent(rankTopContent(dedupeContent(ovRes.topContent ?? []), 5))
-    } else {
-      setOverview(null)
-      setTopContent([])
-      setOverviewError(message(ovResult.reason))
-    }
-    if (acResult.status === 'fulfilled') {
-      setAccounts(acResult.value)
-    } else {
-      setAccounts([])
-      setAccountsError(message(acResult.reason))
-    }
-    if (dyResult.status === 'fulfilled') {
-      setDouyin(dyResult.value)
-    } else {
-      setDouyin(null)
-      setDouyinError(message(dyResult.reason))
-    }
-    setLoading(false)
-    setDouyinLoading(false)
-  }, [])
+  const load = React.useCallback(
+    async (p: AnalyticsPeriod) => {
+      setLoading(true)
+      setDouyinLoading(true)
+      const days = p === '7d' ? 7 : p === '30d' ? 30 : 90
+      try {
+        const [ovRes, acRes, dyRes] = await Promise.all([
+          apiOrThrow<OverviewResponse>(`/api/publish/analytics/overview?period=${p}`).catch(
+            () => null,
+          ),
+          apiOrThrow<AccountHealth[]>(`/api/publish/analytics/accounts?period=${p}`).catch(
+            () => [],
+          ),
+          apiOrThrow<DouyinAnalytics>(`/api/douyin-workspace/analytics?days=${days}`).catch(
+            () => null,
+          ),
+        ])
+        if (ovRes) {
+          setOverview({
+            totalPublished: ovRes.totalPublished,
+            successRate: ovRes.successRate,
+            avgDurationMs: ovRes.avgDurationMs,
+            activeAccounts: ovRes.activeAccounts,
+            trend: ovRes.trend,
+            platformDistribution: ovRes.platformDistribution,
+            failureReasons: ovRes.failureReasons,
+            metrics: ovRes.metrics ?? null,
+          })
+          setTopContent(rankTopContent(dedupeContent(ovRes.topContent ?? []), 5))
+        } else {
+          setOverview(null)
+          setTopContent([])
+        }
+        setAccounts(acRes)
+        setDouyin(dyRes)
+      } catch (e) {
+        toast.error((e as Error).message)
+      } finally {
+        setLoading(false)
+        setDouyinLoading(false)
+      }
+    },
+    [toast],
+  )
 
   React.useEffect(() => {
     void load(period)
@@ -122,10 +115,8 @@ export default function AnalyticsPage() {
       lastDouyinRefreshRef.current = Date.now()
       const next = await apiOrThrow<DouyinAnalytics>(`/api/douyin-workspace/analytics?days=${days}`)
       setDouyin(next)
-      setDouyinError(null)
       toast.success(t('analytics.douyin.refreshed'))
     } catch (e) {
-      setDouyinError(e instanceof Error && e.message ? e.message : '加载失败')
       toast.error((e as Error).message)
     } finally {
       setDouyinRefreshing(false)
@@ -144,48 +135,19 @@ export default function AnalyticsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {douyinError ? (
-            <ErrorState
-              message="抖音数据加载失败"
-              hint={douyinError}
-              onRetry={() => void load(period)}
-              retryLabel="重试"
-              dense
-            />
-          ) : (
-            <DouyinOfficialCard
-              data={douyin}
-              loading={douyinLoading}
-              refreshing={douyinRefreshing}
-              onRefresh={() => void refreshDouyin()}
-            />
-          )}
-          {overviewError ? (
-            <ErrorState
-              message="发布数据加载失败"
-              hint={overviewError}
-              onRetry={() => void load(period)}
-              retryLabel="重试"
-            />
-          ) : null}
-          {accountsError ? (
-            <ErrorState
-              message="账号健康数据加载失败"
-              hint={accountsError}
-              onRetry={() => void load(period)}
-              retryLabel="重试"
-              dense
-            />
-          ) : null}
-          {!overviewError && !accountsError ? (
-            <AnalyticsDashboard
-              period={period}
-              onPeriodChange={setPeriod}
-              overview={overview}
-              accounts={accounts}
-              topContent={topContent}
-            />
-          ) : null}
+          <DouyinOfficialCard
+            data={douyin}
+            loading={douyinLoading}
+            refreshing={douyinRefreshing}
+            onRefresh={() => void refreshDouyin()}
+          />
+          <AnalyticsDashboard
+            period={period}
+            onPeriodChange={setPeriod}
+            overview={overview}
+            accounts={accounts}
+            topContent={topContent}
+          />
         </div>
       )}
     </PageShell>

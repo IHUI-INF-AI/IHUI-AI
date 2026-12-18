@@ -25,7 +25,6 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 import { StateBadge } from '../_components/StateBadge'
 import { ContainerStatusCell } from '../_components/ContainerStatusCell'
@@ -50,7 +49,7 @@ export default function TenantDetailPage() {
   const params = useParams<{ slug: string }>()
   const slug = params?.slug ?? ''
 
-  const { data, isLoading, error, refetch } = useTenantDetail(slug)
+  const { data, isLoading, error } = useTenantDetail(slug)
 
   const pauseMut = usePauseTenant()
   const resumeMut = useResumeTenant()
@@ -123,11 +122,9 @@ export default function TenantDetailPage() {
     return (
       <div className="space-y-4">
         <BackBar />
-        <ErrorState
-          message={error.message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+          {error.message}
+        </div>
       </div>
     )
   }

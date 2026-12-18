@@ -26,19 +26,17 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
+import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { Button, Tappable, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -65,16 +63,8 @@ export const ARTIFACT_KIND_PALETTE: Record<ArtifactItem['kind'], { bg: string; f
   video_ref: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
 }
 
-const ARTIFACT_KIND_LABEL_KEYS: Readonly<Record<string, string>> = {
-  html_report: 'artifacts.kindHtmlReport',
-  slides: 'artifacts.kindSlides',
-  sheet: 'artifacts.kindSheet',
-  doc: 'artifacts.kindDoc',
-  video_ref: 'artifacts.kindVideoRef',
-}
-
 function kindLabelKey(kind: ArtifactItem['kind']): string {
-  return ARTIFACT_KIND_LABEL_KEYS[kind] ?? 'artifacts.kindUnknown'
+  return `artifacts.kind_${kind}`
 }
 
 /** created_at → 相对时间文案(阈值与 web formatCreated 一致)。 */
@@ -129,15 +119,9 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
-    },
-    cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardTitle: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
     },
     emptyBox: {
       alignItems: 'center',
@@ -288,7 +272,7 @@ export function ArtifactsScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
-        <PackageOpen size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
+        <PackageOpen size={ICON_SIZES.lg} color={tk.text.primary} />
         <Text>{t('artifacts.title')}</Text>
       </View>
     </PageShell.Header>
@@ -369,13 +353,14 @@ export function ArtifactsScreen({
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
-          <ErrorToast message={items.length > 0 ? error : previewError} />
+          {error ? <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{error}</Text> : null}
+          {previewError ? (
+            <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{previewError}</Text>
+          ) : null}
           {loading ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyText}>{t('artifacts.loading')}</Text>
             </View>
-          ) : error && items.length === 0 ? (
-            <ErrorState dense message={error} onRetry={onRefresh} colorScheme={colorScheme} />
           ) : items.length === 0 ? (
             <EmptyState
               icon={<PackageOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}

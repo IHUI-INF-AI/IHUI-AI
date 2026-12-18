@@ -18,12 +18,12 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurfaceRaised, Loading, AppImage, ProgressBar } from '@ihui/ui-native'
+import { Button, cardSurface, Loading, AppImage, ProgressBar } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -72,7 +72,6 @@ export function CapabilityAppViewScreen() {
   const [app, setApp] = useState<CapabilityAppRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!appId) {
@@ -80,8 +79,6 @@ export function CapabilityAppViewScreen() {
       setLoading(false)
       return
     }
-    setLoading(true)
-    setError('')
     let cancelled = false
     void getCapabilityApp(appId)
       .then((record) => {
@@ -96,7 +93,7 @@ export function CapabilityAppViewScreen() {
     return () => {
       cancelled = true
     }
-  }, [appId, reloadKey])
+  }, [appId])
 
   const tk = tokens
   const blocks = app?.spec?.blocks ?? []
@@ -127,12 +124,9 @@ export function CapabilityAppViewScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={error}
-          onRetry={() => setReloadKey((k) => k + 1)}
-        />
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+        </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           <BrandHero
@@ -170,7 +164,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'callout':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           {block.title ? (
             <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text>
           ) : null}
@@ -189,7 +183,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'keyValue':
     case 'stat':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           {itemsOf(block.items).map((item, i) => (
             <View key={`${key}-${i}`} style={styles.row}>
               <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(item.label)}</Text>
@@ -200,14 +194,14 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'progress':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.label)}</Text>
           <ProgressBar value={((block.value ?? 0) / (block.max || 100)) * 100} />
         </View>
       )
     case 'list':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           {itemsOf(block.items).map((item, i) => (
             <Text key={`${key}-${i}`} style={[styles.bodyText, { color: tk.text.primary }]}>
               {`${block.ordered ? `${i + 1}. ` : '• '}${str(item) || str(item.label)}`}
@@ -217,7 +211,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'table':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           {itemsOf(block.rows).map((row, i) => (
             <View key={`${key}-${i}`} style={styles.row}>
               {Object.entries(row).map(([field, value]) => (
@@ -231,7 +225,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'code':
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.code, { color: tk.text.primary }]}>{str(block.code)}</Text>
         </View>
       )
@@ -278,7 +272,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     default:
       return (
-        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
+        <View key={key} style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>
             暂不支持在 App 内渲染的区块：{block.kind}
           </Text>
@@ -289,7 +283,6 @@ function renderBlock(block: CapabilityBlock, index: number) {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -313,7 +306,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   badge: { fontSize: rnType.label.size },
-  // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + line.divider 描边)由 cardSurfaceRaised 统一,
+  // 2026-12-14 收编:卡面由 cardSurface 统一(2026-12-17 起静息卡片去描边),
   // 7 处调用不再各自重复内联色值;这里只留内边距与间距。
   card: { padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },

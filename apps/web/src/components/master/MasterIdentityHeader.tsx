@@ -12,7 +12,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { TapTarget, Button } from '@ihui/ui-react'
@@ -34,13 +33,11 @@ interface MasterIdentityHeaderProps {
 
 export function MasterIdentityHeader({
   name,
-  defaultName,
+  defaultName = '总管',
   maxLength = 24,
   onRename,
   onReset,
 }: MasterIdentityHeaderProps) {
-  const t = useTranslations('masterIdentity')
-  const resolvedDefaultName = defaultName ?? t('defaultName')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(name)
   const [saving, setSaving] = useState(false)
@@ -105,7 +102,7 @@ export function MasterIdentityHeader({
   async function save() {
     const next = draft.trim()
     if (!next) {
-      setError(t('emptyName'))
+      setError('名字不能为空')
       return
     }
     if (next === name) {
@@ -120,7 +117,7 @@ export function MasterIdentityHeader({
       setEditing(false)
       renameButtonRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, t('renameFailed')))
+      setError(describeMasterError(err, '改名失败'))
     } finally {
       setSaving(false)
     }
@@ -135,7 +132,7 @@ export function MasterIdentityHeader({
       setEditing(false)
       renameButtonRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, t('resetFailed')))
+      setError(describeMasterError(err, '恢复默认失败'))
     } finally {
       setSaving(false)
     }
@@ -157,7 +154,7 @@ export function MasterIdentityHeader({
             <TapTarget
               ref={renameButtonRef}
               type="button"
-              aria-label={t('renameAria')}
+              aria-label="重命名"
               aria-haspopup="dialog"
               aria-expanded={editing}
               onClick={beginEdit}
@@ -165,10 +162,10 @@ export function MasterIdentityHeader({
             >
               <Pencil className="h-3 w-3" />
             </TapTarget>
-            {name !== resolvedDefaultName && (
+            {name !== defaultName && (
               <TapTarget
                 type="button"
-                aria-label={t('resetAria')}
+                aria-label="恢复默认名"
                 disabled={saving}
                 onClick={() => void reset()}
                 className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 disabled:opacity-40 ${MASTER_FOCUS_RING}`}
@@ -177,17 +174,17 @@ export function MasterIdentityHeader({
               </TapTarget>
             )}
           </div>
-          <p className="text-size-body-sm leading-5 text-master-ink-subtle">{t('tagline')}</p>
+          <p className="text-size-body-sm leading-5 text-master-ink-subtle">跟进你的所有任务</p>
         </div>
       </div>
 
       {editing && (
         <div
           role="dialog"
-          aria-label={t('renameDialogAria')}
+          aria-label="给总智能体改名"
           className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
-          <p className="mb-1.5 text-size-caption text-master-ink-subtle">{t('renameHint')}</p>
+          <p className="mb-1.5 text-size-caption text-master-ink-subtle">改一个以后都用的名字</p>
           <input
             ref={inputRef}
             value={draft}
@@ -201,7 +198,7 @@ export function MasterIdentityHeader({
               // 避免在这里直接 setEditing(false) 抢先弹栈、连带触发底层 AI 面板的 Esc。
             }}
             maxLength={maxLength}
-            aria-label={t('nameInputAria')}
+            aria-label="总智能体名字"
             className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
           />
           <div className="mt-2 flex items-center gap-2">
@@ -211,7 +208,7 @@ export function MasterIdentityHeader({
               disabled={saving}
               onClick={() => void save()}
             >
-              {saving ? t('saving') : t('save')}
+              {saving ? '保存中' : '保存'}
             </MasterButton>
             <Button
               variant="bare"
@@ -220,7 +217,7 @@ export function MasterIdentityHeader({
               onClick={cancelEdit}
               className="h-auto rounded-md border border-line-container px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
             >
-              {t('cancel')}
+              取消
             </Button>
             <span className="ml-auto text-size-badge tabular-nums text-master-ink-faint">
               {draft.length}/{maxLength}

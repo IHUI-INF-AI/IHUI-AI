@@ -134,12 +134,6 @@ const styles = StyleSheet.create({
     // 若用会随主题翻面的 text.primary,亮色主题下是 #0A0A0A 压 #262626 —— 1.31 对比度,近乎不可见。
     color: rnCssLight.white95,
   },
-  headerClose: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // ── 画布:底图 + 标注层 + 手势层三层同盒叠放 ──
   canvasWrap: {
     ...cardSurface(tokens),

@@ -46,7 +46,6 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -327,7 +326,7 @@ export function ApiKeysScreen({
           editable={!creating}
           keyboardType="numeric"
         />
-        {shownError ? <ErrorToast message={shownError} /> : null}
+        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
         <Button
           variant="default"
           size="touch"
@@ -456,7 +455,7 @@ export function ApiKeysScreen({
                     {usageLoading === key.id ? (
                       <Text style={styles.muted}>{t('apiKeys.usageLoading')}</Text>
                     ) : uError ? (
-                      <ErrorToast message={uError} />
+                      <Text style={styles.error}>{uError}</Text>
                     ) : u ? (
                       <>
                         <Text style={styles.meta}>
@@ -496,15 +495,8 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
-    },
-    header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
     },
     subtitle: {
       fontSize: rnType.bodySm.size,
@@ -533,8 +525,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    loading: { paddingVertical: rnSpacing.lg },
-    centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     emptyTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -583,14 +578,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-    outlineButton: {
-      paddingHorizontal: rnSpacing.lg,
-    },
-    outlineText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
     },
     keyRow: {
       gap: rnSpacing['xs-loose'],
@@ -665,7 +652,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     usageTitle: {

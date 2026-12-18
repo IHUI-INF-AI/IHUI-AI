@@ -195,7 +195,7 @@ function DataTableImpl<T>({
     <div className={cn('w-full', className)}>
       <div
         className={cn(
-          'overflow-x-auto rounded-md',
+          'overflow-x-auto rounded-md border border-line-container',
           maxHeight && 'overflow-y-auto',
         )}
         style={

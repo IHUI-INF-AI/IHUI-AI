@@ -10,7 +10,6 @@ import type { SpecPanelApi } from './useSpecPanel'
 import { Button } from '@ihui/ui-react'
 
 export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
-  const { t } = p
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -30,7 +29,7 @@ export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <Brain className="h-3 w-3" />
           )}
-          <span>{p.enhanceLoading ? t('enhanceGenerating') : t('enhanceGenerate')}</span>
+          <span>{p.enhanceLoading ? '分析中' : '生成智能分析'}</span>
         </Button>
       </div>
       {p.enhanceResult?.enhancement ? (
@@ -39,7 +38,7 @@ export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
         </div>
       ) : (
         <p className="text-label text-muted-foreground p-2">
-          {t('enhanceEmptyHint')}
+          点击「生成智能分析」由 LLM 分析 spec,生成功能意图说明 + 潜在风险点 + 改进建议
         </p>
       )}
     </div>

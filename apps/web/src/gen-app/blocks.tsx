@@ -236,7 +236,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
   const caption = asString(blockProp(block, 'caption'))
   if (!src) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-3 rounded-[var(--gen-radius)] bg-slate-50 p-8 text-body text-slate-500">
+      <div className="font-[weight:inherit] flex items-center gap-3 rounded-[var(--gen-radius)] border-dashed bg-slate-50 p-8 text-body text-slate-500">
         <ImageIcon className="h-5 w-5" />
         图片区块还没有配置图片地址
       </div>
@@ -577,7 +577,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
           {error}
         </div>
       ) : items.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-[var(--gen-radius)] bg-slate-50 px-6 py-12 text-center text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-[var(--gen-radius)] border-dashed bg-slate-50 px-6 py-12 text-center text-body text-slate-500">
           {asString(blockProp(block, 'emptyText'), '还没有记录，提交第一条吧')}
         </div>
       ) : layout === 'table' ? (
@@ -804,7 +804,7 @@ function FileField({
   }
 
   return (
-    <div className="space-y-2 rounded-[var(--gen-radius)] bg-slate-50/60 p-3">
+    <div className="space-y-2 rounded-[var(--gen-radius)] border-dashed bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100">
           {uploading ? (
@@ -1371,7 +1371,7 @@ export function iconForField(field: GenAppField): React.ReactNode {
 
 export function EmptyAppState({ message = '这个页面还没有内容' }: { message?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--gen-radius)] bg-white px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--gen-radius)] border-dashed bg-white px-6 py-16 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gen-primary-soft)] text-[var(--gen-primary)]">
         <FileText className="h-5 w-5" />
       </div>

@@ -12,7 +12,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
@@ -56,7 +55,6 @@ export interface MasterPulseRailProps {
 }
 
 export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
-  const t = useTranslations('masterPulse')
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
@@ -68,26 +66,26 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
 
   const toggleNotify = React.useCallback(async () => {
     if (!desktopNotifySupported()) {
-      toast(t('notifyUnsupportedTitle'), { description: t('notifyUnsupportedDesc') })
+      toast('这个浏览器不支持桌面通知', { description: '换成 Chrome / Edge 再来' })
       return
     }
     if (notifyOn) {
       setDesktopNotifyPreference(false)
       setNotifyOn(false)
-      toast.success(t('notifyOffDone'))
+      toast.success('已关闭桌面通知')
       return
     }
     if (readDesktopNotifyPreference() === 'off') setDesktopNotifyPreference(true)
     const permission = await requestDesktopNotifyPermission()
     if (permission !== 'granted') {
-      toast.error(t('notifyDeniedTitle'), {
-        description: t('notifyDeniedDesc'),
+      toast.error('浏览器没给通知权限', {
+        description: '点地址栏左侧的站点图标，把「通知」改为允许，再回来点一次',
       })
       return
     }
     setNotifyOn(true)
-    toast.success(t('notifyOnDoneTitle'), { description: t('notifyOnDoneDesc') })
-  }, [notifyOn, t])
+    toast.success('已开启桌面通知', { description: '页面切到后台时，任务完成或待确认会弹系统通知' })
+  }, [notifyOn])
 
   /**
    * 在跑条目就地控制（2026-12-16）：暂停 / 停止 / 查原因不用再跳任务页。
@@ -100,18 +98,18 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, action, undefined, t)
-        const text = describeRunControlResult(result, t)
+        const result = await controlMasterRun(runId, action)
+        const text = describeRunControlResult(result)
         if (isPositiveRunOutcome(result)) toast.success(text)
         else toast.error(text)
         refreshMasterRunPulse()
       } catch (err) {
-        toast.error(t('controlFailedTitle'), { description: describeMasterError(err, t('retryLater')) })
+        toast.error('没控制成', { description: describeMasterError(err, '稍后再试') })
       } finally {
         setControllingRunId('')
       }
     },
-    [controllingRunId, t],
+    [controllingRunId],
   )
   /**
    * 在跑条目就地「补一句话」（2026-12-16）：run_talk 不再只藏在「任务运行」面板里
@@ -126,8 +124,8 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (!message || controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, 'talk', { message }, t)
-        const text = describeRunControlResult(result, t)
+        const result = await controlMasterRun(runId, 'talk', { message })
+        const text = describeRunControlResult(result)
         if (isPositiveRunOutcome(result)) {
           toast.success(text)
           setTalkRunId('')
@@ -137,12 +135,12 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
         }
         refreshMasterRunPulse()
       } catch (err) {
-        toast.error(t('talkFailedTitle'), { description: describeMasterError(err, t('retryLater')) })
+        toast.error('话没带到', { description: describeMasterError(err, '稍后再试') })
       } finally {
         setControllingRunId('')
       }
     },
-    [controllingRunId, talkText, t],
+    [controllingRunId, talkText],
   )
   const toggleTalk = React.useCallback(
     (runId: string) => {
@@ -157,13 +155,12 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
     [talkRunId],
   )
   /** 查原因：把运行编号交给总管对话，让它去读日志讲清楚卡在哪、为什么。 */
-  const askWhyRun = React.useCallback(
-    (runId: string, agentName: string) => {
-      useAiPanelStore.getState().openMaster()
-      useMasterFollowupStore.getState().enqueue(t('askWhyPrompt', { runId, agentName }))
-    },
-    [t],
-  )
+  const askWhyRun = React.useCallback((runId: string, agentName: string) => {
+    useAiPanelStore.getState().openMaster()
+    useMasterFollowupStore
+      .getState()
+      .enqueue(`帮我看看运行 ${runId}（${agentName}）现在卡在哪/出了什么问题，讲清楚原因`)
+  }, [])
 
   const unavailable = pulse.unavailable
   const loading = pulse.settled === false

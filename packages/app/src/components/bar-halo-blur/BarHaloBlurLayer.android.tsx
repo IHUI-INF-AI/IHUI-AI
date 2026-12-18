@@ -2,46 +2,46 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { StyleSheet } from 'react-native'
-import { BlurView } from 'expo-blur'
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { requireNativeViewManager } from 'expo-modules-core'
 
-import {
-  BOTTOM_BAR_BLUR_INTENSITY,
-  BOTTOM_BAR_BLUR_REDUCTION,
-} from '@ihui/shared/ui/bottom-fade-spec'
+import { BOTTOM_BAR_BLUR_RADIUS_DP } from '@ihui/shared/ui/bottom-fade-spec'
 import type { BarHaloBlurLayerProps } from './types'
 
+interface NativeGlassBlurProps {
+  blurRadius?: number
+  style?: StyleProp<ViewStyle>
+}
+
+const NativeGlassBlur = requireNativeViewManager<NativeGlassBlurProps>(
+  'IHUIGlassBlur',
+  'GlassBlurView',
+)
+
 /**
- * 底栏透明区背景模糊层(Android 变体):真正的毛玻璃。
+ * 底栏透明区背景模糊层(Android 变体):自研原生「真背景模糊」。
  *
- * 依赖 `blurTarget` 指向正文侧的 `BlurTargetView`(由 `BarHaloBlurTarget` 建立);
- * `dimezisBlurViewSdk31Plus` 走 Android 12+ 的原生 RenderEffect 模糊,老系统由该库
- * 自动回退到兼容实现。`intensity` 与 `blurReductionFactor` 成对取自共享表,底栏各屏浓度一致
- * (页面不写任何数值)。
+ * 为什么不用 expo-blur(2026-12-19 真机取证):BlurView + BlurTargetView 在本机
+ * RN 0.86 / Android 16 上采不到滚动列表内容,只剩固定底色 + 蓝噪声(1.34.8 / 1.34.13
+ * 真机截图与像素统计都证实)。改由本地 Expo 原生视图 `GlassBlurView`(见
+ * apps/mobile-rn/modules/glass-blur)每帧采样宿主根视图缩小位图做盒式模糊再放大回绘,
+ * 滚动内容真实进入模糊层;轻霜白 tint 由原生绘制内置,JS 不再叠半透明白(否则采样
+ * 会把 JS 叠层也拍进模糊源造成双重泛白)。
  *
- * 目标未就绪时先不渲染:BlurView 若在挂载时拿不到 `blurTarget.current`,会永久退化为
- * 纯半透明(等于没模糊)。宿主用 `version` 作为 key,目标首帧布局后就重建一次完成绑定。
+ * 仍以 `target` 是否传入作为启用开关(各 Tab 屏把本屏正文 ref 交进来才算启用),
+ * 未传时退化为纯边缘渐变。`version` 保留在 props 形态里与宿主接线一致,自采样方案
+ * 不再需要按代次重建。
  */
-export function BarHaloBlurLayer({
-  target,
-  version = 0,
-  style,
-  testID,
-}: BarHaloBlurLayerProps) {
+export function BarHaloBlurLayer({ target, style, testID }: BarHaloBlurLayerProps) {
   if (!target) return null
 
   return (
-    <BlurView
-      key={version}
-      pointerEvents="none"
-      blurTarget={target}
-      blurMethod="dimezisBlurViewSdk31Plus"
-      blurReductionFactor={BOTTOM_BAR_BLUR_REDUCTION}
-      intensity={BOTTOM_BAR_BLUR_INTENSITY}
-      tint="default"
-      style={style ?? StyleSheet.absoluteFill}
-      testID={testID}
-    />
+    <View pointerEvents="none" style={style ?? StyleSheet.absoluteFill} testID={testID}>
+      <NativeGlassBlur
+        blurRadius={BOTTOM_BAR_BLUR_RADIUS_DP}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

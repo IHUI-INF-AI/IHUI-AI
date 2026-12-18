@@ -36,7 +36,7 @@
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
-import { usdtPayments, systemConfigs, zhihuiValueAccounts, zhihuiValueTransactions } from '@ihui/database'
+import { usdtPayments, systemConfigs, userMargins, tokenFlows } from '@ihui/database'
 import type { UsdtPayment } from '@ihui/database'
 import { generateOrderNumber } from '../utils/crypto-random.js'
 import { config } from '../config/index.js'
@@ -69,6 +69,8 @@ const ERC20_USDT_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 /** 支持的网络列表 */
 const SUPPORTED_NETWORKS = ['TRC20', 'ERC20'] as const
 
+/** tokenFlows.opType: 0=充值 */
+const FLOW_OP_RECHARGE = 0
 
 /** 金额精确匹配容差(USDT 6-8 位小数,浮点比较误差容限) */
 const AMOUNT_EPS = 1e-4
@@ -1328,36 +1330,34 @@ export async function confirmUsdtPayment(
     //    并发入账因此串行化,后到者在前者结果上累加,不丢账。
     //    balanceAfter 一律取 RETURNING 的落库值,不再用应用层算出的数。
     const [credited] = await tx
-      .insert(zhihuiValueAccounts)
+      .insert(userMargins)
       .values({
         userId: updated.userId,
-        balanceCents: tokensCredited,
-        totalEarnedCents: tokensCredited,
+        tokenQuantity: tokensCredited,
+        frozenQuantity: 0,
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: zhihuiValueAccounts.userId,
+        target: userMargins.userId,
         set: {
-          balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${tokensCredited}`,
-          totalEarnedCents: sql`${zhihuiValueAccounts.totalEarnedCents} + ${tokensCredited}`,
+          tokenQuantity: sql`${userMargins.tokenQuantity} + ${tokensCredited}`,
           updatedAt: now,
         },
       })
-      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
+      .returning({ tokenQuantity: userMargins.tokenQuantity })
     if (!credited) {
       // 落库没回读到余额 ⇒ 流水上的 balanceAfter 不可信,整笔回滚(fail-closed)
       throw new Error(`USDT 入账后未能回读用户 ${updated.userId} 的余额,拒绝写半截流水`)
     }
-    const newBalance = Number(credited.balanceCents)
+    const newBalance = Number(credited.tokenQuantity)
 
     // 3. 记录流水(token_flows,opType=0 充值,幂等键 relatedOrderNo + opType)
-    await tx.insert(zhihuiValueTransactions).values({
+    await tx.insert(tokenFlows).values({
       userId: updated.userId,
-      type: 'earn',
-      source: 'recharge',
-      amountCents: tokensCredited,
-      balanceAfterCents: newBalance,
-      description: `USDT 充值(${order.network}) ${amountPaid} USDT`,
+      opType: FLOW_OP_RECHARGE,
+      quantity: tokensCredited,
+      balanceAfter: newBalance,
+      remark: `USDT 充值(${order.network}) ${amountPaid} USDT`,
       relatedOrderNo: orderId,
       createdAt: now,
     })

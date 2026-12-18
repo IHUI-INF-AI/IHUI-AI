@@ -12,7 +12,7 @@ import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Asset {
   id: string
@@ -73,12 +73,10 @@ export default function AssetsPage() {
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (
-        <ErrorState
-          message="品牌资产加载失败"
-          hint={error}
-          onRetry={() => void load()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.assets.error' }}
+          variant="danger"
+          description={error}
         />
       )}
 

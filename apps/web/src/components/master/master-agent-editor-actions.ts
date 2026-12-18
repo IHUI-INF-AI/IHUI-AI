@@ -11,12 +11,10 @@
 import { describeMasterError } from './master-error-text'
 import { api, type AgentDefinitionDetail } from './master-agent-editor-api'
 import type { AgentEditorModel } from './master-agent-editor-model'
-import type { RegistryT } from './registry-console-meta'
 
 export function createAgentEditorActions(
   src: AgentEditorModel,
   hooks: { onSaved: (notice: string) => void; onClose: () => void },
-  t: RegistryT,
 ) {
   const {
     concurrency,
@@ -45,7 +43,7 @@ export function createAgentEditorActions(
   async function save() {
     if (!detail || saving) return
     if (!displayName.trim()) {
-      setError(t('nameRequired'))
+      setError('显示名不能为空')
       return
     }
     setSaving(true)
@@ -92,16 +90,16 @@ export function createAgentEditorActions(
             systemPrompt,
             tools,
             skills,
-            changeSummary: t('editSummary'),
-            reason: t('selfEditReason'),
+            changeSummary: '在我的智能体里编辑',
+            reason: '本人编辑',
           }),
         },
       )
       fill(updated)
-      onSaved(t('savedNotice', { name: updated.displayName, version: updated.version }))
+      onSaved(`已保存「${updated.displayName}」，现在是 v${updated.version}。`)
       onClose()
     } catch (err) {
-      setError(describeMasterError(err, t('saveFailed')))
+      setError(describeMasterError(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -119,18 +117,18 @@ export function createAgentEditorActions(
           body: JSON.stringify({
             targetVersion: rollbackTarget.version,
             ifVersion: detail.version,
-            reason: t('rollbackReason'),
+            reason: '在我的智能体里回滚',
           }),
         },
       )
       if (result.requiresApproval) {
-        setError(t('rollbackNeedsApproval'))
+        setError('这次回滚需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。')
       } else {
-        onSaved(t('rollbackDone', { version: rollbackTarget.version }))
+        onSaved(`已回到 v${rollbackTarget.version} 的内容（生成了新版本，旧版本都还在）。`)
         onClose()
       }
     } catch (err) {
-      setError(describeMasterError(err, t('rollbackFailed')))
+      setError(describeMasterError(err, '回滚失败'))
     } finally {
       setSaving(false)
     }

@@ -13,7 +13,6 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { useTranslations } from 'next-intl'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -27,10 +26,10 @@ import {
 
 type Action = Exclude<RunControlAction, 'talk'>
 
-const ACTION_LABEL_KEYS: Record<Action, string> = {
-  pause: 'actionPause',
-  resume: 'actionResume',
-  stop: 'actionStop',
+const ACTION_LABELS: Record<Action, string> = {
+  pause: '暂停',
+  resume: '继续',
+  stop: '停止',
 }
 
 const ACTION_STYLES: Record<Action, string> = {
@@ -50,11 +49,10 @@ interface MasterRunControlPanelProps {
 }
 
 export function MasterRunControlPanel({
-  masterName,
+  masterName = '总管',
   compact = false,
   initialRunId = '',
 }: MasterRunControlPanelProps) {
-  const t = useTranslations('masterRunControl')
   const [runId, setRunId] = useState(initialRunId)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<Action | 'talk' | null>(null)
@@ -75,11 +73,11 @@ export function MasterRunControlPanel({
     setError('')
     setResult(null)
     try {
-      const data = await controlMasterRun(id, action, body, t)
+      const data = await controlMasterRun(id, action, body)
       setResult(data)
     } catch (err) {
       // 这是运维面板：排查要看得见错误码，不做「人话化」（用户面才翻成人话）。
-      setError(err instanceof Error ? err.message : t('requestFailed'))
+      setError(err instanceof Error ? err.message : '控制请求失败')
     } finally {
       setBusy(null)
     }
@@ -111,7 +109,7 @@ export function MasterRunControlPanel({
                   : 'text-size-headline font-semibold leading-8 text-master-ink'
               }
             >
-              {compact ? t('compactTitle') : t('title')}
+              {compact ? '精确控制某条任务' : '任务运行'}
             </h2>
             <p
               className={
@@ -120,11 +118,11 @@ export function MasterRunControlPanel({
                   : 'mt-1 max-w-[760px] text-size-body-sm leading-6 text-master-ink-subtle'
               }
             >
-              {t('subtitle', { masterName: masterName ?? t('defaultMasterName') })}
+              {`卡住的任务，可以让${masterName}暂停、继续，或者补一句话。`}
             </p>
           </div>
           <span className="rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-subtle">
-            {t('scopeBadge')}
+            只影响当前这条任务
           </span>
         </div>
       </header>
@@ -135,18 +133,18 @@ export function MasterRunControlPanel({
             htmlFor="master-run-id"
             className="mb-1.5 block text-size-label text-master-ink-subtle"
           >
-            {t('runIdLabel')}
+            任务编号
           </label>
           <div className="flex flex-wrap gap-2">
             <input
               value={runId}
               onChange={(event) => setRunId(event.target.value)}
-              placeholder={t('runIdPlaceholder')}
+              placeholder="粘贴任务编号"
               id="master-run-id"
-              aria-label={t('runIdAria')}
+              aria-label="runId"
               className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
             />
-            {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
+            {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <Button
                 variant="bare"
                 key={action}
@@ -155,7 +153,7 @@ export function MasterRunControlPanel({
                 onClick={() => void call(action)}
                 className={`h-auto rounded-md border border-line-container px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
-                {busy === action ? t('processing') : t(ACTION_LABEL_KEYS[action])}
+                {busy === action ? '处理中' : ACTION_LABELS[action]}
               </Button>
             ))}
           </div>
@@ -165,15 +163,15 @@ export function MasterRunControlPanel({
               htmlFor="master-run-talk"
               className="mb-1.5 block text-size-label text-master-ink-subtle"
             >
-              {t('talkLabel')}
+              给它补一句话
             </label>
             <div className="flex flex-wrap gap-2">
               <input
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder={t('talkPlaceholder')}
+                placeholder="例如：先别改样式，把接口接上"
                 id="master-run-talk"
-                aria-label={t('talkAria')}
+                aria-label="中途提示"
                 maxLength={8000}
                 className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
@@ -183,7 +181,7 @@ export function MasterRunControlPanel({
                 disabled={!runId.trim() || !message.trim() || busy !== null}
                 className="py-2.5 font-medium disabled:opacity-25"
               >
-                {busy === 'talk' ? t('sending') : t('send')}
+                {busy === 'talk' ? '发送中' : '发送'}
               </MasterButton>
             </div>
           </form>
@@ -196,7 +194,7 @@ export function MasterRunControlPanel({
           {result && (
             <MasterInlineNotice tone="success" className="mt-5">
               <p data-testid="run-control-result" className="font-medium">
-                {describeRunControlResult(result, t)}
+                {describeRunControlResult(result)}
               </p>
             </MasterInlineNotice>
           )}
@@ -204,7 +202,7 @@ export function MasterRunControlPanel({
           <p
             className={`${compact ? 'mt-5' : 'mt-7'} pt-3 text-size-label leading-5 text-master-ink-faint`}
           >
-            {t('footnote')}
+            任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
           </p>
         </div>
       </div>

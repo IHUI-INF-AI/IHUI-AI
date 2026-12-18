@@ -26,7 +26,7 @@ import { Alert } from '@/components/feedback'
 import type { WechatAskResult, WechatAskSqlResult } from '@ihui/types'
 import { buildResultCsv } from './copy-result-csv'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
@@ -191,7 +191,12 @@ export default function AskPanel({ accountId }: { accountId: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {error ? (
-            <ErrorState message="查询失败" hint={error} dense />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="查询失败"
+              description={error}
+            />
           ) : null}
           <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-[2fr_1fr]">
             <div className="space-y-1">

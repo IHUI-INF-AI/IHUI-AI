@@ -46,7 +46,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, cardSurface, Avatar, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
-import { ErrorToast } from '../../components/ErrorToast'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -252,7 +251,7 @@ export function GroupsScreen({
           placeholder={t('eduAi.groups.description')}
           style={styles.input}
         />
-        {createError ? <ErrorToast message={createError} /> : null}
+        {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
         <Button
           variant="default"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
@@ -282,7 +281,7 @@ export function GroupsScreen({
             placeholder={t('eduAi.groups.description')}
             style={styles.input}
           />
-          {editError ? <ErrorToast message={editError} /> : null}
+          {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
             <Button
               variant="outline"
@@ -328,7 +327,7 @@ export function GroupsScreen({
         <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tk.text.secondary} />
       ) : error ? (
         <View style={styles.stateBox}>
-          <ErrorToast message={error} />
+          <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
             <Button variant="ghost" size="sm" onPress={() => void onRefresh()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
@@ -353,7 +352,7 @@ export function GroupsScreen({
               >
                 <View style={styles.card}>
                   <View style={styles.itemHead}>
-                    <Avatar size={36} name={group.name || '?'} />
+                    <Avatar size={'sm'} name={group.name || '?'} />
                     <View style={styles.itemMain}>
                       <View style={styles.titleRow}>
                         <Text style={styles.itemName} numberOfLines={1}>
@@ -399,7 +398,7 @@ export function GroupsScreen({
                         </Text>
                       </View>
                       <Text style={styles.hint}>{t('eduAi.groups.membersUnavailable')}</Text>
-                      {memberError ? <ErrorToast message={memberError} /> : null}
+                      {memberError ? <Text style={styles.errorText}>{memberError}</Text> : null}
                       <View style={styles.memberRow}>
                         <TextField
                           colorScheme={colorScheme}
@@ -426,7 +425,7 @@ export function GroupsScreen({
                   ) : null}
 
                   {rowError && rowError.id === group.id ? (
-                    <ErrorToast message={rowError.message} />
+                    <Text style={styles.errorText}>{rowError.message}</Text>
                   ) : null}
 
                   <View style={styles.actionsRow}>
@@ -482,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
@@ -614,6 +613,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
     },
     retry: {
       fontSize: rnType.bodySm.size,

@@ -245,14 +245,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     titleText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -301,12 +293,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.secondary,
-    },
-    hintText: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.label.size,
-      textAlign: 'center',
-      color: tk.text.medium,
     },
     /* 最近压缩事件 */
     eventList: {

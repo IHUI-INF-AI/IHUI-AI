@@ -1,10 +1,11 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// i18n-content-exempt-file: 并发会话新建界面尚未定稿，中文单语先行；待功能收口统一抽取 next-intl 五语词条
+
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { useExchangeRates } from '@/hooks/use-exchange-rates'
 import {
   formatFxStatusLine,
@@ -27,18 +28,13 @@ import { Button } from '@ihui/ui-react'
  * 计费不受影响:平台仍以 CNY 为扣费基准,这里只换展示币种。
  * 2026-12-12:文案从“实时汇率”改为“参考汇率”,并显示周末休市/源降级,避免误导。
  */
-const OPTIONS: Array<{
-  code: CurrencyCode
-  labelKey: 'usd' | 'cny' | 'usdt'
-}> = [
-  { code: 'USD', labelKey: 'usd' },
-  { code: 'CNY', labelKey: 'cny' },
-  { code: 'USDT', labelKey: 'usdt' },
+const OPTIONS: Array<{ code: CurrencyCode; label: string }> = [
+  { code: 'USD', label: '美元' },
+  { code: 'CNY', label: '人民币' },
+  { code: 'USDT', label: 'USDT' },
 ]
 
 export function CurrencySwitcher({ className }: { className?: string }) {
-  const t = useTranslations('currencySwitcher')
-  const tfx = useTranslations('fxStatus')
   // 订阅汇率查询:数据到达后触发重渲染,标题里的参考汇率与生效币种随之更新。
   // 首帧口径由根布局写入的 cookie(data-currency / data-currency-effective)播种,
   // 服务端与客户端首帧一致,不会水合错位。
@@ -46,10 +42,10 @@ export function CurrencySwitcher({ className }: { className?: string }) {
   const selected = getSelectedCurrency()
   const active = getActiveCurrency()
   const rateLine = formatRateLine()
-  const statusLine = formatFxStatusLine(data, (key, values) => tfx(key, values))
-  const title = `${t('title')} · ${
-    selected === 'auto' ? `${t('followBrowser')} · ` : ''
-  }${rateLine || tfx('loading')} · ${statusLine}`
+  const statusLine = formatFxStatusLine(data)
+  const title = `展示货币(实际扣费以人民币结算) · ${
+    selected === 'auto' ? '当前跟随浏览器语言 · ' : ''
+  }${rateLine || '参考汇率加载中'} · ${statusLine}`
 
   const pick = React.useCallback((currency: CurrencyCode) => {
     if (getSelectedCurrency() === currency) return
@@ -60,15 +56,14 @@ export function CurrencySwitcher({ className }: { className?: string }) {
   return (
     <div
       role="group"
-      aria-label={t('aria')}
+      aria-label="展示货币"
       title={title}
       className={cn(
         'flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5',
         className,
       )}
     >
-      {OPTIONS.map(({ code, labelKey }) => {
-        const label = t(labelKey)
+      {OPTIONS.map(({ code, label }) => {
         const isActive = selected === 'auto' ? active === code : selected === code
         return (
           <Button

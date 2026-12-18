@@ -14,7 +14,7 @@ import { Loader2, RefreshCw, UserMinus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function ContactPlatformActions({
   accountId,
@@ -76,10 +76,13 @@ export default function ContactPlatformActions({
         </p>
       ) : null}
       {syncMutation.isError ? (
-        <ErrorState
-          message="同步失败"
-          hint={syncMutation.error instanceof Error ? syncMutation.error.message : '未知错误'}
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="同步失败"
+          description={
+            syncMutation.error instanceof Error ? syncMutation.error.message : '未知错误'
+          }
         />
       ) : null}
       {remoteDeleteMutation.data && !remoteDeleteMutation.data.ok ? (
@@ -90,14 +93,15 @@ export default function ContactPlatformActions({
         />
       ) : null}
       {remoteDeleteMutation.isError ? (
-        <ErrorState
-          message="删除好友失败"
-          hint={
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="删除好友失败"
+          description={
             remoteDeleteMutation.error instanceof Error
               ? remoteDeleteMutation.error.message
               : '未知错误'
           }
-          dense
         />
       ) : null}
     </div>

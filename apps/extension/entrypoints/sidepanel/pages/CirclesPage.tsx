@@ -85,7 +85,7 @@ export default function CirclesPage() {
           <Card
             key={c.id}
             className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => openItemInWeb(`/community/circles/${encodeURIComponent(c.id)}`)}
+            onClick={() => openItemInWeb(`/circles/${encodeURIComponent(c.id)}`)}
           >
             <CardContent className="p-3 flex items-start gap-2.5 min-[640px]:p-3">
               {c.coverImage ? (

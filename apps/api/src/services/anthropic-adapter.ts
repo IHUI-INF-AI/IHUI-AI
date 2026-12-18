@@ -8,7 +8,7 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
  * Anthropic Messages ↔ OpenAI Chat Completions 转换层(2026-07-31 立,P0-6)。
  *
  * 让 Claude SDK(anthropic-sdk-python / @anthropic-ai/sdk)用户无需改代码即可接入
- * IHUI 网关:API 层接收 Anthropic Messages 原生格式 → 转 OpenAI 格式走现有
+ * IHUI 中转站:API 层接收 Anthropic Messages 原生格式 → 转 OpenAI 格式走现有
  * relay 调用链(ai-service /api/llm/complete[/stream])→ 响应/SSE 转回 Anthropic 格式。
  *
  * 设计要点:
@@ -22,7 +22,7 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 import { randomBytes, randomUUID } from 'node:crypto'
 
 // =============================================================================
-// Anthropic 端类型(自包含,只覆盖 IHUI 网关需要字段子集)
+// Anthropic 端类型(自包含,只覆盖 IHUI 中转站需要字段子集)
 // =============================================================================
 
 export interface AnthropicTextBlock {
@@ -781,8 +781,7 @@ export function openAIStreamChunkToAnthropicEvents(
     for (const tc of delta.tool_calls) {
       const toolIndex = typeof tc.index === 'number' ? tc.index : 0
       const mappedSeq = state.toolCallIndexSeq.get(toolIndex)
-      let call =
-        mappedSeq === undefined ? undefined : state.toolCalls.find((c) => c.seq === mappedSeq)
+      let call = mappedSeq === undefined ? undefined : state.toolCalls.find((c) => c.seq === mappedSeq)
       // 同一个 tool index 换了 id ⇒ 上游又起了一整帧新调用（ai-service tool-call-start 路径，
       // 每帧都把当轮工具全量重发一次）。旧调用冻结，新起一个调用序号。
       if (call && tc.id && call.id && tc.id !== call.id) {

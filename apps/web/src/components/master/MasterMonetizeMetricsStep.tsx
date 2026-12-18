@@ -9,7 +9,6 @@
  */
 
 import { Loader2, Sparkles } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { buildMetricsPrompt, metricsSummaryText } from '@ihui/shared/master'
 import { Button, Input } from '@ihui/ui-react'
@@ -25,34 +24,34 @@ export function MasterMonetizeMetricsStep({
   focusName: string
   onAskMaster: (text: string) => void
 }) {
-  const t = useTranslations('masterMonetize')
   const metrics = m.metrics
   const metricsReady = metrics.status === 'ok'
   const metricFields = [
-    { label: t('fieldExposure'), value: m.metricExposure, set: m.setMetricExposure },
-    { label: t('fieldInquiries'), value: m.metricInquiries, set: m.setMetricInquiries },
-    { label: t('fieldOrders'), value: m.metricOrders, set: m.setMetricOrders },
-    { label: t('fieldRevenue'), value: m.metricRevenue, set: m.setMetricRevenue },
+    { label: '曝光量', value: m.metricExposure, set: m.setMetricExposure },
+    { label: '咨询数', value: m.metricInquiries, set: m.setMetricInquiries },
+    { label: '成交数', value: m.metricOrders, set: m.setMetricOrders },
+    { label: '收入（元）', value: m.metricRevenue, set: m.setMetricRevenue },
   ]
   return (
     <li className="rounded-lg border border-line-divider bg-master-surface px-3 py-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-size-label font-medium text-master-ink">{t('stepTitle')}</h3>
+          <h3 className="text-size-label font-medium text-master-ink">④ 上架后记一笔真实数据</h3>
           <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-            {t('stepHint')}
+            曝光、咨询、成交、收入由你自己填，不连平台后台；记录跟着账号跨端保存，
+            总管分析时只读这些真数。
           </p>
         </div>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
         <label className="col-span-2 text-size-badge text-master-ink-subtle">
-          {t('nameLabel')}
+          在售名称
           <Input
             value={m.metricName}
             onChange={(event) => m.setMetricName(event.target.value)}
             maxLength={120}
-            placeholder={t('namePlaceholder')}
-            aria-label={t('nameLabel')}
+            placeholder="例如：口播稿代写助手"
+            aria-label="在售名称"
             className="mt-0.5 h-7 text-size-label"
           />
         </label>
@@ -77,20 +76,20 @@ export function MasterMonetizeMetricsStep({
           type="button"
           disabled={m.metricSaving || m.metrics.status === 'loading'}
           onClick={() => void m.saveMetric()}
-          aria-label={t('saveAria')}
+          aria-label="记下这笔上架真实数据"
           className="gap-1 px-2 text-size-caption"
         >
           {m.metricSaving ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-              {t('saving')}
+              保存中…
             </>
           ) : (
-            t('saveBtn')
+            '记下这笔真实数据'
           )}
         </Button>
         <span className="text-size-badge leading-4 text-master-ink-faint">
-          {t('overwriteHint')}
+          同一名称再记一次会覆盖成最新一笔
         </span>
       </div>
       {m.metricMsg ? (
@@ -106,7 +105,7 @@ export function MasterMonetizeMetricsStep({
       ) : null}
       {m.metrics.status === 'error' ? (
         <p className="mt-1.5 text-size-badge leading-4 text-master-gold" role="status">
-          {t('loadError')}
+          上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。
         </p>
       ) : null}
       {metricsReady ? (
@@ -115,16 +114,16 @@ export function MasterMonetizeMetricsStep({
             {metricsSummaryText(metrics.data)}
           </p>
           {m.metricItems.length > 0 ? (
-            <ul className="mt-1 space-y-1" aria-label={t('recordedListAria')}>
+            <ul className="mt-1 space-y-1" aria-label="已记的上架真实数据">
               {m.metricItems.map((item) => (
                 <li
                   key={item.name}
                   className="flex items-start justify-between gap-2 text-size-badge leading-4"
                 >
                   <span className="min-w-0 text-master-ink">
-                    <span className="block truncate font-medium">{t('itemTitle', { name: item.name })}</span>
+                    <span className="block truncate font-medium">《{item.name}》</span>
                     <span className="block tabular-nums text-master-ink-subtle">
-                      {`${t('itemStats', { exposure: item.exposure, inquiries: item.inquiries, orders: item.orders, revenue: item.revenueYuan })}${item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : ''}`}
+                      {`曝光 ${item.exposure} · 咨询 ${item.inquiries} · 成交 ${item.orders} · 收入 ¥${item.revenueYuan}${item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : ''}`}
                     </span>
                   </span>
                   <Button
@@ -132,10 +131,10 @@ export function MasterMonetizeMetricsStep({
                     size="2xs"
                     type="button"
                     onClick={() => void m.deleteMetric(item.name)}
-                    aria-label={t('deleteAria', { name: item.name })}
+                    aria-label={`删掉《${item.name}》这条真实数据`}
                     className="shrink-0 px-1.5 text-size-badge text-master-ink-faint hover:text-master-ink"
                   >
-                    {t('deleteBtn')}
+                    删掉
                   </Button>
                 </li>
               ))}
@@ -147,11 +146,11 @@ export function MasterMonetizeMetricsStep({
             type="button"
             disabled={m.metricItems.length === 0}
             onClick={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName))}
-            aria-label={t('askMasterAria')}
+            aria-label="让总管按真实数据给下一步"
             className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
           >
             <Sparkles className="h-3 w-3" aria-hidden />
-            {t('askMasterBtn')}
+            让总管按真实数据给下一步
           </Button>
         </div>
       ) : null}

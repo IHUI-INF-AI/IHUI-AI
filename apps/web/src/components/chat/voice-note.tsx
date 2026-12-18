@@ -234,10 +234,7 @@ export function VoiceNote({
     const snapshot = archivedRef.current
     setArchived(removeVoiceNote(snapshot, id))
     const res = await deleteVoiceNote(id)
-    if (!res.success) {
-      setArchived(snapshot)
-      setErrorCode('saveFailed')
-    }
+    if (!res.success) setArchived(snapshot)
   }, [])
 
   /**
@@ -498,8 +495,7 @@ export function VoiceNote({
               <div
                 className={cn(
                   'mb-2 rounded-md border border-line-container px-2 py-1 text-label',
-                  phase === 'completed' &&
-                    'bg-emerald-500/5 text-emerald-600',
+                  phase === 'completed' && 'bg-emerald-500/5 text-emerald-600',
                   phase === 'cancelled' &&
                     'border-line-container bg-muted/30 text-muted-foreground',
                   (phase === 'failed' || phase === 'error' || phase === 'interrupted') &&
@@ -762,7 +758,7 @@ export function VoiceNote({
                           </Tooltip>
                         )}
                         <Button
-                          aria-label={t('action.delete')}
+                          aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           data-testid="voice-note-archive-delete"

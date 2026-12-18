@@ -34,8 +34,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
-import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -124,7 +123,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
-                <Monitor size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+                <Monitor size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onOpenHistory ? (
@@ -136,7 +135,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+                <History size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onNewConversation ? (
@@ -148,7 +147,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+                <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
           </View>

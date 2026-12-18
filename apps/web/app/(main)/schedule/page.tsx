@@ -8,8 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, ListPager, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 import { Clock, CalendarClock, Loader2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -41,7 +40,6 @@ const PAGE_SIZE = 20
 
 export default function SchedulePage() {
   const t = useTranslations('schedule')
-  const tc = useTranslations('common')
   // 2026-10-15 登录态门(与 settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
@@ -58,7 +56,7 @@ export default function SchedulePage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['schedule', 'tasks', debounced, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -108,13 +106,12 @@ export default function SchedulePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : tasks.length === 0 ? (
-        <Empty icon={CalendarClock} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+          <CalendarClock className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {tasks.map((task) => (

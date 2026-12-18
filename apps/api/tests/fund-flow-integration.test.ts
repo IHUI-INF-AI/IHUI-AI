@@ -21,8 +21,8 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
-  zhihuiValueAccounts as userMargins,
-  zhihuiValueTransactions as tokenFlows,
+  userMargins,
+  tokenFlows,
   withdrawalFlows,
   commissionFlows,
   usdtPayments,
@@ -35,18 +35,15 @@ const { db, getRows, upsertLog } = vi.hoisted(() => {
   // ---- DB 列名(snake_case)→ JS 字段(camelCase)映射 ----
   const COL_TO_FIELD: Record<string, string> = {
     user_id: 'userId',
-    balance_cents: 'balanceCents',
-    frozen_cents: 'frozenCents',
-    total_earned_cents: 'totalEarnedCents',
-    total_spent_cents: 'totalSpentCents',
+    token_quantity: 'tokenQuantity',
+    frozen_quantity: 'frozenQuantity',
     updated_at: 'updatedAt',
     created_at: 'createdAt',
     id: 'id',
-    amount_cents: 'amountCents',
-    balance_after_cents: 'balanceAfterCents',
-    description: 'description',
-    source: 'source',
-    reference_id: 'referenceId',
+    op_type: 'opType',
+    quantity: 'quantity',
+    balance_after: 'balanceAfter',
+    remark: 'remark',
     related_order_no: 'relatedOrderNo',
     operator_id: 'operatorId',
     amount: 'amount',
@@ -220,7 +217,7 @@ const { db, getRows, upsertLog } = vi.hoisted(() => {
       else if (isParam(chunk)) operand = chunk.value
       else if (typeof chunk !== 'object') operand = chunk
       else if (isSql(chunk)) {
-        // 嵌套 SQL(如 ${userMargins.balanceCents} 列引用)→ 取列名
+        // 嵌套 SQL(如 ${userMargins.tokenQuantity} 列引用)→ 取列名
         const sub = readColName(chunk)
         if (sub && !colName) colName = sub
       }
@@ -258,10 +255,10 @@ const { db, getRows, upsertLog } = vi.hoisted(() => {
     if (row.relatedOrderNo === 'refund:FAIL-REFUND') {
       throw new Error('injected token-flow failure (F-33 fixture)')
     }
-    // zhihui_value_transactions (related_order_no, source) unique 索引模拟(拦截重复回调/重复退款)
-    if (row.source !== undefined && row.relatedOrderNo) {
+    // token_flows (related_order_no, op_type) unique 索引模拟(拦截重复回调/重复退款)
+    if (row.opType !== undefined && row.relatedOrderNo) {
       const dup = rows.some(
-        (r) => r.relatedOrderNo === row.relatedOrderNo && r.source === row.source,
+        (r) => r.relatedOrderNo === row.relatedOrderNo && r.opType === row.opType,
       )
       if (dup) {
         const e = new Error('duplicate key value violates unique constraint')
@@ -474,7 +471,7 @@ function marginOf(userId: string): Record<string, any> | undefined {
 // 场景 1:支付成功后 token 充值(验证 Bug B1 修复)
 // ============================================================================
 describe('资金链路:支付成功充值 token(Bug B1)', () => {
-  it('orderType=2(token)订单支付成功后,userMargins.balanceCents 增加', async () => {
+  it('orderType=2(token)订单支付成功后,userMargins.tokenQuantity 增加', async () => {
     ordersStore.push({
       id: 'ord-1',
       orderNo: 'ORD-1',
@@ -491,13 +488,13 @@ describe('资金链路:支付成功充值 token(Bug B1)', () => {
     expect(result.success).toBe(true)
     expect(result.order?.status).toBe('paid')
     // B1:token 充值订单支付成功后加 token(amount=100)
-    expect(marginOf('U1')?.balanceCents).toBe(100)
+    expect(marginOf('U1')?.tokenQuantity).toBe(100)
     // tokenFlows 有一条 relatedOrderNo=ORD-1 的充值记录(opType=0=充值)
     const rechargeFlow = getRows(tokenFlows).find(
-      (r) => r.relatedOrderNo === 'ORD-1' && r.type === 'earn' && r.source === 'recharge',
+      (r) => r.relatedOrderNo === 'ORD-1' && r.opType === 0,
     )
     expect(rechargeFlow).toBeDefined()
-    expect(rechargeFlow!.amountCents).toBe(100)
+    expect(rechargeFlow!.quantity).toBe(100)
   })
 
   it('orderType=1(membership)订单支付成功后,不充值 token(只激活 VIP)', async () => {
@@ -535,10 +532,10 @@ describe('资金链路:支付成功充值 token(Bug B1)', () => {
     // 第二次回调:订单已 paid,completeOrderWithSaga 走幂等早返回(B3),不再触发 rechargeToken
     await completeOrderWithSaga('ORD-3', 'PAY-3')
 
-    expect(marginOf('U3')?.balanceCents).toBe(100)
+    expect(marginOf('U3')?.tokenQuantity).toBe(100)
     // tokenFlows 只有一条充值记录(unique 索引 + 状态机早返回双重保险)
     expect(
-      getRows(tokenFlows).filter((r) => r.relatedOrderNo === 'ORD-3' && r.type === 'earn' && r.source === 'recharge'),
+      getRows(tokenFlows).filter((r) => r.relatedOrderNo === 'ORD-3' && r.opType === 0),
     ).toHaveLength(1)
   })
 })
@@ -547,7 +544,7 @@ describe('资金链路:支付成功充值 token(Bug B1)', () => {
 // 场景 2:退款退还 token(验证 Bug B2 修复)
 // ============================================================================
 describe('资金链路:退款退 token(Bug B2)', () => {
-  it('token 订单退款后,userMargins.balanceCents 恢复', async () => {
+  it('token 订单退款后,userMargins.tokenQuantity 恢复', async () => {
     ordersStore.push({
       id: 'ord-4',
       orderNo: 'ORD-4',
@@ -560,19 +557,18 @@ describe('资金链路:退款退 token(Bug B2)', () => {
     // U4 已充值 50(模拟支付成功后的余额)
     getRows(userMargins).push({
       userId: 'U4',
-      balanceCents: 50,
-      frozenCents: 0,
+      tokenQuantity: 50,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
     // 已有一条充值流水(模拟支付时写入)
     getRows(tokenFlows).push({
       id: 'tf-1',
       userId: 'U4',
-      type: 'earn',
-      source: 'recharge',
-      amountCents: 50,
-      balanceAfterCents: 50,
-      description: '充值',
+      opType: 0,
+      quantity: 50,
+      balanceAfter: 50,
+      remark: '充值',
       relatedOrderNo: 'ORD-4',
       createdAt: new Date(),
     })
@@ -582,13 +578,13 @@ describe('资金链路:退款退 token(Bug B2)', () => {
     expect(result.success).toBe(true)
     expect(result.order?.status).toBe('refunded')
     // B2:退款扣回 token(50 → 0,refundTokenDeduct 尽力扣回)
-    expect(marginOf('U4')?.balanceCents).toBe(0)
+    expect(marginOf('U4')?.tokenQuantity).toBe(0)
     // B2:用 refund:ORD-4 作幂等键,opType=3 表示退款扣回,与充值流水(ORD-4)不冲突
     const refundFlow = getRows(tokenFlows).find(
-      (r) => r.relatedOrderNo === 'refund:ORD-4' && r.source === 'wallet_refund',
+      (r) => r.relatedOrderNo === 'refund:ORD-4' && r.opType === 3,
     )
     expect(refundFlow).toBeDefined()
-    expect(refundFlow!.amountCents).toBe(-50)
+    expect(refundFlow!.quantity).toBe(50)
   })
 
   it('重复退款不重复退还(幂等,状态机守卫)', async () => {
@@ -603,8 +599,8 @@ describe('资金链路:退款退 token(Bug B2)', () => {
     })
     getRows(userMargins).push({
       userId: 'U5',
-      balanceCents: 50,
-      frozenCents: 0,
+      tokenQuantity: 50,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
 
@@ -614,7 +610,7 @@ describe('资金链路:退款退 token(Bug B2)', () => {
 
     expect(second.success).toBe(false)
     // tokenQuantity 只扣回一次(50 → 0,不是 -50)
-    expect(marginOf('U5')?.balanceCents).toBe(0)
+    expect(marginOf('U5')?.tokenQuantity).toBe(0)
   })
 })
 
@@ -626,8 +622,8 @@ describe('资金链路:提现驳回退冻结(Bug A1)', () => {
     // U6 申请提现 30 后的余额状态(applyWithdrawal 已 token -= 30, frozen += 30)
     getRows(userMargins).push({
       userId: 'U6',
-      balanceCents: 70,
-      frozenCents: 30,
+      tokenQuantity: 70,
+      frozenQuantity: 30,
       updatedAt: new Date(),
     })
     getRows(withdrawalFlows).push({
@@ -651,8 +647,8 @@ describe('资金链路:提现驳回退冻结(Bug A1)', () => {
     expect(flow!.status).toBe(3)
     expect(flow!.rejectReason).toBe('信息不全')
     // A1:tokenQuantity 退还(70 → 100),frozenQuantity 释放(30 → 0)
-    expect(marginOf('U6')?.balanceCents).toBe(100)
-    expect(marginOf('U6')?.frozenCents).toBe(0)
+    expect(marginOf('U6')?.tokenQuantity).toBe(100)
+    expect(marginOf('U6')?.frozenQuantity).toBe(0)
   })
 
   it('驳回非 pending 状态的提现失败(状态机守卫,返回 undefined)', async () => {
@@ -672,8 +668,8 @@ describe('资金链路:提现驳回退冻结(Bug A1)', () => {
     })
     getRows(userMargins).push({
       userId: 'U7',
-      balanceCents: 70,
-      frozenCents: 30,
+      tokenQuantity: 70,
+      frozenQuantity: 30,
       updatedAt: new Date(),
     })
 
@@ -682,8 +678,8 @@ describe('资金链路:提现驳回退冻结(Bug A1)', () => {
 
     expect(flow).toBeUndefined()
     // 余额未变(未退还冻结)
-    expect(marginOf('U7')?.balanceCents).toBe(70)
-    expect(marginOf('U7')?.frozenCents).toBe(30)
+    expect(marginOf('U7')?.tokenQuantity).toBe(70)
+    expect(marginOf('U7')?.frozenQuantity).toBe(30)
   })
 })
 
@@ -691,7 +687,7 @@ describe('资金链路:提现驳回退冻结(Bug A1)', () => {
 // 场景 4:佣金入账(验证 Bug A3 修复)
 // ============================================================================
 describe('资金链路:佣金入账(Bug A3)', () => {
-  it('createCommissionFlow 后,userMargins.balanceCents 增加', async () => {
+  it('createCommissionFlow 后,userMargins.tokenQuantity 增加', async () => {
     // U8 初始无 margin(createCommissionFlow 内部 onConflictDoUpdate 会 UPSERT 创建)
 
     const flow = await createCommissionFlow(
@@ -704,8 +700,8 @@ describe('资金链路:佣金入账(Bug A3)', () => {
     expect(flow.beneficiaryId).toBe('U8')
     expect(flow.token).toBe(20)
     expect(flow.status).toBe(1)
-    // A3:userMargins.balanceCents 累加入账(0 → 20)
-    expect(marginOf('U8')?.balanceCents).toBe(20)
+    // A3:userMargins.tokenQuantity 累加入账(0 → 20)
+    expect(marginOf('U8')?.tokenQuantity).toBe(20)
     expect(getRows(commissionFlows).filter((r) => r.beneficiaryId === 'U8')).toHaveLength(1)
   })
 
@@ -714,8 +710,8 @@ describe('资金链路:佣金入账(Bug A3)', () => {
     // 其入账守卫为 `if (flow && input.token > 0)`。故 "不入账" 场景用 token=0 验证该守卫。
     getRows(userMargins).push({
       userId: 'U9',
-      balanceCents: 5,
-      frozenCents: 0,
+      tokenQuantity: 5,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
 
@@ -727,15 +723,15 @@ describe('资金链路:佣金入账(Bug A3)', () => {
     expect(flow).toBeDefined()
     expect(flow.token).toBe(0)
     // A3 守卫:token=0 不入 token 钱包(余额不变)
-    expect(marginOf('U9')?.balanceCents).toBe(5)
+    expect(marginOf('U9')?.tokenQuantity).toBe(5)
   })
 
   it('多次佣金入账累加(UPSERT onConflictDoUpdate)', async () => {
     // 验证 A3 的 onConflictDoUpdate 路径:已有 margin 时累加,而非覆盖
     getRows(userMargins).push({
       userId: 'U10',
-      balanceCents: 10,
-      frozenCents: 0,
+      tokenQuantity: 10,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
 
@@ -743,7 +739,7 @@ describe('资金链路:佣金入账(Bug A3)', () => {
     await createCommissionFlow({ beneficiaryId: 'U10', amount: 0, token: 8, type: 0 }, null)
 
     // 10 + 5 + 8 = 23(累加,不是覆盖)
-    expect(marginOf('U10')?.balanceCents).toBe(23)
+    expect(marginOf('U10')?.tokenQuantity).toBe(23)
     expect(getRows(commissionFlows).filter((r) => r.beneficiaryId === 'U10')).toHaveLength(2)
   })
 })
@@ -808,8 +804,8 @@ describe('资金链路:USDT 入账并发安全(F-10)', () => {
   it('同用户两笔并发确认后余额 = 初始 + 两笔之和(原子增量)', async () => {
     getRows(userMargins).push({
       userId: 'U-USDT',
-      balanceCents: 50,
-      frozenCents: 0,
+      tokenQuantity: 50,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
     getRows(usdtPayments).push(
@@ -842,14 +838,14 @@ describe('资金链路:USDT 入账并发安全(F-10)', () => {
     expect(a.tokensCredited).toBe(100)
     expect(b.tokensCredited).toBe(100)
     // 50 + 100 + 100 = 250;旧实现只到 150
-    expect(marginOf('U-USDT')?.balanceCents).toBe(250)
+    expect(marginOf('U-USDT')?.tokenQuantity).toBe(250)
   })
 
   it('入账必须走 onConflictDoUpdate 的 SQL 增量表达式(防回退为读改写绝对值)', async () => {
     getRows(userMargins).push({
       userId: 'U-USDT2',
-      balanceCents: 10,
-      frozenCents: 0,
+      tokenQuantity: 10,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
     getRows(usdtPayments).push({
@@ -866,10 +862,10 @@ describe('资金链路:USDT 入账并发安全(F-10)', () => {
 
     const entry = upsertLog.find((u) => u.table === userMargins)
     expect(entry).toBeDefined()
-    const setValue = (entry!.opts.set as Record<string, any>).balanceCents
-    // 变异自证:回退成 `set({ balanceCents: 读到的余额 + n })` 时这里是 number,断言翻红。
+    const setValue = (entry!.opts.set as Record<string, any>).tokenQuantity
+    // 变异自证:回退成 `set({ tokenQuantity: 读到的余额 + n })` 时这里是 number,断言翻红。
     expect(Array.isArray((setValue as any)?.queryChunks)).toBe(true)
-    expect(marginOf('U-USDT2')?.balanceCents).toBe(110)
+    expect(marginOf('U-USDT2')?.tokenQuantity).toBe(110)
   })
 })
 
@@ -889,8 +885,8 @@ describe('资金链路:退款失败不得落 refunded(F-33)', () => {
     })
     getRows(userMargins).push({
       userId: 'U-F33',
-      balanceCents: 100,
-      frozenCents: 0,
+      tokenQuantity: 100,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
 
@@ -899,7 +895,7 @@ describe('资金链路:退款失败不得落 refunded(F-33)', () => {
 
     expect(ordersStore.find((o) => o.orderNo === 'FAIL-REFUND')?.status).toBe('paid')
     // 事务回滚:余额未被扣减
-    expect(marginOf('U-F33')?.balanceCents).toBe(100)
+    expect(marginOf('U-F33')?.tokenQuantity).toBe(100)
   })
 
   it('扣回成功后条件 UPDATE 落 refunded(正常路径不回退)', async () => {
@@ -914,8 +910,8 @@ describe('资金链路:退款失败不得落 refunded(F-33)', () => {
     })
     getRows(userMargins).push({
       userId: 'U-F33-OK',
-      balanceCents: 100,
-      frozenCents: 0,
+      tokenQuantity: 100,
+      frozenQuantity: 0,
       updatedAt: new Date(),
     })
 
@@ -923,7 +919,7 @@ describe('资金链路:退款失败不得落 refunded(F-33)', () => {
 
     expect(result.success).toBe(true)
     expect(ordersStore.find((o) => o.orderNo === 'ORD-F33-OK')?.status).toBe('refunded')
-    expect(marginOf('U-F33-OK')?.balanceCents).toBe(0)
+    expect(marginOf('U-F33-OK')?.tokenQuantity).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

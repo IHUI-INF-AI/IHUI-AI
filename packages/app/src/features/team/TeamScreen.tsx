@@ -302,7 +302,6 @@ export function TeamScreen({
             <TeamTreeSection
               t={t}
               styles={styles}
-              colorScheme={colorScheme}
               iconColor={tk.text.secondary}
               tree={tree}
               treeLoading={treeLoading}
@@ -447,7 +446,6 @@ type TeamScreenStyles = ReturnType<typeof createStyles>
 interface TeamTreeSectionProps {
   t: TFunction
   styles: TeamScreenStyles
-  colorScheme: 'light' | 'dark'
   /** 展开箭头图标颜色(取主题 token,禁止用 ▾/▸ 字符图标) */
   iconColor: string
   tree?: TeamTreeNode[]
@@ -462,7 +460,6 @@ interface TeamTreeSectionProps {
 function TeamTreeSection({
   t,
   styles,
-  colorScheme,
   iconColor,
   tree,
   treeLoading,
@@ -495,13 +492,14 @@ function TeamTreeSection({
       {treeLoading ? (
         <Loading size={ICON_SIZES.xl} color={styles.treeMeta.color} />
       ) : treeFailed ? (
-        <ErrorState
-          message={t('distribution.treeLoadFailed')}
-          onRetry={onRetryTree}
-          retryLabel={t('distribution.treeRetry')}
-          colorScheme={colorScheme}
-          dense
-        />
+        <View style={styles.treeStateRow}>
+          <Text style={styles.treeError}>{t('distribution.treeLoadFailed')}</Text>
+          {onRetryTree ? (
+            <Button variant="success-soft" size="sm" onPress={onRetryTree}>
+              <Text style={styles.treeRetryText}>{t('distribution.treeRetry')}</Text>
+            </Button>
+          ) : null}
+        </View>
       ) : nodes.length === 0 ? (
         <Text style={styles.treeEmpty}>{t('distributionTeamDetailPage.noSubordinates')}</Text>
       ) : (
@@ -654,7 +652,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     contributionBox: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -798,7 +796,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
     },
     treeHeader: {
@@ -818,10 +816,22 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    treeStateRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     treeEmpty: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
+    },
+    treeError: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
+    treeRetryText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
     },
     treeRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
     treeArrow: { width: 20, alignItems: 'center' },

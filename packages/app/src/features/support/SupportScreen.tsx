@@ -24,8 +24,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -181,7 +179,6 @@ export function SupportScreen({
   const [categoryId, setCategoryId] = useState('')
   const [priority, setPriority] = useState<SupportTicketPriority>('medium')
   const [formErr, setFormErr] = useState<string | null>(null)
-  const [formToastErr, setFormToastErr] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const [reply, setReply] = useState('')
@@ -216,7 +213,6 @@ export function SupportScreen({
   const handleSubmit = async () => {
     if (submitting) return
     setFormErr(null)
-    setFormToastErr(null)
     if (title.trim().length < 2) {
       setFormErr(t('supportPage.errTitleMin'))
       return
@@ -241,7 +237,7 @@ export function SupportScreen({
       setFormErr(null)
       setTab('list')
     } else {
-      setFormToastErr(t('supportPage.createFailed'))
+      setFormErr(t('supportPage.createFailed'))
     }
   }
 
@@ -338,7 +334,7 @@ export function SupportScreen({
             </View>
           ) : null}
 
-          {detailErr && !detailLoading ? <ErrorToast message={detailErr} /> : null}
+          {detailErr && !detailLoading ? <Text style={styles.errorText}>{detailErr}</Text> : null}
 
           {detailLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
@@ -530,8 +526,7 @@ export function SupportScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <FieldError colorScheme={colorScheme} message={formErr} /> : null}
-            {formToastErr ? <ErrorToast message={formToastErr} /> : null}
+            {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
 
             <View style={styles.formActions}>
               <Button
@@ -553,7 +548,7 @@ export function SupportScreen({
           </View>
         ) : error && !loading ? (
           <View style={styles.card}>
-            <ErrorToast message={error} />
+            <Text style={styles.errorText}>{error}</Text>
             <Button style={styles.secondaryBtn} onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
             </Button>

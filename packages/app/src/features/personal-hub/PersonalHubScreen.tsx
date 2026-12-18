@@ -18,7 +18,6 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -33,7 +32,6 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -184,11 +182,11 @@ export function PersonalHubScreen({
           </View>
         ) : null}
 
-        <ErrorToast
-          message={
-            error !== null && view !== null ? t('hub.staleWarning', { message: error }) : null
-          }
-        />
+        {error !== null && view !== null ? (
+          <View style={styles.staleBar}>
+            <Text style={styles.staleText}>{t('hub.staleWarning', { message: error })}</Text>
+          </View>
+        ) : null}
 
         {error !== null && view === null && !loading ? (
           <ErrorState
@@ -273,13 +271,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    titleRow: {
-      marginTop: rnSpacing.sm,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-    },
     titleBlock: { flex: 1, gap: rnSpacing['2xs'] },
     title: {
       fontSize: rnType.heading.size,
@@ -354,28 +345,16 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.warning.amberText,
     },
-    loadingBlock: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
-    emptyBlock: {
-      marginTop: rnSpacing.sm,
-      padding: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      gap: rnSpacing.xs,
-    },
     emptyTitle: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    mutedText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     },
     group: {
       borderRadius: rnRadius.md,

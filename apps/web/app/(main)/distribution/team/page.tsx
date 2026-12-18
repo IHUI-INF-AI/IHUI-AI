@@ -140,7 +140,7 @@ export default function DistributionTeamPage() {
 
           <div className="space-y-3">
             <h2 className="section-title">{t('subordinates')}</h2>
-            <div className="overflow-hidden rounded-lg">
+            <div className="overflow-hidden rounded-lg border border-line-container">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50">

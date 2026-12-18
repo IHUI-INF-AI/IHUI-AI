@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import {
@@ -54,7 +53,6 @@ export function PaymentDialog({
   onSave: (data: PaymentFormData) => Promise<void>
   enrollments: PaymentDialogRoster[]
 }) {
-  const t = useTranslations('eduFinance')
   const [form, setForm] = React.useState<PaymentFormData>({
     enrollmentId: '',
     amount: 0,
@@ -100,24 +98,19 @@ export function PaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('paymentDialogTitle')}</DialogTitle>
+          <DialogTitle>添加缴费记录</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 py-2">
           <div className="grid gap-1.5">
-            <Label>{t('enrollmentLabel')}</Label>
+            <Label>期次（报名）</Label>
             <Select value={form.enrollmentId} onValueChange={(v) => update('enrollmentId', v)}>
               <SelectTrigger>
-                <SelectValue placeholder={t('enrollmentPlaceholder')} />
+                <SelectValue placeholder="选择学员的某一期报名" />
               </SelectTrigger>
               <SelectContent>
                 {enrollments.map((e) => (
                   <SelectItem key={e.enrollmentId} value={e.enrollmentId}>
-                    {t('enrollmentPaymentOption', {
-                      student: e.studentName,
-                      class: e.className,
-                      total: e.totalFee,
-                      paid: e.paidAmount,
-                    })}
+                    {`${e.studentName} · ${e.className} · 应缴 ${e.totalFee} 已缴 ${e.paidAmount}`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -125,16 +118,16 @@ export function PaymentDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>{t('dueAmount')}</Label>
+              <Label>本期欠费</Label>
               <Input
                 type="number"
                 readOnly
                 value={selected?.dueAmount ?? ''}
-                placeholder={t('duePlaceholder')}
+                placeholder="选期次后带出"
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('amount')}</Label>
+              <Label>金额</Label>
               <Input
                 type="number"
                 min={0}
@@ -147,7 +140,7 @@ export function PaymentDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label>{t('paymentDate')}</Label>
+              <Label>缴费日期</Label>
               <Input
                 type="date"
                 value={form.paymentDate}
@@ -155,7 +148,7 @@ export function PaymentDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>{t('paymentMethod')}</Label>
+              <Label>缴费方式</Label>
               <Select value={form.paymentMethod} onValueChange={(v) => update('paymentMethod', v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -163,7 +156,7 @@ export function PaymentDialog({
                 <SelectContent>
                   {PAYMENT_METHODS.map((m) => (
                     <SelectItem key={m.value} value={m.value}>
-                      {t(m.labelKey)}
+                      {m.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -171,19 +164,19 @@ export function PaymentDialog({
             </div>
           </div>
           <div className="grid gap-1.5">
-            <Label>{t('receiptNo')}</Label>
+            <Label>收据号</Label>
             <Input
               value={form.receiptNo}
               onChange={(e) => update('receiptNo', e.target.value)}
-              placeholder={t('optional')}
+              placeholder="可选"
             />
           </div>
           <div className="grid gap-1.5">
-            <Label>{t('notes')}</Label>
+            <Label>备注</Label>
             <Input
               value={form.remark}
               onChange={(e) => update('remark', e.target.value)}
-              placeholder={t('optional')}
+              placeholder="可选"
             />
           </div>
         </div>
@@ -193,7 +186,7 @@ export function PaymentDialog({
             disabled={saving || !form.enrollmentId || !form.paymentDate || form.amount <= 0}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {t('addPayment')}
+            添加缴费
           </Button>
         </DialogFooter>
       </DialogContent>

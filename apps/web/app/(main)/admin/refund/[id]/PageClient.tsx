@@ -8,8 +8,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
@@ -32,7 +30,7 @@ export default function RefundDetailPage() {
   })
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'refund', 'detail', params.id],
     queryFn: () => apiOrThrow<RefundDetail>(`/api/admin/refunds/${params.id}`),
     enabled: !!params.id,
@@ -105,13 +103,11 @@ export default function RefundDetailPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="rounded-lg bg-destructive/5 px-4 py-10 text-center text-destructive">
+          {(error as Error).message}
+        </div>
       ) : !refund ? (
-        <Empty title={t('noData')} />
+        <div className="rounded-lg empty-state">{t('noData')}</div>
       ) : (
         <RefundDetailInfo
           refund={refund}

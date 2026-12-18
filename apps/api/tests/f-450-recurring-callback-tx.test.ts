@@ -194,7 +194,7 @@ vi.mock('../src/db/index.js', async () => {
         orders: [...(init?.orders ?? [])],
         wx_pay_notifications: [],
         user_margins: [],
-        zhihui_value_transactions: [],
+        token_flows: [],
         edu_payment_record: [],
         edu_orders: [],
       },
@@ -215,7 +215,7 @@ vi.mock('../src/db/index.js', async () => {
       },
       contract: () => rowsOf('wechat_pay_contracts')[0],
       orders: () => rowsOf('orders'),
-      tokenFlows: () => rowsOf('zhihui_value_transactions'),
+      tokenFlows: () => rowsOf('token_flows'),
       notifications: () => rowsOf('wx_pay_notifications'),
     },
   }
@@ -413,6 +413,6 @@ describe('F-450 代扣回调全程共用外层事务', () => {
     // 只有测试自己开的那一次事务:rechargeToken 收到 tx 后不再 db.transaction
     expect(h.ctl.transactions).toBe(1)
     expect(h.tokenFlows()).toHaveLength(1)
-    expect(h.tokenFlows()[0]).toMatchObject({ relatedOrderNo: 'WX450TOKEN', type: 'earn', source: 'recharge' })
+    expect(h.tokenFlows()[0]).toMatchObject({ relatedOrderNo: 'WX450TOKEN', opType: 0 })
   })
 })

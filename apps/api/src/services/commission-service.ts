@@ -15,7 +15,7 @@
 
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { commissionFlows, orders, zhihuiValueTransactions, type IdentityProportion } from '@ihui/database'
+import { commissionFlows, orders, tokenFlows, type IdentityProportion } from '@ihui/database'
 import {
   createCommissionFlow,
   getParentUsers,
@@ -37,7 +37,7 @@ export interface OrderLike {
 
 export interface UserLike {
   id: string
-  balanceCents?: number
+  tokenQuantity?: number
 }
 
 export interface CommissionFlowInput {
@@ -51,8 +51,8 @@ export interface CommissionFlowInput {
 }
 
 /** 普通用户父级返佣：token_quantity × tokenProportion / 100。 */
-export function calcReturnToken(balanceCents: number, proportion: IdentityProportion): number {
-  return Math.floor((balanceCents * (proportion.tokenProportion ?? 0)) / 100)
+export function calcReturnToken(tokenQuantity: number, proportion: IdentityProportion): number {
+  return Math.floor((tokenQuantity * (proportion.tokenProportion ?? 0)) / 100)
 }
 
 /**
@@ -146,15 +146,9 @@ export async function createCommissionFlows(user: UserLike, order: OrderLike): P
     let baseTokens = 0
     if (lockedOrder.orderNo) {
       const [rechargeRow] = await tx
-        .select({ total: sql<number>`COALESCE(SUM(${zhihuiValueTransactions.amountCents}), 0)::int` })
-        .from(zhihuiValueTransactions)
-        .where(
-          and(
-            eq(zhihuiValueTransactions.relatedOrderNo, lockedOrder.orderNo),
-            eq(zhihuiValueTransactions.type, 'earn'),
-            eq(zhihuiValueTransactions.source, 'recharge'),
-          ),
-        )
+        .select({ total: sql<number>`COALESCE(SUM(${tokenFlows.quantity}), 0)::int` })
+        .from(tokenFlows)
+        .where(and(eq(tokenFlows.relatedOrderNo, lockedOrder.orderNo), eq(tokenFlows.opType, 0)))
         .limit(1)
       baseTokens = rechargeRow?.total ?? 0
     }

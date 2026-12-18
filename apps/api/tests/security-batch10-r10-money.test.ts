@@ -98,7 +98,7 @@ describe('R10-12 代理商提现入口下线 + 金额不可改', () => {
   it('/withdrawal/create 不再落库，改为 410 + 指向正规通道', () => {
     const block = blockOf(src, "'/withdrawal/create'", 2000)
     expect(block).toContain('410')
-    expect(block).toContain('/api/zhihui-value/withdraw')
+    expect(block).toContain('/api/wallet/withdraw')
     // 不得再 INSERT 这张无资金支撑的表
     expect(block).not.toContain('.insert(zhsAgentWithdrawalDetail)')
   })

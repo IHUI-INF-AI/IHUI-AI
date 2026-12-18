@@ -1,0 +1,144 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Loader2 } from 'lucide-react'
+
+import { cn } from '@/lib/utils'
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '@ihui/ui-react'
+
+import { applyTermToForm } from '../term-form'
+import type { Term } from '../study-plan/types'
+
+export function TermDialog({
+  open,
+  onOpenChange,
+  terms,
+  onSave,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  terms: Term[]
+  onSave: (data: Partial<Term>) => Promise<void>
+}) {
+  const t = useTranslations('eduSchedule')
+  const [editTerm, setEditTerm] = React.useState<Term | null>(null)
+  const [name, setName] = React.useState('')
+  const [startDate, setStartDate] = React.useState('')
+  const [endDate, setEndDate] = React.useState('')
+  const [isCurrent, setIsCurrent] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
+
+  const resetForm = (term?: Term | null) => {
+    applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
+  }
+
+  React.useEffect(() => {
+    if (open) resetForm(null)
+  }, [open])
+
+  const handleSave = async () => {
+    if (!name.trim() || !startDate || !endDate) return
+    setSaving(true)
+    try {
+      await onSave({ name: name.trim(), startDate, endDate, isCurrent })
+      onOpenChange(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('termManagement')}</DialogTitle>
+        </DialogHeader>
+
+        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
+          {terms.length === 0 ? (
+            <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
+          ) : (
+            terms.map((term) => (
+              <div
+                key={term.id}
+                role="button"
+                tabIndex={0}
+                className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-body transition-colors hover:bg-accent"
+                onClick={() => resetForm(term)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') resetForm(term)
+                }}
+              >
+                <span className={cn(editTerm?.id === term.id && 'font-medium')}>
+                  {term.name}
+                  {term.isCurrent && (
+                    <Badge variant="default" className="ml-2 text-size-badge">
+                      {t('current')}
+                    </Badge>
+                  )}
+                </span>
+                <span className="text-label text-muted-foreground">
+                  {term.startDate} ~ {term.endDate}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-body font-medium">{editTerm ? t('editTerm') : t('createTerm')}</p>
+          <div className="grid gap-1.5">
+            <Label>{t('termName')}</Label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('termNamePlaceholder')}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label>{t('startDate')}</Label>
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('endDate')}</Label>
+              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-body">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded-md border-line-container-strong focus-visible:border-line-focus"
+              checked={isCurrent}
+              onChange={(e) => setIsCurrent(e.target.checked)}
+            />
+            {t('setAsCurrentTerm')}
+          </label>
+        </div>
+
+        <DialogFooter>
+          <Button onClick={handleSave} disabled={saving || !name.trim() || !startDate || !endDate}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {editTerm ? t('saveChanges') : t('createTermButton')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

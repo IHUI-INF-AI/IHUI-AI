@@ -20,7 +20,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
 export type { CourseQAAskScreenProps }
 
@@ -65,7 +64,7 @@ export function CourseQAAskScreen({
           multiline
           textAlignVertical="top"
         />
-        {error ? <ErrorToast message={error} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.toast}>{t('courseQAAsk.success')}</Text> : null}
         <Button
           style={styles.btn}
@@ -104,6 +103,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
+    },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
     },
     toast: {
       fontSize: rnType.body.size,

@@ -8,9 +8,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
-import { Plus, FileText, Loader2, Layers } from 'lucide-react'
+import { AuthGatePrompt, PageShell } from '@/components/common'
+import { Plus, FileText, Loader2, AlertCircle, Layers } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import {
   SPEC_BUILTIN_TEMPLATES,
@@ -75,7 +74,7 @@ export default function SpecListPage() {
   // 2026-10-15 登录态门(与 settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['spec', 'history'],
     queryFn: () => fetchSpecHistory(),
     enabled: allow,
@@ -107,11 +106,10 @@ export default function SpecListPage() {
               加载中…
             </div>
           ) : error ? (
-            <ErrorState
-              message="加载失败，请稍后重试"
-              onRetry={() => void refetch()}
-              retryLabel="重试"
-            />
+            <div className="flex items-center gap-2 rounded-lg bg-destructive/5 p-3 text-body text-destructive">
+              <AlertCircle className="h-4 w-4" />
+              加载失败,请稍后重试
+            </div>
           ) : data && data.length > 0 ? (
             <div className="space-y-2">
               {data.map((entry) => (
@@ -119,12 +117,11 @@ export default function SpecListPage() {
               ))}
             </div>
           ) : (
-            <Empty
-              icon={FileText}
-              title="暂无 Spec"
-              description="点击右上角生成第一份代码规格文档"
-              action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />}
-            />
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+              <FileText className="h-8 w-8 text-muted-foreground/50" />
+              <p className="text-body text-muted-foreground">暂无 Spec,点击右上角生成</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />
+            </div>
           )}
         </div>
 

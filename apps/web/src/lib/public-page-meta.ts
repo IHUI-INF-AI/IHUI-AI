@@ -13,7 +13,7 @@ import type { LocalizedMetaInput } from './localized-meta'
  *
  * 判据（与 public-html-cache.ts 的公开页清单同精神）：
  *   - 未登录可访问、无服务端用户态、对搜索引擎有意义；
- *   - 登录后的工作台页（/chat、/assets 等）不在此表，它们不参与 SEO。
+ *   - 登录后的工作台页（/chat、/wallet 等）不在此表，它们不参与 SEO。
  */
 export const PUBLIC_PAGE_META = {
   news: {
@@ -48,7 +48,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'エージェント、LLM、RAG、MCP とエンジニアリング実践の深掘り記事。',
       ko: '에이전트, LLM, RAG, MCP 및 엔지니어링 실무 심층 아티클.',
     },
-    canonical: '/news/articles',
+    canonical: '/articles',
   },
   faq: {
     title: {
@@ -94,8 +94,7 @@ export const PUBLIC_PAGE_META = {
     },
     description: {
       zh: '覆盖核心业务、岗位提效与行业增强的 15 个 AI 用例:客服、知识库、代码、内容、数据、HR、运维、市场、产品、销售、设计、营销、科研、翻译、教育。',
-      'zh-TW':
-        '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
+      'zh-TW': '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
       en: '15 AI use cases across core business, role productivity and industry scenarios, from customer support and knowledge base to design, research, translation and education.',
       ja: 'コア業務、職種の効率化、業界強化をカバーする 15 の AI ユースケース。',
       ko: '핵심 업무, 직무 생산성, 산업 강화를 아우르는 15가지 AI 사용 사례.',
@@ -236,7 +235,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI 実務者のためのサークル、Q&A、ディスカッション。エージェント活用と実践知を共有。',
       ko: 'AI 실무자를 위한 서클, Q&A, 토론. 에이전트 활용과 실전 경험 공유.',
     },
-    canonical: '/community/plaza',
+    canonical: '/plaza',
   },
   community: {
     title: {
@@ -257,35 +256,35 @@ export const PUBLIC_PAGE_META = {
   },
   mcpStore: {
     title: {
-      zh: '工具扩展 — 按需安装内置工具，扩展对话能力 | IHUI AI',
-      'zh-TW': '工具擴充 — 依需安裝內建工具，擴充對話能力 | IHUI AI',
-      en: 'Tool Extensions — Install built-in tools for your conversations | IHUI AI',
-      ja: 'ツール拡張 — 内蔵ツールをインストールして会話の機能を拡張 | IHUI AI',
-      ko: '도구 확장 — 내장 도구를 설치해 대화 기능 확장 | IHUI AI',
+      zh: 'MCP 商店 — 内置 MCP Server 一键注册 | IHUI AI',
+      'zh-TW': 'MCP 商店 — 內建 MCP Server 一鍵註冊 | IHUI AI',
+      en: 'MCP Store — One-Click MCP Server Registration | IHUI AI',
+      ja: 'MCP ストア — 内蔵 MCP Server をワンクリック登録 | IHUI AI',
+      ko: 'MCP 스토어 — 내장 MCP Server 원클릭 등록 | IHUI AI',
     },
     description: {
-      zh: '浏览并安装内置工具，填写必要配置后即可在对话中直接使用。',
-      'zh-TW': '瀏覽並安裝內建工具，填寫必要設定後即可在對話中直接使用。',
-      en: 'Browse and install built-in tools, add any required settings, and use them directly in chat.',
-      ja: '内蔵ツールを探してインストールし、必要な設定を入力すると会話ですぐに使えます。',
-      ko: '내장 도구를 찾아 설치하고 필요한 설정을 입력하면 대화에서 바로 사용할 수 있습니다.',
+      zh: '内置 MCP Server 目录，一键注册到 Agent，扩展工具与数据源能力。',
+      'zh-TW': '內建 MCP Server 目錄，一鍵註冊到 Agent，擴展工具與資料源能力。',
+      en: 'A built-in MCP server catalog: register to your agent in one click and extend tools and data sources.',
+      ja: '内蔵 MCP Server カタログ。ワンクリックでエージェントに登録し、ツールとデータソースを拡張。',
+      ko: '내장 MCP Server 카탈로그. 원클릭으로 에이전트에 등록하고 도구와 데이터 소스 확장.',
     },
     canonical: '/mcp-store',
   },
   capabilityMarket: {
     title: {
-      zh: '能力管理 — 按需启用平台能力 | IHUI AI',
-      'zh-TW': '能力管理 — 按需啟用平臺能力 | IHUI AI',
-      en: 'Capability Management — Enable Platform Capabilities On Demand | IHUI AI',
-      ja: '機能管理 — 必要なプラットフォーム機能を有効化 | IHUI AI',
-      ko: '기능 관리 — 필요한 플랫폼 기능 활성화 | IHUI AI',
+      zh: '能力市场 — 平台 MCP 能力一键启用 | IHUI AI',
+      'zh-TW': '能力市場 — 平台 MCP 能力一鍵啟用 | IHUI AI',
+      en: 'Capability Market — One-Click Platform MCP | IHUI AI',
+      ja: 'ケイパビリティマーケット — プラットフォーム MCP をワンクリック有効化 | IHUI AI',
+      ko: '역량 마켓 — 플랫폼 MCP 원클릭 활성화 | IHUI AI',
     },
     description: {
-      zh: '浏览平台提供的工具、资源与提示词能力，按需启用或停用；启用后所有 AI 助手共享。',
-      'zh-TW': '瀏覽平臺提供的工具、資源與提示詞能力，按需啟用或停用；啟用後所有 AI 助手共享。',
-      en: "Browse the platform's tools, resources and prompts, and enable or disable them as needed. Enabled capabilities are shared by all AI assistants.",
-      ja: 'プラットフォームのツール・リソース・プロンプトを閲覧し、必要に応じて有効化・無効化できます。有効化した機能はすべての AI アシスタントで共有されます。',
-      ko: '플랫폼의 도구, 리소스, 프롬프트를 둘러보고 필요에 따라 활성화하거나 비활성화하세요. 활성화한 기능은 모든 AI 어시스턴트가 공유합니다.',
+      zh: '平台级 MCP 能力目录，一键启用后所有 Agent 共享。',
+      'zh-TW': '平台級 MCP 能力目錄，一鍵啟用後所有 Agent 共享。',
+      en: 'Platform-level MCP capabilities: enable once and every agent shares them.',
+      ja: 'プラットフォームレベルの MCP 能力カタログ。一度有効化すれば全エージェントで共有。',
+      ko: '플랫폼 수준 MCP 역량 카탈로그. 한 번 활성화하면 모든 에이전트가 공유.',
     },
     canonical: '/capability-market',
   },
@@ -332,8 +331,8 @@ export const PUBLIC_PAGE_META = {
       ko: '시스템 상태 — IHUI AI',
     },
     description: {
-      zh: 'IHUI-AI 网关公开状态页，展示各模型可用性、系统总览与最近事件。',
-      'zh-TW': 'IHUI-AI 網關公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
+      zh: 'IHUI-AI 中转站公开状态页，展示各模型可用性、系统总览与最近事件。',
+      'zh-TW': 'IHUI-AI 中轉站公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
       en: 'Public status page: model availability, system overview and recent incidents.',
       ja: '公開ステータスページ：モデルの可用性、システム概要、最近のインシデント。',
       ko: '공개 상태 페이지: 모델 가용성, 시스템 개요, 최근 인시던트.',
@@ -348,7 +347,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'お知らせ',
       ko: '공지사항',
     },
-    canonical: '/news/announcements',
+    canonical: '/announcements',
   },
   agreement: {
     title: {
@@ -398,23 +397,23 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI ワールド',
       ko: 'AI 월드',
     },
-    canonical: '/news/ai-world',
+    canonical: '/ai-world',
   },
   skillsMarket: {
     title: {
-      zh: '技能市场 — 一站式安装技能扩展 | IHUI AI',
-      'zh-TW': '技能市場 — 一站式安裝技能擴充 | IHUI AI',
-      en: 'Skill Market — Install Skill Extensions in One Click | IHUI AI',
-      ja: 'スキルマーケット — スキル拡張をワンクリック導入 | IHUI AI',
-      ko: '스킬 마켓 — 스킬 확장 원클릭 설치 | IHUI AI',
+      zh: 'Skill 市场 — 自进化技能一键安装 | IHUI AI',
+      'zh-TW': 'Skill 市場 — 自進化技能一鍵安裝 | IHUI AI',
+      en: 'Skill Market — One-Click Self-Evolving Skills | IHUI AI',
+      ja: 'スキルマーケット — 自己進化スキルをワンクリック導入 | IHUI AI',
+      ko: '스킬 마켓 — 자기 진화 스킬 원클릭 설치 | IHUI AI',
     },
     description: {
-      zh: '浏览智汇 AI 平台的技能市场：按关键词或标签检索，查看评分与安装量，一键安装并接入你的智能体工作流。',
+      zh: '浏览智汇 AI 平台自进化 Skill 市场：按关键词/标签检索，查看评分与安装量，一键安装并接入你的 Agent 工作流。',
       'zh-TW':
-        '瀏覽智匯 AI 平台的技能市場：按關鍵詞或標籤檢索，查看評分與安裝量，一鍵安裝並接入你的智慧體工作流。',
-      en: 'Browse the IHUI AI skill market: search by keyword or tag, check ratings and installs, and add skills to your agent workflow in one click.',
-      ja: 'IHUI AI のスキルマーケット。キーワードやタグ検索、評価と導入数を確認し、ワンクリックでエージェントのワークフローに追加できます。',
-      ko: 'IHUI AI 스킬 마켓입니다. 키워드나 태그로 검색하고 평점과 설치 수를 확인한 뒤 원클릭으로 에이전트 워크플로에 추가하세요.',
+        '瀏覽智匯 AI 平台自進化 Skill 市場：按關鍵詞/標籤檢索，查看評分與安裝量，一鍵安裝並接入你的 Agent 工作流。',
+      en: 'Browse the self-evolving Skill market: search by tag, check ratings and installs, install in one click.',
+      ja: '自己進化スキルのマーケット。タグ検索、評価とインストール数を確認し、ワンクリックで導入。',
+      ko: '자기 진화 스킬 마켓. 태그 검색, 평점과 설치 수 확인 후 원클릭 설치.',
     },
     canonical: '/skills/market',
   },

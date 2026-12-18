@@ -571,7 +571,7 @@ export default function GenUiAiPage() {
         </p>
       </header>
 
-      <section data-testid="gen-ui-ai-existing-panel" className="space-y-2 rounded-xl p-4">
+      <section data-testid="gen-ui-ai-existing-panel" className="space-y-2 rounded-lg p-4">
         <FieldLabel hint={'从 admin_page_spec.<id> 读取，加载后可直接 AI 增量修改'}>
           编辑已有 spec
         </FieldLabel>
@@ -699,7 +699,7 @@ export default function GenUiAiPage() {
           </span>
         </div>
 
-        <details className="rounded-md bg-muted/20">
+        <details className="rounded-md border border-line-container bg-muted/20">
           <summary className="font-[weight:inherit] cursor-pointer px-3 py-2 text-label text-muted-foreground">
             查看完整提示词（{prompt.length} 字符）
           </summary>

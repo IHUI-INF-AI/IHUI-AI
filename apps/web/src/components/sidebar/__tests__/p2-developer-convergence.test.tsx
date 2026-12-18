@@ -156,9 +156,8 @@ describe('P2 收敛第一批:开发者域结构', () => {
     expect(sidebarHrefs).toEqual(['/domains/developer'])
     // 域清单侧:20 项(去重后 20 个唯一 href),不丢项 —— URL 全保留
     // 〔2026-12-17〕零入口孤儿页补登记 3 条(/developer/capabilities、/developer/conversations、/remote-terminal)→ 23
-    // 〔2026-12-19〕旧 /developer/subscription 与 /developer/relay/subscriptions 重复,统一到后者 → 22
     const hubHrefs = collectHrefs(DEVELOPER_HUB_ITEMS)
-    expect(hubHrefs).toHaveLength(22)
+    expect(hubHrefs).toHaveLength(23)
     for (const h of [
       '/developer',
       '/developer/api-docs',

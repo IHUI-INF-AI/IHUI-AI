@@ -10,7 +10,6 @@ import { Building2, ChevronDown, ChevronRight, Loader2, Users } from 'lucide-rea
 import { cn } from '@/lib/utils'
 import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { fetchDeptList } from './helpers'
-import { ErrorState } from '@/components/common/ErrorState'
 import type { DeptItem } from './types'
 
 interface DeptNode extends DeptItem {
@@ -129,7 +128,7 @@ function TreeNode({
 
 export function DeptTree({ selectedId, onSelect }: Props) {
   const [keyword, setKeyword] = React.useState('')
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'dept', 'list'],
     queryFn: fetchDeptList,
     staleTime: 5 * 60 * 1000,
@@ -174,12 +173,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
             <Loader2 className="h-4 w-4 animate-spin" />
           </div>
         ) : error ? (
-          <ErrorState
-            dense
-            message="部门加载失败"
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-          />
+          <div className="px-2 py-6 text-center text-label text-muted-foreground">部门加载失败</div>
         ) : tree.length === 0 ? (
           <div className="px-2 py-6 text-center text-label text-muted-foreground">
             {keyword.trim() ? '无匹配部门' : '暂无部门'}

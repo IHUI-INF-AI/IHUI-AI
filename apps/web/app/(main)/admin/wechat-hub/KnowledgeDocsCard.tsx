@@ -25,7 +25,7 @@ import {
 
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function DocRow({
   doc,
@@ -142,14 +142,13 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
           ) : null}
         </div>
         {ingestMutation.isError ? (
-          <ErrorState
-            message="入库失败"
-            hint={
-              ingestMutation.error instanceof Error
-                ? ingestMutation.error.message
-                : '未知错误'
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="入库失败"
+            description={
+              ingestMutation.error instanceof Error ? ingestMutation.error.message : '未知错误'
             }
-            dense
           />
         ) : null}
 

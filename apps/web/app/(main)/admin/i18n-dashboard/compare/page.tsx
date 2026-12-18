@@ -11,8 +11,8 @@ import { Loader2, GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface CompareEntry {
@@ -40,7 +40,7 @@ export default function I18nComparePage() {
   const [left, setLeft] = React.useState('zh-CN')
   const [right, setRight] = React.useState('en')
 
-  const { data, isLoading, error, refetch } = useQuery<CompareData>({
+  const { data, isLoading, error } = useQuery<CompareData>({
     queryKey: ['i18n', 'compare', left, right],
     queryFn: async () => {
       const qs = new URLSearchParams({ left, right })
@@ -140,11 +140,7 @@ export default function I18nComparePage() {
             加载中...
           </div>
         ) : error ? (
-          <ErrorState
-            message={(error as Error).message || '加载失败'}
-            onRetry={() => void refetch()}
-            retryLabel="重试"
-          />
+          <div className="form-error-box">{(error as Error).message}</div>
         ) : (
           <Card>
             <CardHeader className="pb-3">
@@ -156,7 +152,7 @@ export default function I18nComparePage() {
                 data={entries}
                 rowKey={(e) => `${e.namespace}-${e.key}`}
                 rowClassName={(e) => (!e.left || !e.right ? 'bg-amber-500/5' : undefined)}
-                emptyState={<Empty variant="bare" title="该语言对暂无对比数据" />}
+                emptyState={<span className="text-muted-foreground">该语言对暂无对比数据</span>}
               />
             </CardContent>
           </Card>

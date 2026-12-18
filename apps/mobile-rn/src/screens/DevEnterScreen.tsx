@@ -40,7 +40,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
 import {
-
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -187,7 +187,7 @@ export default function DevEnterScreen() {
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <Avatar
-              size={92}
+              size={'xl'}
               name={item.name}
               source={avatarUri ? { uri: avatarUri } : undefined}
               style={{ marginRight: rnSpacing.sm }}
@@ -398,8 +398,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   } as ViewStyle,
   card: {
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.line.containerStrong,
     borderRadius: rnRadiusFor.card,
-    marginTop: rnSpacingFor.cardGap,
+    marginTop: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.card,
     padding: rnSpacing['sm-loose'],
   } as ViewStyle,

@@ -45,7 +45,7 @@ import {
   rnRadiusFor,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
-import { BrandHero, PasswordField, ScreenSkeleton, TextField, ErrorState } from '@ihui/rn-app'
+import { BrandHero, PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -344,12 +344,7 @@ export default function SecurityCenterScreen() {
               <ProgressBar value={score.score} fillColor={toneOfScore} style={styles.scoreBar} />
             </>
           ) : (
-            <ErrorState
-              colorScheme={resolvedTheme}
-              dense
-              message={t('securityCenter.loadFailed')}
-              onRetry={() => void loadScore()}
-            />
+            <Text style={styles.muted}>{t('securityCenter.loadFailed')}</Text>
           )}
         </View>
 
@@ -547,7 +542,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

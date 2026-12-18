@@ -9,7 +9,6 @@
  * 数据源: GET /api/publish/acceptance(ai-service 只读矩阵)。
  */
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { RefreshCw, Loader2, ShieldCheck, ShieldAlert, KeyRound, ScanLine } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -42,32 +41,23 @@ interface AcceptanceData {
   platforms: AcceptanceItem[]
 }
 
-const STATUS_META: Record<string, { labelKey: string; className: string }> = {
-  verified: { labelKey: 'verified', className: 'text-emerald-700 bg-emerald-50' },
-  ready_unverified: { labelKey: 'readyUnverified', className: 'text-sky-700 bg-sky-50' },
-  browser_likely: { labelKey: 'browserLikely', className: 'text-sky-700 bg-sky-50' },
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  verified: { label: '已验证', className: 'text-emerald-700 bg-emerald-50' },
+  ready_unverified: { label: '可发·未验', className: 'text-sky-700 bg-sky-50' },
+  browser_likely: { label: '浏览器可发', className: 'text-sky-700 bg-sky-50' },
   login_only: {
-    labelKey: 'loginOnly',
+    label: '仅登录·不可发',
     className: 'text-amber-700 bg-amber-50',
   },
-  reauth_required: {
-    labelKey: 'reauthRequired',
-    className: 'text-rose-700 bg-rose-50 border-line-danger',
-  },
-  untested: {
-    labelKey: 'untested',
-    className: 'text-muted-foreground bg-muted border-line-container',
-  },
-  disabled: {
-    labelKey: 'disabled',
-    className: 'text-muted-foreground bg-muted border-line-container',
-  },
+  reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-line-danger' },
+  untested: { label: '待验', className: 'text-muted-foreground bg-muted border-line-container' },
+  disabled: { label: '已停用', className: 'text-muted-foreground bg-muted border-line-container' },
   no_account: {
-    labelKey: 'noAccount',
+    label: '无账号',
     className: 'text-muted-foreground bg-muted border-line-container',
   },
   no_adapter: {
-    labelKey: 'noAdapter',
+    label: '无适配器',
     className: 'text-muted-foreground bg-muted border-line-container',
   },
 }
@@ -94,7 +84,6 @@ function Chip({
 }
 
 export function AcceptancePanel() {
-  const t = useTranslations('publishAcceptance')
   const toast = useToast()
   const [data, setData] = React.useState<AcceptanceData | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -124,27 +113,27 @@ export function AcceptancePanel() {
     <section className="rounded-xl bg-card p-3 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-body font-medium">{t('title')}</span>
+          <span className="text-body font-medium">发布能力验收</span>
           <Chip
-            label={t('chipVerified')}
+            label="已验证"
             value={summary.verified ?? 0}
             icon={ShieldCheck}
             tone="text-emerald-700 bg-emerald-50"
           />
           <Chip
-            label={t('chipReady')}
+            label="可发未验"
             value={(summary.readyUnverified ?? 0) + (summary.browserLikely ?? 0)}
             icon={ShieldAlert}
             tone="text-sky-700 bg-sky-50"
           />
           <Chip
-            label={t('chipLoginOnly')}
+            label="仅登录"
             value={summary.loginOnly ?? 0}
             icon={KeyRound}
             tone="text-amber-700 bg-amber-50"
           />
           <Chip
-            label={t('chipReauth')}
+            label="需重登"
             value={summary.reauthRequired ?? 0}
             icon={ScanLine}
             tone="text-rose-700 bg-rose-50 border-line-danger"
@@ -152,7 +141,7 @@ export function AcceptancePanel() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? t('onlyWithAccounts') : t('showAll', { count: summary.totalPlatforms ?? 37 })}
+            {showAll ? '只看有账号' : `显示全部 ${summary.totalPlatforms ?? 37} 平台`}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             {loading ? (
@@ -160,7 +149,7 @@ export function AcceptancePanel() {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
-            {t('refresh')}
+            刷新
           </Button>
         </div>
       </div>
@@ -181,22 +170,22 @@ export function AcceptancePanel() {
                 <span
                   className={`rounded border border-line-container px-1.5 py-0.5 ${meta.className}`}
                 >
-                  {t(meta.labelKey)}
+                  {meta.label}
                 </span>
                 <strong className="min-w-24">{x.platformName}</strong>
                 <span className="text-muted-foreground">{x.nextAction}</span>
-                {x.adapter.webFallback && <span className="text-sky-700">{t('webFallback')}</span>}
+                {x.adapter.webFallback && <span className="text-sky-700">网页兜底已接</span>}
                 {x.adapter.lastFailure && (
-                  <span className="text-rose-700">{t('lastFailure', { error: x.adapter.lastFailure })}</span>
+                  <span className="text-rose-700">最近失败: {x.adapter.lastFailure}</span>
                 )}
                 {x.adapter.webProbeError && (
                   <span className="text-rose-700">
-                    {t('webProbeFailed', { error: x.adapter.webProbeError.replace('[WEB_PROBE]', '').trim() })}
+                    网页实测失败: {x.adapter.webProbeError.replace('[WEB_PROBE]', '').trim()}
                   </span>
                 )}
                 {x.adapter.missingFields.length > 0 && (
                   <span className="text-amber-700">
-                    {t('missingFields', { fields: x.adapter.missingFields.join(' / ') })}
+                    缺字段: {x.adapter.missingFields.join(' / ')}
                   </span>
                 )}
                 {x.publishEvidence.publishedUrl && (
@@ -206,7 +195,7 @@ export function AcceptancePanel() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {t('publishedLink')}
+                    已发链接
                   </a>
                 )}
                 {x.publishEvidence.publicVerified ? (
@@ -214,16 +203,16 @@ export function AcceptancePanel() {
                     className="text-emerald-700"
                     title={x.publishEvidence.publicDetail ?? undefined}
                   >
-                    {t('publicVerified')}
+                    公开页已核验
                   </span>
                 ) : x.status === 'verified' ? (
                   <span
                     className="text-amber-700"
                     title={
-                      x.publishEvidence.publicDetail ?? t('platformOnlyHint')
+                      x.publishEvidence.publicDetail ?? '只有平台成功记录，尚未做匿名公开页核验'
                     }
                   >
-                    {t('platformOnly')}
+                    仅平台成功
                   </span>
                 ) : null}
                 {x.accounts.verifyMessage && (
@@ -239,7 +228,7 @@ export function AcceptancePanel() {
           })}
           {rows.length === 0 && (
             <p className="font-[weight:inherit] py-4 text-center text-label text-muted-foreground">
-              {t('noPlatforms')}
+              暂无平台
             </p>
           )}
         </div>

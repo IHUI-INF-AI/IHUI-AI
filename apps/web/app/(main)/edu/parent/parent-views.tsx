@@ -64,7 +64,7 @@ import {
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 import {
@@ -115,7 +115,11 @@ export function ChildrenListView({
 
   if (error) {
     return (
-      <ErrorState message={t('childrenLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('childrenLoadFailed')}
+      />
     )
   }
 
@@ -279,7 +283,11 @@ export function CoursesView({ childId }: { childId: string }) {
 
   if (error) {
     return (
-      <ErrorState message={t('coursesLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('coursesLoadFailed')}
+      />
     )
   }
 
@@ -375,7 +383,11 @@ export function MealsView({ childId }: { childId: string }) {
 
   if (error) {
     return (
-      <ErrorState message={t('mealsLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('mealsLoadFailed')}
+      />
     )
   }
 
@@ -583,7 +595,11 @@ export function StudyPlansView({ childId }: { childId: string }) {
 
   if (error) {
     return (
-      <ErrorState message={t('studyPlansLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('studyPlansLoadFailed')}
+      />
     )
   }
 
@@ -674,7 +690,11 @@ export function GradesView({ childId }: { childId: string }) {
 
   if (error) {
     return (
-      <ErrorState message={t('gradesLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('gradesLoadFailed')}
+      />
     )
   }
 
@@ -812,7 +832,11 @@ export function AttendanceView({ childId }: { childId: string }) {
 
   if (error) {
     return (
-      <ErrorState message={t('attendanceLoadFailed')} dense />
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('attendanceLoadFailed')}
+      />
     )
   }
 
@@ -1030,10 +1054,10 @@ export function BindingsManagement() {
               {t('submitBinding')}
             </Button>
             {createMutation.isError && (
-              <ErrorState
-                message={t('submitBindFailed')}
-                hint={(createMutation.error as Error).message}
-                dense
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+                variant="danger"
+                description={(createMutation.error as Error).message}
               />
             )}
             {createMutation.isSuccess && (

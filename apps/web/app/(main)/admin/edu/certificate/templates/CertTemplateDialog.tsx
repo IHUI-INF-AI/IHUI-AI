@@ -84,7 +84,7 @@ export function CertTemplateDialog({
                   imageClassName="max-h-64 w-full object-contain"
                 />
               ) : (
-                <div className="flex h-32 items-center justify-center rounded-md text-body text-muted-foreground">
+                <div className="flex h-32 items-center justify-center rounded-md border border-line-container text-body text-muted-foreground">
                   {t('placeholderBackgroundImage')}
                 </div>
               )}

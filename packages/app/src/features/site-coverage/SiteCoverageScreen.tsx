@@ -108,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     intro: {
       fontSize: rnType.bodySm.fontSize,

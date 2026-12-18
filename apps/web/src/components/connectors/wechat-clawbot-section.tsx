@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, PlugZap, RefreshCw } from 'lucide-react'
 
@@ -34,8 +34,6 @@ import { mergeWechatChannels } from './wechat-clawbot-merge'
  */
 export function WechatClawbotSection() {
   const t = useTranslations('connectors')
-  const tRef = useRef(t)
-  tRef.current = t
   const [channels, setChannels] = useState<ChannelItem[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -50,11 +48,11 @@ export function WechatClawbotSection() {
       // "微信公众号"并存;纯函数带单测防回归。
       setChannels(mergeWechatChannels(registered, supported))
     } catch {
-        setError(tRef.current('wechatClawbotLoadFailed'))
-      } finally {
-        setLoading(false)
-      }
-  }, [])
+      setError(t('wechatClawbotLoadFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
 
   useEffect(() => {
     void refresh()
@@ -85,7 +83,7 @@ export function WechatClawbotSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wechatClawbotHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refresh')}>
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -109,15 +107,7 @@ export function WechatClawbotSection() {
               />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-label font-medium">{ch.name}</p>
-                <p className="break-words text-size-caption text-muted-foreground">
-                  {ch.type === 'wechat'
-                    ? t('wechatClawbotTypeWechat')
-                    : ch.type === 'wechat_mp'
-                      ? t('wechat_mp')
-                      : ch.type === 'wechat-work'
-                        ? t('wecom')
-                        : ''}
-                </p>
+                <p className="break-words text-size-caption text-muted-foreground">{ch.type}</p>
               </div>
               <Badge variant={ch.connected ? 'success' : 'default'}>
                 {ch.connected ? t('wechatClawbotConnected') : t('wechatClawbotDisconnected')}

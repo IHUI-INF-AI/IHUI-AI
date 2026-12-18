@@ -364,15 +364,15 @@ describe('② 核心行为:几何 / 按压 / 字号 / 透传(capturing 原语直
   it('墨迹边长 = round(backChevronGlyphPx() × 注入倍率),取整防亚像素', () => {
     const base = renderCore(makePlatform(1))
     const glyph = base.seen.children as ReactElement<BackChevronGlyphProps>
-    // 2026-12-18 李总真机反馈顶栏按钮图标过大:返回箭头回调到 ICON_SIZES['2xl'](24),
-    // 与顶栏操作图标统一同一 token 同一档;尺寸仍只由 backChevronGlyphPx() 一处供出。
-    expect(glyph.props.size).toBe(ICON_SIZES['2xl'])
+    // 2026-12-17 李总真机反馈「顶栏图标太小」:返回箭头由 glyphMd(20) 抬到 ICON_SIZES['4xl'](32),
+    // 与顶栏操作图标统一同一 token 同一档(三轮定档:20→24→28→32)。尺寸仍只由 backChevronGlyphPx() 一处供出。
+    expect(glyph.props.size).toBe(ICON_SIZES['4xl'])
     expect(glyph.props.size).toBe(backChevronGlyphPx())
-    // 1.4 是 RN useFontMultiplier 的上限:24 × 1.4 = 33.6,取整后是 34,
-    // 若漏乘倍率这里会是 24、若不取整会出现小数
+    // 1.4 是 RN useFontMultiplier 的上限:32 × 1.4 = 44.8,取整后是 45,
+    // 若漏乘倍率这里会是 32、若不取整会出现小数
     const scaled = renderCore(makePlatform(1.4))
     const glyphScaled = scaled.seen.children as ReactElement<BackChevronGlyphProps>
-    expect(glyphScaled.props.size).toBe(Math.round(ICON_SIZES['2xl'] * 1.4))
+    expect(glyphScaled.props.size).toBe(Math.round(ICON_SIZES['4xl'] * 1.4))
     expect(Number.isInteger(glyphScaled.props.size)).toBe(true)
     expect(glyph.props.color).toBe('#6b7280')
   })

@@ -5,13 +5,13 @@
 /**
  * /api/relay/* 公开端点(P0-5g,2026-07-29 立;2026-09-16 扩充价格对比维度)。
  *
- * 无需鉴权(公开),用于前端模型市场展示网关已上架模型清单 + 定价倍率。
+ * 无需鉴权(公开),用于前端模型市场展示中转站已上架模型清单 + 定价倍率。
  *
  * 端点清单:
- * 1. GET /api/relay/models/public — 网关已上架模型清单(isRelayPublic=true AND enabled=true)
+ * 1. GET /api/relay/models/public — 中转站已上架模型清单(isRelayPublic=true AND enabled=true)
  *    基础字段:modelId / displayName / providerCode / contextLength /
  *             inputPricePer1k / outputPricePer1k(基础价)/ relayPriceMultiplier /
- *             relayInputPricePer1k / relayOutputPricePer1k(网关定价 = 基础价 × 倍率)
+ *             relayInputPricePer1k / relayOutputPricePer1k(中转站定价 = 基础价 × 倍率)
  *    2026-09-16 扩充(对外售卖产品化,补齐价格透明度):
  *    - official*PricePer1k:官方/上游参考价(即基础价),供前端做"官方价 vs 实付价"对比锚点
  *    - relayCacheRead/WritePricePer1k:缓存读/写实付价,系数与计费完全一致
@@ -20,7 +20,7 @@
  *    - subscriptionPlans:包含本模型的订阅套餐名(空数组 = 非订阅专享)
  *    响应体另有 peakWindows:分时(高峰/低谷)时段规则,供前端展示时段提示。
  *
- * 前端模型市场消费此端点,展示"网关可用"徽章 + 官方价/实付价/倍率对比 +
+ * 前端模型市场消费此端点,展示"中转站可用"徽章 + 官方价/实付价/倍率对比 +
  * 缓存价 + 高峰时段提示 + "获取 API Key"快捷入口。
  */
 import type { FastifyPluginAsync } from 'fastify'
@@ -39,7 +39,7 @@ const CACHE_WRITE_FACTOR = 1.25
 interface PublicRelayModelItem {
   /** 模型 id(与 /v1/chat/completions 的 model 参数一致) */
   modelId: string
-  /** 网关展示名(relayDisplayName > displayName > modelId) */
+  /** 中转站展示名(relayDisplayName > displayName > modelId) */
   displayName: string
   /** 厂商 provider code(openai / anthropic / stepfun / ...) */
   providerCode: string
@@ -53,11 +53,11 @@ interface PublicRelayModelItem {
   officialInputPricePer1k: number
   /** 官方/上游参考输出价(分/千 token) */
   officialOutputPricePer1k: number
-  /** 网关定价倍率(1.0=原价,1.2=加价 20%) */
+  /** 中转站定价倍率(1.0=原价,1.2=加价 20%) */
   relayPriceMultiplier: number
-  /** 网关输入价(分/千 token,= 基础价 × 倍率) */
+  /** 中转站输入价(分/千 token,= 基础价 × 倍率) */
   relayInputPricePer1k: number
-  /** 网关输出价(分/千 token) */
+  /** 中转站输出价(分/千 token) */
   relayOutputPricePer1k: number
   /** 缓存读实付价(分/千 token,= 基础输入价 × 0.1 × 倍率) */
   relayCacheReadPricePer1k: number
@@ -71,7 +71,7 @@ interface PublicRelayModelItem {
   effectiveOutputPricePer1k: number
   /** 包含本模型的订阅套餐名(空数组 = 不属任何订阅专享) */
   subscriptionPlans: string[]
-  /** 网关展示排序(越小越靠前) */
+  /** 中转站展示排序(越小越靠前) */
   relaySortOrder: number
   /** 长上下文加价倍率(promptTokens 超阈值时乘);null = 未启用(2026-09-16 立) */
   longContextMultiplier: number | null
@@ -111,7 +111,7 @@ function toNumber(v: unknown, fallback = 0): number {
 
 const relayPublicRoutes: FastifyPluginAsync = async (server) => {
   /**
-   * GET /models/public — 网关已上架模型清单
+   * GET /models/public — 中转站已上架模型清单
    *
    * 公开访问(无 auth),5min 服务端缓存建议(由前端 next.revalidate 实现)。
    * 返回结构:{ items: PublicRelayModelItem[], peakWindows: PublicPeakWindow[] }

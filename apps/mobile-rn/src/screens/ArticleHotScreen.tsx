@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   subtitle: {
     fontSize: rnType.label.size,
@@ -204,6 +204,9 @@ const styles = StyleSheet.create({
     padding: rnSpacing['2xl'],
   },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, textAlign: 'center' },
+  retryBtn: {
+    alignSelf: 'flex-start',
+  },
   retryText: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.semibold,

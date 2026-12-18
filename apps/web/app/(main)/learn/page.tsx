@@ -11,6 +11,7 @@ import { GraduationCap, PlayCircle, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
 import {
+  Input,
   Select,
   SelectTrigger,
   SelectContent,
@@ -20,8 +21,7 @@ import {
 } from '@ihui/ui-react'
 import { CourseCard } from '@/components/business'
 import { FeaturePageShell } from '@/components/layout'
-import { ListPager, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { ListPager } from '@/components/common'
 
 interface Category {
   id: string
@@ -57,7 +57,6 @@ function fetchLessons(params: {
 
 export default function LearnPage() {
   const t = useTranslations('learn')
-  const tc = useTranslations('common')
   const tEdu = useTranslations('eduCoursesPage')
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -78,7 +77,7 @@ export default function LearnPage() {
       apiOrThrow<{ list: Category[] }>(`/api/learn/categories`).then((d) => d.list ?? []),
   })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['learn', 'lessons', debounced, categoryId, page],
     queryFn: () => fetchLessons({ page, categoryId, search: debounced }),
   })
@@ -135,13 +134,12 @@ export default function LearnPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : lessons.length === 0 ? (
-        <Empty icon={PlayCircle} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+          <PlayCircle className="h-8 w-8 text-muted-foreground" />
+          <p className="body-muted">{t('empty')}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {lessons.map((lesson) => (

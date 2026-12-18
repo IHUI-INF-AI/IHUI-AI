@@ -1008,7 +1008,7 @@ export default function UserIndex() {
                   identityType={userInfo.isVip ? 1 : 0}
                   onWallet={() =>
                     Taro.navigateTo({
-                      url: '/pkg-shop/wallet/index',
+                      url: '/pkg-shop/token/balance',
                       // 同型根因B:XUI-018 后 /pagesA/* 分包已不存在,备用入口改指在册的充值页。
                       fail: () => Taro.navigateTo({ url: '/pkg-shop/wallet/top-up/index' }),
                     })

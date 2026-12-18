@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.34.3",
+  "version": "1.34.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "桌面端 1.34.3：支持国内网络自动直连与海外代理自动切换，自动探测可用线路，保持登录态并兼容旧版桌面壳；包含近期界面与稳定性改进。",
+  "notes": "桌面端 1.34.2：内置浏览器税局会话常驻保活与号池自动补种（免重复登录），停靠页运行时流畅度优化（事件驱动测量、隐藏态零轮询），并包含并发主线的界面与稳定性改进。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.3-windows-x86_64.zip",
-    "size": 21569411,
-    "sha256": "94fef86ba0949774ca9b65b47a97d0a5b2ee1fd2f2520eec0ef2f7f388e9df6a",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEl6a0hwNklnNUtxYzlxbXNjWlRlaFJ1ZTREVGs0Z2RRNklTcE9lOXgzdEpRejE2NDRqckFQdXhPNTU4d2wzRnFETWlhVkhhR3JwQnNWQTdIUDZLcHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTc4MTkzCWZpbGU6aWh1aS0xLjM0LjMtd2luZG93cy14ODZfNjQuemlwCjJNcDhJY0t2Y05McFFLMExZWmlibThyaXNBc0JqM2lHOThYUFA4MnBRbkdlUk5ZaS8zYzVKQkREKzZ6SkxZMzB0VVVwOGVlZVEzOGRLdDhRUGZtdENnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.2-windows-x86_64.zip",
+    "size": 21448017,
+    "sha256": "e5638e790881bf6dd2a6a3d748f785997b286e1620d629a1a277a8c44373b854",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpEVmlLVlVxbkZOUVZrMmpxSGhTNXlxNEFPMENQb1hVT0lNcHZqUmtNU3Zvd3R5b0YyQUE3a2w1R3Y2cm9FZ0FYdFMzdlhtSU5TOGlYNDJnalJJZFFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTA5MTY5CWZpbGU6aWh1aS0xLjM0LjItd2luZG93cy14ODZfNjQuemlwCldMNTFtaEY0cFlyQkJZQUxpUENjRUhZOWxmWVJYNHVZaDZmTmNmamwzaGxUczV2aDEvaUJCMUx3MnZEeDlMVklNZjEydm95eVlCYmUzQnQ3K2NUUkJBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

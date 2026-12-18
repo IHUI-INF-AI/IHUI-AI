@@ -9,11 +9,10 @@
 'use client'
 
 import { AlertTriangle } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import { useMasterLayerEscape } from './use-master-layer-escape'
 import { stripInternalIds } from './master-utils'
-import { formatMoment, impactDetails, impactSummary } from './registry-console-meta'
+import { formatWhen, impactDetails, impactSummary } from './registry-console-meta'
 import { REGISTRY_DELETE_OVERLAY_ID, type ApprovalView } from './registry-console-types'
 import { Button } from '@ihui/ui-react'
 
@@ -39,13 +38,12 @@ export function ApprovalConfirmDialog({
   onConfirm: () => void
   onReject: () => void
 }) {
-  const t = useTranslations('registryConsole')
   const busy = deciding !== null
   // 捕获阶段截断（2026-12-18）：关这个确认框不再连带把底层 AI 面板一起收掉；处理中按 Esc 不打断。
   useMasterLayerEscape(open, REGISTRY_DELETE_OVERLAY_ID, onCancel, !busy)
 
   if (!open) return null
-  const details = impactDetails(approval?.impactSnapshot, t)
+  const details = impactDetails(approval?.impactSnapshot)
   const reason = stripInternalIds(approval?.reason?.trim() ?? '')
 
   return (
@@ -60,22 +58,20 @@ export function ApprovalConfirmDialog({
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
             <h2 id="approval-delete-title" className="section-title leading-none tracking-tight">
-              {t('confirmDeleteTitle')}
+              确认删除
             </h2>
             <p className="mt-3 text-size-body-sm leading-6 text-master-ink-muted">
-              {t('confirmDeleteBody', { name: name || t('thisAgent') })}
+              将删除「{name || '这个智能体'}」，删除后不能恢复。
             </p>
             {approval?.requestedAt && (
               <p className="mt-2 text-size-caption text-master-ink-muted">
-                {t('requestedAt', { time: formatMoment(approval.requestedAt, t) })}
-                {approval.definitionVersion
-                  ? t('definitionVersionTag', { version: approval.definitionVersion })
-                  : ''}
+                发起于 {formatWhen(approval.requestedAt).replace(' 前', '')}
+                {approval.definitionVersion ? ` · 定义版本 v${approval.definitionVersion}` : ''}
               </p>
             )}
             {reason && (
               <p className="mt-1 break-words text-size-caption text-master-ink-muted">
-                {t('reasonPrefix', { reason })}
+                发起原因：{reason}
               </p>
             )}
           </div>
@@ -83,7 +79,7 @@ export function ApprovalConfirmDialog({
 
         <div className="mt-4 rounded-md bg-foreground/[0.03] px-3 py-2.5">
           <p className="text-size-label font-medium text-master-ink">
-            {impactSummary(approval?.impactSnapshot, t)}
+            {impactSummary(approval?.impactSnapshot)}
           </p>
           {details.length > 0 ? (
             <ul className="mt-1.5 space-y-0.5 text-size-caption leading-5 text-master-ink-muted">
@@ -93,7 +89,7 @@ export function ApprovalConfirmDialog({
             </ul>
           ) : (
             <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
-              {t('recheckHint')}
+              删除前会再检查一次，新的引用会挡住这次操作。
             </p>
           )}
         </div>
@@ -107,7 +103,7 @@ export function ApprovalConfirmDialog({
             disabled={busy}
             className=" rounded-md border border-line-container bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
-            {t('handleLater')}
+            稍后处理
           </Button>
           <Button
             variant="bare"
@@ -117,7 +113,7 @@ export function ApprovalConfirmDialog({
             disabled={busy}
             className=" rounded-md border border-line-container bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
-            {deciding === 'reject' ? t('rejecting') : t('rejectDelete')}
+            {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </Button>
           {/* button-exempt: 总管页刻意不引组件库，避免把整套组件图拖进首屏编译（文件头注已登记该决定） */}
           <button
@@ -126,7 +122,7 @@ export function ApprovalConfirmDialog({
             disabled={busy}
             className="h-7 rounded-md bg-destructive px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            {deciding === 'approve' ? t('deleting') : t('confirmDelete')}
+            {deciding === 'approve' ? '正在删除…' : '确认删除'}
           </button>
         </div>
       </div>

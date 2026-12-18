@@ -12,12 +12,12 @@ describe('路由检索摘要(冷 describe)', () => {
   it('total/navigable 与生成表一致,组计数总和=navigable', () => {
     const idx = buildRouteIndex()
     expect(idx.total).toBe(UI_ROUTES.length)
-    expect(idx.total).toBeGreaterThan(700)
+    expect(idx.total).toBeGreaterThan(800)
     expect(idx.navigable).toBeLessThanOrEqual(idx.total)
     expect(idx.groups.reduce((s, g) => s + g.count, 0)).toBe(idx.navigable)
   })
 
-  it('冷摘要不暴露任何完整路径(数百条一次性铺出=0)', () => {
+  it('冷摘要不暴露任何完整路径(879 条一次性铺出=0)', () => {
     const idx = buildRouteIndex()
     expect(idx.matches).toBeUndefined()
     expect(idx.queryable).toBe(true)
@@ -54,12 +54,12 @@ describe('路由检索摘要(冷 describe)', () => {
 
 describe('路由按需检索(describe query=…)', () => {
   it('关键词命中:全部匹配且带 group/param 标注', () => {
-    const idx = buildRouteIndex('recharge')
-    expect(idx.query).toBe('recharge')
+    const idx = buildRouteIndex('wallet')
+    expect(idx.query).toBe('wallet')
     expect(idx.matchTotal ?? 0).toBeGreaterThan(0)
     expect((idx.matches ?? []).length).toBeGreaterThan(0)
     for (const m of idx.matches ?? []) {
-      expect(m.path.toLowerCase()).toContain('recharge')
+      expect(m.path.toLowerCase()).toContain('wallet')
       expect(typeof m.group).toBe('string')
       expect(typeof m.param).toBe('boolean')
     }
@@ -77,8 +77,8 @@ describe('路由按需检索(describe query=…)', () => {
   })
 
   it('多段路径片段检索(精确优先)', () => {
-    const idx = buildRouteIndex('/assets/recharge/success')
-    expect(idx.matches?.[0]?.path).toBe('/assets/recharge/success')
+    const idx = buildRouteIndex('/wallet/recharge/success')
+    expect(idx.matches?.[0]?.path).toBe('/wallet/recharge/success')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

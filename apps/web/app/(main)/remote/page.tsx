@@ -15,7 +15,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Button, Textarea } from '@ihui/ui-react'
 import { Loader2, MonitorSmartphone, Power } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
@@ -52,7 +51,6 @@ import { RemoteMiniWindow } from './components/remote-mini-window'
 import { RemoteHeaderBar } from './components/remote-header-bar'
 
 export default function RemotePage() {
-  const tr = useTranslations('remoteUi')
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
@@ -271,10 +269,8 @@ export default function RemotePage() {
   // 症状：UI 挂着「画面传输中」，但一帧都不再进来；Cloudflare 会偶发「连接活着却不传数据」
   // 的假死，页面既收不到 close 也收不到帧，只能靠自己数帧发现。这里用两级自愈：
   // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
-  // Last time a frame was actually decoded.
-  const lastFrameAtRef = React.useRef(0)
-  // Set on manual disconnect to block auto-reconnect.
-  const manualCloseRef = React.useRef(false)
+  const lastFrameAtRef = React.useRef(0) // 最近一次真正解出画面的时刻
+  const manualCloseRef = React.useRef(false) // 手动断开时置位，阻止自动重连
   const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
   const reconnectTimerRef = React.useRef(0)
   // 断线自愈：记住这次连的是哪台设备、重试了几轮，避免重连后连到同账号下另一台机器。
@@ -323,7 +319,7 @@ export default function RemotePage() {
       // 必须显式告诉人，别静默冻屏让用户对着最后一帧猜。
       if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
         setPhase('error')
-        setMessage(tr('p2pDeadRetry'))
+        setMessage('直连中断，点「重试」重新连接')
       }
     }, 1000)
     return () => window.clearInterval(timer)
@@ -359,9 +355,9 @@ export default function RemotePage() {
         if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
         if (silent > 8000) {
           if (connectModeRef.current === 'pair') {
-            setMessage(tr('frozenPair'))
+            setMessage('画面停住了：请重新输入对方屏幕上的连接码')
           } else if (!reconnectTimerRef.current) {
-            setMessage(tr('frozenReconnect'))
+            setMessage('画面停住了，正在自动重连…')
             reconnectTimerRef.current = window.setTimeout(() => {
               reconnectTimerRef.current = 0
               void connectRef.current()
@@ -395,7 +391,7 @@ export default function RemotePage() {
       if (retryCountRef.current >= 15) {
         if (phaseRef.current !== 'error') {
           setPhase('error')
-          setMessage(tr('reconnectExhausted'))
+          setMessage('连接中断，自动重连多次没成功，请点「重试」再试一次')
         }
         return
       }
@@ -403,7 +399,7 @@ export default function RemotePage() {
       lastAttemptAtRef.current = Date.now()
       retryCountRef.current += 1
       setPhase('waiting')
-      setMessage(tr('reconnectInProgress'))
+      setMessage('连接中断，正在自动重连…')
       void connectRef.current(targetDeviceIdRef.current || undefined)
     }, 1000)
     return () => window.clearInterval(timer)
@@ -557,18 +553,18 @@ export default function RemotePage() {
           const mime = candidates.find((m) => MediaSource.isTypeSupported(m))
           if (!mime) {
             setPhase('error')
-            setMessage(tr('mseUnsupported', { codec }))
+            setMessage(`这台设备的 MSE 不支持 H.264（${codec}）`)
             return
           }
           const sb = ms.addSourceBuffer(mime)
           sb.mode = 'segments'
           sb.addEventListener('updateend', onMseUpdate)
-          sb.addEventListener('error', () => setMessage(tr('mseChunkRejected')))
+          sb.addEventListener('error', () => setMessage('视频分片被拒绝：编码档位与该设备不匹配'))
           sourceBufferRef.current = sb
           flushMse()
         } catch (e) {
           setPhase('error')
-          setMessage(tr('mseInitFailed', { error: String(e) }))
+          setMessage(`MSE 初始化失败：${String(e)}`)
         }
       }
       if (ms.readyState === 'open') open()
@@ -825,7 +821,7 @@ export default function RemotePage() {
           output: onFrame,
           error: (e) => {
             setPhase('error')
-            setMessage(tr('decoderError', { error: String(e) }))
+            setMessage(`解码器出错：${String(e)}`)
           },
         })
         // VP8/VP9 这类编码不需要 avcC 描述，只有 H.264/HEVC 才带
@@ -841,7 +837,7 @@ export default function RemotePage() {
       }
       if (kind === 'paired') {
         if (!msg.hostOnline) {
-          setMessage(tr('waitingHost'))
+          setMessage('等待被控端上线…')
         } else {
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
           // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
@@ -882,7 +878,7 @@ export default function RemotePage() {
       if (kind === 'host_offline') {
         // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
         // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
-        setMessage(tr('hostOfflineWait'))
+        setMessage('被控端已离线，正在等它重新上线…画面恢复前不用手动操作')
         setPhase('waiting')
         return
       }
@@ -907,13 +903,13 @@ export default function RemotePage() {
         const text = String(msg.text ?? '')
         if (text) {
           void navigator.clipboard?.writeText(text).catch(() => {
-            setMessage(tr('clipboardWriteBlocked'))
+            setMessage('浏览器不允许写剪贴板，内容已收到但没写进本机')
           })
         }
         return
       }
       if (kind === 'clipboard_ack') {
-        if (!msg.ok) setMessage(tr('clipboardWriteRejected'))
+        if (!msg.ok) setMessage('被控电脑拒绝了剪贴板写入')
         return
       }
       if (kind === 'audio') {
@@ -923,27 +919,27 @@ export default function RemotePage() {
       if (kind === 'audio_error') {
         setAudioOn(false)
         audioOnRef.current = false
-        setMessage(String(msg.message ?? tr('audioUnavailable')))
+        setMessage(String(msg.message ?? '被控端声音不可用'))
         return
       }
       if (kind === 'screen_error') {
         // 被控端如实拒绝（例：Android 只允许共享主屏，切不到第 2 块屏），
         // 不静默吞掉，否则用户点了显示器按钮看不到任何反馈。
-        setMessage(String(msg.message ?? tr('screenSwitchRejected')))
+        setMessage(String(msg.message ?? '被控端无法切换显示器'))
         return
       }
       if (kind === 'term_output' || kind === 'term_error') {
         const failed = kind === 'term_error' || !Boolean(msg.ok)
         const body =
           kind === 'term_error' || !Boolean(msg.ok)
-            ? String(msg.message ?? tr('termFailed'))
+            ? String(msg.message ?? '命令没能执行')
             : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
                 .filter((s) => s.trim())
                 .join('\n')
-                .trim() || tr('termNoOutput')
+                .trim() || '（没有输出）'
         const tail =
           kind === 'term_output' && Boolean(msg.ok)
-            ? `\n${tr('termExitSummary', { code: Number(msg.code ?? 0), ms: Number(msg.ms ?? 0) })}`
+            ? `\n[退出码 ${Number(msg.code ?? 0)} · ${Number(msg.ms ?? 0)}ms]`
             : ''
         setTermLines((prev) => [
           ...prev.slice(-200),
@@ -957,10 +953,10 @@ export default function RemotePage() {
       }
       if (kind === 'file_begin') {
         const id = String(msg.id ?? '')
-        const name = String(msg.name ?? tr('downloadFile'))
+        const name = String(msg.name ?? '下载文件')
         const size = Number(msg.size ?? 0)
         downloadRef.current = { id, name, size, received: 0, parts: [] }
-        setTransfer({ name, pct: 0, note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }) })
+        setTransfer({ name, pct: 0, note: `正在接收 ${(size / 1024 / 1024).toFixed(1)}MB…` })
         return
       }
       if (kind === 'file_chunk') {
@@ -970,7 +966,7 @@ export default function RemotePage() {
         cur.parts.push(chunk)
         cur.received += chunk.length
         const pct = cur.size > 0 ? Math.min(100, Math.round((cur.received / cur.size) * 100)) : 0
-        setTransfer({ name: cur.name, pct, note: tr('retrieving') })
+        setTransfer({ name: cur.name, pct, note: '正在从电脑取回…' })
         return
       }
       if (kind === 'file_end') {
@@ -984,27 +980,27 @@ export default function RemotePage() {
         a.download = cur.name
         a.click()
         URL.revokeObjectURL(url)
-        setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
+        setTransfer({ name: cur.name, pct: 100, note: '已保存到浏览器下载目录' })
         window.setTimeout(() => setTransfer(null), 4000)
         return
       }
       if (kind === 'file_ack') {
         const saved = String(msg.path ?? '')
         setTransfer({
-          name: saved.split(/[\\/]/).pop() || tr('fileFallbackName'),
+          name: saved.split(/[\\/]/).pop() || '文件',
           pct: 100,
-          note: tr('savedComputer', { path: saved }),
+          note: `已存到电脑：${saved}`,
         })
         window.setTimeout(() => setTransfer(null), 5000)
         return
       }
       if (kind === 'file_error') {
         setTransfer(null)
-        setMessage(String(msg.message ?? tr('fileTransferFailed')))
+        setMessage(String(msg.message ?? '文件传输失败'))
         return
       }
       if (kind === 'error') {
-        setMessage(String(msg.message ?? tr('hostError')))
+        setMessage(String(msg.message ?? '被控端报错'))
       }
     },
     [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P],
@@ -1068,7 +1064,7 @@ export default function RemotePage() {
         if (manualCloseRef.current) return
         if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
           setPhase('waiting')
-          setMessage(tr('reconnectInProgress'))
+          setMessage('连接中断，正在自动重连…')
           reconnectTimerRef.current = window.setTimeout(() => {
             reconnectTimerRef.current = 0
             void connectRef.current()
@@ -1076,7 +1072,7 @@ export default function RemotePage() {
           return
         }
         setPhase('error')
-        setMessage((prev) => prev || tr('connectionClosed', { code: e.code }))
+        setMessage((prev) => prev || `连接已关闭（${e.code}）`)
       }
     },
     [onMessage, sendStart],
@@ -1101,17 +1097,17 @@ export default function RemotePage() {
         const ticket = res.success ? res.data?.wsToken : undefined
         if (!ticket) {
           throw new Error(
-            res.success ? tr('ticketNeedsLogin') : res.error || tr('ticketFailed'),
+            res.success ? '换取连接票据失败，请先登录后再连接' : res.error || '换取连接票据失败',
           )
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
         openViewer(
           `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(ticket)}${pick}`,
-          tr('connectionErrorHint'),
+          '连接出错，检查网络或登录态',
         )
       } catch (e) {
         setPhase('error')
-        setMessage(friendlyError(e) || tr('connectFailed'))
+        setMessage(friendlyError(e) || '连接失败')
       }
     },
     [openViewer, teardown],
@@ -1128,7 +1124,7 @@ export default function RemotePage() {
       const code = raw.trim().toUpperCase()
       if (!/^[A-Z0-9]{6,10}$/.test(code)) {
         setPhase('error')
-        setMessage(tr('pairFormatInvalid'))
+        setMessage('连接码格式不对，应为 6 到 10 位字母或数字')
         return
       }
       teardown()
@@ -1136,7 +1132,7 @@ export default function RemotePage() {
       setMessage('')
       openViewer(
         `${wsBaseUrl()}/ws/remote?role=viewer&pair=${encodeURIComponent(code)}`,
-        tr('pairInvalidExpired'),
+        '连接码无效或已过期，请重新读取对方屏幕上的码',
       )
     },
     [openViewer, teardown],
@@ -1230,7 +1226,7 @@ export default function RemotePage() {
       try {
         const win = await dpip.requestWindow({ width: 480, height: 320 })
         win.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
-        win.document.title = tr('miniWindowTitle')
+        win.document.title = 'IHUI 远程小窗'
         const cv = win.document.createElement('canvas')
         cv.width = 960
         cv.height = 540
@@ -1307,9 +1303,9 @@ export default function RemotePage() {
         typeof navigator.getGamepads === 'function' ? Array.from(navigator.getGamepads()) : []
       const gp = all.find((p): p is Gamepad => !!p && p.connected)
       if (!gp) {
-        setPadInfo(tr('gamepadMissing'))
+        setPadInfo('没检测到手柄：先按一下手柄任意键唤醒，再检查 USB / 蓝牙连接')
       } else {
-        setPadInfo(tr('gamepadConnectedId', { id: gp.id.slice(0, 28) }))
+        setPadInfo(`已连接 ${gp.id.slice(0, 28)}`)
         const ax = gp.axes[0] ?? 0
         const ay = gp.axes[1] ?? 0
         const nx = Math.abs(ax) > DEAD ? ax : 0
@@ -1357,7 +1353,7 @@ export default function RemotePage() {
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    const onConn = () => setPadInfo(tr('gamepadConnectedReady'))
+    const onConn = () => setPadInfo('手柄已连接，可以直接用了')
     window.addEventListener('gamepadconnected', onConn)
     return () => {
       cancelAnimationFrame(raf)
@@ -1378,7 +1374,7 @@ export default function RemotePage() {
       } else if (ctx.state === 'suspended') {
         void ctx.resume()
       }
-      setMessage(tr('audioOnHint'))
+      setMessage('声音已打开：可以听到被控电脑的系统声音')
     } else {
       setMessage('')
     }
@@ -1388,7 +1384,7 @@ export default function RemotePage() {
     const next = !clipboardOn
     setClipboardOn(next)
     sendJson({ type: 'clipboard_watch', on: next })
-    setMessage(next ? tr('clipboardSyncOn') : '')
+    setMessage(next ? '剪贴板同步已开启：电脑复制的内容会同步到本机' : '')
   }, [clipboardOn, sendJson])
 
   // 远程终端：命令先乐观上屏，被控端执行完再把输出追加进来
@@ -1407,13 +1403,13 @@ export default function RemotePage() {
     try {
       const text = await navigator.clipboard.readText()
       if (!text) {
-        setMessage(tr('clipboardEmpty'))
+        setMessage('本机剪贴板是空的')
         return
       }
       sendJson({ type: 'clipboard_set', text })
-      setMessage(tr('clipboardPasted'))
+      setMessage('已把本机剪贴板内容粘贴到电脑')
     } catch {
-      setMessage(tr('clipboardReadDenied'))
+      setMessage('浏览器不允许读取剪贴板，请在远端键盘面板里手动输入')
     }
   }, [sendJson])
 
@@ -1421,11 +1417,11 @@ export default function RemotePage() {
     async (file: File) => {
       if (file.size <= 0) return
       if (file.size > 200 * 1024 * 1024) {
-        setMessage(tr('fileTooLarge'))
+        setMessage('文件超过 200MB 上限')
         return
       }
       const id = window.crypto?.randomUUID?.() ?? String(Date.now())
-      setTransfer({ name: file.name, pct: 0, note: tr('uploading') })
+      setTransfer({ name: file.name, pct: 0, note: '正在传到电脑…' })
       sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
       const buffer = new Uint8Array(await file.arrayBuffer())
       const chunk = 128 * 1024
@@ -1434,7 +1430,7 @@ export default function RemotePage() {
         setTransfer({
           name: file.name,
           pct: Math.min(99, Math.round(((off + chunk) / buffer.length) * 100)),
-          note: tr('uploading'),
+          note: '正在传到电脑…',
         })
         // 让出主线程，否则连续 base64 会让画面卡住
         await new Promise((resolve) => window.setTimeout(resolve, 8))
@@ -1447,11 +1443,11 @@ export default function RemotePage() {
   const downloadFile = React.useCallback(() => {
     const path = downloadPath.trim()
     if (!path) {
-      setMessage(tr('emptyDownloadPath'))
+      setMessage('请输入被控电脑上的文件绝对路径')
       return
     }
     sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
-    setTransfer({ name: path.split(/[\\/]/).pop() || tr('downloadingFallback'), pct: 0, note: tr('retrieving') })
+    setTransfer({ name: path.split(/[\\/]/).pop() || '下载中', pct: 0, note: '正在从电脑取回…' })
   }, [downloadPath, sendJson])
 
   // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
@@ -1910,7 +1906,7 @@ export default function RemotePage() {
       const ticket = res.success ? res.data?.wsToken : undefined
       if (!ticket) {
         throw new Error(
-          res.success ? tr('ticketNeedsLoginHost') : res.error || tr('ticketFailed'),
+          res.success ? '换取连接票据失败，请先登录' : res.error || '换取连接票据失败',
         )
       }
       const me = deviceIdentity()
@@ -1932,7 +1928,7 @@ export default function RemotePage() {
       // 真实原因(如 ws 连不上 / 票据过期)被吞掉,联调时无法定位。
       if (silent) return
       const detail = typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
-      setMessage(detail || tr('hostOnlineFailed'))
+      setMessage(detail || '被控端上线失败')
     }
   }, [])
 
@@ -2079,7 +2075,7 @@ export default function RemotePage() {
   )
   const wakeDevice = React.useCallback(async (k: KnownDevice) => {
     setWakingId(k.deviceId)
-    setWakeMsg(tr('wakeSending', { name: k.name }))
+    setWakeMsg(`正在让同网段的在线设备代发唤醒包给「${k.name}」…`)
     try {
       const res = await fetchApi<{ via: string | null; mac: string | null; online: boolean }>(
         '/remote/wake',
@@ -2091,19 +2087,19 @@ export default function RemotePage() {
       )
       if (res.success) {
         if (res.data?.online) {
-          setWakeMsg(tr('wakeOnline', { name: k.name }))
+          setWakeMsg(`「${k.name}」已经在线了，直接点它连接就行`)
         } else {
           setWakeMsg(
-            tr('wakeBroadcast', { via: res.data?.via ?? tr('sameLanDevice'), mac: k.mac }),
+            `已通过「${res.data?.via ?? '同网段设备'}」广播唤醒包（${k.mac}）：目标电脑通常 30-60 秒内开机上线，列表会自动刷新`,
           )
         }
       } else {
         setWakeMsg(
-          res.error ? friendlyError(res.error) : tr('wakeFailHint'),
+          res.error ? friendlyError(res.error) : '唤醒失败：先打开同网段的另一台电脑并登录被控端',
         )
       }
     } catch (e) {
-      setWakeMsg(tr('wakeRequestFailed', { error: friendlyError(e) }))
+      setWakeMsg(`唤醒请求没发出去：${friendlyError(e)}`)
     } finally {
       setWakingId('')
     }
@@ -2225,7 +2221,7 @@ export default function RemotePage() {
             return
           }
           if (devices.length > 1) {
-            setMessage(tr('multiDevicePick'))
+            setMessage('同账号有多台在线设备，请从下方「同账号在线设备」里选一台')
             return
           }
           void connect()
@@ -2296,7 +2292,7 @@ export default function RemotePage() {
 
       {showDevicePicker && (
         <div className="flex flex-col gap-2 rounded-lg p-3">
-          <span className="text-body font-medium">{tr('sameAccountDevices')}</span>
+          <span className="text-body font-medium">同账号在线设备</span>
           <div className="flex flex-wrap gap-2">
             {devices.map((d) => (
               <button
@@ -2320,9 +2316,9 @@ export default function RemotePage() {
                   </span>
                   <span className="font-[weight:inherit] truncate text-label text-black/60 dark:text-white/60">
                     {d.platform} · {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
-                    {d.viewers > 0 ? tr('beingControlled') : tr('idleAvailable')}
+                    {d.viewers > 0 ? '正在被控制' : '空闲可连'}
                     {d.connectedAt
-                      ? ` · ${tr('onlineMinutes', { minutes: Math.max(1, Math.round((Date.now() - d.connectedAt) / 60000)) })}`
+                      ? ` · 已在线 ${Math.max(1, Math.round((Date.now() - d.connectedAt) / 60000))} 分钟`
                       : ''}
                   </span>
                 </span>
@@ -2335,7 +2331,7 @@ export default function RemotePage() {
       {/* 远程开机：记过 MAC 又不在线的设备，借同网段在线设备发魔术包唤醒 */}
       {offlineKnown.length > 0 && (phase === 'idle' || phase === 'error') && (
         <div className="flex flex-col gap-2 rounded-lg p-3">
-          <span className="text-body font-medium">{tr('offlineDevicesTitle')}</span>
+          <span className="text-body font-medium">已关机的设备（可远程开机）</span>
           <div className="flex flex-wrap gap-2">
             {offlineKnown.map((k) => (
               <div
@@ -2358,7 +2354,7 @@ export default function RemotePage() {
                   className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Power className="h-4 w-4" />
-                  {wakingId === k.deviceId ? tr('waking') : tr('powerOn')}
+                  {wakingId === k.deviceId ? '唤醒中…' : '开机'}
                 </button>
               </div>
             ))}
@@ -2369,7 +2365,7 @@ export default function RemotePage() {
             </span>
           )}
           <span className="font-[weight:inherit] text-label text-black/50 dark:text-white/50">
-            {tr('wakeNeedsLan')}
+            远程开机要借一台同网段的在线设备代发唤醒包，目标电脑还需在主板/网卡里允许网络唤醒。
           </span>
         </div>
       )}
@@ -2379,8 +2375,8 @@ export default function RemotePage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
               {devicesError
-                ? tr('devicesListStale')
-                : tr('noDevicesHint')}
+                ? '暂时没拿到在线设备列表（网络不稳或请求太频繁），稍等自动重试即可；这不代表账号下没有设备。'
+                : '账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。'}
             </span>
             <AiAssistButton
               ctx={{
@@ -2390,14 +2386,14 @@ export default function RemotePage() {
             />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span>{tr('pairCodeHint')}</span>
+            <span>对方屏幕上有连接码时，不登录也能直接连过去：</span>
             <input
               value={pairCode}
               onChange={(e) => setPairCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') connectWithCode(pairCode)
               }}
-              placeholder={tr('pairCodePlaceholder')}
+              placeholder="8 位连接码"
               maxLength={10}
               // 2026-12-09 李总真机验收缺陷：手机输入法见到「8 位」就切成数字键盘，
               // 而连接码是字母+数字（如 E82R8EVG），字母键被藏起来 ⇒ 码根本打不全。
@@ -2414,7 +2410,7 @@ export default function RemotePage() {
               disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
             >
-              {tr('connectWithCode')}
+              用连接码连
             </button>
           </div>
         </div>
@@ -2422,20 +2418,20 @@ export default function RemotePage() {
 
       {desktop && (
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-body">
-          <span className="font-medium">{tr('hostStandby')}</span>
+          <span className="font-medium">本机作为被控端</span>
           {hostState === 'off' && (
             <button
               type="button"
               onClick={() => void hostOnline()}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
             >
-              {tr('goOnline')}
+              上线待命
             </button>
           )}
           {hostState === 'connecting' && (
             <span className="inline-flex items-center gap-1.5 text-black/60 dark:text-white/60">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {tr('goingOnline')}
+              正在上线…
             </span>
           )}
           {hostState === 'online' && (
@@ -2447,12 +2443,13 @@ export default function RemotePage() {
                 className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
                 size="sm"
               >
-                {tr('goOffline')}
+                下线
               </Button>
-              <span className="text-emerald-600 dark:text-emerald-400">{tr('connectedStatus')}</span>
+              <span className="text-emerald-600 dark:text-emerald-400">已连接</span>
               {hostInfo && (
                 <span className="tabular-nums text-black/60 dark:text-white/60">
-                  {hostInfo.sessionActive ? tr('streamingStatus') : tr('standbyStatus')} · {tr('framesSent', { frames: hostInfo.framesSent, mb: (hostInfo.bytesSent / 1024 / 1024).toFixed(2) })}
+                  {hostInfo.sessionActive ? '推流中' : '待命'} · 已发 {hostInfo.framesSent} 帧 /{' '}
+                  {(hostInfo.bytesSent / 1024 / 1024).toFixed(2)} MB
                 </span>
               )}
             </>
@@ -2473,20 +2470,20 @@ export default function RemotePage() {
               ctx={{ channel: 'generic', errorCode: 'remote.connect_failed', errorText: message }}
               plan={{
                 id: 'remote-reconnect',
-                title: tr('reconnectDeviceTitle'),
+                title: '重连远程设备',
                 steps: [
                   {
                     id: 'refresh-devices',
-                    label: tr('refreshDevicesLabel'),
+                    label: '刷新在线设备列表',
                     kind: 'read',
                     run: async () => {
                       const res = await fetchApi<OnlineDevice[]>('/remote/devices')
-                      if (!res.success) throw new Error(res.error || tr('refreshDevicesFail'))
+                      if (!res.success) throw new Error(res.error || '刷新失败')
                       setDevices(Array.isArray(res.data) ? res.data : [])
                       setDevicesKnown(true)
                     },
                   },
-                  { id: 'reconnect', label: tr('reconnectLabel'), kind: 'write', run: () => connect() },
+                  { id: 'reconnect', label: '重新发起连接', kind: 'write', run: () => connect() },
                 ],
               }}
             />
@@ -2593,7 +2590,7 @@ export default function RemotePage() {
         </div>
         {phase !== 'streaming' && (
           <div className="font-[weight:inherit] pointer-events-none absolute inset-0 flex items-center justify-center text-body text-white/50">
-            {phase === 'idle' ? tr('clickStartHint') : tr('waitingPicture')}
+            {phase === 'idle' ? '点击上方按钮开始' : '等待画面…'}
           </div>
         )}
       </div>
@@ -2612,7 +2609,7 @@ export default function RemotePage() {
           }
         >
           <div className="flex gap-0.5 rounded-md p-0.5">
-            {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
+            {TOUCH_MODE_OPTIONS.map(({ value: mode, label }) => (
               <button
                 key={mode}
                 type="button"
@@ -2624,7 +2621,7 @@ export default function RemotePage() {
                     : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
                 }
               >
-                {tr(labelKey)}
+                {label}
               </button>
             ))}
           </div>
@@ -2634,7 +2631,7 @@ export default function RemotePage() {
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
               className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
-              {tr('zoomOut')}
+              缩小
             </button>
             <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
               {Math.round(zoom * 100)}%
@@ -2644,7 +2641,7 @@ export default function RemotePage() {
               onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
               className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
-              {tr('zoomIn')}
+              放大
             </button>
             <button
               type="button"
@@ -2654,7 +2651,7 @@ export default function RemotePage() {
               }}
               className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
             >
-              {tr('reset')}
+              复位
             </button>
             <button
               type="button"
@@ -2666,7 +2663,7 @@ export default function RemotePage() {
                   : 'border-line-container text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
               }
             >
-              {tr('keyboard')}
+              键盘
             </button>
           </div>
         </div>
@@ -2687,7 +2684,7 @@ export default function RemotePage() {
             value={compose}
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
-            placeholder={tr('composePlaceholder')}
+            placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
             className={
               'font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-transparent px-2 py-1 text-body outline-none focus:border-line-focus ' +
               (isPhoneUi
@@ -2701,12 +2698,12 @@ export default function RemotePage() {
               onClick={sendCompose}
               className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
             >
-              {tr('send')}
+              发送
             </Button>
             {(
               [
-                ['Enter', tr('keyEnter')],
-                ['Backspace', tr('keyBackspace')],
+                ['Enter', '回车'],
+                ['Backspace', '退格'],
                 ['Tab', 'Tab'],
                 ['Escape', 'Esc'],
                 ['ArrowUp', '↑'],
@@ -2738,7 +2735,10 @@ export default function RemotePage() {
             : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
         }
       >
-        {tr('gestureHelp')}
+        手势和 UU 远程一致：触控模式下点哪打哪、单指滑动=滚动、长按=按住左键拖拽、双指轻点=右键、
+        双指上下滑=滚动、双指捏合=放大画面、三指轻点=键盘；触控板/虚拟鼠标模式下滑动=推光标。
+        画面通过硬件编码实时传输，键盘事件直接送到被控端； 浏览器需要支持 WebCodecs（Chrome 94+ /
+        Edge 94+）。
       </p>
 
       {/* 游戏模式面板：手柄映射与游戏键位开关（对齐 UU 远程「游戏键位/手柄」） */}

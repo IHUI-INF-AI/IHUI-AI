@@ -66,7 +66,8 @@ import {
   zhsUserAgentContext,
   zhsAgentBuy,
   zhsAiUserModelChatHistory,
-  zhihuiValueAccounts,
+  userMargins,
+  tokenFlows,
   commissionFlows,
   withdrawalFlows,
   newsArticles,
@@ -1662,7 +1663,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
 
   // ==========================================================================
   // /agent/* (5 个,注意是 /agent 不是 /agents,真实化 2026-07-26)
-  // 表:zhihuiValueAccounts(token 余额) / zhsUserAgentContext(用户智能体上下文 KV)
+  // 表:userMargins(token 余额) / zhsUserAgentContext(用户智能体上下文 KV)
   // 注:/agent/creation/share 无对应 shares 表,生成临时分享 id 占位
   // ==========================================================================
   server.get('/agent/tokens', async (request, reply) => {
@@ -1670,12 +1671,12 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
     const userId = request.userId!
     const [margin] = await dbRead
       .select({
-        balance: zhihuiValueAccounts.balanceCents,
-        frozen: zhihuiValueAccounts.frozenCents,
-        updatedAt: zhihuiValueAccounts.updatedAt,
+        balance: userMargins.tokenQuantity,
+        frozen: userMargins.frozenQuantity,
+        updatedAt: userMargins.updatedAt,
       })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, userId))
+      .from(userMargins)
+      .where(eq(userMargins.userId, userId))
       .limit(1)
     return reply.send(
       success({
@@ -1993,6 +1994,57 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
+  // /token/* (2 个,后端有 /token/balance/:userUuid 但无无参数版本,需鉴权)
+  // ==========================================================================
+  server.get('/token/balance', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const userId = request.userId!
+    const rows = await dbRead.execute(
+      sql`SELECT user_uuid, balance, frozen_balance, updated_at FROM user_token_balance WHERE user_uuid = ${userId} LIMIT 1`,
+    )
+    const row = rows[0] as
+      | {
+          user_uuid: string
+          balance: string | number
+          frozen_balance: string | number
+          updated_at: Date
+        }
+      | undefined
+    if (!row) {
+      return reply.send(success({ balance: 0, frozenBalance: 0 }))
+    }
+    return reply.send(
+      success({
+        balance: Number(row.balance),
+        frozenBalance: Number(row.frozen_balance),
+        updatedAt: row.updated_at,
+      }),
+    )
+  })
+
+  server.get('/token/records', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const userId = request.userId!
+    const { page, pageSize } = pageQuerySchema.parse(request.query)
+    const where = eq(tokenFlows.userId, userId)
+    const offset = (page - 1) * pageSize
+    const [list, totalRows] = await Promise.all([
+      dbRead
+        .select()
+        .from(tokenFlows)
+        .where(where)
+        .orderBy(desc(tokenFlows.createdAt))
+        .limit(pageSize)
+        .offset(offset),
+      dbRead
+        .select({ count: sql<number>`count(*)::int` })
+        .from(tokenFlows)
+        .where(where),
+    ])
+    return reply.send(success({ list, total: totalRows[0]?.count ?? 0, page, pageSize }))
+  })
+
+  // ==========================================================================
   // /messages/* (2 个,需鉴权)
   // ==========================================================================
   server.get('/messages/rooms/:roomId/history', async (request, reply) => {
@@ -2029,8 +2081,8 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
 
   // ==========================================================================
   // /agents/charge/* (6 个,智能体收费配置,真实化 2026-07-26)
-  // 表:zhsAgentBuy(智能体购买记录) + zhihuiValueTransactions(支付流水,opType=1 扣减)
-  // 注:无独立 agent_charge / agent_charge_pay_history 表,用 zhsAgentBuy + zhihuiValueTransactions 替代
+  // 表:zhsAgentBuy(智能体购买记录) + tokenFlows(支付流水,opType=1 扣减)
+  // 注:无独立 agent_charge / agent_charge_pay_history 表,用 zhsAgentBuy + tokenFlows 替代
   // 注意:静态路径 /list 必须在参数路径 /:agentId 之前注册,否则会被 :agentId 捕获
   // ==========================================================================
   server.get('/agents/charge/list', async (request, reply) => {
@@ -2140,8 +2192,8 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ id: created.id }))
   })
 
-  // 支付历史:无 agent_charge_pay_history 表,用 zhihuiValueTransactions(opType=1 扣减)记录
-  // 同时扣减 zhihuiValueAccounts.balanceCents,保证余额一致性
+  // 支付历史:无 agent_charge_pay_history 表,用 tokenFlows(opType=1 扣减)记录
+  // 同时扣减 userMargins.tokenQuantity,保证余额一致性
   server.post('/agents/charge/pay-history', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     const userId = request.userId!

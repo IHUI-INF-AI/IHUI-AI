@@ -29,7 +29,6 @@ import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
 import { buildCatalogBenefitLines } from '@/lib/vip-catalog-benefits'
-import { ErrorState } from '@/components/common/ErrorState'
 
 interface VipLevel {
   id: string
@@ -325,14 +324,7 @@ function DetailsContent() {
   }
 
   if (levelError) {
-    return (
-      <ErrorState
-        className="mx-auto w-full max-w-md"
-        message={levelError}
-        onRetry={() => void loadLevels()}
-        retryLabel={tc('retry')}
-      />
-    )
+    return <div className="ui-card form-error-box">{levelError}</div>
   }
 
   if (paid) {
@@ -577,7 +569,7 @@ function DetailsContent() {
               <p className="mt-3 text-center text-label leading-relaxed text-muted-foreground">
                 {t('termsPrefix')}{' '}
                 <Link
-                  href="/agreement/user-agreement"
+                  href="/agreement?type=user"
                   className="underline underline-offset-2 transition-colors hover:text-foreground"
                 >
                   {t('termsUserDoc')}

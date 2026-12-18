@@ -21,9 +21,9 @@ import {
   SelectItem,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // ===================== 既有基础用量展示(保留) =====================
 
@@ -92,7 +92,7 @@ function exportCsv(rows: UsageRow[], groupBy: 'model' | 'day', head: readonly st
   URL.revokeObjectURL(url)
 }
 
-/** 调用模式徽章:仅 BYOK=绿 / 仅网关=灰 / 混合=蓝 */
+/** 调用模式徽章:仅 BYOK=绿 / 仅中转站=灰 / 混合=蓝 */
 function ModeBadge({ byok, relay }: { byok: number; relay: number }) {
   // 变量名不得与同文件其他 useTranslations 绑定重名:check-i18n-keys 与本仓契约测试都按
   // "文件内 var → ns" 归集,重名会让后声明的绑定覆盖先声明的,把在用的键误判成缺失/孤儿。
@@ -156,7 +156,6 @@ export default function RelayUsagePage() {
   const locale = useLocale()
   const t = useTranslations('developer')
   const tu = useTranslations('developer.relayUsage')
-  const tc = useTranslations('common')
   const num = new Intl.NumberFormat(locale)
   // 金额走 Intl,币种符号由 locale 决定(不把符号焊进文案)
   const money = new Intl.NumberFormat(locale, {
@@ -189,7 +188,7 @@ export default function RelayUsagePage() {
   // --- 基础用量 ---
   const baseQs = new URLSearchParams({ groupBy, mode })
   if (startDate) baseQs.set('startDate', startDate)
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['developer', 'relay', 'usage', groupBy, mode, startDate],
     queryFn: () => apiOrThrow<UsageData>(`/api/developer/relay/usage?${baseQs.toString()}`),
     enabled: allow,
@@ -211,12 +210,7 @@ export default function RelayUsagePage() {
   if (endDate) anaQs.set('endDate', endDate)
   if (model) anaQs.set('model', model)
   if (apiKeyId) anaQs.set('apiKeyId', apiKeyId)
-  const {
-    data: analytics,
-    isLoading: anaLoading,
-    error: anaError,
-    refetch: refetchAna,
-  } = useQuery({
+  const { data: analytics, isLoading: anaLoading } = useQuery({
     queryKey: ['developer', 'relay', 'usage', 'analytics', startDate, endDate, model, apiKeyId],
     queryFn: () =>
       apiOrThrow<AnalyticsData>(`/api/developer/relay/usage/analytics?${anaQs.toString()}`),
@@ -317,7 +311,16 @@ export default function RelayUsagePage() {
         </Button>
       </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.relay.usage.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
+
+      {/* 基础用量筛选 */}
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={mode} onValueChange={(v) => setMode(v as ModeFilter)}>
           <SelectTrigger className="w-32" aria-label={tu('callMode')}>
             <SelectValue />
@@ -408,22 +411,10 @@ export default function RelayUsagePage() {
                     {t('loading')}
                   </td>
                 </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan={11} className="px-3 py-4">
-                    <ErrorState
-                      message={tu('dataLoadFailed')}
-                      hint={(error as Error).message}
-                      onRetry={() => void refetch()}
-                      retryLabel={tc('retry')}
-                      dense
-                    />
-                  </td>
-                </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-3 py-4">
-                    <Empty title={t('noData')} variant="dense" />
+                  <td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">
+                    {t('noData')}
                   </td>
                 </tr>
               ) : (
@@ -523,21 +514,15 @@ export default function RelayUsagePage() {
           </Select>
         </div>
 
-        {anaError ? (
-          <ErrorState
-            message={tu('analysisLoadFailed')}
-            hint={(anaError as Error).message}
-            onRetry={() => void refetchAna()}
-            retryLabel={tc('retry')}
-            dense
-          />
-        ) : anaLoading ? (
+        {anaLoading ? (
           <div className="rounded-lg bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
             {t('loading')}
           </div>
         ) : !analytics || analytics.latency.count === 0 ? (
-          <Empty title={t('analytics.noData')} variant="dense" />
+          <div className="rounded-lg bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
+            {t('analytics.noData')}
+          </div>
         ) : (
           <>
             {/* 成本卡 */}

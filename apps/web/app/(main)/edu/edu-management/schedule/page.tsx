@@ -61,7 +61,7 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
@@ -528,7 +528,6 @@ function ClassDialog({
 
 export default function SchedulePage() {
   const t = useTranslations('eduSchedule')
-  const tc = useTranslations('common')
   const queryClient = useQueryClient()
   // 2026-10-15 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
@@ -551,7 +550,6 @@ export default function SchedulePage() {
     data: termsData,
     isLoading: termsLoading,
     error: termsError,
-    refetch: refetchTerms,
   } = useQuery({
     queryKey: ['edu-ai-management', 'term'],
     enabled: allow,
@@ -881,10 +879,10 @@ export default function SchedulePage() {
   if (termsError) {
     return (
       <PageShell className="space-y-4">
-        <ErrorState
-          message={t('loadTermsFailed')}
-          onRetry={() => void refetchTerms()}
-          retryLabel={tc('retry')}
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.schedule.error' }}
+          variant="danger"
+          description={t('loadTermsFailed')}
         />
       </PageShell>
     )

@@ -448,7 +448,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               placeholder="筛选面板…"
               wrapperClassName="w-32"
             />
-            <div className="flex h-7 items-center overflow-hidden rounded-md bg-muted/40">
+            <div className="flex h-7 items-center overflow-hidden rounded-md border border-line-container bg-muted/40">
               {RANGES.map((r) => (
                 <button
                   key={r.seconds}

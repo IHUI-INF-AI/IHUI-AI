@@ -5,7 +5,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -14,7 +13,6 @@ import { usePlanStore } from '@/lib/plan-store'
 
 export default function NewPlanPage() {
   const router = useRouter()
-  const t = useTranslations('plan')
   const create = usePlanStore((s) => s.create)
 
   const handleSubmit = (values: PlanFormValues) => {
@@ -38,17 +36,17 @@ export default function NewPlanPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center gap-2">
-        <Button aria-label={t('newPage.backAria')} asChild variant="ghost" size="icon">
-          <Link href="/plan">
+        <Button aria-label="复制链接" asChild variant="ghost" size="icon">
+          <Link href="/plan" aria-label="返回计划列表">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <h1 className="page-title">{t('newPage.title')}</h1>
+        <h1 className="page-title">新建 Plan</h1>
       </div>
 
       <div className="rounded-lg bg-card p-3">
         <PlanForm
-          submitLabel={t('newPage.submit')}
+          submitLabel="创建 Plan"
           onSubmit={handleSubmit}
           onCancel={() => router.push('/plan')}
         />

@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { History, Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import {
   Button,
   Input,
@@ -58,18 +57,18 @@ function toFallbackModels(): CreatorModel[] {
 const HISTORY_TOGGLE_VALUE = '__ihui_show_history_models__'
 
 const ROLE_OPTIONS = [
-  { value: 'researcher', labelKey: 'roleResearcher' },
-  { value: 'coder', labelKey: 'roleCoder' },
-  { value: 'reviewer', labelKey: 'roleReviewer' },
-  { value: 'tester', labelKey: 'roleTester' },
-  { value: 'custom', labelKey: 'roleCustom' },
+  { value: 'researcher', label: '研究员' },
+  { value: 'coder', label: '编码员' },
+  { value: 'reviewer', label: '审查员' },
+  { value: 'tester', label: '测试员' },
+  { value: 'custom', label: '自定义' },
 ]
 
 const PERMISSION_OPTIONS = [
-  { value: 'default', labelKey: 'permDefault' },
-  { value: 'acceptEdits', labelKey: 'permAcceptEdits' },
-  { value: 'bypassPermissions', labelKey: 'permBypass' },
-  { value: 'plan', labelKey: 'permPlan' },
+  { value: 'default', label: '默认' },
+  { value: 'acceptEdits', label: '自动接受编辑' },
+  { value: 'bypassPermissions', label: '跳过权限' },
+  { value: 'plan', label: '仅规划' },
 ]
 
 const TOOL_OPTIONS = [
@@ -94,7 +93,6 @@ interface Props {
 }
 
 export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
-  const t = useTranslations('agentCreator')
   const [name, setName] = React.useState('')
   const [role, setRole] = React.useState('coder')
   const [model, setModel] = React.useState(FALLBACK_MODEL_VALUES[0] ?? '')
@@ -148,8 +146,8 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
     }
   }, [open])
 
-  const toggleTool = (tool: string) => {
-    setTools((prev) => (prev.includes(tool) ? prev.filter((x) => x !== tool) : [...prev, tool]))
+  const toggleTool = (t: string) => {
+    setTools((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
   }
 
   // 2026-08-29 立:默认区(最新最强的对话模型)/ 历史模型折叠区(过时版本 + 非对话专用模型)
@@ -177,7 +175,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) {
-      setErr(t('nameRequired'))
+      setErr('请输入 Agent 名字')
       return
     }
     setSubmitting(true)
@@ -198,14 +196,14 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
         body: JSON.stringify(payload),
       })
       if (!res.success) {
-        setErr(res.error || t('createFailed'))
+        setErr(res.error || '创建失败')
         return
       }
       reset()
       onOpenChange(false)
       onCreated()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : t('networkError'))
+      setErr(e instanceof Error ? e.message : '网络异常')
     } finally {
       setSubmitting(false)
     }
@@ -215,26 +213,26 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
     <Dialog open={open} onOpenChange={(v) => !submitting && onOpenChange(v)}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{t('dialogTitle')}</DialogTitle>
-          <DialogDescription>{t('dialogDesc')}</DialogDescription>
+          <DialogTitle>新建 Agent</DialogTitle>
+          <DialogDescription>配置名字、角色、模型、工具白名单与权限模式</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="ag-name">
-              {t('nameLabel')} <span className="text-destructive">*</span>
+              名字 <span className="text-destructive">*</span>
             </Label>
             <Input
               id="ag-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={t('namePlaceholder')}
+              placeholder="例如:代码审查助手"
               maxLength={100}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
             <div className="space-y-2">
-              <Label>{t('roleLabel')}</Label>
+              <Label>角色</Label>
               <Select value={role} onValueChange={setRole}>
                 <SelectTrigger>
                   <SelectValue />
@@ -242,14 +240,14 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
                 <SelectContent>
                   {ROLE_OPTIONS.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
-                      {t(o.labelKey)}
+                      {o.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('modelLabel')}</Label>
+              <Label>模型</Label>
               <Select
                 value={model}
                 onValueChange={setModel}
@@ -272,7 +270,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
                     (showHistory ? (
                       <SelectGroup>
                         <SelectLabel className="text-muted-foreground">
-                          {t('historyModels', { count: archivedModels.length })}
+                          历史模型 ({archivedModels.length})
                         </SelectLabel>
                         {archivedModels.map((m) => (
                           <SelectItem key={m.id} value={m.id}>
@@ -292,7 +290,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <History className="h-3.5 w-3.5" />
-                          {t('historyModels', { count: archivedModels.length })}
+                          历史模型 ({archivedModels.length})
                         </span>
                       </SelectItem>
                     ))}
@@ -302,12 +300,12 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label>{t('toolsLabel')}</Label>
+            <Label>工具白名单</Label>
             <div className="grid grid-cols-2 gap-2 rounded-md p-3 min-[640px]:grid-cols-3">
-              {TOOL_OPTIONS.map((tool) => (
-                <label key={tool} className="flex cursor-pointer items-center gap-2 text-label">
-                  <Checkbox checked={tools.includes(tool)} onCheckedChange={() => toggleTool(tool)} />
-                  <span className="font-mono">{tool}</span>
+              {TOOL_OPTIONS.map((t) => (
+                <label key={t} className="flex cursor-pointer items-center gap-2 text-label">
+                  <Checkbox checked={tools.includes(t)} onCheckedChange={() => toggleTool(t)} />
+                  <span className="font-mono">{t}</span>
                 </label>
               ))}
             </div>
@@ -315,7 +313,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
 
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
             <div className="space-y-2">
-              <Label>{t('permissionLabel')}</Label>
+              <Label>权限模式</Label>
               <Select value={permissionMode} onValueChange={setPermissionMode}>
                 <SelectTrigger>
                   <SelectValue />
@@ -323,14 +321,14 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
                 <SelectContent>
                   {PERMISSION_OPTIONS.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
-                      {t(o.labelKey)}
+                      {o.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ag-iter">{t('maxIterLabel')}</Label>
+              <Label htmlFor="ag-iter">最大迭代数</Label>
               <Input
                 id="ag-iter"
                 type="number"
@@ -343,13 +341,13 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="ag-sys">{t('systemPromptLabel')}</Label>
+            <Label htmlFor="ag-sys">System Prompt(可选)</Label>
             <Textarea
               id="ag-sys"
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
               rows={4}
-              placeholder={t('systemPromptPlaceholder')}
+              placeholder="留空则使用角色默认 prompt"
               className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
@@ -363,11 +361,11 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >
-              {t('cancel')}
+              取消
             </Button>
             <Button type="submit" disabled={submitting}>
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {submitting ? t('creating') : t('create')}
+              {submitting ? '创建中...' : '创建'}
             </Button>
           </DialogFooter>
         </form>

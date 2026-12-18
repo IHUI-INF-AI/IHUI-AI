@@ -6,7 +6,7 @@
  * Web 银行卡管理页真实登录态 E2E（2026-11-27）。
  *
  * 覆盖用户可见的写闭环：新增两张 → 第二张设为默认 → 删除两张；
- * 所有断言以 `/api/zhihui-value/bank-cards` 的落库结果为准，不只看页面文案。
+ * 所有断言以 `/api/wallet/bank-cards` 的落库结果为准，不只看页面文案。
  * 依赖 e2e/.auth/user.json（auth.setup / fixtures 生成的真实登录态），
  * 不伪造 localStorage，也不 mock API。
  */
@@ -33,7 +33,7 @@ async function bearerHeaders(page: Page): Promise<Record<string, string>> {
 }
 
 async function listCards(page: Page): Promise<WalletCard[]> {
-  const response = await page.request.get(apiUrl(page, '/api/zhihui-value/bank-cards'), {
+  const response = await page.request.get(apiUrl(page, '/api/wallet/bank-cards'), {
     headers: await bearerHeaders(page),
   })
   expect(response.ok()).toBeTruthy()
@@ -47,7 +47,7 @@ async function purgeEditableCards(page: Page): Promise<void> {
   for (const card of cards) {
     if (card.readOnly) continue
     const response = await page.request.delete(
-      apiUrl(page, `/api/zhihui-value/bank-cards/${encodeURIComponent(card.id)}`),
+      apiUrl(page, `/api/wallet/bank-cards/${encodeURIComponent(card.id)}`),
       { headers },
     )
     expect(response.ok()).toBeTruthy()
@@ -111,7 +111,7 @@ test.describe('钱包银行卡管理页', () => {
   test('真实登录态下新增、设默认、删除，后端落库一致', async ({ authenticatedPage }) => {
     test.setTimeout(60_000)
     const page = authenticatedPage
-    await page.goto('/assets/bank-cards')
+    await page.goto('/wallet/bank-cards')
     await expect(page.getByTestId('bank-card-add')).toBeVisible({ timeout: 30_000 })
 
     // 只清显式卡；历史提现投影 readOnly，不能被测试删除。
@@ -144,7 +144,7 @@ test.describe('钱包银行卡管理页', () => {
 
   test('提现选卡过滤历史只读投影卡', async ({ authenticatedPage }) => {
     const page = authenticatedPage
-    await page.route('**/api/zhihui-value/bank-cards', async (route) => {
+    await page.route('**/api/wallet/bank-cards', async (route) => {
       if (route.request().method() !== 'GET') {
         await route.continue()
         return
@@ -176,7 +176,7 @@ test.describe('钱包银行卡管理页', () => {
         }),
       })
     })
-    await page.goto('/assets/withdraw')
+    await page.goto('/wallet/withdraw')
     await page.getByText('银行卡', { exact: true }).click()
     await expect(page.getByText('可编辑银行')).toBeVisible({ timeout: 15_000 })
     // 历史提现投影只有掩码、没有可解密绑定 id，不能出现在可选项里。

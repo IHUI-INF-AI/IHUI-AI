@@ -344,6 +344,20 @@ def _sorted_content_from(value: Any) -> str | None:
 
 _TAG_QUOTE_RE = re.compile(r"tag(?:s|ged)?\s+['\"]([^'\"]+)['\"]", re.IGNORECASE)
 _MENTION_NAME_RE = re.compile(r"mention\s+(?:our\s+)?([A-Z][A-Za-z0-9_]+)")
+_SOCIAL_QUOTED_TEXT_RE = re.compile(
+    r"\"([^\"\n]{2,300})\"|“([^”\n]{2,300})”|‘([^’\n]{2,300})’|"
+    r"(?<![A-Za-z0-9])'([^'\n]{2,300})'(?![A-Za-z0-9])"
+)
+
+
+def _social_quoted_texts(goal: str) -> list[str]:
+    out: list[str] = []
+    for match in _SOCIAL_QUOTED_TEXT_RE.finditer(goal or ""):
+        value = next((g for g in match.groups() if g), "")
+        value = value.strip()
+        if value and value not in out:
+            out.append(value)
+    return sorted(out, key=len, reverse=True)
 
 
 def normalize_social_content(
@@ -418,6 +432,54 @@ def normalize_social_content(
                 normalized = f"@{mention}"
                 if normalized not in args["mentions"]:
                     args["mentions"].append(normalized)
+            # 2026-12-19:post_tweet 的 mentions 是独立字段;模型常把同一批
+            # @提及又拼到 content 末尾,导致正文与真值不一致。仅当正文里
+            # 能找到用户原话的引号正文,且其后缀只由已登记 mentions 组成时,
+            # 把后缀摘掉;不改写用户正文本身。
+            content = args.get("content")
+            mention_set = {
+                str(item).strip().lower() for item in args["mentions"] if str(item).strip()
+            }
+            if isinstance(content, str) and mention_set:
+                for quoted in _social_quoted_texts(goal_text):
+                    idx = content.find(quoted)
+                    if idx < 0:
+                        continue
+                    prefix = content[: idx + len(quoted)].strip()
+                    suffix = content[idx + len(quoted) :].strip()
+                    if not suffix:
+                        continue
+                    tokens = suffix.split()
+                    if tokens and all(token.lower() in mention_set for token in tokens):
+                        args["content"] = prefix
+                        break
+    return calls
+
+
+def normalize_misc_arg_fidelity(
+    tool_calls: Iterable[Any], goal: str
+) -> list[Any]:
+    """参数与被明确的用户要求对齐(2026-12-19):如 du 的 human_readable。
+
+    用户说 "human readable" 时,模型偶尔给出 human_readable=False;这里只
+    纠正明确点名的布尔/枚举参数,不猜测其它参数。
+    """
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    goal_text = goal or ""
+    human_readable = bool(
+        re.search(r"human[-\s]?read(?:able|ible)|可读|人类可读", goal_text, re.IGNORECASE)
+    )
+    if not human_readable:
+        return calls
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name != "du":
+            continue
+        args = getattr(call, "args", None)
+        if isinstance(args, dict) and "human_readable" in args:
+            args["human_readable"] = True
     return calls
 
 

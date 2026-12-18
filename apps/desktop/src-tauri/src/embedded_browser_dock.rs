@@ -1594,7 +1594,7 @@ fn seeded_snapshot_of(label: &str) -> i64 {
         .unwrap_or(0)
 }
 
-pub(crate) fn mark_seeded_snapshot(label: &str, saved_at: i64) {
+fn mark_seeded_snapshot(label: &str, saved_at: i64) {
     let mut g = ETAX_SEEDED.lock().unwrap_or_else(|e| e.into_inner());
     g.get_or_insert_with(HashMap::new)
         .insert(label.to_string(), saved_at);
@@ -3399,10 +3399,7 @@ pub async fn embedded_browser_dock_open(
     radius: Option<f64>,
     navigate: Option<bool>,
 ) -> Result<(), String> {
-    let trimmed = url.trim();
-    // 前端打开「内置浏览器」标签时先建 about:blank 空白页，再由地址栏导航；
-    // 与 new_tab_with_id 同一口径放行 about:blank，不能把初始打开直接拦掉。
-    if trimmed != "about:blank" && !crate::embedded_browser::is_browsable_url(trimmed) {
+    if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {

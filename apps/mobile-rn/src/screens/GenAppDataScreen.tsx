@@ -15,8 +15,9 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -166,12 +167,15 @@ export function GenAppDataScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载记录…</Text>
         </View>
       ) : error ? (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={error}
-          onRetry={() => void load(1, true)}
-        />
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+          <Text
+            style={[styles.retry, { color: tk.text.primary }]}
+            onPress={() => void load(1, true)}
+          >
+            重试
+          </Text>
+        </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>这个数据表还没有记录</Text>
@@ -190,7 +194,9 @@ export function GenAppDataScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
@@ -251,7 +257,6 @@ export function GenAppDataScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -261,7 +266,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: {
     borderRadius: rnRadiusFor.card,

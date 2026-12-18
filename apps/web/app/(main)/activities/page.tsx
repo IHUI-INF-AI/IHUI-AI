@@ -13,8 +13,7 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { Empty, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { PageShell } from '@/components/common'
 
 type Status = 'upcoming' | 'active' | 'ended'
 
@@ -44,10 +43,9 @@ const STATUS_KEY: Record<Status, string> = {
 
 export default function ActivitiesPage() {
   const t = useTranslations('activities')
-  const tc = useTranslations('common')
   const locale = useLocale()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['activities'],
     queryFn: () => apiOrThrow<{ list: Activity[] }>('/api/activities').then((d) => d.list ?? []),
   })
@@ -98,11 +96,7 @@ export default function ActivitiesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : data && data.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {data.map((a) => {
@@ -161,7 +155,10 @@ export default function ActivitiesPage() {
           })}
         </div>
       ) : (
-        <Empty icon={Gift} title={t('empty')} />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+          <Gift className="h-8 w-8 text-muted-foreground" />
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+        </div>
       )}
     </PageShell>
   )

@@ -100,7 +100,7 @@ export const freeTokenCandidates = pgTable(
     prefilterTerms: varchar('prefilter_terms', { length: 300 }),
     /** wool / not_wool / uncertain / pending / error */
     llmVerdict: varchar('llm_verdict', { length: 20 }).default('pending').notNull(),
-    /** 模型给的判定理由；不算羊毛时必填（网关/返利/仅付费用户…） */
+    /** 模型给的判定理由；不算羊毛时必填（中转站/返利/仅付费用户…） */
     llmReason: text('llm_reason'),
     llmModel: varchar('llm_model', { length: 100 }),
     /** 模型原始结构化输出：一个帖子可能列出多个活动 */

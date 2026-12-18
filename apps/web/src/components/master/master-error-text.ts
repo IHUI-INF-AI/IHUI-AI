@@ -11,78 +11,67 @@
  * 合并引会把这条纯函数一起 mock 掉，catch 里一调就报「No export」。
  */
 
-import {
-  MASTER_ERROR_MESSAGES,
-  type MasterErrorsLocale,
-} from './master-error-messages'
-
 /** 一个汉字都没有的报错，对用户等于没有信息量。 */
 const HAS_HAN = /[\u4e00-\u9fa5]/
 /** `AGENT_NOT_FOUND: 后面的中文` —— 内部码只是机器用的，不上屏。 */
 const CODE_PREFIX = /^[A-Z][A-Z0-9_]{2,}:\s*/
 
-function resolveLocale(locale?: string): MasterErrorsLocale {
-  const raw =
-    locale ||
-    (typeof document !== 'undefined' ? document.documentElement.lang || '' : '') ||
-    'zh-CN'
-  if (raw === 'zh-TW' || raw === 'zh-HK' || raw.toLowerCase().startsWith('zh-hant')) return 'zh-TW'
-  if (raw.toLowerCase().startsWith('zh')) return 'zh-CN'
-  if (raw.toLowerCase().startsWith('ja')) return 'ja'
-  if (raw.toLowerCase().startsWith('ko')) return 'ko'
-  if (raw.toLowerCase().startsWith('en')) return 'en'
-  return 'zh-CN'
-}
-
 /**
- * 已知错误码 → 人话键。没登记的不猜，落到调用方给的兜底话术。
+ * 已知错误码 → 人话。没登记的不猜，落到调用方给的兜底话术。
  * 新增码先在这里登记，别在组件里另写一张表（否则同一件事会有两种说法）。
  */
 const CODE_HINTS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^(UNAUTHORIZED|AUTH_REQUIRED|TOKEN_EXPIRED|TOKEN_INVALID)$/, 'auth'],
-  [/^(FORBIDDEN|NO_PERMISSION|PERMISSION_DENIED|FORBIDDEN_SCOPE)$/, 'forbidden'],
-  [/^(RATE_LIMITED|TOO_MANY_REQUESTS)$/, 'rateLimited'],
-  [/^APPROVAL_EXPIRED$/, 'approvalExpired'],
+  [/^(UNAUTHORIZED|AUTH_REQUIRED|TOKEN_EXPIRED|TOKEN_INVALID)$/, '登录状态过期了，刷新页面重新登录一下'],
+  [/^(FORBIDDEN|NO_PERMISSION|PERMISSION_DENIED|FORBIDDEN_SCOPE)$/, '这个操作你没有权限'],
+  [/^(RATE_LIMITED|TOO_MANY_REQUESTS)$/, '请求太频繁了，等几秒再试'],
+  [/^APPROVAL_EXPIRED$/, '审批已过期，刷新待确认列表后再操作'],
   [
     /^(NOT_FOUND|AGENT_NOT_FOUND|DEFINITION_NOT_FOUND|RUN_NOT_FOUND|SESSION_NOT_FOUND)$/,
-    'notFound',
+    '这条记录已经不在了，刷新看看',
   ],
-  [/^(VALIDATION_FAILED|INVALID_INPUT|BAD_REQUEST)$/, 'validation'],
-  [/^(CONFLICT|ALREADY_EXISTS|DUPLICATE|VERSION_CONFLICT)$/, 'conflict'],
-  [/^(INTERNAL_ERROR|INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE)$/, 'server'],
+  [/^(VALIDATION_FAILED|INVALID_INPUT|BAD_REQUEST)$/, '有一项内容没填对，检查一下再提交'],
+  [/^(CONFLICT|ALREADY_EXISTS|DUPLICATE|VERSION_CONFLICT)$/, '这笔东西刚被改过或已经存在，刷新后再试'],
+  [
+    /^(INTERNAL_ERROR|INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE)$/,
+    '服务端出了点问题，稍后再试',
+  ],
 ]
 
 /** 没中文、也没登记码时，从英文原文里还能认出的几类。 */
 const TEXT_HINTS: ReadonlyArray<readonly [RegExp, string]> = [
   [
     /failed to fetch|network\s?error|network (?:down|unreachable|failure)|offline|load failed|fetch failed|err_network/i,
-    'network',
+    '连不上服务，检查一下网络再试',
   ],
-  [/timeout|timed out|etimedout|deadline/i, 'timeout'],
-  [/cannot read propert|undefined \(reading|is not a function|of null/i, 'badData'],
-  [/rate.?limit|too many requests/i, 'rateLimited'],
-  [/not found/i, 'notFound'],
-  [/unauthor/i, 'auth'],
-  [/forbidden|permission/i, 'forbidden'],
-  [/approval.?expired/i, 'approvalExpired'],
+  [/timeout|timed out|etimedout|deadline/i, '服务响应用时太久，稍后再试'],
+  [
+    /cannot read propert|undefined \(reading|is not a function|of null/i,
+    '服务返回的数据不太对，刷新后再试',
+  ],
+  [/rate.?limit|too many requests/i, '请求太频繁了，等几秒再试'],
+  [/not found/i, '这条记录已经不在了，刷新看看'],
+  [/unauthor/i, '登录状态过期了，刷新页面重新登录一下'],
+  [/forbidden|permission/i, '这个操作你没有权限'],
+  [/approval.?expired/i, '审批已过期，刷新待确认列表后再操作'],
 ]
 
 /**
  * 总管域的错误统一说人话（全域唯一出口）。
+ *
+ * 病灶：清单接口抖一下，`err.message` 原样进了界面 —— 用户读到「Cannot read
+ * properties of null (reading 'items')」「Failed to fetch」这种 JS 原生异常，
+ * 既看不懂，也不知道要不要再试；同一类失败在不同组件里还有好几种兜底说法。
  *
  * 口径（顺序固定）：
  *  1. 剥掉 `AGENT_NOT_FOUND: ` 这类内部码前缀，码本身不上屏；
  *  2. 后端给了中文原文就照用 —— 那本来就是写给人看的；
  *  3. 没中文的，先查错误码表，再查英文特征表（断网/超时/空壳响应）；
  *  4. 都认不出，才用调用方给的兜底话术（如「删除失败」）。
- *  5. 各语言词条取自紧凑五语言表，默认按 html lang 解析，测试环境回落到 zh-CN。
+ *
+ * 注意：`masterApi` 抛出的 message 仍保留码前缀（有调用方按 `APPROVAL_EXPIRED`
+ * 做分支判断），本函数只服务展示，不改变机器可读面。
  */
-export function describeMasterError(
-  err: unknown,
-  fallback?: string,
-  locale?: string,
-): string {
-  const words = MASTER_ERROR_MESSAGES[resolveLocale(locale)]
+export function describeMasterError(err: unknown, fallback = '操作没成功，稍后再试'): string {
   const e = err as (Error & { errorCode?: string }) | null | undefined
   const raw = String(e?.message ?? '')
     .replace(/\s+/g, ' ')
@@ -93,28 +82,12 @@ export function describeMasterError(
     String(e?.errorCode ?? '')
       .toUpperCase() || (raw.match(CODE_PREFIX)?.[0] ?? '').replace(/:\s*$/, '')
   if (code) {
-    for (const [pattern, key] of CODE_HINTS) if (pattern.test(code)) return words[key] ?? key
+    for (const [pattern, words] of CODE_HINTS) if (pattern.test(code)) return words
   }
   const probe = `${body} ${code}`.trim()
   if (probe) {
-    for (const [pattern, key] of TEXT_HINTS) if (pattern.test(probe)) return words[key] ?? key
+    for (const [pattern, words] of TEXT_HINTS) if (pattern.test(probe)) return words
   }
-  return fallback ?? words.generic ?? ''
+  return fallback
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-/** 从紧凑五语言表取一条总管域固定话术（按页面语言，缺键回落 generic）。 */
-export function masterErrorText(
-  key: string,
-  locale?: string,
-  values?: Record<string, string | number>,
-): string {
-  const table = MASTER_ERROR_MESSAGES[resolveLocale(locale)]
-  let text = table[key] ?? table.generic ?? key
-  if (values) {
-    text = text.replace(/\{(\w+)\}/g, (match, name: string) =>
-      name in values ? String(values[name]) : match,
-    )
-  }
-  return text
-}

@@ -18,7 +18,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /**
@@ -56,7 +56,6 @@ export interface SignUpScreenProps {
   onBack: () => void
   loading: boolean
   error: string | null
-  onRetry?: () => void
   rows: SignUpRowView[]
   labels?: SignUpScreenLabels
 }
@@ -92,7 +91,6 @@ export function SignUpScreen({
   onBack,
   loading,
   error,
-  onRetry,
   rows,
   labels,
 }: SignUpScreenProps) {
@@ -104,6 +102,8 @@ export function SignUpScreen({
     loading: labels?.loading ?? t('signUpPage.loading'),
     empty: labels?.empty ?? t('signUpPage.empty'),
   }
+
+  const stateBlock = (node: React.ReactNode) => <View style={styles.centerBlock}>{node}</View>
 
   return (
     <PageShell
@@ -126,7 +126,7 @@ export function SignUpScreen({
         {loading ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : error ? (
-          <ErrorState dense message={error} onRetry={onRetry} colorScheme={colorScheme} />
+          stateBlock(<Text style={styles.muted}>{error}</Text>)
         ) : rows.length === 0 ? (
           <EmptyState icon={ClipboardList} title={L.empty} colorScheme={colorScheme} />
         ) : (
@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    list: { gap: rnSpacingFor.cardGap },
+    list: { gap: rnSpacing.sm },
     centerBlock: {
       alignItems: 'center',
       justifyContent: 'center',

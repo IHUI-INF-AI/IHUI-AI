@@ -47,7 +47,6 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -349,7 +348,7 @@ export function TeamKnowledgeScreen({
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
-        {shownError ? <ErrorToast message={shownError} /> : null}
+        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
         {!teamId.trim() ? <Text style={styles.muted}>{t('teamKnowledge.needTeam')}</Text> : null}
 
         {spaceForm ? (
@@ -380,7 +379,7 @@ export function TeamKnowledgeScreen({
                 textStyle={styles.toggleText}
               />
             </View>
-            {spaceError ? <ErrorToast message={spaceError} /> : null}
+            {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
               <Button
                 variant="default"
@@ -530,7 +529,7 @@ export function TeamKnowledgeScreen({
                       multiline
                       textAlignVertical="top"
                     />
-                    {itemError ? <ErrorToast message={itemError} /> : null}
+                    {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
                     <View style={styles.actions}>
                       <Button
                         variant="default"
@@ -657,13 +656,18 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     muted: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
+    },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
@@ -729,7 +733,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     // 2026-12-17 美化细化:原 cardActive 只写了 borderColor 而 cardSurface 无 borderWidth ⇒ 选中态根本看不见;
-    // 现补 1px line.selected(容器描边系统里「选中」角色的唯一色槽),静息卡仍零描边。
+    // 现补 1px line.selected(容器描边系统里"选中"角色的唯一色槽),静息卡仍零描边。
     cardActive: { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.selected },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemTitle: {

@@ -192,7 +192,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       if (scopePath.trim()) params.set('scopePath', scopePath.trim())
       return params.toString()
     },
-    [activeWorkspacePath, scopeType, scopePath, t],
+    [activeWorkspacePath, scopeType, scopePath],
   )
 
   const currentScope = React.useMemo(
@@ -211,19 +211,17 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
     } catch {
       // 静默降级
     }
-  }, [activeWorkspacePath, buildQuery, t])
+  }, [activeWorkspacePath, buildQuery])
 
   const handleGenerate = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'), { description: t('unboundWorkspaceDesc') })
+      toast.error('未绑定工作区', { description: '请先在 AI 面板绑定本地工作区目录' })
       return
     }
     if ((scopeType === 'file' || scopeType === 'dir') && !scopePath.trim()) {
-      toast.error(t('pathRequired'), {
-        description: t('pathRequiredDesc', {
-          scope: scopeType === 'file' ? t('scopeFile') : t('scopeDir'),
-        }),
+      toast.error('请填写路径', {
+        description: `选择 ${scopeType === 'file' ? '文件' : '目录'} 范围时需填写相对路径`,
       })
       return
     }
@@ -237,7 +235,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ scope: currentScope, workspacePath }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('specGenerateFailed'), { description: r.error || t('unknownError') })
+        toast.error('spec 生成失败', { description: r.error || '未知错误' })
         return
       }
       setResult(r.data)
@@ -245,20 +243,16 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       setTasksResult(null)
       setEnhanceResult(null)
       setSelectedVersion('latest')
-      toast.success(t('specGenerated'), {
-        description: t('scanStatsDesc', {
-          files: r.data.stats.files,
-          symbols: r.data.stats.symbols,
-          duration: r.data.durationMs,
-        }),
+      toast.success('spec 文档已生成', {
+        description: `扫描 ${r.data.stats.files} 文件 · ${r.data.stats.symbols} 符号 · ${r.data.durationMs}ms`,
       })
       void refreshHistory()
     } catch (e) {
-      toast.error(t('specGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('spec 生成失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setLoading(false)
     }
-  }, [activeWorkspacePath, scopeType, scopePath, currentScope, refreshHistory, t])
+  }, [activeWorkspacePath, scopeType, scopePath, currentScope, refreshHistory])
 
   // 加载历史版本
   const handleLoadVersion = React.useCallback(
@@ -273,20 +267,20 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         if (r.success && r.data && r.data.spec) {
           setResult((prev) => (prev ? { ...prev, spec: r.data!.spec } : prev))
           setTabMode('spec')
-          toast.success(t('historyLoaded'), { description: version })
+          toast.success('已加载历史版本', { description: version })
         }
       } catch (e) {
-        toast.error(t('loadFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error('加载失败', { description: e instanceof Error ? e.message : String(e) })
       }
     },
-    [activeWorkspacePath, buildQuery, t],
+    [activeWorkspacePath, buildQuery],
   )
 
   // 对比当前(生成 diff)
   const handleDiff = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'))
+      toast.error('未绑定工作区')
       return
     }
     setDiffLoading(true)
@@ -296,7 +290,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ scope: currentScope, workspacePath }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('diffGenerateFailed'), { description: r.error || t('unknownError') })
+        toast.error('diff 生成失败', { description: r.error || '未知错误' })
         return
       }
       setDiffResult(r.data)
@@ -304,24 +298,21 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       if (r.data.newSpec) {
         setResult((prev) => (prev ? { ...prev, spec: r.data!.newSpec } : prev))
       }
-      toast.success(t('diffGenerated'), {
-        description: t('diffLinesDesc', {
-          added: r.data.addedLines,
-          removed: r.data.removedLines,
-        }),
+      toast.success('diff 已生成', {
+        description: `+${r.data.addedLines} 行 / -${r.data.removedLines} 行`,
       })
     } catch (e) {
-      toast.error(t('diffGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('diff 生成失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setDiffLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, t])
+  }, [activeWorkspacePath, currentScope])
 
   // 代码生成:调 LLM 生成 patch
   const handleApply = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath || !result?.spec) {
-      toast.error(t('generateSpecFirst'))
+      toast.error('请先生成 spec')
       return
     }
     setApplyLoading(true)
@@ -335,17 +326,17 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('codegenFailed'), { description: r.error || t('unknownError') })
+        toast.error('代码生成失败', { description: r.error || '未知错误' })
         return
       }
       setApplyResult(r.data)
-      toast.success(t('patchGenerated'), { description: r.data.summary })
+      toast.success('patch 已生成', { description: r.data.summary })
     } catch (e) {
-      toast.error(t('codegenFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('代码生成失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setApplyLoading(false)
     }
-  }, [activeWorkspacePath, result, currentScope, t])
+  }, [activeWorkspacePath, result, currentScope])
 
   // 代码生成:确认应用 patch
   const handleApplyConfirm = React.useCallback(async () => {
@@ -362,22 +353,18 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('patchApplyFailed'), { description: r.error || t('unknownError') })
+        toast.error('patch 应用失败', { description: r.error || '未知错误' })
         return
       }
-      toast.success(t('patchApplied'), {
-        description: t('patchAppliedDesc', {
-          applied: r.data.applied.length,
-          failed: r.data.failed.length,
-          backupDir: r.data.backupDir,
-        }),
+      toast.success('patch 已应用', {
+        description: `成功 ${r.data.applied.length} 个,失败 ${r.data.failed.length} 个,备份到 ${r.data.backupDir}`,
       })
     } catch (e) {
-      toast.error(t('patchApplyFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('patch 应用失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setConfirmLoading(false)
     }
-  }, [activeWorkspacePath, applyResult, t])
+  }, [activeWorkspacePath, applyResult])
 
   // 评审:提交评审
   const handleSubmitReview = React.useCallback(async () => {
@@ -397,7 +384,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         setResult((prev) => (prev ? { ...prev, spec: r.data!.spec } : prev))
       }
       toast.success(t('reviewSubmitted'), {
-        description: t('statusDesc', { status: t(STATUS_LABEL[r.data.status] ?? r.data.status) }),
+        description: `状态: ${t(STATUS_LABEL[r.data.status] ?? r.data.status)}`,
       })
     } catch (e) {
       toast.error(t('submitReviewFailed'), {
@@ -419,19 +406,19 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ scope: currentScope, workspacePath }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('approveFailed'), { description: r.error || t('unknownError') })
+        toast.error('审批失败', { description: r.error || '未知错误' })
         return
       }
       if (r.data.spec) {
         setResult((prev) => (prev ? { ...prev, spec: r.data!.spec } : prev))
       }
-      toast.success(t('approved'))
+      toast.success('已通过评审')
     } catch (e) {
-      toast.error(t('approveFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('审批失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setReviewLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, t])
+  }, [activeWorkspacePath, currentScope])
 
   // 评审:拒绝
   const handleReject = React.useCallback(async () => {
@@ -448,19 +435,19 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('rejectFailed'), { description: r.error || t('unknownError') })
+        toast.error('拒绝失败', { description: r.error || '未知错误' })
         return
       }
       if (r.data.spec) {
         setResult((prev) => (prev ? { ...prev, spec: r.data!.spec } : prev))
       }
-      toast.success(t('rejected'))
+      toast.success('已拒绝')
     } catch (e) {
-      toast.error(t('rejectFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('拒绝失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setReviewLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, reviewComment, t])
+  }, [activeWorkspacePath, currentScope, reviewComment])
 
   // 任务拆分
   const handleSplitTasks = React.useCallback(async () => {
@@ -473,29 +460,28 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ scope: currentScope, workspacePath }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('splitTasksFailed'), { description: r.error || t('unknownError') })
+        toast.error('任务拆分失败', { description: r.error || '未知错误' })
         return
       }
       setTasksResult(r.data)
-      toast.success(t('tasksSplit', { count: r.data.tasks.length }), {
-        description: r.data.fallback ? t('tasksSplitFallbackDesc') : t('tasksSplitSmartDesc'),
+      toast.success(`已拆分 ${r.data.tasks.length} 个任务`, {
+        description: r.data.fallback ? '降级模式:按章节机械拆分' : 'LLM 智能拆分',
       })
     } catch (e) {
-      toast.error(t('splitTasksFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('任务拆分失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setTasksLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, t])
+  }, [activeWorkspacePath, currentScope])
 
   // 任务拆分:导出到 PROJECT_PLAN
   const handleExportTasks = React.useCallback(() => {
     if (!tasksResult?.tasks.length) return
-    const lines = tasksResult.tasks.map((task) => {
-      const priority = task.priority.startsWith('P') ? task.priority : 'P2'
-      return `- [ ] **${priority}** ${task.title}(${task.estimated_complexity}) — ${task.description}`
+    const lines = tasksResult.tasks.map((t) => {
+      const priority = t.priority.startsWith('P') ? t.priority : 'P2'
+      return `- [ ] **${priority}** ${t.title}(${t.estimated_complexity}) — ${t.description}`
     })
-    const heading = t('tasksExportHeading', { date: new Date().toISOString().slice(0, 10) })
-    const text = `\n## ${heading}\n\n${lines.join('\n')}\n`
+    const text = `\n## Spec 拆分任务(${new Date().toISOString().slice(0, 10)})\n\n${lines.join('\n')}\n`
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -505,8 +491,8 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-    toast.success(t('tasksExported'), { description: t('tasksExportedDesc') })
-  }, [tasksResult, t])
+    toast.success('任务已导出', { description: '请将内容追加到 PROJECT_PLAN.md' })
+  }, [tasksResult])
 
   // 智能分析
   const handleEnhance = React.useCallback(async () => {
@@ -519,20 +505,20 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ scope: currentScope, workspacePath }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('enhanceFailed'), { description: r.error || t('unknownError') })
+        toast.error('智能分析失败', { description: r.error || '未知错误' })
         return
       }
       setEnhanceResult(r.data)
       if (r.data.spec) {
         setResult((prev) => (prev ? { ...prev, spec: r.data!.spec } : prev))
       }
-      toast.success(t('enhanceGenerated'))
+      toast.success('智能分析已生成')
     } catch (e) {
-      toast.error(t('enhanceFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('智能分析失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setEnhanceLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, t])
+  }, [activeWorkspacePath, currentScope])
 
   // Watch:刷新状态
   const refreshWatchStatus = React.useCallback(async () => {
@@ -550,7 +536,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
   const handleStartWatch = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'))
+      toast.error('未绑定工作区')
       return
     }
     setWatchLoading(true)
@@ -563,17 +549,17 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         },
       )
       if (!r.success || !r.data) {
-        toast.error(t('watchStartFailed'), { description: r.error || t('unknownError') })
+        toast.error('watch 启动失败', { description: r.error || '未知错误' })
         return
       }
-      toast.success(t('watchStarted'), { description: r.data.watchPath })
+      toast.success('监听已启动', { description: r.data.watchPath })
       void refreshWatchStatus()
     } catch (e) {
-      toast.error(t('watchStartFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('watch 启动失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setWatchLoading(false)
     }
-  }, [activeWorkspacePath, currentScope, refreshWatchStatus, t])
+  }, [activeWorkspacePath, currentScope, refreshWatchStatus])
 
   // Watch:停止监听
   const handleStopWatch = React.useCallback(
@@ -585,18 +571,18 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
           body: JSON.stringify({ watchId }),
         })
         if (!r.success || !r.data) {
-          toast.error(t('watchStopFailed'), { description: r.error || t('unknownError') })
+          toast.error('watch 停止失败', { description: r.error || '未知错误' })
           return
         }
-        toast.success(t('watchStopped'))
+        toast.success('监听已停止')
         void refreshWatchStatus()
       } catch (e) {
-        toast.error(t('watchStopFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error('watch 停止失败', { description: e instanceof Error ? e.message : String(e) })
       } finally {
         setWatchLoading(false)
       }
     },
-    [refreshWatchStatus, t],
+    [refreshWatchStatus],
   )
 
   // -------------------------------------------------------------------------
@@ -607,7 +593,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
   const handleRunPipeline = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath || !result?.spec) {
-      toast.error(t('generateSpecFirst'))
+      toast.error('请先生成 spec')
       return
     }
     setPipelineLoading(true)
@@ -624,30 +610,27 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('pipelineFailed'), { description: r.error || t('unknownError') })
+        toast.error('流水线执行失败', { description: r.error || '未知错误' })
         return
       }
       setPipelineResult(r.data)
       setPipelineIdInput(r.data.pipelineId)
-      toast.success(t('pipelineCompleted'), {
-        description: t('pipelineStatusDesc', {
-          status: r.data.overallStatus,
-          commit: r.data.commitSha.slice(0, 8) || t('commitNone'),
-        }),
+      toast.success('流水线执行完成', {
+        description: `状态: ${r.data.overallStatus} · commit: ${r.data.commitSha.slice(0, 8) || '(无)'}`,
       })
     } catch (e) {
-      toast.error(t('pipelineFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('流水线执行失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setPipelineLoading(false)
     }
-  }, [activeWorkspacePath, result, currentScope, autoCommit, t])
+  }, [activeWorkspacePath, result, currentScope, autoCommit])
 
   // 全流程:刷新状态
   const handleRefreshPipelineStatus = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     const pid = pipelineIdInput || pipelineResult?.pipelineId
     if (!workspacePath || !pid) {
-      toast.error(t('pipelineIdRequired'))
+      toast.error('请先填写 pipeline ID 或启动流水线')
       return
     }
     try {
@@ -659,21 +642,21 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       if (scopePath.trim()) qs.concat(`&scopePath=${encodeURIComponent(scopePath.trim())}`)
       const r = await fetchApi<SpecPipelineStatusResult>(`/api/spec/pipeline-status?${qs}`)
       if (!r.success || !r.data) {
-        toast.error(t('statusQueryFailed'), { description: r.error || t('unknownError') })
+        toast.error('状态查询失败', { description: r.error || '未知错误' })
         return
       }
       setPipelineStatus(r.data)
     } catch (e) {
-      toast.error(t('statusQueryFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('状态查询失败', { description: e instanceof Error ? e.message : String(e) })
     }
-  }, [activeWorkspacePath, pipelineIdInput, pipelineResult, scopeType, scopePath, t])
+  }, [activeWorkspacePath, pipelineIdInput, pipelineResult, scopeType, scopePath])
 
   // 全流程:回滚
   const handleRollback = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     const backupDir = pipelineResult?.backupDir || pipelineStatus?.backupDir
     if (!workspacePath || !backupDir) {
-      toast.error(t('noBackupDir'))
+      toast.error('无备份目录可回滚')
       return
     }
     setPipelineLoading(true)
@@ -683,30 +666,28 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         body: JSON.stringify({ workspacePath, backupDir }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('rollbackFailed'), { description: r.error || t('unknownError') })
+        toast.error('回滚失败', { description: r.error || '未知错误' })
         return
       }
-      toast.success(t('rolledBack', { count: r.data.rolled }), {
-        description: r.data.errors.length
-          ? t('rollbackErrorsDesc', { count: r.data.errors.length })
-          : t('noErrors'),
+      toast.success(`已回滚 ${r.data.rolled} 个文件`, {
+        description: r.data.errors.length ? `${r.data.errors.length} 个错误` : '无错误',
       })
     } catch (e) {
-      toast.error(t('rollbackFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('回滚失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setPipelineLoading(false)
     }
-  }, [activeWorkspacePath, pipelineResult, pipelineStatus, t])
+  }, [activeWorkspacePath, pipelineResult, pipelineStatus])
 
   // 影响分析
   const handleAnalyzeImpact = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'))
+      toast.error('未绑定工作区')
       return
     }
     if (!impactInput.trim()) {
-      toast.error(t('impactRequired'))
+      toast.error('请填写拟修改内容')
       return
     }
     setImpactLoading(true)
@@ -720,18 +701,15 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('impactFailed'), { description: r.error || t('unknownError') })
+        toast.error('影响分析失败', { description: r.error || '未知错误' })
         return
       }
       setImpactResult(r.data)
-      toast.success(t('impactCompleted'), {
-        description: t('impactDesc', {
-          risk: t(RISK_LABEL[r.data.riskLevel] ?? r.data.riskLevel),
-          files: r.data.affectedFiles.length,
-        }),
+      toast.success('影响分析完成', {
+        description: `风险: ${t(RISK_LABEL[r.data.riskLevel] ?? r.data.riskLevel)} · 文件 ${r.data.affectedFiles.length}`,
       })
     } catch (e) {
-      toast.error(t('impactFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('影响分析失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setImpactLoading(false)
     }
@@ -757,11 +735,11 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
   const handleCreateBranch = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'))
+      toast.error('未绑定工作区')
       return
     }
     if (!newBranchName.trim()) {
-      toast.error(t('branchNameRequired'))
+      toast.error('请填写分支名')
       return
     }
     setBranchLoading(true)
@@ -776,18 +754,18 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
       if (!r.success || !r.data) {
-        toast.error(t('branchCreateFailed'), { description: r.error || t('unknownError') })
+        toast.error('分支创建失败', { description: r.error || '未知错误' })
         return
       }
-      toast.success(t('branchCreated'), { description: r.data.name })
+      toast.success('分支已创建', { description: r.data.name })
       setNewBranchName('')
       void refreshBranches()
     } catch (e) {
-      toast.error(t('branchCreateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('分支创建失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBranchLoading(false)
     }
-  }, [activeWorkspacePath, newBranchName, branchBaseVersion, currentScope, refreshBranches, t])
+  }, [activeWorkspacePath, newBranchName, branchBaseVersion, currentScope, refreshBranches])
 
   // 版本树:合并分支
   const handleMergeBranch = React.useCallback(
@@ -802,25 +780,25 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
           body: JSON.stringify({ scope: currentScope, workspacePath, branchName }),
         })
         if (!r.success || !r.data) {
-          toast.error(t('mergeFailed'), { description: r.error || t('unknownError') })
+          toast.error('合并失败', { description: r.error || '未知错误' })
           return
         }
         if (r.data.conflicts.length > 0) {
           setMergeConflicts(r.data.conflicts)
-          toast.warning(t('mergedWithConflicts'), {
-            description: t('conflictsResolvedDesc', { count: r.data.conflicts.length }),
+          toast.warning('合并完成但有冲突', {
+            description: `${r.data.conflicts.length} 处冲突已用 LLM 解决`,
           })
         } else {
-          toast.success(t('branchMerged'), { description: branchName })
+          toast.success('分支已合并', { description: branchName })
         }
         void refreshBranches()
       } catch (e) {
-        toast.error(t('mergeFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error('合并失败', { description: e instanceof Error ? e.message : String(e) })
       } finally {
         setBranchLoading(false)
       }
     },
-    [activeWorkspacePath, currentScope, refreshBranches, t],
+    [activeWorkspacePath, currentScope, refreshBranches],
   )
 
   // 版本树:废弃分支
@@ -838,18 +816,18 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
           },
         )
         if (!r.success || !r.data) {
-          toast.error(t('abandonFailed'), { description: r.error || t('unknownError') })
+          toast.error('废弃失败', { description: r.error || '未知错误' })
           return
         }
-        toast.success(t('branchAbandoned'), { description: branchName })
+        toast.success('分支已废弃', { description: branchName })
         void refreshBranches()
       } catch (e) {
-        toast.error(t('abandonFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error('废弃失败', { description: e instanceof Error ? e.message : String(e) })
       } finally {
         setBranchLoading(false)
       }
     },
-    [activeWorkspacePath, currentScope, refreshBranches, t],
+    [activeWorkspacePath, currentScope, refreshBranches],
   )
 
   // 版本树:查看分支 diff
@@ -868,28 +846,28 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         if (scopePath.trim()) qs.concat(`&scopePath=${encodeURIComponent(scopePath.trim())}`)
         const r = await fetchApi<SpecBranchDiffResult>(`/api/spec/branch/diff?${qs}`)
         if (!r.success || !r.data) {
-          toast.error(t('branchDiffFailed'), { description: r.error || t('unknownError') })
+          toast.error('diff 失败', { description: r.error || '未知错误' })
           return
         }
         setBranchDiffResult(r.data)
       } catch (e) {
-        toast.error(t('branchDiffFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error('diff 失败', { description: e instanceof Error ? e.message : String(e) })
       } finally {
         setBranchLoading(false)
       }
     },
-    [activeWorkspacePath, scopeType, scopePath, t],
+    [activeWorkspacePath, scopeType, scopePath],
   )
 
   // 智能生成:从需求生成 spec 草稿
   const handleGenerateFromRequirement = React.useCallback(async () => {
     const workspacePath = activeWorkspacePath
     if (!workspacePath) {
-      toast.error(t('unboundWorkspace'))
+      toast.error('未绑定工作区')
       return
     }
     if (!requirementInput.trim()) {
-      toast.error(t('requirementRequired'))
+      toast.error('请填写需求描述')
       return
     }
     setGenLoading(true)
@@ -906,19 +884,19 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         },
       )
       if (!r.success || !r.data) {
-        toast.error(t('smartGenerateFailed'), { description: r.error || t('unknownError') })
+        toast.error('智能生成失败', { description: r.error || '未知错误' })
         return
       }
       setGenResult(r.data)
-      toast.success(t('specDraftGenerated'), {
-        description: t('sectionsDesc', { count: r.data.sections.length }),
+      toast.success('spec 草稿已生成', {
+        description: `${r.data.sections.length} 个章节`,
       })
     } catch (e) {
-      toast.error(t('smartGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error('智能生成失败', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setGenLoading(false)
     }
-  }, [activeWorkspacePath, requirementInput, requirementFormat, t])
+  }, [activeWorkspacePath, requirementInput, requirementFormat])
 
   // 导出 markdown
   const handleDownload = React.useCallback(() => {

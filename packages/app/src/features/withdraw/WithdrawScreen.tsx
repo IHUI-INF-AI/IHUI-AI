@@ -22,8 +22,6 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
 
@@ -49,7 +47,6 @@ export function WithdrawScreen({
   bankCardId,
   loading,
   error,
-  toastError,
   success,
   onAmountChange,
   onBankCardIdChange,
@@ -208,8 +205,7 @@ export function WithdrawScreen({
             </>
           ) : null}
 
-          {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
-          {toastError ? <ErrorToast message={toastError} /> : null}
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
           <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={busy}>
             <Text style={styles.submitText}>
@@ -257,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.lg,
     },
     balanceLabel: { ...rnType.body, color: tk.text.secondary },
     balanceValue: {
@@ -350,6 +346,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
+    errorText: { ...rnType.body, color: tk.danger.deepText, marginTop: rnSpacing.xs },
     successText: { ...rnType.body, color: tk.success.deepText, marginTop: rnSpacing.xs },
     submitBtn: {
       marginTop: rnSpacing.xl,

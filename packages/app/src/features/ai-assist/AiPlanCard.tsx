@@ -12,7 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -68,7 +68,6 @@ function StepMark({
   if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
   if (state === 'failed')
     return (
-      /* error-presentation-exempt: AI 执行计划步骤失败时显示的叉号状态图标，属于步骤状态数据 */
       <Text
         style={{
           fontSize: rnType.label.size,
@@ -199,10 +198,12 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.containerStrong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.body.size,

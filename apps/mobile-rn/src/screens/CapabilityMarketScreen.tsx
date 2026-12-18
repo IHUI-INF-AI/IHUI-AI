@@ -28,9 +28,9 @@ import {
   SegmentedTabs,
   SearchInput,
   PageShell,
-  ErrorState,
 } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -151,7 +151,7 @@ export function CapabilityMarketScreen() {
       <View style={styles.tabs}>
         <SegmentedTabs
           items={[
-            { id: 'market', label: '能力管理' },
+            { id: 'market', label: '能力市场' },
             { id: 'overview', label: '能力总览' },
           ]}
           value={tab}
@@ -177,12 +177,15 @@ export function CapabilityMarketScreen() {
               <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载能力…</Text>
             </View>
           ) : error ? (
-            <ErrorState
-              colorScheme={resolvedTheme}
-              dense
-              message={error}
-              onRetry={() => void load(query, category)}
-            />
+            <View style={styles.center}>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+              <Text
+                style={[styles.retry, { color: tk.text.primary }]}
+                onPress={() => void load(query, category)}
+              >
+                重试
+              </Text>
+            </View>
           ) : items.length === 0 ? (
             <View style={styles.center}>
               <Text style={[styles.hint, { color: tk.text.secondary }]}>没有匹配的能力</Text>
@@ -201,7 +204,9 @@ export function CapabilityMarketScreen() {
                   style={[
                     styles.card,
                     {
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
+                      borderColor: tk.line.divider,
                     },
                   ]}
                 >
@@ -263,11 +268,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  cats: { gap: rnSpacing.sm },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: {
     borderRadius: rnRadiusFor.card,

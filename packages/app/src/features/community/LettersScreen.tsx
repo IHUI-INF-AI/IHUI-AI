@@ -15,7 +15,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 私信会话列表共享屏 —— 承载 web /letters 左侧栏(同口径:昵称搜索 300ms 防抖、
  * 15s 自动刷新、未读点=对方发来且未读、最新一条摘要)。web 双栏布局在移动端拆为
@@ -96,7 +95,7 @@ export function LettersScreen({
             {loading ? (
               <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
             ) : error ? (
-              <ErrorToast message={error} />
+              <Text style={styles.error}>{error}</Text>
             ) : rows.length === 0 ? (
               <EmptyState
                 icon={MessageSquare}
@@ -115,7 +114,7 @@ export function LettersScreen({
                     onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}
                   >
                     <View style={styles.avatarBox}>
-                      <Avatar size={36} name={item.counterpartName} />
+                      <Avatar size={'sm'} name={item.counterpartName} />
                       {item.unread ? <View style={styles.unreadDot} /> : null}
                     </View>
                     <View style={styles.rowMain}>
@@ -163,17 +162,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     searchBox: { marginTop: rnSpacing.md },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-    },
-    muted: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
+    error: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     listContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     row: {

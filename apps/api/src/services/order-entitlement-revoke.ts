@@ -30,8 +30,8 @@ import {
   apiSubscriptions,
   auditLogs,
   developerApiKeys,
-  apiQuotaGrants,
   developerSubscriptions,
+  tokenFlows,
   users,
   userVips,
 } from '@ihui/database'
@@ -40,7 +40,8 @@ import type { DbTx } from '../db/payment-queries.js'
 import { getEntitlementsByLevelValue } from './plan-entitlement-service.js'
 import { logger } from '../utils/logger.js'
 
-/** API 订阅配额旧来源为 token_flows.op_type=6，现已迁至 api_quota_grants 独立台账 */
+/** token_flows.op_type=6:API 订阅配额(见 schema/wallet.ts 的单位说明) */
+const API_QUOTA_OP_TYPE = 6
 
 export interface RevokeOrderEntitlementsResult {
   /** 本次是否取消了该订单的 VIP 卡 */
@@ -191,23 +192,30 @@ async function revokeApiSubscription(
   now: Date,
   result: RevokeOrderEntitlementsResult,
 ): Promise<void> {
-  // 幂等:已有回收台账即视为回收过(api_quota_grants (order_no, kind) 唯一)
+  // 幂等:已有冲减流水即视为回收过(唯一索引 (related_order_no, op_type) 同键)
   const [alreadyRevoked] = await tx
-    .select({ id: apiQuotaGrants.id })
-    .from(apiQuotaGrants)
-    .where(and(eq(apiQuotaGrants.orderNo, order.orderNo), eq(apiQuotaGrants.kind, 'revoke')))
+    .select({ id: tokenFlows.id })
+    .from(tokenFlows)
+    .where(
+      and(
+        eq(tokenFlows.relatedOrderNo, `refund:${order.orderNo}`),
+        eq(tokenFlows.opType, API_QUOTA_OP_TYPE),
+      ),
+    )
     .limit(1)
   if (alreadyRevoked) return
 
-  // 发放台账 = 该订单实际发放量;没有台账说明从未发放(未走完激活)→ 不误扣
+  // 发放流水 = 该订单实际发放量;没有流水说明从未发放(未走完激活)→ 不误扣
   const [grant] = await tx
-    .select({ amount: apiQuotaGrants.amount })
-    .from(apiQuotaGrants)
-    .where(and(eq(apiQuotaGrants.orderNo, order.orderNo), eq(apiQuotaGrants.kind, 'grant')))
+    .select({ quantity: tokenFlows.quantity })
+    .from(tokenFlows)
+    .where(
+      and(eq(tokenFlows.relatedOrderNo, order.orderNo), eq(tokenFlows.opType, API_QUOTA_OP_TYPE)),
+    )
     .limit(1)
   if (!grant) return
 
-  const issued = Number(grant.amount)
+  const issued = Number(grant.quantity)
   if (!Number.isFinite(issued)) return
 
   // 取消该订单的订阅实例(窗口型限额随之失效)
@@ -276,15 +284,15 @@ async function revokeApiSubscription(
   // 留痕:冲减流水(quantity 为负数或 0,balanceAfter 写落库后的真实配额)
   result.quotaRevoked = quotaRevoked
   await tx
-    .insert(apiQuotaGrants)
+    .insert(tokenFlows)
     .values({
       userId: order.userId!,
-      orderNo: order.orderNo,
-      kind: 'revoke',
-      amount: quotaRevoked === -1 ? -1 : -quotaRevoked,
+      opType: API_QUOTA_OP_TYPE,
+      quantity: quotaRevoked === -1 ? -1 : -quotaRevoked,
       balanceAfter,
-      description: `退款回收 API 订阅配额:${order.orderNo}`,
+      remark: `退款回收 API 订阅配额:${order.orderNo}`,
+      relatedOrderNo: `refund:${order.orderNo}`,
     })
-    .onConflictDoNothing({ target: [apiQuotaGrants.orderNo, apiQuotaGrants.kind] })
+    .onConflictDoNothing({ target: [tokenFlows.relatedOrderNo, tokenFlows.opType] })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

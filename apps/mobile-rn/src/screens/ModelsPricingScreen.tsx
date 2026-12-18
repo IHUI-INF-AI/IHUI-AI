@@ -16,8 +16,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, SearchInput, ErrorState } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, SearchInput } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -27,6 +28,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -63,6 +65,7 @@ function priceText(row: PricingRow): string {
 export function ModelsPricingScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<PricingRow[]>([])
@@ -139,12 +142,15 @@ export function ModelsPricingScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载价目表…</Text>
         </View>
       ) : error ? (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={error}
-          onRetry={() => void load(1, query, true)}
-        />
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+          <Text
+            style={[styles.retry, { color: tk.text.primary }]}
+            onPress={() => void load(1, query, true)}
+          >
+            {t('modelsPricing.retry')}
+          </Text>
+        </View>
       ) : (
         <FlatList
           data={rows}
@@ -159,7 +165,9 @@ export function ModelsPricingScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
                 },
               ]}
             >
@@ -196,7 +204,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

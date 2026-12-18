@@ -214,7 +214,7 @@ function insertTranslation(_original: string, translated: string) {
   style.textContent = `
     :host { all: initial; }
     .tx {
-      /* shadow DOM 隔离环境内保留品牌强调色;左侧分隔线取固定深色档案的 stroke-selected 角色 */
+      /* shadow DOM 隔离环境内保留品牌强调色;左侧分隔线走本地 accent 变量 */
       --color-info: #14b8a6;
       --color-line-selected: #a3c4d6;
       --color-info-foreground: #0f766e;

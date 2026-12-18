@@ -7,7 +7,7 @@
  *
  * 与 web `app/gen-ui-audit-verify/client.tsx` 的契约逐条对齐：
  *  - 文件在端侧选＋读文本（`pickJson` 注入，共享包不碰平台 API）；
- *  - 验签 POST /api/gen-ui/spec-events/public/verify，body { package: <解析后的 JSON> }；
+ *  - 验签 POST `/api/gen-ui/spec-events/public/verify`，body `{ package: <解析后的 JSON> }`；
  *  - 响应 `{ valid, reason, computedHash, signature }` 原样呈现；
  *  - 公开公钥走 `/api/gen-ui/spec-events/public-key`，2026-12-16 起在端内展开查看，
  *    不再打开系统浏览器。
@@ -33,7 +33,6 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
 export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
@@ -234,7 +233,9 @@ export function GenUiAuditVerifyScreen({
             ) : null}
           </View>
           {publicKeyError ? (
-            <ErrorToast message={`${t('genUiVerify.error')}: ${publicKeyError}`} />
+            <Text style={styles.error}>
+              {t('genUiVerify.error')}: {publicKeyError}
+            </Text>
           ) : null}
           {publicKey ? (
             <View style={styles.codeBlock}>
@@ -252,11 +253,14 @@ export function GenUiAuditVerifyScreen({
             <Text style={styles.hint}>{t('genUiVerify.empty')}</Text>
           ) : null}
           {busy ? <Text style={styles.hint}>{t('genUiVerify.busy')}</Text> : null}
-          {error ? <ErrorToast message={`${t('genUiVerify.error')}: ${error}`} /> : null}
+          {error ? (
+            <Text style={styles.error}>
+              {t('genUiVerify.error')}: {error}
+            </Text>
+          ) : null}
 
           {result ? (
             <View style={styles.resultBox}>
-              {/* error-presentation-exempt: 生成式 UI 审计校验的通过/失败结论词，属于校验结果数据 */}
               <Text
                 style={[styles.verdict, { color: result.valid ? tk.brand.cta : tk.line.danger }]}
               >
@@ -295,7 +299,7 @@ const createStyles = (tk: AppThemeTokens) =>
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     kicker: {
       color: tk.brand.cta,
@@ -323,6 +327,7 @@ const createStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.size * 1.6,
     },
+    error: { color: tk.line.danger, fontSize: rnType.bodySm.size },
     // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       marginTop: rnSpacing.xs,

@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { Building2, Loader2, RefreshCw } from 'lucide-react'
 import { Alert, confirmDialog } from '@/components/feedback'
 import {
@@ -35,13 +34,11 @@ function failureFromResult(
 }
 
 /** 按 HTTP 状态码给出明确的无权限/失败文案;其余透传后端 message。 */
-type TenantTranslate = (key: string, values?: Record<string, string | number>) => string
-
-function describeFailure(err: unknown, fallback: string, t: TenantTranslate): string {
+function describeFailure(err: unknown, fallback: string): string {
   const status = (err as ApiFailure | undefined)?.status
-  if (status === 401) return t('noAuth')
-  if (status === 403) return t('needAdmin')
-  if (status === 404) return t('notFound')
+  if (status === 401) return '请先登录后再查看企业应用凭据'
+  if (status === 403) return '需要租户管理员权限才能管理企业应用凭据'
+  if (status === 404) return '当前租户不存在，或你无权访问该租户的应用凭据'
   return (err as Error).message || fallback
 }
 
@@ -56,7 +53,6 @@ function readSubdomain(): string {
 }
 
 export default function TenantAppsPage() {
-  const t = useTranslations('tenantApps')
   const [tenantKey, setTenantKey] = React.useState('')
   const [apps, setApps] = React.useState<TenantApp[]>([])
   const [secrets, setSecrets] = React.useState<Record<string, string>>({})
@@ -78,16 +74,16 @@ export default function TenantAppsPage() {
         '/api/tenant-platform-apps/',
         { headers },
       )
-      if (!res.success) throw failureFromResult(res, t('readFailed'))
-      if (!res.data) throw new Error(t('readFailed'))
+      if (!res.success) throw failureFromResult(res, '读取失败')
+      if (!res.data) throw new Error('读取失败')
       setApps(res.data.apps)
       setMessage(null)
     } catch (err) {
-      setMessage({ type: 'error', text: describeFailure(err, t('readTenantFailed'), t) })
+      setMessage({ type: 'error', text: describeFailure(err, '读取租户应用凭据失败') })
     } finally {
       setLoading(false)
     }
-  }, [headers, t])
+  }, [headers])
 
   React.useEffect(() => {
     const saved = localStorage.getItem('ihui_tenant_apps_tenant')
@@ -123,39 +119,33 @@ export default function TenantAppsPage() {
         body: JSON.stringify(body),
         headers,
       })
-      if (!res.success) throw failureFromResult(res, t('saveFailed'))
+      if (!res.success) throw failureFromResult(res, '保存失败')
       setSecrets((prev) => ({ ...prev, [app.platform]: '' }))
       setMessage({
         type: 'success',
-        text: t('saved', {
-          name: PLATFORM_META[app.platform]
-            ? t(PLATFORM_META[app.platform]!.labelKey)
-            : app.platform,
-        }),
+        text: `${PLATFORM_META[app.platform]?.label ?? app.platform} 已保存`,
       })
       await load()
     } catch (err) {
-      setMessage({ type: 'error', text: describeFailure(err, t('saveFailed'), t) })
+      setMessage({ type: 'error', text: describeFailure(err, '保存失败') })
     } finally {
       setBusy('')
     }
   }
 
   const remove = async (app: TenantApp): Promise<void> => {
-    const label = PLATFORM_META[app.platform]
-      ? t(PLATFORM_META[app.platform]!.labelKey)
-      : app.platform
-    if (!(await confirmDialog({ title: t('deleteTitle', { label }) }))) return
+    const label = PLATFORM_META[app.platform]?.label ?? app.platform
+    if (!(await confirmDialog({ title: `删除 ${label} 的本租户凭据？` }))) return
     setBusy(app.platform)
     try {
       const res = await fetchApi(`/api/tenant-platform-apps/${app.platform}`, {
         method: 'DELETE',
         headers,
       })
-      if (!res.success) throw failureFromResult(res, t('deleteFailed'))
+      if (!res.success) throw failureFromResult(res, '删除失败')
       await load()
     } catch (err) {
-      setMessage({ type: 'error', text: describeFailure(err, t('deleteFailed'), t) })
+      setMessage({ type: 'error', text: describeFailure(err, '删除失败') })
     } finally {
       setBusy('')
     }
@@ -168,14 +158,14 @@ export default function TenantAppsPage() {
         '/api/tenant-platform-apps/import-env',
         { method: 'POST', body: JSON.stringify({}), headers },
       )
-      if (!res.success) throw failureFromResult(res, t('importFailed'))
+      if (!res.success) throw failureFromResult(res, '导入失败')
       setMessage({
         type: 'success',
-        text: t('imported', { imported: res.data?.imported.length ?? 0, skipped: res.data?.skipped.length ?? 0 }),
+        text: `已导入 ${res.data?.imported.length ?? 0} 个平台，跳过 ${res.data?.skipped.length ?? 0} 个`,
       })
       await load()
     } catch (err) {
-      setMessage({ type: 'error', text: describeFailure(err, t('importFailed'), t) })
+      setMessage({ type: 'error', text: describeFailure(err, '导入失败') })
     } finally {
       setBusy('')
     }
@@ -186,26 +176,26 @@ export default function TenantAppsPage() {
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Building2 className="h-6 w-6 text-primary" aria-hidden="true" />
-          <span>{t('title')}</span>
+          <span>企业应用凭据</span>
         </h1>
         <p className="page-subtitle">
-          {t('subtitle')}
+          每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。
         </p>
       </div>
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">{t('currentTenant')}</CardTitle>
+          <CardTitle className="text-body">当前租户</CardTitle>
           <CardDescription>
-            {t('tenantDesc')}
+            访问租户子域名时可留空；本地开发或主域访问时填租户 UUID/slug。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 min-[640px]:flex-row">
           <Input
             value={tenantKey}
             onChange={(e) => saveTenantKey(e.target.value)}
-            placeholder={t('tenantPlaceholder')}
-            aria-label={t('tenantAria')}
+            placeholder="租户 UUID 或 slug，例如 acme"
+            aria-label="租户标识"
           />
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
             {loading ? (
@@ -213,10 +203,10 @@ export default function TenantAppsPage() {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            <span>{t('refresh')}</span>
+            <span>刷新</span>
           </Button>
           <Button variant="outline" onClick={() => void importEnv()} disabled={busy === 'import'}>
-            <span>{t('importEnv')}</span>
+            <span>导入现有环境凭据</span>
           </Button>
         </CardContent>
       </Card>
@@ -232,7 +222,7 @@ export default function TenantAppsPage() {
         <Card>
           <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('loadingData')}
+            正在读取…
           </CardContent>
         </Card>
       ) : (

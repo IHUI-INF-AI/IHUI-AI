@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Mail, MessageSquare, Bell, Volume2, Loader2, Check, Play } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Switch, TapTarget } from '@ihui/ui-react'
@@ -70,7 +69,6 @@ export default function NotificationsPage() {
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(NOTIFICATION_DEFAULTS)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [reloadKey, setReloadKey] = React.useState(0)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   // 系统级通知权限三态:默认 unjudged,绝不在查询前预设 allowed。
   const [systemPermission, setSystemPermission] =
@@ -125,7 +123,7 @@ export default function NotificationsPage() {
     return () => {
       cancelled = true
     }
-  }, [t, allow, setSoundEnabled, reloadKey])
+  }, [t, allow, setSoundEnabled])
 
   React.useEffect(() => {
     if (!allow) return
@@ -211,11 +209,7 @@ export default function NotificationsPage() {
             {tc('loading')}
           </div>
         ) : error ? (
-          <ErrorState
-            message={t('notificationsLoadFailed')}
-            onRetry={() => setReloadKey((k) => k + 1)}
-            retryLabel="重试"
-          />
+          <p className="py-8 text-center text-body text-destructive">{error}</p>
         ) : (
           <>
             <Card>

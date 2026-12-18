@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -154,7 +154,20 @@ export function AgentKanbanScreen() {
           按状态浏览 Agent 任务。点「流转」选目标状态,合法性由服务端判定。
         </Text>
 
-        <ErrorToast message={error} />
+        {error ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.danger,
+              },
+            ]}
+          >
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
+          </View>
+        ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
         {!loading && tasks.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>这个状态下还没有任务。</Text>
@@ -170,7 +183,9 @@ export function AgentKanbanScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
                 },
               ]}
             >
@@ -247,7 +262,7 @@ export function AgentKanbanScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

@@ -209,16 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    head: {
-      marginTop: rnSpacing.sm,
-      marginBottom: rnSpacing.md,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-    },
     /* space-between 行内的可点读数必须先被压缩 ⇒ 锁 flexShrink:0，否则名称完整、编辑键被挤扁 */
-    headMain: { flex: 1, flexShrink: 1 },
     editBtn: {
       flexShrink: 0,
       paddingHorizontal: rnSpacing.md,
@@ -246,9 +237,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     capabilitiesCard: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.containerStrong,
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },

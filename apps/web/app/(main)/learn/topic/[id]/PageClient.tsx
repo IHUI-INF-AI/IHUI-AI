@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -31,40 +31,33 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { fetchPremiumLessons, loadTopic, type TopicLesson } from '../helpers'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 
 export default function LearnTopicDetailPage() {
   const t = useTranslations('learnTopicPage')
-  const tc = useTranslations('common')
   const { id } = useParams<{ id: string }>()
-  const { data, isLoading, error, refetch } = useQuery({
+  const router = useRouter()
+  const { data, isLoading, error } = useQuery({
     queryKey: ['learn', 'topic', id],
     queryFn: () => loadTopic(id),
   })
 
   const [premiumLessons, setPremiumLessons] = React.useState<TopicLesson[]>([])
   const [premiumError, setPremiumError] = React.useState(false)
-  const [premiumLoading, setPremiumLoading] = React.useState(false)
-  const [premiumReloadKey, setPremiumReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (data?.source === 'premium') {
       setPremiumError(false)
-      setPremiumLoading(true)
       fetchPremiumLessons(id)
         .then(setPremiumLessons)
         .catch(() => {
           setPremiumLessons([])
           setPremiumError(true)
         })
-        .finally(() => setPremiumLoading(false))
     } else {
       setPremiumLessons([])
       setPremiumError(false)
-      setPremiumLoading(false)
     }
-  }, [data, id, premiumReloadKey])
+  }, [data, id])
 
   if (isLoading)
     return (
@@ -76,23 +69,16 @@ export default function LearnTopicDetailPage() {
 
   if (error || !data)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-        <Link
-          href="/learn/topic"
+      <div className="mx-auto w-full max-w-4xl space-y-4">
+        <button
+          type="button"
+          onClick={() => router.push('/learn/topic')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
-        </Link>
-        {error ? (
-          <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
-            onRetry={() => void refetch()}
-            retryLabel={tc('retry')}
-          />
-        ) : (
-          <Empty icon={Layers} title={t('notExists')} />
-        )}
+        </button>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notExists')}</div>
       </div>
     )
 
@@ -174,21 +160,14 @@ export default function LearnTopicDetailPage() {
       {/* 包含的课程列表 */}
       <section className="space-y-3">
         <h2 className="section-title">{t('includes')}</h2>
-        {premiumLoading ? (
-          <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {tc('loading')}
+        {lessons.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+            <PlayCircle className="h-8 w-8 text-muted-foreground" />
+            <p className="text-body text-muted-foreground">
+              {source === 'premium' && premiumError ? t('premiumLoadFailed') : t('noLessons')}
+            </p>
           </div>
-        ) : source === 'premium' && premiumError ? (
-          <ErrorState
-            dense
-            message={t('premiumLoadFailed')}
-            onRetry={() => setPremiumReloadKey((k) => k + 1)}
-            retryLabel={tc('retry')}
-          />
-        ) : lessons.length === 0 ? (
-            <Empty icon={PlayCircle} title={t('noLessons')} />
-          ) : (
+        ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {lessons.map((lesson: TopicLesson) => {
               const title = lesson.title ?? lesson.name ?? ''

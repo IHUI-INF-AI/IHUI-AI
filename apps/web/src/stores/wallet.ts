@@ -43,7 +43,7 @@ export const useWalletStore = create<WalletState>()(
           set({ loading: false, error: res.error })
           return
         }
-        set({ balance: res.data.availableCents / 100, loading: false })
+        set({ balance: res.data.balance, loading: false })
         const withdrawRes = await getWithdrawRecords({ pageSize: 50 })
         if (withdrawRes.success) {
           set({ withdrawRecords: withdrawRes.data.list })

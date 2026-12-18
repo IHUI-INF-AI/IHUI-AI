@@ -15,7 +15,6 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -112,11 +111,7 @@ export function SkillMarketListScreen({
             onPress={onOpenPurchases}
             accessibilityRole="button"
           >
-            <ShoppingBag
-              size={NAVBAR_ACTION_GLYPH_PX}
-              color={tk.brandAccent.deep}
-              strokeWidth={2}
-            />
+            <ShoppingBag size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
           </Button>
         ) : null}

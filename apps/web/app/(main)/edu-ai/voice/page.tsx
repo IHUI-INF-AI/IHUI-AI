@@ -12,7 +12,7 @@ import { Loader2, Mic, Phone, PhoneOff } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 interface SessionResponse {
@@ -189,7 +189,12 @@ export default function VoicePage() {
             </div>
 
             {errorMsg && (
-              <ErrorState message={t('callError')} hint={errorMsg} dense />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.voice.error' }}
+                variant="danger"
+                title={t('callError')}
+                description={errorMsg}
+              />
             )}
 
             {!isCallActive && (

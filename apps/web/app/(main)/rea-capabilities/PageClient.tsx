@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { BadgeCheck, Check, Code, Copy, ExternalLink, Filter, Search, X } from 'lucide-react'
+import { BadgeCheck, Code, Copy, ExternalLink, Filter, Search } from 'lucide-react'
 
 import {
   REA_CAPABILITIES,
@@ -17,7 +17,6 @@ import {
 } from '@/data/rea-capabilities'
 import { Badge } from '@/components/data'
 import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
-import { copyTextToClipboard } from '@/lib/clipboard'
 import { PageShell } from '@/components/common'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
@@ -78,27 +77,8 @@ export default function ReaCapabilitiesPageClient() {
     })
   }, [q, category, source])
 
-  const [copiedTarget, setCopiedTarget] = React.useState<string | null>(null)
-  const [copyErrorTarget, setCopyErrorTarget] = React.useState<string | null>(null)
-  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  React.useEffect(
-    () => () => {
-      if (copyTimer.current) clearTimeout(copyTimer.current)
-    },
-    [],
-  )
-  const copyTarget = async (target: string) => {
-    const ok = await copyTextToClipboard(target)
-    if (copyTimer.current) clearTimeout(copyTimer.current)
-    if (ok) {
-      setCopiedTarget(target)
-      setCopyErrorTarget(null)
-      copyTimer.current = setTimeout(() => setCopiedTarget(null), 1500)
-    } else {
-      setCopiedTarget(null)
-      setCopyErrorTarget(target)
-      copyTimer.current = setTimeout(() => setCopyErrorTarget(null), 3000)
-    }
+  const copyTarget = (target: string) => {
+    void navigator.clipboard.writeText(target)
   }
 
   return (
@@ -132,7 +112,7 @@ export default function ReaCapabilitiesPageClient() {
           <NativeSelect
             value={category}
             onChange={(e) => setCategory(e.target.value as ReaCategory | '')}
-            className="rounded-md border border-line-container bg-card px-3 py-2 text-body text-foreground"
+            className="rounded-md bg-card px-3 py-2 text-body text-foreground"
             aria-label="按分类筛选"
           >
             <option value="">全部分类</option>
@@ -145,7 +125,7 @@ export default function ReaCapabilitiesPageClient() {
           <NativeSelect
             value={source}
             onChange={(e) => setSource(e.target.value as ReaSource | '')}
-            className="rounded-md border border-line-container bg-card px-3 py-2 text-body text-foreground"
+            className="rounded-md bg-card px-3 py-2 text-body text-foreground"
             aria-label="按源程序筛选"
           >
             <option value="">全部来源</option>
@@ -207,22 +187,10 @@ export default function ReaCapabilitiesPageClient() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={
-                          copiedTarget === c.target
-                            ? `已复制落位路径 ${c.target}`
-                            : copyErrorTarget === c.target
-                              ? `复制失败，请手动复制 ${c.target}`
-                              : `复制落位路径 ${c.target}`
-                        }
-                        onClick={() => void copyTarget(c.target)}
+                        aria-label={`复制落位路径 ${c.target}`}
+                        onClick={() => copyTarget(c.target)}
                       >
-                        {copiedTarget === c.target ? (
-                          <Check className="h-3.5 w-3.5 text-green-600" />
-                        ) : copyErrorTarget === c.target ? (
-                          <X className="h-3.5 w-3.5 text-red-600" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
+                        <Copy className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>

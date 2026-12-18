@@ -17,8 +17,7 @@ import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
 
 import { Card, CardContent, Button, Textarea } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { HrSelfLinkPanel } from '@/components/hr/hr-self-link-panel'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -121,7 +120,6 @@ function daysBetween(start: string, end: string): number {
 
 export default function MyLeavePage() {
   const t = useTranslations('hrAttendance')
-  const tc = useTranslations('common')
   const tn = useTranslations('nav')
   const { allow } = useAuthGate()
   const qc = useQueryClient()
@@ -194,11 +192,7 @@ export default function MyLeavePage() {
           {t('loading')}
         </div>
       ) : meQuery.error ? (
-        <ErrorState
-          message={(meQuery.error as Error).message || tc('loadFailed')}
-          onRetry={() => void meQuery.refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(meQuery.error as Error).message}</div>
       ) : !employee ? (
         // 未绑定:只展示待确认关联(HR 邀请 + 本人同意)或"联系 HR"提示
         <HrSelfLinkPanel />
@@ -281,14 +275,11 @@ export default function MyLeavePage() {
                 {t('loading')}
               </div>
             ) : leavesQuery.error ? (
-              <ErrorState
-                dense
-                message={(leavesQuery.error as Error).message || tc('loadFailed')}
-                onRetry={() => void leavesQuery.refetch()}
-                retryLabel={tc('retry')}
-              />
+              <div className="form-error-box">{(leavesQuery.error as Error).message}</div>
             ) : rows.length === 0 ? (
-              <Empty variant="bare" title={t('noData')} />
+              <div className="flex items-center justify-center rounded-lg py-6 text-body text-muted-foreground">
+                {t('noData')}
+              </div>
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">

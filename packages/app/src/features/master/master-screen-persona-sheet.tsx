@@ -21,7 +21,6 @@ import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
 import { CloseButton, Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 const EMPTY_PERSONA: MasterPersonaValue = {
   style: null,
   proactivity: null,
@@ -196,7 +195,13 @@ export function MasterPersonaSheet({
             只改说话方式；固定人格、工具面和审批纪律不受影响。
           </Text>
 
-          <ErrorToast message={error} />
+          {error ? (
+            <Text
+              style={[styles.sheetHint, { color: tk.danger.deepText, marginTop: rnSpacing.sm }]}
+            >
+              {error}
+            </Text>
+          ) : null}
 
           <View
             style={{

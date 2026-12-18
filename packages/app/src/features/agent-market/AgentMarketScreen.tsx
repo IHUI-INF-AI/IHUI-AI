@@ -28,7 +28,7 @@ import {
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, badgeTextStyle, cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
 
@@ -125,7 +125,6 @@ export function AgentMarketScreen({
           }
           renderItem={({ item }) => (
             <PressableCard
-              accessibilityRole="button"
               onPress={() => onPressItem(item.id)}
               style={styles.card}
               colorScheme={colorScheme}
@@ -205,10 +204,10 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 line.divider 立轮廓
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
     },
     cardHead: {
       flexDirection: 'row',

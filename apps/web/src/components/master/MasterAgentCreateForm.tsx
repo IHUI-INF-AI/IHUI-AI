@@ -19,13 +19,11 @@ import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
+import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
 import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
-
-import { masterRoleLabelKey } from './master-role-label-keys'
 import { MasterButton } from '@/components/master/master-button'
 
 export type { AgentCreateDraft }
@@ -77,13 +75,12 @@ export function MasterAgentCreateForm({
     toolOptions,
     tools,
   } = useAgentCreateModel({ knownTools, knownSkills, onSubmit })
-  const t = useTranslations('masterAgentForm')
 
   return (
     <div className="mb-3 rounded-lg bg-master-canvas p-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-size-label font-medium text-master-ink">{t('createTitle')}</p>
-        <p className="text-size-badge text-master-ink-faint">{t('createSubtitle')}</p>
+        <p className="text-size-label font-medium text-master-ink">新建智能体</p>
+        <p className="text-size-badge text-master-ink-faint">建完立刻能被总管派活</p>
       </div>
 
       {/* 2026-12-09：一句话起草。先给用户一份能落地的草案，比让他先想清角色/工具/提示词省事。 */}
@@ -97,15 +94,15 @@ export function MasterAgentCreateForm({
       {/* 表单常驻 320-380px 的中栏，`sm:` 看的是视口而不是容器宽度，两列会把
           中文名/角色压成半截。这里始终单列，窄栏也能读全。 */}
       <div className="mt-3 grid gap-3">
-        <Field label={t('fieldName')}>
+        <Field label="中文名（必填）">
           <input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            placeholder={t('fieldNamePlaceholder')}
+            placeholder="例如：周报整理员"
             className={inputClass}
           />
         </Field>
-        <Field label={t('fieldRole')}>
+        <Field label="角色（决定总管怎么用它）">
           <NativeSelect
             value={role}
             onChange={(event) => setRole(event.target.value)}
@@ -113,7 +110,7 @@ export function MasterAgentCreateForm({
           >
             {AGENT_ROLE_VALUES.map((value) => (
               <option key={value} value={value}>
-                {t(masterRoleLabelKey(value))}
+                {masterRoleLabel(value)}
               </option>
             ))}
           </NativeSelect>
@@ -121,7 +118,7 @@ export function MasterAgentCreateForm({
       </div>
 
       <div className="mt-3">
-        <span className="mb-1 block text-size-caption font-medium text-master-ink-muted">{t('fieldScope')}</span>
+        <span className="mb-1 block text-size-caption font-medium text-master-ink-muted">范围</span>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md p-0.5">
             {(['personal', 'team'] as const).map((value) => (
@@ -135,7 +132,7 @@ export function MasterAgentCreateForm({
                     : 'text-master-ink-muted hover:text-master-ink'
                 }`}
               >
-                {value === 'personal' ? t('scopePersonal') : t('scopeTeam')}
+                {value === 'personal' ? '只我自己用' : '团队共用'}
               </TapTarget>
             ))}
           </div>
@@ -143,10 +140,10 @@ export function MasterAgentCreateForm({
             <NativeSelect
               value={teamId}
               onChange={(event) => setTeamId(event.target.value)}
-              aria-label={t('teamSelectAria')}
+              aria-label="选择团队"
               className={`${inputClass} max-w-[15rem]`}
             >
-              <option value="">{t('teamSelectPlaceholder')}</option>
+              <option value="">选一个团队</option>
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
                   {team.name}
@@ -161,26 +158,26 @@ export function MasterAgentCreateForm({
       </div>
 
       <div className="mt-3">
-        <Field label={t('fieldOneLiner')}>
+        <Field label="一句话说清它能干什么（选填，但很值）">
           <input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder={t('fieldOneLinerPlaceholder')}
+            placeholder="例如：把一周的群消息和文档整理成一份周报"
             maxLength={200}
             className={inputClass}
           />
         </Field>
         <p className="mt-1 text-size-badge text-master-ink-faint">
-           {t('oneLinerHint')}
+          这句话会被搜索命中：以后你在对话里说「找个帮我写周报的」，总管靠它认人。
         </p>
       </div>
 
       <div className="mt-3">
-        <Field label={t('fieldModelOptional')}>
+        <Field label="模型（选填）">
           <input
             value={model}
             onChange={(event) => setModel(event.target.value)}
-            placeholder={t('modelPlaceholderPlatform')}
+            placeholder="留空走平台默认模型"
             className={inputClass}
           />
         </Field>
@@ -188,15 +185,15 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3 grid gap-3">
         <TokenListField
-          label={t('fieldTools')}
-          hint={t('toolsHint')}
+          label="工具"
+          hint="候选来自你已有的智能体；也可以直接输名字回车"
           value={tools}
           options={toolOptions}
           onChange={setTools}
         />
         <TokenListField
-          label={t('fieldSkills')}
-          hint={t('skillsHint')}
+          label="技能"
+          hint="留空表示不额外挂技能"
           value={skills}
           options={skillOptions}
           onChange={setSkills}
@@ -204,12 +201,12 @@ export function MasterAgentCreateForm({
       </div>
 
       <div className="mt-3">
-        <Field label={t('fieldPrompt')}>
+        <Field label="提示词">
           <Textarea
             value={systemPrompt}
             onChange={(event) => setSystemPrompt(event.target.value)}
             rows={5}
-            placeholder={t('promptPlaceholder')}
+            placeholder="告诉它：你是谁、怎么做事、什么情况下先停下来问"
             className={`${inputClass} resize-y leading-6`}
           />
         </Field>
@@ -227,11 +224,11 @@ export function MasterAgentCreateForm({
           onClick={onCancel}
           className="rounded-md px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
-          {t('cancel')}
+          取消
         </TapTarget>
         <MasterButton tone="inkSolid" size="compact" onClick={() => void submit()} disabled={busy}>
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {busy ? t('creating') : t('create')}
+          {busy ? '正在创建…' : '创建'}
         </MasterButton>
       </div>
     </div>

@@ -8,16 +8,14 @@
 
 import type { MemoryEntry, MemoryLayerItem, MemoryLayerKey } from '@ihui/api-client'
 
-export type MemoryT = (key: string, values?: Record<string, string | number>) => string
-
-const SCOPE_KEYS: Record<string, string> = {
-  working: 'scopeWorking',
-  episodic: 'scopeEpisodic',
-  semantic: 'scopeSemantic',
-  procedural: 'scopeProcedural',
-  user: 'scopeUser',
-  project: 'scopeProject',
-  global: 'scopeGlobal',
+const SCOPE_LABELS: Record<string, string> = {
+  working: '工作记忆',
+  episodic: '情景记忆',
+  semantic: '语义记忆',
+  procedural: '程序记忆',
+  user: '用户画像',
+  project: '项目记忆',
+  global: '全局记忆',
 }
 
 const MEMORY_CREATED_FORMAT = new Intl.DateTimeFormat('zh-CN', {
@@ -56,7 +54,7 @@ export interface ForgetTarget {
 }
 
 /** 把 Redis 条目按 scope 分组，转成面板统一形态。 */
-export function legacyGroupsOf(entries: MemoryEntry[], t: MemoryT): PanelGroup[] {
+export function legacyGroupsOf(entries: MemoryEntry[]): PanelGroup[] {
   const map = new Map<string, MemoryEntry[]>()
   for (const entry of entries) {
     const scope = entry.scope || 'global'
@@ -69,8 +67,8 @@ export function legacyGroupsOf(entries: MemoryEntry[], t: MemoryT): PanelGroup[]
     .map(([scope, items]) => ({
       key: `redis:${scope}`,
       scope,
-      label: t('legacyLabel', { label: SCOPE_KEYS[scope] ? t(SCOPE_KEYS[scope]) : scope }),
-      hint: t('legacyHint'),
+      label: `旧版 · ${SCOPE_LABELS[scope] ?? scope}`,
+      hint: '早期记忆库，按作用域存放',
       total: items.length,
       source: 'redis' as const,
       items: items.map((entry) => ({ id: entry.id, text: entry.text })),

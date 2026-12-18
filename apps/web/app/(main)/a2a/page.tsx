@@ -31,7 +31,7 @@ import {
 import { Alert } from '@/components/feedback'
 import { getA2ATaskStatus, listA2AAgents, registerA2AAgent, sendA2ATask } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 type TabKey = 'agents' | 'register' | 'tasks'
@@ -367,12 +367,10 @@ export default function A2APage() {
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : agentsError ? (
-            <ErrorState
-              message="智能体列表加载失败"
-              hint={agentsError}
-              onRetry={() => void loadAgents()}
-              retryLabel="重试"
-              dense
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.a2a.error' }}
+              variant="danger"
+              description={agentsError}
             />
           ) : agents.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10 text-center">
@@ -492,7 +490,12 @@ export default function A2APage() {
                 {t('register')}
               </Button>
               {registerError && (
-                <ErrorState message="注册智能体失败" hint={registerError} dense />
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.a2a.error' }}
+                  variant="danger"
+                  description={registerError}
+                  className="flex-1"
+                />
               )}
               {registerSuccess && (
                 <Alert variant="success" description={t('success')} className="flex-1" />
@@ -576,7 +579,12 @@ export default function A2APage() {
                   {t('sendTask')}
                 </Button>
                 {taskError && (
-                  <ErrorState message="任务发送失败" hint={taskError} dense />
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.a2a.error' }}
+                    variant="danger"
+                    description={taskError}
+                    className="flex-1"
+                  />
                 )}
               </div>
             </CardContent>
@@ -624,7 +632,11 @@ export default function A2APage() {
                 )}
 
                 {currentTask.status === 'failed' && currentTask.error && (
-                  <ErrorState message="任务执行失败" hint={currentTask.error} dense />
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.a2a.error' }}
+                    variant="danger"
+                    description={currentTask.error}
+                  />
                 )}
 
                 {currentTask.status === 'completed' &&

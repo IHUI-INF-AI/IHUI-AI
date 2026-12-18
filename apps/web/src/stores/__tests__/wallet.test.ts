@@ -86,21 +86,7 @@ describe('useWalletStore', () => {
   it('fetchBalance成功时更新balance和withdrawRecords', async () => {
     vi.mocked(getBalance).mockResolvedValue({
       success: true,
-      data: {
-        balanceCents: 20000,
-        dailyCents: 0,
-        reservedCents: 0,
-        frozenCents: 0,
-        availableCents: 20000,
-        totalEarnedCents: 50000,
-        totalSpentCents: 30000,
-        level: 0,
-        experience: 0,
-        commissionTotalCents: 0,
-        withdrawableCents: 20000,
-        withdrawalPendingCents: 0,
-        withdrawnCents: 0,
-      },
+      data: { balance: 200, frozenBalance: 0, totalRecharge: 500, totalWithdraw: 300 },
     })
     vi.mocked(getWithdrawRecords).mockResolvedValue({
       success: true,

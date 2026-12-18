@@ -222,7 +222,9 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.divider,
                   },
                 ]}
               >
@@ -253,7 +255,9 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.divider,
                   },
                 ]}
               >
@@ -275,7 +279,6 @@ export function KnowledgeGraphScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -285,7 +288,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   textarea: {
     borderRadius: rnRadiusFor.card,

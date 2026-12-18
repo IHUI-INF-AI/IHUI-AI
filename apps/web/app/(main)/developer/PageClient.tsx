@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DevSummary {
   callCount?: number
@@ -90,7 +90,7 @@ export default function DeveloperHomePageClient() {
 
   const summaryQ = useQuery({
     queryKey: ['developer', 'summary'],
-    queryFn: () => apiOrThrow<DevSummary>('/api/developer/summary'),
+    queryFn: () => apiOrThrow<DevSummary>('/api/developer/summary').catch(() => ({}) as DevSummary),
     enabled: allow,
   })
 
@@ -120,7 +120,9 @@ export default function DeveloperHomePageClient() {
   const todayUsageQ = useQuery({
     queryKey: ['developer', 'dashboard', 'usage', 'today', today],
     queryFn: () =>
-      apiOrThrow<DashboardUsage>(`/api/developer/relay/usage?groupBy=day&startDate=${today}`),
+      apiOrThrow<DashboardUsage>(`/api/developer/relay/usage?groupBy=day&startDate=${today}`).catch(
+        () => null,
+      ),
     enabled: allow,
   })
   const todayCostCents = todayUsageQ.data?.summary?.totalCostCents ?? 0
@@ -216,11 +218,10 @@ export default function DeveloperHomePageClient() {
   return (
     <PageShell className="space-y-4">
       {summaryQ.error && (
-        <ErrorState
-          message="开发者数据加载失败"
-          hint={(summaryQ.error as Error).message}
-          onRetry={() => void summaryQ.refetch()}
-          retryLabel="重试"
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.error' }}
+          variant="danger"
+          description={(summaryQ.error as Error).message}
         />
       )}
 
@@ -259,7 +260,7 @@ export default function DeveloperHomePageClient() {
                 </p>
               </div>
               <Link
-                href="/developer/relay/subscriptions"
+                href="/developer/subscription"
                 className="rounded-md bg-primary/10 px-3 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/20"
               >
                 {t('upgrade')}
@@ -280,9 +281,7 @@ export default function DeveloperHomePageClient() {
             </span>
           </div>
           <p className="mt-1 text-display font-semibold tabular-nums">
-            {todayUsageQ.isLoading || todayUsageQ.isError
-                ? '—'
-                : `¥${(todayCostCents / 100).toFixed(2)}`}
+            {todayUsageQ.isLoading ? '—' : `¥${(todayCostCents / 100).toFixed(2)}`}
           </p>
           <p className="mt-1 text-label text-muted-foreground">
             {tDash('dashboard.todayCostHint')}

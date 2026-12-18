@@ -226,7 +226,11 @@ def trim_redundant_calls(
        若这些前置排在 startEngine 后面,把它们移到 startEngine 之前,
        其余调用(post_tweet/displayCarStatus 等)相对位置不动。
 
-    任一规则若把整批删空,就保留原批(不制造空调用轮次)。
+    2026-12-19 修正:模型常在启动成功后的下一轮单独发出
+    ``releaseBrakePedal()``/``activateParkingBrake()``;旧逻辑“删空就保留原批”
+    会把这类唯一的破坏性调用原样放行。现在车控过滤允许整批删空,由调用方
+    ``AgentLoopV2`` 按“无工具调用、要求纯文本收尾”处理;其余规则仍保持
+    “整批删空不生效”的旧语义,避免把无关注入/探测轮清空。
     """
 
     calls = list(tool_calls)
@@ -275,8 +279,9 @@ def trim_redundant_calls(
             if lowered == "activateparkingbrake" and not parking_ok:
                 continue
             filtered.append(call)
-        if filtered:
-            calls = filtered
+        # 2026-12-19:允许车控冗余过滤整批删空(旧逻辑的 if filtered 会把
+        # 单独一条 releaseBrakePedal/activateParkingBrake 留下来执行)。
+        calls = filtered
 
         lowered_names = [
             str(getattr(call, "name", "") or "").strip().lower() for call in calls

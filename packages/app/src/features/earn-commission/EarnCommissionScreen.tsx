@@ -72,7 +72,7 @@ export function EarnCommissionScreen({
   return (
     <PageShell
       style={styles.root}
-      title={t('earnCommission.title')}
+      title={t('earnCommission.title') || '分佣计划'}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -80,7 +80,7 @@ export function EarnCommissionScreen({
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
-        title={t('earnCommission.title')}
+        title={t('earnCommission.title') || '分佣计划'}
         style={{ marginBottom: rnSpacing.sm }}
         testID="earn-commission-hero"
       />
@@ -96,44 +96,59 @@ export function EarnCommissionScreen({
       ) : (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
           <View style={styles.introCard}>
-            <Text style={styles.introTitle}>{t('earnCommission.introTitle')}</Text>
-            <Text style={styles.introDesc}>{t('earnCommission.introDesc')}</Text>
+            <Text style={styles.introTitle}>
+              {t('earnCommission.introTitle') || '邀请好友，赚取佣金'}
+            </Text>
+            <Text style={styles.introDesc}>
+              {t('earnCommission.introDesc') ||
+                '加入我们的分佣计划，邀请好友注册成为会员，您将获得会员费 20% 的佣金收益'}
+            </Text>
             <View style={styles.statsArea}>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{'¥' + formatPrice(totalEarnings)}</Text>
-                <Text style={styles.statsLabel}>{t('earnCommission.totalEarnings')}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.totalEarnings') || '累计收益'}
+                </Text>
               </View>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{String(invitedCount)}</Text>
-                <Text style={styles.statsLabel}>{t('earnCommission.invitedCount')}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.invitedCount') || '邀请人数'}
+                </Text>
               </View>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{'¥' + formatPrice(pendingSettlement)}</Text>
-                <Text style={styles.statsLabel}>{t('earnCommission.pendingSettlement')}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.pendingSettlement') || '待结算'}
+                </Text>
               </View>
             </View>
           </View>
           {inviteCode ? (
             <View style={styles.inviteCard}>
               <View style={styles.inviteHead}>
-                <Text style={styles.inviteTitle}>{t('earnCommission.inviteTitle')}</Text>
+                <Text style={styles.inviteTitle}>
+                  {t('earnCommission.inviteTitle') || '邀请码'}
+                </Text>
                 <Text style={styles.inviteCode}>
-                  {t('earnCommission.inviteCode')}: {inviteCode}
+                  {t('earnCommission.inviteCode') || '邀请码'}: {inviteCode}
                 </Text>
               </View>
               <View style={styles.inviteRow}>
                 <Text style={styles.inviteUrl} numberOfLines={1}>
-                  {inviteUrl || t('earnCommission.inviteLinkPlaceholder')}
+                  {inviteUrl || t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...'}
                 </Text>
                 {onCopyInvite ? (
                   <Button
                     variant="default"
-                    accessibilityLabel={t('earnCommission.copy')}
+                    accessibilityLabel={t('earnCommission.copy') || '复制'}
                     onPress={handleCopy}
                     disabled={!inviteUrl}
                   >
                     <Text style={styles.copyBtnText}>
-                      {copied ? t('earnCommission.copied') : t('earnCommission.copy')}
+                      {copied
+                        ? t('earnCommission.copied') || '已复制'
+                        : t('earnCommission.copy') || '复制'}
                     </Text>
                   </Button>
                 ) : null}
@@ -141,7 +156,7 @@ export function EarnCommissionScreen({
             </View>
           ) : null}
           <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{t('earnCommission.rules')}</Text>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rules') || '分佣规则'}</Text>
             {RULE_KEYS.map((key, index) => (
               <View key={key} style={styles.ruleItem}>
                 <View style={styles.ruleNum}>
@@ -152,10 +167,12 @@ export function EarnCommissionScreen({
             ))}
           </View>
           <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle')}</Text>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle') || '分佣比例'}</Text>
             {rates.length === 0 ? (
               <>
-                <Text style={styles.rateEmpty}>{t('earnCommission.rateEmpty')}</Text>
+                <Text style={styles.rateEmpty}>
+                  {t('earnCommission.rateEmpty') || '暂无分佣比例'}
+                </Text>
                 <InlineAiAsk
                   prompt="分佣比例还没有数据,帮我看看佣金怎么产生、比例怎么算"
                   colorScheme={colorScheme}
@@ -175,10 +192,10 @@ export function EarnCommissionScreen({
           </View>
           <Button
             onPress={onOpenVip}
-            accessibilityLabel={t('earnCommission.openVip')}
+            accessibilityLabel={t('earnCommission.openVip') || '开通VIP会员参与分佣计划'}
             style={styles.bottomBtnBox}
           >
-            {t('earnCommission.openVip')}
+            {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
           </Button>
         </ScrollView>
       )}
@@ -192,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     introCard: {

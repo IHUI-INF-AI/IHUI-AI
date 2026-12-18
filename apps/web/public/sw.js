@@ -31,7 +31,7 @@
  * 这里比较的是哨兵串 SW_BUILD_ID_PLACEHOLDER,
  * 它与构建脚本替换的目标字面量**不是同一个字符串**,所以替换不会破坏本判断。
  */
-const SW_BUILD_ID = 'c34-20261213-1655'
+const SW_BUILD_ID = 'r15-20261218-123858'
 const CACHE_VERSION =
   SW_BUILD_ID === 'SW_BUILD_ID_PLACEHOLDER' ? 'dev-' + Date.now() : SW_BUILD_ID
 const CORE_CACHE = `ihui-core-${CACHE_VERSION}`
@@ -123,8 +123,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 静态资源:cache-first
-  if (url.pathname.startsWith('/_next/static/')) {
+  // 静态资源:cache-first（Next 静态分包与边缘 immutable 合并包/字体同策；版本号变更会整批清旧缓存）
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/__edge/js/') || url.pathname.startsWith('/__edge/fonts/')) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
@@ -141,7 +141,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 页面请求：网络优先，但最多等 350ms；超时先回本机缓存，网络返回后继续刷新缓存。
+  // 页面请求：网络优先，但最多等 250ms；超时先回本机缓存，网络返回后继续刷新缓存。
   // 根因：公网某个 Cloudflare 边缘 IP 会“TCP/TLS 成功但响应悬挂”，network-first
   // 会把冷启动硬生生拖到 3~15s。缓存只用于已经成功打开过一次的页面。
   const isPageRequest = request.mode === 'navigate' || accept.includes('text/html')
@@ -171,7 +171,7 @@ self.addEventListener('fetch', (event) => {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         })
       }
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 350))
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 250))
       const first = await Promise.race([network, timeout])
       return first || cached
     })(),

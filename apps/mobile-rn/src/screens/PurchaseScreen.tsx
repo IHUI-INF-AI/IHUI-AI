@@ -28,7 +28,7 @@ import {
   rnControlHeight,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField, SegmentedTabs, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, TextField, SegmentedTabs } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -272,7 +272,7 @@ export default function PurchaseScreen() {
             <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
           ) : subFailed ? (
             <View style={styles.stateBox}>
-              <ErrorToast message={t('purchase.loadFailed')} />
+              <Text style={styles.errorText}>{t('purchase.loadFailed')}</Text>
               <Button variant="ghost" size="sm" onPress={() => void loadSubscriptions()}>
                 <Text style={styles.retry}>{t('common.retry')}</Text>
               </Button>
@@ -466,7 +466,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -476,6 +476,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
+    errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

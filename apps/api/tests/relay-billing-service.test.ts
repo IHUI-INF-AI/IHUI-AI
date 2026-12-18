@@ -7,7 +7,7 @@
  *
  * 覆盖点:
  * - isFreeProvider:免费 provider 前缀匹配
- * - calculateByokCost:上游原价 + 抽成(不乘网关倍率,免费 provider 抽成 0)
+ * - calculateByokCost:上游原价 + 抽成(不乘中转站倍率,免费 provider 抽成 0)
  * - isByokCall:用户私有 ai_model_config 配置存在性判断
  * - getByokCommissionRate:全局抽成率(默认 0.1,容错无效值)
  * - recordCall mode='byok':只扣 platformFeeCents,不扣 upstreamCostCents,metadata.byokMode=true
@@ -192,7 +192,7 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       expect(result.source).toBe('model_config')
     })
 
-    it('不乘网关倍率:即使 ai_model_config_models.relayPriceMultiplier=2.0,BYOK 成本仍只按上游原价', async () => {
+    it('不乘中转站倍率:即使 ai_model_config_models.relayPriceMultiplier=2.0,BYOK 成本仍只按上游原价', async () => {
       // calculateByokCost 的 select 不查 relayPriceMultiplier 字段,所以倍率不参与计算
       mockDbReadSelect
         .mockReturnValueOnce(chain([{ inputPricePer1k: 10, outputPricePer1k: 10 }]))

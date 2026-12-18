@@ -12,6 +12,8 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnCssDark,
+  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -50,7 +52,7 @@ export function CheckInScreen({
 }: CheckInScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const masterGold = tk.vip.goldText
+  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -118,7 +120,7 @@ export function CheckInScreen({
                     ? t('common.loading')
                     : info.todaySigned
                       ? t('checkIn.checkedIn')
-                      : `${t('checkIn.checkInBtn')} +${(info.todayReward / 100).toFixed(2)}`}
+                      : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
                 </Text>
               </Button>
             </View>
@@ -149,7 +151,7 @@ export function CheckInScreen({
                   {day.signed ? (
                     <Check size={ICON_SIZES.sm} color={tk.surface.light} strokeWidth={3} />
                   ) : (
-                    <Text style={styles.calendarMarkReward}>+{(day.reward / 100).toFixed(2)}</Text>
+                    <Text style={styles.calendarMarkReward}>+{day.reward}</Text>
                   )}
                 </View>
               ))}

@@ -22,7 +22,8 @@ import {
   withdrawalFlows,
   identityProportions,
   orders,
-  zhihuiValueAccounts,
+  userMargins,
+  tokenFlows,
 } from '@ihui/database'
 
 export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
@@ -407,6 +408,68 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 管理员工具
   // ==========================================================================
 
+  const adjustSchema = z.object({
+    // user_margins.user_id 是 uuid 列：本路由下面两处 eq() 与一处 insert().values()
+    // 都要吃这个值，非 uuid 串让 Postgres 抛 22P02 ⇒ 500。原只校验 min(1)，漏掉格式。
+    userId: z.uuid({ error: 'userId 格式不正确' }),
+    amount: z.number().int(),
+    remark: z.string().optional(),
+  })
+
+  // 保证金调整（写入 tokenFlows opType=5 管理员调整）
+  server.post('/admin/finance/margin/adjust', async (request, reply) => {
+    await requireAdmin(request, reply)
+    if (reply.sent) return
+    const parsed = adjustSchema.safeParse(request.body)
+    if (!parsed.success) return reply.status(400).send(error(400, '参数错误: userId, amount 必填'))
+    const { userId, amount, remark } = parsed.data
+    try {
+      // 修前是"读余额 → JS 里加 → .set(绝对值)"整字回写:两处都会丢更新
+      //  · 管理员 A 调 +100 与管理员 B 调 −50 并发时,后写的那笔把前一笔整笔抹掉;
+      //  · 「调整后余额不能为负」也是拿陈旧读数判的 —— 并发扣减能让它落到负数而无人察觉。
+      // 现在:补行用 onConflictDoNothing(AGENTS 指定幂等惯用法),增减走 DB 侧表达式,
+      // 「不能为负」写进 WHERE 条件 ⇒ 判定与变更之间没有窗口;0 行即"这一笔调不下去"。
+      await db
+        .insert(userMargins)
+        .values({ userId, tokenQuantity: 0, frozenQuantity: 0 })
+        .onConflictDoNothing({ target: userMargins.userId })
+      const [adjusted] = await db
+        .update(userMargins)
+        .set({
+          tokenQuantity: sql`${userMargins.tokenQuantity} + ${amount}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(userMargins.userId, userId),
+            // numeric 列在 Drizzle 侧是 string ⇒ 比较式两侧都由 DB 求值,不做 JS 侧换算
+            sql`${userMargins.tokenQuantity} + ${amount} >= 0`,
+          ),
+        )
+        .returning({ tokenQuantity: userMargins.tokenQuantity })
+      if (!adjusted) {
+        return reply.status(400).send(error(400, '调整后余额不能为负'))
+      }
+      const newBalance = adjusted.tokenQuantity
+      // 写入 token 流水（opType=5 管理员调整）
+      const [flow] = await db
+        .insert(tokenFlows)
+        .values({
+          userId,
+          opType: 5,
+          quantity: amount,
+          balanceAfter: newBalance,
+          remark: remark ?? '管理员调整',
+          operatorId: request.userId!,
+        })
+        .returning()
+      return reply.send(success({ flow, balance: newBalance }))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '保证金调整失败'))
+    }
+  })
+
   // 资金审核列表（查询 withdrawalFlows + commissionFlows 联合统计）
   server.get('/admin/finance/fund/audit/list', async (request, reply) => {
     await requireAdmin(request, reply)
@@ -525,15 +588,15 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
           // flow.userId 可空(用户删除时 SET NULL),null 时无法更新余额,跳过
           if (flow.userId) {
             const [margin] = await tx
-              .update(zhihuiValueAccounts)
+              .update(userMargins)
               .set({
-                frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
+                frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
                 updatedAt: new Date(),
               })
               .where(
                 and(
-                  eq(zhihuiValueAccounts.userId, flow.userId),
-                  sql`${zhihuiValueAccounts.frozenCents} >= ${flow.amount}`,
+                  eq(userMargins.userId, flow.userId),
+                  sql`${userMargins.frozenQuantity} >= ${flow.amount}`,
                 ),
               )
               .returning()
@@ -571,16 +634,16 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
           if (flow.userId) {
             const refundGross = flow.amount + (flow.fee ?? 0)
             const [margin] = await tx
-              .update(zhihuiValueAccounts)
+              .update(userMargins)
               .set({
-                balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${refundGross}`,
-                frozenCents: sql`${zhihuiValueAccounts.frozenCents} - ${flow.amount}`,
+                tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
+                frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
                 updatedAt: new Date(),
               })
               .where(
                 and(
-                  eq(zhihuiValueAccounts.userId, flow.userId),
-                  sql`${zhihuiValueAccounts.frozenCents} >= ${flow.amount}`,
+                  eq(userMargins.userId, flow.userId),
+                  sql`${userMargins.frozenQuantity} >= ${flow.amount}`,
                 ),
               )
               .returning()

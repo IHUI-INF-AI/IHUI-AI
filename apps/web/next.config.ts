@@ -500,12 +500,18 @@ const nextConfig: NextConfig = {
     // 2026-08-05 00:15 生产构建排障(P0 项,官方 memory-usage 文档):
     // 显式关闭 server source map,降低构建内存峰值。
     serverSourceMaps: false,
-    // 2026-12-18 部署提速实测:恢复 Turbopack 构建期持久文件系统缓存,但改由部署环显式开关,
-    // 默认关闭(不让其他手工构建意外吃缓存)。净面构建先种入上一轮 cache,冷跑 73s 落盘,
-    // 热缓存复跑 40s(对比此前关闭缓存约 153s);部署环若遇缓存构建失败,下一轮自动置 0 回退。
-    // 历史 2026-11-18 的 SST 落盘内存失败发生在旧 8GB pagefile/提交上限下,现已扩页文件并
-    // 完成净面 1.7GB 缓存落盘压测;保留 IHUI_TURBO_FS_CACHE=0 作为可靠回退开关。
-    turbopackFileSystemCacheForBuild: process.env.IHUI_TURBO_FS_CACHE === '1',
+    // 2026-11-18 生产构建排障(本票 P0):关掉 Turbopack 构建期持久文件系统缓存。
+    // 证据链:第五次部署里 web 的编译本体是成功的(`✓ Compiled successfully in 58s`),崩在之后的
+    // 缓存落盘 —— Rust 侧 `Failed to write small value block` / `Unable to write SST file 00000002.sst`
+    // / `zstd compression failed` / `Allocation error : not enough memory`,整轮 exit=1。
+    // 真因是 Next 16 把 `experimental.turbopackFileSystemCacheForBuild` 默认置 true
+    // (node_modules/next/dist/server/config-shared.js:294),而本机 pagefile 只有固定 8GB
+    // (提交上限 ≈39.8GB),这块 SST 写入在提交量压力下必失败。
+    // 关掉只失去"跨构建缓存"(本仓本来就每轮从干净净面冷构建,该缓存从来没被复用),换来构建稳定。
+    // 编译速度不受影响:实测 Turbopack 全量编译仅 58s。
+    // 2026-12-08 生产实测:关闭缓存后 Turbopack 完整构建 8 分钟全绿(982 页),
+    // 且 build 脚本已从 `--webpack` 切回默认 Turbopack;不再用 50 分钟量级的 webpack 腿。
+    turbopackFileSystemCacheForBuild: false,
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
     // (已编译路由只要 0.3~0.5s,差 10 倍)。一个放大器是 barrel 入口把整包模块都拖进
@@ -556,6 +562,7 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
       { protocol: 'https', hostname: 'platform-lookaside.fbsx.com' },
+      { protocol: 'https', hostname: 'api.qrserver.com' },
       // 2026-10-22 G-921:历史课程视频桶(legacy-assets/videos/*)的 OSS 域名放行。
       // 域名与 packages/database/seed/legacy-videos.ts 的 DEFAULT_LEGACY_ASSET_BASE 同源;
       // 若生产改用 LEGACY_ASSET_BASE_URL 指向别的桶,此条需同步。只放精确桶域名,不放 *.aliyuncs.com 通配。

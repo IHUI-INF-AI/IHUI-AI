@@ -13,7 +13,6 @@ import { eduApi, buildQs, selectClass } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   Card,
   CardContent,
@@ -40,7 +39,7 @@ export default function EduFinanceStatisticsPage() {
   const tc = useTranslations('admin.edu.finance.statistics')
   const [period, setPeriod] = React.useState('month')
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'finance', 'statistics', period],
     queryFn: () => eduApi<Stats>(`/api/admin/finance/statistics${buildQs({ period })}`),
     retry: false,
@@ -122,12 +121,9 @@ export default function EduFinanceStatisticsPage() {
           {tc('endpointNotConfigured')}
         </div>
       ) : !stats ? (
-        <ErrorState
-          message={tc('loadFailed')}
-          hint={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-        />
+        <div className="rounded-lg px-4 py-10 text-center text-destructive">
+          {(error as Error)?.message ?? tc('loadFailed')}
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">

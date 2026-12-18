@@ -19,9 +19,9 @@ import { developerApiKeys } from './developer-api-keys.js'
 import { llmCallLogs } from './llm-call-logs.js'
 
 /**
- * 网关用户对话会话历史(2026-08-01 立,B 端协作场景)。
+ * 中转站用户对话会话历史(2026-08-01 立,B 端协作场景)。
  *
- * 用途:网关用户通过 API Key 调用时附带 conversation_id 保存对话历史,
+ * 用途:中转站用户通过 API Key 调用时附带 conversation_id 保存对话历史,
  * 区别于平台 chat 表(C 端用户聊天)。
  *
  * - relayConversations:一个 conversation_id 对应一个会话(标题/模型/统计)

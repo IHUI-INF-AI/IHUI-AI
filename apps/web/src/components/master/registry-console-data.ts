@@ -4,7 +4,6 @@
 /** 注册台装配层：取数层 + 两段动作层 + 导航派生，组合成对外 ctx。 */
 'use client'
 
-import { useTranslations } from 'next-intl'
 import {
   Activity,
   Gauge,
@@ -99,20 +98,19 @@ export function useRegistryConsole({
   initialView: ConsoleView
   embedded: boolean
 }): RegistryConsoleData {
-  const t = useTranslations('registryConsole')
   const src = useRegistryConsoleSource({ initialView, embedded })
-  const actions = createRegistryActions(src, t)
-  const createActions = createRegistryCreateActions(src, t)
+  const actions = createRegistryActions(src)
+  const createActions = createRegistryCreateActions(src)
   const { items, definitionNames, masterName, pendingApprovalCount } = src
 
   const navItems: RegistryNavItem[] = [
-    { key: 'artifacts', label: t('navArtifacts'), icon: PackageOpen },
+    { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
     { key: 'chat', label: masterName, icon: MessageSquare },
-    { key: 'registry', label: t('navRegistry'), icon: LayoutTemplate },
-    { key: 'tasks', label: t('navTasks'), icon: Activity },
+    { key: 'registry', label: '智能体库', icon: LayoutTemplate },
+    { key: 'tasks', label: '我的任务', icon: Activity },
     {
       key: 'approvals',
-      label: t('navApprovals'),
+      label: '待你确认',
       icon: ShieldCheck,
       attention: pendingApprovalCount > 0,
     },
@@ -123,20 +121,20 @@ export function useRegistryConsole({
   // 「待你确认」走 /master/approvals 的三端同一份屏（带逐字输入名称闸），
   // 抽屉里那份只点确认的旧列表会让同一件事出现两个安全口径，一律不给入口。
   const embeddedItems: Array<MasterConsoleNavItem<ConsoleView>> = [
-    { key: 'artifacts', label: t('navArtifacts'), icon: PackageOpen },
-    { key: 'tasks', label: t('navTasks'), icon: Activity },
-    { key: 'collab', label: t('navCollab'), icon: UsersRound },
+    { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
+    { key: 'tasks', label: '我的任务', icon: Activity },
+    { key: 'collab', label: '协作团队', icon: UsersRound },
     // 2026-12-18：运营四屏并入同一条页签——从「我的任务」看失败到「体检」查惯犯
     // 再到「经营账本」看成本，原地切换，不必关掉抽屉重开。
-    { key: 'health', label: t('navHealth'), icon: Stethoscope, separatorBefore: true },
-    { key: 'ledger', label: t('navLedger'), icon: Gauge },
-    { key: 'expand', label: t('navExpand'), icon: UserPlus },
-    { key: 'monetize', label: t('navMonetize'), icon: Store },
+    { key: 'health', label: '体检', icon: Stethoscope, separatorBefore: true },
+    { key: 'ledger', label: '经营账本', icon: Gauge },
+    { key: 'expand', label: '扩编', icon: UserPlus },
+    { key: 'monetize', label: '变现', icon: Store },
   ]
 
   const visibleItems = items.filter((item) => !isTestDefinition(item.name))
   const projectItems = visibleItems.slice(0, 4)
-  const approvalName = (item: ApprovalView) => approvalDisplayName(item, definitionNames, t)
+  const approvalName = (item: ApprovalView) => approvalDisplayName(item, definitionNames)
 
   return {
     ...src,

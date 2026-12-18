@@ -13,8 +13,6 @@ import { ArrowLeft, Loader2, ShoppingCart, Tag, Check } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input } from '@/components/form'
-import { Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 
 interface CourseDetail {
@@ -48,7 +46,7 @@ function BuyConfirmContent() {
   const [payMethod, setPayMethod] = React.useState<PayMethod>('wechat')
   const [formError, setFormError] = React.useState<string | null>(null)
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['learn', 'course', 'buy', courseId],
     queryFn: () =>
       apiOrThrow<{ course: CourseDetail } | CourseDetail>(`/api/learn/lessons/${courseId}`),
@@ -102,7 +100,7 @@ function BuyConfirmContent() {
 
   if (!courseId)
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <button
           type="button"
           onClick={() => router.back()}
@@ -111,7 +109,7 @@ function BuyConfirmContent() {
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
         </button>
-        <Empty icon={ShoppingCart} title={t('missingCourseParam')} />
+        <div className="form-error-box">{t('missingCourseParam')}</div>
       </div>
     )
 
@@ -136,13 +134,11 @@ function BuyConfirmContent() {
           {tLearn('loading')}
         </div>
       ) : error ? (
-        <ErrorState
-          message={(error as Error).message || t('loadFailed')}
-          onRetry={() => void refetch()}
-          retryLabel={tc('retry')}
-        />
+        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
       ) : !course ? (
-        <Empty icon={ShoppingCart} title={t('courseNotFound')} />
+        <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
+          {t('courseNotFound')}
+        </div>
       ) : (
         <>
           <Card>

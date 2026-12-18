@@ -24,31 +24,6 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
-
-vi.mock('next-intl', async () => {
-  const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as Record<string, unknown> & { default?: Record<string, unknown> }
-  const root = mod.default ?? mod
-  const lookup = (ns: string, key: string): string => {
-    let cur: unknown = root[ns]
-    for (const seg of key.split('.')) {
-      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
-        cur = (cur as Record<string, unknown>)[seg]
-      } else {
-        return key
-      }
-    }
-    return typeof cur === 'string' ? cur : key
-  }
-  return {
-    useTranslations: (ns?: string) => (key: string, values?: Record<string, string | number>) => {
-      let text = lookup(ns ?? '', key)
-      if (values) for (const [k, v] of Object.entries(values)) text = text.replaceAll(`{${k}}`, String(v))
-      return text
-    },
-    useLocale: () => 'zh-CN',
-    NextIntlClientProvider: (props: { children?: unknown }) => props.children,
-  }
-})
 import {
   MessageContextMenu,
   markdownForClipboard,

@@ -93,7 +93,7 @@ describe('积分兑换:库存抢空时不得扣积分/落单', () => {
 
   beforeAll(async () => {
     app = Fastify({ logger: false })
-    await app.register(pointsMallUserRoutes, { prefix: '/api/zhihui-value' })
+    await app.register(pointsMallUserRoutes, { prefix: '/api' })
     await app.ready()
   })
 
@@ -104,7 +104,7 @@ describe('积分兑换:库存抢空时不得扣积分/落单', () => {
   const post = () =>
     app.inject({
       method: 'POST',
-      url: '/api/zhihui-value/mall/redeem/' + PRODUCT.id,
+      url: '/api/points/mall/redeem/' + PRODUCT.id,
       headers: { authorization: 'Bearer tok-a' },
     })
 

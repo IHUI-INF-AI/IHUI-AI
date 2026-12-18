@@ -170,7 +170,7 @@ export default function ManualGettingStartedPage() {
         </div>
         <ManualFigure
           src="/images/docs/manual/getting-started-workspace.png"
-          alt="智汇 AI 工作区首屏:最左为一级导航栏,其右为任务列表栏(新建任务、插件市场、自动化、产物中心),顶部为搜索、新建、视图、模型与页面切换工具条,右侧大面积为对话区"
+          alt="智汇 AI 工作区首屏:最左为一级导航栏(首页、热门、生态市场、AI 智能体、AI 教育、内容、交易、个人),其右为任务列表栏(新建任务、插件市场、自动化、产物中心),顶部为搜索、新建、视图、模型与页面切换工具条,右侧大面积为对话区"
           caption="实拍 aizhs.top 工作区首屏(/chat)。三块版式即本节所述「左侧栏 + 中间区 + 右上角」;未登录时中间区显示登录引导,登录后同一位置即为对话气泡与输入框。"
         />
       </section>

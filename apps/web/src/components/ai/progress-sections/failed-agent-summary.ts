@@ -16,8 +16,8 @@ import { FAILURE_KIND_META } from './failure-kind-meta'
 export interface FailedAgentSummary {
   id: string
   handle: string
-  /** 归因标签键(ai.pane 命名空间,如 failureKind.rate_limited.label);无已知桶时为 null */
-  kindKey: string | null
+  /** 归因标签(rate_limited→"限流" 等);无已知桶时为 null,只用原始原因 */
+  kindLabel: string | null
   /** 原始失败原因(截断到 60 字符);无 failureReason 时为 null */
   reason: string | null
 }
@@ -42,15 +42,15 @@ export function extractFailedAgentSummaries(subagents: readonly Subagent[]): Fai
   return subagents
     .filter((s) => s.status === 'failed' || s.status === 'dead')
     .map((s) => {
-      const kindKey =
+      const kindLabel =
         s.failureKind && s.failureKind in FAILURE_KIND_META
-          ? FAILURE_KIND_META[s.failureKind]?.labelKey ?? null
+          ? FAILURE_KIND_META[s.failureKind]?.label ?? null
           : null
       const reason = s.failureReason ? truncate(s.failureReason, REASON_MAX) : null
       return {
         id: s.id,
         handle: s.handle,
-        kindKey,
+        kindLabel,
         reason,
       }
     })

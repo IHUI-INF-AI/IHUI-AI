@@ -43,7 +43,7 @@ const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = { body: 'text-body te
 export interface ErrorStateProps {
   /** 主标题(错误说明),默认「加载失败」。 */
   message?: string
-  /** 补充说明(可选),失败详情;紧凑档与整屏档均展示。 */
+  /** 补充说明(可选),整屏档显示在标题下方。 */
   hint?: string
   /** 重试回调;不传则不渲染重试按钮。 */
   onRetry?: () => void
@@ -67,9 +67,6 @@ export function ErrorState({
       <div className={cn('flex flex-col items-center gap-2 py-4 text-center', className)}>
         <AlertTriangle className="h-5 w-5 text-destructive" />
         <p className="text-body text-muted-foreground">{message}</p>
-        {hint ? (
-          <p className="max-w-full break-words text-label text-muted-foreground">{hint}</p>
-        ) : null}
         {onRetry ? (
           <button
             type="button"

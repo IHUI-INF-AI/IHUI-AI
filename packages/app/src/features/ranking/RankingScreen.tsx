@@ -73,7 +73,7 @@ export function RankingScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
-  const formatAmount = amountFormatter ?? ((value: number) => (value / 100).toFixed(2))
+  const formatAmount = amountFormatter ?? ((value: number) => String(value))
   const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
   const masterGold = tk.vip.goldText
 

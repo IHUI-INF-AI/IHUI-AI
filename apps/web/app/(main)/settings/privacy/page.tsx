@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import {
   Eye,
   Target,
@@ -103,7 +102,6 @@ export default function PrivacyPage() {
   })
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [reloadKey, setReloadKey] = React.useState(0)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
@@ -166,7 +164,7 @@ export default function PrivacyPage() {
     return () => {
       cancelled = true
     }
-  }, [t, allow, reloadKey])
+  }, [t, allow])
 
   React.useEffect(() => {
     if (!toast) return
@@ -291,11 +289,7 @@ export default function PrivacyPage() {
             {tc('loading')}
           </div>
         ) : error ? (
-          <ErrorState
-            message={error}
-            onRetry={() => setReloadKey((k) => k + 1)}
-            retryLabel="重试"
-          />
+          <p className="py-8 text-center text-body text-destructive">{error}</p>
         ) : (
           items.map((item) => {
             const Icon = item.icon

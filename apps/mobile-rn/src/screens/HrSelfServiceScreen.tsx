@@ -8,7 +8,14 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -136,7 +143,9 @@ export function HrSelfServiceScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
+                    borderColor: tk.line.container,
                   },
                 ]}
               >
@@ -170,7 +179,7 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   hint: {
     fontSize: rnType.bodySm.size,
@@ -179,11 +188,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
   },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   card: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

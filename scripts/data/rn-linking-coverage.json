@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T18:03:32.874Z",
+  "generatedAt": "2026-12-17T19:23:19.133Z",
   "inputSha256": {
-    "contract": "73e28f22f7ea0dee412f7f54f4fccecd77e393bc0ffe2e8cb313e8d82b2aa8cb",
-    "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
-    "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
+    "contract": "1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54",
+    "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
+    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 708,
-  "coveredRows": 708,
-  "resolvedRows": 707,
+  "contractRowsWithRn": 818,
+  "coveredRows": 818,
+  "resolvedRows": 817,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 318,
-  "aliasRows": 389,
+  "screenCount": 330,
+  "aliasRows": 487,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -33,22 +33,40 @@
     "AdminConsole": {
       "path": "admin",
       "alias": [
+        "admin/about-us",
+        "admin/advertise",
         "admin/agent-rules",
+        "admin/agent-task",
         "admin/agents",
         "admin/agents/categories",
         "admin/agents/examine",
+        "admin/agents/settlement",
         "admin/agreements",
         "admin/ai-cost",
         "admin/ai-feed",
+        "admin/ai-gc",
         "admin/ai-metrics",
         "admin/ai-models",
         "admin/ai-pricing",
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
+        "admin/api-debug",
+        "admin/api-groups",
+        "admin/api-logs",
+        "admin/api-platform/apps",
+        "admin/api-platform/billing",
+        "admin/api-platform/packages",
+        "admin/api-platform/usage",
+        "admin/api-usage",
         "admin/articles",
         "admin/asks",
+        "admin/auth-accounts",
+        "admin/auth-dept",
+        "admin/auth-find-info",
+        "admin/auth-role",
         "admin/auth-user-vip",
+        "admin/auth-veri-codes",
         "admin/backend-health",
         "admin/backup-jobs",
         "admin/behavior",
@@ -61,15 +79,25 @@
         "admin/comment-logs",
         "admin/comments",
         "admin/configs",
+        "admin/contact",
+        "admin/crew",
         "admin/crew/:id",
         "admin/customer-service",
+        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/:id",
+        "admin/demand-square",
         "admin/demand-square/:id",
+        "admin/deploy-diagnosis",
+        "admin/developer",
+        "admin/developer-link",
+        "admin/dict",
         "admin/distribution",
         "admin/distribution/orders",
         "admin/distribution/rules",
         "admin/distribution/settlements",
+        "admin/distribution/withdrawals",
+        "admin/docs",
         "admin/downloads",
         "admin/edu",
         "admin/edu-settings",
@@ -83,14 +111,19 @@
         "admin/edu/class/members",
         "admin/edu/class/schedule",
         "admin/edu/course",
+        "admin/edu/course/audit",
         "admin/edu/course/categories",
         "admin/edu/course/chapters",
         "admin/edu/course/pay",
+        "admin/edu/course/platform-log",
         "admin/edu/course/trash",
         "admin/edu/exam",
         "admin/edu/exam/arrangements",
         "admin/edu/exam/categories",
         "admin/edu/exam/grades",
+        "admin/edu/exam/papers-manual",
+        "admin/edu/exam/papers-random",
+        "admin/edu/exam/papers-template",
         "admin/edu/exam/questions",
         "admin/edu/exam/ranking",
         "admin/edu/exam/records",
@@ -100,6 +133,7 @@
         "admin/edu/learn",
         "admin/edu/learn/community",
         "admin/edu/learn/homework",
+        "admin/edu/learn/live",
         "admin/edu/learn/maps",
         "admin/edu/learn/materials",
         "admin/edu/learn/plan",
@@ -109,6 +143,8 @@
         "admin/edu/learn/signup-batch",
         "admin/edu/learn/signup-batchlesson",
         "admin/edu/learn/topics",
+        "admin/edu/organization",
+        "admin/edu/platform",
         "admin/edu/reports/companystudy",
         "admin/edu/reports/lessonstudy",
         "admin/edu/reports/memberstudy",
@@ -119,8 +155,15 @@
         "admin/edu/teacher",
         "admin/edu/teacher/detail",
         "admin/edu/teacher/review",
+        "admin/edu/user-platform",
+        "admin/edu/zhs-identity",
+        "admin/error-dashboard",
+        "admin/event-bus-monitor",
+        "admin/events",
+        "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
+        "admin/fin-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",
@@ -128,6 +171,10 @@
         "admin/gen-ui/drift",
         "admin/gen-ui/preview",
         "admin/gen/:specId",
+        "admin/github-app",
+        "admin/gray-release",
+        "admin/help",
+        "admin/home-schema",
         "admin/hr-approval",
         "admin/hr-attendance",
         "admin/hr-data",
@@ -135,9 +182,12 @@
         "admin/i18n-dashboard",
         "admin/i18n-dashboard/compare",
         "admin/i18n-dashboard/missing",
+        "admin/identity-proportion",
         "admin/im-channels",
+        "admin/integrations",
         "admin/invoices/applications",
         "admin/invoices/titles",
+        "admin/knowledge-rag",
         "admin/live",
         "admin/live/categories",
         "admin/live/lecturers",
@@ -154,30 +204,48 @@
         "admin/members/levels",
         "admin/menu",
         "admin/menu-permission",
+        "admin/message-overview",
         "admin/meta-learner",
+        "admin/mobile-adapter",
         "admin/model-pricing",
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
+        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",
         "admin/news/categories",
+        "admin/notification-channels",
+        "admin/notification-dispatch",
+        "admin/notification-logs",
+        "admin/notification-preferences",
+        "admin/oauth-audit-dashboard",
         "admin/oauth/apps",
         "admin/oauth/audit",
         "admin/oauth/tokens",
         "admin/online-users",
         "admin/orders",
+        "admin/org-governance",
         "admin/oss",
         "admin/oss-config",
+        "admin/oss/files",
+        "admin/performance-dashboard",
+        "admin/permissions",
+        "admin/plugins-stats",
         "admin/point",
         "admin/point/records",
         "admin/point/rules",
         "admin/points-mall",
         "admin/post",
         "admin/private-letters",
+        "admin/product-identity",
+        "admin/projects",
         "admin/promotion-rule",
         "admin/providers-health",
+        "admin/realname-audit",
+        "admin/recommendation-config",
+        "admin/redis-monitor",
         "admin/refund",
         "admin/refund/:id",
         "admin/relay",
@@ -208,6 +276,9 @@
         "admin/resources/products",
         "admin/resources/tags",
         "admin/revenue-stat",
+        "admin/roles",
+        "admin/roles/auth-user",
+        "admin/roles/select-user",
         "admin/saas",
         "admin/saas/:slug",
         "admin/saas/:slug/backups",
@@ -220,17 +291,30 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
+        "admin/server-recovery",
+        "admin/shop/funds",
+        "admin/shop/products",
         "admin/shop/withdrawals",
         "admin/signin-rule",
         "admin/site-map",
+        "admin/skill-batch",
+        "admin/skill-categories",
+        "admin/skill-market",
+        "admin/skill-stats",
+        "admin/skill-versions",
+        "admin/skills",
         "admin/sms",
         "admin/sms-receive",
         "admin/sms/operations",
         "admin/social-insurance",
         "admin/statistics",
         "admin/system/login-logs",
+        "admin/system/monitor",
         "admin/system/operation-logs",
+        "admin/system/tasks",
+        "admin/system/tasks/log",
         "admin/tags",
+        "admin/task-developer",
         "admin/tax",
         "admin/tax-session",
         "admin/theme",
@@ -247,6 +331,10 @@
         "admin/tool/gen",
         "admin/topup-config",
         "admin/unauthorized",
+        "admin/user-agent-assets",
+        "admin/user-agent-audio",
+        "admin/user-agent-context",
+        "admin/user-agent-image",
         "admin/user-margin",
         "admin/user-stat",
         "admin/users",
@@ -255,9 +343,11 @@
         "admin/vip-funnel",
         "admin/visit-tracking",
         "admin/visit-trend",
+        "admin/wallet",
         "admin/wechat-hub",
+        "admin/withdrawal",
         "admin/workflows",
-        "finance-accounting",
+        "admin/zhs",
         "mobile-dashboard"
       ]
     },
@@ -294,13 +384,31 @@
     "AgentEdit": "agents/edit/:id",
     "AgentMarket": "agents/featured",
     "AgentStat": "agents/stats",
+    "Agreement": "agreement",
     "AgreementByType": "agreement/:type",
     "AiCareer": "ai-career",
     "AigcList": "ai-generation",
     "VideoTasks": "ai-generation/video-tasks",
+    "AiWorld": {
+      "path": "ai-news",
+      "alias": [
+        "ai-world"
+      ]
+    },
     "AiSkill": "ai-skills",
     "AiSkillDetail": "ai-skills/:id",
+    "AiWorldDetail": {
+      "path": "ai-world/:id",
+      "alias": [
+        "ai-world/share/:id"
+      ]
+    },
+    "AiWorldCreate": "ai-world/create",
+    "AiWorldEdit": "ai-world/edit/:id",
+    "AiWorldFavorites": "ai-world/favorites",
     "ProfileAllFunctions": "all",
+    "Announcement": "announcements",
+    "AnnouncementDetail": "announcements/:id",
     "AppPermission": "app-permissions",
     "AppSquare": "app-square",
     "UserPublic": {
@@ -318,13 +426,31 @@
     },
     "GenAppData": "apps/:appId/data/:collectionKey",
     "GenAppSettings": "apps/:appId/settings",
+    "ArticleList": {
+      "path": "blog",
+      "alias": [
+        "articles"
+      ]
+    },
+    "ArticleDetail": {
+      "path": "blog/:id",
+      "alias": [
+        "articles/:id"
+      ]
+    },
+    "ArticleEdit": "articles/edit",
+    "ArticleHot": "articles/hot",
     "Artifacts": "artifacts",
+    "AskList": {
+      "path": "asks",
+      "alias": [
+        "student/my-asks"
+      ]
+    },
+    "AskDetail": "asks/:id",
+    "AskCreate": "asks/edit",
+    "AskEdit": "asks/edit/:id",
     "Assets": "assets",
-    "BankCard": "assets/bank-cards",
-    "TopupFail": "assets/recharge/fail",
-    "TopupSuccess": "assets/recharge/success",
-    "Withdraw": "assets/withdraw",
-    "WithdrawalRecords": "assets/withdraw/records",
     "Automations": "automations",
     "AvailableChannels": "available-channels",
     "BusinessCard": {
@@ -335,10 +461,9 @@
     },
     "BusinessCardEdit": "business-card/edit",
     "Favorites": {
-      "path": "favorites",
+      "path": "chat/favorites",
       "alias": [
-        "business-card/favorites",
-        "chat/favorites"
+        "business-card/favorites"
       ]
     },
     "BusinessLicense": "business-license",
@@ -356,10 +481,19 @@
       ]
     },
     "ChatSettings": "chat/settings",
-    "ChatShare": "chat/share/:id",
+    "ShareLanding": {
+      "path": "share/:code",
+      "alias": [
+        "chat/share/:id",
+        "h5/share/:code"
+      ]
+    },
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
+    "CircleIndex": "circles",
+    "CircleDetail": "circles/:id",
+    "CirclePost": "circles/post",
     "CloudRun": "cloud-run",
     "MyComments": "comments",
     "Invite": {
@@ -369,21 +503,6 @@
       ]
     },
     "Community": "community",
-    "AskList": {
-      "path": "community/asks",
-      "alias": [
-        "student/my-asks"
-      ]
-    },
-    "AskDetail": "community/asks/:id",
-    "AskCreate": "community/asks/edit",
-    "AskEdit": "community/asks/edit/:id",
-    "CircleIndex": "community/circles",
-    "CircleDetail": "community/circles/:id",
-    "CirclePost": "community/circles/post",
-    "Plaza": "community/plaza",
-    "PostDetail": "community/plaza/:id",
-    "PlazaNew": "community/plaza/new",
     "CompanyCapabilities": "company/capabilities",
     "CompanyDepartment": "company/departments/:deptId",
     "Compare": {
@@ -426,7 +545,12 @@
       ]
     },
     "ComputerUse": "computer-use",
-    "Connectors": "connectors",
+    "Connectors": {
+      "path": "connectors",
+      "alias": [
+        "ecosystem/connectors/:key"
+      ]
+    },
     "CustomerService": {
       "path": "contact",
       "alias": [
@@ -477,6 +601,13 @@
     "DeveloperLimits": "developer/limits",
     "DeveloperNotifications": "developer/notifications",
     "DeveloperSettings": "developer/settings",
+    "Subscriptions": {
+      "path": "subscriptions",
+      "alias": [
+        "developer/subscription",
+        "user/subscription"
+      ]
+    },
     "Team": {
       "path": "developer/team",
       "alias": [
@@ -492,6 +623,7 @@
     },
     "DistributionOrderList": "distribution/orders",
     "Referrer": "distribution/referrer",
+    "TokenValue": "distribution/token",
     "Docs": {
       "path": "docs",
       "alias": [
@@ -528,9 +660,17 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": "download/:platform",
+    "DownloadHub": {
+      "path": "download",
+      "alias": [
+        "download/:platform"
+      ]
+    },
     "Drama": "drama",
     "EarningsHub": "earnings",
+    "EcosystemHub": "ecosystem",
+    "ExpertPacks": "ecosystem/expert-packs",
+    "ExpertPackDetail": "ecosystem/expert-packs/:slug",
     "EduAi": {
       "path": "edu-ai/policy",
       "alias": [
@@ -566,6 +706,11 @@
     "EduTeacherStudyPlan": "edu/edu-management/study-plan",
     "EduParent": "edu/parent",
     "EduParentBind": "edu/parent/bind",
+    "EduChildAttendance": "edu/parent/children/:childId/attendance",
+    "EduChildSchedule": "edu/parent/children/:childId/courses",
+    "EduChildGrades": "edu/parent/children/:childId/grades",
+    "EduChildMeals": "edu/parent/children/:childId/meals",
+    "EduChildStudyPlans": "edu/parent/children/:childId/study-plans",
     "StudyProgress": "edu/progress",
     "CourseQAList": "edu/qa",
     "EduShop": "edu/shop",
@@ -573,7 +718,12 @@
     "Exam": "exam",
     "ExamIntro": "exam/:id",
     "ExamResult": "exam/:id/result",
-    "WrongQuestions": "exam/wrong-questions",
+    "WrongQuestions": {
+      "path": "student/wrong-book",
+      "alias": [
+        "exam/wrong-questions"
+      ]
+    },
     "Help": {
       "path": "faq",
       "alias": [
@@ -581,6 +731,7 @@
         "help/:slug"
       ]
     },
+    "Favorite": "favorites",
     "FeatureCenter": "feature-center",
     "FeatureCenterList": {
       "path": "feature-center/apis",
@@ -603,7 +754,6 @@
     "FundData": "fund-data",
     "GenUiAuditVerify": "gen-ui-audit-verify",
     "Groups": "groups",
-    "ShareLanding": "h5/share/:code",
     "DeveloperWebhooks": "hooks",
     "HrAttendance": "hr/my-attendance",
     "HrSelfService": {
@@ -625,6 +775,7 @@
     "ImageGenGallery": "image-gen/gallery",
     "ImageGenTemplates": "image-gen/templates",
     "Invitations": "invitations",
+    "Invoices": "invoices",
     "KnowledgeBaseList": "knowledge-base",
     "KnowledgeEntryReading": "knowledge-base/:id",
     "KnowledgeBaseEdit": {
@@ -657,7 +808,8 @@
     "Purchase": {
       "path": "purchase",
       "alias": [
-        "learn/buyconfirm"
+        "learn/buyconfirm",
+        "wallet/recharge"
       ]
     },
     "Payment": "learn/payment/confirm",
@@ -716,6 +868,7 @@
     },
     "MemoryDetail": "memory/:id",
     "MemoryNew": "memory/new",
+    "MessageCenter": "messages/:type",
     "ModelPlaza": "models",
     "ModelsPricing": "models-pricing",
     "LlmSettings": {
@@ -730,37 +883,6 @@
     "ModelsPrompts": "models/prompts",
     "Usage": "models/usage",
     "NewsArticle": "news/:id",
-    "AiWorld": {
-      "path": "news/ai-news",
-      "alias": [
-        "news/ai-world"
-      ]
-    },
-    "AiWorldDetail": {
-      "path": "news/ai-world/:id",
-      "alias": [
-        "news/ai-world/share/:id"
-      ]
-    },
-    "AiWorldCreate": "news/ai-world/create",
-    "AiWorldEdit": "news/ai-world/edit/:id",
-    "AiWorldFavorites": "news/ai-world/favorites",
-    "Announcement": "news/announcements",
-    "AnnouncementDetail": "news/announcements/:id",
-    "ArticleList": {
-      "path": "news/blog",
-      "alias": [
-        "news/articles"
-      ]
-    },
-    "ArticleDetail": {
-      "path": "news/blog/:id",
-      "alias": [
-        "news/articles/:id"
-      ]
-    },
-    "ArticleEdit": "news/articles/edit",
-    "ArticleHot": "news/articles/hot",
     "NewsCategory": "news/category/:id",
     "Newsletter": "newsletter",
     "NotificationList": "notifications",
@@ -773,13 +895,21 @@
     "OauthPlatform": "oauth/platform",
     "Onboarding": "onboarding",
     "AiOrchestration": "orchestration",
-    "Order": "orders",
+    "Order": {
+      "path": "orders",
+      "alias": [
+        "settings/billing"
+      ]
+    },
     "OrderDetail": "orders/:id",
     "ArtifactPreview": "p/:artifactId",
     "AiPersonas": "personas",
     "PlanDetail": "plan/:id",
     "PlanNew": "plan/new",
     "Playground": "playground",
+    "Plaza": "plaza",
+    "PostDetail": "plaza/:id",
+    "PlazaNew": "plaza/new",
     "PluginMarket": "plugins",
     "Vip": {
       "path": "vip",
@@ -844,7 +974,6 @@
         "settings/authorizations"
       ]
     },
-    "Invoices": "settings/billing",
     "DataRights": {
       "path": "settings/data-export",
       "alias": [
@@ -889,7 +1018,6 @@
     },
     "SubagentDispatchDetail": "subagents/detail",
     "SubagentDispatchCreate": "subagents/dispatch",
-    "Subscriptions": "subscriptions",
     "Support": "support",
     "Tags": "tags",
     "TagDetail": "tags/:slug",
@@ -913,6 +1041,7 @@
       ]
     },
     "VoiceStt": "tools/voice-stt",
+    "TopicList": "topics",
     "Traders": "traders",
     "UseCase": {
       "path": "use-cases",
@@ -942,6 +1071,11 @@
     "ReferralCenter": "vip/referral",
     "VipRefund": "vip/refund",
     "VoiceLibrary": "voices",
+    "BankCard": "wallet/bank-cards",
+    "TopupFail": "wallet/recharge/fail",
+    "TopupSuccess": "wallet/recharge/success",
+    "Withdraw": "wallet/withdraw",
+    "WithdrawalRecords": "wallet/withdraw/records",
     "WorkflowList": "workflows",
     "WorkflowDetail": "workflows/:id",
     "WorkflowInstanceDetail": "workflows/instances/:id",

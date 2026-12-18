@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 
 /**
@@ -35,43 +34,29 @@ export interface QuickCommand extends RemoteCommand {
  * 内置命令。选取标准:每一条都是"连上就会想知道"的机器状态,
  * 全部只读,不会因为误点改变服务器状态(唯一的写动作是重启,单独标 danger)。
  */
-export type BuiltinCommandLabelKey =
-  | 'cmdHostname'
-  | 'cmdDisk'
-  | 'cmdMemory'
-  | 'cmdServices'
-  | 'cmdReboot'
-
-export interface BuiltinCommand {
-  id: string
-  labelKey: BuiltinCommandLabelKey
-  command: string
-  danger?: boolean
-}
-
-export const BUILTIN_COMMANDS: BuiltinCommand[] = [
-  { id: 'builtin-hostname', labelKey: 'cmdHostname', command: 'hostname' },
+export const BUILTIN_COMMANDS: RemoteCommand[] = [
+  { id: 'builtin-hostname', label: '主机名', command: 'hostname' },
   {
     id: 'builtin-disk',
-    labelKey: 'cmdDisk',
+    label: '磁盘',
     // 直接写 PowerShell 脚本：由被控端 host.py 统一选 pwsh 7 解释器，不再硬编码旧版 powershell。
     command: "Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free",
   },
   {
     id: 'builtin-memory',
-    labelKey: 'cmdMemory',
+    label: '内存',
     command:
       "$os=Get-CimInstance Win32_OperatingSystem; '{0:N1} GB 可用 / {1:N1} GB 总共' -f ($os.FreePhysicalMemory/1MB),($os.TotalVisibleMemorySize/1MB)",
   },
   {
     id: 'builtin-services',
-    labelKey: 'cmdServices',
+    label: '运行中服务',
     command:
       "Get-Service | Where-Object Status -eq 'Running' | Select-Object -First 15 Name,DisplayName",
   },
   {
     id: 'builtin-reboot',
-    labelKey: 'cmdReboot',
+    label: '重启服务器',
     command: 'shutdown /r /t 0',
     danger: true,
   },
@@ -117,9 +102,6 @@ export interface UseRemoteCommandsResult {
 }
 
 export function useRemoteCommands(userId: string | null): UseRemoteCommandsResult {
-  const t = useTranslations('remote')
-  const tRef = React.useRef(t)
-  tRef.current = t
   const [custom, setCustom] = React.useState<RemoteCommand[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -155,7 +137,7 @@ export function useRemoteCommands(userId: string | null): UseRemoteCommandsResul
       const label = input.label.trim()
       const command = input.command.trim()
       if (!label || !command) {
-        setError(tRef.current('cmdLabelMissing'))
+        setError('命令名称和内容都要填')
         return null
       }
       const record: RemoteCommand = {
@@ -178,7 +160,7 @@ export function useRemoteCommands(userId: string | null): UseRemoteCommandsResul
         }),
       })
       if (!result.success) {
-        setError(tRef.current('cloudSaveFailed', { error: result.error }) as string)
+        setError(`保存到云端失败:${result.error}(本机仍可用)`)
       }
       return record
     },
@@ -190,21 +172,15 @@ export function useRemoteCommands(userId: string | null): UseRemoteCommandsResul
     const result = await fetchApi(`/remote/commands/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     })
-    if (!result.success) setError(tRef.current('cloudDeleteFailed', { error: result.error }))
+    if (!result.success) setError(`云端删除失败:${result.error}`)
   }, [])
 
   const commands = React.useMemo<QuickCommand[]>(
     () => [
       ...custom.map((c) => ({ ...c, builtin: false })),
-      ...BUILTIN_COMMANDS.map((c) => ({
-        id: c.id,
-        label: t(c.labelKey),
-        command: c.command,
-        ...(c.danger ? { danger: true } : {}),
-        builtin: true,
-      })),
+      ...BUILTIN_COMMANDS.map((c) => ({ ...c, builtin: true })),
     ],
-    [custom, t],
+    [custom],
   )
 
   return { commands, custom, loading, error, upsertCommand, removeCommand, refresh: load }

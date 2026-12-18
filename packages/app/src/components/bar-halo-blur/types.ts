@@ -14,27 +14,25 @@ import type { View } from 'react-native'
  * 李总要求透出来的内容要有模糊。顶栏与胶囊上方 24px 仍保持现成边缘渐变,这里只为
  * 底栏透明区补真背景模糊(毛玻璃),不再给顶栏加模糊。
  *
- * 为什么需要这一层:Android 上 `expo-blur` 的 BlurView 不会自动模糊"屏幕背后",
- * 必须显式指向一个 `BlurTargetView`(官方 API `blurTarget`);不给就静默降级成纯半透明 ——
- * 这正是"看着像没生效"的坑。于是把「本屏正文是哪块」收成一个显式引用:
+ * 接线方式(自研原生模糊层见 Android 变体 `BarHaloBlurLayer.android.tsx`,
+ * 原生视图 `GlassBlurView` 直接采样宿主窗口根视图,不再需要 expo-blur 的 BlurTargetView):
  *
- *   · 正文侧:`<BarHaloBlurTarget targetRef={ref}>` 包住本屏滚动内容;
+ *   · 正文侧:`<BarHaloBlurTarget targetRef={ref} onReady={…}>` 包住本屏滚动内容;
  *   · 底栏侧:`<BottomFadeMask blurTarget={ref} blurVersion={v}>` 在胶囊下方透明区铺模糊层。
  *
  * 为什么用 props 而不是全局登记表:一个屏内同时存在"底栏 + 正文"两者,同屏传同一个
  * ref 天然正确;tab 屏保活时多个屏同时挂载,全局登记表会被"最后挂载者"串台 —— 底部就会糊出
  * 另一个屏的内容。这里坚持同屏显式传参,从结构上排除串台。
  *
- * `version` 只为一件真事:BlurView 在 `componentDidMount` 里用 `findNodeHandle` 绑定目标,
- * 而 TabBar 是绝对悬浮层,可能先于正文挂载或与正文 sibling 同时挂载。取样容器首帧
- * `onLayout` 后把版本号 +1,模糊层据此重建 BlurView 完成绑定。
+ * `target` 在自采样方案里同时充当"本屏已启用底栏模糊"的开关;`version` 保留为
+ * 目标就绪代次(宿主 onReady 递增),与既有接线/测试形状一致。
  */
 export type BarHaloBlurTargetRef = RefObject<View | null>
 
 export interface BarHaloBlurTargetProps {
   /** 本屏正文取样目标引用 */
   targetRef: BarHaloBlurTargetRef
-  /** 取样容器首帧就绪:宿主据此把 `blurVersion` +1,让模糊层重建 BlurView */
+  /** 取样容器首帧就绪:宿主据此把 `blurVersion` +1 */
   onReady?: () => void
   children: ReactNode
   style?: StyleProp<ViewStyle>
@@ -42,9 +40,9 @@ export interface BarHaloBlurTargetProps {
 }
 
 export interface BarHaloBlurLayerProps {
-  /** 取样目标(未传时本层不渲染,退化为纯边缘渐变) */
+  /** 本屏正文取样目标引用(未传时本层不渲染,退化为纯边缘渐变) */
   target?: BarHaloBlurTargetRef | null
-  /** 绑定代次(变化即重建,确保取样目标已就绪) */
+  /** 目标就绪代次(宿主 onReady 递增,保持既有接线形状) */
   version?: number
   /** 模糊层定位盒(底栏传胶囊顶沿到屏幕底这块透明可透区) */
   style?: StyleProp<ViewStyle>

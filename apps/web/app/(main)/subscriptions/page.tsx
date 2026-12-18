@@ -13,7 +13,7 @@ import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
 import { SubscriptionsScreen } from '@ihui/rn-app/pilot'
 import type { SubscriptionsItem } from '@ihui/types'
 
-import { ErrorState } from '@/components/common/ErrorState'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -114,12 +114,10 @@ export default function SubscriptionsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
       {error && (
-        <ErrorState
-          message="订阅列表加载失败"
-          hint={(error as Error).message}
-          onRetry={() => void refetch()}
-          retryLabel="重试"
-          dense
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.subscriptions.error' }}
+          variant="danger"
+          description={(error as Error).message}
         />
       )}
       <SubscriptionsScreen

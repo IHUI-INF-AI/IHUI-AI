@@ -274,12 +274,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.medium,
     },
-    areaArrow: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.text.medium,
-      marginLeft: rnSpacing.sm,
-    },
     input: {
       flex: 1,
       fontSize: rnType.title.size,

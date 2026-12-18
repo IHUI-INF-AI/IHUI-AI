@@ -15,7 +15,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import { Bot, Network } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 
@@ -25,50 +24,40 @@ import { Button } from '@ihui/ui-react'
 import { AgentAvatar } from './agent-avatar'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { masterLastRunLabelKey } from './master-run-label-keys'
-import { masterRoleLabelKey } from './master-role-label-keys'
+import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { unifiedRowLabel, unifiedStatusText, isMasterAgent } from './created-agents-unified-label'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
 const ORG_PAGE_SIZE = 12
 
-const SOURCE_HINT_KEYS: Record<UnifiedAgentItem['source'], string> = {
-  registry: 'sourceRegistryHint',
-  workspace: 'sourceWorkspaceHint',
-  'subagent-role': 'sourceSubagentHint',
-}
-
-const SOURCE_FALLBACK_KEYS: Record<UnifiedAgentItem['source'], string> = {
-  registry: 'sourceRegistry',
-  workspace: 'sourceWorkspace',
-  'subagent-role': 'sourceSubagent',
+const SOURCE_HINTS: Record<UnifiedAgentItem['source'], string> = {
+  registry: '能派单、有版本与运行账本',
+  workspace: '上架在市场，接进派单面后才归总管调度',
+  'subagent-role': '自定义子智能体角色（长期保存，可编辑或删除）',
 }
 
 /** 在用不画状态徽章（那是默认态）；其余状态统一走共享的中文映射。 */
-function orgStatusText(status: string, translate: (key: string) => string): string {
-  return status === 'active' ? '' : unifiedStatusText(status, translate)
+function orgStatusText(status: string): string {
+  return status === 'active' ? '' : unifiedStatusText(status)
 }
 
 /** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
 function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
-  const t = useTranslations('masterOrg')
-  const statusT = useTranslations('agentStatus')
-  const runT = useTranslations('masterRunLabels')
   const [briefOpen, setBriefOpen] = useState(false)
   const stats = item.stats
   const label = unifiedRowLabel(item)
   const runs = stats?.runsTotal ?? 0
   const detail: string[] = []
   if (runs > 0) {
-    detail.push(t('dispatchedTimes', { count: runs }))
+    detail.push(`派过 ${runs} 次`)
     const runs7d = stats?.runs7d ?? 0
     if (runs7d > 0) {
-      detail.push(t('recent7d', { count: runs7d, rate: Math.round((stats?.successRate ?? 0) * 100) }))
+      detail.push(`近 7 天 ${runs7d} 次 · 成功率 ${Math.round((stats?.successRate ?? 0) * 100)}%`)
     }
-    const lastKey = masterLastRunLabelKey(stats?.lastRunStatus)
-    if (lastKey) detail.push(runT(lastKey))
+    const last = masterLastRunLabel(stats?.lastRunStatus)
+    if (last) detail.push(last)
   } else {
-    detail.push(t('neverDispatched'))
+    detail.push('还没派过活')
   }
 
   return (
@@ -87,9 +76,9 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
           <span className="truncate text-size-label font-medium text-master-ink">
             {label.title}
           </span>
-          {orgStatusText(item.status, statusT) && (
+          {orgStatusText(item.status) && (
             <span className="text-size-badge text-master-ink-faint">
-              {orgStatusText(item.status, statusT)}
+              {orgStatusText(item.status)}
             </span>
           )}
         </div>
@@ -108,7 +97,7 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
         type="button"
         variant="ghost"
         size="icon-3xs"
-        aria-label={t('rowAria', { name: label.title })}
+        aria-label={`查看${label.title}的履历与最近运行`}
         onClick={() => setBriefOpen(true)}
         className="ml-auto shrink-0 [&_svg]:size-3.5"
       >
@@ -124,14 +113,12 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
 export function MasterOrgChart({
   items,
   ctx,
-  masterName,
+  masterName = '总管',
 }: {
   items: UnifiedAgentItem[]
   ctx: CreatedAgentsCtx
   masterName?: string
 }) {
-  const t = useTranslations('masterOrg')
-  const roleT = useTranslations('masterAgentForm')
   // 总管本人也在统一清单里，但它不可被派发；把它算进「下属」会让页头
   // 写着「手下一共 12 个」，点开自己的行却写着「不可被派发为 worker」。
   const workers = useMemo(() => items.filter((item) => !isMasterAgent(item)), [items])
@@ -165,17 +152,17 @@ export function MasterOrgChart({
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-master-soft-3 text-master-ink">
             <Network className="h-4 w-4" />
           </span>
-          <span className="text-size-strong font-semibold text-master-ink">{masterName ?? t('defaultMasterName')}</span>
+          <span className="text-size-strong font-semibold text-master-ink">{masterName}</span>
           <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-            {t('unifiedDispatch')}
+            统一调度
           </span>
         </div>
         <p className="mt-2 text-size-caption text-master-ink-subtle">
           {total === 0
-            ? t('emptyDesc')
-            : ranCount > 0
-              ? t('summaryWithRuns', { total, active: activeCount, ran: ranCount })
-              : t('summaryNoRuns', { total, active: activeCount })}
+            ? '现在还没有能被调度的下属智能体。去「新建智能体」或在「全部」里把工作台条目接进总管调度。'
+            : `手下一共 ${total} 个：${activeCount} 个在用${
+                ranCount > 0 ? `，${ranCount} 个真跑过活` : '，都还没跑过活'
+              }。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。`}
         </p>
       </section>
 
@@ -188,12 +175,12 @@ export function MasterOrgChart({
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
                 <Bot className="h-3.5 w-3.5 text-master-ink-faint" />
-                {items.find((item) => item.source === source)?.sourceLabel ?? t(SOURCE_FALLBACK_KEYS[source])}
+                {items.find((item) => item.source === source)?.sourceLabel ?? source}
               </span>
               <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                 {count}
               </span>
-              <span className="text-size-badge text-master-ink-faint">{t(SOURCE_HINT_KEYS[source])}</span>
+              <span className="text-size-badge text-master-ink-faint">{SOURCE_HINTS[source]}</span>
             </div>
 
             <div className="mt-2 space-y-2 border-l border-line-container pl-3.5">
@@ -204,7 +191,7 @@ export function MasterOrgChart({
                 return (
                   <div key={key}>
                     <p className="text-size-caption font-medium text-master-ink-muted">
-                      {roleT(masterRoleLabelKey(role))} · {t('roleCount', { count: list.length })}
+                      {masterRoleLabel(role)} · {list.length} 个
                     </p>
                     <ul>
                       {shown.map((item) => (
@@ -218,12 +205,8 @@ export function MasterOrgChart({
                         className="mt-1 text-size-badge text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
                       >
                         {expanded
-                          ? t('collapse')
-                          : t('expandMore', {
-                              more: list.length - ORG_PAGE_SIZE,
-                              shown: ORG_PAGE_SIZE,
-                              total: list.length,
-                            })}
+                          ? '收起'
+                          : `再显示 ${list.length - ORG_PAGE_SIZE} 个（已显示 ${ORG_PAGE_SIZE}/${list.length}）`}
                       </button>
                     )}
                   </div>

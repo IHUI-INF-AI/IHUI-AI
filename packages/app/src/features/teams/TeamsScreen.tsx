@@ -26,7 +26,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { cardSurface, Button, buttonForeground, Loading, Refreshable } from '@ihui/ui-native'
-import { FieldError } from '../../components/FieldError'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -134,7 +133,7 @@ export function TeamsScreen({
       {createOpen ? (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>{t('teamsPage.createTeamDesc')}</Text>
-          {formError ? <FieldError colorScheme={colorScheme} message={formError} /> : null}
+          {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
           <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
           <TextField
             colorScheme={colorScheme}
@@ -278,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     newBtn: { alignSelf: 'flex-end' },
     formCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },
@@ -335,6 +334,11 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.6 },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     center: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],
@@ -353,6 +357,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderStyle: 'dashed',
+      borderColor: tk.line.container,
     },
     listBody: {
       paddingTop: 0,

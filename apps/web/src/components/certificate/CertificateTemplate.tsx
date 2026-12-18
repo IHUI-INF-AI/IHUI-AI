@@ -108,7 +108,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
             aria-hidden
             className="pointer-events-none absolute inset-0 rounded-lg border-2 border-line-inverse"
           />
-          {/* 内框(古典版双框);stroke-strong=16% 在 alpha 阶梯内,取代自创 /15 */}
+          {/* 内框(古典版双框);line-container-strong=20% 在线型阶梯内,取代自创 /15 */}
           {isClassical && (
             <div
               aria-hidden
