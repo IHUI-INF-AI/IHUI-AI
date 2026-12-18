@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native'
-import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu } from '@ihui/rn-app'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -57,7 +57,6 @@ export function CliImportPanel() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const { onToast } = useHostPorts()
-  const isDark = resolvedTheme === 'dark'
 
   const [sources, setSources] = useState<SourceOption[]>([])
   const [history, setHistory] = useState<ImportHistoryItem[]>([])
@@ -203,11 +202,14 @@ export function CliImportPanel() {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}
+      contentContainerStyle={{
+        paddingHorizontal: rnSpacingFor.pagePadX,
+        paddingBottom: rnSpacingFor.pageBottom,
+      }}
     >
-      <ErrorToast message={error} />
+      {error ? <Text className="mb-2 text-xs text-danger-text">{error}</Text> : null}
 
-      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+      <View className="mb-3 rounded-lg bg-card p-4">
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.sourceTitle')}</Text>
         <Text className="mt-1 text-xs text-muted-foreground">{t('cliImport.sourceHint')}</Text>
         {loading ? (
@@ -231,7 +233,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+      <View className="mb-3 rounded-lg bg-card p-4">
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.fileTitle')}</Text>
         <Tappable
           onPress={() => void onPickFile()}
@@ -255,7 +257,7 @@ export function CliImportPanel() {
       </View>
 
       {preview ? (
-        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <View className="mb-3 rounded-lg bg-card p-4">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
@@ -286,8 +288,8 @@ export function CliImportPanel() {
                     return next
                   })
                 }
-                className={`mt-2 rounded-md border border-stroke-default p-3 ${
-                  checked ? 'border-stroke-selected bg-muted' : 'border-stroke-default'
+                className={`mt-2 rounded-md border p-3 ${
+                  checked ? 'border-stroke-selected' : 'border-stroke-default'
                 }`}
               >
                 <View className="flex-row items-center justify-between">
@@ -335,13 +337,13 @@ export function CliImportPanel() {
         </View>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+      <View className="mb-3 rounded-lg bg-card p-4">
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.historyTitle')}</Text>
         {history.length === 0 ? (
           <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>
         ) : (
           history.slice(0, 20).map((item) => (
-            <View key={item.id} className="mt-2 rounded-md bg-muted px-3 py-2">
+            <View key={item.id} className="mt-2 border-b border-stroke-subtle pb-2">
               <View className="flex-row items-center justify-between">
                 <Text className="mr-2 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {item.sourcePath || item.source}
@@ -350,7 +352,6 @@ export function CliImportPanel() {
                   {t(`cliImport.status.${item.status}`)}
                 </Text>
               </View>
-              {/* error-presentation-exempt: CLI 导入历史记录的失败条数统计，属于历史数据摘要而非请求提示 */}
               <Text className="mt-1 text-xs text-muted-foreground">
                 {t('cliImport.historyMeta', {
                   imported: item.importedCount,
@@ -364,11 +365,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <Text
-        className={`mx-4 text-xs ${isDark ? 'text-muted-foreground' : 'text-muted-foreground'}`}
-      >
-        {t('cliImport.securityHint')}
-      </Text>
+      <Text className="text-xs text-muted-foreground">{t('cliImport.securityHint')}</Text>
     </ScrollView>
   )
 }

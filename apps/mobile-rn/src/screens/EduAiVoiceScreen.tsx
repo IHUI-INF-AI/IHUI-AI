@@ -20,7 +20,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -233,9 +233,10 @@ export function EduAiVoiceScreen() {
           {!active ? (
             <Button
               variant="default"
+              size="md"
               onPress={() => void startCall()}
               disabled={starting || !calleeId.trim()}
-              style={styles.primaryButton}
+              style={styles.actionButton}
             >
               <Phone size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={[styles.buttonText, { color: tk.brand.ctaForeground }]}>
@@ -263,16 +264,18 @@ export function EduAiVoiceScreen() {
                 : '可以重新输入用户 ID 再发起。'}
             </Text>
             {active ? (
-              <Tappable
+              <Button
+                variant="destructive"
+                size="md"
                 onPress={() => void endCall()}
                 disabled={ending}
-                style={[styles.primaryButton, styles.dangerButton, { opacity: ending ? 0.55 : 1 }]}
+                style={styles.actionButton}
               >
                 <PhoneOff size={ICON_SIZES.md} color={tk.surface.onBrand} />
                 <Text style={[styles.buttonText, { color: tk.surface.onBrand }]}>
                   {ending ? '正在挂断…' : '挂断'}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}
@@ -313,16 +316,9 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
+  actionButton: {
     marginTop: rnSpacing.xs,
   },
-  dangerButton: { backgroundColor: tokens.danger.DEFAULT },
   buttonText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

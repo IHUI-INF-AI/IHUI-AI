@@ -60,19 +60,24 @@ export default function NotificationPanel() {
         data={notifications}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-muted' : ''}`}>
-            <Text
-              className="font-medium text-foreground mb-0.5"
-              style={{ fontSize: rnType.bodySm.size }}
-            >
-              {item.title}
-            </Text>
-            {item.content ? (
-              <Text className="text-xs text-muted-foreground mb-1">{item.content}</Text>
+          <View className="flex-row items-start px-3 py-2.5 mb-1">
+            {!item.isRead ? (
+              <View className="mr-2 mt-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
             ) : null}
-            <Text className="text-muted-foreground" style={{ fontSize: rnType.caption.size }}>
-              {formatShortDateTime(item.createdAt)}
-            </Text>
+            <View className="flex-1">
+              <Text
+                className={`${!item.isRead ? 'font-semibold' : 'font-medium'} text-foreground mb-0.5`}
+                style={{ fontSize: rnType.bodySm.size }}
+              >
+                {item.title}
+              </Text>
+              {item.content ? (
+                <Text className="text-xs text-muted-foreground mb-1">{item.content}</Text>
+              ) : null}
+              <Text className="text-muted-foreground" style={{ fontSize: rnType.caption.size }}>
+                {formatShortDateTime(item.createdAt)}
+              </Text>
+            </View>
           </View>
         )}
         ListEmptyComponent={

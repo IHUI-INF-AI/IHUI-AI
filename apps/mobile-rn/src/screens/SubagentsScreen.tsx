@@ -15,7 +15,7 @@
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { BrandHero, SegmentedTabs, ErrorState } from '@ihui/rn-app'
+import { BrandHero, SegmentedTabs } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
@@ -174,7 +174,7 @@ export function SubagentsScreen() {
   ]
 
   const bgClass = 'bg-background'
-  const cardClass = 'border-stroke-default bg-card'
+  const cardClass = 'bg-card'
   const textPrimary = 'text-foreground'
   const textSecondary = 'text-muted-foreground'
   const textTertiary = 'text-muted-foreground'
@@ -199,7 +199,7 @@ export function SubagentsScreen() {
       </NavChrome>
 
       {/* 分段切换(概览 / 调度 / 拓扑) */}
-      <View className="px-4 pb-3 pt-3">
+      <View className="pb-3 pt-3" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
         <SegmentedTabs
           items={TABS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
           value={tab}
@@ -210,12 +210,12 @@ export function SubagentsScreen() {
       </View>
 
       {error ? (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={error}
-          onRetry={() => void onRetry()}
-        />
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
+          <Button variant="tertiary" size="regular" onPress={onRetry}>
+            <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
+          </Button>
+        </View>
       ) : (
         <ScrollView
           contentContainerStyle={{
@@ -244,10 +244,7 @@ export function SubagentsScreen() {
               {/* 概览:StatsCards(总调度/运行中/成功率/队列长度) */}
               <View className="flex-row flex-wrap justify-between">
                 {statItems.map((it) => (
-                  <View
-                    key={it.key}
-                    className={`mb-3 w-[48.5%] rounded-lg border border-stroke-default p-4 ${cardClass}`}
-                  >
+                  <View key={it.key} className={`mb-3 w-[48.5%] rounded-lg p-4 ${cardClass}`}>
                     <Text className={`text-xs ${textSecondary}`}>{it.label}</Text>
                     <Text className={`mt-1 text-2xl font-semibold ${textPrimary}`}>
                       {loading ? '—' : `${it.value}${it.suffix ?? ''}`}
@@ -267,7 +264,7 @@ export function SubagentsScreen() {
                   queue.map((entry) => (
                     <View
                       key={queueEntryId(entry) || entry.goal}
-                      className={`mb-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
+                      className={`mb-2 rounded-lg p-3 ${cardClass}`}
                     >
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
@@ -309,10 +306,7 @@ export function SubagentsScreen() {
                 dispatches.map((d) => (
                   // 2026-12-08:详情屏从未落地(路由表里只有 Subagents),原先的 navigate
                   // 指向一枚不存在的路由 ⇒ typecheck 恒红。改成纯展示卡片,等真屏再加回点击。
-                  <View
-                    key={d.id}
-                    className={`mb-3 rounded-lg border border-stroke-default p-4 ${cardClass}`}
-                  >
+                  <View key={d.id} className={`mb-3 rounded-lg p-4 ${cardClass}`}>
                     <View className="flex-row items-center justify-between">
                       <Text
                         className={`flex-1 text-base font-medium ${textPrimary}`}
@@ -329,7 +323,6 @@ export function SubagentsScreen() {
                       {d.orchestration ? ` · ${d.orchestration}` : ''}
                     </Text>
                     {d.errorMessage ? (
-                      /* error-presentation-exempt: 单条派单记录自带的失败原因，属于调度数据状态而非请求提示 */
                       <Text className="mt-1 text-xs text-danger-text" numberOfLines={2}>
                         {d.errorMessage}
                       </Text>
@@ -367,10 +360,7 @@ export function SubagentsScreen() {
               ) : (
                 <>
                   {topology.nodes.map((node) => (
-                    <View
-                      key={node.id}
-                      className={`mb-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
-                    >
+                    <View key={node.id} className={`mb-2 rounded-lg p-3 ${cardClass}`}>
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
                           {topologyNodeName(node)}
@@ -387,9 +377,7 @@ export function SubagentsScreen() {
                     </View>
                   ))}
                   {topology.edges.length > 0 ? (
-                    <View
-                      className={`mt-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
-                    >
+                    <View className={`mt-2 rounded-lg p-3 ${cardClass}`}>
                       <Text className={`mb-2 text-xs font-medium ${textSecondary}`}>
                         {t('subagents.depsLabel')}
                       </Text>

@@ -16,7 +16,7 @@
  * 数据面与 web 同契约;失败一律可重试,不做"半成品假装完成"(加载失败给重试按钮)。
  */
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
-import { BrandHero, ErrorState } from '@ihui/rn-app'
+import { BrandHero } from '@ihui/rn-app'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -70,7 +70,7 @@ export function SubagentDispatchDetailScreen() {
   const aliveRef = useRef(true)
 
   const bgClass = 'bg-background'
-  const cardClass = 'border-stroke-default bg-card'
+  const cardClass = 'bg-card'
   const textPrimary = 'text-foreground'
   const textSecondary = 'text-muted-foreground'
   const textTertiary = 'text-muted-foreground'
@@ -161,7 +161,12 @@ export function SubagentDispatchDetailScreen() {
         // 首屏骨架:派单详情是「状态卡 + 消息流」两段版式,骨架按卡档占位
         <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
       ) : error ? (
-        <ErrorState colorScheme={resolvedTheme} dense message={error} onRetry={() => void load()} />
+        <View className="flex-1 items-center justify-center px-8">
+          <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
+          <Button variant="default" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
+        </View>
       ) : !dispatch ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`text-center text-sm ${textSecondary}`}>
@@ -170,8 +175,12 @@ export function SubagentDispatchDetailScreen() {
         </View>
       ) : (
         <ScrollView
-          className="flex-1 px-4"
-          contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+          }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <BrandHero
@@ -182,7 +191,7 @@ export function SubagentDispatchDetailScreen() {
           />
 
           {/* 状态 + 目标 */}
-          <View className={`mt-3 rounded-lg border border-stroke-default p-4 ${cardClass}`}>
+          <View className={`rounded-lg p-4 ${cardClass}`}>
             <View className="mb-2 flex-row items-center">
               <View className={`mr-2 rounded-md px-2 py-0.5 ${statusBadgeClass(status)}`}>
                 <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
@@ -202,15 +211,12 @@ export function SubagentDispatchDetailScreen() {
             {t('subagents.detailMessages')}
           </Text>
           {messages.length === 0 ? (
-            <View className={`rounded-lg border border-stroke-default p-4 ${cardClass}`}>
+            <View className={`rounded-lg p-4 ${cardClass}`}>
               <Text className={`text-xs ${textTertiary}`}>{t('subagents.detailNoMessages')}</Text>
             </View>
           ) : (
             messages.map((m) => (
-              <View
-                key={m.id}
-                className={`mb-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
-              >
+              <View key={m.id} className={`mb-2 rounded-lg p-3 ${cardClass}`}>
                 <Text className={`mb-1 text-caption ${textTertiary}`}>
                   {m.fromAgent} → {m.toAgent} · {formatTime(m.timestamp)}
                 </Text>

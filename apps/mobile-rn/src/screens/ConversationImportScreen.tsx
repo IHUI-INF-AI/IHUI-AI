@@ -6,6 +6,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { SegmentedTabs } from '@ihui/rn-app'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import * as DocumentPicker from '@/platform/document-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -194,15 +195,15 @@ export function ConversationImportScreen() {
     async (picked: PickedImportFile, sourceValue: string): Promise<ImportParseResult> => {
       const source = toImportSource(sourceValue)
       if (!source) {
-        return { ok: false, error: t('conversationImport.errorNoSource'), errorKind: 'field' }
+        return { ok: false, error: t('conversationImport.errorNoSource') }
       }
       // 先按来源白名单卡后缀:DocumentPicker 的 type 只能按 MIME 过滤,选到服务端必拒的
       // 文件时在这里给出可读错误,而不是把请求打到后端换回一个 400。
       if (!hasAllowedName(picked.name, source)) {
-        return { ok: false, error: t('conversationImport.errorFileType'), errorKind: 'field' }
+        return { ok: false, error: t('conversationImport.errorFileType') }
       }
       if (picked.size !== undefined && picked.size > MAX_IMPORT_FILE_SIZE) {
-        return { ok: false, error: t('conversationImport.fileTooLarge'), errorKind: 'field' }
+        return { ok: false, error: t('conversationImport.fileTooLarge') }
       }
 
       const formData = new FormData()
@@ -385,14 +386,14 @@ export function ConversationImportScreen() {
   )
 
   return (
-    <View style={{ flex: 1 }}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar
           title={t(tab === 'cli' ? 'cliImport.pageTitle' : 'conversationImport.pageTitle')}
           onBack={() => navigation.goBack()}
         />
       </NavChrome>
-      <View className="px-4 pb-3 pt-3">
+      <View className="pb-3 pt-3" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
         <SegmentedTabs
           items={[
             { id: 'cli', label: t('cliImport.title') },

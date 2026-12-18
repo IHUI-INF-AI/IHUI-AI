@@ -202,21 +202,23 @@ export function AboutScreen({
             {onRegister ? (
               <Button
                 variant="default"
-                style={styles.ctaPrimary}
+                size="md"
+                style={styles.ctaStretch}
                 accessibilityLabel={t('about.ctaPrimary')}
                 onPress={onRegister}
               >
-                <Text style={styles.ctaPrimaryText}>{t('about.ctaPrimary')}</Text>
+                {t('about.ctaPrimary')}
               </Button>
             ) : null}
             {onOpenPortal ? (
               <Button
                 variant="outline"
-                style={styles.ctaSecondary}
+                size="md"
+                style={styles.ctaStretch}
                 accessibilityLabel={t('about.ctaSecondary')}
                 onPress={onOpenPortal}
               >
-                <Text style={styles.ctaSecondaryText}>{t('about.ctaSecondary')}</Text>
+                {t('about.ctaSecondary')}
               </Button>
             ) : null}
           </View>

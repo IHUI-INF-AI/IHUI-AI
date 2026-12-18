@@ -175,7 +175,7 @@ export function KnowledgeRagScreen() {
     })
   }
 
-  const cardCls = 'border-stroke-default bg-card'
+  const cardCls = 'bg-card'
   const titleCls = 'text-foreground'
   const metaCls = 'text-muted-foreground'
   const bodyCls = 'text-foreground'
@@ -275,7 +275,7 @@ export function KnowledgeRagScreen() {
               return (
                 <Tappable
                   onPress={() => toggleChunk(item.id)}
-                  className={`mb-3 rounded-lg border border-stroke-default p-3 ${cardCls}`}
+                  className={`mb-3 rounded-lg p-3 ${cardCls}`}
                 >
                   <Text className={`text-xs ${metaCls}`}>#{item.chunkIndex + 1}</Text>
                   <Text
@@ -352,9 +352,7 @@ export function KnowledgeRagScreen() {
                 paddingBottom: rnSpacingFor.pageBottom,
               }}
               renderItem={({ item }) => (
-                <View
-                  className={`mb-3 ui-card rounded-lg border border-stroke-default p-4 ${cardCls}`}
-                >
+                <View className={`mb-3 rounded-lg p-4 ${cardCls}`}>
                   <Tappable onPress={() => void openDetail(item.id, 'docs')}>
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
                       {item.title}
@@ -369,7 +367,6 @@ export function KnowledgeRagScreen() {
                     disabled={deleting}
                     className="mt-2 self-start rounded-md border border-stroke-danger-soft px-2 py-1"
                   >
-                    {/* error-presentation-exempt: 删除单条知识库内容的破坏性操作危险色文案，不是错误提示 */}
                     <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
                     </Text>
@@ -410,7 +407,7 @@ export function KnowledgeRagScreen() {
             renderItem={({ item }) => (
               <Tappable
                 onPress={() => void openDetail(item.docId, 'search')}
-                className={`mb-3 ui-card rounded-lg border border-stroke-default p-4 ${cardCls}`}
+                className={`mb-3 rounded-lg p-4 ${cardCls}`}
               >
                 <Text className={`text-sm leading-6 ${bodyCls}`} numberOfLines={3}>
                   {item.content}

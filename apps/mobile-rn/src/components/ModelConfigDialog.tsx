@@ -673,6 +673,7 @@ function BasicModelConfigDialog({
         </Tappable>
       }
     >
+      {/* page-gutter-exempt: 弹层内部 16dp 横向留白,非页面 gutter */}
       <ScrollView className="max-h-[60%] px-4 pb-2">
         <ModelParamsBody
           config={config}
@@ -688,6 +689,7 @@ function BasicModelConfigDialog({
         />
       </ScrollView>
 
+      {/* page-gutter-exempt: 弹层底部按钮行 16dp 内距,非页面 gutter */}
       <View className="flex-row gap-2 px-4 pb-4 pt-2">
         {onPromoteToDefaults ? (
           <Button variant="ghost" size="sm" onPress={onPromoteToDefaults}>

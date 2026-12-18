@@ -24,7 +24,7 @@ import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
-import { BrandHero, CategoryMenu, SegmentedTabs, TextField, ErrorState } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
@@ -318,18 +318,22 @@ export function WorkspaceScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('workspace.title')}
-          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+          style={{ marginBottom: rnSpacing.sm }}
         />
 
         {tab === 'projects' ? (
           <>
-            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
+            <View className="mb-3 rounded-lg bg-card p-3">
               <Button size="sm" className="self-start" onPress={() => setFormOpen((v) => !v)}>
                 {t('workspace.newProject')}
               </Button>
@@ -371,22 +375,19 @@ export function WorkspaceScreen() {
               // 版式先占住,避免加载完再跳一次版(与共享层 ScreenSkeleton 同一出口)
               <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
             ) : error ? (
-              <ErrorState
-                colorScheme={resolvedTheme}
-                dense
-                message={error}
-                onRetry={() => void loadProjects()}
-              />
+              <View className="mb-3 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
+                <Text className="mb-3 text-xs text-danger-text">{error}</Text>
+                <Button size="sm" className="self-start" onPress={() => void loadProjects()}>
+                  {t('common.retry')}
+                </Button>
+              </View>
             ) : projects.length === 0 ? (
               <View className="items-center py-12">
                 <Text className="text-sm text-muted-foreground">{t('workspace.empty')}</Text>
               </View>
             ) : (
               projects.map((item) => (
-                <View
-                  key={item.id}
-                  className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
-                >
+                <View key={item.id} className="mb-3 rounded-lg bg-card p-3">
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-sm font-semibold text-foreground">
                       {item.name}
@@ -428,7 +429,7 @@ export function WorkspaceScreen() {
           </>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
+            <View className="mb-3 rounded-lg bg-card p-3">
               <Text className="text-sm font-semibold text-foreground">
                 {t('workspace.permDefault')}
               </Text>
@@ -443,12 +444,12 @@ export function WorkspaceScreen() {
             {permLoading ? (
               <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
             ) : permError ? (
-              <ErrorState
-                colorScheme={resolvedTheme}
-                dense
-                message={permError}
-                onRetry={() => void loadPermissions()}
-              />
+              <View className="mb-3 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
+                <Text className="mb-3 text-xs text-danger-text">{permError}</Text>
+                <Button size="sm" className="self-start" onPress={() => void loadPermissions()}>
+                  {t('common.retry')}
+                </Button>
+              </View>
             ) : permissions.length === 0 ? (
               <View className="items-center py-12">
                 <Text className="text-sm text-muted-foreground">{t('workspace.permEmpty')}</Text>
@@ -457,10 +458,7 @@ export function WorkspaceScreen() {
               permissions.map((perm) => {
                 const words = permissionTierWordKeys(perm.mode)
                 return (
-                  <View
-                    key={perm.id}
-                    className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
-                  >
+                  <View key={perm.id} className="mb-3 rounded-lg bg-card p-3">
                     <View className="flex-row items-center justify-between">
                       <Text className="flex-1 text-sm font-semibold text-foreground">
                         {perm.name}

@@ -66,10 +66,6 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     favBtn: {
       gap: rnSpacing['xs-loose'],
     },
-    favBtnActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
-    },
     favBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

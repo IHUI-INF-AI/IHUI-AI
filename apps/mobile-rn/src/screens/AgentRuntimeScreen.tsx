@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
-import { BrandHero, TextField, ErrorState } from '@ihui/rn-app'
+import { BrandHero, TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -222,17 +222,21 @@ export function AgentRuntimeScreen() {
         keyboardShouldPersistTaps="handled"
         className="flex-1"
         // 2026-12-15:此前首块卡片直接贴 NavChrome 下沿(顶部 0),与其余屏 20dp 基准不一致。
-        contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop }}
+        contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('agentRuntime.title')}
-          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+          style={{ marginBottom: rnSpacing.sm }}
         />
 
-        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
+        <View className="mb-3 rounded-lg bg-card p-3">
           <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}
           </Text>
@@ -292,7 +296,7 @@ export function AgentRuntimeScreen() {
           </Button>
 
           {probeResult ? (
-            <View className="mt-3 rounded-md bg-muted p-3">
+            <View className="mt-3 border-t border-stroke-subtle pt-3">
               <Text className="text-xs text-foreground">
                 {t('agentRuntime.probeTool')}: {probeResult.toolName}
               </Text>
@@ -322,12 +326,12 @@ export function AgentRuntimeScreen() {
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
-          <ErrorState
-            colorScheme={resolvedTheme}
-            dense
-            message={error}
-            onRetry={() => void load()}
-          />
+          <View className="mb-3 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
+            <Text className="mb-3 text-xs text-danger-text">{error}</Text>
+            <Button size="sm" className="self-start" onPress={() => void load()}>
+              {t('common.retry')}
+            </Button>
+          </View>
         ) : sessions.length === 0 ? (
           <View className="items-center py-12">
             <Text className="text-sm text-muted-foreground">{t('agentRuntime.empty')}</Text>
@@ -340,7 +344,7 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
+                className="mb-3 rounded-lg bg-card p-3"
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-foreground">
@@ -357,7 +361,6 @@ export function AgentRuntimeScreen() {
                   {t('agentRuntime.messages', { count: live?.count ?? session.messages.length })}
                   {session.model ? ` · ${t('agentRuntime.model')}: ${session.model}` : ''}
                 </Text>
-                {/* error-presentation-exempt: 会话记录自带的失败详情，属于会话数据状态而非请求提示 */}
                 {session.error ? (
                   <Text className="mt-1 text-xs text-danger-text">{session.error}</Text>
                 ) : null}

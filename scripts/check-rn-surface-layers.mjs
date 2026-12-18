@@ -56,6 +56,13 @@
  *      `surface.bg` —— 四层契约 L3 要走 `surface.inputBg`;铺页底色是在卡片里打一块灰洞。
  *   R11(blocking)弹层/面板键(Popup/Modal/Dialog/Sheet 结尾)禁铺 `surface.bg` —— 弹层一律
  *      `surface.card`,铺页底会与页底同色、浮不出来。
+ *   R12(blocking)className 卡片禁叠静息描边 —— `bg-card` 同串再写 `border border-stroke-default/strong`
+ *      即回归「卡片四边框」旧观感(2026-12-17 定档:静息卡片无描边,靠底色+圆角+间距分层)。
+ *      交互控件/浮层确有描边需求时行内写 `card-border-exempt: <原因>`。
+ *   R13(blocking)className 大块容器禁铺 `bg-muted` 实底 —— 四层契约 L1 区域容器透明,
+ *      `bg-muted` 只许小块标签/头像底(px-2 py-0.5 档);确需保留写 `region-bg-exempt: <原因>`。
+ *   R14(blocking)NativeWind 屏的水平留白统一走 `rnSpacingFor.pagePadX`(8dp),className 禁写
+ *      `mx-4` / `px-4`(16dp)与页面内容容器错位;确需特例写 `page-gutter-exempt: <原因>`。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -100,7 +107,9 @@ const PAGE_BG_OK_RE = /page-bg-exempt\s*:/
 /** R3 白名单:遮罩层天然不是页底色 */
 const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
 /** R3 白名单:全屏黑底(gray.black / surface.dark)本身就不可能等于页底色,直接放行 */
-const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.black|surface\\.dark)\\b`)
+const FULLBLACK_RE = new RegExp(
+  `backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.black|surface\\.dark)\\b`,
+)
 /** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
 /** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
@@ -115,11 +124,14 @@ const INPUT_BORDER_RE = /border(Width|Color)?\s*:/
 const INPUT_PAD_RE = /padding(Horizontal|Vertical|Top|Bottom)?\s*:/
 const INPUT_FONT_RE = /fontSize\s*:/
 /** R5 错误底色:页底/灰/卡片都不是输入框档(输入框必须 inputBg) */
-const INPUT_WRONG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(bg|muted|card)\\b`)
+const INPUT_WRONG_BG_RE = new RegExp(
+  `backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(bg|muted|card)\\b`,
+)
 /** R5 豁免:输入框确需随卡片同底 */
 const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
 /** R7 描边旧族:2026-12-14 已零残留,再出现即回潮(值也不同源,不容辩) */
-const LEGACY_STROKE_RE = /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
+const LEGACY_STROKE_RE =
+  /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
 /**
  * R8(2026-12-16 立):Tailwind className 风格的屏/组件禁再写调色板类(neutral/gray/red/amber/orange/emerald/white/black …)
  * 作容器底、描边或状态字色 —— 必须走语义令牌类(bg-muted / bg-card / border-stroke-default /
@@ -137,16 +149,17 @@ const PALETTE_EXEMPT_RE = /palette-bg-exempt\s*:/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
- /^(container|root|screen|page|pageContainer|shell|main|viewport|wizardContainer|rootContainer|screenRoot|pageRoot|rootView|screenContainer|pageShell)$/
+  /^(container|root|screen|page|pageContainer|shell|main|viewport|wizardContainer|rootContainer|screenRoot|pageRoot|rootView|screenContainer|pageShell)$/
 /** 区域级容器键(页面里的一块,不是卡片也不是控件) */
 const REGION_KEY_RE =
- /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|panel|body|content|contentBox|listWrap|listContainer|cardContainer|inner|box|frame|surface|layout|panelBody|boxBody)$/i
+  /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|panel|body|content|contentBox|listWrap|listContainer|cardContainer|inner|box|frame|surface|layout|panelBody|boxBody)$/i
 /** R6 内层区域/行容器键:铺 surface.bg 就是在卡片/弹层里打一块与页底同色的洞(2026-12-14) */
 const INNER_REGION_KEY_RE =
- /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|body|content|contentBox|listWrap|listContainer|list|listBody|inner|frame|layout|panelBody|boxBody|row|item|rowBody|itemBody)$/i
+  /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|body|content|contentBox|listWrap|listContainer|list|listBody|inner|frame|layout|panelBody|boxBody|row|item|rowBody|itemBody)$/i
 const MUTED_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(?:muted|inputBg)\\b`)
 const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight|rnp\()/
-const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
+const PAD_RE =
+  /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
 const RADIUS_RE = /borderRadius\s*:\s*(?:rnRadius\.|rnRadiusFor\.|[0-9]{1,2}\b)/
 /** 内联 JSX style:单行 style={{ ... }}(主抽 StyleSheet/函数式块,内联单列一行补扫) */
 const INLINE_STYLE_RE = /style=\{\{([^}]*?)\}\}/
@@ -159,7 +172,8 @@ const INLINE_REF_RE = /(?:styles|fallbackMediaStyles|box)\.([A-Za-z0-9_$]+)/g
 
 /** R9 后缀区域键(2026-12-17 扩面):Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾的键
  *  也是"页面里的一块区域",此前精确枚举漏掉 searchRow/importRow/searchBar/scrollTitleWrap 等换名写法。 */
-const REGION_SUFFIX_RE = /(Row|RowWrap|Wrap|Wrapper|Body|Content|Area|Section|Block|Band|Group|Inner)$/
+const REGION_SUFFIX_RE =
+  /(Row|RowWrap|Wrap|Wrapper|Body|Content|Area|Section|Block|Band|Group|Inner)$/
 /** R9 条类区域键(2026-12-17 二次扩面):Bar/Header/Footer/Toolbar/Strip/Banner 结尾的键。
  *  立因:上一轮误以为 searchBar 已被 R9 覆盖(自测还把 searchBar 写成 0 例),实测 StudyIndex.searchBar、
  *  topic-detail header 仍在刷通栏白带 —— 词缝就在后缀表只写了 Row 没写 Bar/Header/Footer。
@@ -172,7 +186,8 @@ const INNER_SUBSTANCE_SUFFIX_RE = /(Content|Prompt|Code|Url|Field)$/i
 /** 弹层/卡片/面板内部的体与行随外层卡面,不归后缀规则管 */
 const REGION_SUFFIX_EXEMPT_CTX_RE = /(popup|sheet|modal|dialog|card|panel)/i
 /** 任意圆角键(borderTopLeftRadius / borderBottomLeftRadius …)都算卡片形状 */
-const ANY_RADIUS_RE = /border(?:TopLeft|TopRight|BottomLeft|BottomRight|StartStart|StartEnd|EndStart|EndEnd)?Radius\s*:/
+const ANY_RADIUS_RE =
+  /border(?:TopLeft|TopRight|BottomLeft|BottomRight|StartStart|StartEnd|EndStart|EndEnd)?Radius\s*:/
 /** R9 豁免:区域条确需铺卡面(弹层内条 / 表单块内条) */
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
  *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
@@ -265,10 +280,23 @@ export function judgeSource(src, relPath = '') {
     const glassAlpha = GLASS_ALPHA_RE.test(block.text)
     const qrFixedLight = QR_KEY_RE.test(block.key) && QR_FIXED_LIGHT_RE.test(block.text)
     if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !qrFixedLight) {
-      blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
+      blocking.push({
+        line: block.line,
+        key: block.key,
+        rule: 'R1',
+        detail: 'surface.light 作容器底',
+      })
     }
-    if (BG_BG_RE.test(block.text) && (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))) {
-      blocking.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
+    if (
+      BG_BG_RE.test(block.text) &&
+      (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))
+    ) {
+      blocking.push({
+        line: block.line,
+        key: block.key,
+        rule: 'R2',
+        detail: '卡片键用页底色,与页底同色不可见',
+      })
     }
     // R5:输入框本体(枚举键或 input/textarea/field 后缀 + 高度/描边/内边距/字号四件套)
     // 底色必须 inputBg;用 bg/muted/card ⇒ 暗档与卡片糊在一起或两主题反语义。
@@ -281,7 +309,12 @@ export function judgeSource(src, relPath = '') {
     if (isInputKey && isInputShape && INPUT_WRONG_BG_RE.test(block.text)) {
       const okInput = INPUT_BG_OK_RE.test(block.text) || INPUT_BG_OK_RE.test(block.prefix || '')
       if (!okInput) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R5', detail: '输入框用非输入档底色(bg/muted/card),暗档与卡片糊在一起或两主题反语义' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R5',
+          detail: '输入框用非输入档底色(bg/muted/card),暗档与卡片糊在一起或两主题反语义',
+        })
       }
     }
     // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
@@ -294,7 +327,12 @@ export function judgeSource(src, relPath = '') {
         FULLBLACK_RE.test(block.text)
       const waivedR3 = PAGE_BG_OK_RE.test(block.text) || PAGE_BG_OK_RE.test(block.prefix || '')
       if (painted && !isBg && !waivedR3) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R3', detail: '页面根容器不是页底色/透明' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R3',
+          detail: '页面根容器不是页底色/透明',
+        })
       }
     }
     // R4:大块区域容器禁 muted / inputBg(同一令牌两主题语义相反)
@@ -303,7 +341,12 @@ export function judgeSource(src, relPath = '') {
       const regional = PAD_RE.test(block.text) && RADIUS_RE.test(block.text)
       const ok = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       if (regional && !small && !ok) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R4', detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R4',
+          detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)',
+        })
       }
     }
     // R6(2026-12-14 立):区域/行容器禁铺页底色 —— 页底只属于页面根。
@@ -320,19 +363,36 @@ export function judgeSource(src, relPath = '') {
         REGION_BG_OK_RE.test(block.text) ||
         REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !pageRootLike && !okR6) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R6', detail: '区域/行容器铺页底色,卡片里会打出与页底同色的洞' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R6',
+          detail: '区域/行容器铺页底色,卡片里会打出与页底同色的洞',
+        })
       }
     }
     // R6 后缀兜底(2026-12-17):新起名的 Row/Wrap/Body/Content 家族铺页底色同样是在打洞。
-    if (!isStub && REGION_SUFFIX_RE.test(block.key) && !REGION_SUFFIX_EXEMPT_CTX_RE.test(block.key) && BG_BG_RE.test(block.text)) {
-      const pageRootLike = (/flex\s*:\s*1\b/.test(block.text) || /flexGrow\s*:/.test(block.text)) && !PAD_RE.test(block.text)
+    if (
+      !isStub &&
+      REGION_SUFFIX_RE.test(block.key) &&
+      !REGION_SUFFIX_EXEMPT_CTX_RE.test(block.key) &&
+      BG_BG_RE.test(block.text)
+    ) {
+      const pageRootLike =
+        (/flex\s*:\s*1\b/.test(block.text) || /flexGrow\s*:/.test(block.text)) &&
+        !PAD_RE.test(block.text)
       const okR6 =
         PAGE_BG_OK_RE.test(block.text) ||
         PAGE_BG_OK_RE.test(block.prefix || '') ||
         REGION_BG_OK_RE.test(block.text) ||
         REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !pageRootLike && !okR6) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R6', detail: '区域/行容器(后缀族)铺页底色,卡片里会打出与页底同色的洞' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R6',
+          detail: '区域/行容器(后缀族)铺页底色,卡片里会打出与页底同色的洞',
+        })
       }
     }
     // R9(2026-12-17 立):区域容器铺 surface.card 零容忍(只认「满宽平铺、无圆角、无固定高度」的形状)。
@@ -352,7 +412,12 @@ export function judgeSource(src, relPath = '') {
         /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
       const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !shaped && !okR9) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R9', detail: '区域容器铺卡片底且无圆角(通栏白带),L1 区域容器应为透明' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R9',
+          detail: '区域容器铺卡片底且无圆角(通栏白带),L1 区域容器应为透明',
+        })
       }
     }
     // R9 条类后缀(2026-12-17 二次扩面):Bar/Header/Footer/Toolbar/Strip/Banner 结尾,满宽平铺无圆角/无定高铺 card ⇒ 白带。
@@ -369,7 +434,12 @@ export function judgeSource(src, relPath = '') {
         /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
       const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !shaped && !okR9) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R9', detail: '区域条/区头铺卡片底且无圆角(通栏白带),L1 区域容器应为透明' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R9',
+          detail: '区域条/区头铺卡片底且无圆角(通栏白带),L1 区域容器应为透明',
+        })
       }
     }
     // R10(2026-12-17 立):卡片内正文块/代码块/提示块/链接块铺页底色 —— 在卡片里打一块与页底同色的洞。
@@ -383,18 +453,24 @@ export function judgeSource(src, relPath = '') {
       const okR10 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       const pageRootLike = /flex\s*:\s*1\b/.test(block.text) && !PAD_RE.test(block.text)
       if (!floating && !okR10 && !pageRootLike) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R10', detail: '卡片内次级块铺页底色(灰洞),应走 surface.inputBg' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R10',
+          detail: '卡片内次级块铺页底色(灰洞),应走 surface.inputBg',
+        })
       }
     }
     // R11(2026-12-17 立):弹层/面板键铺页底色 —— 弹层一律 surface.card;铺 bg 会与页底同色、浮不出来。
-    if (
-      !isStub &&
-      OVERLAY_KEY_SUFFIX_RE.test(block.key) &&
-      BG_BG_RE.test(block.text)
-    ) {
+    if (!isStub && OVERLAY_KEY_SUFFIX_RE.test(block.key) && BG_BG_RE.test(block.text)) {
       const okR11 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !okR11) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R11', detail: '弹层/面板键铺页底色,弹层应为 surface.card' })
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R11',
+          detail: '弹层/面板键铺页底色,弹层应为 surface.card',
+        })
       }
     }
   }
@@ -407,7 +483,12 @@ export function judgeSource(src, relPath = '') {
     const glassAlpha = GLASS_ALPHA_RE.test(block.text)
     const fixedLight = QR_FIXED_LIGHT_RE.test(block.text)
     if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !fixedLight) {
-      blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底(内联 style)' })
+      blocking.push({
+        line: block.line,
+        key: block.key,
+        rule: 'R1',
+        detail: 'surface.light 作容器底(内联 style)',
+      })
     }
   }
 
@@ -433,7 +514,12 @@ export function judgeSource(src, relPath = '') {
       if (isButton || !isContainer || FLOATING_RE.test(body)) continue
       const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
       if (!ok) {
-        blocking.push({ line: i + 1, key: '<inline>', rule: 'R4', detail: '内联区域块用 muted/inputBg 底(两主题语义相反)' })
+        blocking.push({
+          line: i + 1,
+          key: '<inline>',
+          rule: 'R4',
+          detail: '内联区域块用 muted/inputBg 底(两主题语义相反)',
+        })
       }
       continue
     }
@@ -450,7 +536,12 @@ export function judgeSource(src, relPath = '') {
       if (!isCardRef || FLOATING_RE.test(body)) continue
       const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
       if (!ok) {
-        blocking.push({ line: i + 1, key: '<inline-array>', rule: 'R4', detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)' })
+        blocking.push({
+          line: i + 1,
+          key: '<inline-array>',
+          rule: 'R4',
+          detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)',
+        })
       }
     }
   }
@@ -463,7 +554,12 @@ export function judgeSource(src, relPath = '') {
     const srcLines = src.split('\n')
     for (let i = 0; i < srcLines.length; i++) {
       if (LEGACY_STROKE_RE.test(srcLines[i])) {
-        blocking.push({ line: i + 1, key: '<stroke>', rule: 'R7', detail: '描边取了 border.light/medium 旧族,必须走 stroke.* 八角色' })
+        blocking.push({
+          line: i + 1,
+          key: '<stroke>',
+          rule: 'R7',
+          detail: '描边取了 border.light/medium 旧族,必须走 stroke.* 八角色',
+        })
       }
     }
     // R8:className 里的 Tailwind 调色板工具类(无透明档)零容忍。
@@ -485,7 +581,55 @@ export function judgeSource(src, relPath = '') {
         hits.push(m[0])
       }
       if (hits.length > 0) {
-        blocking.push({ line: i + 1, key: '<class>', rule: 'R8', detail: `className 用了调色板类 ${hits.join(',')},必须走语义令牌类` })
+        blocking.push({
+          line: i + 1,
+          key: '<class>',
+          rule: 'R8',
+          detail: `className 用了调色板类 ${hits.join(',')},必须走语义令牌类`,
+        })
+      }
+    }
+    // R12-R14(2026-12-18):className 通道的容器契约 —— 静息卡不描边 / 大块不铺灰底 / 水平留白对齐 pagePadX。
+    // 只扫含 className/cn() 的代码行,剥掉行尾注释;每条都留行内豁免通道。
+    for (let i = 0; i < srcLines.length; i++) {
+      const raw = srcLines[i]
+      const trimmed = raw.trim()
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
+      const slash = raw.indexOf('//')
+      const code = slash >= 0 ? raw.slice(0, slash) : raw
+      if (!/className|\bcn\(|\bclsx\(/.test(code)) continue
+      const windowText = srcLines.slice(Math.max(0, i - 2), i + 1).join('\n')
+      const tokens = code.replace(/[`"']/g, ' ').split(/\s+/).filter(Boolean)
+      const hasToken = (t) => tokens.includes(t)
+      const hasCardBg = hasToken('bg-card')
+      const hasCardBorder =
+        hasToken('border') && tokens.some((t) => /^border-stroke-(?:default|strong)$/.test(t))
+      if (hasCardBg && hasCardBorder && !/card-border-exempt\s*:/.test(windowText)) {
+        blocking.push({
+          line: i + 1,
+          key: '<class>',
+          rule: 'R12',
+          detail: 'className 静态卡片叠描边(bg-card + border stroke),静息卡片应无描边',
+        })
+      }
+      const hasMuted = hasToken('bg-muted')
+      const mutedLarge =
+        hasToken('p-3') || hasToken('p-4') || (hasToken('px-3') && hasToken('py-2'))
+      if (hasMuted && mutedLarge && !/region-bg-exempt\s*:/.test(windowText)) {
+        blocking.push({
+          line: i + 1,
+          key: '<class>',
+          rule: 'R13',
+          detail: 'className 大块容器铺 bg-muted 实底,区域容器应透明',
+        })
+      }
+      if ((hasToken('mx-4') || hasToken('px-4')) && !/page-gutter-exempt\s*:/.test(windowText)) {
+        blocking.push({
+          line: i + 1,
+          key: '<class>',
+          rule: 'R14',
+          detail: 'className 用了 16dp 水平留白(mx-4/px-4),与页面 pagePadX(8dp)错位',
+        })
       }
     }
   }
@@ -500,32 +644,88 @@ function selfTest() {
     ['thumb: { backgroundColor: tk.surface.light }, // surface-light-exempt: 开关滑块', 0, 0],
     ['card: { backgroundColor: tk.surface.bg },', 1, 0],
     ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
-    ['dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),', 1, 0],
+    [
+      'dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),',
+      1,
+      0,
+    ],
     ["close: { position: 'absolute', backgroundColor: tk.surface.light },", 0, 0],
     // R3:页面根容器只许页底色/透明/不写底色
     ['container: { flex: 1, backgroundColor: tk.surface.card },', 1, 0],
     ['container: { flex: 1 },', 0, 0],
     ['root: { flex: 1, backgroundColor: tk.gray.black }, // 全屏黑底直接放行', 0, 0],
     ['root: { flex: 1, backgroundColor: tk.surface.card }, // 整屏刷成卡色', 1, 0],
-    ['container: { flex: 1, backgroundColor: pageBg }, // page-bg-exempt: pageBg = surface.bg', 0, 0],
+    [
+      'container: { flex: 1, backgroundColor: pageBg }, // page-bg-exempt: pageBg = surface.bg',
+      0,
+      0,
+    ],
     // R4:大块区域容器禁 muted/inputBg
-    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
-    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底', 0, 0],
-    ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
+    [
+      'panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },',
+      1,
+      0,
+    ],
+    [
+      'panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底',
+      0,
+      0,
+    ],
+    [
+      'frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },',
+      0,
+      0,
+    ],
     // R5:输入框族键必须走 surface.inputBg
-    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
-    ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
-    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
-    ['editorInput: { minHeight: 44, borderWidth: 1, padding: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    [
+      'input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },',
+      1,
+      0,
+    ],
+    [
+      'commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },',
+      0,
+      0,
+    ],
+    [
+      'input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底',
+      0,
+      0,
+    ],
+    [
+      'editorInput: { minHeight: 44, borderWidth: 1, padding: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },',
+      1,
+      0,
+    ],
     // R5 后缀兜底:phoneInput 不在枚举表,但四件套齐全 + muted 底仍判红
-    ['phoneInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.muted },', 1, 0],
+    [
+      'phoneInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.muted },',
+      1,
+      0,
+    ],
     // R5 card 底输入框同样判红(暗档与卡片同色消失)
-    ['pwdInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.card },', 1, 0],
+    [
+      'pwdInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.card },',
+      1,
+      0,
+    ],
     // 形状不全(无 fontSize)的同名键不放行,避免误杀展示盒
-    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, backgroundColor: tk.surface.muted },', 0, 0],
+    [
+      'input: { height: 36, borderWidth: 1, paddingHorizontal: 12, backgroundColor: tk.surface.muted },',
+      0,
+      0,
+    ],
     // 内联 JSX style 补扫:区域块铺 muted 判红,紧凑按钮/悬浮块放行
-    ['<View\n  className="mb-3 rounded-md border p-3"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 1, 0],
-    ['<Pressable\n  className="rounded-md px-2 py-1"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 0, 0],
+    [
+      '<View\n  className="mb-3 rounded-md border p-3"\n  style={{ backgroundColor: tk.surface.muted }}\n/>',
+      1,
+      0,
+    ],
+    [
+      '<Pressable\n  className="rounded-md px-2 py-1"\n  style={{ backgroundColor: tk.surface.muted }}\n/>',
+      0,
+      0,
+    ],
     // 数组内联:卡片族引用铺 muted 判红,非卡片族(媒体占位)放行
     ['<View style={[styles.statCard, { backgroundColor: tk.surface.muted }]} />', 1, 0],
     ['<View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]} />', 0, 0],
@@ -536,18 +736,34 @@ function selfTest() {
     // R1 取值面(2026-12-14):三元/条件写法不再从词缝逃逸 —— 真机「远程控制」整屏纯白就是这条漏的
     // 页面根 + 三元浅底:同一处违规会被 R1(容器底)与 R3(页面根非页底色)各记一条,故期望 2
     ['root: { flex: 1, backgroundColor: dark ? tk.gray[900] : tk.surface.light },', 2, 0],
-    ['root: { flex: 1, backgroundColor: resolvedTheme === \'dark\' ? tokens.gray[900] : tokens.surface.light },', 2, 0],
-    ['avatar: { width: 26, height: 26, backgroundColor: agent ? tk.surface.muted : tk.surface.light },', 1, 0],
+    [
+      "root: { flex: 1, backgroundColor: resolvedTheme === 'dark' ? tokens.gray[900] : tokens.surface.light },",
+      2,
+      0,
+    ],
+    [
+      'avatar: { width: 26, height: 26, backgroundColor: agent ? tk.surface.muted : tk.surface.light },',
+      1,
+      0,
+    ],
     // 半透明玻璃材质(withAlpha 包一层)不是实底容器
     ['header: { backgroundColor: withAlpha(tokens.surface.light, 0.9) },', 0, 0],
     // 二维码恒亮底只认亮色板(rnLightTokens/lightTokens/baseTokens);跟主题的那条仍判红
     ['qrCanvas: { padding: rnSpacing.sm, backgroundColor: rnLightTokens.surface.light },', 0, 0],
-    ['qrWrap: { paddingVertical: rnSpacing.sm, backgroundColor: lightTokens.surface.light },', 0, 0],
+    [
+      'qrWrap: { paddingVertical: rnSpacing.sm, backgroundColor: lightTokens.surface.light },',
+      0,
+      0,
+    ],
     ['qrCanvas: { padding: rnSpacing.sm, backgroundColor: tokens.surface.light },', 1, 0],
     // 文字色/图标色取 surface.light 不算容器底(只认 backgroundColor 键)
     ['badge: { backgroundColor: tk.warning.DEFAULT, color: tk.surface.light },', 0, 0],
     // 内联 style 的 R1 补扫(2026-12-14):跨行 style={{ flex: 1, backgroundColor: ... }} 不再全盲
-    ['<GlassPage\n  style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}\n  title="远程控制"\n/>', 1, 0],
+    [
+      '<GlassPage\n  style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}\n  title="远程控制"\n/>',
+      1,
+      0,
+    ],
     ['<View style={{ flex: 1, backgroundColor: tokens.surface.light }} />', 1, 0],
     ['<View style={{ position: "absolute", backgroundColor: tokens.surface.light }} />', 0, 0],
     ['<View style={{ backgroundColor: withAlpha(tokens.surface.light, 0.9) }} />', 0, 0],
@@ -555,26 +771,66 @@ function selfTest() {
     // R6(2026-12-14):区域/行容器铺页底色 = 在卡片里打洞;页面根形状与显式豁免放行
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg },', 1, 0],
     ['body: { flex: 1, backgroundColor: tokens.surface.bg },', 0, 0],
-    ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },', 0, 0],
+    [
+      'row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },',
+      0,
+      0,
+    ],
     // R9(2026-12-17):后缀区域键的通栏行盒禁铺卡片底(无圆角即白带);圆角卡片/固定高条/弹层内体/显式豁免放行
     ['searchRow: { paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
     // 2026-12-17 二次扩面:Bar/Header/Footer 族此前被写成 0 例 —— 实测 StudyIndex.searchBar 仍在刷白带,现改为判红
     ['searchBar: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.card },', 1, 0],
     ['header: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
-    ['bottomBar: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 停靠操作栏 */ },', 0, 0],
-    ['infoCard: { paddingHorizontal: rnSpacing.md, borderRadius: rnRadius.md, backgroundColor: tk.surface.card },', 0, 0],
-    ['noticeRow: { height: 44, paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
+    [
+      'bottomBar: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 停靠操作栏 */ },',
+      0,
+      0,
+    ],
+    [
+      'infoCard: { paddingHorizontal: rnSpacing.md, borderRadius: rnRadius.md, backgroundColor: tk.surface.card },',
+      0,
+      0,
+    ],
+    [
+      'noticeRow: { height: 44, paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },',
+      0,
+      0,
+    ],
     ['popupBody: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
-    ['noticeRow: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 弹层内条 */ },', 0, 0],
+    [
+      'noticeRow: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 弹层内条 */ },',
+      0,
+      0,
+    ],
     // R10:卡片内次级块(Content/Prompt/Code/Url/Field 后缀)铺页底色 = 打灰洞
-    ['cardPrompt: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    [
+      'cardPrompt: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },',
+      1,
+      0,
+    ],
     ['cardContent: { padding: rnSpacing.sm, backgroundColor: tk.surface.bg },', 1, 0],
-    ['inviteUrl: { flex: 1, borderRadius: rnRadius.md, padding: rnSpacing.sm, backgroundColor: tk.surface.inputBg },', 0, 0],
+    [
+      'inviteUrl: { flex: 1, borderRadius: rnRadius.md, padding: rnSpacing.sm, backgroundColor: tk.surface.inputBg },',
+      0,
+      0,
+    ],
     // R11:弹层键铺页底色应判红
-    ['materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.bg },', 1, 0],
-    ['materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.card },', 0, 0],
+    [
+      'materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.bg },',
+      1,
+      0,
+    ],
+    [
+      'materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.card },',
+      0,
+      0,
+    ],
     // R6 后缀兜底:resultCell/itemRow 等非枚举行键铺页底色同样判红
-    ['itemRow: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tokens.surface.bg },', 1, 0],
+    [
+      'itemRow: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tokens.surface.bg },',
+      1,
+      0,
+    ],
     ['scrollContent: { flexGrow: 1, backgroundColor: tk.surface.bg },', 0, 0],
     // R7(2026-12-14):描边旧族零容忍,角色档放行
     ['card: { borderWidth: 1, borderColor: tk.border.light },', 1, 0],
@@ -592,6 +848,22 @@ function selfTest() {
     ['<View className="bg-white/15" />', 0, 0],
     ['// palette-bg-exempt: 轮播指示点白点\n<View className="bg-white" />', 0, 0],
     ['// border-gray-200 注释里的类名不算用量\n<View className="bg-card" />', 0, 0],
+    // R12-R14(2026-12-18):className 通道契约
+    ['<View className="rounded-lg border border-stroke-default bg-card p-3" />', 1, 0],
+    ['<View className="rounded-lg bg-card p-3" />', 0, 0],
+    [
+      '<View className="rounded-lg border border-stroke-default bg-card p-3" /> // card-border-exempt: 可选卡控件',
+      0,
+      0,
+    ],
+    ['<View className="rounded-md bg-muted p-3" />', 1, 0],
+    ['<View className="mt-2 rounded-md bg-muted px-3 py-2" />', 1, 0],
+    ['<View className="rounded-xs bg-muted px-2 py-0.5" />', 0, 0],
+    ['<View className="rounded-md bg-muted p-3" /> // region-bg-exempt: 工具槽', 0, 0],
+    ['<View className="mx-4 mb-3 rounded-lg bg-card p-3" />', 1, 0],
+    ['<Text className="px-4 pb-2 text-xs">x</Text>', 1, 0],
+    ['<View className="px-2 pb-2" style={{ paddingHorizontal: rnSpacingFor.pagePadX }} />', 0, 0],
+    ['<View className="px-4" /> // page-gutter-exempt: 全宽画布', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -599,10 +871,14 @@ function selfTest() {
     const ok = blocking.length === expectBlock && warn.length === expectWarn
     if (!ok) {
       failed++
-      console.log(`[self-test] 失败: ${JSON.stringify(src)} 期望 blocking=${expectBlock} warn=${expectWarn} 实际 blocking=${blocking.length} warn=${warn.length}`)
+      console.log(
+        `[self-test] 失败: ${JSON.stringify(src)} 期望 blocking=${expectBlock} warn=${expectWarn} 实际 blocking=${blocking.length} warn=${warn.length}`,
+      )
     }
   }
-  console.log(failed === 0 ? `[self-test] 通过 ${cases.length} 例` : `[self-test] 失败 ${failed} 例`)
+  console.log(
+    failed === 0 ? `[self-test] 通过 ${cases.length} 例` : `[self-test] 失败 ${failed} 例`,
+  )
   process.exit(failed === 0 ? 0 : 1)
 }
 
@@ -625,11 +901,17 @@ function main() {
 
   let files
   try {
-    files = listFaceFiles(repoRoot, face, { paths: ['packages/app/src', 'apps/mobile-rn/src', 'packages/ui-native/src'] })
+    files = listFaceFiles(repoRoot, face, {
+      paths: ['packages/app/src', 'apps/mobile-rn/src', 'packages/ui-native/src'],
+    })
       .filter((p) => /\.(ts|tsx)$/.test(p))
-      .filter((p) => !p.includes('/__tests__/') && !p.includes('/node_modules/') && !p.includes('/dist/'))
+      .filter(
+        (p) => !p.includes('/__tests__/') && !p.includes('/node_modules/') && !p.includes('/dist/'),
+      )
   } catch (e) {
-    console.error(`[rn-surface-layers] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`)
+    console.error(
+      `[rn-surface-layers] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`,
+    )
     process.exit(2)
   }
 
@@ -637,9 +919,15 @@ function main() {
   if (face !== 'worktree') {
     const prefix = face === 'staged' ? ':' : 'HEAD:'
     try {
-      cache = catBatch(repoRoot, files.map((p) => prefix + p), { timeout: 120000 })
+      cache = catBatch(
+        repoRoot,
+        files.map((p) => prefix + p),
+        { timeout: 120000 },
+      )
     } catch (e) {
-      console.error(`[rn-surface-layers] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`)
+      console.error(
+        `[rn-surface-layers] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`,
+      )
       process.exit(2)
     }
   }
@@ -660,10 +948,17 @@ function main() {
   if (face === 'staged') {
     try {
       stagedChanged = new Set(
-        execSync('git diff --cached --name-only -z', { windowsHide: true, cwd: repoRoot, encoding: 'utf8' })
-          .split('\0').filter(Boolean),
+        execSync('git diff --cached --name-only -z', {
+          windowsHide: true,
+          cwd: repoRoot,
+          encoding: 'utf8',
+        })
+          .split('\0')
+          .filter(Boolean),
       )
-    } catch { stagedChanged = new Set() }
+    } catch {
+      stagedChanged = new Set()
+    }
   }
 
   const blocking = []
@@ -675,24 +970,34 @@ function main() {
     const isChanged = face !== 'staged' || stagedChanged.has(rel)
     for (const item of b) {
       if (isChanged) blocking.push({ file: rel, ...item })
-      else warns.push({ file: rel, ...item, rule: item.rule, detail: `存量(非本轮改动):${item.detail}` })
+      else
+        warns.push({
+          file: rel,
+          ...item,
+          rule: item.rule,
+          detail: `存量(非本轮改动):${item.detail}`,
+        })
     }
     for (const item of w) warns.push({ file: rel, ...item })
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底;${files.length} 个文件)`)
+    console.log(
+      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白;${files.length} 个文件)`,
+    )
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
-    for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
+    for (const item of blocking)
+      console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
   }
   if (warns.length > 0) {
     console.log(`[rn-surface-layers] 提醒:${warns.length} 处待人工确认(默认只报数)`)
-    if (verbose) for (const item of warns) console.log(`  ${item.file}:${item.line} [${item.key}] ${item.detail}`)
+    if (verbose)
+      for (const item of warns)
+        console.log(`  ${item.file}:${item.line} [${item.key}] ${item.detail}`)
   }
   process.exit(blocking.length === 0 ? 0 : 1)
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

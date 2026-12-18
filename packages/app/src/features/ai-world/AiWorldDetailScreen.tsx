@@ -166,9 +166,9 @@ export function AiWorldDetailScreen({
             <Text style={styles.title}>{world.title}</Text>
             {showFavorite ? (
               <Button
-                variant="tertiary"
+                variant={favorited ? 'default' : 'tertiary'}
                 size="mini"
-                style={[styles.favBtn, favorited && styles.favBtnActive]}
+                style={styles.favBtn}
                 accessibilityRole="button"
                 accessibilityState={{ selected: favorited }}
                 disabled={favoritePending}

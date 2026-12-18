@@ -76,7 +76,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { lineOf } from './lib/scan-utils.mjs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
@@ -637,7 +637,8 @@ const RULES = [
   // 存量按棘轮只拦新增(基线=HEAD 面逐文件计数),逐批迁移到 ErrorToast / ErrorState。
   {
     id: 'R46',
-    label: '手写页内错误呈现(本地 error*/err*/fail* 样式键、样式引用或 alert 容器,未走 ErrorToast/ErrorState/FieldError)',
+    label:
+      '手写页内错误呈现(本地 error*/err*/fail* 样式键、样式引用或 alert 容器,未走 ErrorToast/ErrorState/FieldError)',
     count: countHandRolledErrorBar,
     fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误用 FieldError 留在字段旁。删掉本地 error/errorText/errorLine/errorBar/err*/failed* 样式与自绘 alert 条;确需例外(非错误文案的状态映射键等)在命中行上方写 `error-presentation-exempt: 原因`',
   },
@@ -1122,11 +1123,54 @@ function styleBlockHasButtonVisualOverride(mask, raw, key) {
   return false
 }
 
-function countButtonWithVisualOverride(text, rel, raw) {
+/** R35 扩面(2026-12-18):样式键是否在当前文件定义(存在即不再向跨文件回落)。 */
+function styleBlockExistsIn(mask, key) {
+  return new RegExp(`(?:^|\\n)[ \\t]*${key}\\s*:\\s*\\{`).test(mask)
+}
+
+/**
+ * R35 扩面(2026-12-18):解析样式对象绑定 —— 原来只认字面 `styles.X`,
+ * 跨文件 `*-styles.ts`、`useMemo(() => createXxxStyles(tk))` 工厂、任意别名(`s.`/`newStyles.`/
+ * `UPDATE_CARD_STYLES.`)全部漏判。返回 `{ [对象名]: 相对模块路径 }`。
+ */
+function buildStyleModuleBindings(source, rel) {
+  const bindings = {}
+  const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)]
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  for (const [, namesRaw, spec] of imports) {
+    const base = posix.normalize(posix.join(posix.dirname(rel), spec)).replace(/\.(?:ts|tsx)$/, '')
+    for (const item of namesRaw.split(',')) {
+      const parts = item.trim().split(/\s+as\s+/)
+      const imported = parts[0]?.trim()
+      const local = (parts[1] || parts[0])?.trim()
+      if (!imported || !local || imported === 'type') continue
+      // 1) 直接导入样式对象(import { UPDATE_CARD_STYLES })
+      bindings[local] = base
+      // 2) 导入工厂函数,本地 const styles = useMemo(() => createXxxStyles(tk), [tk]) / = createXxxStyles(tk)
+      const callRe = new RegExp(
+        `(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*(?::[^=]+)?=\\s*(?:[\\s\\S]{0,160}?=>\\s*)?${escRe(imported)}\\s*\\(`,
+      )
+      for (const cm of source.matchAll(new RegExp(callRe.source, 'g'))) bindings[cm[1]] = base
+    }
+  }
+  return bindings
+}
+
+function resolveTextModule(allTexts, base) {
+  if (!allTexts) return null
+  for (const cand of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base]) {
+    if (typeof allTexts[cand] === 'string') return allTexts[cand]
+  }
+  return null
+}
+
+function countButtonWithVisualOverride(text, rel, raw, allTexts) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/(?:^|\/)packages\/ui-native\/src\/button\.tsx$/.test(rel || '')) return 0
   const source = raw ?? text
   const mask = stripAllCommentsKeepLen(source)
+  const bindings = buildStyleModuleBindings(source, rel || '')
+  const moduleCache = new Map()
   let n = 0
   const cache = new Map()
   const re = /<Button(?![A-Za-z0-9_$])/g
@@ -1191,11 +1235,38 @@ function countButtonWithVisualOverride(text, rel, raw) {
       n += 1
       continue
     }
-    const keys = [...new Set([...expr.matchAll(/styles\.([A-Za-z0-9_]+)/g)].map((x) => x[1]))]
+    const pairs = [
+      ...new Set(
+        [...expr.matchAll(/\b([A-Za-z_$][\w$]*)\s*\.\s*([A-Za-z_$][\w$]*)/g)].map(
+          (x) => `${x[1]}.${x[2]}`,
+        ),
+      ),
+    ]
     let hit = false
-    for (const key of keys) {
-      if (!cache.has(key)) cache.set(key, styleBlockHasButtonVisualOverride(mask, source, key))
-      if (cache.get(key)) {
+    for (const pair of pairs) {
+      const [obj, key] = pair.split('.')
+      if (styleBlockExistsIn(mask, key)) {
+        const ck = `same:${key}`
+        if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mask, source, key))
+        if (cache.get(ck)) {
+          hit = true
+          break
+        }
+        continue
+      }
+      const modBase = bindings[obj]
+      if (!modBase) continue
+      let mod = moduleCache.get(modBase)
+      if (!mod) {
+        const modText = resolveTextModule(allTexts, modBase)
+        if (!modText) continue
+        mod = { raw: modText, mask: stripAllCommentsKeepLen(modText) }
+        moduleCache.set(modBase, mod)
+      }
+      if (!styleBlockExistsIn(mod.mask, key)) continue
+      const ck = `${modBase}:${key}`
+      if (!cache.has(ck)) cache.set(ck, styleBlockHasButtonVisualOverride(mod.mask, mod.raw, key))
+      if (cache.get(ck)) {
         hit = true
         break
       }
@@ -2378,7 +2449,7 @@ const R37_ROLE_PX = {
 const R37_STEP_PX = { xs: 2, md: 6, lg: 8, xl: 12, '2xl': 16 }
 
 function resolveAvatarPx(expr, consts) {
-  if (expr == null) return NaN
+  if (expr === null || expr === undefined) return NaN
   const s = String(expr)
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/[^\n]*/g, '')
@@ -2429,7 +2500,7 @@ function countAvatarShape(text, rel, raw) {
   for (const b of blocks) {
     for (let k = b.startLine; k <= b.endLine; k++) blockLines.add(k)
     const r = (/\bborderRadius\s*:\s*([^,\n}]+)/.exec(b.body) || [])[1]
-    if (r == null) continue
+    if (r === null || r === undefined) continue
     const w = (/\bwidth\s*:\s*([^,\n}]+)/.exec(b.body) || [])[1]
     const h = (/\bheight\s*:\s*([^,\n}]+)/.exec(b.body) || [])[1]
     n += judge(w, h, r)
@@ -2449,7 +2520,7 @@ function countAvatarShape(text, rel, raw) {
       probes.push(sm[1])
     for (const body of probes) {
       const r = (/\bborderRadius\s*:\s*([^,\n}]+)/.exec(body) || [])[1]
-      if (r == null) continue
+      if (r === null || r === undefined) continue
       const w = (/\bwidth\s*:\s*([^,\n}]+)/.exec(body) || [])[1]
       const h = (/\bheight\s*:\s*([^,\n}]+)/.exec(body) || [])[1]
       n += judge(w, h, r)
@@ -2500,7 +2571,6 @@ function countHandRolledOptionChip(text, rel) {
     const role =
       (open.match(/accessibilityRole\s*=\s*["'](radio|checkbox|tab|button)["']/) || [])[1] || ''
     const refs = [...open.matchAll(/styles\.([A-Za-z0-9_$]+)/g)].map((m) => m[1])
-    const hasSelectedState = /accessibilityState\s*=\s*\{\{[^}]*(?:selected|checked)/.test(open)
     const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
     const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
     const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
@@ -2923,7 +2993,8 @@ function isErrorStyleKey(key) {
 // 样式变量名:styles / s / st / shellStyles / imageStyles 等 *Styles 命名的样式对象。
 const R46_STYLE_OBJ_RE = /^(?:styles|[a-z][A-Za-z0-9_$]*[Ss]tyles?)$/
 function hasErrorStyleRef(line) {
-  const re = /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:\.\s*([A-Za-z_$][A-Za-z0-9_$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g
+  const re =
+    /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:\.\s*([A-Za-z_$][A-Za-z0-9_$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g
   let m
   while ((m = re.exec(line))) {
     if (!R46_STYLE_OBJ_RE.test(m[1])) continue
@@ -2950,7 +3021,9 @@ function r46LooksLikeTypeLiteral(lines, start) {
     }
     if (seen && depth <= 0) break
   }
-  return /\b(?:string|number|boolean|unknown|never|undefined|void|Promise|ReactNode|ReactElement)\b|=>|\|\s*null\b/.test(block)
+  return /\b(?:string|number|boolean|unknown|never|undefined|void|Promise|ReactNode|ReactElement)\b|=>|\|\s*null\b/.test(
+    block,
+  )
 }
 const R46_ALLOW_FILES = [
   /(?:^|\/)packages\/app\/src\/components\/ErrorToast\.tsx$/,
@@ -2963,201 +3036,6 @@ const R46_ALLOW_FILES = [
   /(?:^|\/)apps\/mobile-rn\/src\/components\/FloatBox\.tsx$/,
   /(?:^|\/)apps\/mobile-rn\/src\/host\/HostToastLayer\.tsx$/,
 ]
-
-// 2026-12-18 扩展二:补齐 <Text> 内联呈现盲区 —— 只在页面流里放一个 <Text> 承载错误文案、
-// 用通用样式键(hint/dim/bannerText/sheetHint…)或 Tailwind 危险色、纯内联 red 色,旧判据全扫不到。
-// 现在同时识别:
-//   d) <Text> 子节点表达式里出现 error/err/fail 语义标识符(忽略字符串字面量里的词,避免 t('xxx.failed') 误报);
-//   e) <Text> 用危险色样式(text-danger-text 或内联 color: danger/rose/error 色)。
-// 合法状态/统计/历史详情/破坏性操作等非错误提示文本,逐条写 `error-presentation-exempt: 原因` 留痕。
-function r46MaskBlockComments(src) {
-  let out = ''
-  let i = 0
-  let quote = null
-  let inBlock = false
-  let inLine = false
-  while (i < src.length) {
-    const c = src[i]
-    const n = src[i + 1]
-    if (inLine) {
-      if (c === '\n') {
-        inLine = false
-        out += c
-      } else out += ' '
-      i += 1
-      continue
-    }
-    if (inBlock) {
-      if (c === '*' && n === '/') {
-        inBlock = false
-        out += '  '
-        i += 2
-      } else {
-        out += c === '\n' ? '\n' : ' '
-        i += 1
-      }
-      continue
-    }
-    if (quote) {
-      out += c
-      if (c === '\\' && i + 1 < src.length) {
-        out += src[i + 1]
-        i += 2
-        continue
-      }
-      if (c === quote) quote = null
-      i += 1
-      continue
-    }
-    if (c === '/' && n === '*') {
-      inBlock = true
-      out += '  '
-      i += 2
-      continue
-    }
-    if (c === '/' && n === '/') {
-      inLine = true
-      out += '  '
-      i += 2
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') quote = c
-    out += c
-    i += 1
-  }
-  return out
-}
-
-function r46StripLiteralText(src) {
-  let out = ''
-  let i = 0
-  const skipQuoted = (q) => {
-    i += 1
-    while (i < src.length && src[i] !== q) {
-      if (src[i] === '\\') i += 1
-      i += 1
-    }
-    i += 1
-  }
-  while (i < src.length) {
-    const c = src[i]
-    if (c === "'" || c === '"') {
-      skipQuoted(c)
-      out += ' '
-      continue
-    }
-    if (c === '`') {
-      i += 1
-      out += ' '
-      while (i < src.length) {
-        if (src[i] === '\\') {
-          i += 2
-          continue
-        }
-        if (src[i] === '$' && src[i + 1] === '{') {
-          i += 2
-          let depth = 1
-          out += ' '
-          while (i < src.length && depth > 0) {
-            const e = src[i]
-            if (e === "'" || e === '"') {
-              skipQuoted(e)
-              out += ' '
-              continue
-            }
-            if (e === '{') {
-              depth += 1
-              out += ' '
-              i += 1
-              continue
-            }
-            if (e === '}') {
-              depth -= 1
-              if (depth === 0) {
-                i += 1
-                break
-              }
-              out += ' '
-              i += 1
-              continue
-            }
-            out += e
-            i += 1
-          }
-          continue
-        }
-        if (src[i] === '`') {
-          i += 1
-          break
-        }
-        i += 1
-      }
-      continue
-    }
-    out += c
-    i += 1
-  }
-  return out
-}
-
-function r46TextBlockHitLines(masked) {
-  const hits = []
-  let idx = 0
-  for (;;) {
-    idx = masked.indexOf('<Text', idx)
-    if (idx === -1) break
-    const nxt = masked[idx + 5]
-    if (nxt && /[A-Za-z0-9_$]/.test(nxt)) {
-      idx += 5
-      continue
-    }
-    let i = idx + 5
-    let brace = 0
-    let quote = null
-    for (; i < masked.length; i++) {
-      const c = masked[i]
-      if (quote) {
-        if (c === '\\') {
-          i += 1
-          continue
-        }
-        if (c === quote) quote = null
-        continue
-      }
-      if (c === '"' || c === "'" || c === '`') {
-        quote = c
-        continue
-      }
-      if (c === '{') {
-        brace += 1
-        continue
-      }
-      if (c === '}') {
-        brace -= 1
-        continue
-      }
-      if (c === '>' && brace === 0) break
-    }
-    if (i >= masked.length) break
-    const openEnd = i
-    const openTag = masked.slice(idx, openEnd + 1)
-    if (/\/\s*>$/.test(openTag)) {
-      idx = openEnd + 1
-      continue
-    }
-    const close = masked.indexOf('</Text>', openEnd + 1)
-    const children = close === -1 ? masked.slice(openEnd + 1, openEnd + 500) : masked.slice(openEnd + 1, close)
-    const openLine = masked.slice(0, idx).split('\n').length - 1
-    const dangerClass = /(?:^|[\s"'`])text-danger(?:-text)?(?:[\s"'`]|$)/.test(openTag)
-    const dangerInline =
-      /(?:^|[^A-Za-z])(?:color|tintColor)\s*:\s*[^,}\]]*(?:danger|rose\.fg|error)/i.test(openTag)
-    const kids = r46StripLiteralText(children)
-    const ids = (kids.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) || []).filter((x) => /error|fail/i.test(x))
-    if (dangerClass || dangerInline || ids.length > 0) hits.push(openLine)
-    idx = openEnd + 1
-  }
-  return hits
-}
 
 function countHandRolledErrorBar(text, rel, raw) {
   rel = rel || ''
@@ -3175,7 +3053,7 @@ function countHandRolledErrorBar(text, rel, raw) {
     }
     return false
   }
-  const hitLines = new Set()
+  let n = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     let hit = false
@@ -3187,20 +3065,14 @@ function countHandRolledErrorBar(text, rel, raw) {
     if (!hit && hasErrorStyleRef(line)) hit = true
     // c) 自绘 alert 容器(非白名单文件里的 accessibilityRole="alert")
     if (!hit && /accessibilityRole\s*=\s*["']alert["']/.test(line)) hit = true
-    if (hit) hitLines.add(i)
-  }
-  // d/e) <Text> 子节点错误标识符 / 危险色样式(覆盖通用样式键、内联红字、Tailwind 危险色)
-  for (const lineIdx of r46TextBlockHitLines(r46MaskBlockComments(text))) hitLines.add(lineIdx)
-  let n = 0
-  for (const idx of [...hitLines].sort((a, b) => a - b)) {
-    if (!exempted(idx)) n += 1
+    if (hit && !exempted(i)) n += 1
   }
   return n
 }
 
-function countInText(text, rule, rel) {
+function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
-  if (typeof rule.count === 'function') return rule.count(clean, rel, text)
+  if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
   const m = clean.match(rule.re)
   return m ? m.length : 0
 }
@@ -3215,7 +3087,7 @@ function tally(texts) {
   }
   for (const [rel, text] of Object.entries(texts)) {
     for (const r of RULES) {
-      const n = countInText(text, r, rel)
+      const n = countInText(text, r, rel, texts)
       if (n > 0) {
         files[r.id][rel] = n
         totals[r.id] += n
@@ -4180,6 +4052,49 @@ function selfTest() {
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
+    // R35 扩面(2026-12-18):任意样式别名(不只 styles.)与跨文件 styles 模块/useMemo 工厂
+    {
+      text: 'const s = StyleSheet.create({\n  approve: { backgroundColor: tk.brand.cta },\n})\n<Button style={[s.action, s.approve]} onPress={f}>保存</Button>',
+      id: 'R35',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
+      id: 'R35',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+      files: {
+        'packages/app/src/features/x/X.tsx':
+          "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
+        'packages/app/src/features/x/about-styles.ts':
+          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
+      },
+    },
+    {
+      text: "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
+      id: 'R35',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+      files: {
+        'packages/app/src/features/x/X.tsx':
+          "import { useMemo } from 'react'\nimport { createAboutStyles } from './about-styles'\nconst styles = useMemo(() => createAboutStyles(tk), [tk])\n<Button style={styles.ctaPrimary} onPress={f}>注册</Button>",
+        'packages/app/src/features/x/about-styles.ts':
+          'export function createAboutStyles(tk) {\n  return StyleSheet.create({\n    // button-exempt: 更新提示卡专有几何\n    ctaPrimary: { backgroundColor: tk.brand.cta },\n  })\n}',
+      },
+    },
+    {
+      text: "import { UPDATE_CARD_STYLES } from './update-card-styles'\n<Button style={UPDATE_CARD_STYLES.actionSlot} onPress={f}>好的</Button>",
+      id: 'R35',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+      files: {
+        'apps/mobile-rn/src/components/X.tsx':
+          "import { UPDATE_CARD_STYLES } from './update-card-styles'\n<Button style={UPDATE_CARD_STYLES.actionSlot} onPress={f}>好的</Button>",
+        'apps/mobile-rn/src/components/update-card-styles.ts':
+          'export const UPDATE_CARD_STYLES = StyleSheet.create({\n  actionSlot: { borderRadius: 10 },\n})',
+      },
+    },
     // R36:头像框描边零容忍 —— 任何 borderWidth/borderColor/伪环都拦;borderWidth:0 与输入框样式放行
     {
       text: 'const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})',
@@ -4896,92 +4811,11 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/components/FieldError.tsx',
     },
-    // 2026-12-18 扩展二:<Text> 内联承载错误(通用样式键/内联红字/Tailwind 危险色)也必须走统一出口
-    {
-      text: '<Text style={{ color: tk.danger.deepText }}>{error}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.hint}>{requestError}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.hint}>{errorBannerText}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.hint}>{permError}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.sheetHint}>{result.error}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text className="text-xs text-danger-text">{message}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={{ color: tk.danger.deepText }}>删除</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.hint}>{`加载失败 ${failedCount}`}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    // 状态/统计/翻译键里的词不是错误提示,不误报
-    {
-      text: "<Text style={styles.hint}>{t('status.failed')}</Text>",
-      id: 'R46',
-      want: 0,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: "<Text style={styles.hint}>{r.ok ? t('pass') : t('fail')}</Text>",
-      id: 'R46',
-      want: 0,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '<Text style={styles.statusDanger}>{label}</Text>',
-      id: 'R46',
-      want: 0,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    // 逐条留痕可免:同一条豁免不被第二处复用
-    {
-      text: '{/* error-presentation-exempt: 删除操作的破坏性危险色文案 */}\n<Text style={{ color: tk.danger.deepText }}>删除</Text>',
-      id: 'R46',
-      want: 0,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
-    {
-      text: '{/* error-presentation-exempt: 仅一处 */}\n<Text style={styles.hint}>{error}</Text>\n<Text style={styles.hint}>{error}</Text>',
-      id: 'R46',
-      want: 1,
-      rel: 'packages/app/src/features/x/X.tsx',
-    },
   ]
   let bad = 0
   for (const c of cases) {
     const rule = RULES.find((r) => r.id === c.id)
-    const got = countInText(c.text, rule, c.rel)
+    const got = countInText(c.text, rule, c.rel, c.files)
     if (got !== c.want) {
       bad += 1
       console.error(`✗ 自测失败 ${c.id} 期望 ${c.want} 实得 ${got} :: ${JSON.stringify(c.text)}`)

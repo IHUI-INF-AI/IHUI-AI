@@ -190,10 +190,10 @@ export function AccountPoolScreen({
             style={styles.tokenInput}
           />
           <Button
-            variant="default"
+            variant={canSave ? 'default' : 'secondary'}
             size="md"
             accessibilityRole="button"
-            style={[styles.submit, !canSave && styles.submitOff]}
+            style={styles.submit}
             disabled={!canSave}
             onPress={onSave}
           >

@@ -25,7 +25,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
-import { BrandHero, CategoryMenu, SearchInput, ErrorState, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
 import { appAlert } from '../components/BottomPops'
@@ -205,24 +205,26 @@ export function ResourcesScreen() {
     }
     if (list.error) {
       return (
-        <ErrorState
-          colorScheme={resolvedTheme}
-          dense
-          message={list.error}
-          onRetry={() => void list.refresh()}
-        />
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className="mb-3 text-sm text-muted-foreground text-foreground">{list.error}</Text>
+          <Button onPress={list.refresh}>{t('common.retry')}</Button>
+        </View>
       )
     }
     return (
       <ScrollView
         className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
       >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('resources.title')}
-          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+          style={{ marginBottom: rnSpacing.sm }}
         />
 
         {list.items.length === 0 && !list.hasMore ? (
@@ -233,7 +235,7 @@ export function ResourcesScreen() {
 
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
+            <View className="mb-3 rounded-lg bg-card p-3">
               <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
               {item.intro ? (
                 <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={2}>
@@ -264,7 +266,7 @@ export function ResourcesScreen() {
             size="sm"
             disabled={list.loadingMore}
             onPress={list.loadMore}
-            className="mx-4 mb-6"
+            className="mb-6"
           >
             {list.loadingMore ? t('common.loading') : t('resources.loadMore')}
           </Button>
@@ -282,6 +284,10 @@ export function ResourcesScreen() {
     return (
       <ScrollView
         className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
@@ -290,10 +296,10 @@ export function ResourcesScreen() {
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('resources.title')}
-          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+          style={{ marginBottom: rnSpacing.sm }}
         />
 
-        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <View className="mb-3 rounded-lg bg-card p-4">
           <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
           {resource.intro ? (
             <Text className="mt-1 text-xs text-muted-foreground">{resource.intro}</Text>
@@ -321,7 +327,9 @@ export function ResourcesScreen() {
             {t('resources.publishedAt', { date: formatDay(resource.createdAt) })}
           </Text>
 
-          <ErrorToast message={detailError} />
+          {detailError ? (
+            <Text className="mt-3 text-xs text-danger-text">{detailError}</Text>
+          ) : null}
 
           {/* 编辑入口：本资源 id 带进原生编辑屏（web 侧对应 /resources/edit?id=…） */}
           <Button
@@ -335,7 +343,7 @@ export function ResourcesScreen() {
           </Button>
         </View>
 
-        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <View className="mb-3 rounded-lg bg-card p-4">
           <Text className="text-sm font-semibold text-foreground">{t('resources.introTitle')}</Text>
           <Text className="mt-2 text-sm text-foreground">
             {introduction ? introduction : t('resources.noIntro')}
@@ -343,7 +351,7 @@ export function ResourcesScreen() {
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+          <View className="mb-3 rounded-lg bg-card p-4">
             <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>
@@ -351,7 +359,7 @@ export function ResourcesScreen() {
               <Tappable
                 key={related.id}
                 onPress={() => void openDetail(related)}
-                className="mt-2 flex-row items-center justify-between rounded-md bg-muted px-3 py-2"
+                className="mt-2 flex-row items-center justify-between border-b border-stroke-subtle pb-2"
               >
                 <Text className="mr-3 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {related.title}
@@ -365,11 +373,11 @@ export function ResourcesScreen() {
         ) : null}
 
         {canDownload ? (
-          <Button disabled={downloading} onPress={() => onDownload(resource)} className="mx-4 mb-6">
+          <Button disabled={downloading} onPress={() => onDownload(resource)} className="mb-6">
             {t('resources.download')}
           </Button>
         ) : (
-          <Text className="mx-4 mb-6 text-xs text-muted-foreground">{t('resources.noFile')}</Text>
+          <Text className="mb-6 text-xs text-muted-foreground">{t('resources.noFile')}</Text>
         )}
       </ScrollView>
     )
@@ -403,7 +411,7 @@ export function ResourcesScreen() {
         detailContent()
       ) : (
         <>
-          <View className="px-4 pb-2">
+          <View className="pb-2" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
             <Text className="mb-1 text-xs text-muted-foreground">{t('resources.subtitle')}</Text>
             <SearchInput
               colorScheme={resolvedTheme}
@@ -414,7 +422,7 @@ export function ResourcesScreen() {
           </View>
 
           {/* 新建/编辑入口（对齐 web /resources/edit）：表单在原生 ResourceEdit 屏 */}
-          <View className="px-4 pb-2">
+          <View className="pb-2" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
             <Button
               variant="outline"
               size="sm"

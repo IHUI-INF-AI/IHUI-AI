@@ -45,11 +45,13 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: UPDATE_PROMPT.mobile.titleGap,
   },
+  // button-exempt: 更新提示卡动作钮沿用 UPDATE_PROMPT 专有几何(36 高 / 10 圆角 / 14 内距,与 OTA/APK 更新卡同形)
   actionSlot: {
     height: UPDATE_PROMPT.action.height,
     borderRadius: UPDATE_PROMPT.action.radius,
     paddingHorizontal: UPDATE_PROMPT.action.paddingX,
   },
+  // button-exempt: 更新提示卡次动作钮沿用 UPDATE_PROMPT 专有几何(36 高 / 10 圆角 / 14 内距)
   laterSlot: {
     height: UPDATE_PROMPT.later.height,
     borderRadius: UPDATE_PROMPT.later.radius,
