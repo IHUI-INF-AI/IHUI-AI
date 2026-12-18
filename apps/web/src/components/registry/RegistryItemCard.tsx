@@ -4,6 +4,8 @@
 
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
+
 import { Card, CardContent, CardFooter, CardHeader, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -14,7 +16,7 @@ import type {
   RegistrySourceType,
 } from '@ihui/types'
 
-const SOURCE_BADGE: Record<RegistryUpstreamSource, { label: string; cls: string }> = {
+const SOURCE_BADGE: Record<RegistryUpstreamSource, { label: string; labelKey?: string; cls: string }> = {
   github: {
     label: 'GitHub',
     cls: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -25,25 +27,26 @@ const SOURCE_BADGE: Record<RegistryUpstreamSource, { label: string; cls: string 
     cls: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
   },
   custom: {
-    label: '自建',
+    label: '',
+    labelKey: 'sourceCustom',
     cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   },
 }
 
-const STATUS_BADGE: Record<RegistryInstallStatus, { label: string; cls: string }> = {
+const STATUS_BADGE: Record<RegistryInstallStatus, { labelKey: string; cls: string }> = {
   not_installed: {
-    label: '未安装',
+    labelKey: 'statusNotInstalled',
     cls: 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400',
   },
   installed: {
-    label: '已安装',
+    labelKey: 'statusInstalled',
     cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   },
   upgradable: {
-    label: '可升级',
+    labelKey: 'statusUpgradable',
     cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   },
-  failed: { label: '失败', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
+  failed: { labelKey: 'statusFailed', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
 }
 
 const TYPE_LABEL: Record<RegistrySourceType, string> = {
@@ -52,9 +55,9 @@ const TYPE_LABEL: Record<RegistrySourceType, string> = {
   plugin: 'Plugin',
 }
 
-function formatCount(n: number): string {
+function formatCount(n: number, locale: string): string {
   if (n >= 10000)
-    return new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 }).format(
+    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
       n,
     )
   return String(n)
@@ -73,6 +76,8 @@ export function RegistryItemCard({
   installing,
   onInstall,
 }: RegistryItemCardProps) {
+  const t = useTranslations('registryCard')
+  const locale = useLocale()
   const src = SOURCE_BADGE[item.source]
   const st = STATUS_BADGE[installStatus]
   const canInstall = installStatus === 'not_installed' || installStatus === 'failed'
@@ -101,22 +106,22 @@ export function RegistryItemCard({
             )}
           </div>
           <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', st.cls)}>
-            {st.label}
+            {t(st.labelKey)}
           </span>
         </div>
       </CardHeader>
 
       <CardContent className="flex-1 min-w-0 space-y-3 pb-3">
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', src.cls)}>{src.label}</span>
+          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', src.cls)}>{src.labelKey ? t(src.labelKey) : src.label}</span>
           {item.version && <span>v{item.version}</span>}
           {item.author && <span className="truncate">· {item.author}</span>}
         </div>
 
         <div className="font-[weight:inherit] flex items-center gap-4 text-label text-muted-foreground">
-          <span>下载 {formatCount(item.installCount)}</span>
-          <span>热度 {formatCount(item.heatScore)}</span>
-          <span>质量 {item.qualityScore > 0 ? item.qualityScore.toFixed(1) : '-'}</span>
+          <span>{t('downloads', { count: formatCount(item.installCount, locale) })}</span>
+          <span>{t('heat', { count: formatCount(item.heatScore, locale) })}</span>
+          <span>{t('quality', { score: item.qualityScore > 0 ? item.qualityScore.toFixed(1) : '-' })}</span>
         </div>
 
         {item.tags.length > 0 && (
@@ -141,7 +146,7 @@ export function RegistryItemCard({
             disabled={installing}
             onClick={() => onInstall?.(item)}
           >
-            {installing ? '安装中…' : '安装'}
+            {installing ? t('installing') : t('install')}
           </Button>
         )}
         {canUpgrade && (
@@ -152,12 +157,12 @@ export function RegistryItemCard({
             disabled={installing}
             onClick={() => onInstall?.(item)}
           >
-            {installing ? '升级中…' : '升级'}
+            {installing ? t('upgrading') : t('upgrade')}
           </Button>
         )}
         {installStatus === 'installed' && (
           <span className="font-[weight:inherit] w-full text-center text-label text-muted-foreground">
-            已是最新版本
+            {t('upToDate')}
           </span>
         )}
       </CardFooter>

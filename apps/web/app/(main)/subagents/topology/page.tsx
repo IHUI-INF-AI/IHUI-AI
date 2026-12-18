@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Network, Loader2 } from 'lucide-react'
@@ -36,6 +37,7 @@ const STATUS_DOT: Record<DispatchStatus, string> = {
 }
 
 export default function SubagentTopologyPage() {
+  const t = useTranslations('subagentTopology')
   const router = useRouter()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
@@ -64,17 +66,17 @@ export default function SubagentTopologyPage() {
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        返回列表
+        {t('pageBack')}
       </button>
 
       <div className="flex items-start justify-between">
         <div>
           <h1 className="flex items-center gap-2 page-title">
             <Network className="h-6 w-6 text-primary" />
-            Swarm 拓扑
+            {t('pageTitle')}
           </h1>
           <p className="page-subtitle">
-            多智能体网络可视化 · 节点按角色着色 · 边显示条件
+            {t('pageSubtitle')}
           </p>
         </div>
       </div>
@@ -83,14 +85,14 @@ export default function SubagentTopologyPage() {
         {roles.map((r) => (
           <span key={r} className="inline-flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded ${ROLE_DOT[r]}`} />
-            {SWARM_ROLE_LABEL[r]}
+            {t(SWARM_ROLE_LABEL[r])}
           </span>
         ))}
         <span className="text-muted-foreground">·</span>
         {statuses.map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded ${STATUS_DOT[s]}`} />
-            {SWARM_STATUS_LABEL[s]}
+            {t(SWARM_STATUS_LABEL[s])}
           </span>
         ))}
       </div>
@@ -98,19 +100,19 @@ export default function SubagentTopologyPage() {
       <Card>
         <CardHeader className="p-3">
           <CardTitle className="text-body">
-            拓扑图({topology?.nodes.length ?? 0} 节点 / {topology?.edges.length ?? 0} 边)
+            {t('pageCount', { nodes: topology?.nodes.length ?? 0, edges: topology?.edges.length ?? 0 })}
           </CardTitle>
         </CardHeader>
         <CardContent className="min-[640px]:p-3 p-3 pt-0">
           {topoQ.isLoading ? (
             <div className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              加载中...
+              {t('pageLoading')}
             </div>
           ) : topoQ.error ? (
             <ErrorState
               dense
-              message="拓扑数据加载失败"
+              message={t('pageLoadFailed')}
               hint={(topoQ.error as Error).message}
               onRetry={() => void topoQ.refetch()}
             />

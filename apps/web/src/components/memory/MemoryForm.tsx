@@ -29,6 +29,26 @@ const labelCls = 'text-xs font-medium text-muted-foreground'
 
 export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) {
   const t = useTranslations('memory')
+  const scopeLabels: Record<MemoryScope, string> = {
+    global: t('scope.global'),
+    project: t('scope.project'),
+    session: t('scope.session'),
+    user: t('scope.user'),
+  }
+  const scopeDescs: Record<MemoryScope, string> = {
+    global: t('scopeDesc.global'),
+    project: t('scopeDesc.project'),
+    session: t('scopeDesc.session'),
+    user: t('scopeDesc.user'),
+  }
+  const typeLabels: Record<MemoryEntryType, string> = {
+    preference: t('type.preference'),
+    convention: t('type.convention'),
+    decision: t('type.decision'),
+    fact: t('type.fact'),
+    feedback: t('type.feedback'),
+    skill_ref: t('type.skill_ref'),
+  }
   const submitText = submitLabel ?? t('form.save')
   const fid = useId()
   const [scope, setScope] = useState<MemoryScope>(initial?.scope ?? 'session')
@@ -80,7 +100,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
           >
             {MEMORY_SCOPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label} · {o.desc}
+                {scopeLabels[o.value]} · {scopeDescs[o.value]}
               </option>
             ))}
           </NativeSelect>
@@ -97,7 +117,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
           >
             {MEMORY_TYPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {typeLabels[o.value]}
               </option>
             ))}
           </NativeSelect>
