@@ -161,10 +161,7 @@ export default function ImageGenPage() {
           {history.map((h) => {
             const cover = extractMediaUrls(h.result)[0]
             return (
-              <div
-                key={h.taskId}
-                className="flex items-center gap-2 p-1.5 rounded-lg border border-stroke-default bg-card"
-              >
+              <div key={h.taskId} className="flex items-center gap-2 p-1.5 rounded-lg bg-card">
                 {cover ? (
                   <img
                     src={cover}

@@ -107,7 +107,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
   if (!isApprovalResolvable(event)) {
     return (
       <div
-        className="rounded-md border border-stroke-default bg-muted/40 px-2.5 py-2 text-xs"
+        className="rounded-md bg-muted/40 px-2.5 py-2 text-xs"
         data-testid="tool-approval-banner"
         data-approval-resolvable="false"
       >

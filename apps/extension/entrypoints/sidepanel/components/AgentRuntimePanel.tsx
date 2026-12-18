@@ -262,7 +262,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
 
   return (
     <div className="flex flex-col gap-2" data-testid="agent-runtime-panel">
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border border-stroke-default ui-card rounded-lg bg-card text-xs">
+      <div className="flex items-center gap-1.5 px-2 py-1.5 ui-card rounded-lg bg-card text-xs">
         <span className="font-semibold text-xs">{t('nav.tabRuntime')}</span>
         {sessionId && (
           <TooltipProvider>
@@ -301,7 +301,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
 
       <div className="flex flex-col gap-2 min-h-[100px]">
         {plan && (
-          <section className="px-2.5 py-2 border border-stroke-default rounded-md text-xs bg-muted">
+          <section className="px-2.5 py-2 rounded-md text-xs bg-muted">
             <div className="text-xs text-muted-foreground mb-1 font-medium">
               {t('agent.executePlan')}
             </div>

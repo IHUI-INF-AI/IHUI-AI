@@ -542,7 +542,7 @@ export default function ConversationImportPage() {
                 return (
                   <div
                     key={h.id}
-                    className="flex flex-col gap-0.5 rounded-md border border-stroke-default p-2 text-xs"
+                    className="flex flex-col gap-0.5 rounded-md bg-muted/40 p-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{h.fileName || '—'}</span>
