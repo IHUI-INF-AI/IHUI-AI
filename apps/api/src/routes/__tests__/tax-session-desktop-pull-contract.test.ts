@@ -30,6 +30,27 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(rust).not.toContain('format!("{}/api/tax-session/pull"')
   })
 
+  it('服务端保活必须独立于本地电脑：只走号池凭证探活，不读桌面快照/本机浏览器库', () => {
+    const keepalive = readFileSync(
+      resolve(ROOT, 'apps/api/src/jobs/tax-session-keepalive.ts'),
+      'utf8',
+    )
+    expect(keepalive).not.toContain('importFromDesktopSnapshot')
+    expect(keepalive).not.toContain('importFromBuiltinBrowser')
+    expect(keepalive).toContain('probeTaxSession')
+    const routes = readFileSync(resolve(ROOT, 'apps/api/src/routes/tax-session.ts'), 'utf8')
+    // 桌面端免 IHUI 登录从号池恢复：pull/push 接受设备级凭证，且固定落到 admin 号池
+    expect(routes).toContain('TAX_DESKTOP_POOL_TOKEN')
+    expect(routes).toContain('preHandler: requireTaxPoolCaller')
+    expect(routes).toContain('isTaxDesktopDeviceRequest')
+    expect(routes).toContain('DEFAULT_ACCOUNT_KEY')
+    const rust = readFileSync(
+      resolve(ROOT, 'apps/desktop/src-tauri/src/desktop_agent_bridge.rs'),
+      'utf8',
+    )
+    expect(rust).toContain('IHUI_DESKTOP_AGENT_TOKEN')
+  })
+
   it('桌面端回写号池地址必须与 API 注册前缀一致，且两端都只认已登录快照', () => {
     const routes = readFileSync(
       resolve(ROOT, 'apps/api/src/routes/tax-session.ts'),

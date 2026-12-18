@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 税局会话按登录用户隔离（2026-12-17）：全平台共用能力、数据各自独立。
  *
@@ -78,7 +82,7 @@ vi.mock('../../services/tax-session-vault.js', () => ({
   ),
 }))
 
-import taxSessionRoutes, { resolveTaxSessionKey, selfTaxAccountKey } from '../tax-session.js'
+import taxSessionRoutes, { isTaxDesktopDeviceRequest, resolveTaxSessionKey, selfTaxAccountKey } from '../tax-session.js'
 import * as vault from '../../services/tax-session-vault.js'
 
 const BASE = '/api/admin/tax-session'
@@ -243,3 +247,68 @@ describe('税局会话路由：按登录用户隔离', () => {
     await app.close()
   })
 })
+
+describe('桌面端税局会话设备凭证（免 IHUI 主窗登录自动恢复）', () => {
+  const SECRET = 't'.repeat(48)
+
+  it('仅接受长度≥32 的配置令牌，且严格比对 Bearer', () => {
+    const prev = process.env.TAX_DESKTOP_POOL_TOKEN
+    try {
+      process.env.TAX_DESKTOP_POOL_TOKEN = 'short'
+      expect(
+        isTaxDesktopDeviceRequest({ headers: { authorization: 'Bearer short' } }),
+      ).toBe(false)
+      process.env.TAX_DESKTOP_POOL_TOKEN = SECRET
+      expect(
+        isTaxDesktopDeviceRequest({ headers: { authorization: `Bearer ${SECRET}` } }),
+      ).toBe(true)
+      expect(
+        isTaxDesktopDeviceRequest({ headers: { authorization: `Bearer ${SECRET}x` } }),
+      ).toBe(false)
+      expect(
+        isTaxDesktopDeviceRequest({ headers: { authorization: `Basic ${SECRET}` } }),
+      ).toBe(false)
+    } finally {
+      if (prev === undefined) delete process.env.TAX_DESKTOP_POOL_TOKEN
+      else process.env.TAX_DESKTOP_POOL_TOKEN = prev
+    }
+  })
+
+  it('设备凭证只能读写 admin 号池，请求体里的其它 accountKey 一律忽略', async () => {
+    const prev = process.env.TAX_DESKTOP_POOL_TOKEN
+    process.env.TAX_DESKTOP_POOL_TOKEN = SECRET
+    const app = await buildApp()
+    try {
+      const pull = await app.inject({
+        method: 'POST',
+        url: `${BASE}/pull`,
+        headers: { authorization: `Bearer ${SECRET}` },
+        payload: { accountKey: 'user:u2' },
+      })
+      expect(pull.statusCode).toBe(200)
+      expect(vault.exportTaxSessionForDesktop).toHaveBeenLastCalledWith('admin')
+
+      const push = await app.inject({
+        method: 'POST',
+        url: `${BASE}/push`,
+        headers: { authorization: `Bearer ${SECRET}` },
+        payload: {
+          accountKey: 'user:u2',
+          cookies: [{ name: 'x', value: 'y' }],
+          localStorage: { xwcj_tpass_token: 'tok' },
+        },
+      })
+      expect(push.statusCode).toBe(200)
+      expect(vault.pushTaxSessionSnapshot).toHaveBeenLastCalledWith(
+        expect.any(Object),
+        'admin',
+        { createIfMissing: false },
+      )
+    } finally {
+      await app.close()
+      if (prev === undefined) delete process.env.TAX_DESKTOP_POOL_TOKEN
+      else process.env.TAX_DESKTOP_POOL_TOKEN = prev
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

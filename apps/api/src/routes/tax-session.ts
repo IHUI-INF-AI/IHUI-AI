@@ -18,7 +18,9 @@
  *   - 只能通过 POST 写入，写入即覆盖（不保留历史副本，避免凭据副本堆积）。
  */
 
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import { timingSafeEqual } from 'node:crypto'
+
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
 import { isSystemAdmin, requireAdmin, requireAuth } from '../plugins/require-permission.js'
@@ -81,6 +83,39 @@ export function selfTaxAccountKey(userId: string): string {
 
 function isAdminCaller(request: FastifyRequest): boolean {
   return isSystemAdmin(request, { includeInternalChannel: false })
+}
+
+/**
+ * 桌面端税局会话设备凭证（只允许调用 /pull 与 /push，不能当普通登录票访问任何其它接口）。
+ *
+ * 桌面端原本用主窗的 IHUI 登录票 `auth_token` 才能从号池拉税局会话，但用户不一定登录
+ * 智汇AI 主窗，导致本地税局登录态丢失后无法自动从号池恢复。这里给桌面端一个独立的
+ * 设备级凭据（环境变量 `IHUI_DESKTOP_AGENT_TOKEN` 注入），服务端只在号池 pull/push
+ * 两条路由上接受它，固定作用域为管理员 `admin` 号池，不授予任何其它接口权限。
+ *
+ * 配置缺失或过短（<32 字符）一律视为关闭，避免弱口令被用来读取号池会话快照。
+ */
+export function isTaxDesktopDeviceRequest(
+  request: Pick<FastifyRequest, 'headers'>,
+): boolean {
+  const configured = (process.env.TAX_DESKTOP_POOL_TOKEN || '').trim()
+  if (configured.length < 32) return false
+  const header = request.headers.authorization
+  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return false
+  const presented = header.slice('Bearer '.length).trim()
+  if (!presented) return false
+  const a = Buffer.from(presented, 'utf8')
+  const b = Buffer.from(configured, 'utf8')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** 号池 pull/push 双通道鉴权：税局会话设备凭证优先，否则维持原登录鉴权。 */
+async function requireTaxPoolCaller(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  if (isTaxDesktopDeviceRequest(request)) return
+  await requireAuth(request, reply)
 }
 
 /** 调用者本人名下的会话归属键（须在 requireAuth 之后调用，此时 userId 必存在）。 */
@@ -164,25 +199,33 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
    * 桌面端内置浏览器启动时拉取已托管会话快照（普通用户只能拉自己那份；管理员可按 accountKey 拉任意一份；
    * 不含账号密码，禁缓存）。
    */
-  app.post('/pull', { preHandler: requireAuth }, async (req, reply) => {
+  app.post('/pull', { preHandler: requireTaxPoolCaller }, async (req, reply) => {
     const parsed = probeSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
     reply.header('Cache-Control', 'no-store')
-    return success(await exportTaxSessionForDesktop(resolveSessionKey(req, parsed.data.accountKey)))
+    // 设备凭证只能操作管理员号池，忽略请求体里的 accountKey，避免借设备票探测/读取其它账号。
+    const key = isTaxDesktopDeviceRequest(req)
+      ? DEFAULT_ACCOUNT_KEY
+      : resolveSessionKey(req, parsed.data.accountKey)
+    return success(await exportTaxSessionForDesktop(key))
   })
 
   /**
    * 桌面端内置浏览器登录成功/保活后回写会话快照（Cookie + localStorage）。
    * 普通用户落到本人名下（首次登录自动建档）；缺 `xwcj_tpass_token` 的快照直接拒绝，防止登录页覆盖有效会话。
    */
-  app.post('/push', { preHandler: requireAuth }, async (req, reply) => {
+  app.post('/push', { preHandler: requireTaxPoolCaller }, async (req, reply) => {
     const parsed = pushSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '税局会话快照格式不正确'))
     reply.header('Cache-Control', 'no-store')
-    const admin = isAdminCaller(req)
+    const deviceCaller = isTaxDesktopDeviceRequest(req)
+    const admin = isAdminCaller(req) || deviceCaller
+    const key = deviceCaller
+      ? DEFAULT_ACCOUNT_KEY
+      : resolveSessionKey(req, parsed.data.accountKey)
     const result = await pushTaxSessionSnapshot(
       parsed.data,
-      resolveSessionKey(req, parsed.data.accountKey),
+      key,
       { createIfMissing: !admin },
     )
     if (!result.ok) return reply.code(409).send(error(409, result.reason || '税局会话快照未写入'))
