@@ -104,6 +104,21 @@ def test_ticket_description_trims_credentials_and_quoted_message():
     assert result2[0].args["description"].endswith("account summary.")
 
 
+def test_du_human_readable_drops_exact_point_zero_from_echo_bytes():
+    goal = (
+        "I want to human readible log the storage usage of the entire current "
+        "directory to usage.txt file. The content of the file should be the number "
+        "follwed by the word bytes and nothing else."
+    )
+    calls = [
+        _call("du", human_readable=False),
+        _call("echo", content="205.00 bytes", file_name="usage.txt"),
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert result[0].args["human_readable"] is True
+    assert result[1].args["content"] == "205 bytes"
+
+
 def test_send_message_restores_terminal_period_from_escaped_quote():
     goal = (
         "Please send him a concise message 'Hi Sam, my travel plans have changed. "

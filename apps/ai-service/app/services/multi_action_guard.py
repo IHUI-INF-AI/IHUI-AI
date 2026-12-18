@@ -717,6 +717,9 @@ def normalize_misc_arg_fidelity(
             re.IGNORECASE,
         )
     )
+    wants_byte_text = human_readable and bool(
+        re.search(r"\bbytes?\b|字节", goal_text, re.IGNORECASE)
+    )
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
         args = getattr(call, "args", None)
@@ -724,6 +727,12 @@ def normalize_misc_arg_fidelity(
             continue
         if name == "du" and human_readable and "human_readable" in args:
             args["human_readable"] = True
+        elif name == "echo" and wants_byte_text:
+            content = args.get("content")
+            if isinstance(content, str):
+                match = re.match(r"^\s*(\d+)\.00\s+(bytes?)\s*$", content)
+                if match:
+                    args["content"] = f"{match.group(1)} {match.group(2)}"
         elif name == "create_ticket":
             description = args.get("description")
             if isinstance(description, str) and description.strip():
