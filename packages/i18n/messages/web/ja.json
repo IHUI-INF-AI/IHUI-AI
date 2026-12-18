@@ -23306,13 +23306,13 @@
       "prev": "前へ",
       "publishAuthor": "作者",
       "publishButton": "スキルを公開",
-      "publishContent": "スキル本文",
-      "publishContentPlaceholder": "スキルの本文を書く（Markdown/JSON）...",
+      "publishContent": "使い方と手順",
+      "publishContentPlaceholder": "このスキルでできること、使い方、注意点を入力してください…",
       "publishDescription": "説明",
       "publishFailed": "公開失敗",
       "publishLicense": "ライセンス",
       "publishPrice": "価格（元）",
-      "publishPriceHint": "0 = 無料。有料販売の収益はプラットフォームの割合で作者に分配されます。",
+      "publishPriceHint": "0 の場合は無料です。有料スキルが販売されると、作者はプラットフォームの比率に応じて収益を受け取れます。",
       "publishName": "スキル名",
       "publishSubmit": "公開",
       "publishSuccess": "公開成功",
@@ -23328,7 +23328,7 @@
       "subscribeFailed": "操作に失敗しました",
       "subscribeSuccess": "購読しました",
       "subscribers": "{count} 購読者",
-      "subtitle": "スキル拡張を閲覧・インストール・評価",
+      "subtitle": "スキルを探してインストール・評価し、エージェントの能力を拡張できます",
       "tagAll": "すべて",
       "tagCode": "プログラミング",
       "tagContent": "コンテンツ",
@@ -23350,7 +23350,8 @@
       "title": "スキルマーケット",
       "total": "全 {total} 件",
       "unsubscribe": "購読解除",
-      "unsubscribeSuccess": "購読を解除しました"
+      "unsubscribeSuccess": "購読を解除しました",
+      "myPurchases": "購入履歴"
     }
   },
   "slashPalette": {

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -24,11 +25,12 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import type { SkillMarketEntry, SkillNotification } from '@ihui/shared/skills/market'
 import {
   fetchSkillsMarket,
+  fetchInstalledSkills,
   fetchSkillRatings,
   installSkill,
   purchaseSkill,
@@ -43,10 +45,30 @@ import {
 } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-const TAGS = ['code', 'content', 'devops', 'design', 'media', 'video', 'ai', 'docs']
+const TAGS = [
+  { value: 'code', labelKey: 'tagCode' },
+  { value: 'content', labelKey: 'tagContent' },
+  { value: 'devops', labelKey: 'tagDevops' },
+  { value: 'design', labelKey: 'tagDesign' },
+  { value: 'media', labelKey: 'tagMedia' },
+  { value: 'video', labelKey: 'tagVideo' },
+  { value: 'ai', labelKey: 'tagAi' },
+  { value: 'docs', labelKey: 'tagDocs' },
+] as const
+
+const TAG_LABEL_KEYS: Record<string, string> = {
+  ...Object.fromEntries(TAGS.map((item) => [item.value, item.labelKey])),
+  review: 'tagReview',
+  test: 'tagTest',
+  frontend: 'tagFrontend',
+  api: 'tagApi',
+  workflow: 'tagWorkflow',
+  writing: 'tagWriting',
+}
 
 export default function SkillsMarketPage() {
   const t = useTranslations('skills.market')
+  const tm = useTranslations('skillMarket')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
@@ -87,6 +109,21 @@ export default function SkillsMarketPage() {
     enabled: allow,
   })
 
+  // 已安装技能集合以服务端 /api/skills 为准,避免刷新后已安装条目仍显示"安装"按钮
+  const { data: mySkills } = useQuery({
+    queryKey: ['skills', 'installed'],
+    queryFn: fetchInstalledSkills,
+    enabled: allow,
+  })
+  React.useEffect(() => {
+    if (!mySkills?.skills?.length) return
+    setInstalled((prev) => {
+      const next = new Set(prev)
+      for (const s of mySkills.skills) next.add(s.name)
+      return next
+    })
+  }, [mySkills])
+
   const installMut = useMutation({
     mutationFn: async (skill: SkillMarketEntry) => {
       if ((skill.priceCents ?? 0) > 0) return purchaseSkill(skill.name)
@@ -105,15 +142,35 @@ export default function SkillsMarketPage() {
   const totalPages = Math.max(1, Math.ceil(total / (data?.pageSize ?? SKILL_MARKET_PAGE_SIZE)))
   const unreadCount = notifications?.length ?? 0
 
+  if (!allow) {
+    return (
+      <PageShell className="mx-auto w-full max-w-6xl">
+        <AuthGatePrompt message={t('loginRequired')} />
+      </PageShell>
+    )
+  }
+
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-heading font-semibold">{t('title')}</h1>
             <p className="text-body text-muted-foreground">{t('subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/skills/market/purchases"
+              className="inline-flex h-8 items-center rounded-md px-2.5 text-label font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {t('myPurchases')}
+            </Link>
+            <Link
+              href="/skills/market/earnings"
+              className="inline-flex h-8 items-center rounded-md px-2.5 text-label font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {tm('earnings')}
+            </Link>
             <Button
               variant="outline"
               size="sm"
@@ -154,13 +211,13 @@ export default function SkillsMarketPage() {
           />
           {TAGS.map((tg) => (
             <TagChip
-              key={tg}
-              active={tag === tg}
+              key={tg.value}
+              active={tag === tg.value}
               onClick={() => {
-                setTag(tg)
+                setTag(tg.value)
                 setPage(1)
               }}
-              label={tg}
+              label={t(tg.labelKey)}
             />
           ))}
         </div>
@@ -176,6 +233,9 @@ export default function SkillsMarketPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
           <Star className="h-10 w-10 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
+          {(debounced || tag) && (
+            <p className="text-label text-muted-foreground/70">{t('emptyHint')}</p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -289,6 +349,10 @@ function SkillCard({
   })
   const isSubscribed = sub?.subscribed ?? false
   const subscriberCount = sub?.subscriberCount ?? 0
+  const tagLabel = (raw: string) => {
+    const key = TAG_LABEL_KEYS[raw]
+    return key ? t(key) : raw
+  }
 
   const subscribeMut = useMutation({
     mutationFn: async (on: boolean) =>
@@ -324,7 +388,7 @@ function SkillCard({
                 key={tg}
                 className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
               >
-                {tg}
+                {tagLabel(tg)}
               </span>
             ))}
           </div>
@@ -371,6 +435,7 @@ function SkillCard({
                 variant="outline"
                 size="sm"
                 disabled={subscribeMut.isPending}
+                aria-label={isSubscribed ? t('unsubscribe') : t('subscribe')}
                 onClick={() => subscribeMut.mutate(!isSubscribed)}
                 className={cn(isSubscribed && 'bg-muted text-foreground')}
               >
@@ -431,7 +496,14 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
         <div className="space-y-3">
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <button key={i} type="button" onClick={() => setScore(i + 1)} className="p-0.5">
+              <button
+                key={i}
+                type="button"
+                aria-label={t('starLabel', { count: i + 1 })}
+                aria-pressed={i < score}
+                onClick={() => setScore(i + 1)}
+                className="rounded-md p-1"
+              >
                 <Star
                   className={cn(
                     'h-6 w-6',
@@ -441,7 +513,11 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
               </button>
             ))}
           </div>
+          <label htmlFor="rating-comment" className="sr-only">
+            {t('commentPlaceholder')}
+          </label>
           <Textarea
+            id="rating-comment"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('commentPlaceholder')}
@@ -536,12 +612,22 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label className="text-body font-medium">{t('publishName')}</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my-skill" />
+            <label htmlFor="publish-skill-name" className="text-body font-medium">
+              {t('publishName')}
+            </label>
+            <Input
+              id="publish-skill-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例如：周报整理助手"
+            />
           </div>
           <div className="space-y-1">
-            <label className="text-body font-medium">{t('publishDescription')}</label>
+            <label htmlFor="publish-skill-description" className="text-body font-medium">
+              {t('publishDescription')}
+            </label>
             <Input
+              id="publish-skill-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t('publishDescription')}
@@ -549,43 +635,58 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-body font-medium">{t('publishTags')}</label>
+              <label htmlFor="publish-skill-tags" className="text-body font-medium">
+                {t('publishTags')}
+              </label>
               <Input
+                id="publish-skill-tags"
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
-                placeholder="code, ai"
+                placeholder="例如：写作, 办公"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-body font-medium">{t('publishAuthor')}</label>
+              <label htmlFor="publish-skill-author" className="text-body font-medium">
+                {t('publishAuthor')}
+              </label>
               <Input
+                id="publish-skill-author"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
-                placeholder="your-name"
+                placeholder="例如：你的昵称"
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-body font-medium">{t('publishVersion')}</label>
+              <label htmlFor="publish-skill-version" className="text-body font-medium">
+                {t('publishVersion')}
+              </label>
               <Input
+                id="publish-skill-version"
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
-                placeholder="1.0.0"
+                placeholder="例如：1.0.0"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-body font-medium">{t('publishLicense')}</label>
+              <label htmlFor="publish-skill-license" className="text-body font-medium">
+                {t('publishLicense')}
+              </label>
               <Input
+                id="publish-skill-license"
                 value={license}
                 onChange={(e) => setLicense(e.target.value)}
-                placeholder="MIT"
+                placeholder="例如：MIT"
               />
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-body font-medium">{t('publishPrice')}</label>
+            <label htmlFor="publish-skill-price" className="text-body font-medium">
+              {t('publishPrice')}
+            </label>
             <Input
+              id="publish-skill-price"
               type="number"
               min="0"
               step="0.01"
@@ -596,8 +697,11 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
             <p className="text-label text-muted-foreground">{t('publishPriceHint')}</p>
           </div>
           <div className="space-y-1">
-            <label className="text-body font-medium">{t('publishContent')}</label>
+            <label htmlFor="publish-skill-content" className="text-body font-medium">
+              {t('publishContent')}
+            </label>
             <Textarea
+              id="publish-skill-content"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={t('publishContentPlaceholder')}
