@@ -13,7 +13,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { Plus, X } from 'lucide-react'
 
 /**
@@ -104,7 +104,7 @@ export function TokenListField({
         ) : null
       ) : (
         <div className="flex gap-1.5">
-          <input
+          <Input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -116,7 +116,7 @@ export function TokenListField({
             list={listId}
             aria-label={`${label}：输名字后回车添加`}
             placeholder="输名字后回车添加"
-            className={inputClass}
+            className={`${inputClass} h-auto`}
           />
           <datalist id={listId}>
             {options.map((name) => (

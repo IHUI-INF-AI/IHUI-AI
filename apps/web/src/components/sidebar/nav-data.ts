@@ -101,7 +101,7 @@ import {
 } from 'lucide-react'
 import { ADMIN_NAV_GROUPS, type AdminNavGroup } from '@/components/layout/admin-nav-groups'
 import type { Language } from '@/stores/language'
-import type { NavItem } from './types'
+import type { NavAdvancedTier, NavItem } from './types'
 
 /**
  * 将 AdminNavGroup(11 个运营域分组)转换为 NavItem(二级可展开项)。
@@ -1030,6 +1030,30 @@ const ALL_NAV_SOURCE_ITEMS: NavItem[] = (() => {
 })()
 
 export const ALL_NAV_HREFS = ALL_NAV_SOURCE_ITEMS.map((i) => i.href)
+
+/**
+ * href → 所属简洁模式档位(含父项继承档位)。
+ * 供页内二级族导航等非侧栏导航复用同一份档位判据:简洁模式藏起来的入口,
+ * 不能又从同族页面的标签条里冒出来(单一真相源,勿手写第二份)。
+ */
+const NAV_TIER_BY_HREF = (() => {
+  const map = new Map<string, NavAdvancedTier>()
+  const walk = (items: NavItem[], inherited?: NavAdvancedTier) => {
+    for (const item of items) {
+      const tier = item.advancedOnly ?? inherited
+      const key = item.href.split('?')[0] ?? item.href
+      if (tier && !map.has(key)) map.set(key, tier)
+      if (item.children) walk(item.children, tier)
+    }
+  }
+  walk([...NAV_GROUPS.flatMap((g) => g.items), ...DOMAIN_HUB_ITEM_GROUPS.flat()])
+  return map
+})()
+
+/** 取某页面地址的简洁模式档位;无档位或不在导航清单里返回 undefined */
+export function getNavVisibilityTier(href: string): NavAdvancedTier | undefined {
+  return NAV_TIER_BY_HREF.get(href.split('?')[0] ?? href)
+}
 
 /** 扁平化全部导航项(含域清单),供 TagsView 等复用 path -> labelKey 映射 */
 export const FLAT_NAV_ITEMS = ALL_NAV_SOURCE_ITEMS

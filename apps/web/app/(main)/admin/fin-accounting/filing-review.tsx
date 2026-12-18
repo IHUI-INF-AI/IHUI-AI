@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -175,8 +175,8 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
           {r.status === 'submitted' &&
             (rejecting === r.id ? (
               <>
-                <input
-                  className={field}
+                <Input
+                  className={`${field} h-auto w-auto`}
                   value={remark}
                   onChange={(e) => setRemark(e.target.value)}
                   placeholder={t('filingRejectReason')}
@@ -289,8 +289,8 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
             </label>
             <label className="font-[weight:inherit] text-label text-muted-foreground">
               {t('filingFormCode')}
-              <input
-                className={`${field} block`}
+              <Input
+                className={`${field} block h-auto w-auto`}
                 value={formCode}
                 onChange={(e) => setFormCode(e.target.value)}
                 placeholder={t('filingFormCodeHint')}

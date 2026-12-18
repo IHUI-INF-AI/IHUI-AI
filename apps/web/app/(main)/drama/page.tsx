@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles, PenLine } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Button, Textarea } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Textarea, Input } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -112,13 +112,13 @@ export default function DramaPage() {
         <CardContent className="space-y-3">
           <form onSubmit={handleEnhance} className="space-y-3">
             <div className="flex gap-2">
-              <input
+              <Input
                 className={inputCls}
                 placeholder={t('enhance.scriptIdPlaceholder')}
                 value={scriptId}
                 onChange={(e) => setScriptId(e.target.value)}
               />
-              <input
+              <Input
                 className={inputCls}
                 placeholder={t('enhance.titlePlaceholder')}
                 value={title}
@@ -176,13 +176,13 @@ export default function DramaPage() {
         <CardContent className="space-y-3">
           <form onSubmit={handleLine} className="space-y-3">
             <div className="flex gap-2">
-              <input
+              <Input
                 className={inputCls}
                 placeholder={t('lineRewrite.scriptIdPlaceholder')}
                 value={lineScriptId}
                 onChange={(e) => setLineScriptId(e.target.value)}
               />
-              <input
+              <Input
                 className={`${inputCls} w-20`}
                 type="number"
                 min="1"
@@ -190,7 +190,7 @@ export default function DramaPage() {
                 value={sceneIndex}
                 onChange={(e) => setSceneIndex(e.target.value)}
               />
-              <input
+              <Input
                 className={`${inputCls} w-20`}
                 type="number"
                 min="1"
@@ -205,7 +205,7 @@ export default function DramaPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
             />
-            <input
+            <Input
               className={inputCls}
               placeholder={t('lineRewrite.instructionPlaceholder')}
               value={instruction}

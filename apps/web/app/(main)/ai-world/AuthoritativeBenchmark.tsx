@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
   NativeSelect,
+  Input,
 } from '@ihui/ui-react'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import { rankBadgeText } from '@ihui/shared'
@@ -267,7 +268,7 @@ function OverallAllTable({ data }: { data: Data }) {
         中的最佳名次。
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
@@ -875,7 +876,7 @@ function BoardsTable({ data }: { data: Data }) {
       </div>
       <p className="text-label leading-relaxed text-muted-foreground">{active.description}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)

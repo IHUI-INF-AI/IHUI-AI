@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, RotateCcw, Trash2, Rocket, Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -215,8 +215,8 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
-        <input
-          className={field}
+        <Input
+          className={`${field} h-auto w-auto`}
           placeholder={t('periodPlaceholder')}
           value={eff}
           onChange={(e) => setPeriod(e.target.value)}
@@ -295,14 +295,14 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
             />
             {editing && (
               <div className="font-[weight:inherit] mt-3 flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-2 text-label">
-                <input
-                  className={field}
+                <Input
+                  className={`${field} h-auto w-auto`}
                   placeholder={t('vSummary')}
                   value={editing.summary}
                   onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
                 />
-                <input
-                  className={field}
+                <Input
+                  className={`${field} h-auto w-auto`}
                   type="date"
                   value={editing.date}
                   onChange={(e) => setEditing({ ...editing, date: e.target.value })}

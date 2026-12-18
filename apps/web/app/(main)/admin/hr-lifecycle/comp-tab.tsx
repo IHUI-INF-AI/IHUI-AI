@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -208,8 +208,8 @@ export function CompTab() {
             </option>
           ))}
         </NativeSelect>
-        <input
-          className={field}
+        <Input
+          className={`${field} h-auto w-auto`}
           value={month}
           onChange={(e) => setMonth(e.target.value)}
           placeholder="YYYY-MM"
@@ -230,7 +230,11 @@ export function CompTab() {
               </option>
             ))}
           </NativeSelect>
-          <input className={field} value={workDate} onChange={(e) => setWorkDate(e.target.value)} />
+          <Input
+            className={`${field} h-auto w-auto`}
+            value={workDate}
+            onChange={(e) => setWorkDate(e.target.value)}
+          />
           <Button
             size="sm"
             disabled={!employeeId || !shiftId || assignMut.isPending}
@@ -272,8 +276,8 @@ export function CompTab() {
             ))}
             {refRow && (
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  className={field}
+                <Input
+                  className={`${field} h-auto w-auto`}
                   placeholder="平台回执号"
                   value={platformRef}
                   onChange={(e) => setPlatformRef(e.target.value)}
@@ -293,8 +297,8 @@ export function CompTab() {
 
       <Card title="年终奖单独计税">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder="奖金金额"
             value={bonus}
             onChange={(e) => setBonus(e.target.value)}
@@ -317,26 +321,26 @@ export function CompTab() {
 
       <Card title="经济补偿测算">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder="入职 YYYY-MM-DD"
             value={hireDate}
             onChange={(e) => setHireDate(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder="最后工作日"
             value={lastWorkDate}
             onChange={(e) => setLastWorkDate(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder="月平均工资"
             value={avgWage}
             onChange={(e) => setAvgWage(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder="当地社平月工资"
             value={localWage}
             onChange={(e) => setLocalWage(e.target.value)}
@@ -366,8 +370,8 @@ export function CompTab() {
       </Card>
 
       <Card title="算薪复核（制单≠复核）">
-        <input
-          className={field}
+        <Input
+          className={`${field} h-auto w-auto`}
           placeholder="复核意见/退回原因"
           value={note}
           onChange={(e) => setNote(e.target.value)}

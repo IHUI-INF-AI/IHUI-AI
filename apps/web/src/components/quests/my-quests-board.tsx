@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { ListChecks } from 'lucide-react'
 
@@ -106,7 +106,7 @@ function QuestRow({
         {latest && latest.summary ? latest.summary : t('noAssessment')}
       </p>
       <div className="flex gap-1.5">
-        <input
+        <Input
           data-testid={`my-quests-assess-input-${quest.goalId}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -117,7 +117,7 @@ function QuestRow({
             }
           }}
           placeholder={t('assessmentPlaceholder')}
-          className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
         />
         <Button
           variant="outline"

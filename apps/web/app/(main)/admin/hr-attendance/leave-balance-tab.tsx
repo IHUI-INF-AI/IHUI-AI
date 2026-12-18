@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, Input } from '@ihui/ui-react'
 
 import { useQuery } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
@@ -110,8 +110,8 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
         </label>
         <label className="text-body">
           {t('leaveType')}
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             value={leaveType}
             onChange={(e) => setLeaveType(e.target.value)}
             placeholder={t('leaveTypePlaceholder')}
@@ -119,8 +119,8 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
         </label>
         <label className="text-body">
           {t('year')}
-          <input
-            className={field + ' w-20'}
+          <Input
+            className={`${field + ' w-20'} h-auto`}
             value={year}
             onChange={(e) => setYear(e.target.value)}
             inputMode="numeric"

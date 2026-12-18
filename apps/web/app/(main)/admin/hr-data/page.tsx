@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Upload, Calculator, Wallet, FileSpreadsheet, ClipboardCheck } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, NativeSelect, Input } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 
 import { IMPORT_RESOURCE, IMPORT_PERM, currentMonth } from './helpers'
@@ -69,8 +69,8 @@ export default function HrDataPage() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-body">
           {t('periodMonth')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             type="month"
             value={periodMonth}
             onChange={(e) => setPeriodMonth(e.target.value)}

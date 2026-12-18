@@ -15,7 +15,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import { Loader2, MonitorSmartphone, Power } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -2387,7 +2387,7 @@ export default function RemotePage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span>对方屏幕上有连接码时，不登录也能直接连过去：</span>
-            <input
+            <Input
               value={pairCode}
               onChange={(e) => setPairCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => {

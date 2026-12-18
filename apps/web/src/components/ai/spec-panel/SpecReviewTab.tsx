@@ -4,7 +4,7 @@
 
 // Spec 模式面板:评审标签页
 import { Loader2, CheckCircle, Square } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STATUS_BADGE, STATUS_LABEL } from './constants'
@@ -69,7 +69,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               <Square className="h-3 w-3" />
               <span>拒绝</span>
             </Button>
-            <input
+            <Input
               type="text"
               value={p.reviewComment}
               onChange={(e) => p.setReviewComment(e.target.value)}

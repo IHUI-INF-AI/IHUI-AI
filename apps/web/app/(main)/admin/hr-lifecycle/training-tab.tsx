@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, BookOpen, CalendarPlus, Trophy, UserMinus, RotateCcw } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -276,20 +276,20 @@ export function TrainingTab() {
         }
       >
         <div className="mb-2 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('colCode')}
             value={courseCode}
             onChange={(e) => setCourseCode(e.target.value)}
           />
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('colName')}
             value={courseName}
             onChange={(e) => setCourseName(e.target.value)}
           />
-          <input
-            className={`${field} w-20`}
+          <Input
+            className={`${field} w-20 h-auto`}
             placeholder={t('trDuration')}
             value={hours}
             onChange={(e) => setHours(e.target.value)}
@@ -314,21 +314,21 @@ export function TrainingTab() {
 
       <Card title={t('trPlanTitle')}>
         <div className="mb-2 flex flex-wrap items-end gap-2">
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('perfCycleName')}
             value={planName}
             onChange={(e) => setPlanName(e.target.value)}
           />
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={planStart}
             onChange={(e) => setPlanStart(e.target.value)}
           />
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={planEnd}
             onChange={(e) => setPlanEnd(e.target.value)}
           />

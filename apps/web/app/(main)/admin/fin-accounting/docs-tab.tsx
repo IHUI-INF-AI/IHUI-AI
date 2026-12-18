@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
@@ -539,25 +539,25 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 <option value="output">{t('invOutput')}</option>
                 <option value="input">{t('invInput')}</option>
               </NativeSelect>
-              <input
-                className={`${field} w-28`}
+              <Input
+                className={`${field} w-28 h-auto`}
                 placeholder={t('invoiceNo')}
                 value={invNo}
                 onChange={(e) => setInvNo(e.target.value)}
               />
-              <input
-                className={`${field} w-32`}
+              <Input
+                className={`${field} w-32 h-auto`}
                 value={invDate}
                 onChange={(e) => setInvDate(e.target.value)}
               />
-              <input
-                className={`${field} w-24`}
+              <Input
+                className={`${field} w-24 h-auto`}
                 placeholder={t('amountExclTax')}
                 value={invAmount}
                 onChange={(e) => setInvAmount(e.target.value)}
               />
-              <input
-                className={`${field} w-16`}
+              <Input
+                className={`${field} w-16 h-auto`}
                 placeholder="0.13"
                 value={invRate}
                 onChange={(e) => setInvRate(e.target.value)}
@@ -618,14 +618,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-1">
-              <input
-                className={`${field} w-40`}
+              <Input
+                className={`${field} w-40 h-auto`}
                 placeholder={t('bankName')}
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
               />
-              <input
-                className={`${field} w-44`}
+              <Input
+                className={`${field} w-44 h-auto`}
                 placeholder={t('accountNo')}
                 value={bankNo}
                 onChange={(e) => setBankNo(e.target.value)}
@@ -671,8 +671,8 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               maxHeight={288}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">
-              <input
-                className={`${field} w-32`}
+              <Input
+                className={`${field} w-32 h-auto`}
                 value={stDate}
                 onChange={(e) => setStDate(e.target.value)}
               />
@@ -684,14 +684,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 <option value="in">{t('moneyIn')}</option>
                 <option value="out">{t('moneyOut')}</option>
               </NativeSelect>
-              <input
-                className={`${field} w-24`}
+              <Input
+                className={`${field} w-24 h-auto`}
                 placeholder="0.00"
                 value={stAmount}
                 onChange={(e) => setStAmount(e.target.value)}
               />
-              <input
-                className={`${field} w-48`}
+              <Input
+                className={`${field} w-48 h-auto`}
                 placeholder={t('vSummary')}
                 value={stSummary}
                 onChange={(e) => setStSummary(e.target.value)}

@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Textarea as UiTextarea } from '@ihui/ui-react'
 
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string
@@ -61,7 +62,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             {label}
           </label>
         )}
-        <textarea
+        <UiTextarea
           ref={setRefs}
           id={textareaId}
           maxLength={maxLength}

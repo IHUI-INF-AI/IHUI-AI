@@ -28,6 +28,7 @@ import {
   TapTarget,
   Textarea,
   NativeSelect,
+  Input,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
@@ -418,7 +419,7 @@ export default function ForgePage() {
                 <label className="text-body font-medium" htmlFor="forge-title">
                   {t('runTitle')}
                 </label>
-                <input
+                <Input
                   id="forge-title"
                   className="font-[weight:inherit] h-9 w-full rounded-md border border-line-container bg-background px-3 text-body"
                   placeholder={t('runTitlePlaceholder')}

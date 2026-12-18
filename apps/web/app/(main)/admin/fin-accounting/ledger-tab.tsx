@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -269,8 +269,8 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       key: 'debit',
       title: t('debit'),
       render: (row, idx) => (
-        <input
-          className={`${field} w-24`}
+        <Input
+          className={`${field} w-24 h-auto`}
           value={row.debit ?? ''}
           onChange={(e) =>
             setOpenRows((prev) =>
@@ -284,8 +284,8 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       key: 'credit',
       title: t('credit'),
       render: (row, idx) => (
-        <input
-          className={`${field} w-24`}
+        <Input
+          className={`${field} w-24 h-auto`}
           value={row.credit ?? ''}
           onChange={(e) =>
             setOpenRows((prev) =>
@@ -346,14 +346,14 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               maxHeight={256}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">
-              <input
-                className={`${field} w-24`}
+              <Input
+                className={`${field} w-24 h-auto`}
                 placeholder={t('accountCode')}
                 value={newCode}
                 onChange={(e) => setNewCode(e.target.value)}
               />
-              <input
-                className={`${field} w-40`}
+              <Input
+                className={`${field} w-40 h-auto`}
                 placeholder={t('accountName')}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -432,13 +432,13 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
           <Card title={t('quickVoucher')}>
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-caption text-muted-foreground">{period}</span>
-              <input
-                className={`${field} w-32`}
+              <Input
+                className={`${field} w-32 h-auto`}
                 value={vDate}
                 onChange={(e) => setVDate(e.target.value)}
               />
-              <input
-                className={`${field} w-64`}
+              <Input
+                className={`${field} w-64 h-auto`}
                 placeholder={t('vSummary')}
                 value={vSummary}
                 onChange={(e) => setVSummary(e.target.value)}
@@ -458,8 +458,8 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                       <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
                     ))}
                   </NativeSelect>
-                  <input
-                    className={`${field} w-28`}
+                  <Input
+                    className={`${field} w-28 h-auto`}
                     placeholder="0.00"
                     value={debitLine.amount}
                     onChange={(e) => setDebitLine({ ...debitLine, amount: e.target.value })}
@@ -479,8 +479,8 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                       <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
                     ))}
                   </NativeSelect>
-                  <input
-                    className={`${field} w-28`}
+                  <Input
+                    className={`${field} w-28 h-auto`}
                     placeholder="0.00"
                     value={creditLine.amount}
                     onChange={(e) => setCreditLine({ ...creditLine, amount: e.target.value })}

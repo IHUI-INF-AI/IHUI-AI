@@ -14,7 +14,7 @@ import { Loader2, ArrowLeft, Share2, Copy, Eye, Calendar, Sparkles } from 'lucid
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -156,7 +156,7 @@ export default function AiWorldSharePage() {
           <div className="space-y-2">
             <p className="text-body font-medium">{t('shareLink')}</p>
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 readOnly
                 value={shareUrl}
                 className="flex h-9 flex-1 rounded-md border border-line-container bg-muted/50 px-3 py-1 text-body text-muted-foreground"

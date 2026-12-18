@@ -14,7 +14,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Input } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
@@ -388,12 +388,12 @@ export default function AgentPlanProgressPage() {
       </p>
 
       <div className="mb-6 flex items-center gap-2">
-        <input
+        <Input
           value={planId}
           onChange={(e) => setPlanId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void loadPlan(planId)}
           placeholder="输入 plan_id 打开计划"
-          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
         />
         <Button
           onClick={() => void loadPlan(planId)}

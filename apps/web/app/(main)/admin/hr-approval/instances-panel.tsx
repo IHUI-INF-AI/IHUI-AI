@@ -14,7 +14,7 @@
  */
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -128,8 +128,8 @@ export function InstancesPanel() {
       render: (r) =>
         decidingId === r.id ? (
           <span className="inline-flex flex-wrap items-center gap-1">
-            <input
-              className={appField}
+            <Input
+              className={`${appField} h-auto w-auto`}
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
               placeholder={t('decideRemark')}
@@ -203,8 +203,8 @@ export function InstancesPanel() {
       <div className="flex flex-wrap items-end gap-2 rounded-lg p-3">
         <label className="min-w-64 text-body">
           {t('leaveRequestId')}
-          <input
-            className={appField + ' w-full'}
+          <Input
+            className={`${appField + ' w-full'} h-auto`}
             value={leaveId}
             onChange={(e) => setLeaveId(e.target.value)}
             placeholder={t('leaveIdPlaceholder')}

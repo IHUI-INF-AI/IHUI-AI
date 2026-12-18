@@ -11,7 +11,7 @@ import { Tooltip } from '@/components/feedback'
 import type { TerminalSession } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 import { getTerminalSessionSubtitle, getTerminalTabLabel } from './model'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Input } from '@ihui/ui-react'
 
 interface TerminalTabProps {
   session: TerminalSession
@@ -94,7 +94,7 @@ export function TerminalTab({
         </Tooltip>
       )}
       {renaming ? (
-        <input
+        <Input
           ref={renameInputRef}
           type="text"
           value={renameValue}
@@ -112,7 +112,7 @@ export function TerminalTab({
             }
           }}
           onBlur={() => onConfirmRename()}
-          className="w-24 rounded-md border border-line-container bg-background px-1 py-0 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="w-24 rounded-md border border-line-container bg-background px-1 py-0 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
           maxLength={32}
           aria-label={t('terminalTabBar.renameAria')}
         />

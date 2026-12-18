@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Loader2, RefreshCw, Table2 } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { generateFromGenTable } from '@/gen-ui/generator/from-gen-table'
@@ -216,7 +216,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           value={importName}
           onChange={(event) => setImportName(event.target.value)}
           onKeyDown={(event) => {

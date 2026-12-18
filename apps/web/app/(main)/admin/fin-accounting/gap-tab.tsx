@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -157,8 +157,8 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
-        <input
-          className={field}
+        <Input
+          className={`${field} h-auto w-auto`}
           placeholder="期间 YYYY-MM"
           value={p}
           onChange={(e) => setPeriod(e.target.value)}

@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -170,8 +170,8 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         if (rejecting === r.id) {
           return (
             <span className="inline-flex items-center gap-1">
-              <input
-                className={field}
+              <Input
+                className={`${field} h-auto w-auto`}
                 value={rejectRemark}
                 onChange={(e) => setRejectRemark(e.target.value)}
                 placeholder={t('punchRejectReason')}
@@ -256,9 +256,9 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         </label>
         <label className="text-body">
           {t('colDate')}
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
@@ -276,17 +276,17 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         </label>
         <label className="text-body">
           {t('colPunchTime')}
-          <input
+          <Input
             type="time"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={time}
             onChange={(e) => setTime(e.target.value)}
           />
         </label>
         <label className="min-w-48 flex-1 text-body">
           {t('colReason')}
-          <input
-            className={`${field} w-full`}
+          <Input
+            className={`${field} w-full h-auto`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t('punchReasonPlaceholder')}

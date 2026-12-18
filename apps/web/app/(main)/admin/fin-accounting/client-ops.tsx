@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { ArchiveRestore, Link2, Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 
@@ -113,14 +113,14 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
       ) : (
         <div className="font-[weight:inherit] space-y-2 text-label">
           <div className="flex flex-wrap gap-2">
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('name')}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('taxNo')}
               value={form.taxNo}
               onChange={(e) => setForm({ ...form, taxNo: e.target.value })}
@@ -133,28 +133,28 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
               <option value="small">{t('small')}</option>
               <option value="general">{t('general')}</option>
             </NativeSelect>
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('industry')}
               value={form.industry}
               onChange={(e) => setForm({ ...form, industry: e.target.value })}
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('contactName')}
               value={form.contactName}
               onChange={(e) => setForm({ ...form, contactName: e.target.value })}
             />
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('contactPhone')}
               value={form.contactPhone}
               onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
             />
-            <input
-              className={field}
+            <Input
+              className={`${field} h-auto w-auto`}
               placeholder={t('remark')}
               value={form.remark}
               onChange={(e) => setForm({ ...form, remark: e.target.value })}

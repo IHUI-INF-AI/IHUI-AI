@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
 
-import { Card, CardContent, Button, Textarea } from '@ihui/ui-react'
+import { Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -212,8 +212,8 @@ export default function MyLeavePage() {
                   <span className="block text-label text-muted-foreground">
                     {t('leaveTypeLabel')}
                   </span>
-                  <input
-                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+                  <Input
+                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
                     placeholder={t('leaveTypePh')}
                     value={leaveType}
                     onChange={(e) => setLeaveType(e.target.value)}
@@ -221,8 +221,8 @@ export default function MyLeavePage() {
                 </label>
                 <label className="space-y-1 text-body">
                   <span className="block text-label text-muted-foreground">{t('colStart')}</span>
-                  <input
-                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+                  <Input
+                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
                     type="date"
                     value={startDate}
                     onChange={(e) => {
@@ -233,8 +233,8 @@ export default function MyLeavePage() {
                 </label>
                 <label className="space-y-1 text-body">
                   <span className="block text-label text-muted-foreground">{t('colEnd')}</span>
-                  <input
-                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+                  <Input
+                    className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto"
                     type="date"
                     min={startDate}
                     value={endDate}

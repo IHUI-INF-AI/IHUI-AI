@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
 import { Plus, X } from 'lucide-react'
 import { toast } from '@/components/common'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Input } from '@ihui/ui-react'
 
 /** Watch 区:表达式输入 + 求值结果展示 + 删除(求值逻辑由主组件 effect 驱动) */
 export function WatchSection() {
@@ -35,12 +35,12 @@ export function WatchSection() {
         <span>{t('debug.watch')}</span>
       </div>
       <div className="flex items-center gap-1 px-2 pb-1">
-        <input
+        <Input
           value={watchInput}
           onChange={(e) => setWatchInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addWatch()}
           placeholder={t('debug.watchPlaceholder')}
-          className="flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label focus:outline-none"
+          className="flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label focus:outline-none h-auto"
         />
         <TapTarget
           onClick={addWatch}

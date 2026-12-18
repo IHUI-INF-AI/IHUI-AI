@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 import { api, PERM, RESOURCE } from './helpers'
 import { inputCls } from './ui'
@@ -46,7 +46,11 @@ export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> })
       <div className="flex items-end gap-2">
         <label className="font-[weight:inherit] text-body">
           {t('colName')}
-          <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            className={`${inputCls} h-auto w-auto`}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <HasPermi code={`${PERM}:manage`}>
           <Button
@@ -105,32 +109,32 @@ export function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       <div className="flex flex-wrap items-end gap-2">
         <label className="font-[weight:inherit] text-body">
           {t('colEmployeeNo')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={form.employeeNo}
             onChange={(e) => setForm({ ...form, employeeNo: e.target.value })}
           />
         </label>
         <label className="font-[weight:inherit] text-body">
           {t('colName')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </label>
         <label className="font-[weight:inherit] text-body">
           {t('colDepartment')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={form.departmentId}
             onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
           />
         </label>
         <label className="font-[weight:inherit] text-body">
           {t('colPosition')}
-          <input
-            className={inputCls}
+          <Input
+            className={`${inputCls} h-auto w-auto`}
             value={form.position}
             onChange={(e) => setForm({ ...form, position: e.target.value })}
           />

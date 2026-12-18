@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
@@ -64,7 +64,7 @@ export default function ContextVisualizationPage() {
         </CardHeader>
         <CardContent className="pt-0">
           <div className="flex items-center gap-2">
-            <input
+            <Input
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
               placeholder={t('sessionFilterPlaceholder')}

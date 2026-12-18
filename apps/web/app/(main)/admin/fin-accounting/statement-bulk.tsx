@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
@@ -123,8 +123,8 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
-        <input
-          className={`${field} w-32`}
+        <Input
+          className={`${field} w-32 h-auto`}
           placeholder={t('period')}
           value={period}
           onChange={(e) => setPeriod(e.target.value)}

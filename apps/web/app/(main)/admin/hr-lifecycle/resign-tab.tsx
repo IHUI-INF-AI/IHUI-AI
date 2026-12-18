@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, FileDown } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -178,15 +178,15 @@ export function ResignTab() {
     <div className="space-y-3">
       <Card title={t('resignApplyTitle')}>
         <div className="flex flex-wrap items-end gap-2">
-          <input
-            className={`${field} w-80`}
+          <Input
+            className={`${field} w-80 h-auto`}
             placeholder={t('employeeId')}
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
           />
-          <input
+          <Input
             type="date"
-            className={field}
+            className={`${field} h-auto w-auto`}
             value={lastWorkDate}
             onChange={(e) => setLastWorkDate(e.target.value)}
           />
@@ -201,8 +201,8 @@ export function ResignTab() {
               </option>
             ))}
           </NativeSelect>
-          <input
-            className={field}
+          <Input
+            className={`${field} h-auto w-auto`}
             placeholder={t('resignReason')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}

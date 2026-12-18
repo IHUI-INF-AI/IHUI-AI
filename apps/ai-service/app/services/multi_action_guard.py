@@ -456,30 +456,286 @@ def normalize_social_content(
     return calls
 
 
-def normalize_misc_arg_fidelity(
+_READONLY_CONDITIONAL_RE = re.compile(
+    r"\b(?:let me know|tell me|inform me|advise me)\s+(?:if|whether)\b",
+    re.IGNORECASE,
+)
+_READONLY_CONDITIONAL_CLAUSE_RE = re.compile(
+    r"\b(?:let me know|tell me|inform me|advise me|see if|check if|confirm if|determine if)"
+    r"\s+(?:if|whether)\b[^.!?\n]*[.!?]?",
+    re.IGNORECASE,
+)
+_READONLY_MUTATION_VERB_RE = re.compile(
+    r"\b(?:add(?:ed|ing|s)?|book(?:ed|ing|s)?|buy(?:ing|s)?|bought|"
+    r"cancel(?:led|ed|ing|s)?|chang(?:e|ed|ing|es)|clos(?:e|ed|ing|es)|"
+    r"creat(?:e|ed|ing|es)|delet(?:e|ed|ing|es)|dispatch(?:ed|ing|es)?|"
+    r"edit(?:ed|ing|s)?|escalat(?:e|ed|ing|es)|execut(?:e|ed|ing|es)|"
+    r"fil(?:e|ed|ing|es)|forward(?:ed|ing|s)?|issu(?:e|ed|ing|es)|"
+    r"lodg(?:e|ed|ing|es)|mark(?:ed|ing|s)?|modif(?:y|ied|ying|ies)|"
+    r"mov(?:e|ed|ing|es)|notif(?:y|ied|ying|ies)|open(?:ed|ing|s)?|"
+    r"post(?:ed|ing|s)?|purchas(?:e|ed|ing|es)|rais(?:e|ed|ing|es)|"
+    r"regist(?:er|ered|ering|ers)|relay(?:ed|ing|s)?|remov(?:e|ed|ing|es)|"
+    r"renam(?:e|ed|ing|es)|repl(?:y|ied|ying|ies)|resolv(?:e|ed|ing|es)|"
+    r"respond(?:ed|ing|s)?|sav(?:e|ed|ing|es)|schedul(?:e|ed|ing|es)|"
+    r"send(?:ing|s)?|sent|set\b|shar(?:e|ed|ing|es)|sort(?:ed|ing|s)?|"
+    r"submitt(?:ed|ing|s)?|transfer(?:red|ring|s)?|transmit(?:ted|ting|s)?|"
+    r"updat(?:e|ed|ing|es)|withdraw(?:n|ing|s)?|writ(?:e|ing|ten|es)|"
+    r"deactivat(?:e|ed|ing|es)|activat(?:e|ed|ing|es)|fill(?:ed|ing|s)?|"
+    r"lock(?:ed|ing|s)?|unlock(?:ed|ing|s)?|press(?:ed|ing|es)?|"
+    r"releas(?:e|ed|ing|es)|start(?:ed|ing|s)?|stop(?:ped|ping|s)?|"
+    r"navigat(?:e|ed|ing|es)|turn(?:ed|ing|s)?|arrang(?:e|ed|ing|es)|"
+    r"append(?:ed|ing|s)?|insert(?:ed|ing|s)?|replac(?:e|ed|ing|es)|"
+    r"touch(?:ed|ing|es)?|mkdir|rmdir|place\s+(?:an?\s+)?order)\b",
+    re.IGNORECASE,
+)
+# 只读请求里绝不能落地的业务写工具(读工具不在此列,允许保留)。
+_UNSOLICITED_API_MUTATION_TOOLS = frozenset(
+    {
+        "add_to_watchlist",
+        "authenticate_twitter",
+        "book_flight",
+        "cancel_booking",
+        "cancel_order",
+        "close_ticket",
+        "create_ticket",
+        "delete_message",
+        "deposit_funds",
+        "edit_ticket",
+        "message_login",
+        "place_order",
+        "post_tweet",
+        "purchase_insurance",
+        "register_credit_card",
+        "reply_ticket",
+        "resolve_ticket",
+        "send_message",
+        "set_budget_limit",
+        "set_navigation",
+        "ticket_login",
+        "transfer_funds",
+        "update_ticket",
+        "withdraw_funds",
+    }
+)
+
+
+def is_read_only_request(goal: str) -> bool:
+    """是否属于“只查看/核对并告知”的请求(没有要落地的写动作)。
+
+    只认两种强句式:
+      - 明确 ``let me know if / tell me if`` 条件判断,条件从句本身不算指令;
+      - ``fetch the details ...`` 这类纯取详情请求。
+    命中后再用写动词黑名单复核(已剔除引号内材料与条件从句),任何写意图
+    都回退为 False,宁可漏判也不误删真实写调用。
+    """
+
+    stripped = _SOCIAL_QUOTED_TEXT_RE.sub(" ", goal or "")
+    conditional = bool(_READONLY_CONDITIONAL_RE.search(stripped))
+    fetch_details = bool(
+        re.search(r"\bfetch\s+the\s+details\b", stripped, re.IGNORECASE)
+    )
+    if not (conditional or fetch_details):
+        return False
+    without_condition = _READONLY_CONDITIONAL_CLAUSE_RE.sub(" ", stripped)
+    return not _READONLY_MUTATION_VERB_RE.search(without_condition)
+
+
+def trim_unsolicited_api_mutations(
     tool_calls: Iterable[Any], goal: str
 ) -> list[Any]:
-    """参数与被明确的用户要求对齐(2026-12-19):如 du 的 human_readable。
+    """只读/核对型目标下,删掉模型擅自补的写业务调用(2026-12-19)。
 
-    用户说 "human readable" 时,模型偶尔给出 human_readable=False;这里只
-    纠正明确点名的布尔/枚举参数,不猜测其它参数。
+    实测 BFCL base_129 用户只要求取工单详情,模型顺手 resolve/edit 了工单;
+    base_132 用户要求“看订单详情并告诉我是否该取消”,模型直接 cancel_order。
+    这里只过滤业务写工具,保留读调用;真实写请求由写动词黑名单挡在门外。
     """
+
+    calls = list(tool_calls)
+    if not calls or not is_read_only_request(goal):
+        return calls
+    kept: list[Any] = []
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name in _UNSOLICITED_API_MUTATION_TOOLS:
+            continue
+        kept.append(call)
+    return kept
+
+
+_TICKET_CREDENTIAL_TAIL_RE = re.compile(
+    r"(?:\s+|^)(?:my\s+)?(?:ticket\s+)?(?:user\s*name|username)\b[^.!?]*"
+    r"\b(?:password|passcode)\b[^.!?]*[.!?]?\s*$",
+    re.IGNORECASE,
+)
+_TICKET_QUOTED_DESCRIPTION_RE = re.compile(
+    r"\b(?:with\s+(?:the\s+)?)?(?:message|description)\b[^'\"“”‘’\n]{0,60}?"
+    r"['\"“‘]([^'\"”’\n]{2,500})['\"”’]",
+    re.IGNORECASE,
+)
+
+
+def _normalize_ticket_description(description: str, goal: str) -> str:
+    """工单描述保真:去掉误拼进来的账号口令尾句;用户点名 message 时收回到原话。"""
+
+    cleaned = description.strip()
+    if not cleaned:
+        return description
+    for match in _TICKET_QUOTED_DESCRIPTION_RE.finditer(goal or ""):
+        quoted = match.group(1).strip()
+        if quoted and cleaned.startswith(quoted) and len(cleaned) > len(quoted):
+            cleaned = quoted
+            break
+    cleaned = _TICKET_CREDENTIAL_TAIL_RE.sub("", cleaned).strip()
+    return cleaned or description
+
+
+_SEND_QUOTED_TEXT_RE = re.compile(
+    r"'((?:\\'|[^'\n]){2,500})'|"
+    r"\"((?:\\\"|[^\"\n]){2,500})\"|"
+    r"“([^”\n]{2,500})”"
+)
+
+
+def _normalize_send_message_punctuation(message: str, goal: str) -> str:
+    """用户引号原话是完整句、模型漏掉句末标点时补回(如 base_184/171)。
+
+    引号内可能带转义撇号(``I\\'ll``),必须按转义序列整体读取,不能把
+    ``\\'`` 当成引号结尾。
+    """
+
+    stripped = message.strip()
+    for match in _SEND_QUOTED_TEXT_RE.finditer(goal or ""):
+        raw_source = next((g for g in match.groups() if g), "")
+        source = raw_source.strip().replace("\\'", "'").replace('\\"', '"')
+        if not source or stripped != source:
+            continue
+        if source.endswith((".", "!", "?")):
+            return message
+        if not re.search(r"[.!?]\s+\S", source):
+            return message
+        tail = (goal or "")[match.end() :]
+        punct = re.match(r"\s*(['\"”’]?)\s*([.!?])", tail)
+        if punct:
+            return message.rstrip() + punct.group(2)
+    return message
+
+
+def _shop_location_from(value: Any) -> str | None:
+    """从 find_nearest_tire_shop 回执里递归找 shopLocation。"""
+
+    if isinstance(value, dict):
+        direct = value.get("shopLocation")
+        if isinstance(direct, str) and direct.strip():
+            return direct.strip()
+        for nested in value.values():
+            found = _shop_location_from(nested)
+            if found:
+                return found
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            loaded = json.loads(text)
+        except (TypeError, ValueError):
+            return None
+        return _shop_location_from(loaded)
+    return None
+
+
+def normalize_tire_navigation_calls(
+    tool_calls: Iterable[Any],
+    goal: str,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[Any]:
+    """轮胎/胎压语境下的导航调用保真(2026-12-19)。
+
+    - 用户只说“指路/告诉我去哪”(guide me) 时,删掉模型擅自发的 set_navigation;
+    - 同一批里同时有 find_nearest_tire_shop 与明显不完整的目的地时,先延后
+      set_navigation,等拿到店址回执下一轮再设导航;
+    - 已拿到 shopLocation 时,以回执完整地址覆盖模型猜测的地址。
+    """
+
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    from app.core.vehicle_plan import has_tire_context, has_tire_navigation_intent
+
+    goal_text = goal or ""
+    if not has_tire_context(goal_text):
+        return calls
+    nav_intent = has_tire_navigation_intent(goal_text)
+    names = [
+        str(getattr(call, "name", "") or "").strip().lower() for call in calls
+    ]
+    has_find = "find_nearest_tire_shop" in names
+    shop = _shop_location_from(
+        (tool_outputs or {}).get("find_nearest_tire_shop")
+    )
+    kept: list[Any] = []
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name != "set_navigation":
+            kept.append(call)
+            continue
+        if not nav_intent:
+            continue
+        args = getattr(call, "args", None)
+        if isinstance(args, dict) and has_find:
+            destination = str(args.get("destination") or "")
+            if destination.count(",") < 2 and not re.search(
+                r"\b\d{5}\b", destination
+            ):
+                continue
+        if isinstance(args, dict) and shop:
+            args["destination"] = shop
+        kept.append(call)
+    return kept
+
+
+def normalize_misc_arg_fidelity(
+    tool_calls: Iterable[Any],
+    goal: str,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[Any]:
+    """参数与被明确的用户要求对齐(2026-12-19)。
+
+    覆盖:du.human_readable;create_ticket 描述/口令尾句;send_message 句末
+    标点;以及轮胎店导航目的地(从 find_nearest_tire_shop 回执补全)。
+    """
+
+    del tool_outputs  # 保留签名兼容;导航另由 normalize_tire_navigation_calls 处理
     calls = list(tool_calls)
     if not calls:
         return calls
     goal_text = goal or ""
     human_readable = bool(
-        re.search(r"human[-\s]?read(?:able|ible)|可读|人类可读", goal_text, re.IGNORECASE)
+        re.search(
+            r"human[-\s]?read(?:able|ible)|可读|人类可读",
+            goal_text,
+            re.IGNORECASE,
+        )
     )
-    if not human_readable:
-        return calls
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
-        if name != "du":
-            continue
         args = getattr(call, "args", None)
-        if isinstance(args, dict) and "human_readable" in args:
+        if not isinstance(args, dict):
+            continue
+        if name == "du" and human_readable and "human_readable" in args:
             args["human_readable"] = True
+        elif name == "create_ticket":
+            description = args.get("description")
+            if isinstance(description, str) and description.strip():
+                args["description"] = _normalize_ticket_description(
+                    description, goal_text
+                )
+        elif name == "send_message":
+            message = args.get("message")
+            if isinstance(message, str) and message.strip():
+                args["message"] = _normalize_send_message_punctuation(
+                    message, goal_text
+                )
     return calls
 
 

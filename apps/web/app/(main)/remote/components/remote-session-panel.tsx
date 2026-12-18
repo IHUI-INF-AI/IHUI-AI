@@ -13,7 +13,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { Clipboard, FolderUp, MonitorSmartphone, Shield, ShieldOff } from 'lucide-react'
 
 import { QUALITY_PRESETS, type MonitorInfo, type QualityKey } from '../remote-shared'
@@ -129,7 +129,7 @@ export function RemoteSessionPanel({
           <div className="flex flex-col gap-1.5">
             <span className="text-label text-white/70">从电脑取回文件</span>
             <div className="flex gap-2">
-              <input
+              <Input
                 value={downloadPath}
                 onChange={(e) => onDownloadPathChange(e.target.value)}
                 placeholder="C:/Users/Administrator/Desktop/a.zip"

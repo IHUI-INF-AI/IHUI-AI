@@ -12,7 +12,7 @@ import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 }
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
@@ -173,18 +173,18 @@ export default function BehaviorAnalyticsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <input
+          <Input
             type="date"
             value={start}
             onChange={(e) => setStart(e.target.value)}
-            className={inputCls}
+            className={`${inputCls} w-auto`}
           />
           <span className="text-muted-foreground">至</span>
-          <input
+          <Input
             type="date"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            className={inputCls}
+            className={`${inputCls} w-auto`}
           />
           <Button
             variant="outline"

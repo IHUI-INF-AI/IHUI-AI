@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Star } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -190,8 +190,8 @@ export function InterviewTab() {
         <>
           {!r.result || r.result === 'pending' ? (
             <>
-              <input
-                className={`${field} w-14`}
+              <Input
+                className={`${field} w-14 h-auto`}
                 placeholder={t('score')}
                 value={scoreInput[r.id] ?? ''}
                 onChange={(e) => setScoreInput((prev) => ({ ...prev, [r.id]: e.target.value }))}
@@ -282,8 +282,8 @@ export function InterviewTab() {
               </option>
             ))}
           </NativeSelect>
-          <input
-            className={`${field} w-48`}
+          <Input
+            className={`${field} w-48 h-auto`}
             type="datetime-local"
             placeholder={t('scheduledAtHint')}
             value={scheduledAt}
@@ -298,8 +298,8 @@ export function InterviewTab() {
             <option value="phone">{t('mode_phone')}</option>
             <option value="video">{t('mode_video')}</option>
           </NativeSelect>
-          <input
-            className={`${field} w-32`}
+          <Input
+            className={`${field} w-32 h-auto`}
             placeholder={t('interviewer')}
             value={interviewerName}
             onChange={(e) => setInterviewerName(e.target.value)}
@@ -347,22 +347,22 @@ export function InterviewTab() {
             <option value="extend">{t('reviewExtend')}</option>
             <option value="fail">{t('reviewFail')}</option>
           </NativeSelect>
-          <input
-            className={`${field} w-16`}
+          <Input
+            className={`${field} w-16 h-auto`}
             placeholder={t('score')}
             value={reviewScore}
             onChange={(e) => setReviewScore(e.target.value)}
           />
           {reviewResult === 'extend' && (
-            <input
-              className={`${field} w-32`}
+            <Input
+              className={`${field} w-32 h-auto`}
               placeholder={t('extendedUntil')}
               value={extendedUntil}
               onChange={(e) => setExtendedUntil(e.target.value)}
             />
           )}
-          <input
-            className={`${field} w-56`}
+          <Input
+            className={`${field} w-56 h-auto`}
             placeholder={t('managerComment')}
             value={reviewComment}
             onChange={(e) => setReviewComment(e.target.value)}

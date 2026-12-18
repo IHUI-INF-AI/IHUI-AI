@@ -80,8 +80,9 @@ export interface TabBarProps {
   /**
    * 本屏正文取样目标(2026-12-19 底栏透明区真背景模糊)。
    *
-   * 传入即让胶囊下方/四周透出的滚动内容被真模糊(毛玻璃):正文必须包在同一个
-   * `<BarHaloBlurTarget>` 里,且该容器在 TabBar 之外(不能把 TabBar 自己也采进模糊范围)。
+   * 传入即让胶囊下方/四周透出的滚动内容被真模糊(毛玻璃):正文需包在
+   * `<BarHaloBlurTarget>` 里(本屏有正文取样宿主才启用);原生模糊带只采样胶囊底到
+   * 屏幕底的空隙,不会把胶囊本身采进模糊源。
    * 不传则只留胶囊上方 24px 现成边缘渐变。
    */
   blurTarget?: BarHaloBlurTargetRef | null
@@ -219,11 +220,13 @@ export default function TabBar({
   return (
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
       {/* 底部遮罩:跨全宽,由两段组成——胶囊顶沿往上 24px 走现成的边缘渐变
-          (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套);胶囊顶沿到
-          屏幕底的透明区垫真背景模糊,滚到胶囊下面/四周的内容被糊开而不是生硬露出。
+          (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套);胶囊底到
+          屏幕底的可见悬浮空隙垫真背景模糊(blurStripHeightPx=floatGap,只对这条带取样,
+          不把胶囊拍进模糊源),滚到胶囊下方的内容被糊开而不是生硬露出。
           层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
       <BottomFadeMask
         offsetFromBottom={capsuleTopOffset}
+        blurStripHeightPx={floatGap}
         blurTarget={blurTarget}
         blurVersion={blurVersion}
       />

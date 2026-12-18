@@ -13,7 +13,7 @@
 
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Pencil, Zap } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import {
   extDeniedNoticeKey,
@@ -99,8 +99,8 @@ export default function QueueBar({
     >
       <div className="flex items-center gap-1.5">
         <span className="text-muted-foreground">{t(`${OPS_NS}.mode.label`)}</span>
-        <select
-          className="rounded-md border border-line-container bg-card px-1 py-px text-xs text-foreground focus:outline-none focus:border-line-container"
+        <NativeSelect
+          className="rounded-md border border-line-container bg-card px-1 py-px text-xs text-foreground focus:outline-none focus:border-line-container h-auto w-auto"
           value={mode}
           onChange={(e) => {
             const resolved = extResolveFollowUpMode(e.target.value, runtimeSupportsInterjection)
@@ -111,7 +111,7 @@ export default function QueueBar({
         >
           <option value="steer">{t(`${OPS_NS}.mode.steer`)}</option>
           <option value="queue">{t(`${OPS_NS}.mode.queue`)}</option>
-        </select>
+        </NativeSelect>
         <Button
           type="button"
           variant="ghost"

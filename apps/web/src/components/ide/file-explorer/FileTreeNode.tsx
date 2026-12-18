@@ -14,7 +14,7 @@ import { runCommand } from '@ihui/api-client'
 import { getFileIcon, getFileColor } from '../file-icons'
 import { ChevronRight, Folder, FolderOpen, FileText, Pencil, Trash2, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { getRenamedPath, validateFileName, isPathInWorkspace } from './model'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
@@ -249,7 +249,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
           className={cn('h-3.5 w-3.5 shrink-0', node.type === 'file' && getFileColor(node.name))}
         />
         {renaming ? (
-          <input
+          <Input
             ref={renameInputRef}
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
@@ -264,7 +264,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 setRenaming(false)
               }
             }}
-            className="w-full rounded-md border border-line-container bg-background px-1 text-label focus:outline-none"
+            className="w-full rounded-md border border-line-container bg-background px-1 text-label focus:outline-none h-auto"
           />
         ) : deleting ? (
           <div className="flex flex-1 items-center gap-1">

@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, NativeSelect, Input } from '@ihui/ui-react'
 import {
   CHART_BLUE,
   CHART_GREEN,
@@ -267,7 +267,7 @@ export default function DownloadsPage() {
           </div>
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('startDate')}</label>
-            <input
+            <Input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -276,7 +276,7 @@ export default function DownloadsPage() {
           </div>
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('endDate')}</label>
-            <input
+            <Input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
