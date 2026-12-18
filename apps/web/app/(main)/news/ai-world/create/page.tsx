@@ -14,7 +14,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Category {
   id: string
@@ -163,13 +163,7 @@ export default function AiWorldCreatePage() {
           </CardContent>
         </Card>
 
-        {err && (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.ai-world.create.error' }}
-            variant="danger"
-            description={err}
-          />
-        )}
+        {err && <ErrorState message="资讯提交失败" hint={err} dense />}
 
         <div className="flex justify-end gap-2">
           <Button
