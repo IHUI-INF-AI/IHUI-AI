@@ -21,6 +21,7 @@ import {
   FileQuestion,
   Download,
   QrCode,
+  CreditCard,
 } from 'lucide-react'
 import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
 
@@ -78,6 +79,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
         { href: '/settings/login-security', label: t('navSecurity'), icon: Lock },
         // 2026-12-18:原挂在二级标签条「个人主页导航」的我的二维码,收进本布局导航
         { href: '/user/qr-code', label: tNav('myQrCode'), icon: QrCode },
+        // 2026-12-18:订阅管理挂在个人中心布局内,避免与本布局 CategoryShell 形成双层二级导航
+        { href: '/user/subscription', label: tNav('subscriptionManage'), icon: CreditCard },
       ],
     },
     {
