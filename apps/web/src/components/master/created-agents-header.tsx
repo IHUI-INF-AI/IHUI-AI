@@ -19,6 +19,12 @@ import { MasterDispatchButton } from './master-dispatch-composer'
 import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
+  // 批量条按勾选条目的当前状态分开展示（2026-12-18）：只勾了已停用的智能体时
+  // 不能再只摆一个「停用所选」，要给出「启用所选」；混合勾选时两组按钮都在，
+  // 各自动自己那一拨，不把不需要改状态的条目也送去接口。
+  const selectedItems = ctx.selectableDefinitions.filter((item) => ctx.selected.has(item.id))
+  const activeSelectedCount = selectedItems.filter((item) => item.status === 'active').length
+  const stoppedSelectedCount = selectedItems.length - activeSelectedCount
   return (
     <>
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
@@ -175,16 +181,39 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               </span>
             ) : (
               <>
-                <MasterButton
-                  size="caption"
-                  type="button"
-                  onClick={() =>
-                    void ctx.bulkAction(ctx.view === 'deleted' ? 'restore' : 'disable')
-                  }
-                  className="py-1 text-master-ink hover:bg-master-soft-3"
-                >
-                  {ctx.view === 'deleted' ? '恢复所选' : '停用所选'}
-                </MasterButton>
+                {ctx.view === 'deleted' ? (
+                  <MasterButton
+                    size="caption"
+                    type="button"
+                    onClick={() => void ctx.bulkAction('restore')}
+                    className="py-1 text-master-ink hover:bg-master-soft-3"
+                  >
+                    恢复所选
+                  </MasterButton>
+                ) : (
+                  <>
+                    {activeSelectedCount > 0 && (
+                      <MasterButton
+                        size="caption"
+                        type="button"
+                        onClick={() => void ctx.bulkAction('disable')}
+                        className="py-1 text-master-ink hover:bg-master-soft-3"
+                      >
+                        停用所选
+                      </MasterButton>
+                    )}
+                    {stoppedSelectedCount > 0 && (
+                      <MasterButton
+                        size="caption"
+                        type="button"
+                        onClick={() => void ctx.bulkAction('enable')}
+                        className="py-1 text-master-ink hover:bg-master-soft-3"
+                      >
+                        启用所选
+                      </MasterButton>
+                    )}
+                  </>
+                )}
                 <TapTarget
                   type="button"
                   onClick={() => ctx.setSelected(new Set())}

@@ -380,6 +380,8 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('批量停用失败时逐项点名是哪只、为什么没成，失败项保持勾选可重试', async () => {
+    // 两只都是可用状态：只勾已停用的智能体不会看到「停用所选」（见上一组用例）。
+    definitionItems = [activeDefinition, { ...disabledDefinition, status: 'active' }]
     failDisableIds = ['d-disabled']
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -398,6 +400,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('批量回执支持只重试失败项，不重复处理已成功的智能体', async () => {
+    definitionItems = [activeDefinition, { ...disabledDefinition, status: 'active' }]
     failDisableIds = ['d-disabled']
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -427,6 +430,40 @@ describe('MasterCreatedAgentsPanel', () => {
           call.url.endsWith('/definitions/d-disabled/disable') && call.init?.method === 'POST',
       ),
     ).toHaveLength(2)
+  })
+
+  it('只勾已停用的智能体时批量条只给启用所选，并带上当前版本调用启用接口', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('数据复盘助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 数据复盘助手' }))
+    expect(screen.queryByRole('button', { name: '停用所选' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '启用所选' }))
+
+    const receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('批量启用回执')
+    expect(receipt.textContent).toContain('成功 1 个')
+    const enableCall = calls.find((call) => call.url.endsWith('/definitions/d-disabled/enable'))
+    expect(enableCall?.init?.method).toBe('POST')
+    expect(JSON.parse(String(enableCall?.init?.body ?? '{}'))).toEqual({ ifVersion: 1 })
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-disabled/disable'))).toBe(false)
+  })
+
+  it('混合勾选可用与已停用的智能体时只操作对应状态的那一拨', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 内容策划助手' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 数据复盘助手' }))
+    expect(screen.getByRole('button', { name: '停用所选' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '启用所选' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '停用所选' }))
+    const receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('成功 1 个')
+    expect(receipt.textContent).toContain('共 1 个')
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-active/disable'))).toBe(true)
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-disabled/disable'))).toBe(false)
   })
 
   it('全部（三套）批量停用成功后清掉勾选，失败项才保留', async () => {

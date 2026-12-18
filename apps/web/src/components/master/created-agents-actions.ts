@@ -152,8 +152,16 @@ export function createLifecycleActions(
     return receipt
   }
 
-  async function bulkAction(action: 'disable' | 'restore') {
-    const targets = selectableDefinitions.filter((item) => selected.has(item.id))
+  async function bulkAction(action: 'disable' | 'enable' | 'restore') {
+    // 按动作挑出真正要改的条目（2026-12-18）：在用的页签混着已停用与可用的智能体，
+    // 过去批量条只有「停用所选」，把已停用的一起送上去只会白跑一趟再报版本冲突；
+    // 启停各自只认需要改状态的那一拨，混合勾选时两组按钮可以各管各的。
+    const targets = selectableDefinitions.filter((item) => {
+      if (!selected.has(item.id)) return false
+      if (action === 'disable') return item.status === 'active'
+      if (action === 'enable') return item.status !== 'active'
+      return true
+    })
     if (targets.length === 0) return
     const receipt = await runBulkItems(action, targets)
     // 失败项继续保持勾选，方便用户直接重试；成功的清掉。
