@@ -1,0 +1,48 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 税局会话“永久保活”耐久契约（2026-12-18 立）。
+ *
+ * 钉死服务端保活不能只靠 API 进程内的一次定时器：
+ *   1. API 调度每 2 分钟扫描，并按 next_probe_at 做跨进程原子抢占，蓝绿/独立进程不会重复打税局；
+ *   2. 正常续期最多 15 分钟必须由税局真实确认一次，异常 1 分钟重试，明确失效才降频到 60 分钟；
+ *   3. 独立常驻 worker 由单独 Windows 服务托管，API 发布、重启或崩溃期间仍持续续期。
+ */
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const ROOT = resolve(__dirname, '../../../../..')
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8')
+
+describe('税局会话永久保活耐久契约', () => {
+  it('保活调度每 2 分钟扫描，并对到期行做跨进程原子抢占', () => {
+    const job = read('apps/api/src/jobs/tax-session-keepalive.ts')
+    expect(job).toContain("cron.schedule('*/2 * * * *'")
+    expect(job).toContain('async function claimDueTaxSession')
+    expect(job).toContain('lte(taxSessionVault.nextProbeAt, now)')
+    expect(job).toContain('.returning({ accountKey: taxSessionVault.accountKey })')
+    expect(job).toContain('if (!(await claimDueTaxSession(row.accountKey))) continue')
+  })
+
+  it('正常续期间隔封顶 15 分钟，异常快速重试，明确失效降频避免冲击税局', () => {
+    const vault = read('apps/api/src/services/tax-session-vault.ts')
+    expect(vault).toContain('Math.min(15, configuredInterval)')
+    expect(vault).toContain('const intervalMinutes = result.ok')
+    expect(vault).toContain("result.state === 'reauth_required'")
+    expect(vault).toContain('? 60')
+  })
+
+  it('存在独立常驻保活进程与对应的独立服务启动器', () => {
+    const worker = read('apps/api/src/workers/tax-session-keepalive-worker.ts')
+    expect(worker).toContain("import 'dotenv/config'")
+    expect(worker).toContain('runTaxSessionKeepaliveOnce')
+    expect(worker).toContain('closeDbPools')
+    expect(worker).toContain("process.on('SIGTERM'")
+    expect(worker).toContain("process.on('SIGINT'")
+    const launcher = read('deploy/scripts/prod-bundle/svc/run-tax-keepalive.ps1')
+    expect(launcher).toContain('src/workers/tax-session-keepalive-worker.ts')
+    expect(launcher).toContain('node_modules\\tsx\\dist\\loader.mjs')
+  })
+})

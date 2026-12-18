@@ -526,8 +526,16 @@ export async function probeTaxSession(
     }
   }
 
-  const interval = row.probeIntervalMinutes || 15
-  const next = new Date(now.getTime() + (result.ok ? interval : 3) * 60_000)
+  // 保活节奏：正常时最多 15 分钟必须由税局真实确认一次；网络/WAF 异常 1 分钟就重试；
+  // 已被税局明确判失效（reauth_required）时降频到 60 分钟，避免无意义地反复冲击税局接口。
+  const configuredInterval = row.probeIntervalMinutes || 15
+  const okIntervalMinutes = Math.max(1, Math.min(15, configuredInterval))
+  const intervalMinutes = result.ok
+    ? okIntervalMinutes
+    : result.state === 'reauth_required'
+      ? 60
+      : 1
+  const next = new Date(now.getTime() + intervalMinutes * 60_000)
   // 是否真的被税局确认过一次成功：网关近似结论不能给 lastOkAt 续命，
   // 否则每次探针都把 6 小时窗口重新推满，会话状态会永远停在「健康」。
   const reallyOk = Boolean(result.ok && gatewayConfirmedOk)
