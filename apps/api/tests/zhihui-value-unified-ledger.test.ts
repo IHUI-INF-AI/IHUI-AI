@@ -1,0 +1,80 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 统一智汇值账本守护锁（2026-12-18）。
+ *
+ * 口径：积分就是智汇值 —— 全项目只保留一套 zhihui_value_* 账本与 /api/zhihui-value/* 路由。
+ * 旧表（user_points / point_transactions / point_holds / user_margins / token_flows /
+ * user_token_balance）、旧接口前缀与旧页面目录一律不得回潮。
+ */
+import { describe, it, expect } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)), 'utf8')
+
+describe('统一智汇值账本 · 旧体系零回潮', () => {
+  it('schema 只导出统一账本三表与 API 配额台账，不再导出旧钱包/积分表', () => {
+    const schemaIndex = read('packages/database/src/schema/index.ts')
+    expect(schemaIndex).toContain("export * from './zhihui-value.js'")
+    expect(schemaIndex).toContain("export * from './api-quota-grants.js'")
+    expect(schemaIndex).not.toContain("from './wallet.js'")
+    expect(schemaIndex).not.toContain("from './user-token-balance.js'")
+    expect(existsSync(fileURLToPath(new URL('../../../packages/database/src/schema/wallet.ts', import.meta.url)))).toBe(false)
+    expect(existsSync(fileURLToPath(new URL('../../../packages/database/src/schema/user-token-balance.ts', import.meta.url)))).toBe(false)
+  })
+
+  it('迁移 SQL 建新三表 + api_quota_grants，并在对账后删除六张旧表', () => {
+    const sql = read('packages/database/drizzle/20261218200000_zhihui_value_unified_ledger.sql')
+    for (const table of ['zhihui_value_accounts', 'zhihui_value_transactions', 'zhihui_value_holds', 'api_quota_grants']) {
+      expect(sql).toContain(`CREATE TABLE IF NOT EXISTS "${table}"`)
+    }
+    for (const legacy of ['point_holds', 'point_transactions', 'user_points', 'token_flows', 'user_margins', 'user_token_balance']) {
+      expect(sql).toMatch(new RegExp(`DROP TABLE IF EXISTS ${legacy};`))
+    }
+    expect(sql).toContain('RAISE EXCEPTION')
+  })
+
+  it('后端路由只注册 /api/zhihui-value/* 与 /api/admin/zhihui-value/*', () => {
+    const routesIndex = read('apps/api/src/routes/index.ts')
+    expect(routesIndex).toContain("from './zhihui-value.js'")
+    expect(routesIndex).toMatch(/register\(gamificationRoutes, \{ prefix: '\/api\/zhihui-value' \}\)/)
+    expect(routesIndex).toMatch(/register\(zhihuiValueRoutes, \{ prefix: '\/api\/zhihui-value' \}\)/)
+    expect(routesIndex).toMatch(/register\(adminZhihuiValueRoutes, \{ prefix: '\/api\/admin\/zhihui-value' \}\)/)
+    expect(routesIndex).not.toContain("prefix: '/api/wallet'")
+    expect(routesIndex).not.toContain("prefix: '/api/points'")
+    expect(routesIndex).not.toContain("prefix: '/api/sign-in'")
+    expect(routesIndex).not.toContain("prefix: '/api/credits'")
+  })
+
+  it('统一路由提供账户/流水/充值/提现，且不保留旧兑换接口', () => {
+    const src = read('apps/api/src/routes/zhihui-value.ts')
+    for (const path of ["'/account'", "'/transactions'", "'/recharge'", "'/withdraw'", "'/stats'", "'/flows'", "'/adjust'"]) {
+      expect(src).toContain(path)
+    }
+    expect(src).not.toContain('convert-to-points')
+    expect(existsSync(fileURLToPath(new URL('../../../apps/api/src/routes/wallet.ts', import.meta.url)))).toBe(false)
+    expect(existsSync(fileURLToPath(new URL('../../../apps/api/src/services/wallet-points-exchange-service.ts', import.meta.url)))).toBe(false)
+  })
+
+  it('旧资产页目录与代币余额页不得回潮', () => {
+    for (const rel of [
+      'apps/web/src/features/assets/views/token-value/index.tsx',
+      'apps/web/src/features/assets/views/credits/index.tsx',
+      'apps/web/src/features/assets/views/edu-points/index.tsx',
+      'apps/web/src/features/assets/views/wallet/index.tsx',
+      'apps/web/app/(main)/distribution/token/page.tsx',
+      'apps/mobile-rn/src/screens/PointsScreen.tsx',
+      'apps/mobile-rn/src/screens/TokenValueScreen.tsx',
+      'apps/mobile-rn/src/screens/PointHistoryScreen.tsx',
+      'apps/mobile-rn/src/screens/PointsRecordScreen.tsx',
+      'packages/app/src/features/points/PointsScreen.tsx',
+      'packages/app/src/features/token-value/TokenValueScreen.tsx',
+    ]) {
+      expect(existsSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)))).toBe(false)
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
