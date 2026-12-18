@@ -13393,6 +13393,7 @@
     "noValidContent": "インポート可能な有効なコンテンツなし"
   },
   "commandPalette": {
+    "searchAll": "「{query}」の検索結果をすべて表示",
     "groups": {
       "mode": "モード",
       "navigate": "ナビゲート",

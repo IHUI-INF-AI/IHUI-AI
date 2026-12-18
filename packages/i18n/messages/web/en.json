@@ -13372,6 +13372,7 @@
     "sourceClaudeAiHint": "Supports .json files"
   },
   "commandPalette": {
+    "searchAll": "Search all results for \"{query}\"",
     "groups": {
       "mode": "Mode",
       "navigate": "Navigate",

@@ -13372,6 +13372,7 @@
     "sourceClaudeAiHint": "支持 .json 文件"
   },
   "commandPalette": {
+    "searchAll": "搜索「{query}」的全部结果",
     "groups": {
       "mode": "模式",
       "navigate": "导航",

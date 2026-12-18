@@ -13362,6 +13362,7 @@
     "sourceClaudeAiHint": "支援 .json 檔案"
   },
   "commandPalette": {
+    "searchAll": "搜尋「{query}」的全部結果",
     "groups": {
       "mode": "模式",
       "navigate": "導覽",

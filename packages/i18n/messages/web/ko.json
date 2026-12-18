@@ -13392,6 +13392,7 @@
     "noValidContent": "가져올 수 있는 유효한 콘텐츠가 없습니다"
   },
   "commandPalette": {
+    "searchAll": "\"{query}\" 전체 결과 검색",
     "groups": {
       "mode": "모드",
       "navigate": "탐색",
