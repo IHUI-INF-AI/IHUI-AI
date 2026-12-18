@@ -34032,7 +34032,8 @@
     "pendingTitle": "有件事卡在我這了",
     "pendingBody": "壓著 {count} 件刪除申請，你不點頭我不能動手。去主視窗「待你確認」處理一下。",
     "recentFailTitle": "剛才那件沒跑成",
-    "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。"
+    "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。",
+    "closeAria": "關掉這則留言"
   },
   "masterReviewFailure": {
     "executor": "執行者",
@@ -34159,5 +34160,34 @@
     "clearing": "正在清除…",
     "clearAction": "清除這組記錄",
     "loadStepsFailed": "執行明細沒取回來"
+  },
+  "agentChatManage": {
+    "manage": "管理",
+    "manageAria": "管理這個智慧體"
+  },
+  "masterPaneHandle": {
+    "left": "調整對話區寬度",
+    "right": "調整動態區寬度",
+    "aria": "{label}（拖動，或方向鍵，雙擊復位）"
+  },
+  "agentStatus": {
+    "active": "在用",
+    "disabled": "未啟用",
+    "draft": "草稿",
+    "published": "已上架",
+    "deleted": "已刪除",
+    "archived": "已歸檔",
+    "unknown": "狀態未知"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "總管工作區頁籤"
+  },
+  "masterVoice": {
+    "buttonAria": "說話派活：點一下開始錄音，再點一下結束"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "稍後重新整理再試",
+    "loadUnifiedFailed": "稍後重新整理再試",
+    "createFailed": "沒建成，稍後再試"
   }
 }

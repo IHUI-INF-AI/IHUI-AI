@@ -34022,7 +34022,8 @@
     "pendingTitle": "Something is waiting on me",
     "pendingBody": "{count} deletion requests are waiting for your approval. Handle them under To confirm in the main window.",
     "recentFailTitle": "The last task failed",
-    "recentFailDetail": "“{title}” failed{reasonPart}. Details are in My tasks; tell me if you want a different approach."
+    "recentFailDetail": "“{title}” failed{reasonPart}. Details are in My tasks; tell me if you want a different approach.",
+    "closeAria": "Dismiss this note"
   },
   "masterReviewFailure": {
     "executor": "Executor",
@@ -34149,5 +34150,34 @@
     "clearing": "Clearing…",
     "clearAction": "Clear this group",
     "loadStepsFailed": "Could not load execution details"
+  },
+  "agentChatManage": {
+    "manage": "Manage",
+    "manageAria": "Manage this agent"
+  },
+  "masterPaneHandle": {
+    "left": "Resize chat pane",
+    "right": "Resize activity pane",
+    "aria": "{label} (drag, arrow keys, or double-click to reset)"
+  },
+  "agentStatus": {
+    "active": "Active",
+    "disabled": "Disabled",
+    "draft": "Draft",
+    "published": "Published",
+    "deleted": "Deleted",
+    "archived": "Archived",
+    "unknown": "Unknown status"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "Master workspace tabs"
+  },
+  "masterVoice": {
+    "buttonAria": "Voice dispatch: click to start recording, click again to stop"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "Refresh and try again later",
+    "loadUnifiedFailed": "Refresh and try again later",
+    "createFailed": "Could not create. Try again later"
   }
 }

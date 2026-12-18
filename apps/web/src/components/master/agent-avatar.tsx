@@ -52,7 +52,7 @@ export function AgentAvatar({
   size?: keyof typeof SIZE_CLASS
   className?: string
 }) {
-  const label = String(name ?? '').trim() || '未命名智能体'
+  const label = String(name ?? '').trim() || '?'
   const tone = TONE_CLASS[agentAvatarToneIndex(label)]
   const dot = DOT_CLASS[status]
   return (

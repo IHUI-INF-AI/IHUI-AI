@@ -34026,7 +34026,8 @@
     "pendingTitle": "確認待ちがあります",
     "pendingBody": "削除申請が {count} 件止まっています。承認しないと実行できません。メインウィンドウの「確認待ち」で処理してください。",
     "recentFailTitle": "さっきの件は失敗しました",
-    "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。"
+    "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。",
+    "closeAria": "このメモを閉じる"
   },
   "masterReviewFailure": {
     "executor": "実行者",
@@ -34153,5 +34154,34 @@
     "clearing": "クリア中…",
     "clearAction": "このグループをクリア",
     "loadStepsFailed": "実行明細を取得できませんでした"
+  },
+  "agentChatManage": {
+    "manage": "管理",
+    "manageAria": "このエージェントを管理"
+  },
+  "masterPaneHandle": {
+    "left": "会話エリアの幅を調整",
+    "right": "アクティビティエリアの幅を調整",
+    "aria": "{label}（ドラッグ、方向キー、ダブルクリックでリセット）"
+  },
+  "agentStatus": {
+    "active": "使用中",
+    "disabled": "無効",
+    "draft": "下書き",
+    "published": "公開済み",
+    "deleted": "削除済み",
+    "archived": "アーカイブ済み",
+    "unknown": "状態不明"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "総管ワークスペースのタブ"
+  },
+  "masterVoice": {
+    "buttonAria": "音声で依頼：クリックで録音開始、もう一度クリックで終了"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "後で更新して再試行してください",
+    "loadUnifiedFailed": "後で更新して再試行してください",
+    "createFailed": "作成できませんでした。後でもう一度お試しください"
   }
 }

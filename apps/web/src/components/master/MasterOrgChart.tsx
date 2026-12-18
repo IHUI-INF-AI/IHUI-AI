@@ -44,13 +44,14 @@ const SOURCE_FALLBACK_KEYS: Record<UnifiedAgentItem['source'], string> = {
 }
 
 /** 在用不画状态徽章（那是默认态）；其余状态统一走共享的中文映射。 */
-function orgStatusText(status: string): string {
-  return status === 'active' ? '' : unifiedStatusText(status)
+function orgStatusText(status: string, translate: (key: string) => string): string {
+  return status === 'active' ? '' : unifiedStatusText(status, translate)
 }
 
 /** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
 function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
   const t = useTranslations('masterOrg')
+  const statusT = useTranslations('agentStatus')
   const [briefOpen, setBriefOpen] = useState(false)
   const stats = item.stats
   const label = unifiedRowLabel(item)
@@ -84,9 +85,9 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
           <span className="truncate text-size-label font-medium text-master-ink">
             {label.title}
           </span>
-          {orgStatusText(item.status) && (
+          {orgStatusText(item.status, statusT) && (
             <span className="text-size-badge text-master-ink-faint">
-              {orgStatusText(item.status)}
+              {orgStatusText(item.status, statusT)}
             </span>
           )}
         </div>

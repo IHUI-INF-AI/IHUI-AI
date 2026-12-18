@@ -34025,7 +34025,8 @@
     "pendingTitle": "제가 멈춰 있는 일이 있습니다",
     "pendingBody": "삭제 요청 {count}건이 대기 중입니다. 승인하지 않으면 진행할 수 없습니다. 메인 창 「확인 대기」에서 처리하세요.",
     "recentFailTitle": "방금 그 작업이 실패했습니다",
-    "recentFailDetail": "「{title}」 실패{reasonPart}. 자세한 내용은 「내 작업」에 있으며 다른 방식도 말씀해 주세요."
+    "recentFailDetail": "「{title}」 실패{reasonPart}. 자세한 내용은 「내 작업」에 있으며 다른 방식도 말씀해 주세요.",
+    "closeAria": "이 메모 닫기"
   },
   "masterReviewFailure": {
     "executor": "실행자",
@@ -34152,5 +34153,34 @@
     "clearing": "지우는 중…",
     "clearAction": "이 그룹 지우기",
     "loadStepsFailed": "실행 상세를 불러오지 못했습니다"
+  },
+  "agentChatManage": {
+    "manage": "관리",
+    "manageAria": "이 에이전트 관리"
+  },
+  "masterPaneHandle": {
+    "left": "대화 영역 너비 조절",
+    "right": "활동 영역 너비 조절",
+    "aria": "{label}(드래그, 방향키, 더블클릭으로 초기화)"
+  },
+  "agentStatus": {
+    "active": "사용 중",
+    "disabled": "비활성",
+    "draft": "초안",
+    "published": "게시됨",
+    "deleted": "삭제됨",
+    "archived": "보관됨",
+    "unknown": "상태 미상"
+  },
+  "masterConsoleNav": {
+    "tabsAria": "총관 워크스페이스 탭"
+  },
+  "masterVoice": {
+    "buttonAria": "음성으로 맡기기: 클릭하면 녹음 시작, 다시 클릭하면 종료"
+  },
+  "createdAgentsSource": {
+    "loadFailed": "나중에 새로고침하여 다시 시도하세요",
+    "loadUnifiedFailed": "나중에 새로고침하여 다시 시도하세요",
+    "createFailed": "만들지 못했습니다. 잠시 후 다시 시도하세요"
   }
 }
