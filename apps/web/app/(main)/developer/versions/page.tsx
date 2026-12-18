@@ -15,7 +15,6 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { ErrorState } from '@/components/common/ErrorState'
 
 const API_VERSION_STATUS_KEYS: Record<'stable' | 'beta' | 'deprecated' | 'sunset', string> = {
   stable: 'status.stable',
