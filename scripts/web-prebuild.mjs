@@ -17,13 +17,40 @@
 // 正常环境下两条可选腿都会成功,行为与旧 prebuild 串行命令完全一致;只有缺依赖时才降级。
 // =============================================================================
 import { spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
 const pnpm = isWin ? 'pnpm.cmd' : 'pnpm';
 const webDir = resolve(root, 'apps/web');
+const extDir = resolve(root, 'apps/extension');
+
+function fingerprintExtensionSource() {
+  const hash = createHash('sha256');
+  const skipNames = new Set(['node_modules', '.wxt', '.turbo']);
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const ent of entries) {
+      if (skipNames.has(ent.name) || ent.name.startsWith('.output')) continue;
+      const full = join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile()) {
+        hash.update(relative(extDir, full).replace(/\\/g, '/'));
+        hash.update('\0');
+        try { hash.update(readFileSync(full)); } catch {}
+        hash.update('\0');
+      }
+    }
+  };
+  walk(extDir);
+  return hash.digest('hex');
+}
 
 function run(label, command, args, { optional = false, cwd = root } = {}) {
   const startedAt = Date.now();
@@ -54,9 +81,32 @@ const degraded = [];
 // 这里跳过 `@ihui/extension...` 的依赖闭包(此前每轮重复重建 7 个包 ≈39s),只构建扩展本体(≈13s)。
 // 独立/手工构建不设该环境变量时仍走完整闭包,行为不变。
 const extFilter = process.env.IHUI_PREBUILD_EXT_ONLY === '1' ? '@ihui/extension' : '@ihui/extension...';
+const extStampFile = process.env.IHUI_EXT_BUILD_STAMP || '';
 run('ensure-lobehub-lucide', process.execPath, [resolve(webDir, 'scripts/ensure-lobehub-lucide.mjs')], { cwd: webDir });
-if (!run('extension-build', pnpm, ['--filter', extFilter, 'build'], { optional: true })) {
-  degraded.push('extension-build');
+let extSkip = false;
+let extFp = '';
+if (extFilter === '@ihui/extension' && extStampFile) {
+  try {
+    extFp = fingerprintExtensionSource();
+    const prev = existsSync(extStampFile) ? readFileSync(extStampFile, 'utf8').trim() : '';
+    const outputOk = existsSync(resolve(extDir, '.output/chrome-mv3/manifest.json'));
+    if (prev && prev === extFp && outputOk) {
+      extSkip = true;
+      console.log(`[web-prebuild] extension-build 跳过 扩展源码指纹未变(${extFp.slice(0, 12)})且产物在位`);
+    }
+  } catch (err) {
+    console.warn(`[web-prebuild] extension-build 指纹判定失败(继续正常构建):${err?.message || err}`);
+  }
+}
+if (!extSkip) {
+  if (!run('extension-build', pnpm, ['--filter', extFilter, 'build'], { optional: true })) {
+    degraded.push('extension-build');
+  } else if (extFilter === '@ihui/extension' && extStampFile && extFp) {
+    try {
+      mkdirSync(dirname(extStampFile), { recursive: true });
+      writeFileSync(extStampFile, `${extFp}\n`, 'utf8');
+    } catch {}
+  }
 }
 if (!run('sync-downloads', process.execPath, [resolve(root, 'scripts/sync-downloads.mjs'), '--platform=extension'], { optional: true, cwd: webDir })) {
   degraded.push('sync-downloads');

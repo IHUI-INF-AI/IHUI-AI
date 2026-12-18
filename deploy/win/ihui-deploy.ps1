@@ -1775,6 +1775,9 @@ function Test-BackendOnlyChange {
     $allow = @(
         'apps/ai-service/',
         'apps/api/',
+        # RN 客户端与 Tauri 桌面壳都不参与 apps/web 的 next build;只改这两端时无需整包重建 web
+        'apps/mobile-rn/',
+        'apps/desktop/',
         # web 静态资产与测试面不参与 next build(服务 cwd=apps/web,public 由运行时直接读仓内文件),
         # 2026-11-22:实测一个 public/*.png 也会把整轮打进 18-25 分钟整包重建,故单列白名单。
         'apps/web/public/',
@@ -2911,10 +2914,12 @@ function Build-Web {
     $prevSkipTsCheck = $env:IHUI_SKIP_TS_CHECK
     $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
+    $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
+    $env:IHUI_EXT_BUILD_STAMP = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\extension-build.stamp'
     $prevNodeOptions = $env:NODE_OPTIONS
     $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
     $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
@@ -3213,6 +3218,7 @@ function Build-Web {
         if ($null -eq $prevSkipTsCheck) { Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_TS_CHECK = $prevSkipTsCheck }
         if ($null -eq $prevSkipCleanDist) { Remove-Item Env:\IHUI_SKIP_CLEAN_DIST -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_CLEAN_DIST = $prevSkipCleanDist }
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
+        if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
     }
 }
 
@@ -4437,13 +4443,17 @@ function Invoke-GitWithTimeout {
 
 # 2026-12-18 根治取源卡顿: 本机 origin(gitee) 直连实测 2-4 秒可达,而 Clash 代理取源
 # 反复 25 秒超时→退回旧镜像导致本轮目标 SHA 漂移;先实测直连 ls-remote,可达就不绕代理。
-try {
-    $directProbe = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main') -TimeoutSec 8
-    if ($directProbe.ExitCode -eq 0 -and $directProbe.Output) {
-        if ($gitNet.Count -gt 0) { Log "git 网络直连 origin 可达(8 秒内返回)⇒ 不绕代理(避免代理 25 秒超时拖死取源)" }
-        $gitNet = @()
-    }
-} catch {}
+# 2026-12-19 再提速: 未探测到代理时($gitNet 为空)本来就直连,再跑一次 8s ls-remote 只会白等;
+# 仅在确有代理候选命中时才需要这次直连可达性探测。
+if ($gitNet.Count -gt 0) {
+    try {
+        $directProbe = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main') -TimeoutSec 8
+        if ($directProbe.ExitCode -eq 0 -and $directProbe.Output) {
+            Log "git 网络直连 origin 可达(8 秒内返回)⇒ 不绕代理(避免代理 25 秒超时拖死取源)"
+            $gitNet = @()
+        }
+    } catch {}
+}
 
 # ── 隧道服务自愈调用(2026-11-20 立;实现见同目录 heal-tunnel-service.ps1)──────────
 # 位置刻意排在"取源"之前:即使本轮 fetch/merge/构建全失败,公网入口也先被拉起来。
@@ -5482,9 +5492,12 @@ if ($aiName) {
         $aiAttempts = $aiTry
         $null = Restart-IhuiService -Name $aiName
         $aiOk = $false
-        for ($i = 1; $i -le 18; $i++) {
+        # 快速轮询:实测 ai-service 冷启动 ~10s,原来固定 6s 步进会把 10s 的恢复拖到 ~21s 才落日志;
+        # 改为 0.8s 轮询 + 总预算 108s,启动一就绪立刻通过。
+        $aiWaitDeadline = (Get-Date).AddSeconds(108)
+        while ((Get-Date) -lt $aiWaitDeadline) {
             if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
-            Start-Sleep -Seconds 6
+            Start-Sleep -Milliseconds 800
         }
         if ($aiOk) { $aiRestarted = $true; break }
         Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
