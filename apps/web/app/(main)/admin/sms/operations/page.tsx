@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Send } from 'lucide-react'
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
 import { BASE } from './helpers'
 import { LogPanel } from './LogPanel'
@@ -23,7 +24,7 @@ export default function SmsOperationsPage() {
   const tc = useTranslations('common')
   /** 刷新按钮要绕过服务端 5 分钟的审核状态缓存,所以把"强制刷新"带进 query key。 */
   const [refreshKey, setRefreshKey] = React.useState(0)
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['admin', 'sms-operations', 'status', refreshKey],
     queryFn: () => apiOrThrow<SmsStatus>(`${BASE}/status${refreshKey > 0 ? '?refresh=1' : ''}`),
   })
@@ -47,9 +48,11 @@ export default function SmsOperationsPage() {
           {t('page.loadingStatus')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-4 text-body text-destructive">
-          {(error as Error).message || tc('loadFailed')}
-        </div>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(error as Error).message || undefined}
+          onRetry={() => void refetch()}
+        />
       ) : data ? (
         <Tabs defaultValue="overview">
           <TabsList>

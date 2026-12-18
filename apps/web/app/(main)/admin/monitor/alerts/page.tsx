@@ -15,13 +15,19 @@ import { AlertRules } from './AlertDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { Alert, AlertRule } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminMonitorAlertsPage() {
   const qc = useQueryClient()
   const [severity, setSeverity] = React.useState('all')
   const [status, setStatus] = React.useState('all')
 
-  const { data: alerts = [], isLoading } = useQuery({
+  const {
+    data: alerts = [],
+    isLoading,
+    error: alertsError,
+    refetch: refetchAlerts,
+  } = useQuery({
     queryKey: ['admin', 'monitor', 'alerts', severity, status],
     queryFn: () => {
       // 筛选参数由后端**真的**按列过滤(旧写法把 level=/status= 发给
@@ -36,7 +42,7 @@ export default function AdminMonitorAlertsPage() {
     },
   })
 
-  const { data: rules = [] } = useQuery({
+  const { data: rules = [], error: rulesError, refetch: refetchRules } = useQuery({
     queryKey: ['admin', 'monitor', 'alert-rules'],
     queryFn: () =>
       apiOrThrow<{ list: AlertRule[] }>('/api/admin/monitor/alert-rules').then((d) => d.list ?? []),
@@ -72,50 +78,69 @@ export default function AdminMonitorAlertsPage() {
         <p className="page-subtitle">监控告警处理与规则管理</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-label font-medium text-muted-foreground">活跃告警</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-display font-bold text-danger-text">{activeCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-label font-medium text-muted-foreground">严重告警</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-display font-bold text-danger-text">{criticalCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-label font-medium text-muted-foreground">警告</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-display font-bold text-warning-text">{warningCount}</div>
-          </CardContent>
-        </Card>
-      </div>
+      {alertsError ? (
+        <ErrorState
+          message="告警列表加载失败"
+          hint={(alertsError as Error).message}
+          onRetry={() => void refetchAlerts()}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-label font-medium text-muted-foreground">活跃告警</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-display font-bold text-danger-text">{activeCount}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-label font-medium text-muted-foreground">严重告警</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-display font-bold text-danger-text">{criticalCount}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-label font-medium text-muted-foreground">警告</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-display font-bold text-warning-text">{warningCount}</div>
+              </CardContent>
+            </Card>
+          </div>
 
-      <AlertFilter
-        severity={severity}
-        setSeverity={setSeverity}
-        status={status}
-        setStatus={setStatus}
-      />
+          <AlertFilter
+            severity={severity}
+            setSeverity={setSeverity}
+            status={status}
+            setStatus={setStatus}
+          />
 
-      <AlertTable
-        list={alerts}
-        isLoading={isLoading}
-        ackPending={ackMut.isPending}
-        resolvePending={resolveMut.isPending}
-        onAck={(id) => ackMut.mutate(id)}
-        onResolve={(id) => resolveMut.mutate(id)}
-      />
+          <AlertTable
+            list={alerts}
+            isLoading={isLoading}
+            ackPending={ackMut.isPending}
+            resolvePending={resolveMut.isPending}
+            onAck={(id) => ackMut.mutate(id)}
+            onResolve={(id) => resolveMut.mutate(id)}
+          />
+        </>
+      )}
 
-      <AlertRules rules={rules} />
+      {rulesError ? (
+        <ErrorState
+          dense
+          message="告警规则加载失败"
+          hint={(rulesError as Error).message}
+          onRetry={() => void refetchRules()}
+        />
+      ) : (
+        <AlertRules rules={rules} />
+      )}
     </AdminPageContainer>
   )
 }

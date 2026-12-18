@@ -22,6 +22,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Task {
   id: string
@@ -62,7 +63,7 @@ export default function AdminSystemTasksPage() {
     failed: t('tasks.status.failed'),
   }
 
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'system', 'tasks', status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -251,6 +252,16 @@ export default function AdminSystemTasksPage() {
         data={list}
         rowKey={(task, index) => String(task.id ?? index)}
         loading={isLoading}
+        errorState={
+          error ? (
+            <ErrorState
+              dense
+              message="系统任务加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
+          ) : undefined
+        }
         emptyState={<>{t('tasks.noTasks')}</>}
         rowClassName="hover:bg-muted/30"
       />
