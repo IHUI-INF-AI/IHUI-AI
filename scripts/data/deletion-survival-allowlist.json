@@ -590,6 +590,11 @@
       "path": "apps/web/app/(main)/admin/member/company-types/CompanyTypeTable.tsx",
       "reason": "本侧提交 dd70d78b5 有意删除(公司类型列表迁入 DataTable 引擎,移除自写表格组件);远端 ed337095e0b 又整份新增 120 行该组件,经 git grep 核对该树全仓零引用者(只有文件自身声明),属无主复活。带回来等于把刚摘掉的自写表格再挂回仓库,复活不可接受。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "packages/ui-react/src/components/search-input.tsx",
+      "reason": "本侧第一轮统一搜索框由 66a21d84dd 删掉了这一枚独立实现(收编为 @ihui/rn-app 的唯一共享 SearchInput);远端 b87c1c74b0 又把同路径建了回来,但两侧内容已逐条读过:复活版只有 6 行注释 + 两行 `export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'`,是包内本地转出壳、没有任何组件实现(Next 的 optimizePackageImports 只认包内相对转出,直接在 src/index.ts 里转出会被 LucideBarrelGuard 构建期判死)。它不构成第二套搜索框,单一真相源仍只有 packages/app/src/components/SearchInput.tsx(+Web 壳),故可接受。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }
