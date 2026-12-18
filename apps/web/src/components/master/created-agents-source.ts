@@ -27,7 +27,8 @@ export interface BulkActionReceiptItem {
 
 /** 批量启停/恢复的逐项回执：哪只成了、哪只没成、为什么，全部点名，不再只报总数。 */
 export interface BulkActionReceipt {
-  label: '停用' | '启用' | '恢复'
+  /** 稳定动作码；界面按它取词条，不把中文当逻辑键。 */
+  action: 'disable' | 'enable' | 'restore'
   total: number
   succeeded: number
   failed: number
