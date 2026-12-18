@@ -127,7 +127,7 @@ const PLUS_MENU_GROUPS: Array<{
       { key: 'mcp', icon: Plug, href: '/developer/ide', setIdeTab: 'mcp' },
     ],
   },
-  // 原生态市场入口已随「生态市场」聚合页下线而移除，5 个市场直达入口收敛到插件市场顶部。
+  // 原生态市场入口已随「生态市场」聚合页下线而移除，其余 3 个市场入口收敛到插件市场顶部。
   // 2026-08-14 用户要求"把设置按钮从功能菜单内拿出来":
   // 设置项已提取到左侧侧边栏底部用户行下拉菜单(2026-09-21 前为独立工具栏 SidebarActions),
   // 不再放在本菜单内。Ctrl+Shift+, 全局快捷键仍由 useGlobalShortcuts + GlobalHooksProvider 跳转 /settings。

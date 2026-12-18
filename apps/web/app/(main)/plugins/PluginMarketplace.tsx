@@ -15,14 +15,12 @@ import {
   ExternalLink,
   Gift,
   Layers,
-  Library,
   Pin,
   Plus,
   Power,
   Search,
   Shield,
   Sparkles,
-  Store,
   X,
   Zap,
 } from 'lucide-react'
@@ -95,11 +93,12 @@ const CATEGORY_LABEL_KEYS: Record<PluginCategory, string> = {
 
 const RELATED_MARKETS = [
   { href: '/ai-skills', labelKey: 'marketAiSkills', icon: Sparkles },
-  { href: '/mcp-store', labelKey: 'marketMcpStore', icon: Store },
   { href: '/capability-market', labelKey: 'marketCapabilityMarket', icon: Boxes },
   { href: '/skills/market', labelKey: 'marketSkillsMarket', icon: Layers },
-  { href: '/connectors', labelKey: 'marketConnectors', icon: Library },
 ] as const
+
+const SORT_OPTIONS_ALL: readonly Sort[] = ['default', 'name', 'installed']
+const SORT_OPTIONS_GUEST: readonly Sort[] = ['default', 'name']
 
 /** 旧版 localStorage 曾把来源/状态/分类混在单一 filter 字段；统一归一成三组独立筛选。 */
 function normalizePluginPrefs(raw: unknown): PluginUIPrefs {
@@ -217,6 +216,8 @@ export function PluginMarketplace() {
   const { source, status, category, sort } = uiPrefs
   // 未登录时服务端必然没有启用/置顶数据,隐藏的状态筛选不能继续生效,避免残留筛选把列表锁成空。
   const effectiveStatus: StatusFilter = plugins.isAuthenticated ? status : 'all'
+  const effectiveSort: Sort = !plugins.isAuthenticated && sort === 'installed' ? 'default' : sort
+  const sortOptions = plugins.isAuthenticated ? SORT_OPTIONS_ALL : SORT_OPTIONS_GUEST
   const updatePrefs = React.useCallback(
     (patch: Partial<PluginUIPrefs>) => {
       setStoredPrefs((prev) => ({ ...normalizePluginPrefs(prev), ...patch }))
@@ -308,9 +309,9 @@ export function PluginMarketplace() {
       )
     }
 
-    if (sort === 'name') {
+    if (effectiveSort === 'name') {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-    } else if (sort === 'installed') {
+    } else if (effectiveSort === 'installed') {
       // pinned 优先,然后按 installedAt desc,未安装排最后
       list = [...list].sort((a, b) => {
         const sa = plugins.getState(a.id)
@@ -326,7 +327,7 @@ export function PluginMarketplace() {
     }
 
     return list
-  }, [allPlugins, source, effectiveStatus, category, query, sort, plugins])
+  }, [allPlugins, source, effectiveStatus, category, query, effectiveSort, plugins])
 
   // 按来源分组渲染;市场插件首屏只渲染前 24 个,避免 200+ 卡片一次铺满页面
   const projectList = filtered.filter((p) => p.source === 'project')
@@ -334,7 +335,7 @@ export function PluginMarketplace() {
   const [marketLimit, setMarketLimit] = React.useState(MARKET_PAGE_SIZE)
   React.useEffect(() => {
     setMarketLimit(MARKET_PAGE_SIZE)
-  }, [source, effectiveStatus, category, query, sort])
+  }, [source, effectiveStatus, category, query, effectiveSort])
   const marketList = marketListAll.slice(0, marketLimit)
   const remainingMarketCount = marketListAll.length - marketList.length
 
@@ -375,7 +376,7 @@ export function PluginMarketplace() {
 
   return (
     <div className="space-y-4">
-      {/* 相关市场直达:原生态市场的 5 个真实市场入口收敛到插件市场顶部 */}
+      {/* 更多市场直达:连接器/MCP 商店已在顶部工具族导航,这里只保留未重复的 3 个入口 */}
       <div className="flex flex-wrap items-center gap-1.5 text-label">
         <span className="mr-1 text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span>{t('relatedMarkets')}</span>
@@ -416,14 +417,15 @@ export function PluginMarketplace() {
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">
-            {(['default', 'name', 'installed'] as const).map((s) => (
+            {sortOptions.map((s) => (
               <TapTarget
                 key={s}
                 type="button"
+                aria-pressed={effectiveSort === s}
                 onClick={() => updatePrefs({ sort: s })}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                  sort === s
+                  effectiveSort === s
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
