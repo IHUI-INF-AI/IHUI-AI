@@ -395,7 +395,7 @@ export function TeamKnowledgeScreen({
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </Button>
               <Button
-                variant="outline"
+                variant="tertiary"
                 style={[styles.outlineBtn, savingSpace && styles.disabled]}
                 disabled={savingSpace}
                 onPress={() => {
@@ -548,7 +548,7 @@ export function TeamKnowledgeScreen({
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="tertiary"
                         style={[styles.outlineBtn, savingItem && styles.disabled]}
                         disabled={savingItem}
                         onPress={() => {

@@ -46,6 +46,7 @@
  *   R37 头像禁圆禁胶囊          → 头像不得取圆形/胶囊(圆角必须小于短边一半,禁 full/半边/2xl 压小盒)
  *   R38 手写选择片              → 可选/分页/开关标签一律走 @ihui/ui-native 的 OptionChip,不得再用 Tappable 自绘 chip
  *   R46 手写页内错误提示条      → 错误呈现三分类:ErrorToast(顶部滑下)/ ScreenStates.ErrorState(整块+重试)/ 表单字段旁;禁自绘 errorBar + 重试按钮
+ *   R47 弹层底栏/表单取消键描边 → 固定底栏 footer 禁用 outline;取消/次操作走 tertiary(灰底无框)或 ghost,主操作走 default/destructive;禁再给取消键加描边
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -641,6 +642,27 @@ const RULES = [
       '手写页内错误呈现(本地 error*/err*/fail* 样式键、样式引用或 alert 容器,未走 ErrorToast/ErrorState/FieldError)',
     count: countHandRolledErrorBar,
     fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误用 FieldError 留在字段旁。删掉本地 error/errorText/errorLine/errorBar/err*/failed* 样式与自绘 alert 条;确需例外(非错误文案的状态映射键等)在命中行上方写 `error-presentation-exempt: 原因`',
+  },
+  // R47:弹层/表单取消键描边回潮(2026-12-19 李总「取消按钮是谁要求的要有描边」立规)。
+  // 病根:取消键的按钮档位此前没有唯一决策表——工具条风格的 outline(透明底+1px 描边)被顺手
+  // 用在编辑资料弹层底栏、模型配置弹层、银行卡表单、团队知识表单等成对动作行里,主次倒挂
+  // (描边抢眼、取消比保存还像主操作),各屏各写各的。
+  // 唯一设计决策:
+  //   · 弹层固定底栏(footer)内禁止出现 outline(不论文案);
+  //   · 表单成对动作行的取消键(取消/取消编辑/common.cancel/...cancelBtn)禁止 outline,统一
+  //     `variant="tertiary"`(灰底无框,次操作)或 ghost;主操作统一默认档或 destructive;
+  //   · outline 只留给工具条/独立控件的描边按钮,不得表示「取消/关闭」。
+  // 判据(AST):显式 variant="outline" 的 Button/ActionButton/MoneyCtaButton,命中任一即计 1:
+  //   a) 祖先 JSX 属性名为 footer(弹层动作区);或
+  //   b) 所在动作行(最近非 Fragment 容器,排除 ScrollView/FlatList/SectionList)里有主操作
+  //      兄弟按钮(非 outline/ghost/tertiary 且文案为 保存/确认/提交/删除/完成/导入 族),
+  //      且本按钮文案命中取消族。
+  // 误报逃生舱:命中行上方 8 行内写 `cancel-outline-exempt: <非空理由>` 放行(一处只认领一条)。
+  {
+    id: 'R47',
+    label: '弹层底栏/表单取消键误用 outline 描边',
+    count: countMisusedOutlineCancel,
+    fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`',
   },
 ]
 
@@ -3070,6 +3092,167 @@ function countHandRolledErrorBar(text, rel, raw) {
   return n
 }
 
+/**
+ * R47 专用计数:弹层底栏或表单成对动作行里的取消键错用了 outline(透明底+描边)。
+ * 用 TypeScript AST 判 JSX(不靠正则截断属性里的箭头函数/对象/多行三元),判据与
+ * 唯一设计决策见 RULES.R47 注释;`cancel-outline-exempt: 原因` 为可审计逃生舱。
+ */
+function countMisusedOutlineCancel(text, rel, raw) {
+  rel = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
+  if (!/\.tsx$/.test(rel)) return 0
+  if (
+    !/<(?:[A-Za-z_$][\w$]*\.)?(?:Button|ActionButton|MoneyCtaButton)\b/.test(text) ||
+    (!/\boutline\b/.test(text) && !/\btone\s*=\s*['"]?light\b/.test(text))
+  ) {
+    return 0
+  }
+  const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const rawLines = (raw ?? text).split('\n')
+  const usedExempt = new Set()
+  const exemptedAt = (lineIdx) => {
+    for (let j = Math.min(rawLines.length - 1, lineIdx); j >= Math.max(0, lineIdx - 8); j--) {
+      const m = (rawLines[j] || '').match(/cancel-outline-exempt:\s*(.*)$/)
+      if (!m) continue
+      const reason = m[1].replace(/\*\/\s*$/, '').trim()
+      if (reason.length >= 2 && /[A-Za-z0-9\u4e00-\u9fff]/.test(reason) && !usedExempt.has(j)) {
+        usedExempt.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  const tagOf = (n) =>
+    ts.isJsxSelfClosingElement(n) ? n.tagName.getText(sf) : n.openingElement.tagName.getText(sf)
+  const attrsOf = (n) =>
+    ts.isJsxSelfClosingElement(n) ? n.attributes.properties : n.openingElement.attributes.properties
+  const isButtonLike = (n) =>
+    (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) &&
+    /^(?:[A-Za-z_$][\w$]*\.)?(?:Button|ActionButton|MoneyCtaButton)$/.test(tagOf(n))
+  const variantOf = (n) => {
+    const a = attrsOf(n).find((x) => ts.isJsxAttribute(x) && x.name.getText(sf) === 'variant')
+    if (!a || !a.initializer) return ''
+    if (ts.isStringLiteral(a.initializer)) return a.initializer.text
+    if (
+      ts.isJsxExpression(a.initializer) &&
+      a.initializer.expression &&
+      ts.isStringLiteral(a.initializer.expression)
+    ) {
+      return a.initializer.expression.text
+    }
+    return ''
+  }
+  // ActionButton 的 tone="light" 没有显式 variant 时也解析成 outline(见 ActionButton.tsx),
+  // 只认 variant 会把这条侧门放过去。
+  const isOutlineStyle = (n) => {
+    const v = variantOf(n)
+    if (v === 'outline') return true
+    if (v) return false
+    if (!/(?:^|\.)ActionButton$/.test(tagOf(n))) return false
+    const t = attrsOf(n).find((x) => ts.isJsxAttribute(x) && x.name.getText(sf) === 'tone')
+    return !!(
+      t &&
+      t.initializer &&
+      ts.isStringLiteral(t.initializer) &&
+      t.initializer.text === 'light'
+    )
+  }
+  const labelOf = (n) => {
+    const own = attrsOf(n)
+      .filter((a) => ts.isJsxAttribute(a) && /^(?:label|children)$/.test(a.name.getText(sf)))
+      .map((a) => (a.initializer ? a.initializer.getText(sf) : ''))
+      .join(' ')
+    let kids = ''
+    const rec = (x) => {
+      if (ts.isJsxText(x)) kids += ' ' + x.getText(sf)
+      else if (ts.isJsxExpression(x)) kids += ' ' + (x.expression ? x.expression.getText(sf) : '')
+      else if (ts.isJsxElement(x) || ts.isJsxFragment(x)) {
+        if (ts.isJsxElement(x) && x.openingElement.tagName.getText(sf) === 'Text') {
+          x.children.forEach(rec)
+          return
+        }
+        x.children.forEach(rec)
+      }
+    }
+    if (ts.isJsxElement(n)) n.children.forEach(rec)
+    return (kids.trim() || own).replace(/\s+/g, ' ').trim()
+  }
+  const CANCEL_TEXT = /(?:^|[\s{("'`])(?:取消|取消编辑)(?:$|[\s})"'`])/
+  const CANCEL_KEY =
+    /(?:common|\blabels?|[A-Za-z]+)\.cancel(?:['"`}\s]|$)|\.cancelBtn\b|\.cancelText\b|\bcancelLabel\b|\bcancelText\b/
+  const CONFIRM_RE =
+    /(?:\.(?:save|confirm|submit|delete|create|import)[A-Za-z0-9_]*\b)|保存|确认|确定|提交|删除|完成|导入|importBtn/i
+  const flattenButtons = (children, acc) => {
+    for (const c of children) {
+      if (isButtonLike(c)) acc.push(c)
+      else if (ts.isJsxFragment(c)) flattenButtons(c.children, acc)
+      else if (ts.isJsxExpression(c) && c.expression) collectFromExpr(c.expression, acc)
+    }
+    return acc
+  }
+  const collectFromExpr = (e, acc) => {
+    if (ts.isJsxSelfClosingElement(e)) {
+      if (isButtonLike(e)) acc.push(e)
+    } else if (ts.isJsxElement(e)) {
+      if (isButtonLike(e)) acc.push(e)
+      else if (/Fragment$/.test(tagOf(e))) flattenButtons(e.children, acc)
+    } else if (ts.isJsxFragment(e)) flattenButtons(e.children, acc)
+    else if (ts.isConditionalExpression(e)) {
+      collectFromExpr(e.whenTrue, acc)
+      collectFromExpr(e.whenFalse, acc)
+    } else if (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e)) {
+      collectFromExpr(e.expression, acc)
+    } else if (
+      ts.isBinaryExpression(e) &&
+      (e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+        e.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+    ) {
+      collectFromExpr(e.right, acc)
+    } else if (ts.isArrayLiteralExpression(e)) {
+      e.elements.forEach((x) => {
+        if (ts.isJsxElement(x)) collectFromExpr(x, acc)
+      })
+    }
+  }
+  let n = 0
+  const visit = (node, ancestors) => {
+    if (
+      (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      isButtonLike(node) &&
+      isOutlineStyle(node)
+    ) {
+      const inFooter = ancestors.some(
+        (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'footer',
+      )
+      let group = null
+      for (let i = ancestors.length - 1; i >= 0; i--) {
+        const a = ancestors[i]
+        if (ts.isJsxElement(a) && !/Fragment$/.test(tagOf(a))) {
+          group = a
+          break
+        }
+      }
+      let hasPrimaryConfirm = false
+      if (group && !/^(?:ScrollView|FlatList|SectionList)$/.test(tagOf(group))) {
+        const siblings = flattenButtons(group.children, []).filter((b) => b !== node)
+        hasPrimaryConfirm = siblings.some(
+          (b) =>
+            !['outline', 'ghost', 'tertiary'].includes(variantOf(b)) && CONFIRM_RE.test(labelOf(b)),
+        )
+      }
+      const label = labelOf(node)
+      const isCancel = CANCEL_TEXT.test(label) || CANCEL_KEY.test(label)
+      if (inFooter || (hasPrimaryConfirm && isCancel)) {
+        const lineIdx = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
+        if (!exemptedAt(lineIdx)) n += 1
+      }
+    }
+    ts.forEachChild(node, (c) => visit(c, [...ancestors, node]))
+  }
+  visit(sf, [])
+  return n
+}
+
 function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
@@ -4810,6 +4993,85 @@ function selfTest() {
       id: 'R46',
       want: 0,
       rel: 'packages/app/src/components/FieldError.tsx',
+    },
+    // R47:弹层底栏/表单取消键禁 outline 描边(统一 tertiary 灰底无框)
+    {
+      text: "<BottomPops footer={<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>} />",
+      id: 'R47',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<BottomPops footer={<View><Button variant='outline' onPress={onCopy}>{t('goChat')}</Button><Button onPress={onCopy}>{t('common.copy')}</Button></View>} />",
+      id: 'R47',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<BottomPops footer={<View><Button variant='tertiary' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>} />",
+      id: 'R47',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<View style={styles.row}><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      id: 'R47',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<View style={styles.row}><Button variant='tertiary' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      id: 'R47',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<View style={styles.row}><Button variant='outline' onPress={onCancel}>{t('agentRuntime.cancel')}</Button><Button onPress={onResume}>{t('agentRuntime.resume')}</Button></View>",
+      id: 'R47',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<View style={styles.row}><Button variant='outline' onPress={onRefresh}>{t('refresh')}</Button><Button variant='outline' onPress={onToggle}>{addOpen ? t('common.cancel') : t('add')}</Button></View>",
+      id: 'R47',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<ScrollView><Button variant='outline' onPress={clear}>{t('common.cancel')}</Button><Button variant='destructive' onPress={del}>{t('common.delete')}</Button></ScrollView>",
+      id: 'R47',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<View style={styles.row}><ActionButton label='取消编辑' variant='outline' onPress={reset} /><ActionButton label='保存' onPress={save} /></View>",
+      id: 'R47',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/AdminX.tsx',
+    },
+    {
+      text: "<View style={styles.row}><ActionButton label='取消编辑' tone='light' onPress={reset} /><ActionButton label='保存' onPress={save} /></View>",
+      id: 'R47',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/AdminX.tsx',
+    },
+    {
+      text: "// <Button variant='outline'>{t('common.cancel')}</Button>\\n<View />",
+      id: 'R47',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "/* cancel-outline-exempt: 确属并排工具条次级动作非表单底栏 */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      id: 'R47',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "/* cancel-outline-exempt: */\n<View><Button variant='outline' onPress={onClose}>{t('common.cancel')}</Button><Button onPress={onSave}>{t('common.save')}</Button></View>",
+      id: 'R47',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
     },
   ]
   let bad = 0

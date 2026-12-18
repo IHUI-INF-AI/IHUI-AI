@@ -356,7 +356,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
             onPress={() => void save()}
           />
           {editingId ? (
-            <ActionButton label="取消编辑" variant="outline" onPress={resetForm} />
+            <ActionButton label="取消编辑" variant="tertiary" onPress={resetForm} />
           ) : null}
           <ActionButton label="刷新" variant="outline" onPress={() => void load()} />
         </ActionRow>

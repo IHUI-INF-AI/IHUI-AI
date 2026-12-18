@@ -206,7 +206,7 @@ export function OrderRefundScreen({
                       {submitting ? t('common.loading') : t('orderRefund.submit')}
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="tertiary"
                       size="lg"
                       style={{ flex: 1 }}
                       onPress={onCancel}

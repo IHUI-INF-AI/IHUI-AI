@@ -334,7 +334,7 @@ export function TeamMemoryScreen() {
               <Button size="sm" className="mr-2" disabled={saving} onPress={onSave}>
                 {t('teamMemory.saveBtn')}
               </Button>
-              <Button variant="outline" size="sm" onPress={() => setEditing(null)}>
+              <Button variant="tertiary" size="sm" onPress={() => setEditing(null)}>
                 {t('teamMemory.cancelBtn')}
               </Button>
             </View>

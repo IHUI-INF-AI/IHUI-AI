@@ -198,7 +198,7 @@ export function CirclePostScreen({
           <Button onPress={onSubmit} disabled={submitting}>
             {t('circlePostPage.submit')}
           </Button>
-          <Button variant="outline" onPress={onCancel} disabled={submitting}>
+          <Button variant="tertiary" onPress={onCancel} disabled={submitting}>
             <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
           </Button>
         </View>

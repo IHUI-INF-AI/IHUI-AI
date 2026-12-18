@@ -210,7 +210,7 @@ export function AiSkillScreen() {
           />
           {importError ? <Text style={styles.importError}>{importError}</Text> : null}
           <View style={styles.importActions}>
-            <Button variant="outline" size="sm" onPress={closeImport} disabled={importing}>
+            <Button variant="tertiary" size="sm" onPress={closeImport} disabled={importing}>
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
             </Button>
             <Button

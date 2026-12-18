@@ -423,7 +423,7 @@ export function ResourceEditScreen({
             </Text>
           </Button>
           <Button
-            variant="outline"
+            variant="tertiary"
             size="regular"
             onPress={onBack}
             accessibilityLabel={t('resourceEdit.cancel')}

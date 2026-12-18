@@ -11,7 +11,7 @@ export interface ActionButtonProps extends Omit<ButtonProps, 'children'> {
   label: string
   /** 管理后台字段名:与 loading 同义 */
   busy?: boolean
-  /** 规格面板语义档:dark/green → default, red → destructive, light → outline */
+  /** 规格面板语义档:dark/green → default, red → destructive, light → outline(仅工具条/独立控件;弹层 footer/表单取消键禁用,改显式传 variant="tertiary",R47 守门) */
   tone?: 'dark' | 'green' | 'red' | 'light'
 }
 

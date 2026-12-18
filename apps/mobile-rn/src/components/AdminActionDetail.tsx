@@ -506,7 +506,7 @@ function LegacyAdminActionDetail({
                         确认删除
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="tertiary"
                         size="sm"
                         disabled={busy !== ''}
                         onPress={() => setConfirmDelete(false)}
