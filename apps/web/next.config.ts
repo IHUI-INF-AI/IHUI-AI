@@ -6,7 +6,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, parse as parsePath } from 'node:path'
 import { vueToNextRedirects } from './src/config/redirects.config'
 import { buildAiServiceEdgeRewrites } from './src/config/ai-service-edge'
 import { buildCsp } from './src/config/csp'
@@ -152,6 +152,16 @@ function readKnownLucideBarrelLostNames(): Set<string> | null {
   return knownLucideBarrelLostNames
 }
 
+// 2026-12-18 构建提速:Turbopack 在 Windows 上不接受 resolveAlias 指向绝对盘符路径
+// (报 "windows imports are not implemented yet"),改为相对 apps/web 的 POSIX 路径;
+// 该 node_modules/lucide-react 就是 apps/web 自己的依赖链接,与 webpack 指向同一实体包。
+const webLucideReactTurbopackPath = './node_modules/lucide-react'
+// 2026-12-18 构建提速:生产构建(clean-build-wt)里 pnpm 的 next 实体位于
+// <净面根>\node_modules\.pnpm,比 apps/web 更高;Turbopack 默认解析根=apps/web 会报
+// "Symlink ... points out of the filesystem root"。Windows 默认抬到盘根(与 dev-stack
+// 注入的 IHUI_TURBOPACK_ROOT 同义),仍允许环境变量显式覆盖;非 Windows 保持原样。
+const turbopackRoot = process.env.IHUI_TURBOPACK_ROOT || (process.platform === 'win32' ? parsePath(process.cwd()).root : '')
+
 const nextConfig: NextConfig = {
   // [临时] 2026-12-02: 用于恢复 8801 生产构建的临时开关 —— 主树当前工作分支存在 ui-native 类型错误,
   // 构建期 tsc 会拦住产物生成;类型门禁仍由仓库 pnpm typecheck 负责,构建完成后本段应恢复。
@@ -240,13 +250,13 @@ const nextConfig: NextConfig = {
     // "Symlink ... points out of the filesystem root"。设 IHUI_TURBOPACK_ROOT=D:\ 把
     // turbopack 的解析根抬到盘根以容纳 junction 目标;不设该变量时与原行为完全一致
     // (CI / 其他机器不受影响)。由 scripts/dev-stack.mjs 在启动 web 时注入。
-    ...(process.env.IHUI_TURBOPACK_ROOT ? { root: process.env.IHUI_TURBOPACK_ROOT } : {}),
+    ...(turbopackRoot ? { root: turbopackRoot } : {}),
     resolveAlias: {
       'next-intl/config': './src/i18n/request.ts',
       // web 收编试点:共享屏(React Native 源码)在 web 侧经 react-native-web 承载,
       // lucide-react-native 与 lucide-react 同名导出同构,换成纯 DOM 实现。
       'react-native': 'react-native-web',
-      'lucide-react-native': webLucideReactDir,
+      'lucide-react-native': webLucideReactTurbopackPath,
       // 2026-12-04:next build 走 Turbopack 时,react-native-svg 的 native 入口会把 fabric/TurboModuleRegistry
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
       // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。

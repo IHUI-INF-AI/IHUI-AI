@@ -2894,6 +2894,19 @@ function Build-Web {
     # 2026-12-08 实测:8GB 堆仍会在 web 构建尾段 FATAL ERROR(Ineffective mark-compacts, exit=134),
     # 必须随机器内存抬到 12GB 档;16GB 机器仍落 8GB,避免把整机逼进换页。
     $env:NEXT_TELEMETRY_DISABLED = '1'
+    # 2026-12-18 构建提速(实测 Turbopack 50s 编译 vs webpack 9m54s):
+    # · Next 16 默认 Turbopack;Windows 上需把解析根抬到盘根,否则 pnpm 实体链接被拒;
+    # · 类型检查从 Next 构建串行链路移出,与 next build 并行跑独立 tsc;
+    # · next typegen 先把 .next-staging/types 生成好(0.8s),供并行 tsc 立刻使用;
+    # · 净面目录由脚本每轮改名新建,跳过 Next 的二次清场,避免清掉 typegen 产物。
+    $prevTurboRoot = $env:IHUI_TURBOPACK_ROOT
+    $prevSkipTsCheck = $env:IHUI_SKIP_TS_CHECK
+    $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
+    $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
+    if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
+    $env:IHUI_SKIP_TS_CHECK = '1'
+    $env:IHUI_SKIP_CLEAN_DIST = '1'
+    $env:IHUI_PREBUILD_EXT_ONLY = '1'
     $prevNodeOptions = $env:NODE_OPTIONS
     $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
     $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
@@ -2907,7 +2920,9 @@ function Build-Web {
     # 而不是信任锁。口径:可用 < 阈值(默认 8GB)先等,最多 15 分钟;等不到**照常构建并 WARN**,
     # 绝不把"内存一时紧"变成"永久不部署"(同 G-208 的失败出口哲学)。
     # 关/调:IHUI_DEPLOY_MEM_GATE_GB(0=关,默认 8)。
-    $memGateGb = 8
+    # 2026-12-18 提速:阈值从 8GB 调到 5GB(实测净面下一轮可用 6GB 被卡 147s 白等;
+    # 本机 32GB 内存、Turbopack 峰值 ~5.5GB + 并发 tsc ~5GB,5GB 余量足够且仍留安全垫)。
+    $memGateGb = 5
     if ($env:IHUI_DEPLOY_MEM_GATE_GB -match '^\d+$') { $memGateGb = [int]$env:IHUI_DEPLOY_MEM_GATE_GB }
     if ($memGateGb -gt 0) {
         $gateDeadline = (Get-Date).AddMinutes(15)
@@ -2969,6 +2984,7 @@ function Build-Web {
                 }
             }
             $env:IHUI_BUILD_DIST = ".next-$DistDir"
+            $nodeExe = Resolve-NodeExe
             # 2026-09-21 加固(实测):`& pnpm build` 直调出现过「构建进程 2 分钟内静默死亡,
             # pwsh 却因孤儿孙进程持有 stdout 管道而永久挂起」——守护进程等子进程退出才落日志,
             # 表现为 deploy-loop.log 停更 7.5h(02:56→10:2x)且 .deploy.lock 被活锁占用。
@@ -2977,6 +2993,48 @@ function Build-Web {
             $bldOk = $false; $exitCode = 1
             $bldOut = Join-Path $env:TEMP "ihui-next-build-$PID-try$try-out.log"
             $bldErr = Join-Path $env:TEMP "ihui-next-build-$PID-try$try-err.log"
+            $tscOut = Join-Path $env:TEMP "ihui-tsc-$PID-try$try-out.log"
+            $tscErr = Join-Path $env:TEMP "ihui-tsc-$PID-try$try-err.log"
+            Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
+            # 2026-12-18 提速:0.8s 先产出路由类型,让独立 tsc 能立刻与 next build 并行,不再等编译完。
+            if ($nodeExe) {
+                $tgOut = Join-Path $env:TEMP "ihui-typegen-$PID-try$try-out.log"
+                $tgErr = Join-Path $env:TEMP "ihui-typegen-$PID-try$try-err.log"
+                Remove-Item -LiteralPath $tgOut, $tgErr -Force -ErrorAction SilentlyContinue
+                try {
+                    $tgSw = [Diagnostics.Stopwatch]::StartNew()
+                    $tgProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/next/dist/bin/next', 'typegen' `
+                        -WorkingDirectory $bwd -NoNewWindow -PassThru `
+                        -RedirectStandardOutput $tgOut -RedirectStandardError $tgErr
+                    if ($tgProc.WaitForExit(120000) -and $tgProc.ExitCode -eq 0) {
+                        Log "[BUILD-TIME] typegen 完成 $([math]::Round($tgSw.Elapsed.TotalSeconds, 1))s"
+                    } else {
+                        Log "[BUILD-TIME] WARN typegen 未成功(exit=$(if ($tgProc.HasExited) { $tgProc.ExitCode } else { 'timeout' })),并行类型检查可能缺路由类型"
+                        try { if (-not $tgProc.HasExited) { $tgProc.Kill($true) } } catch {}
+                    }
+                } catch {
+                    Log "[BUILD-TIME] WARN typegen 异常:$($_.Exception.Message)"
+                } finally {
+                    Remove-Item -LiteralPath $tgOut, $tgErr -Force -ErrorAction SilentlyContinue
+                }
+            }
+            $buildSw = [Diagnostics.Stopwatch]::StartNew()
+            $tscProc = $null
+            $tscExit = 0; $tscTimedOut = $false; $tscMs = 0
+            $tscBuildInfo = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\apps-web.tsbuildinfo'
+            if ($nodeExe) {
+                try {
+                    $tscCacheDir = Split-Path -Parent $tscBuildInfo
+                    if (-not (Test-Path -LiteralPath $tscCacheDir)) { New-Item -ItemType Directory -Path $tscCacheDir -Force | Out-Null }
+                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                        -WorkingDirectory $bwd -NoNewWindow -PassThru `
+                        -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                } catch {
+                    Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
+                    $tscProc = $null
+                }
+            }
+            if (-not $tscProc) { Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue }
             try {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
@@ -2993,6 +3051,53 @@ function Build-Web {
                 Log "Start-Process 构建异常($($_.Exception.Message)),回退直调"
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
                 $exitCode = $LASTEXITCODE
+            }
+            $buildMs = $buildSw.ElapsedMilliseconds
+            if ($tscProc) {
+                if ($exitCode -ne 0) {
+                    try { if (-not $tscProc.HasExited) { $tscProc.Kill($true) } } catch {}
+                } else {
+                    $tscSw = [Diagnostics.Stopwatch]::StartNew()
+                    if (-not $tscProc.WaitForExit(20 * 60 * 1000)) {
+                        $tscTimedOut = $true
+                        try { $tscProc.Kill($true) } catch {}
+                    } else {
+                        $tscExit = $tscProc.ExitCode
+                    }
+                    $tscMs = $tscSw.ElapsedMilliseconds
+                }
+            } else { $tscExit = 0 }
+            # 增量缓存跨轮复用时,若上一轮存在的源码文件本轮被删,TS 会拿旧文件表报 TS6053(假性缺文件);
+            # 识别到就删掉 .cache 里的 buildinfo 重跑一次全新全量类型检查,不让缓存陈旧误杀/误放。
+            if ($exitCode -eq 0 -and $tscExit -ne 0 -and -not $tscTimedOut) {
+                $tscRawText = (@(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue) -join "`n")
+                if ($tscRawText -match 'TS6053') {
+                    Log "[TYPE-PARALLEL] 增量类型缓存引用了已删文件(TS6053),清缓存后全新复检"
+                    Remove-Item -LiteralPath $tscBuildInfo -Force -ErrorAction SilentlyContinue
+                    Remove-Item -LiteralPath $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
+                    $rSw = [Diagnostics.Stopwatch]::StartNew()
+                    try {
+                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                            -WorkingDirectory $bwd -NoNewWindow -PassThru `
+                            -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                        if (-not $rProc.WaitForExit(20 * 60 * 1000)) {
+                            $tscTimedOut = $true
+                            try { $rProc.Kill($true) } catch {}
+                        } else {
+                            $tscExit = $rProc.ExitCode
+                        }
+                    } catch {
+                        $tscExit = 1
+                        Log "[TYPE-PARALLEL] WARN 复检启动失败:$($_.Exception.Message)"
+                    }
+                    $tscMs += $rSw.ElapsedMilliseconds
+                }
+            }
+            Log "[BUILD-TIME] next build=$([math]::Round($buildMs / 1000, 1))s typecheck=$([math]::Round($tscMs / 1000, 1))s tscExit=$tscExit$(if ($tscTimedOut) { ' (timeout)' } else { '' })"
+            $tscErrLines = @()
+            if ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0)) {
+                $tscErrLines = @(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue | Select-String -Pattern 'error TS' | Select-Object -First 8 | ForEach-Object { "$($_.Line)" })
+                if ($tscErrLines.Count -eq 0) { $tscErrLines = @(Get-Content $tscErr -Tail 8 -ErrorAction SilentlyContinue) }
             }
             $errTail = @(Get-Content $bldErr -Tail 8 -ErrorAction SilentlyContinue)
             $outTail = @(Get-Content $bldOut -Tail 12 -ErrorAction SilentlyContinue)
@@ -3022,8 +3127,14 @@ function Build-Web {
             # 攒到 528 项 / 6.9MB,且当天还在 +5(部署环每 30 分钟一轮)。内容已 Tail 进
             # deploy-loop.log,留着没有取证价值。删除失败不得影响构建判定 ⇒ 整段吞异常。
             try {
-                Remove-Item -LiteralPath $bldOut, $bldErr -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
             } catch {}
+            if ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0)) {
+                foreach ($l in $tscErrLines) { Log "[typecheck-err] $l" }
+                # 类型错误不是缓存/偶发能自愈的,直接失败让下一轮在源码修复后重来,
+                # 不再把 4 次重试 × 整轮构建浪费在同一个错误上。
+                throw "web TypeScript 类型检查失败(tsc exit=$tscExit$(if ($tscTimedOut) { ', timeout' } else { '' })),本轮不交换构建"
+            }
             $ok = ($exitCode -eq 0) -and (Test-Path "$bwd\.next-$DistDir\BUILD_ID")
             Update-DeployLockHeartbeat      # try 结束再续一次:上一行之后还要跑 Tail 读日志与判定
             if ($ok) {
@@ -3088,6 +3199,10 @@ function Build-Web {
         Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
         Remove-Item Env:\NEXT_TELEMETRY_DISABLED -ErrorAction SilentlyContinue
         if ($prevNodeOptions) { $env:NODE_OPTIONS = $prevNodeOptions } else { Remove-Item Env:\NODE_OPTIONS -ErrorAction SilentlyContinue }
+        if ($null -eq $prevTurboRoot) { Remove-Item Env:\IHUI_TURBOPACK_ROOT -ErrorAction SilentlyContinue } else { $env:IHUI_TURBOPACK_ROOT = $prevTurboRoot }
+        if ($null -eq $prevSkipTsCheck) { Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_TS_CHECK = $prevSkipTsCheck }
+        if ($null -eq $prevSkipCleanDist) { Remove-Item Env:\IHUI_SKIP_CLEAN_DIST -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_CLEAN_DIST = $prevSkipCleanDist }
+        if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
     }
 }
 
@@ -4364,7 +4479,7 @@ $forcedRemoteTip = ''
 # 处置:本段所有 git 调用一律 `-C $Root`,并把取源仓库打进日志(可一眼看出打到了谁)。
 Log "取源仓库 = $Root"
 Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 25
+$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 6
 $r.Output.Trim() | Write-Host
 if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
     $fetchSource = 'origin'
