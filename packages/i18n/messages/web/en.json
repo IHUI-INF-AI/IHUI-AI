@@ -23122,7 +23122,6 @@
     "delete": "Delete"
   },
   "selfMedia": {
-    "automation": "Automation",
     "automationPage": {
       "cancel": "Cancel",
       "configure": "Configure",
@@ -28046,6 +28045,10 @@
     "delete": "Delete",
     "title": "Automations",
     "subtitle": "Run your agent tasks on schedule",
+    "tabs": {
+      "agent": "My automations",
+      "selfMedia": "Self-media scheduled tasks"
+    },
     "create": "New automation",
     "refresh": "Refresh",
     "loading": "Loading…",

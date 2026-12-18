@@ -738,7 +738,8 @@ function Invoke-PollOnce {
         # ---- 1b) 自进化 P0 前置闸(O65 O6502,2026-10-25 立)----
         # 闸 fail-closed:取不到判据 ⇒ 本轮不部署,绝不回落成"没改动所以放行"(§0.3)。
         #   根护栏(root-guard --check)**已不在本处跑**(2026-11-01 后移,见下条说明);
-        #   成本熔断(cost-breaker --check --kind deploy):滚动窗口内部署次数/墙钟超限 ⇒ 软停机(exit 3),留响声非故障。
+        #   成本熔断(cost-breaker --check --kind deploy):滚动窗口内成功部署墙钟超限 ⇒ 软停机(exit 3),留响声非故障。
+        #   2026-12-19 李总拍板:部署不设次数额度,失败轮不占额度(只留台账供诊断),仅保留 24h 成功部署墙钟上限。
         # ── 根护栏为什么必须挪走(不许挪回来)──────────────────────────────────────────
         # ① 位置错:根护栏过去在这里 = ff **之前** ⇒ 被审面是换流前那面旧 HEAD。生产机上"把清单
         #    修对的那枚提交"只存在于远端那一面,于是旧面永远对不上 ⇒ 门越守越锁(2026-11-01 实测
@@ -764,9 +765,9 @@ function Invoke-PollOnce {
         $cbOut = (& $guardNode (Join-Path $Root 'scripts\cost-breaker.mjs') --check --kind deploy 2>&1 | Out-String)
         $cbRc = $LASTEXITCODE
         if ($cbRc -eq 3) {
-            Log "PAUSE 成本熔断:部署额度已耗尽 ⇒ 本轮停转(软停机,下一轮再看;放量属人工阀 budget-cap-change)"
+            Log "PAUSE 成本熔断:部署墙钟额度已耗尽 ⇒ 本轮停转(软停机,下一轮再看;放量属人工阀 budget-cap-change)"
             foreach ($ln in ($cbOut -split "`r?`n")) { if ($ln.Trim()) { Log "  $ln" } }
-            if ($forceNow) { Log '[loop] 立即部署请求保留在队列(marker 未消费)⇒ 额度滚动恢复后自动执行,不会丢' }
+            if ($forceNow) { Log '[loop] 立即部署请求保留在队列(marker 未消费)⇒ 时长额度滚动恢复后自动执行,不会丢' }
             return
         }
         if ($cbRc -ne 0) {
@@ -950,11 +951,9 @@ function Invoke-PollOnce {
         }
         # ---- 2b) 记账与绿色态(O65 O6502 记账腿 / O6503 记号腿)----
         # 记账条件 = 本轮墙钟 ≥1 分钟(真的动过构建/部署);behind=0 的秒退不进账,否则额度被空转吃光。
-        # 失败轮/成功轮口径分开(2026-11-01 立):实测近 24h 38 条账里 rc=1 占 31 次 / 472 分钟(76%),
-        # 熔断读到的墙钟几乎全是失败轮 ⇒ 一次编译错误就把生产发布黑成一整天(熔断排在 fetch 之前,
-        # 停的是"部署"这件事本身)。现在失败轮按 cost-caps.json 的 failChargeCapMinutes 封顶记账,
-        # 实墙钟逐条留在台账 minutesWall —— 封顶不是免单:次数照记,连败照样撞 perHour/perDay 闸。
-        # 配额数值(perDay / minutesPerDay)一个字没改:上调额度归机主侧人工阀。
+        # 成败口径(2026-11-01 立,2026-12-19 修订):部署不设次数额度;失败轮不占额度(exemptFailedRounds),
+        # 但仍逐条记账留痕(failDay 供诊断),失败退避/冷却照旧;成功轮与未知轮按真实墙钟计入 24h 时长上限。
+        # 时长上限是对"坏构建/卡死部署"的失控保护,不是正常发布的次数门槛。
         if ($roundMinutes -ge 1) {
             $roundOutcome = if ($deployDoneThisRound) { 'ok' } elseif ($roundRc -eq 0) { 'unknown' } else { 'fail' }
             $budgetOut = (& $guardNode (Join-Path $Root 'scripts\cost-breaker.mjs') --charge --kind deploy --minutes $roundMinutes --outcome $roundOutcome --note "deploy-loop rc=$roundRc" 2>&1 | Out-String)

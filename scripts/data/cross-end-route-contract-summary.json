@@ -1,47 +1,65 @@
 {
   "face": "worktree",
-  "webRoutes": 838,
-  "rnScreens": 464,
-  "miniPages": 348,
-  "registryEntries": 261,
+  "webRoutes": 849,
+  "rnScreens": 465,
+  "miniPages": 346,
+  "registryEntries": 259,
   "carrierLedgerRows": 310,
   "categories": {
     "web-only": 20,
-    "rn-only": 565,
-    "mini-native": 229,
-    "mini-native-own": 15,
+    "rn-only": 566,
+    "mini-native": 226,
+    "unclassified": 11,
+    "mini-route-missing": 3,
+    "mini-native-own": 14,
     "mini-native-direct": 9
   },
   "gaps": {
-    "unclassified": 0,
+    "unclassified": 11,
     "carrierGap": 0,
-    "miniRouteMissing": 0,
+    "miniRouteMissing": 3,
     "portalPageMissing": 0,
     "gapJudged": 0,
-    "total": 0
+    "total": 14
   },
   "gapItems": {
-    "unclassified": [],
+    "unclassified": [
+      "admin/edu/exam/questions/[type]",
+      "agent-teams",
+      "context-compaction",
+      "developer/pricing",
+      "download",
+      "knowledge",
+      "memory-manager",
+      "news/ai-world/create",
+      "payment",
+      "payment/checkout",
+      "settings/usage"
+    ],
     "carrierGap": [],
-    "miniRouteMissing": [],
+    "miniRouteMissing": [
+      "business-card/favorites",
+      "chat/favorites",
+      "favorites"
+    ],
     "portalPageMissing": [],
     "gapJudged": []
   },
   "review": {
-    "rnOnly": 565,
-    "rnOnlyScreens": 137,
-    "rnOnlyDecided": 137,
-    "rnOnlyNeedsReview": 0,
-    "rnOnlyPlatformDifference": 127,
+    "rnOnly": 566,
+    "rnOnlyScreens": 139,
+    "rnOnlyDecided": 135,
+    "rnOnlyNeedsReview": 4,
+    "rnOnlyPlatformDifference": 125,
     "rnOnlyVerdicts": "scripts/data/cross-end-rn-only-verdicts.jsonl",
     "rnOnlyReview": "scripts/data/cross-end-route-contract-rn-only-review.json",
     "rnPending": 0,
-    "miniNativeOwn": 15,
+    "miniNativeOwn": 14,
     "miniNativeDirect": 9,
-    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 137/137 屏已完成逐屏裁决（127 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
+    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 135/139 屏已完成逐屏裁决（125 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "d67d2f6ea1f8e4532eb739a3279895e7348ebd1a51ca166dcabcb380da64b43e",
-  "contractRows": 838,
+  "contractHash": "66e98cee326bc2ebcffb9658d76441acc3060b2b9ce4ea5cd5b696ee597c1cc3",
+  "contractRows": 849,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
     "scripts/data/web-mp-route-carrier-ledger.jsonl",

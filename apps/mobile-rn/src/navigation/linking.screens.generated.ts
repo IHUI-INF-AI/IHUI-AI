@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=66e98cee326bc2ebcffb9658d76441acc3060b2b9ce4ea5cd5b696ee597c1cc3 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -529,7 +529,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
     ],
   },
   DouyinWorkspace: 'publish/workspace',
-  DownloadHub: { path: 'download', alias: ['download/:platform'] },
+  DownloadHub: 'download/:platform',
   Drama: 'drama',
   EarningsHub: 'earnings',
   EcosystemHub: 'ecosystem',
@@ -714,9 +714,10 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   SearchHistory: 'search/history',
   SecurityCenter: { path: 'settings/security-log', alias: ['settings/authorizations'] },
   SecuritySettings: { path: 'settings/agent-security', alias: ['settings/login-security'] },
-  SelfMedia: { path: 'self-media/koubo', alias: ['self-media/automation', 'self-media/wechat'] },
+  SelfMedia: { path: 'self-media/koubo', alias: ['self-media/wechat'] },
   Services: 'services',
-  Settings: { path: 'settings', alias: ['settings/preferences'] },
+  Settings: { path: 'settings', alias: ['settings/appearance', 'settings/preferences'] },
+  SettingsActivity: 'settings/activity',
   ShareLanding: { path: 'share/:code', alias: ['chat/share/:id', 'h5/share/:code'] },
   SignUp: 'user/sign-up',
   SkillEarnings: 'skills/market/earnings',

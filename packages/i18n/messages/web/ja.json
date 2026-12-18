@@ -22946,7 +22946,6 @@
     "delete": "削除"
   },
   "selfMedia": {
-    "automation": "自動化",
     "automationPage": {
       "cancel": "キャンセル",
       "configure": "設定",
@@ -27870,6 +27869,10 @@
     "delete": "削除",
     "title": "自動化",
     "subtitle": "予定通りエージェントタスクを実行",
+    "tabs": {
+      "agent": "マイ自動化",
+      "selfMedia": "セルフメディア定時タスク"
+    },
     "create": "自動化を作成",
     "refresh": "更新",
     "loading": "読み込み中…",

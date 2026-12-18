@@ -17,14 +17,24 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, isNull } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
 import { CdpSession, findOfficialTarget } from './official-channel/cdp-client.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
-import { isOfficialTaxUrl } from './official-channel/official-domains.js'
-import { defaultScriptFor, JOB_TYPE_LABELS } from './official-channel/social-insurance-scripts.js'
+import {
+  isOfficialChannelUrl,
+  OFFICIAL_CHANNEL_LABELS,
+  OFFICIAL_CHANNELS,
+  type OfficialChannel,
+} from './official-channel/official-domains.js'
+import {
+  defaultScriptFor,
+  isStopJobType,
+  JOB_TYPE_LABELS,
+  officialJobChannel,
+} from './official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
   runSteps,
@@ -32,6 +42,7 @@ import {
   type OfficialStep,
 } from './official-channel/step-runner.js'
 import {
+  socialInsuranceEmployee,
   socialInsuranceOfficialJob,
   socialInsuranceOfficialScript,
   socialInsuranceUnitReceipt,
@@ -41,6 +52,8 @@ export const OFFICIAL_JOB_TYPES = [
   'salary',
   'personnel',
   'personnel_change',
+  'personnel_stop',
+  'medical_stop',
   'declaration',
   'assessment',
   'payment',
@@ -54,6 +67,19 @@ export const OFFICIAL_JOB_TYPES = [
   'personal',
 ] as const
 export type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
+
+/** 停保类事项覆盖的险种:社保停保去养老/失业/工伤,医保停保去医疗/生育 */
+const STOP_INSURANCE_TYPES: Record<string, readonly string[]> = {
+  personnel_stop: ['pension', 'unemployment', 'injury'],
+  medical_stop: ['medical', 'maternity'],
+}
+
+/** 停保任务缺少/不合法的职工档案等输入错误,路由层按业务错误 400 返回 */
+function jobInputError(message: string, code: string): Error & { code: string } {
+  const err = new Error(message) as Error & { code: string }
+  err.code = code
+  return err
+}
 
 /** 查询/工具类事项没有受理编号，取回的是官方页面结果摘要 */
 const QUERY_JOB_TYPES = new Set<string>([
@@ -81,6 +107,10 @@ export interface OfficialJobRow {
   amount: string | null
   evidenceSha256: string | null
   evidenceSourceUrl: string | null
+  employeeId: string | null
+  subjectName: string | null
+  subjectIdCard: string | null
+  stopReason: string | null
   message: string | null
   logLines: string[]
   attempts: number
@@ -96,12 +126,17 @@ function toPublicJob(row: OfficialJobRow) {
     periodMonth: row.periodMonth,
     jobType: row.jobType,
     jobLabel: JOB_TYPE_LABELS[row.jobType] ?? row.jobType,
+    channel: officialJobChannel(row.jobType),
     status: row.status,
     officialRef: row.officialRef,
     amount: row.amount,
     hasEvidence: Boolean(row.evidenceSha256),
     evidenceSha256: row.evidenceSha256,
     evidenceSourceUrl: row.evidenceSourceUrl,
+    employeeId: row.employeeId ?? null,
+    subjectName: row.subjectName ?? null,
+    subjectIdCard: row.subjectIdCard ?? null,
+    stopReason: row.stopReason ?? null,
     message: row.message,
     logLines: row.logLines ?? [],
     attempts: row.attempts,
@@ -121,11 +156,44 @@ export async function listOfficialJobs(period: string) {
   return rows.map((row) => toPublicJob(row as unknown as OfficialJobRow))
 }
 
+export interface OfficialJobSubjectInput {
+  employeeId?: string | null
+  stopReason?: string | null
+}
+
 export async function ensureOfficialJob(
   period: string,
   jobType: OfficialJobType,
   operatorId: string | null,
+  subject?: OfficialJobSubjectInput,
 ) {
+  const employeeId = subject?.employeeId ?? null
+  let employee: typeof socialInsuranceEmployee.$inferSelect | null = null
+
+  if (isStopJobType(jobType)) {
+    if (!employeeId) {
+      throw jobInputError('停保事项需要先选择职工档案', 'EMPLOYEE_REQUIRED')
+    }
+    const rows = await db
+      .select()
+      .from(socialInsuranceEmployee)
+      .where(eq(socialInsuranceEmployee.id, employeeId))
+      .limit(1)
+    employee = rows[0] ?? null
+    if (!employee) throw jobInputError('职工档案不存在', 'EMPLOYEE_NOT_FOUND')
+    if (!employee.idCard?.trim()) {
+      throw jobInputError('职工档案缺少身份证号，无法在官方页面定位人员', 'EMPLOYEE_ID_CARD_MISSING')
+    }
+    if (employee.status === 'stopped') {
+      throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
+    }
+  }
+
+  const scopeFilter =
+    isStopJobType(jobType) && employeeId
+      ? eq(socialInsuranceOfficialJob.employeeId, employeeId)
+      : isNull(socialInsuranceOfficialJob.employeeId)
+
   const existing = await db
     .select()
     .from(socialInsuranceOfficialJob)
@@ -133,16 +201,43 @@ export async function ensureOfficialJob(
       and(
         eq(socialInsuranceOfficialJob.periodMonth, period),
         eq(socialInsuranceOfficialJob.jobType, jobType),
+        scopeFilter,
       ),
     )
     .limit(1)
   if (existing.length > 0) return toPublicJob(existing[0] as unknown as OfficialJobRow)
 
-  const [created] = await db
-    .insert(socialInsuranceOfficialJob)
-    .values({ periodMonth: period, jobType, operatorId, status: 'pending' })
-    .returning()
-  return toPublicJob(created as unknown as OfficialJobRow)
+  try {
+    const [created] = await db
+      .insert(socialInsuranceOfficialJob)
+      .values({
+        periodMonth: period,
+        jobType,
+        operatorId,
+        status: 'pending',
+        employeeId: isStopJobType(jobType) ? employeeId : null,
+        subjectName: employee?.name ?? null,
+        subjectIdCard: employee?.idCard?.trim() || null,
+        stopReason: isStopJobType(jobType) ? subject?.stopReason?.trim() || null : null,
+      })
+      .returning()
+    return toPublicJob(created as unknown as OfficialJobRow)
+  } catch (err) {
+    // 并发建同一任务时唯一索引会冲突:回查已建好的那一条
+    const again = await db
+      .select()
+      .from(socialInsuranceOfficialJob)
+      .where(
+        and(
+          eq(socialInsuranceOfficialJob.periodMonth, period),
+          eq(socialInsuranceOfficialJob.jobType, jobType),
+          scopeFilter,
+        ),
+      )
+      .limit(1)
+    if (again[0]) return toPublicJob(again[0] as unknown as OfficialJobRow)
+    throw err
+  }
 }
 
 export async function loadOfficialScript(jobType: string) {
@@ -217,18 +312,51 @@ export async function saveOfficialScript(input: {
   return { saved: true }
 }
 
+/** 各渠道没检测到已登录页面时的引导话术(面向业务中文) */
+const CHANNEL_SESSION_HINTS: Record<OfficialChannel, string> = {
+  tax: '内置浏览器里还没有已登录的电子税务局页面。先在右侧工作区打开电子税务局并完成登录，再回来执行代办。',
+  hrss: '内置浏览器里还没有已登录的吉林省社会保险公共服务平台页面。先在右侧工作区打开平台并用“吉事办”扫码登录，再回来执行停保。',
+  medical:
+    '内置浏览器里还没有已登录的吉林省医疗保障信息平台网上服务大厅页面。先在右侧工作区打开网上服务大厅并用单位经办人账号登录，再回来执行停保。',
+}
+
+export interface OfficialChannelSession {
+  available: boolean
+  url: string | null
+  title: string | null
+  message: string
+}
+
 export async function probeOfficialSession() {
-  const target = await findOfficialTarget(isOfficialTaxUrl)
-  if (!target) {
-    return {
-      available: false,
-      url: null as string | null,
-      title: null as string | null,
-      message:
-        '内置浏览器里还没有已登录的电子税务局页面。先在右侧工作区打开电子税务局并完成登录，再回来执行代办。',
-    }
+  const entries = await Promise.all(
+    OFFICIAL_CHANNELS.map(async (channel) => {
+      const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+      const state: OfficialChannelSession = target
+        ? {
+            available: true,
+            url: target.url,
+            title: target.title,
+            message: `已检测到${OFFICIAL_CHANNEL_LABELS[channel]}页面`,
+          }
+        : {
+            available: false,
+            url: null,
+            title: null,
+            message: CHANNEL_SESSION_HINTS[channel],
+          }
+      return [channel, state] as const
+    }),
+  )
+  const channels = Object.fromEntries(entries) as Record<OfficialChannel, OfficialChannelSession>
+  const tax = channels.tax
+  return {
+    // 顶层字段保持与原电子税务局探测同形,页面旧调用方不受影响
+    available: tax.available,
+    url: tax.url,
+    title: tax.title,
+    message: tax.available ? '已检测到官方税务页面' : tax.message,
+    channels,
   }
-  return { available: true, url: target.url, title: target.title, message: '已检测到官方税务页面' }
 }
 
 async function writeJobLog(jobId: string, patch: Record<string, unknown>) {
@@ -303,6 +431,39 @@ function parseAmount(raw: string | undefined): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null
 }
 
+/**
+ * 停保在官方办成后把结果写回本地职工台账:
+ *   · 社保停保 → 从险种里去掉 养老/失业/工伤;
+ *   · 医保停保 → 去掉 医疗/生育;
+ *   · 险种全部停完 → 档案置为“已停缴”,停缴月份记为本期。
+ */
+async function applyStopResultToLedger(job: {
+  jobType: string
+  employeeId: string | null
+  periodMonth: string
+}) {
+  if (!job.employeeId) return
+  const drop = STOP_INSURANCE_TYPES[job.jobType]
+  if (!drop) return
+  const rows = await db
+    .select()
+    .from(socialInsuranceEmployee)
+    .where(eq(socialInsuranceEmployee.id, job.employeeId))
+    .limit(1)
+  const employee = rows[0]
+  if (!employee) return
+  const remaining = (employee.insuranceTypes ?? []).filter((item) => !drop.includes(item))
+  const patch: Record<string, unknown> = { insuranceTypes: remaining, updatedAt: new Date() }
+  if (remaining.length === 0) {
+    patch.status = 'stopped'
+    patch.leftMonth = job.periodMonth
+  }
+  await db
+    .update(socialInsuranceEmployee)
+    .set(patch)
+    .where(eq(socialInsuranceEmployee.id, job.employeeId))
+}
+
 export async function runOfficialJob(jobId: string, operatorId: string | null) {
   const rows = await db
     .select()
@@ -324,17 +485,25 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     logLines: [],
   })
 
+  const channel = officialJobChannel(job.jobType)
+  const channelLabel = OFFICIAL_CHANNEL_LABELS[channel]
+
   const script = await loadOfficialScript(job.jobType)
   if (!script.calibrated) {
-    const message = `「${JOB_TYPE_LABELS[job.jobType] ?? job.jobType}」步骤还没在官方页面上校准，已拦截。请先在电子税务局按这份步骤完整走通一遍、核对按钮文字与字段名称，再在页面上标记校准后执行。`
+    const message = `「${JOB_TYPE_LABELS[job.jobType] ?? job.jobType}」步骤还没在官方页面上校准，已拦截。请先在${channelLabel}按这份步骤完整走通一遍、核对按钮文字与字段名称，再在页面上标记校准后执行。`
     await writeJobLog(jobId, { status: 'needs_calibration', message, finishedAt: new Date() })
     return { status: 'needs_calibration' as const, message, officialRef: null, hasEvidence: false }
   }
 
-  const target = await findOfficialTarget(isOfficialTaxUrl)
+  if (isStopJobType(job.jobType) && (!job.employeeId || !job.subjectName || !job.subjectIdCard)) {
+    const message = '停保任务缺少职工档案或身份证号，已拦截。请先在职工参保档案里补全后再建任务。'
+    await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+    return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+  }
+
+  const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
   if (!target) {
-    const message =
-      '内置浏览器里没有已登录的电子税务局页面，已拦截。请在右侧工作区打开电子税务局并登录后重试。'
+    const message = `内置浏览器里没有已登录的${channelLabel}页面，已拦截。请先在右侧工作区打开${channelLabel}并登录后重试。`
     await writeJobLog(jobId, { status: 'session_missing', message, finishedAt: new Date() })
     return { status: 'session_missing' as const, message, officialRef: null, hasEvidence: false }
   }
@@ -342,14 +511,24 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   let session: CdpSession | null = null
   try {
     session = await CdpSession.open(target)
-    const vars: Record<string, string> = { period: job.periodMonth, jobType: job.jobType }
+    const vars: Record<string, string> = {
+      period: job.periodMonth,
+      jobType: job.jobType,
+      subjectName: job.subjectName ?? '',
+      subjectIdCard: job.subjectIdCard ?? '',
+      stopReason: job.stopReason ?? '',
+    }
     const result = await runSteps(session, script.steps, vars)
 
     let evidence: { path: string; sha256: string; sourceUrl: string } | null = null
     const file = result.files.certificate
     if (file) {
       const { bytes } = decodeDataUrl(file.dataUrl)
-      const inspection = inspectOfficialEvidence({ sourceUrl: file.sourceUrl, buffer: bytes })
+      const inspection = inspectOfficialEvidence({
+        sourceUrl: file.sourceUrl,
+        buffer: bytes,
+        channel,
+      })
       if (!inspection.ok) throw new Error(inspection.reason ?? '官方证据校验未通过')
       const dir = join(privateUploadsDir(), 'social-insurance-evidence', job.periodMonth)
       await mkdir(dir, { recursive: true })
@@ -395,6 +574,9 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
         operatorId,
         evidenceSha256: evidence?.sha256 ?? null,
       })
+    }
+    if (isStopJobType(job.jobType)) {
+      await applyStopResultToLedger(job)
     }
 
     await writeJobLog(jobId, {

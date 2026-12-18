@@ -6,7 +6,7 @@
 //
 // 背景(D99 取证结论):i18n 串内富文本链路**已通**,但全仓只有一处先例
 // (`packages/i18n/messages/web/zh-CN.json` 的 `note5` 含 `<code>` →
-//  `apps/web/app/(main)/self-media/automation/page.tsx` 的 `t.rich('note5', …)`);
+//  `apps/web/src/components/automations/self-media-automation-panel.tsx` 的 `t.rich('note5', …)`);
 // 与此同时**模型输出内嵌标签不受支持** —— `apps/web` 与 `packages` 全量 grep
 // `rehype-raw|allowedElements|skipHtml` 实测 0 命中,故**严禁打开裸 HTML**(XSS 敞口)。
 //

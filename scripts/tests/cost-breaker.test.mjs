@@ -133,15 +133,21 @@ test('⑥ token 记账:台账读回 tokens,量不到的轮不写 0 冒充', () =
   )
 })
 
-// ── ⑦ 失败轮记账口径(2026-11-01 立)──────────────────────────────────────────
-// 新旧行为差异必须逐条钉住,而不是只钉新的那一半:
-//   旧:失败轮也按整轮墙钟全额记账 ⇒ 实测近 24h rc=1 共 31 次 / 472 分钟(76%),
-//       熔断「墙钟 621.3/480 ⇒ 停转」把生产发布黑成一整天(一次编译错误就够)。
-//   新:失败轮按 failChargeCapMinutes 封顶,实墙钟逐字留在 minutesWall;成功轮与未给 outcome
-//       的旧调用方完全按旧口径(不改语义 = 不改配额,§5e-1 的"红了能做什么"由次数闸保住)。
+// ── ⑦ 失败轮记账口径(2026-11-01 立;2026-12-19 李总拍板修订)────────────────────
+// 旧:失败轮也按整轮墙钟全额记账 ⇒ 实测近 24h rc=1 共 31 次 / 472 分钟(76%),
+//     熔断「墙钟 621.3/480 ⇒ 停转」把生产发布黑成一整天(一次编译错误就够)。
+// 中:失败轮按 failChargeCapMinutes 封顶,实墙钟逐字留在 minutesWall;但仍占部署额度。
+// 新(2026-12-19):部署不设次数额度;失败轮完全豁免额度(只在台账留痕/failDay 可数),
+//     仅成功轮/未知轮的 24h 墙钟受 minutesPerDay 约束;session 等其他类别保持旧口径。
 const FAIL_CAPS = cb.loadCaps(
   JSON.stringify({
-    kinds: { deploy: { perHour: 8, perDay: 60, minutesPerDay: 480, failChargeCapMinutes: 10 } },
+    kinds: {
+      deploy: {
+        exemptFailedRounds: true,
+        minutesPerDay: 480,
+        failChargeCapMinutes: 10,
+      },
+    },
   }),
 )
 
@@ -205,11 +211,21 @@ test('⑦b 形状锁:封顶 ≥ 日额即抛(借"记账口径"把配额翻倍是
     cb.failureChargeCap(cb.loadCaps('{"kinds":{"deploy":{"perDay":5}}}'), 'deploy'),
     null,
   )
+  assert.throws(
+    () =>
+      cb.loadCaps(
+        JSON.stringify({
+          kinds: { deploy: { minutesPerDay: 30, exemptFailedRounds: 'yes' } },
+        }),
+      ),
+    /必须是布尔值/,
+    '失败轮豁免开关必须是布尔值,不能是 truthy 字符串',
+  )
 })
 
-test('⑦c 连败仍然撞闸:次数照记(封顶只削墙钟,不削次数)', () => {
+test('⑦c 部署失败轮不占额度:连败零扣账,只留 failDay 痕迹', () => {
   const rows = []
-  for (let i = 0; i < 6; i += 1)
+  for (let i = 0; i < 80; i += 1)
     rows.push(
       JSON.parse(
         cb.chargeLine({
@@ -223,19 +239,47 @@ test('⑦c 连败仍然撞闸:次数照记(封顶只削墙钟,不削次数)', ()
     )
   const events = cb.parseLedger(rows.map((r) => JSON.stringify(r)).join('\n'))
   const res = cb.evaluate({ caps: FAIL_CAPS, events, kind: 'deploy', now: NOW })
-  assert.equal(res.used.day, 6, '失败轮次数照记(否则连败无人识)')
-  assert.equal(res.used.failDay, 6, '失败轮数必须量得到(可整改性判据的输入)')
-  assert.equal(res.used.minutesDay, 60, '6 枚 15 分钟失败轮按封顶 = 60 分钟,而不是 90')
-  const hourBreak = cb.evaluate({
-    caps: cb.loadCaps(
-      '{"kinds":{"deploy":{"perHour":5,"minutesPerDay":480,"failChargeCapMinutes":10}}}',
-    ),
-    events,
-    kind: 'deploy',
-    now: NOW,
-  })
-  assert.equal(hourBreak.allowed, false, '同一批连败必须还能被次数闸拦下 ⇒ 红了有得整改')
-  assert.ok(hourBreak.breaches.some((b) => /近 60 分钟 6 次 ≥ 上限 5/.test(b)))
+  assert.equal(res.used.hour, 0, '失败轮不占近 1h 次数额度')
+  assert.equal(res.used.day, 0, '失败轮不占近 24h 次数额度')
+  assert.equal(res.used.minutesDay, 0, '失败轮不占近 24h 墙钟额度')
+  assert.equal(res.used.failDay, 80, '失败轮数必须量得到(可整改性判据的输入)')
+  assert.equal(res.allowed, true, '80 枚失败轮不得挡住下一次部署')
+  // 成功轮照常占额度:单枚 480 分钟成功部署必须触发时长闸。
+  const okRow = JSON.parse(
+    cb.chargeLine({ kind: 'deploy', minutes: 480, now: NOW - 30_000, outcome: 'ok' }),
+  )
+  const withOk = [...events, ...cb.parseLedger(JSON.stringify(okRow))]
+  const blocked = cb.evaluate({ caps: FAIL_CAPS, events: withOk, kind: 'deploy', now: NOW })
+  assert.equal(blocked.used.minutesDay, 480)
+  assert.equal(blocked.allowed, false)
+  assert.ok(blocked.breaches.some((b) => /480\.0 分钟 ≥ 上限 480/.test(b)))
+  // 反向锁:未启用豁免的类别/旧配置仍按旧口径计数,豁免不得泄漏到 session。
+  const legacyCaps = cb.loadCaps(
+    '{"kinds":{"deploy":{"perHour":5,"minutesPerDay":480,"failChargeCapMinutes":10}}}',
+  )
+  const legacy = cb.evaluate({ caps: legacyCaps, events, kind: 'deploy', now: NOW })
+  assert.equal(legacy.used.hour, 60, '未豁免的旧口径里近 1h 仍按失败轮计数')
+  assert.equal(legacy.allowed, false)
+  assert.ok(legacy.breaches.some((b) => /近 60 分钟 60 次 ≥ 上限 5/.test(b)))
+})
+
+test('⑦e 生产配置锁:部署不设次数额度、失败轮豁免,只保留 24h 墙钟上限', () => {
+  const caps = cb.loadCaps(
+    readFileSync(join(import.meta.dirname, '..', 'data', 'cost-caps.json'), 'utf8'),
+  )
+  const deploy = caps.kinds.deploy
+  assert.equal('perHour' in deploy, false, '部署不得再配每小时次数额度')
+  assert.equal('perDay' in deploy, false, '部署不得再配 24 小时次数额度')
+  assert.equal(deploy.exemptFailedRounds, true, '部署失败轮必须不占额度')
+  assert.equal(deploy.minutesPerDay, 480, '仍须保留 24h 部署墙钟上限防失控')
+  assert.equal(deploy.failChargeCapMinutes, 10, '失败轮台账留痕口径保持可读')
+  assert.notEqual(
+    caps.kinds.session.exemptFailedRounds,
+    true,
+    'session 等其他类别不得被顺手豁免',
+  )
+  assert.equal(caps.kinds.session.perHour, 3, 'session 小时额度不变')
+  assert.equal(caps.kinds.session.perDay, 24, 'session 日额度不变')
 })
 
 test('⑦d 接线锁:部署环的记账调用必须带 --outcome(口径不在调用侧漂开)', () => {

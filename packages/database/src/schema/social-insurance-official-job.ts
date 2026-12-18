@@ -12,6 +12,7 @@
  * 关键约束:脚本未校准(calibrated=false)时不执行、不落回执;
  * 金额与流水号一律来自官方页面或官方文件,本系统不生成。
  */
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   index,
@@ -28,7 +29,24 @@ import {
 
 import { users } from './users.js'
 
-export const JOB_TYPES = ['declaration', 'payment', 'proof'] as const
+export const JOB_TYPES = [
+  'salary',
+  'personnel',
+  'personnel_change',
+  'personnel_stop',
+  'medical_stop',
+  'declaration',
+  'assessment',
+  'payment',
+  'proof',
+  'records',
+  'agreement',
+  'statistics',
+  'project',
+  'transfer',
+  'refund',
+  'personal',
+] as const
 export type OfficialJobType = (typeof JOB_TYPES)[number]
 
 export const JOB_STATUS = [
@@ -55,6 +73,11 @@ export const socialInsuranceOfficialJob = pgTable(
     evidencePath: text('evidence_path'),
     evidenceSha256: varchar('evidence_sha256', { length: 64 }),
     evidenceSourceUrl: text('evidence_source_url'),
+    /** 停保类事项对应的职工档案与人员快照(非停保事项为空) */
+    employeeId: uuid('employee_id'),
+    subjectName: varchar('subject_name', { length: 60 }),
+    subjectIdCard: varchar('subject_id_card', { length: 32 }),
+    stopReason: varchar('stop_reason', { length: 200 }),
     /** 失败/阻断原因,面向业务中文 */
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
@@ -68,10 +91,12 @@ export const socialInsuranceOfficialJob = pgTable(
   (t) => ({
     periodIdx: index('ix_social_ins_official_job_period').on(t.periodMonth),
     statusIdx: index('ix_social_ins_official_job_status').on(t.status),
-    periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type').on(
-      t.periodMonth,
-      t.jobType,
-    ),
+    periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type_plain')
+      .on(t.periodMonth, t.jobType)
+      .where(sql`${t.employeeId} IS NULL`),
+    periodTypeEmployeeUq: uniqueIndex('uq_social_ins_official_job_period_type_employee')
+      .on(t.periodMonth, t.jobType, t.employeeId)
+      .where(sql`${t.employeeId} IS NOT NULL`),
   }),
 )
 

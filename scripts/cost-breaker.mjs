@@ -5,7 +5,7 @@
 /**
  * cost-breaker — 成本熔断器(O65 P0 · O6502,2026-10-25 立)。
  *
- * 部署环 / 调度层共用一把尺子量账:部署次数、部署机上墙钟分钟、起会话次数,
+ * 部署环 / 调度层共用一把尺子量账:次数配额(可按类别配置或关闭)、部署机上墙钟分钟、起会话次数,
  * 自第 3 期④起加 token 双闸(单会话 token 上限 + 近 24 小时累计 token 上限)。
  * 判据 = 滚动窗口(近 60 分钟 / 近 24 小时)内累计量是否越过 caps;越过 ⇒ exit 3「停转」。
  *
@@ -23,10 +23,12 @@
  *   node scripts/cost-breaker.mjs --status [--json]
  *   node scripts/cost-breaker.mjs --self-test
  *
- * 记账口径(2026-11-01 立,与配额是两件事):`--charge` 收 `--outcome ok|fail|unknown`。
- * 失败轮(本轮没产出可用构建)的墙钟按 kinds.<kind>.failChargeCapMinutes 封顶进账,实墙钟逐字
+ * 记账口径(2026-11-01 立,2026-12-19 修订):`--charge` 收 `--outcome ok|fail|unknown`。
+ * 失败轮(本轮没产出可用构建)的墙钟按 kinds.<kind>.failChargeCapMinutes 封顶入账,实墙钟逐字
  * 留在 minutesWall、口径记在 outcome/chargeCapped;成功轮与未给 --outcome 的旧调用方保持旧口径。
- * perDay / perHour / minutesPerDay 这些**数值一个字没改** —— 连败照样撞次数闸,红了有得整改(§5e-1)。
+ * 配置了 `exemptFailedRounds: true` 的类别(现为 deploy):失败轮只在台账留痕并计入 failDay,
+ * 不占任何额度(次数/分钟/token 都不计);成功轮与未知轮仍按真实用量计入额度。
+ * 部署类别不配 perHour/perDay(不设次数额度),只保留 minutesPerDay 的 24 小时墙钟上限防失控。
  */
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -57,13 +59,12 @@ const CAP_KEYS = [
   'tokensPerSession',
 ]
 /**
- * 失败轮记账封顶(2026-11-01 立,不是配额):一轮没产出可用构建的部署仍然吃墙钟,
- * 但**不该按整轮墙钟全额记账** —— 实测 2026-11-01:近 24h 38 条账里 rc=1 占 31 次 / 472 分钟(76%),
- * 熔断读到的「墙钟 621.3/480」几乎全是失败轮,一次编译错误就把生产发布黑成一整天。
- * 这一档只改**失败轮怎么记**,不动 perDay / minutesPerDay 那两条配额(上调额度归机主侧人工阀)。
- * 形状锁见 loadCaps:必须 < minutesPerDay(否则等于没封顶,借"记账口径"把额度悄悄翻倍)。
+ * 失败轮记账封顶(2026-11-01 立,不是配额):一轮没产出可用构建的部署仍须留痕,
+ * 实墙钟逐字留在 minutesWall;是否占额度由 exemptFailedRounds 决定(2026-12-19 起 deploy 不占额度)。
+ * 保留封顶只是旧台账诊断口径,不改变估值:失败轮按 outcome 被豁免计数。
  */
 const FAILURE_CAP_KEY = 'failChargeCapMinutes'
+const EXEMPT_FAILED_KEY = 'exemptFailedRounds'
 export const CHARGE_OUTCOMES = ['ok', 'fail', 'unknown']
 
 /** 配置形状锁:每个 kind 至少一条 cap,数值必须是正数;坏形状抛。 */
@@ -87,6 +88,8 @@ export function loadCaps(rawText) {
     for (const key of keys) {
       if (!Number.isFinite(k[key]) || k[key] <= 0) throw new Error(`kinds.${id}.${key} 必须是正数`)
     }
+    if (EXEMPT_FAILED_KEY in k && typeof k[EXEMPT_FAILED_KEY] !== 'boolean')
+      throw new Error(`kinds.${id}.${EXEMPT_FAILED_KEY} 必须是布尔值`)
     // 失败轮记账封顶的形状锁(见 FAILURE_CAP_KEY 头注):坏值/越界一律抛,不静默当"没配"。
     if (FAILURE_CAP_KEY in k) {
       const cap = k[FAILURE_CAP_KEY]
@@ -158,10 +161,15 @@ export function evaluate({ caps, events, kind, now = Date.now() }) {
   let tokensDay = 0
   let maxTokens = 0
   let failDay = 0
+  const exemptFailedRounds = k[EXEMPT_FAILED_KEY] === true
   for (const e of events) {
     if (e.kind !== kind) continue
     const age = now - e.ts
     if (age < 0) continue
+    const isFailedRound = e.outcome === 'fail'
+    // 失败轮永远计入 failDay 供诊断,但开启豁免后不占任何额度(次数/分钟/token 都不计)。
+    if (age < DAY_MS && isFailedRound) failDay += 1
+    if (exemptFailedRounds && isFailedRound) continue
     if (age < HOUR_MS) {
       hour += 1
       tokensHour += e.tokens ?? 0
@@ -170,7 +178,6 @@ export function evaluate({ caps, events, kind, now = Date.now() }) {
       day += 1
       minutesDay += e.minutes ?? 0
       tokensDay += e.tokens ?? 0
-      if (e.outcome === 'fail') failDay += 1
       maxTokens = Math.max(maxTokens, e.tokens ?? 0)
     }
   }
@@ -219,8 +226,8 @@ export function chargeLine({
   // tokens 可缺省:缺省 = 本轮没量到(旧调用方 / 计时轮),不写 0 冒充量到。
   if (tokens !== undefined && (!Number.isFinite(tokens) || tokens < 0))
     throw new Error('--tokens 必须是非负数')
-  // 失败轮的墙钟按封顶记账(2026-11-01 立):实墙钟仍然逐字留在 minutesWall 里 ——
-  // 诚实记账 ≠ 少记,是把"没产出可用构建的那段时间"不再按整轮全额吃配额。
+  // 失败轮的墙钟按封顶记账(2026-11-01 立):实墙钟逐字留在 minutesWall 里;
+  // 失败轮是否占额度由 evaluate 的 exemptFailedRounds 决定(现 deploy 不占额度)。
   const charged =
     outcome === 'fail' && failureCapMinutes !== null && minutes > failureCapMinutes
       ? failureCapMinutes
@@ -379,8 +386,51 @@ function selfTest() {
   })
   assert(
     rFail.used.failDay === 1 && rFail.used.minutesDay === 10,
-    '失败轮要数得出来(可整改性判据的输入)',
+    '未启用豁免的类别失败轮照旧计数并留 failDay(可整改性判据的输入)',
   )
+  const exemptCaps = loadCaps(
+    JSON.stringify({
+      kinds: { deploy: { exemptFailedRounds: true, minutesPerDay: 30, failChargeCapMinutes: 5 } },
+    }),
+  )
+  const rExempt = evaluate({
+    caps: exemptCaps,
+    events: [
+      { ...mk(10, 'deploy', 20), outcome: 'fail' },
+      { ...mk(20, 'deploy', 10), outcome: 'ok' },
+    ],
+    kind: 'deploy',
+    now,
+  })
+  assert(
+    rExempt.allowed &&
+      rExempt.used.failDay === 1 &&
+      rExempt.used.day === 1 &&
+      rExempt.used.minutesDay === 10,
+    '开启失败轮豁免:失败轮留痕(failDay)但不占次数/墙钟额度',
+  )
+  const allFailed = evaluate({
+    caps: exemptCaps,
+    events: Array.from({ length: 40 }, (_, i) => ({
+      ...mk(i + 1, 'deploy', 20),
+      outcome: 'fail',
+    })),
+    kind: 'deploy',
+    now,
+  })
+  assert(
+    allFailed.allowed && allFailed.used.day === 0 && allFailed.used.failDay === 40,
+    '只配时长上限且豁免失败轮时,连败不得触发任何额度闸',
+  )
+  let badFlagThrew = false
+  try {
+    loadCaps(
+      JSON.stringify({ kinds: { deploy: { exemptFailedRounds: 'yes', minutesPerDay: 30 } } }),
+    )
+  } catch {
+    badFlagThrew = true
+  }
+  assert(badFlagThrew, 'exemptFailedRounds 必须是布尔值(坏形状抛)')
   let legacyOutcome = false
   try {
     const parsedLegacy = parseLedger('{"ts":"2026-11-01T11:00:00Z","kind":"deploy","minutes":3}')
@@ -623,7 +673,7 @@ function main(argv) {
       console.log(`✅ 已记账:${line.trim()}`)
       if (row.chargeCapped)
         console.log(
-          `   记账口径=失败轮封顶 ${row.minutes} 分钟(实墙钟 ${row.minutesWall} 分钟,封顶键 ${row.chargeCapped};封顶≠免单:次数与失败轮数照记,整改出口见 --check 那一行)`,
+          `   记账口径=失败轮封顶 ${row.minutes} 分钟(实墙钟 ${row.minutesWall} 分钟,封顶键 ${row.chargeCapped};失败轮是否占额度由所属类别的 exemptFailedRounds 决定,整改出口见 --check 那一行)`,
         )
     } catch (e) {
       console.error(`❌ 记账失败:${e.message}`)
@@ -644,13 +694,16 @@ function main(argv) {
     if (has('--json')) console.log(JSON.stringify(res, null, 2))
     else {
       const u = res.used
+      const failQuotaNote = res.caps.exemptFailedRounds
+        ? '不占额度,仅留痕'
+        : '按封顶记账,实墙钟逐条留在 minutesWall'
       console.log(
-        `cost-breaker(${res.kind}):近1h ${u.hour}/${res.caps.perHour ?? '-'} 次,近24h ${u.day}/${res.caps.perDay ?? '-'} 次,墙钟 ${u.minutesDay.toFixed(1)}/${res.caps.minutesPerDay ?? '-'} 分钟,失败轮 ${u.failDay} 次(按封顶记账,实墙钟逐条留在 minutesWall),tokens 近1h ${u.tokensHour}/${res.caps.tokensPerHour ?? '-'} 近24h ${u.tokensDay}/${res.caps.tokensPerDay ?? '-'} 单会话峰值 ${u.maxTokens}/${res.caps.tokensPerSession ?? '-'} ⇒ ${res.allowed ? '放行' : '停转'}`,
+        `cost-breaker(${res.kind}):近1h ${u.hour}/${res.caps.perHour ?? '-'} 次,近24h ${u.day}/${res.caps.perDay ?? '-'} 次,墙钟 ${u.minutesDay.toFixed(1)}/${res.caps.minutesPerDay ?? '-'} 分钟,失败轮 ${u.failDay} 次(${failQuotaNote}),tokens 近1h ${u.tokensHour}/${res.caps.tokensPerHour ?? '-'} 近24h ${u.tokensDay}/${res.caps.tokensPerDay ?? '-'} 单会话峰值 ${u.maxTokens}/${res.caps.tokensPerSession ?? '-'} ⇒ ${res.allowed ? '放行' : '停转'}`,
       )
       for (const b of res.breaches) console.error(`⛔ ${b}`)
       if (!res.allowed && u.failDay > 0)
         console.error(
-          `   可整改方向:近 24 小时里有 ${u.failDay} 枚失败轮 —— 先修失败的那一段(构建/门禁/健康门禁),失败轮的次数与墙钟都还在账上,不是免单;上调 perDay/minutesPerDay 属机主侧人工阀,本器不动`,
+          `   可整改方向:近 24 小时里有 ${u.failDay} 枚失败轮 —— 先修失败的那一段(构建/门禁/健康门禁);${res.caps.exemptFailedRounds ? '失败轮不占额度,当前越限来自成功/未知轮用量' : '失败轮的次数与墙钟都还在账上,不是免单'};上调 minutesPerDay 属机主侧人工阀,本器不动`,
         )
     }
     process.exitCode = exitCodeOf(res)

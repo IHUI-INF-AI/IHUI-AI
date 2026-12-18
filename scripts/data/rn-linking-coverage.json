@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-17T19:23:19.133Z",
+  "generatedAt": "2026-12-18T19:00:40.766Z",
   "inputSha256": {
-    "contract": "1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54",
+    "contract": "66e98cee326bc2ebcffb9658d76441acc3060b2b9ce4ea5cd5b696ee597c1cc3",
     "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
     "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
@@ -10,8 +10,8 @@
   "resolvedRows": 817,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 330,
-  "aliasRows": 487,
+  "screenCount": 331,
+  "aliasRows": 486,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -660,12 +660,7 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": {
-      "path": "download",
-      "alias": [
-        "download/:platform"
-      ]
-    },
+    "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
     "EcosystemHub": "ecosystem",
@@ -949,7 +944,6 @@
     "SelfMedia": {
       "path": "self-media/koubo",
       "alias": [
-        "self-media/automation",
         "self-media/wechat"
       ]
     },
@@ -957,10 +951,12 @@
     "Settings": {
       "path": "settings",
       "alias": [
+        "settings/appearance",
         "settings/preferences"
       ]
     },
     "AccountCancel": "settings/account-deletion",
+    "SettingsActivity": "settings/activity",
     "SecuritySettings": {
       "path": "settings/agent-security",
       "alias": [

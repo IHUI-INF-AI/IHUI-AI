@@ -151,7 +151,7 @@ interface HistoryItem {
   extra: Record<string, unknown>
 }
 
-export default function AutomationPage() {
+export default function SelfMediaAutomationPanel() {
   const t = useTranslations('selfMedia.automationPage')
   const locale = useLocale()
   const toast = useToast()
@@ -339,7 +339,7 @@ export default function AutomationPage() {
   }
 
   return (
-    <div className="px-4 space-y-4">
+    <div className="space-y-4">
       {/* 自动化示例模板(2026-07-22 新增,6 个典型场景,点击参考快速配置) */}
       <Card>
         <CardHeader>

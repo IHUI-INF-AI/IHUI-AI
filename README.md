@@ -88,6 +88,7 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 📚 文档:刷新近期更新列表（post-commit 自动维护） (39c5b40ddc)
 - 🔧 工程/其他:一次性收口本地全部在途改动（描边单层化收尾及多会话累积工作） (5426a70ef5)
 - 🐞 修复:收起态去掉外观快捷按钮，保留头像菜单入口 (ea90882bae)
 - ♻️ 重构:收口 app 目录漏网旧描边类——stroke-* → line-* 线型 / 状态淡边去框（25 文件 66 处） (5462ba9804)

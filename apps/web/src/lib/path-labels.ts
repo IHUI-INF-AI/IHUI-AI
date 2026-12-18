@@ -263,8 +263,11 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/wallet/recharge', spec: { ns: 'wallet', key: 'recharge' } },
   { href: '/wallet/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
   { href: '/workspace/permissions', spec: { ns: 'workspace', key: 'permissionsPage.title' } },
-  { href: '/self-media/automation', spec: { ns: 'selfMedia', key: 'automation' } },
-  { href: '/activities/[slug]', spec: { ns: 'activities', key: 'loading' } },
+  {
+    href: '/activities/[slug]',
+    spec: { ns: 'activities', key: 'viewDetail' },
+    dynamicLabel: '活动详情',
+  },
   {
     href: '/admin/ai-skills',
     spec: { ns: 'adminAiSkills', key: 'skillName' },

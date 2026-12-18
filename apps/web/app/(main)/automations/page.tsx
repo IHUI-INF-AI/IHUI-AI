@@ -6,14 +6,17 @@
 
 /**
  * 用户侧 Agent 定时自动化页面(2026-09-07 立,/automations)。
- * 列表(名称/计划/状态徽章/上次运行/上次结果摘要) + 操作(立即运行/暂停恢复/编辑/删除)
- * + 新建弹窗。API 全部走 @ihui/api-client automations 端点。
+ * 统一承载两类定时能力：
+ * - 我的自动化：用户 Agent 定时任务（列表/计划/状态/立即运行/编辑/删除/新建）；
+ * - 自媒体定时任务：原 /self-media/automation 并入的公众号/口播稿内置调度任务管理。
  */
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Trash2, Zap } from 'lucide-react'
-import { Button, Badge } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Button, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import {
   listAutomations,
   updateAutomation,
@@ -25,6 +28,8 @@ import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { AutomationFormDialog } from '@/components/automations/automation-form-dialog'
+import { SelfMediaAutomationPanel } from '@/components/automations/self-media-automation-panel'
+import { useAuthStore } from '@/stores/auth'
 import {
   deriveAutomationTerminalReason,
   type AutomationTerminalReason,
@@ -80,6 +85,8 @@ function formatDateTime(value: string | null): string {
 export default function AutomationsPage() {
   const t = useTranslations('automations')
   const toast = useToast()
+  // 自媒体定时任务为全站唯一调度器（两条全局内置任务），只对管理员展示，避免普通账号误改全局计划
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
 
   const [items, setItems] = React.useState<UserAutomation[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -178,135 +185,149 @@ export default function AutomationsPage() {
   }
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-heading font-semibold">{t('title')}</h1>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-            {t('refresh')}
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditing(null)
-              setDialogOpen(true)
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            {t('create')}
-          </Button>
-        </div>
+    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
+      <div>
+        <h1 className="text-heading font-semibold">{t('title')}</h1>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      {loading && items.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : loadError ? (
-        <div className="rounded-md bg-destructive/10 px-4 py-3 text-body text-destructive">
-          {loadError}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-4 py-16 text-center text-body text-muted-foreground">
-          {t('empty')}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {items.map((a) => (
-            <div key={a.id} className="rounded-lg bg-card p-3 transition-colors hover:bg-muted/30">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-body font-medium">{a.name}</span>
-                    {a.status === 'active' ? (
-                      <Badge className="border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15">
-                        {t('status.active')}
-                      </Badge>
-                    ) : (
-                      <Badge className="border-transparent bg-muted text-muted-foreground hover:bg-muted">
-                        {t('status.paused')}
-                      </Badge>
-                    )}
-                    <TerminalBadge reason={a.terminalReason} />
-                    <span className="text-label text-muted-foreground">{describeSchedule(a)}</span>
-                  </div>
-                  {a.lastRunAt && (
-                    <div className="text-label text-muted-foreground">
-                      {t('lastRunAt')}: {formatDateTime(a.lastRunAt)}
-                    </div>
-                  )}
-                  {a.lastResult?.summary && (
-                    <div className="truncate text-label text-muted-foreground">
-                      {t('lastResult')}: {a.lastResult.summary}
-                    </div>
-                  )}
-                </div>
+      <Tabs defaultValue="agent" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="agent">{t('tabs.agent')}</TabsTrigger>
+          {isAdmin && <TabsTrigger value="selfMedia">{t('tabs.selfMedia')}</TabsTrigger>}
+        </TabsList>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Tooltip content={t('action.runNow')}>
-                    {/* disabled 时 Radix Trigger 收不到 pointer 事件 → 提示会静默消失,
-                        故必须由外层 span 承接 trigger(守门 18 的 Tooltip+disabled 规则) */}
-                    <span className="inline-flex">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void handleRunNow(a)}
-                        disabled={runningId === a.id}
-                      >
-                        {runningId === a.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Zap className="h-4 w-4" />
-                        )}
-                        {t('action.runNow')}
-                      </Button>
-                    </span>
-                  </Tooltip>
-                  <Tooltip content={a.status === 'active' ? t('action.pause') : t('action.resume')}>
-                    <Button variant="outline" size="sm" onClick={() => void handleToggleStatus(a)}>
-                      {a.status === 'active' ? (
-                        <Pause className="h-4 w-4" />
-                      ) : (
-                        <Play className="h-4 w-4" />
-                      )}
-                      {a.status === 'active' ? t('action.pause') : t('action.resume')}
-                    </Button>
-                  </Tooltip>
-                  <Tooltip content={t('action.edit')}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setEditing(a)
-                        setDialogOpen(true)
-                      }}
-                    >
-                      <Pencil className="h-4 w-4" />
-                      {t('action.edit')}
-                    </Button>
-                  </Tooltip>
-                  <Tooltip content={t('action.delete')}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setDeleting(a)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      {t('action.delete')}
-                    </Button>
-                  </Tooltip>
-                </div>
-              </div>
+        <TabsContent value="agent" className="space-y-4">
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+              {t('refresh')}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditing(null)
+                setDialogOpen(true)
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              {t('create')}
+            </Button>
+          </div>
+
+          {loading && items.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('loading')}
             </div>
-          ))}
-        </div>
-      )}
+          ) : loadError ? (
+            <ErrorState
+              message={loadError}
+              onRetry={() => void load()}
+              retryLabel="重试"
+            />
+          ) : items.length === 0 ? (
+            <Empty icon={Zap} title={t('empty')} />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {items.map((a) => (
+                <div key={a.id} className="rounded-lg bg-card p-3 transition-colors hover:bg-muted/30">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-body font-medium">{a.name}</span>
+                        {a.status === 'active' ? (
+                          <Badge className="border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15">
+                            {t('status.active')}
+                          </Badge>
+                        ) : (
+                          <Badge className="border-transparent bg-muted text-muted-foreground hover:bg-muted">
+                            {t('status.paused')}
+                          </Badge>
+                        )}
+                        <TerminalBadge reason={a.terminalReason} />
+                        <span className="text-label text-muted-foreground">{describeSchedule(a)}</span>
+                      </div>
+                      {a.lastRunAt && (
+                        <div className="text-label text-muted-foreground">
+                          {t('lastRunAt')}: {formatDateTime(a.lastRunAt)}
+                        </div>
+                      )}
+                      {a.lastResult?.summary && (
+                        <div className="truncate text-label text-muted-foreground">
+                          {t('lastResult')}: {a.lastResult.summary}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Tooltip content={t('action.runNow')}>
+                        {/* disabled 时 Radix Trigger 收不到 pointer 事件 → 提示会静默消失,
+                            故必须由外层 span 承接 trigger(守门 18 的 Tooltip+disabled 规则) */}
+                        <span className="inline-flex">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleRunNow(a)}
+                            disabled={runningId === a.id}
+                          >
+                            {runningId === a.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Zap className="h-4 w-4" />
+                            )}
+                            {t('action.runNow')}
+                          </Button>
+                        </span>
+                      </Tooltip>
+                      <Tooltip content={a.status === 'active' ? t('action.pause') : t('action.resume')}>
+                        <Button variant="outline" size="sm" onClick={() => void handleToggleStatus(a)}>
+                          {a.status === 'active' ? (
+                            <Pause className="h-4 w-4" />
+                          ) : (
+                            <Play className="h-4 w-4" />
+                          )}
+                          {a.status === 'active' ? t('action.pause') : t('action.resume')}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content={t('action.edit')}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditing(a)
+                            setDialogOpen(true)
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          {t('action.edit')}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content={t('action.delete')}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleting(a)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          {t('action.delete')}
+                        </Button>
+                      </Tooltip>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="selfMedia">
+            <SelfMediaAutomationPanel />
+          </TabsContent>
+        )}
+      </Tabs>
 
       <AutomationFormDialog
         open={dialogOpen}
