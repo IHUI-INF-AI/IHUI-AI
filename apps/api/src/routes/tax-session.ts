@@ -18,11 +18,10 @@
  *   - 只能通过 POST 写入，写入即覆盖（不保留历史副本，避免凭据副本堆积）。
  */
 
-import { timingSafeEqual } from 'node:crypto'
-
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
+import { isTaxDesktopDeviceRequest } from '../utils/tax-desktop-device-token.js'
 import { isSystemAdmin, requireAdmin, requireAuth } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import {
@@ -85,31 +84,12 @@ function isAdminCaller(request: FastifyRequest): boolean {
   return isSystemAdmin(request, { includeInternalChannel: false })
 }
 
-/**
- * 桌面端税局会话设备凭证（只允许调用 /pull 与 /push，不能当普通登录票访问任何其它接口）。
- *
- * 桌面端原本用主窗的 IHUI 登录票 `auth_token` 才能从号池拉税局会话，但用户不一定登录
- * 智汇AI 主窗，导致本地税局登录态丢失后无法自动从号池恢复。这里给桌面端一个独立的
- * 设备级凭据（环境变量 `IHUI_DESKTOP_AGENT_TOKEN` 注入），服务端只在号池 pull/push
- * 两条路由上接受它，固定作用域为管理员 `admin` 号池，不授予任何其它接口权限。
- *
- * 配置缺失或过短（<32 字符）一律视为关闭，避免弱口令被用来读取号池会话快照。
- */
-export function isTaxDesktopDeviceRequest(
-  request: Pick<FastifyRequest, 'headers'>,
-): boolean {
-  const configured = (process.env.TAX_DESKTOP_POOL_TOKEN || '').trim()
-  if (configured.length < 32) return false
-  const header = request.headers.authorization
-  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return false
-  const presented = header.slice('Bearer '.length).trim()
-  if (!presented) return false
-  const a = Buffer.from(presented, 'utf8')
-  const b = Buffer.from(configured, 'utf8')
-  return a.length === b.length && timingSafeEqual(a, b)
-}
+export { isTaxDesktopDeviceRequest }
 
-/** 号池 pull/push 双通道鉴权：税局会话设备凭证优先，否则维持原登录鉴权。 */
+/**
+ * 号池 pull/push 双通道鉴权：税局会话设备凭证优先，否则维持原登录鉴权。
+ * 设备凭证校验口径见 utils/tax-desktop-device-token.ts（CSRF 豁免共用同一判据）。
+ */
 async function requireTaxPoolCaller(
   request: FastifyRequest,
   reply: FastifyReply,

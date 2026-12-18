@@ -39,11 +39,20 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(keepalive).not.toContain('importFromBuiltinBrowser')
     expect(keepalive).toContain('probeTaxSession')
     const routes = readFileSync(resolve(ROOT, 'apps/api/src/routes/tax-session.ts'), 'utf8')
+    const deviceTokenUtil = readFileSync(
+      resolve(ROOT, 'apps/api/src/utils/tax-desktop-device-token.ts'),
+      'utf8',
+    )
     // 桌面端免 IHUI 登录从号池恢复：pull/push 接受设备级凭证，且固定落到 admin 号池
-    expect(routes).toContain('TAX_DESKTOP_POOL_TOKEN')
+    expect(deviceTokenUtil).toContain('TAX_DESKTOP_POOL_TOKEN')
+    expect(deviceTokenUtil).toContain('timingSafeEqual')
     expect(routes).toContain('preHandler: requireTaxPoolCaller')
     expect(routes).toContain('isTaxDesktopDeviceRequest')
     expect(routes).toContain('DEFAULT_ACCOUNT_KEY')
+    // 设备凭证不是 JWT，CSRF 钩子必须用同一验真出口豁免号池写请求
+    const csrf = readFileSync(resolve(ROOT, 'apps/api/src/plugins/csrf.ts'), 'utf8')
+    expect(csrf).toContain('isTaxDesktopDeviceBearer')
+    expect(csrf).toContain('if (isTaxDesktopDeviceBearer(auth)) return')
     const rust = readFileSync(
       resolve(ROOT, 'apps/desktop/src-tauri/src/desktop_agent_bridge.rs'),
       'utf8',
