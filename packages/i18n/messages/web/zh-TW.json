@@ -14377,7 +14377,7 @@
       "enabledToast": "Key 已啟用",
       "resetToast": "Key 已重置,請保存新的 Secret",
       "windowsCleared": "已清除 {count} 條視窗計數",
-      "title": "API Key 管理",
+      "title": "中轉站 API Key",
       "subtitle": "建立、吊銷與重置中轉站 API Key",
       "createKey": "新增 Key",
       "statusActive": "啟用",
@@ -14693,7 +14693,7 @@
     "renew": "續費",
     "renewSuccess": "續費成功",
     "subtitle": "管理當前套餐與續費升級",
-    "title": "訂閱管理",
+    "title": "開發者套餐訂閱",
     "upgrade": "升級",
     "upgradePlans": "可升級套餐",
     "upgradeSuccess": "套餐已升級"
@@ -29417,7 +29417,7 @@
     "publishSubmit": "提交發布內容"
   },
   "apiKeysPage": {
-    "title": "我的 API 密鑰",
+    "title": "平台 API 密鑰",
     "createKey": "創建密鑰",
     "loadFailedDetail": "加載失敗:{message}",
     "emptyTitle": "尚未創建 API 密鑰",

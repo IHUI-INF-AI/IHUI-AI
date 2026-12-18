@@ -14398,7 +14398,7 @@
       "enabledToast": "Key 활성화됨",
       "resetToast": "Key 재설정됨, 새 Secret을 저장하세요",
       "windowsCleared": "창 카운터 {count}개를 지웠습니다",
-      "title": "API 키 관리",
+      "title": "릴레이 API 키",
       "subtitle": "릴레이 API 키의 생성·폐기·재설정",
       "createKey": "새 Key",
       "statusActive": "활성",
@@ -14723,7 +14723,7 @@
     "renew": "갱신",
     "renewSuccess": "갱신 성공",
     "subtitle": "현재 플랜, 갱신 및 업그레이드 관리",
-    "title": "구독 관리",
+    "title": "개발자 요금제 구독",
     "upgrade": "업그레이드",
     "upgradePlans": "업그레이드 가능 플랜",
     "upgradeSuccess": "플랜이 업그레이드되었습니다"
@@ -29243,7 +29243,7 @@
     "publishSubmit": "콘텐츠 게시 제출"
   },
   "apiKeysPage": {
-    "title": "내 API 키",
+    "title": "플랫폼 API 키",
     "createKey": "키 생성",
     "loadFailedDetail": "로딩 실패: {message}",
     "emptyTitle": "아직 API 키가 없습니다",

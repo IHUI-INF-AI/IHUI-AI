@@ -14399,7 +14399,7 @@
       "enabledToast": "Key を有効化しました",
       "resetToast": "Key をリセットしました。新しい Secret を保存してください",
       "windowsCleared": "ウィンドウカウンタを {count} 件クリアしました",
-      "title": "API キー管理",
+      "title": "リレー API キー",
       "subtitle": "リレー API キーの作成・失効・リセット",
       "createKey": "Key を新規作成",
       "statusActive": "有効",
@@ -14724,7 +14724,7 @@
     "renew": "更新",
     "renewSuccess": "更新が成功しました",
     "subtitle": "現在のプラン、更新、アップグレードを管理",
-    "title": "サブスクリプション管理",
+    "title": "開発者プラン",
     "upgrade": "アップグレード",
     "upgradePlans": "アップグレード可能プラン",
     "upgradeSuccess": "プランをアップグレードしました"
@@ -29249,7 +29249,7 @@
     "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
-    "title": "マイ API キー",
+    "title": "プラットフォーム API キー",
     "createKey": "キーを作成",
     "loadFailedDetail": "読み込み失敗: {message}",
     "emptyTitle": "API キーはまだありません",
