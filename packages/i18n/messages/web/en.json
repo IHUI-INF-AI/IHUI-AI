@@ -12134,6 +12134,8 @@
       "viewArchived": "View {count} original messages before compaction",
       "archiveTitle": "Compaction Archive · Original Messages",
       "archiveEmpty": "No compaction archives yet",
+      "archiveLoadFailed": "Failed to load compaction archives",
+      "archiveDetailLoadFailed": "Failed to load archived messages",
       "archiveLoading": "Loading...",
       "compactButton": "Compact context",
       "compacting": "Compacting context...",

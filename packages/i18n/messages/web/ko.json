@@ -12065,6 +12065,8 @@
       "viewArchived": "압축 전 원본 메시지 {count}개 보기",
       "archiveTitle": "압축 아카이브 · 원본 메시지",
       "archiveEmpty": "압축 아카이브가 없습니다",
+      "archiveLoadFailed": "압축 아카이브를 불러오지 못했습니다",
+      "archiveDetailLoadFailed": "보관된 원본 메시지를 불러오지 못했습니다",
       "archiveLoading": "불러오는 중...",
       "compactButton": "컨텍스트 압축",
       "compacting": "컨텍스트 압축 중...",

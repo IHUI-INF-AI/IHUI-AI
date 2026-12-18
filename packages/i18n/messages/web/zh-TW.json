@@ -12123,6 +12123,8 @@
       "viewArchived": "檢視已壓縮的 {count} 條原始訊息",
       "archiveTitle": "壓縮歸檔 · 原始訊息",
       "archiveEmpty": "暫無壓縮歸檔",
+      "archiveLoadFailed": "壓縮歸檔載入失敗",
+      "archiveDetailLoadFailed": "歸檔原文載入失敗",
       "archiveLoading": "載入中...",
       "compactButton": "壓縮上下文",
       "compacting": "正在壓縮上下文...",
