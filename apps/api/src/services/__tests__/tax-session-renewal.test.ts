@@ -140,7 +140,7 @@ describe('税局会话续期 Set-Cookie 合并', () => {
 describe('税局会话服务端续期源码契约', () => {
   it('保活探针每轮先调已登录业务接口，并合并 Set-Cookie 回加密号池', () => {
     const vault = readFileSync(resolve(ROOT, 'apps/api/src/services/tax-session-vault.ts'), 'utf8')
-    const bizIdx = vault.indexOf('const biz = await fetchEtaxTaxProfilesRaw(cookies)')
+    const bizIdx = vault.indexOf('let biz = await fetchEtaxTaxProfilesRaw(cookies)')
     const htmlIdx = vault.indexOf("const res = await httpsGet(TAX_HOME_URL")
     expect(bizIdx).toBeGreaterThan(-1)
     expect(htmlIdx).toBeGreaterThan(bizIdx)

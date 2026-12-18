@@ -423,7 +423,14 @@ export async function probeTaxSession(
   // 每轮先打真实业务接口（税种核定 initView）。它只认号池里的 tpass_* 业务令牌，
   // 拿到有效核定列表 = 税局侧真正认可这组会话，并且本次请求会触发税局侧滑动续期。
   // 同时收回税局任何 Set-Cookie 续期/轮换后的新票，避免下一轮仍拿旧票。
-  const biz = await fetchEtaxTaxProfilesRaw(cookies)
+  let biz = await fetchEtaxTaxProfilesRaw(cookies)
+  // 会话失效先复验一次：税局偶发回 9999/登录超时可能是单节点抖动，
+  // 不能一次抖动就把永久保活标成需重新登录。两次都明确失效才落 reauth_required。
+  if (!biz.ok && biz.reason === 'session_invalid') {
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    const second = await fetchEtaxTaxProfilesRaw(cookies)
+    if (second.ok || second.reason !== 'session_invalid') biz = second
+  }
   if (biz.ok) {
     gatewayConfirmedOk = true
     result = {
@@ -526,10 +533,11 @@ export async function probeTaxSession(
     }
   }
 
-  // 保活节奏：正常时最多 15 分钟必须由税局真实确认一次；网络/WAF 异常 1 分钟就重试；
-  // 已被税局明确判失效（reauth_required）时降频到 60 分钟，避免无意义地反复冲击税局接口。
-  const configuredInterval = row.probeIntervalMinutes || 15
-  const okIntervalMinutes = Math.max(1, Math.min(15, configuredInterval))
+  // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
+  // 以前配置了更长的 8/15 分钟间隔也强制收敛到 5 分钟上限）；网络/WAF 异常 1 分钟重试；
+  // 已被税局连续两次明确判失效（reauth_required）才降频到 60 分钟，避免无意义地反复冲击税局接口。
+  const configuredInterval = row.probeIntervalMinutes || 5
+  const okIntervalMinutes = Math.max(3, Math.min(5, configuredInterval))
   const intervalMinutes = result.ok
     ? okIntervalMinutes
     : result.state === 'reauth_required'
