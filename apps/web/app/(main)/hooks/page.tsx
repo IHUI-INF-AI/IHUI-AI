@@ -8,8 +8,8 @@ import { HooksManager } from '@/components/hooks/hooks-manager'
 import { PageShell } from '@/components/common'
 
 export const metadata: Metadata = {
-  title: 'Hook 管理',
-  description: '管理 agent 行为事件触发的自定义 Hook',
+  title: '事件触发器',
+  description: '当智能体发生指定事件时自动执行动作',
 }
 
 /**
