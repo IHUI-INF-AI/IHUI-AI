@@ -49,6 +49,17 @@ describe('OTA 更新链路防回退锁', () => {
     expect(autoInstall).not.toMatch(/12\s*\*\s*60\s*\*\s*60/)
   })
 
+  it('移动端更新重启入口只在更新弹窗内，顶栏与登录页不得挂迷你蓝钮', () => {
+    const prompt = read('src/components/UpdatePrompt.tsx')
+    const navbar = read('src/components/NavBar.tsx')
+    const app = read('App.tsx')
+    expect(prompt).not.toMatch(/UpdateReadyMini|update-mini|handleLater|showUpdateMini/)
+    expect(navbar).not.toContain('UpdateReadyMini')
+    expect(app).not.toContain('UpdateReadyMini')
+    expect(prompt).toContain("t('appUpdate.later')")
+    expect(prompt).toContain('dismissOtaPrompt')
+  })
+
   it('更新卡与 AI 输入框共用紫辉光,并保留收回/发散呼吸', () => {
     const prompt = read('src/components/UpdatePrompt.tsx')
     const glow = read('src/components/update-card-glow.tsx')

@@ -15,20 +15,9 @@
  */
 
 import * as React from 'react'
-import {
-  Animated,
-  AppState,
-  Easing,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Animated, AppState, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
-import { HEADER_HEIGHT_PX } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -56,7 +45,6 @@ import { tryAutoApplyApk } from '../lib/auto-install'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
-import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
 import { Button, Loading, ProgressBar, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
@@ -156,29 +144,19 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 顶部下滑横幅(2026-11-13 改):原实现是 bottom:18% 浮层、无滑入动画,机主反馈"应该在顶部滑下来挂住"。
   // 这里把定位改到顶部,并用 Animated 做下滑入场 / 上滑退场。render 控制挂载:退场动画结束前不卸载,
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
-  const [minimized, setMinimized] = React.useState(false)
-  const shouldShow = (state === 'ready' || downloading) && !dismissed && !minimized
+  // 2026-12-18 李总纠偏:更新重启入口只留在更新弹窗内("立即重启"),不再缩成顶栏/登录页的蓝色小钮;
+  // "一会再说"只收起弹窗,已下载的更新会在下次冷启动自动生效。
+  const shouldShow = (state === 'ready' || downloading) && !dismissed
   const [render, setRender] = React.useState(shouldShow)
   const [cardHeight, setCardHeight] = React.useState(0)
-  const { width: windowWidth } = useWindowDimensions()
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
-  // “一会再说”缩成左上角蓝色小钮：只动 x/y/scale/opacity，低端机也不重排。
-  const miniX = React.useRef(new Animated.Value(0)).current
-  const miniY = React.useRef(new Animated.Value(0)).current
-  const miniScale = React.useRef(new Animated.Value(1)).current
-  const miniOpacity = React.useRef(new Animated.Value(1)).current
-  const minimizingRef = React.useRef(false)
   const cardH = React.useRef(0)
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
   React.useEffect(() => {
     if (!render) return
-    if (minimized) {
-      setRender(false)
-      return
-    }
     const off = -(cardH.current || 320)
     if (shouldShow) {
       slideAnim.setValue(off)
@@ -190,73 +168,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
         },
       )
     }
-  }, [render, shouldShow, slideAnim, minimized])
-
-  // 更新结束/被关闭时收起迷你钮；只有“就绪且用户主动稍后”才保留。
-  React.useEffect(() => {
-    if (state !== 'ready' || dismissed) {
-      setMinimized(false)
-      hideUpdateMini()
-    }
-  }, [state, dismissed])
-  React.useEffect(() => {
-    if (!minimized) {
-      miniX.setValue(0)
-      miniY.setValue(0)
-      miniScale.setValue(1)
-      miniOpacity.setValue(1)
-      hideUpdateMini()
-    }
-  }, [minimized, miniX, miniY, miniScale, miniOpacity])
-  React.useEffect(() => () => hideUpdateMini(), [])
-
-  const handleLater = React.useCallback(() => {
-    if (minimizingRef.current) return
-    minimizingRef.current = true
-    const cardWidth = Math.max(1, windowWidth - UPDATE_PROMPT.mobile.side * 2)
-    const menuRight = TAB_BAR_MARGIN_H_PX + NAVBAR_SIDE_PADDING_PX + 34 + rnSpacing['xs-loose']
-    const targetCenterX = menuRight + UPDATE_PROMPT.mini.width / 2
-    const targetCenterY = insets.top + TAB_BAR_GAP_TOP_PX + HEADER_HEIGHT_PX / 2
-    const cardCenterY = insets.top + UPDATE_PROMPT.mobile.top + (cardH.current || 80) / 2
-    const scale = Math.max(0.12, UPDATE_PROMPT.mini.width / cardWidth)
-    const dx = targetCenterX - windowWidth / 2
-    const dy = targetCenterY - cardCenterY
-    Animated.parallel([
-      Animated.timing(miniX, {
-        toValue: dx,
-        duration: 360,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(miniY, {
-        toValue: dy,
-        duration: 360,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(miniScale, {
-        toValue: scale,
-        duration: 360,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.delay(198),
-        Animated.timing(miniOpacity, {
-          toValue: 0,
-          duration: 162,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start(() => {
-      minimizingRef.current = false
-      setMinimized(true)
-      showUpdateMini(() => {
-        void handleUpdate()
-      })
-    })
-  }, [windowWidth, insets.top, miniX, miniY, miniScale, miniOpacity, handleUpdate])
+  }, [render, shouldShow, slideAnim])
 
   // 重启窗口(2026-10-27 机主实拍「点完更新直接调到灰屏页,一直不动」):
   // 未登录一律不渲染：更新卡/自动安装引导不得遮挡登录表单（2026-12-01 2× 真机事故）。
@@ -354,10 +266,6 @@ export function UpdatePrompt(): React.JSX.Element | null {
             styles.card,
             UPDATE_CARD_STYLES.cardSurface,
             { top: insets.top + UPDATE_PROMPT.mobile.top },
-            {
-              transform: [{ translateX: miniX }, { translateY: miniY }, { scale: miniScale }],
-              opacity: miniOpacity,
-            },
           ]}
           onLayout={(e) => {
             const height = e.nativeEvent.layout.height
@@ -414,7 +322,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
                 variant="outline"
                 size="regular"
                 style={UPDATE_CARD_STYLES.laterSlot}
-                onPress={handleLater}
+                onPress={dismissOtaPrompt}
                 hitSlop={4}
                 accessibilityLabel={t('appUpdate.later')}
               >

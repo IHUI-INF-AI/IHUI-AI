@@ -48,7 +48,6 @@ import {
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 import { useI18n } from '../i18n'
 import { rnSpacing } from '@ihui/design-tokens'
-import { UpdateReadyMini } from './UpdateReadyMini'
 export interface NavBarAction {
   /** emoji 字符 / 图片 URL(http:// / / 开头)/ lucide 图标组件引用(统一图标) */
   icon: AppIcon | string
@@ -207,7 +206,7 @@ export function NavBar({
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
   // 右槽有纯文字钮(rightText)时中槽让位,避免标题与文字按钮叠印(见 titleMaxWidthFor 注释)。
-  // 2026-12-17 起 rightActions 只渲染纯图标(NAVBAR_ACTION_GLYPH_PX=24),不再需要为文字标签让位。
+  // 2026-12-17 起 rightActions 只渲染纯图标(NAVBAR_ACTION_GLYPH_PX=32),不再需要为文字标签让位。
   const hasLabeledRightAction = rightText !== undefined
   const titleMaxWidth = titleMaxWidthFor(viewportWidth, hasLabeledRightAction)
   const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
@@ -300,8 +299,6 @@ export function NavBar({
               }}
             />
           ) : null}
-          {/* “一会再说”后的重启小钮：菜单钮右侧，和桌面蓝胶囊同源。 */}
-          <UpdateReadyMini />
           {leftActions?.map((action, index) => (
             <NavBarActionButton key={index} action={action} />
           ))}
@@ -312,7 +309,6 @@ export function NavBar({
       center={
         showTitleSwitch ? (
           <SegmentedTabs
-            colorScheme={currentRnTheme()}
             items={[
               { id: '0', label: t('NavBar.text1') },
               { id: '1', label: t('ranking.title') },
@@ -412,8 +408,8 @@ interface NavBarActionButtonProps {
 
 /**
  * 顶栏侧按钮 —— **纯图标**(2026-12-17 李总真机定规,图标后面不再带任何文字)。
- * 盒最小宽 28/高 32 由 navbar-spec 统一供(纯图标实际约 36×32),图标 24dp 走 ICON_SIZES 2xl 档、线宽 2 与 lucide 默认同档:
- * 2026-12-18 李总真机反馈 32dp 过大,回调到 24dp 与 16px 标题、32dp 按钮盒成比例。
+ * 盒最小宽 28/高 32 由 navbar-spec 统一供(纯图标实际约 44×32),图标 32dp 走 ICON_SIZES 4xl 档、线宽 2 与 lucide 默认同档:
+ * 低档下的 1.75 笔画只有 1.75dp 细线,和 18px 标题并排显轻,故取 2 并随图标放大。
  */
 function NavBarActionButton({ action }: NavBarActionButtonProps) {
   const renderIcon = (): ReactNode => {
@@ -430,7 +426,7 @@ function NavBarActionButton({ action }: NavBarActionButtonProps) {
       )
     }
     // AppIcon 窄类型只声明 size/color;lucide 图标本体支持 strokeWidth,这里局部放宽到含线宽档,
-    // 不改共享 AppIcon 契约。线宽保持 lucide 默认 2,与 24dp 图标同档。
+    // 不改共享 AppIcon 契约。线宽 2026-12-17 由 1.75 抬到 2:图标盒抬到 32 后,1.75 会显细。
     const Icon = action.icon as ComponentType<{
       size?: number
       color?: string
@@ -569,7 +565,7 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     // 盒宽/盒高/居中唯一源 navbar-spec;内边距是端内布局,不是跨端档。
-    // 2026-12-18 起纯图标(无文字),24dp 图标 + 左右各 6dp padding ≈ 36×32 命中区(触控由 hitSlop 补足)。
+    // 2026-12-17 起纯图标(无文字),32dp 图标 + 左右各 6dp padding ≈ 44×32 命中区(触控由 hitSlop 补足)。
     ...navbarActionBoxStyle((px: number) => px),
     paddingHorizontal: rnSpacing['xs-loose'],
     // 2× 字号下按内容撑开,优先保住图标完整。

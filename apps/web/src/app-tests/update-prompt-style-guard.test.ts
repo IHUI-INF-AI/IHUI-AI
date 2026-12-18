@@ -22,7 +22,7 @@ const mobileApk = read('../../../mobile-rn/src/components/ApkUpdatePrompt.tsx')
 const mobileCardStyles = read('../../../mobile-rn/src/components/update-card-styles.ts')
 const mobileGlow = read('../../../mobile-rn/src/components/update-card-glow.tsx')
 const mobileNavbar = read('../../../mobile-rn/src/components/NavBar.tsx')
-const mobileMini = read('../../../mobile-rn/src/components/UpdateReadyMini.tsx')
+const mobileApp = read('../../../mobile-rn/App.tsx')
 const updateSpec = read('../../../../packages/design-tokens/src/update-prompt.ts')
 
 /** 注释里提到某个类名不算使用/不算定义 —— 判据必须去注释后再认。 */
@@ -155,7 +155,7 @@ describe('桌面更新卡视觉守卫', () => {
     expect(glow).toContain('active')
   })
 
-  it('“一会再说”缩成蓝色重启小钮：桌面置顶钮左侧，移动菜单钮右侧', () => {
+  it('“一会再说”后桌面缩成顶栏蓝色重启小钮；移动端重启入口只留在更新弹窗内', () => {
     const spec = stripCode(updateSpec)
     expect(spec).toContain('mini:')
     expect(spec).toContain('later:')
@@ -171,18 +171,16 @@ describe('桌面更新卡视觉守卫', () => {
     // 桌面扫光走 CSS，2.2 秒来回一轮。
     expect(cssCode).toContain('@keyframes ihui-update-mini-shine')
     expect(cssCode).toContain('background-color: #2563eb')
-    // 移动：卡片缩到菜单右侧，NavBar 里的共享小钮订阅同一份迷你状态。
-    expect(stripCode(mobileOta)).toContain('handleLater')
-    expect(stripCode(mobileOta)).toContain('showUpdateMini')
-    expect(stripCode(mobileOta)).toContain("t('appUpdate.later')")
-    expect(stripCode(mobileNavbar)).toContain('UpdateReadyMini')
-    const mini = stripCode(mobileMini)
-    expect(mini).toContain('UPDATE_PROMPT.mini')
-    expect(mini).toContain('iconSize')
-    expect(mini).toContain('shinePeriodMs')
-    expect(mini).toContain('boxShadow')
-    // 小钮只留图标，不再塞文字；对比度问题从源头消失。
-    expect(mini).not.toContain('<Text')
+    // 移动：2026-12-18 李总纠偏——重启入口只在更新弹窗内（立即重启）；
+    // “一会再说”只收起弹窗，不再缩成顶栏/登录页的蓝色小钮。
+    const mobileOtaCode = stripCode(mobileOta)
+    expect(mobileOtaCode).not.toContain('showUpdateMini')
+    expect(mobileOtaCode).not.toContain('UpdateReadyMini')
+    expect(mobileOtaCode).not.toContain('handleLater')
+    expect(mobileOtaCode).toContain("t('appUpdate.later')")
+    expect(mobileOtaCode).toContain('dismissOtaPrompt')
+    expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
+    expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
   })
 
