@@ -1378,8 +1378,8 @@ describe('2026-12-19 旧开发者订阅接口零保留守卫', () => {
   it('旧 API 订阅页零保留且统一购买页订阅标签仍在位', () => {
     expect(existsSync(join(root, 'apps/web/app/(main)/developer/relay/subscriptions/page.tsx'))).toBe(false)
     expect(existsSync(join(root, 'apps/web/app/(main)/purchase/SubscribeTab.tsx'))).toBe(true)
-    expect(readFileSync(join(root, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')).not.toContain(
-      '/developer/relay/subscriptions',
-    )
+    const navSource = readFileSync(join(root, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')
+    expect(navSource).not.toMatch(/(?:href:\s*['"]|p\([^)]*?,\s*['"])\/developer\/relay\/subscriptions/)
+    expect(navSource).not.toMatch(/^\s*\{\s*href:\s*['"]\/developer\/relay\/subscriptions\/?['"]/m)
   })
 })

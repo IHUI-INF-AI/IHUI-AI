@@ -2215,7 +2215,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/WithdrawalRecordsScreen.tsx",
       "routes": [
-        "wallet/withdraw/records"
+        "assets/withdraw/records"
       ],
       "priorVerdicts": [],
       "decision": {
