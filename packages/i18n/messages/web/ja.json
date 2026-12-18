@@ -32960,5 +32960,13 @@
     "diagnoseAria": "「{name}」をスーパーバイザーに診断させる：{label}、{reason}",
     "inFlight": "{count} 実行中",
     "explain": "健診結果をスーパーバイザーに説明させる"
+  },
+  "masterChat": {
+    "toastError": "この会話を読み込めませんでした",
+    "toastErrorDesc": "前の会話のままにしています。後でもう一度お試しください。",
+    "inputPlaceholder": "{name} にメッセージ、または今日やりたいことを入力",
+    "emptyTitle": "こんにちは、{name} です！",
+    "emptyHint": "やりたいことをそのまま伝えてください。手順の分解、役割の割り当て、実行台帳の確認まで対応します。",
+    "masterName": "スーパーバイザー"
   }
 }

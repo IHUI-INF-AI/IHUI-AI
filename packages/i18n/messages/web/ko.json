@@ -32959,5 +32959,13 @@
     "diagnoseAria": "“{name}”을(를) 슈퍼바이저에게 진단시키기: {label}, {reason}",
     "inFlight": "{count}개 실행 중",
     "explain": "슈퍼바이저에게 점검 결과 설명 요청"
+  },
+  "masterChat": {
+    "toastError": "이 대화를 읽지 못했습니다",
+    "toastErrorDesc": "이전 대화에 그대로 있습니다. 나중에 다시 시도하세요.",
+    "inputPlaceholder": "{name}에게 메시지 보내기, 또는 오늘 하고 싶은 일을 말하세요",
+    "emptyTitle": "안녕하세요, {name}입니다!",
+    "emptyHint": "하고 싶은 일을 그대로 말하세요. 단계 나누기, 역할 배정, 실행 원장 확인까지 모두 처리합니다.",
+    "masterName": "슈퍼바이저"
   }
 }

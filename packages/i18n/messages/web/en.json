@@ -32956,5 +32956,13 @@
     "diagnoseAria": "Ask the supervisor to diagnose “{name}”: {label}, {reason}",
     "inFlight": "{count} running",
     "explain": "Have the supervisor explain the checkup"
+  },
+  "masterChat": {
+    "toastError": "Could not load this conversation",
+    "toastErrorDesc": "Staying on the previous one; try again later.",
+    "inputPlaceholder": "Message {name}, or say what you want to get done today",
+    "emptyTitle": "Hi, I’m {name}!",
+    "emptyHint": "Tell me what you need. Breaking down steps, assigning roles, checking the run ledger — I can handle all of it.",
+    "masterName": "Supervisor"
   }
 }

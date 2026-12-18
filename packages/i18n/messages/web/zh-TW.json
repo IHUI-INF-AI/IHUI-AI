@@ -32966,5 +32966,13 @@
     "diagnoseAria": "讓總管診斷「{name}」：{label}，{reason}",
     "inFlight": "{count} 在跑",
     "explain": "讓總管把體檢結果講一遍"
+  },
+  "masterChat": {
+    "toastError": "這段對話沒讀出來",
+    "toastErrorDesc": "先留在上一段，稍後再試一次。",
+    "inputPlaceholder": "給{name}發訊息，或者說說你今天想完成什麼",
+    "emptyTitle": "嗨，我是{name}！",
+    "emptyHint": "想做什麼事，直接跟我說！拆步驟、派角色、查執行帳本，這些我都接得住。",
+    "masterName": "總管"
   }
 }
