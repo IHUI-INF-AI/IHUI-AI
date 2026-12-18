@@ -18008,7 +18008,8 @@
       "selectAll": "全选",
       "singleDelete": "删除",
       "subtitle": "批量管理知识库文档",
-      "title": "知识库管理"
+      "title": "知识库管理",
+      "loginRequired": "请先登录后查看我的知识文档"
     },
     "upload": {
       "charCount": "{count} 字符",

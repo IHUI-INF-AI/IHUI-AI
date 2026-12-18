@@ -22,7 +22,8 @@ import {
   DialogDescription,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
 
@@ -70,7 +71,7 @@ export default function KnowledgeRagManagePage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['knowledgeRag', 'docs'],
     queryFn: () => apiOrThrow<DocSummary[]>('/api/knowledge/docs'),
     enabled: allow,
@@ -157,7 +158,7 @@ export default function KnowledgeRagManagePage() {
         </div>
       )}
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的知识文档" />
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : (
         <>
           <div className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
@@ -192,11 +193,13 @@ export default function KnowledgeRagManagePage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">{(error as Error).message}</div>
+            <ErrorState
+              message={(error as Error).message || tCommon('loadFailed')}
+              onRetry={() => void refetch()}
+              retryLabel={tCommon('retry')}
+            />
           ) : docs.length === 0 ? (
-            <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
-              {t('empty')}
-            </div>
+            <Empty icon={Settings} title={t('empty')} />
           ) : (
             <div className="space-y-2">
               {docs.map((d) => (

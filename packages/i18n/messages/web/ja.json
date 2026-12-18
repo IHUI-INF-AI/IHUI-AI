@@ -18029,7 +18029,8 @@
       "selectAll": "すべて選択",
       "singleDelete": "削除",
       "subtitle": "ナレッジベース文書を一括管理",
-      "title": "ナレッジベース管理"
+      "title": "ナレッジベース管理",
+      "loginRequired": "ログインしてナレッジ文書を表示してください"
     },
     "upload": {
       "charCount": "{count} 文字",

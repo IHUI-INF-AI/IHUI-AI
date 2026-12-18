@@ -17998,7 +17998,8 @@
       "selectAll": "全選",
       "singleDelete": "刪除",
       "subtitle": "批次管理知識庫文件",
-      "title": "知識庫管理"
+      "title": "知識庫管理",
+      "loginRequired": "請先登入後查看我的知識文件"
     },
     "upload": {
       "charCount": "{count} 字符",
