@@ -4,11 +4,20 @@
 
 from types import SimpleNamespace
 
+from app.core.state_fidelity import trim_redundant_calls
+from app.core.vehicle_plan import (
+    defers_start_engine,
+    has_fuel_fill_intent,
+    has_start_engine_intent,
+)
+from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
 from app.services.multi_action_guard import (
     extract_tool_field,
     normalize_misc_arg_fidelity,
+    normalize_social_content,
     normalize_sort_intent,
     normalize_travel_airport_codes,
+    trim_unsolicited_api_mutations,
 )
 from app.services.task_contract import derive_domain_action_requirements
 
@@ -291,4 +300,135 @@ def test_round4_travel_airport_codes_corrected_from_city_lookup():
     result2 = normalize_travel_airport_codes(calls2, no_city_goal, mapping)
     assert result2[0].args["travel_from"] == "JFK"
     assert result2[0].args["travel_to"] == "LAX"
+
+
+def test_round6_fuel_question_does_not_fill_and_deferred_start_is_trimmed():
+    distance_goal = (
+        "I am planning a road trip from Rivermist to San Francisco, and I need to "
+        "know how far I will be traveling. This would help me ensure that my car "
+        "is sufficiently fueled for the journey."
+    )
+    assert not has_fuel_fill_intent(distance_goal)
+    distance_calls = [
+        _call("get_zipcode_based_on_city", city="Rivermist"),
+        _call("estimate_distance", cityA="83214", cityB="94016"),
+        _call("displayCarStatus", option="fuel"),
+        _call("fillFuelTank", fuelAmount=50.0),
+    ]
+    trimmed = trim_redundant_calls(distance_calls, distance_goal)
+    assert [c.name for c in trimmed] == [
+        "get_zipcode_based_on_city",
+        "estimate_distance",
+        "displayCarStatus",
+    ]
+
+    deferred_goal = (
+        "I'm planning ahead for our big trip and realized our car's fuel tank "
+        "is running low. It would be great if you could top it up with an "
+        "additional 30 gallons before I turn on the ignition using the 'START' "
+        "mode."
+    )
+    assert has_fuel_fill_intent(deferred_goal)
+    assert defers_start_engine(deferred_goal)
+    assert not has_start_engine_intent(deferred_goal)
+    deferred_calls = [
+        _call("fillFuelTank", fuelAmount=30.0),
+        _call("lockDoors", unlock=False, door=["driver"]),
+        _call("pressBrakePedal", pedalPosition=1.0),
+        _call("startEngine", ignitionMode="START"),
+    ]
+    only_fill = trim_redundant_calls(deferred_calls, deferred_goal)
+    assert [c.name for c in only_fill] == ["fillFuelTank"]
+
+    start_goal = (
+        "I have secured my car by locking all doors and applying the parking "
+        "brake. Would it be possible to start the engine so I can monitor the "
+        "fuel level and battery status?"
+    )
+    assert has_start_engine_intent(start_goal)
+    start_calls = [
+        _call("lockDoors", unlock=False, door=["driver"]),
+        _call("pressBrakePedal", pedalPosition=1.0),
+        _call("startEngine", ignitionMode="START"),
+    ]
+    kept = trim_redundant_calls(start_calls, start_goal)
+    assert [c.name for c in kept] == [
+        "lockDoors",
+        "pressBrakePedal",
+        "startEngine",
+    ]
+
+
+def test_round6_watchlist_add_only_kept_when_watchlist_is_mentioned():
+    goal = (
+        "I'm exploring technology sector investments. Could you offer a list of "
+        "stock symbols to consider?"
+    )
+    calls = [
+        _call("get_available_stocks", sector="Technology"),
+        _call("add_to_watchlist", stock="AAPL"),
+        _call("add_to_watchlist", stock="GOOG"),
+    ]
+    trimmed = trim_unsolicited_api_mutations(calls, goal)
+    assert [c.name for c in trimmed] == ["get_available_stocks"]
+
+    add_goal = (
+        "Integrate Apple's stock into my watchlist and then show me what's in it."
+    )
+    kept = trim_unsolicited_api_mutations(
+        [_call("add_to_watchlist", stock="AAPL")], add_goal
+    )
+    assert [c.name for c in kept] == ["add_to_watchlist"]
+
+
+def test_round6_ticket_detail_prepended_before_resolve():
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I've received an email update regarding the support ticket id 1 and "
+        "it's vital to bring this to closure swiftly. Please proceed with any "
+        "further necessary actions to resolve this concern conclusively. "
+        "Leave resolution with empty string."
+    )
+    loop._executed_tool_signatures = set()
+    schema = [
+        {"function": {"name": "get_ticket"}},
+        {"function": {"name": "resolve_ticket"}},
+    ]
+    calls = [ToolCall(id="c1", name="resolve_ticket", args={"ticket_id": 1, "resolution": ""})]
+    repaired = loop._prepend_ticket_detail_calls(calls, schema)
+    assert [c.name for c in repaired] == ["get_ticket", "resolve_ticket"]
+    assert repaired[0].args == {"ticket_id": 1}
+
+    # 本批已有 get_ticket 或上一轮已读详情时不重复补。
+    with_detail = [
+        ToolCall(id="c0", name="get_ticket", args={"ticket_id": 1}),
+        *calls,
+    ]
+    assert loop._prepend_ticket_detail_calls(with_detail, schema) == with_detail
+    loop._executed_tool_signatures = {("get_ticket", "{}")}
+    assert loop._prepend_ticket_detail_calls(calls, schema) == calls
+
+
+def test_round6_tweet_tire_pressure_strips_float_zero():
+    goal = (
+        "Check the tire pressures and share them on Twitter so I can show off "
+        "my car maintenance skills."
+    )
+    calls = [
+        _call(
+            "post_tweet",
+            content=(
+                "Front Left Tire: 32.0 PSI, Front Right Tire: 32.0 PSI, "
+                "Rear Left Tire: 30.0 PSI, Rear Right Tire: 30.0 PSI"
+            ),
+        )
+    ]
+    normalized = normalize_social_content(calls, goal, {})
+    assert normalized[0].args["content"] == (
+        "Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, "
+        "Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI"
+    )
+    fractional = [_call("post_tweet", content="Pressure is 32.5 PSI")]
+    kept = normalize_social_content(fractional, goal, {})
+    assert kept[0].args["content"] == "Pressure is 32.5 PSI"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

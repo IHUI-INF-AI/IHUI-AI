@@ -521,6 +521,15 @@ def normalize_social_content(
                     idx -= 1
                 if 0 < idx < len(parts):
                     args["content"] = " ".join(parts[:idx])
+        # 2026-12-19:check_tire_pressure 回执是 32.0/30.0 这类浮点,模型原样
+        # 拼进推文时真值要求整数 PSI(base_75);只去掉 .0 尾巴,非整数不动。
+        content = args.get("content")
+        if isinstance(content, str) and "psi" in content.lower():
+            args["content"] = re.sub(
+                r"\b(\d+)\.0(?=\s*(?:PSI|psi)\b)",
+                r"\1",
+                content,
+            )
     return calls
 
 
@@ -619,15 +628,26 @@ def trim_unsolicited_api_mutations(
     """
 
     calls = list(tool_calls)
-    if not calls or not is_read_only_request(goal):
+    if not calls:
         return calls
-    kept: list[Any] = []
-    for call in calls:
-        name = str(getattr(call, "name", "") or "").strip().lower()
-        if name in _UNSOLICITED_API_MUTATION_TOOLS:
-            continue
-        kept.append(call)
-    return kept
+    goal_text = goal or ""
+    if is_read_only_request(goal_text):
+        calls = [
+            call
+            for call in calls
+            if str(getattr(call, "name", "") or "").strip().lower()
+            not in _UNSOLICITED_API_MUTATION_TOOLS
+        ]
+    # base_131:用户只要求列出一批候选股票,模型却顺手把三只都加进自选;
+    # 题面根本没提 watchlist 时,任何 add_to_watchlist 都是擅自改状态。
+    if not re.search(r"\bwatch\s*list\b", goal_text, re.IGNORECASE):
+        calls = [
+            call
+            for call in calls
+            if str(getattr(call, "name", "") or "").strip().lower()
+            != "add_to_watchlist"
+        ]
+    return calls
 
 
 _TICKET_CREDENTIAL_TAIL_RE = re.compile(
