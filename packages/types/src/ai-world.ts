@@ -7,7 +7,7 @@
  *
  * 取代端内两份逐字同形的分类声明:
  *   - apps/mobile-rn/src/screens/AiWorldScreen.tsx 的 `interface AiWorldCategory`
- *   - apps/web/app/(main)/ai-world/types.ts 的 `export interface AiCategory`
+ *   - apps/web/app/(main)/news/ai-world/types.ts 的 `export interface AiCategory`
  * 改前把两份声明体做 sha256 归一化比较(剥类型名与前后空白、逐行折叠缩进),同值
  *   6931ea11e03bf1747f6150044990c97722b5bdca01b2e5521dba2a2936c393a2,
  * 确属同一件东西,故收成单源;两端只改 import,运行时一字未动。
@@ -24,7 +24,7 @@
  *     取源端点不同;下游 isIconKey(cat.icon) 会因放宽而 TS2345)。
  *   - 错题本那一族(WrongQuestionListItem 已就位,但两份端侧文件是 ui-routes 派生输入,
  *     卡在派生钉,不属本票)。
- * `apps/web/app/(main)/ai-world/[id]/PageClient.tsx` 的 3 字段本地 `AiWorldCategory` 与
+ * `apps/web/app/(main)/news/ai-world/[id]/PageClient.tsx` 的 3 字段本地 `AiWorldCategory` 与
  * 本契约是子集关系(该文件只读 .name/.icon),已随本票把端侧本地声明改为 import 本合同;
  * 端侧运行时未变。
  */

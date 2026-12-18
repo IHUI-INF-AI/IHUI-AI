@@ -22,7 +22,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * (`server.get('/asks')` → `success({ list, total, page, pageSize })`),经
  * `routes/community.ts` 的 `register(asksRoutes)`(不加前缀)+ `routes/index.ts` 的
  * `register(communityRoutes, { prefix: '/api' })` 挂上 ⇒ 真端点 = `/api/asks`。
- * 消费侧同形态读法见 web `apps/web/app/(main)/asks/types.ts` 的 `AsksData`。
+ * 消费侧同形态读法见 web `apps/web/app/(main)/community/asks/types.ts` 的 `AsksData`。
  */
 interface AskRow {
   id: string

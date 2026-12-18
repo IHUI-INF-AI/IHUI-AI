@@ -5,7 +5,7 @@
 /**
  * AiWorldEditScreen AI 世界条目编辑(mobile-rn 端 wrapper)
  *
- * 承载 web `/ai-world/edit/[id]`(apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx):
+ * 承载 web `/news/ai-world/edit/[id]`(apps/web/app/(main)/news/ai-world/edit/[id]/PageClient.tsx):
  * 表单水合自 GET /api/ai-world/:id,提交走 PUT /api/ai-world/:id(端点封装
  * packages/api-client/src/endpoints/ai-world.ts)。UI 下沉共享层
  * @ihui/rn-app AiWorldEditScreen(字段布局沿用本域创建屏口径:后端 zod 无

@@ -5,7 +5,7 @@
 /**
  * AiWorldDetailScreen AI 世界条目详情(mobile-rn 端 wrapper)
  *
- * 承载 web `/ai-world/[id]`(apps/web/app/(main)/ai-world/[id]/PageClient.tsx)。
+ * 承载 web `/news/ai-world/[id]`(apps/web/app/(main)/news/ai-world/[id]/PageClient.tsx)。
  * UI 全部下沉共享层 @ihui/rn-app AiWorldDetailScreen,本 wrapper 仅保留平台侧:
  * - 取数:GET /api/ai-world/:id(详情)+ GET /api/ai-world/categories(分类名解析)
  *   + GET /api/favorites/check/aiworld/:id(仅登录态,与 web 同口径)

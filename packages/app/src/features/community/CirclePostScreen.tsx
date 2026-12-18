@@ -25,7 +25,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AppImage, Button, Loading } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /**
- * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
+ * 圈子发帖共享屏 —— 承载 web /community/circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
  * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
  */
 export interface CircleOption {
