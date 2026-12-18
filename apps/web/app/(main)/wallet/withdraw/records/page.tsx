@@ -78,10 +78,10 @@ const STATUS_BY_CODE: Record<number, WithdrawalStatus> = {
 
 const PAGE_SIZE = 20
 const STATUS_KEY: Record<WithdrawalStatus, string> = {
-  pending: 'statusPending',
-  processing: 'statusProcessing',
-  completed: 'statusCompleted',
-  failed: 'statusFailed',
+  pending: 'withdrawStatusPending',
+  processing: 'withdrawStatusProcessing',
+  completed: 'withdrawStatusCompleted',
+  failed: 'withdrawStatusFailed',
 }
 
 const STATUS_CLS: Record<WithdrawalStatus, string> = {

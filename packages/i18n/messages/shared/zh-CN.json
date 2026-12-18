@@ -1269,7 +1269,17 @@
       "reloadPluginsSkillCount": "技能 {count}",
       "reloadPluginsCommandList": "可用命令",
       "reloadPluginsNoCommand": "未找到可用命令"
-    }
+    },
+    "telemetryWaiting": "等待响应",
+    "telemetryThinking": "正在思考",
+    "telemetryTool": "调用工具",
+    "telemetryWriting": "正在生成",
+    "telemetryDone": "已完成",
+    "superAgentActionDelivery": "交付失败",
+    "superAgentActionReview": "待审核",
+    "superAgentActionAnswer": "待答复",
+    "superAgentActionBlocked": "已阻塞",
+    "superAgentActionFailed": "执行失败"
   },
   "richAnchorProbe": {
     "flow": "<action>正在注入</action><detail>{target}</detail>"

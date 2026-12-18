@@ -13,6 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'
 import { fileExtOf } from '@ihui/shared/utils'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * 文档中心首页的「文档文件」板块(2026-11-26 立)。
@@ -34,7 +35,7 @@ interface RepoDocItem {
 
 async function fetchRepositoryFiles(): Promise<RepoDocItem[]> {
   const res = await fetchApi<RepoDocItem[]>('/api/feature-center/documents')
-  if (!res.success) return []
+  if (!res.success) throw new Error(res.error || '加载文档文件失败')
   return (res.data ?? []).filter((doc) => doc.format !== 'markdown' && doc.url)
 }
 
@@ -47,7 +48,7 @@ function extLabelOf(item: RepoDocItem): string {
 
 export function RepositoryFilesSection() {
   const t = useTranslations('docs.repositoryFiles')
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['docs', 'repository-files'],
     queryFn: fetchRepositoryFiles,
     staleTime: 60_000,
@@ -60,6 +61,20 @@ export function RepositoryFilesSection() {
         <CardContent className="flex items-center gap-2 p-4 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
+        </CardContent>
+      </Card>
+    )
+  }
+  if (error) {
+    return (
+      <Card>
+        <CardContent>
+          <ErrorState
+            dense
+            message={`${t('title')}加载失败`}
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+          />
         </CardContent>
       </Card>
     )

@@ -13,6 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatDateOnly } from '@/lib/date-utils'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import { ErrorState } from '@/components/common/ErrorState'
 import { formatFileSize } from '@ihui/shared/utils/format'
 
 /**
@@ -46,7 +47,7 @@ interface ProjectFile extends WorkspaceFile {
 
 async function fetchProjectFiles(): Promise<ProjectFile[]> {
   const res = await fetchApi<{ projects: WorkspaceProject[] }>('/api/workspace/projects')
-  if (!res.success) return []
+  if (!res.success) throw new Error(res.error || '加载项目文件失败')
   const projects = (res.data?.projects ?? []).filter((p) => (p.fileCount ?? 0) > 0)
   const groups = await Promise.all(
     projects.map(async (project) => {
@@ -83,7 +84,7 @@ export function ProjectFilesSection() {
     window.addEventListener('ihui:project-files-changed', onChanged)
     return () => window.removeEventListener('ihui:project-files-changed', onChanged)
   }, [queryClient])
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['docs', 'project-files'],
     queryFn: fetchProjectFiles,
     enabled: allow,
@@ -99,6 +100,20 @@ export function ProjectFilesSection() {
         <CardContent className="flex items-center gap-2 p-4 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
+        </CardContent>
+      </Card>
+    )
+  }
+  if (error) {
+    return (
+      <Card>
+        <CardContent>
+          <ErrorState
+            dense
+            message={`${t('title')}加载失败`}
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+          />
         </CardContent>
       </Card>
     )

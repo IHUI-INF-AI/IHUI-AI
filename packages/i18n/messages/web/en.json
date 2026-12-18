@@ -943,7 +943,11 @@
         "settleSuccess": "Settled successfully",
         "subtitle": "Manage agent order settlements",
         "title": "Agent Settlement",
-        "total": "Total {total}"
+        "total": "Total {total}",
+        "summary_totalAmount": "Total amount",
+        "summary_settledAmount": "Settled amount",
+        "summary_pendingAmount": "Pending settlement",
+        "summary_unknown": "Unknown summary"
       },
       "subtitle": "Manage all platform agents",
       "title": "Agent Management",
@@ -4273,7 +4277,16 @@
       "reject": "Reject",
       "searchPlaceholder": "Search menu name",
       "title": "Menus & permissions",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "type_menu": "Menu",
+      "type_button": "Button",
+      "type_group": "Group",
+      "type_api": "API",
+      "type_unknown": "Unknown type",
+      "status_draft": "Draft",
+      "status_pending": "Pending review",
+      "status_published": "Published",
+      "status_rejected": "Rejected"
     },
     "messageTemplates": {
       "colActions": "Actions",
@@ -4857,7 +4870,10 @@
             "critical": "Critical",
             "expired": "Expired",
             "healthy": "Healthy",
-            "warning": "Warning"
+            "warning": "Warning",
+            "refunding": "Refunding",
+            "completed": "Completed",
+            "failed": "Failed"
           },
           "subject": "Subject",
           "subtitle": "Issuance source and status of certificates",
@@ -11743,6 +11759,10 @@
       "avatar": {
         "label": "Avatar",
         "placeholder": "Select avatar"
+      },
+      "title": {
+        "label": "Job title",
+        "placeholder": "Enter your job title"
       }
     }
   },
@@ -13280,7 +13300,16 @@
     "title": "CLI Config Import",
     "upload": "Upload File",
     "uploadHint": "Select local config file (.db / .json / .toml / .yaml / .env)",
-    "warning": "Warning"
+    "warning": "Warning",
+    "statusPartial": "Partial success",
+    "statusUnknown": "Unknown status",
+    "overwrite": "Overwrite",
+    "skip": "Skip",
+    "clone": "Save as copy",
+    "overwriteDesc": "Replace the existing provider with the newly imported configuration",
+    "skipDesc": "Keep the existing provider and skip this one",
+    "cloneDesc": "Keep both by saving the new configuration as a copy",
+    "unknownDesc": "Unknown strategy"
   },
   "conversationImport": {
     "commit": "Import Selected",
@@ -14325,7 +14354,22 @@
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings"
+      "title": "Notification Settings",
+      "apiErrorLabel": "API errors",
+      "apiErrorDesc": "Notify me when API calls keep failing or return an abnormal status",
+      "quotaWarningLabel": "Quota warnings",
+      "quotaWarningDesc": "Remind me when usage quota or balance is close to its limit",
+      "webhookFailureLabel": "Webhook delivery failures",
+      "webhookFailureDesc": "Notify me when callbacks to my endpoint keep failing",
+      "weeklyReportLabel": "Weekly report",
+      "weeklyReportDesc": "Send a weekly summary of usage, costs, and errors",
+      "versionUpdateLabel": "Version updates",
+      "versionUpdateDesc": "Notify me when the API or platform releases a new version",
+      "billingReminderLabel": "Billing reminders",
+      "billingReminderDesc": "Remind me when bills are generated, charged, or due soon",
+      "loadErrorTitle": "Failed to load notification preferences",
+      "saveErrorTitle": "Failed to save notification preferences",
+      "retrySave": "Retry save"
     },
     "openNow": "Open Now",
     "processing": "Processing...",
@@ -15005,7 +15049,12 @@
     "withdrawSummary": "Withdraw records",
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
-    "withdrawnCommission": "Withdrawn commission"
+    "withdrawnCommission": "Withdrawn commission",
+    "commissionType0": "Referral commission",
+    "commissionType1": "VIP commission",
+    "commissionType2": "Trader commission",
+    "commissionType3": "Skill revenue share",
+    "commissionTypeUnknown": "Other commission"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -15755,7 +15804,9 @@
       "refreshRemoved": "Removed",
       "refreshChanged": "Changed",
       "refreshUnchanged": "Unchanged",
-      "refreshNoChange": "No new changes"
+      "refreshNoChange": "No new changes",
+      "running": "Running",
+      "skipped": "Skipped"
     },
     "orch": {
       "dashboard": "Dashboard",
@@ -20020,6 +20071,12 @@
       "pop": "Pop",
       "rock": "Rock",
       "unknown": "Unknown"
+    },
+    "duration": {
+      "15": "15 sec",
+      "30": "30 sec",
+      "60": "60 sec",
+      "unknown": "Unknown duration"
     }
   },
   "myArticles": {
@@ -22353,7 +22410,14 @@
       "expiringSoon": "{count} Expiring Soon",
       "expiresAt": "Expires at {time}",
       "rate7d": "7-Day Success Rate",
-      "rateUnknown": "Unknown"
+      "rateUnknown": "Unknown",
+      "healthHealthy": "Healthy",
+      "healthWarning": "Needs attention",
+      "healthCritical": "Critical",
+      "healthUnknown": "Unknown",
+      "sourceCookie": "Publish cookie",
+      "sourceToken": "Publish token",
+      "sourceCheckin": "Check-in credential"
     },
     "workspace": {
       "title": "Douyin Workspace",
@@ -24620,6 +24684,12 @@
       "one-click": "One-Click",
       "qwen": "Qwen",
       "unknown": "Unknown"
+    },
+    "duration": {
+      "5": "5 sec",
+      "10": "10 sec",
+      "30": "30 sec",
+      "unknown": "Unknown duration"
     }
   },
   "videoTasksPage": {
@@ -29894,7 +29964,11 @@
     "restored": "Restored",
     "restoreFailed": "Restore failed",
     "myApps": "My apps",
-    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save."
+    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save.",
+    "slotSidebarRight": "Right sidebar",
+    "slotSidebarLeft": "Left nav page",
+    "slotChatDock": "Composer dock",
+    "slotShellOverlay": "Global overlay"
   },
   "collab": {
     "invitationAcceptDone": "Invitation accepted",
@@ -30741,7 +30815,11 @@
     "batchPendingReview": "Pending review",
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
-    "batchUnknown": "Unknown"
+    "batchUnknown": "Unknown",
+    "kindAttendance": "Attendance",
+    "kindLeave": "Leave",
+    "kindOvertime": "Overtime",
+    "kindOutgoing": "Out-of-office"
   },
   "adminOrgGovernance": {
     "version": "Version",
@@ -30755,7 +30833,7 @@
     "modeBlock": "Block",
     "flagsHint": "One flag per line, format: name=value",
     "flagsInvalid": "Invalid flag format",
-    "spendBudgetHint": "Monthly spending budget cap",
+    "spendBudgetHint": "Daily spending budget cap",
     "retentionHint": "Data retention days",
     "saving": "Saving",
     "save": "Save",
@@ -30789,7 +30867,11 @@
     "policyTrail": "Policy Trail",
     "trailNote": "Shows update time and status of policy rows",
     "emptyTrail": "No trail records",
-    "policyKey": "Policy Key"
+    "policyKey": "Policy Key",
+    "policyModelAllowlist": "Model allowlist",
+    "policyFeatureFlags": "Feature flags",
+    "policySpendBudgetDaily": "Daily spend budget",
+    "policyDataRetentionDays": "Data retention days"
   },
   "superAgent": {
     "verdictAct": "Act",

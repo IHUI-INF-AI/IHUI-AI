@@ -133,7 +133,14 @@ export function extractKeyRefs(src, opts = {}) {
         for (const value of values) {
           // 值可能自带完整路径('chat.x.y'),也可能只是相对子键 —— 两种都放进候选:
           // classifyRef 会先试 `登记ns.value`,再试 `value` 本身,谁命中算谁。
-          refs.push({ field, value, vars: [], namespaces: registered, decidable: true, globalPath: value.includes('.') })
+          refs.push({
+            field,
+            value,
+            vars: [],
+            namespaces: registered,
+            decidable: true,
+            globalPath: value.includes('.'),
+          })
         }
       } else if (orphanDataKeys) {
         // 第三类漏网(2026-11-22 实测):数据表住 A 文件、t() 消费在 B 文件,且 A 未登记。
@@ -219,21 +226,30 @@ export function extractLiteralRefs(src) {
  *
  * 三条同时成立才收(防把技术映射误收成文案):
  *   ① 对象名含 KEYS/LABELS/TEXT/I18N/TITLES/DESCS
- *   ② 同文件真有 `OBJ[` 消费
- *   ③ 同文件能静态取到 translator 命名空间
+ *   ② 同文件真有 translator 直接调用 `t(OBJ[...])`(仅出现 `OBJ[` 的展示表不算)
+ *   ③ 同文件能静态取到 translator 命名空间(同名 translator 多次声明时取并集)
+ * 对象声明允许 TypeScript 类型标注(2026-12-18:仅匹配无标注 `= {` 的旧实现漏掉整族 `Record<...>` 映射)。
  */
 export const CONST_KEY_MAP_RE =
-  /const\s+([A-Za-z0-9_$]*(?:KEYS?|LABELS?|TEXT|I18N|TITLES?|DESCS?)[A-Za-z0-9_$]*)\s*=\s*\{([\s\S]*?)\}\s*(?:as const)?/g
+  /const\s+([A-Za-z0-9_$]*(?:KEYS?|LABELS?|TEXT|I18N|TITLES?|DESCS?)[A-Za-z0-9_$]*)\s*(?::[^=\n]+)?=\s*\{([\s\S]*?)\}\s*(?:as const)?/g
 
 export function extractConstMapRefs(src) {
-  const { translators } = extractKeyRefs(src)
-  const namespaces = [...translators.values()].filter((n) => typeof n === 'string' && n)
+  const namespaces = [
+    ...new Set(
+      [...src.matchAll(TRANSLATOR_DECL_RE)]
+        .map((m) => m[2] ?? m[3] ?? m[4])
+        .filter((n) => typeof n === 'string' && n),
+    ),
+  ]
   if (!namespaces.length) return []
+  const translatorVars = [...new Set([...src.matchAll(TRANSLATOR_DECL_RE)].map((m) => m[1]))]
+  const directCall = (obj) =>
+    new RegExp(`\\b(?:${translatorVars.join('|')})\\(\\s*\\(*\\s*${obj}\\s*[\\[.]`).test(src)
   const out = []
   for (const m of src.matchAll(CONST_KEY_MAP_RE)) {
     const obj = m[1]
     const body = m[2]
-    if (!new RegExp(`(?:^|[^A-Za-z0-9_$])${obj}\\s*[\\[.]`).test(src)) continue
+    if (!directCall(obj)) continue
     for (const v of body.matchAll(/[A-Za-z0-9_$]+\s*:\s*'([^']+)'/g)) {
       const value = v[1]
       if (!value || value.includes('${') || !/^[A-Za-z][A-Za-z0-9_.]*$/.test(value)) continue

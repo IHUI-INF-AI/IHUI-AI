@@ -1269,7 +1269,17 @@
       "reloadPluginsSkillCount": "{count} skills",
       "reloadPluginsCommandList": "Available commands",
       "reloadPluginsNoCommand": "No commands available"
-    }
+    },
+    "telemetryWaiting": "Waiting for response",
+    "telemetryThinking": "Thinking",
+    "telemetryTool": "Calling tools",
+    "telemetryWriting": "Writing",
+    "telemetryDone": "Done",
+    "superAgentActionDelivery": "Delivery failed",
+    "superAgentActionReview": "Needs review",
+    "superAgentActionAnswer": "Needs reply",
+    "superAgentActionBlocked": "Blocked",
+    "superAgentActionFailed": "Failed"
   },
   "richAnchorProbe": {
     "flow": "<action>Injecting</action> <detail>{target}</detail>"

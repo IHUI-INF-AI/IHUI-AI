@@ -1155,7 +1155,17 @@
       "reloadPluginsSkillCount": "スキル {count} 件",
       "reloadPluginsCommandList": "利用可能なコマンド",
       "reloadPluginsNoCommand": "利用可能なコマンドはありません"
-    }
+    },
+    "telemetryWaiting": "応答待ち",
+    "telemetryThinking": "思考中",
+    "telemetryTool": "ツール呼び出し",
+    "telemetryWriting": "生成中",
+    "telemetryDone": "完了",
+    "superAgentActionDelivery": "配信失敗",
+    "superAgentActionReview": "確認待ち",
+    "superAgentActionAnswer": "回答待ち",
+    "superAgentActionBlocked": "ブロック",
+    "superAgentActionFailed": "実行失敗"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail>を<action>注入中</action>"
