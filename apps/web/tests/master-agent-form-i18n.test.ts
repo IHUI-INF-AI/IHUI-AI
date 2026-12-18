@@ -270,6 +270,7 @@ const LOCALIZED_FILES = [
   'app/(main)/edu/edu-management/finance/components/refunds-tab.tsx',
   'app/(main)/edu/edu-management/finance/components/schedule-panel.tsx',
   'app/(main)/edu/edu-management/finance/components/reminders-tab.tsx',
+  'app/(main)/edu/edu-management/history/PageClient.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
