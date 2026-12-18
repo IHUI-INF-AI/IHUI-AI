@@ -106,7 +106,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '组织治理',
             summary: '用户、成员、角色与工作流一处编排。',
-            href: '/admin/org-governance',
+            href: '/admin/users',
             adminOnly: true,
             pages: [p('成员管理', '/members'), p('工作流审批', '/admin/workflows')],
           },
@@ -265,7 +265,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '教研与听评课',
-            summary: '教研报表、听课评课与课程审核。',
+            summary: '教研报表与听课评课。',
             href: '/admin/edu/reports/lessonstudy',
             adminOnly: true,
             pages: [
@@ -273,7 +273,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('学员学习报表', '/admin/edu/reports/memberstudy'),
               p('报名统计', '/admin/edu/reports/signup'),
               p('教师审核', '/admin/edu/teacher/review'),
-              p('课程审核', '/admin/edu/course/audit'),
             ],
           },
         ],
@@ -976,13 +975,12 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '监控大屏',
-            summary: '监控大屏、告警、漏斗与系统监控。',
+            summary: '监控大屏、告警与漏斗。',
             href: '/admin/monitor/panels',
             adminOnly: true,
             pages: [
               p('告警', '/admin/monitor/alerts'),
               p('漏斗', '/admin/monitor/funnel'),
-              p('系统监控', '/admin/system/monitor'),
             ],
           },
         ],
@@ -1027,14 +1025,12 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         capabilities: [
           {
             name: '智能体市场',
-            summary: '智能体、分类、审核、结算与需求广场。',
+            summary: '智能体、分类与审核。',
             href: '/admin/agents',
             adminOnly: true,
             pages: [
               p('分类', '/admin/agents/categories'),
               p('审核', '/admin/agents/examine'),
-              p('结算', '/admin/agents/settlement'),
-              p('需求广场', '/admin/demand-square'),
             ],
           },
           {
@@ -1058,10 +1054,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: 'API 运维',
-            summary: 'API 分组、日志与用量。',
+            summary: '接口调用与系统日志。',
             href: '/admin/logs',
             adminOnly: true,
-            pages: [p('API 分组', '/admin/api-groups'), p('API 用量', '/admin/api-usage')],
           },
         ],
       },
@@ -1228,3 +1223,4 @@ export const COMPANY_PLAN_REGISTERED_PAGES = (() => {
   }
   return set.size
 })()
+

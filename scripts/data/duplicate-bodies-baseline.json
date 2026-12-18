@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 74,
+  "groups": 71,
   "keys": [
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
     "apps/api/scripts/workflow-todo-e2e.mjs::caller | packages/database/scripts/tmp-hr-compensation-e2e.mjs::caller",
@@ -11,9 +11,6 @@
     "apps/miniapp-taro/src/components/Card.tsx::CardFooter | packages/ui-native/src/card.tsx::CardFooter",
     "apps/miniapp-taro/src/components/Card.tsx::CardHeader | packages/ui-native/src/card.tsx::CardHeader",
     "apps/miniapp-taro/src/components/DrawerComponent.tsx::bumpDrawerScroll | apps/miniapp-taro/src/pkg-ai/ranking/detail.tsx::bumpDrawerScroll",
-    "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx::toggleOne | apps/mobile-rn/src/screens/PublishNewScreen.tsx::toggleAccount | apps/web/app/(main)/admin/knowledge-rag/page.tsx::toggleSelect",
-    "apps/web/app/(main)/admin/auth-accounts/page.tsx::handleExport | apps/web/app/(main)/admin/auth-user-vip/page.tsx::handleExport | apps/web/app/(main)/admin/auth-veri-codes/page.tsx::handleExport",
-    "apps/web/app/(main)/admin/dict/page.tsx::toggle | apps/web/app/(main)/admin/edu/course/chapters/page.tsx::toggleExpand | apps/web/app/(main)/admin/security/anomalies/page.tsx::toggleRow | apps/web/src/components/ai/agent-progress-panel.tsx::toggle | apps/web/src/components/ai/checkpoint-history-panel.tsx::toggle | apps/web/src/components/ai/context-reference-panel.tsx::toggle",
     "apps/web/app/(main)/admin/member/departments/page.tsx::submit | apps/web/app/(main)/admin/user-margin/page.tsx::submit",
     "apps/web/app/(main)/edu/parent/bind/page.tsx::handleCreate | apps/web/app/(main)/edu/parent/parent-views.tsx::handleCreate",
     "apps/web/app/(main)/knowledge-base/search/PageClient.tsx::KBSearchPage | apps/web/app/(main)/search/page.tsx::SearchPage",

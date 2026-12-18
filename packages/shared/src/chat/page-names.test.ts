@@ -24,7 +24,7 @@ describe('pageNameFromPath', () => {
   })
 
   it('最长前缀命中:更深子页继承父页名', () => {
-    expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+    expect(pageNameFromPath('/admin/edu/course/pay/some-id')).toBe('课程付费')
     expect(pageNameFromPath('/admin/relay')).toBe('模型网关')
   })
 
@@ -61,7 +61,7 @@ describe('knownPageNameFromPath', () => {
   it('字典命中的精确/最长前缀路径返回中文名', () => {
     expect(knownPageNameFromPath('/orders')).toBe('订单')
     expect(knownPageNameFromPath('/orders/12345')).toBe('订单')
-    expect(knownPageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+    expect(knownPageNameFromPath('/admin/edu/course/pay/some-id')).toBe('课程付费')
   })
 
   it('未登记路径返回 null,不吐末段可读化的英文词', () => {
@@ -112,3 +112,4 @@ describe('isIhuiWebHost', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

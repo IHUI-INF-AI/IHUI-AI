@@ -24,8 +24,8 @@ describe('pageNameFromPath', () => {
   })
 
   it('管理台子路由按最长前缀归到对应页名,公告等新登记路由可命中', () => {
-    // 2026-12-05 共享词典已细化到 /admin/system/tasks,深子页取更精确的页名;未登记目录回落管理台
-    expect(pageNameFromPath('/admin/system/tasks/log/today')).toBe('系统任务')
+    // 共享词典按最长前缀命中,深子页取更精确的页名;未登记目录回落管理台
+    expect(pageNameFromPath('/admin/edu/course/pay/history')).toBe('课程付费')
     expect(pageNameFromPath('/admin/system/unknown/x')).toBe('管理台')
     expect(pageNameFromPath('/news/announcements')).toBe('公告')
     expect(pageNameFromPath('/news/announcements/abc12345')).toBe('公告')
@@ -102,12 +102,12 @@ describe('管理台子页页名', () => {
     // 2026-12-05 第二批 160 条:来源是 zh-CN.json 的 admin.<ns>.title 或页内 h1。
     expect(pageNameFromPath('/admin/ai-feed')).toBe('AI 资讯采集健康看板')
     expect(pageNameFromPath('/admin/distribution/orders')).toBe('分销订单')
-    expect(pageNameFromPath('/admin/edu/course/audit')).toBe('课程审核')
+    expect(pageNameFromPath('/admin/edu/course/pay')).toBe('课程付费')
     expect(pageNameFromPath('/admin/edu/student')).toBe('学员管理')
   })
 
   it('深子页走最长前缀,不会退成"管理台"', () => {
-    expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+    expect(pageNameFromPath('/admin/edu/course/pay/some-id')).toBe('课程付费')
   })
 
   it('模型网关与人事域逐页有名', () => {
@@ -143,3 +143,4 @@ describe('buildPageAssistPrompt', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
