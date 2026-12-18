@@ -34,8 +34,11 @@ describe('NavChrome overlay 顶栏四周遮罩(现成 EdgeFadeMask 24px 边缘�
     expect(halo, 'overlay 档顶栏四周遮罩缺失').not.toBeNull()
     expect(halo!.style.height).toBe(`${MOCK_HEADER_HEIGHT + EDGE_FADE_HEIGHT_PX}px`)
     expect(halo!.style.pointerEvents).toBe('none')
+    // 2026-12-19 圆角修正:遮罩与顶栏同宽,左右各留 HEADER_INSET_PX,不再通栏铺满
+    expect(halo!.style.left, '顶栏遮罩未按栏宽收边').toBe(halo!.style.right)
+    expect(parseFloat(halo!.style.left), '顶栏遮罩左右留边丢了').toBeGreaterThan(0)
 
-    // 上半:页底色实底托住顶栏整块(含左右留白);下半:现成的 24px 边缘渐隐
+    // 上半:页底色实底托住顶栏整块(与栏同宽);下半:现成的 24px 边缘渐隐
     const plate = halo!.children[0] as HTMLElement
     expect(plate.style.height).toBe(`${MOCK_HEADER_HEIGHT}px`)
     expect(plate.style.backgroundColor).toBeTruthy()
@@ -51,6 +54,7 @@ describe('NavChrome overlay 顶栏四周遮罩(现成 EdgeFadeMask 24px 边缘�
 
     expect(SRC).toMatch(/<HeaderSurface/)
     expect(SRC, 'NavChrome 未复用共享 BarHaloMask').toMatch(/<BarHaloMask[\s\S]*?anchor="top"/)
+    expect(SRC, 'NavChrome 遮罩未按顶栏 inset 收边').toMatch(/sideInset=\{HEADER_INSET_PX\}/)
     expect(SRC, 'NavChrome 又挂回旧 BottomFadeMask').not.toMatch(/BottomFadeMask/)
     expect(SRC, 'NavChrome 又接回被否掉的模糊取样').not.toMatch(/blurTarget|BarHaloBlur/)
   })

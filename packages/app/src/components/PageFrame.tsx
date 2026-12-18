@@ -25,6 +25,7 @@ import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
 import { BarHaloMask } from './BarHaloMask'
 import { BarHaloBlurTarget, type BarHaloBlurTargetRef } from './bar-halo-blur'
+import { HEADER_INSET_PX } from './PageHeader'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06;2026-12-18 统一透明悬浮)。
@@ -280,6 +281,11 @@ export function PageFrame({
   )
   const headerNode =
     hasHeader && isValidElement(header) ? (header as ReactElement<Record<string, unknown>>) : null
+  // 遮罩与页头壳同宽:PageHeader 默认左右各留 HEADER_INSET_PX,但不少共享屏显式传
+  // inset={0}(页头通栏),遮罩留边必须跟着页头实际 inset 走,否则圆角外缺口又被盖住。
+  const headerInsetProp = headerNode?.props?.inset
+  const headerHaloInset =
+    typeof headerInsetProp === 'number' ? Math.max(0, headerInsetProp) : HEADER_INSET_PX
   // 底栏透明区真背景模糊(2026-12-19):只有调用屏显式提供取样 ref 才包一层取样容器,
   // 让外层 TabBar 的模糊层能采到本屏正文;无底栏的页面不增加任何原生容器。
   const bodyNode = contentBlurRef ? (
@@ -298,6 +304,7 @@ export function PageFrame({
           anchor="top"
           color={haloColor}
           barPx={effectiveHeaderHeight}
+          sideInset={headerHaloInset}
           style={styles.headerHalo}
           testID="page-header-halo"
         />

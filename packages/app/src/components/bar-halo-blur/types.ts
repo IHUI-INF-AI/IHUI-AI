@@ -44,7 +44,17 @@ export interface BarHaloBlurLayerProps {
   target?: BarHaloBlurTargetRef | null
   /** 目标就绪代次(宿主 onReady 递增,保持既有接线形状) */
   version?: number
-  /** 模糊层定位盒(底栏传胶囊顶沿到屏幕底这块透明可透区) */
+  /**
+   * 底栏胶囊几何(可选,原生采样时从采样源里遮掉胶囊本体,避免白底/图标被糊进
+   * 圆角缺口与下方缝隙):
+   * - maskInsetX:胶囊左右距屏幕边的留边(px)
+   * - maskRadius:胶囊圆角(px)
+   * - maskBottomGap:胶囊底距视图底边的空隙(px,通常为 floatGap)
+   */
+  maskInsetX?: number
+  maskRadius?: number
+  maskBottomGap?: number
+  /** 模糊层定位盒(底栏传胶囊底沿到屏幕底 + 圆角外扩这块透明可透区) */
   style?: StyleProp<ViewStyle>
   testID?: string
 }
