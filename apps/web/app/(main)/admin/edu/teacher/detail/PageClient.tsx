@@ -14,6 +14,7 @@ import { Card, CardContent, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface TeacherDetail {
@@ -35,7 +36,7 @@ export default function EduTeacherDetailPage() {
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'teacher', 'detail', id],
     queryFn: () => eduApi<TeacherDetail>(`/api/admin/users/${id}`),
     enabled: !!id,
@@ -70,7 +71,12 @@ export default function EduTeacherDetailPage() {
             {t('backToTeacherList')}
           </Link>
         </Button>
-        <p className="text-body text-destructive">{(error as Error)?.message ?? t('loadFailed')}</p>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       </div>
     )
 
