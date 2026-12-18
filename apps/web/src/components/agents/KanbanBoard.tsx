@@ -224,7 +224,7 @@ export function KanbanBoard() {
             <button
               type="button"
               onClick={() => void refetchTeams()}
-              className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-label text-destructive transition-colors hover:bg-destructive/10"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-destructive transition-colors hover:bg-destructive/10"
             >
               <span>{t('kanban.teamsLoadFailed')}</span>
               <span className="underline underline-offset-2">{tc('retry')}</span>
