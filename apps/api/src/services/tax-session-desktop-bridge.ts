@@ -19,7 +19,7 @@
  * 项目桌面端自己的内置浏览器窗口。找不到桌面端/调试口时安静返回失败原因。
  */
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { CdpSession, type CdpTarget } from './official-channel/cdp-client.js'
@@ -84,16 +84,48 @@ export function resolveDesktopCdpPorts(): number[] {
 }
 
 /**
+ * 在「用户目录根」（默认 C:\Users）下扫描各用户桌面端写出的 etax-session.json，
+ * 取最近修改的一份。保活进程以 LocalSystem 运行时 %LOCALAPPDATA% 指向系统配置目录、
+ * 看不到用户态桌面端写出的快照，就靠这条兜底找到真实文件。
+ */
+export function findDesktopSnapshotUnderUsersRoot(usersRoot: string): string {
+  try {
+    let bestPath = ''
+    let bestMtimeMs = -1
+    for (const name of readdirSync(usersRoot)) {
+      const candidate = join(usersRoot, name, 'AppData', 'Local', 'com.ihui.desktop', 'etax-session.json')
+      try {
+        const st = statSync(candidate)
+        if (!st.isFile()) continue
+        if (st.mtimeMs > bestMtimeMs) {
+          bestMtimeMs = st.mtimeMs
+          bestPath = candidate
+        }
+      } catch {
+        // 该用户没有桌面端数据目录，换下一个
+      }
+    }
+    return bestPath
+  } catch {
+    return ''
+  }
+}
+
+/**
  * 解析桌面端快照文件路径。
- * 保活进程以 LocalSystem 运行，%LOCALAPPDATA% 指向系统配置目录、看不到用户态桌面端写出的
- * 快照，因此生产由启动器用 TAX_DESKTOP_SNAPSHOT_FILE 显式指向运行桌面端的用户目录。
+ * 优先用启动器显式配置的 TAX_DESKTOP_SNAPSHOT_FILE；未配置时先看本进程 %LOCALAPPDATA%，
+ * 不存在（LocalSystem 场景）则扫描 C:\Users\* 找最近修改的桌面端快照。
  */
 export function resolveDesktopSnapshotFile(): string {
   const explicit = String(process.env.TAX_DESKTOP_SNAPSHOT_FILE || '').trim()
   if (explicit) return explicit
   const localAppData = String(process.env.LOCALAPPDATA || '').trim()
-  if (!localAppData) return ''
-  return join(localAppData, 'com.ihui.desktop', 'etax-session.json')
+  const ownCandidate = localAppData ? join(localAppData, 'com.ihui.desktop', 'etax-session.json') : ''
+  if (ownCandidate && existsSync(ownCandidate)) return ownCandidate
+  const usersRoot = join(String(process.env.SystemDrive || 'C:'), 'Users')
+  const scanned = findDesktopSnapshotUnderUsersRoot(usersRoot)
+  if (scanned) return scanned
+  return ownCandidate
 }
 
 export function readDesktopSnapshotFile(file: string): DesktopSnapshotFile | null {
