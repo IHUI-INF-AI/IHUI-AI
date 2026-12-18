@@ -5446,14 +5446,38 @@ if (-not (Test-HealthGate)) {
         # 恢复 ⇒ 只留一条 ENTRY-SELFHEAL 日志,不寄信;仍坏 ⇒ 按「公网入口异常(发布已完成)」
         # 的 warning 级发一封(标题不再冒充「部署失败」)。
         $entryRecovered = $false
+        # 本机生产隧道由 Windows 计划任务 IHUI-Cloudflared 承载（不存在 Cloudflared 服务）；
+        # 老部署机上的 Cloudflared/CloudflaredApi 服务仍兼容处理。cloudflared 进程活着但
+        # 到 Cloudflare 边缘的连接全部断开时，公网就是 530，必须重启隧道才能恢复。
+        foreach ($cfSvcName in @('Cloudflared', 'CloudflaredApi')) {
+            try {
+                $cfSvc = Get-Service -Name $cfSvcName -ErrorAction Stop
+                if ($cfSvc.Status -ne 'Running') {
+                    Start-Service -Name $cfSvcName -ErrorAction Stop
+                    Log "ENTRY-SELFHEAL $cfSvcName 原状态=$($cfSvc.Status) ⇒ 已拉起"
+                }
+            } catch {
+                Log "WARN  ENTRY-SELFHEAL 检查/拉起 $cfSvcName 失败(不影响后续复探):$($_.Exception.Message)"
+            }
+        }
         try {
-            $cfSvc = Get-Service -Name Cloudflared -ErrorAction Stop
-            if ($cfSvc.Status -ne 'Running') {
-                Start-Service -Name Cloudflared -ErrorAction Stop
-                Log "ENTRY-SELFHEAL Cloudflared 原状态=$($cfSvc.Status) ⇒ 已拉起"
+            $cfTask = Get-ScheduledTask -TaskName 'IHUI-Cloudflared' -ErrorAction SilentlyContinue
+            if ($cfTask) {
+                $cfProc = @(Get-Process -Name cloudflared -ErrorAction SilentlyContinue)
+                $taskState = $cfTask.State
+                if ("$taskState" -eq 'Running') {
+                    Stop-ScheduledTask -TaskName 'IHUI-Cloudflared' -ErrorAction SilentlyContinue
+                    $waitExit = 0
+                    while ($waitExit -lt 5 -and @(Get-Process -Name cloudflared -ErrorAction SilentlyContinue).Count -gt 0) {
+                        Start-Sleep -Seconds 1
+                        $waitExit++
+                    }
+                }
+                Start-ScheduledTask -TaskName 'IHUI-Cloudflared' -ErrorAction Stop
+                Log "ENTRY-SELFHEAL 计划任务 IHUI-Cloudflared 状态=$taskState 进程数=$($cfProc.Count) ⇒ 已重启隧道任务"
             }
         } catch {
-            Log "WARN  ENTRY-SELFHEAL 检查/拉起 Cloudflared 失败(不影响后续复探):$($_.Exception.Message)"
+            Log "WARN  ENTRY-SELFHEAL 重启计划任务 IHUI-Cloudflared 失败(不影响后续复探):$($_.Exception.Message)"
         }
         $healBudgetSec = 90
         if ($env:IHUI_DEPLOY_ENTRY_HEAL_SEC -and $env:IHUI_DEPLOY_ENTRY_HEAL_SEC -match '^[1-9]\d*$') { $healBudgetSec = [int]$env:IHUI_DEPLOY_ENTRY_HEAL_SEC }
