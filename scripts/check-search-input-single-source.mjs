@@ -229,20 +229,39 @@ function hasSearchSemantics(body, tag, index) {
   return /<Search\b/.test(pre)
 }
 
+// 纯转出壳:去注释后每一行都必须是 `export … from '…'` 形态(允许 export type / 多行花括号),
+// 且至少有一条 export。任何函数体、组件、样式对象、JSX 出现即不算壳。
+function isPureReExportShell(body) {
+  const lines = body
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length === 0) return false
+  const joined = lines.join(' ')
+  // 去掉所有合法的 `export [type] { … } from '…'` 之后必须什么都不剩
+  const rest = joined.replace(/export\s+(?:type\s+)?\{[^}]*\}\s+from\s+(['"])[^'"]+\1;?/g, '')
+  return rest.trim() === ''
+}
+
 function countSearchBox(rawText, file) {
   const out = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0, S6: 0 }
   if (EXEMPT_RE.test(rawText)) return out
 
+  const body = hideComments(rawText)
+
   // S1:路径判据(代码里出现的文件本身就是实现实现文件)
+  // 纯转出壳不算第二实现:文件里除 `export { X } from '…'` / `export type { X } from '…'`
+  // 之外没有任何代码(零组件、零样式),实现仍只有 SearchInput.tsx 一份。
+  // 之所以必须放行:Next 的 optimizePackageImports 只认包内相对转出,ui-react 若在
+  // src/index.ts 里直接转出会被 LucideBarrelGuard 构建期判死(2026-12-18 b87c1c74b0)。
   const base = file.split('/').pop().toLowerCase()
   if (
     /^(search-input(?:-rn|-web)?|searchinput(?:web)?)\.(tsx?|jsx?)$/.test(base) &&
-    !ALLOWED_IMPL_FILES.has(file)
+    !ALLOWED_IMPL_FILES.has(file) &&
+    !isPureReExportShell(body)
   ) {
     out.S1 = 1
   }
-
-  const body = hideComments(rawText)
 
   if (isWebOrExt(file)) {
     // S2:Web/扩展裸 input 手写搜索框
@@ -361,6 +380,20 @@ function selfTest() {
       file: 'packages/app/src/components/SearchInput.tsx',
       id: 'S1',
       want: 0,
+    },
+    {
+      // 纯转出壳(Next 桶优化需要)不算第二实现
+      text: `// 注释\nexport { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'\nexport type { SearchInputProps } from '@ihui/rn-app/components/SearchInputWeb'`,
+      file: 'packages/ui-react/src/components/search-input.tsx',
+      id: 'S1',
+      want: 0,
+    },
+    {
+      // 壳里只要夹带一点实现就必须红
+      text: `export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'\nconst PAD = 12`,
+      file: 'packages/ui-react/src/components/search-input.tsx',
+      id: 'S1',
+      want: 1,
     },
     {
       text: '<input type="search" value={q} />',
