@@ -32,6 +32,7 @@ import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton, masterButtonVariants } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
+import { CreatedAgentsRowMenu, type RowMenuItem } from './created-agents-row-menu'
 import { judgeAgentHealth } from './master-agent-health'
 import { healthHintTextOf, healthLabelTextOf } from './master-health-text'
 import type { UnifiedAgentItem } from './master-types'
@@ -81,6 +82,58 @@ export function UnifiedAgentRow({
         lastRunAt: reg.stats?.lastRunAt ?? null,
       })
     : null
+  // 「管理」菜单条目（2026-12-18 主次收口）：注册表卡片除「派活 / 对话」外的动作都收在这里，
+  // 动作本体仍是 ctx 上同一套回调（查看/编辑、复制、停用/启用、删除），不另写一份。
+  const moreItems: RowMenuItem[] = []
+  if (reg) {
+    if (reg.isBuiltin) {
+      moreItems.push({
+        key: 'view',
+        label: t('view'),
+        testId: 'row-more-view',
+        icon: Eye,
+        onSelect: () => ctx.setViewingId(reg.id),
+      })
+    } else {
+      moreItems.push({
+        key: 'edit',
+        label: t('edit'),
+        testId: 'row-more-edit',
+        icon: Pencil,
+        onSelect: () => ctx.setEditingId(reg.id),
+      })
+    }
+    moreItems.push({
+      key: 'copy',
+      label: t('copy'),
+      testId: 'row-more-copy',
+      icon: Copy,
+      onSelect: () => void ctx.copyDefinition(reg),
+      disabled: ctx.copyingId === reg.id,
+    })
+    if (!isMaster) {
+      moreItems.push({
+        key: 'toggle',
+        label: reg.status === 'active' ? t('disable') : t('enable'),
+        testId: 'row-more-toggle',
+        icon: reg.status === 'active' ? PauseCircle : PlayCircle,
+        onSelect: () => void ctx.toggleDefinition(reg),
+        disabled: ctx.busyId === reg.id,
+      })
+    }
+    if (!reg.isBuiltin) {
+      moreItems.push({
+        key: 'delete',
+        label: t('delete'),
+        testId: 'row-more-delete',
+        icon: Trash2,
+        onSelect: () => ctx.openDelete(reg),
+        disabled: ctx.busyId === reg.id,
+        tone: 'danger',
+      })
+    }
+  }
+
   return (
     <li
       key={`${item.source}:${item.id}`}
@@ -174,31 +227,9 @@ export function UnifiedAgentRow({
             <MessageCircle className="h-3.5 w-3.5" />
             {t('chat')}
           </MasterButton>
-          {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
-                                  不给「编辑」这个点了必失败的入口；但提示词/模型/工具
-                                  是用户最想看的内容，给「查看」只读打开同一抽屉。 */}
-          {reg.isBuiltin ? (
-            <MasterButton onClick={() => ctx.setViewingId(reg.id)}>
-              <Eye className="h-3.5 w-3.5" />
-              {t('view')}
-            </MasterButton>
-          ) : (
-            <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
-              <Pencil className="h-3.5 w-3.5" />
-              {t('edit')}
-            </MasterButton>
-          )}
-          <MasterButton
-            onClick={() => void ctx.copyDefinition(reg)}
-            disabled={ctx.copyingId === reg.id}
-          >
-            {ctx.copyingId === reg.id ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {t('copy')}
-          </MasterButton>
+          {/* 主次收口（2026-12-18）：卡面只常驻「派活 / 对话」两个主操作，查看/编辑、复制、
+              停用/启用、删除全收进「管理」菜单 —— 一屏 10 张卡不再铺出 50 枚同款按钮。 */}
+          <CreatedAgentsRowMenu items={moreItems} />
           {isMaster ? (
             <span
               data-testid="master-permanent"
@@ -207,31 +238,7 @@ export function UnifiedAgentRow({
               <ShieldCheck className="h-3.5 w-3.5" />
               {t('neverStop')}
             </span>
-          ) : (
-            <MasterButton
-              onClick={() => void ctx.toggleDefinition(reg)}
-              disabled={ctx.busyId === reg.id}
-            >
-              {ctx.busyId === reg.id ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : reg.status === 'active' ? (
-                <PauseCircle className="h-3.5 w-3.5" />
-              ) : (
-                <PlayCircle className="h-3.5 w-3.5" />
-              )}
-              {reg.status === 'active' ? t('disable') : t('enable')}
-            </MasterButton>
-          )}
-          {reg.isBuiltin ? null : (
-            <MasterButton
-              onClick={() => ctx.openDelete(reg)}
-              disabled={ctx.busyId === reg.id}
-              tone="danger"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('delete')}
-            </MasterButton>
-          )}
+          ) : null}
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">
