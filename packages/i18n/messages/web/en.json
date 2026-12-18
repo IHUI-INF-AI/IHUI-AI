@@ -33833,5 +33833,25 @@
     "outcomeResumeFailed": "Resume failed. Try again later.",
     "outcomeDefault": "The action has taken effect.",
     "defaultMasterName": "Supervisor"
+  },
+  "masterOrg": {
+    "defaultMasterName": "Supervisor",
+    "sourceRegistryHint": "Can take dispatches; has versions and a run ledger",
+    "sourceWorkspaceHint": "Listed on the marketplace; joins supervisor dispatch once connected",
+    "sourceSubagentHint": "Custom sub-agent roles (saved long-term; editable or deletable)",
+    "sourceRegistry": "Registry",
+    "sourceWorkspace": "Workspace",
+    "sourceSubagent": "Custom roles",
+    "dispatchedTimes": "Dispatched {count} times",
+    "recent7d": "{count} times in 7 days · {rate}% success",
+    "neverDispatched": "No tasks dispatched yet",
+    "rowAria": "View record and recent runs for {name}",
+    "unifiedDispatch": "Unified dispatch",
+    "emptyDesc": "There are no sub-agents available for dispatch yet. Use New agent, or connect workspace entries to supervisor dispatch under All.",
+    "summaryWithRuns": "{total} report in total: {active} active, {ran} actually ran tasks. Grouped by source → role below; switch back to the list view to chat, edit, disable, or delete.",
+    "summaryNoRuns": "{total} report in total: {active} active, none have run tasks yet. Grouped by source → role below; switch back to the list view to chat, edit, disable, or delete.",
+    "roleCount": "{count}",
+    "collapse": "Collapse",
+    "expandMore": "Show {more} more ({shown}/{total} shown)"
   }
 }

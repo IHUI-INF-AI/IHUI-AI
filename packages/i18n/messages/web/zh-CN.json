@@ -33843,5 +33843,25 @@
     "outcomeResumeFailed": "继续失败了，稍后再试。",
     "outcomeDefault": "操作已经生效。",
     "defaultMasterName": "总管"
+  },
+  "masterOrg": {
+    "defaultMasterName": "总管",
+    "sourceRegistryHint": "能派单、有版本与运行账本",
+    "sourceWorkspaceHint": "上架在市场，接进派单面后才归总管调度",
+    "sourceSubagentHint": "自定义子智能体角色（长期保存，可编辑或删除）",
+    "sourceRegistry": "注册表",
+    "sourceWorkspace": "工作台",
+    "sourceSubagent": "自定义角色",
+    "dispatchedTimes": "派过 {count} 次",
+    "recent7d": "近 7 天 {count} 次 · 成功率 {rate}%",
+    "neverDispatched": "还没派过活",
+    "rowAria": "查看{name}的履历与最近运行",
+    "unifiedDispatch": "统一调度",
+    "emptyDesc": "现在还没有能被调度的下属智能体。去「新建智能体」或在「全部」里把工作台条目接进总管调度。",
+    "summaryWithRuns": "手下一共 {total} 个：{active} 个在用，{ran} 个真跑过活。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。",
+    "summaryNoRuns": "手下一共 {total} 个：{active} 个在用，都还没跑过活。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。",
+    "roleCount": "{count} 个",
+    "collapse": "收起",
+    "expandMore": "再显示 {more} 个（已显示 {shown}/{total}）"
   }
 }

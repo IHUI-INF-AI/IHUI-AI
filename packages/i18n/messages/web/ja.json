@@ -33837,5 +33837,25 @@
     "outcomeResumeFailed": "再開に失敗しました。後でもう一度お試しください。",
     "outcomeDefault": "操作は反映されました。",
     "defaultMasterName": "スーパーバイザー"
+  },
+  "masterOrg": {
+    "defaultMasterName": "スーパーバイザー",
+    "sourceRegistryHint": "派遣可能、バージョンと実行台帳あり",
+    "sourceWorkspaceHint": "マーケットに掲載中。派遣面に接続するとスーパーバイザー管轄になります",
+    "sourceSubagentHint": "カスタムサブエージェント職種（長期保存、編集・削除可能）",
+    "sourceRegistry": "レジストリ",
+    "sourceWorkspace": "ワークスペース",
+    "sourceSubagent": "カスタム職種",
+    "dispatchedTimes": "{count} 回派遣済み",
+    "recent7d": "直近 7 日 {count} 回 · 成功率 {rate}%",
+    "neverDispatched": "まだ仕事を任せていません",
+    "rowAria": "{name}の経歴と最近の実行を見る",
+    "unifiedDispatch": "統一派遣",
+    "emptyDesc": "派遣できる部下エージェントはまだいません。「新規エージェント」から作るか、「すべて」でワークスペース項目をスーパーバイザー派遣に接続してください。",
+    "summaryWithRuns": "部下は計 {total} 体：{active} 体が稼働中、{ran} 体が実際に仕事を実行済み。以下は「体系 → 職種」順です。リスト表示に戻ると会話・編集・停止・削除ができます。",
+    "summaryNoRuns": "部下は計 {total} 体：{active} 体が稼働中、まだ仕事を実行したものはありません。以下は「体系 → 職種」順です。リスト表示に戻ると会話・編集・停止・削除ができます。",
+    "roleCount": "{count} 体",
+    "collapse": "折りたたむ",
+    "expandMore": "さらに {more} 体表示（{shown}/{total} 表示中）"
   }
 }

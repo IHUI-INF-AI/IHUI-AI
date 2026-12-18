@@ -33836,5 +33836,25 @@
     "outcomeResumeFailed": "재개에 실패했습니다. 나중에 다시 시도하세요.",
     "outcomeDefault": "조치가 반영되었습니다.",
     "defaultMasterName": "슈퍼바이저"
+  },
+  "masterOrg": {
+    "defaultMasterName": "슈퍼바이저",
+    "sourceRegistryHint": "배정 가능, 버전과 실행 장부 있음",
+    "sourceWorkspaceHint": "마켓에 등록됨. 배정 화면에 연결해야 슈퍼바이저가 관리합니다",
+    "sourceSubagentHint": "사용자 지정 하위 에이전트 역할(장기 저장, 편집·삭제 가능)",
+    "sourceRegistry": "레지스트리",
+    "sourceWorkspace": "워크스페이스",
+    "sourceSubagent": "사용자 지정 역할",
+    "dispatchedTimes": "{count}회 배정됨",
+    "recent7d": "최근 7일 {count}회 · 성공률 {rate}%",
+    "neverDispatched": "아직 작업을 맡기지 않음",
+    "rowAria": "{name}의 이력과 최근 실행 보기",
+    "unifiedDispatch": "통합 배정",
+    "emptyDesc": "아직 배정할 수 있는 하위 에이전트가 없습니다. 「새 에이전트」로 만들거나 「전체」에서 워크스페이스 항목을 슈퍼바이저 배정에 연결하세요.",
+    "summaryWithRuns": "부하 총 {total}명: {active}명 사용 중, {ran}명 실제 작업 실행. 아래는 「체계 → 역할」 순이며 목록 보기로 돌아가면 대화·편집·중지·삭제가 가능합니다.",
+    "summaryNoRuns": "부하 총 {total}명: {active}명 사용 중, 아직 작업을 실행한 인원이 없습니다. 아래는 「체계 → 역할」 순이며 목록 보기로 돌아가면 대화·편집·중지·삭제가 가능합니다.",
+    "roleCount": "{count}명",
+    "collapse": "접기",
+    "expandMore": "{more}명 더 보기({shown}/{total} 표시 중)"
   }
 }
