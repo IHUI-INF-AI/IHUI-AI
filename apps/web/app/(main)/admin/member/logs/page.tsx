@@ -14,6 +14,7 @@ import { SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminTablePage, DataTable, type Column } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface LogRow {
   id: string
@@ -34,7 +35,7 @@ export default function AdminMemberLogsPage() {
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
 
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'member', 'logs', search, status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -137,6 +138,16 @@ export default function AdminMemberLogsPage() {
         data={list}
         rowKey={(l) => l.id}
         loading={isLoading}
+        errorState={
+          error ? (
+            <ErrorState
+              dense
+              message="会员日志加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
+          ) : undefined
+        }
         emptyState="暂无日志"
       />
     </AdminTablePage>

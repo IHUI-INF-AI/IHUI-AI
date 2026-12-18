@@ -25,6 +25,7 @@ import PlatformList from './PlatformList'
 import type { ImPlatformMeta } from '@ihui/types'
 import type { TabKey } from './types'
 import { PageShell, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function PageClient() {
   const qc = useQueryClient()
@@ -52,6 +53,12 @@ export default function PageClient() {
     [platformsQuery.data],
   )
   const isLoadingMeta = platformsQuery.isLoading || adaptersQuery.isLoading
+  const metaError = platformsQuery.error ?? adaptersQuery.error ?? statusQuery.error
+  const retryMeta = () => {
+    void platformsQuery.refetch()
+    void adaptersQuery.refetch()
+    void statusQuery.refetch()
+  }
 
   // 默认选中第一个平台
   React.useEffect(() => {
@@ -96,6 +103,16 @@ export default function PageClient() {
               <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 加载平台元数据…
+              </CardContent>
+            </Card>
+          ) : metaError ? (
+            <Card>
+              <CardContent>
+                <ErrorState
+                  message="IM 渠道元数据加载失败"
+                  hint={(metaError as Error).message}
+                  onRetry={retryMeta}
+                />
               </CardContent>
             </Card>
           ) : platforms.length === 0 ? (
@@ -144,7 +161,19 @@ export default function PageClient() {
         </TabsContent>
 
         <TabsContent value="history" className="mt-4">
-          <MessageHistory platforms={platforms} />
+          {platformsQuery.error ? (
+            <Card>
+              <CardContent>
+                <ErrorState
+                  message="平台列表加载失败"
+                  hint={(platformsQuery.error as Error).message}
+                  onRetry={() => void platformsQuery.refetch()}
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <MessageHistory platforms={platforms} />
+          )}
         </TabsContent>
       </Tabs>
     </PageShell>

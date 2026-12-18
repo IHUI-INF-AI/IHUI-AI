@@ -16,6 +16,7 @@ import { AiGcDialog } from './AiGcDialog'
 import { PAGE_SIZE, api, EMPTY } from './helpers'
 import type { AiGcItem, AiGcList } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AiGcPage() {
   const t = useTranslations('admin.aiGc')
@@ -25,7 +26,7 @@ export default function AiGcPage() {
   const [form, setForm] = React.useState<AiGcItem>(EMPTY)
   const [page, setPage] = React.useState(1)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-gc', page],
     queryFn: () => api<AiGcList>(`/api/admin/ai-gc?page=${page}&pageSize=${PAGE_SIZE}`),
   })
@@ -101,13 +102,21 @@ export default function AiGcPage() {
         </Button>
       </div>
 
-      <AiGcTable
-        list={list}
-        isLoading={isLoading}
-        delPending={delMut.isPending}
-        onEdit={openEdit}
-        onDelete={handleDelete}
-      />
+      {error ? (
+        <ErrorState
+          message="AI 内容列表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <AiGcTable
+          list={list}
+          isLoading={isLoading}
+          delPending={delMut.isPending}
+          onEdit={openEdit}
+          onDelete={handleDelete}
+        />
+      )}
 
       {total > PAGE_SIZE && (
         <ListPager

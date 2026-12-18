@@ -25,6 +25,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface UsageRow {
   id: string
@@ -51,12 +52,12 @@ export default function AdminApiPlatformUsagePage() {
   const t = useTranslations('adminApiUsage')
   const [range, setRange] = React.useState('7d')
 
-  const { data: summary } = useQuery({
+  const { data: summary, error: summaryError, refetch: refetchSummary } = useQuery({
     queryKey: ['admin', 'api-platform', 'usage', 'summary', range],
     queryFn: () => apiOrThrow<UsageSummary>(`/api/admin/api-platform/usage/summary?range=${range}`),
   })
 
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], isLoading, error: rowsError, refetch: refetchRows } = useQuery({
     queryKey: ['admin', 'api-platform', 'usage', range],
     queryFn: () =>
       apiOrThrow<{ list: UsageRow[] }>(`/api/admin/api-platform/usage?range=${range}`).then(
@@ -66,6 +67,7 @@ export default function AdminApiPlatformUsagePage() {
 
   const successRate =
     summary && summary.totalCalls > 0 ? (summary.totalSuccess / summary.totalCalls) * 100 : 0
+  const loadError = summaryError ?? rowsError
   const cards = [
     {
       key: 'totalCalls',
@@ -176,40 +178,53 @@ export default function AdminApiPlatformUsagePage() {
         </Select>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
-        {cards.map((c) => {
-          const Icon = c.icon
-          return (
-            <Card key={c.key}>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-label font-medium text-muted-foreground">
-                  <Icon className="h-3.5 w-3.5" />
-                  {c.label}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className={cn('text-display font-bold', c.cls)}>
-                  {typeof c.value === 'number' ? formatNumber(c.value) : c.value}
-                </div>
-                {c.key === 'success' && (
-                  <div className="mt-1 text-label text-muted-foreground">
-                    {t('successRate')} {successRate.toFixed(1)}%
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )
-        })}
-      </div>
+      {loadError ? (
+        <ErrorState
+          message="接口用量数据加载失败"
+          hint={(loadError as Error).message}
+          onRetry={() => {
+            void refetchSummary()
+            void refetchRows()
+          }}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+            {cards.map((c) => {
+              const Icon = c.icon
+              return (
+                <Card key={c.key}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center gap-2 text-label font-medium text-muted-foreground">
+                      <Icon className="h-3.5 w-3.5" />
+                      {c.label}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className={cn('text-display font-bold', c.cls)}>
+                      {typeof c.value === 'number' ? formatNumber(c.value) : c.value}
+                    </div>
+                    {c.key === 'success' && (
+                      <div className="mt-1 text-label text-muted-foreground">
+                        {t('successRate')} {successRate.toFixed(1)}%
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
 
-      <DataTable<(typeof rows)[number]>
-        columns={columns}
-        data={rows}
-        rowKey={(r, index) => String(r.id ?? index)}
-        loading={isLoading}
-        emptyState={<>{t('noData')}</>}
-        rowClassName="hover:bg-muted/30"
-      />
+          <DataTable<(typeof rows)[number]>
+            columns={columns}
+            data={rows}
+            rowKey={(r, index) => String(r.id ?? index)}
+            loading={isLoading}
+            emptyState={<>{t('noData')}</>}
+            rowClassName="hover:bg-muted/30"
+          />
+        </>
+      )}
     </AdminPageContainer>
   )
 }

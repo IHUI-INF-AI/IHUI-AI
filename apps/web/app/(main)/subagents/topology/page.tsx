@@ -16,6 +16,7 @@ import {
   SWARM_ROLE_LABEL,
   SWARM_STATUS_LABEL,
 } from '@/components/subagents/SwarmTopologyView'
+import { ErrorState } from '@/components/common/ErrorState'
 import type { AgentRole, DispatchStatus } from '@ihui/shared/subagents/index'
 
 const ROLE_DOT: Record<AgentRole, string> = {
@@ -106,6 +107,13 @@ export default function SubagentTopologyPage() {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               加载中...
             </div>
+          ) : topoQ.error ? (
+            <ErrorState
+              dense
+              message="拓扑数据加载失败"
+              hint={(topoQ.error as Error).message}
+              onRetry={() => void topoQ.refetch()}
+            />
           ) : (
             <SwarmTopologyView topology={topology} />
           )}

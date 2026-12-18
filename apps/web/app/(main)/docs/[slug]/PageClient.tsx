@@ -13,6 +13,7 @@ import { BookOpen, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { type DocDetail } from '@/lib/content'
 import { MarkdownBody } from '@/components/docs/markdown-body'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface PageClientProps {
   /** 服务端探针已取到的正文(命中时直接进首屏 HTML,省一次往返也让 H1 在 SSR 里就位) */
@@ -30,7 +31,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
     day: '2-digit',
   })
 
-  const { data: detail, isLoading } = useQuery({
+  const { data: detail, isLoading, error, refetch } = useQuery({
     queryKey: ['doc-detail', slug],
     queryFn: () => apiOrThrow<DocDetail>(`/api/docs/${encodeURIComponent(slug)}`),
     retry: false,
@@ -71,6 +72,12 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {tc('loading')}
         </p>
+      ) : error && !doc ? (
+        <ErrorState
+          message="文档加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       ) : doc ? (
         <article>
           <MarkdownBody content={doc.content} />
