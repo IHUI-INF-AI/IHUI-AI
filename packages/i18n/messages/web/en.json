@@ -32465,5 +32465,19 @@
     "bulkDisable": "Disable",
     "bulkEnable": "Enable",
     "bulkDelete": "Delete"
+  },
+  "createdAgentsEmpty": {
+    "title": "You have no agents of your own yet",
+    "introWithCount": "Say “build me one…” and it gets built; you can also dispatch right away — {count} ready-made agents are available:",
+    "intro": "Say “build me one…” and the supervisor will create it and put it on this screen.",
+    "listError": "Your own list could not be loaded this time ({reason}).",
+    "retry": "Retry",
+    "loading": "Checking which agents can take work…",
+    "unifiedError": "The ready-made list could not be loaded this time.",
+    "dispatchAria": "Dispatch a task to {name}",
+    "dispatch": "Dispatch",
+    "collapse": "Collapse",
+    "expand": "Show {count} more",
+    "promptHint": "Not sure who to assign? Tell the supervisor the goal and it will pick. You can also start with one of these three lines (tap to fill the chat, not send):"
   }
 }

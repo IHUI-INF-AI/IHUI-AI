@@ -32443,5 +32443,19 @@
     "bulkDisable": "停用",
     "bulkEnable": "启用",
     "bulkDelete": "删除"
+  },
+  "createdAgentsEmpty": {
+    "title": "还没有你自己的智能体",
+    "introWithCount": "说一句“帮我建一个…”就能建；不建也能直接派活 —— 现在有 {count} 只现成的：",
+    "intro": "说一句“帮我建一个…”，总管会照你说的建好，并挂到这一屏。",
+    "listError": "你自己那份清单这次没读到（{reason}）。",
+    "retry": "重试",
+    "loading": "正在看现在有哪些手能干活…",
+    "unifiedError": "现成的清单这次没取到。",
+    "dispatchAria": "派一件活给{name}",
+    "dispatch": "派一件活",
+    "collapse": "收起来",
+    "expand": "展开剩下 {count} 只",
+    "promptHint": "不知道派给谁？直接跟总管说目标，它会自己挑人。也可以照这三句说（点一下填进对话，不直接发）："
   }
 }
