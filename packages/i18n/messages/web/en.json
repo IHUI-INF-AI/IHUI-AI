@@ -18202,6 +18202,7 @@
     },
     "loadingOrder": "Loading order...",
     "missingOrderNo": "Missing order number",
+    "pollExhausted": "Auto-refresh stopped. Reopen this page later to check the payment result.",
     "statusCancelled": "Order Cancelled",
     "statusFailed": "Payment Failed",
     "statusPaid": "Payment Successful",

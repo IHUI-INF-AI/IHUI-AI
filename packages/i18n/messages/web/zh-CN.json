@@ -18202,6 +18202,7 @@
     },
     "loadingOrder": "加载订单中...",
     "missingOrderNo": "缺少订单号参数",
+    "pollExhausted": "自动刷新已停止，请稍后重新打开本页查看支付结果。",
     "statusCancelled": "订单已取消",
     "statusFailed": "支付失败",
     "statusPaid": "支付成功",

@@ -18222,6 +18222,7 @@
     },
     "loadingOrder": "주문 로딩 중...",
     "missingOrderNo": "주문번호 누락",
+    "pollExhausted": "자동 새로고침이 중지되었습니다. 나중에 이 페이지를 다시 열어 결제 결과를 확인하세요.",
     "statusCancelled": "주문 취소됨",
     "statusFailed": "결제 실패",
     "statusPaid": "결제 성공",

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   getDueReviews,
   getReviewStats,
@@ -78,6 +79,7 @@ function StatCard({
 
 export default function ReviewPage() {
   const t = useTranslations('learn.dailyReview')
+  const tc = useTranslations('common')
   const [reviews, setReviews] = React.useState<ReviewQuestion[]>([])
   const [stats, setStats] = React.useState<ReviewStats | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -87,9 +89,12 @@ export default function ReviewPage() {
   const [submitting, setSubmitting] = React.useState(false)
   const [result, setResult] = React.useState<ReviewResult | null>(null)
   const [reviewedCount, setReviewedCount] = React.useState(0)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setError(null)
     Promise.all([getDueReviews(1, 20), getReviewStats()])
       .then(([due, st]) => {
         if (cancelled) return
@@ -101,7 +106,7 @@ export default function ReviewPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [reloadKey])
 
   const current = reviews[index]
 
@@ -137,8 +142,12 @@ export default function ReviewPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-3xl ui-card form-error-box">
-        {error}
+      <div className="mx-auto w-full max-w-3xl px-4 py-4">
+        <ErrorState
+          message={error || tc('loadFailed')}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }
@@ -157,7 +166,6 @@ export default function ReviewPage() {
           icon={Gauge}
           label={t('statAvgDifficulty')}
           value={stats?.avgEaseFactor?.toFixed(2) ?? '—'}
-          hint="ease factor"
         />
       </div>
 
