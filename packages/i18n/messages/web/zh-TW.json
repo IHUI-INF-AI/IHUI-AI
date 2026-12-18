@@ -19458,7 +19458,24 @@
       "businessAction": "提交企業諮詢",
       "supportTitle": "客服支援",
       "supportDesc": "帳戶、計費與使用問題可透過幫助中心提交工單",
-      "supportAction": "前往幫助中心"
+      "supportAction": "前往幫助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "加入客服 QQ 進行線上諮詢",
+        "wechat": "官方微信",
+        "wechatDesc": "加入官方微信取得支援",
+        "email": "信箱",
+        "emailDesc": "寄送郵件諮詢合作與支援",
+        "phone": "電話",
+        "phoneDesc": "直接致電客服諮詢"
+      },
+      "hours": {
+        "title": "服務時間",
+        "weekday": "工作日",
+        "weekend": "週末",
+        "holiday": "國定假日",
+        "closed": "暫停服務"
+      }
     },
     "contextLength": "上下文長度",
     "detail": {

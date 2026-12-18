@@ -19468,7 +19468,24 @@
       "businessAction": "Submit enterprise inquiry",
       "supportTitle": "Customer support",
       "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
-      "supportAction": "Go to help center"
+      "supportAction": "Go to help center",
+      "channels": {
+        "qq": "QQ support",
+        "qqDesc": "Add our support QQ for online help",
+        "wechat": "Official WeChat",
+        "wechatDesc": "Add our official WeChat for support",
+        "email": "Email",
+        "emailDesc": "Email us for partnerships and support",
+        "phone": "Phone",
+        "phoneDesc": "Call our support line directly"
+      },
+      "hours": {
+        "title": "Service hours",
+        "weekday": "Weekdays",
+        "weekend": "Weekends",
+        "holiday": "Public holidays",
+        "closed": "Closed"
+      }
     },
     "contextLength": "Context",
     "detail": {

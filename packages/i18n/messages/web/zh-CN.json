@@ -19468,7 +19468,24 @@
       "businessAction": "提交企业咨询",
       "supportTitle": "客服支持",
       "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
-      "supportAction": "前往帮助中心"
+      "supportAction": "前往帮助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "添加客服 QQ 进行在线咨询",
+        "wechat": "官方微信",
+        "wechatDesc": "添加官方微信获取支持",
+        "email": "邮箱",
+        "emailDesc": "发送邮件咨询合作与支持",
+        "phone": "电话",
+        "phoneDesc": "直接致电客服咨询"
+      },
+      "hours": {
+        "title": "服务时间",
+        "weekday": "工作日",
+        "weekend": "周末",
+        "holiday": "节假日",
+        "closed": "暂停服务"
+      }
     },
     "contextLength": "上下文长度",
     "detail": {

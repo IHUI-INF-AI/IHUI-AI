@@ -19488,7 +19488,24 @@
       "businessAction": "기업 문의 제출",
       "supportTitle": "고객 지원",
       "supportDesc": "계정, 결제 및 사용 문제는 도움말 센터에서 티켓을 제출해 주세요",
-      "supportAction": "도움말 센터로 이동"
+      "supportAction": "도움말 센터로 이동",
+      "channels": {
+        "qq": "QQ 고객지원",
+        "qqDesc": "고객지원 QQ를 추가해 온라인 상담",
+        "wechat": "공식 위챗",
+        "wechatDesc": "공식 위챗을 추가해 지원 받기",
+        "email": "이메일",
+        "emailDesc": "이메일로 제휴 및 지원 문의",
+        "phone": "전화",
+        "phoneDesc": "고객지원 전화로 직접 문의"
+      },
+      "hours": {
+        "title": "운영 시간",
+        "weekday": "평일",
+        "weekend": "주말",
+        "holiday": "공휴일",
+        "closed": "휴무"
+      }
     },
     "contextLength": "컨텍스트:",
     "detail": {
