@@ -1166,22 +1166,6 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
-html[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
-}
-
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1403,6 +1387,23 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
+}
+
+/* 高对比块排在皮肤段之后:同特异度后写者胜,高对比必须压过自定义皮肤,不能反过来被皮肤覆盖。 */
+html[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 /* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----

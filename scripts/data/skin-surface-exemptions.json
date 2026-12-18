@@ -390,6 +390,36 @@
     "until": "2027-12-31"
   },
   {
+    "pattern": "stroke-brand-ai-soft",
+    "reason": "语义·AI 描边淡边恒定(品牌 AI 语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-danger-soft",
+    "reason": "语义·危险描边淡边恒定(危险语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-info-soft",
+    "reason": "语义·信息描边淡边恒定(信息语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-success-soft",
+    "reason": "语义·成功描边淡边恒定(成功语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-warning-soft",
+    "reason": "语义·警告描边淡边恒定(警告语义色固定 35% alpha,不随自定义皮肤重映射)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
     "pattern": "surface-dark",
     "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
     "owner": "web-ui",
