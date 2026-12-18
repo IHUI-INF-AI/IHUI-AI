@@ -3793,7 +3793,6 @@ html.high-contrast .ink-scenery {
   /* 表格容器：191 处页面各写 overflow-x-auto rounded-lg border。 */
   .table-shell {
     overflow-x: auto;
-    border: 1px solid var(--color-stroke-default);
     border-radius: var(--radius-lg);
   }
 
