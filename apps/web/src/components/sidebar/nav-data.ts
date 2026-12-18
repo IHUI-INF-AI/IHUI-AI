@@ -446,7 +446,6 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
   { href: '/developer/limits', labelKey: 'developerLimits', icon: Gauge },
   { href: '/developer/logs', labelKey: 'developerLogs', icon: FileText, quick: true },
   { href: '/developer/versions', labelKey: 'developerVersions', icon: GitBranch },
-  { href: '/developer/subscription', labelKey: 'developerSubscription', icon: CreditCard },
   { href: '/purchase', labelKey: 'purchase', icon: CreditCard },
   { href: '/developer/notifications', labelKey: 'developerNotifications', icon: Bell },
   { href: '/developer/team', labelKey: 'developerTeam', icon: Users },

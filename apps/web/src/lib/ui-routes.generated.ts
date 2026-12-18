@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 7e374194f4c5b11756e5c88001377af77ff5b819
-// inputsSha256: bbf6b2513cf7de864002c2a09e8bdef95f111286571e4d9c797e551a3f0537d8
+// sourceCommit: 8dae8c1d383c9ba5ea95a174ca879de106232a69
+// inputsSha256: df73f310f95185d268eee1f3967a7d0eeb855a65b9cfd126389a41dbd7b870fb
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -372,7 +372,7 @@
 // input: apps/web/app/(main)/developer/enterprise/page.tsx f43d49a9a08f81b00f470dede9045a1b4e6fbcae08d532617de8fafb3f08561f
 // input: apps/web/app/(main)/developer/error-codes/page.tsx d9e553018d8c80277a9c78081d06fb82cb55f94dc86200919e5789bbf26131e8
 // input: apps/web/app/(main)/developer/ide/page.tsx 42c29f8d9fd8d46fec00270e1d6fbc4a7b7d6343c38b32df070b640bcb9fbe1a
-// input: apps/web/app/(main)/developer/limits/page.tsx c39d7162a4a0095d5239eeb37f61d38aae1de5c47bb1d40a6310fec9cbfaf9bd
+// input: apps/web/app/(main)/developer/limits/page.tsx cc6947c0b607872fc59067a0a78dba9e9e7a7c924a037274a4e5ba0375edf812
 // input: apps/web/app/(main)/developer/logs/page.tsx 0569196fa098b24b33dbcd4b228fcdd6225274a50143980b2ee1c10f371c02d3
 // input: apps/web/app/(main)/developer/notifications/page.tsx f3482ada12e85789edff59491e95ed76f1ad681f69cc10d01350fc306077e47f
 // input: apps/web/app/(main)/developer/page.tsx f47c83d9984f4fc53b420df23799c705fb57b30bb004f42c02de6ef8eac6348b
@@ -383,7 +383,6 @@
 // input: apps/web/app/(main)/developer/relay/usage/page.tsx a3feba28b60c1e5f80ea4b6e58d752bb74a47eb06046967e10caee50d38b00dd
 // input: apps/web/app/(main)/developer/sandbox/page.tsx 64fbbfa61e5292f8f048a74d6ff32e3558e1f605b3ac6664baa38e7a43bb5946
 // input: apps/web/app/(main)/developer/settings/page.tsx 01f245374dfe3ad7042558baf5cce6330a44515a905efefa2a99ebf80d7fdb07
-// input: apps/web/app/(main)/developer/subscription/page.tsx 7bd3d0a361a25af2e998391baab273dcdbc8981d2d0b3ab9eef2569adb6b6547
 // input: apps/web/app/(main)/developer/team/page.tsx d4a9144632c36bfebbaa44e030719062c393a46344f0d539c4034106e949353c
 // input: apps/web/app/(main)/developer/versions/page.tsx ef6cc141ab3de86e1997c3238bea7375e688773ded4f9d3f31e966bd2550a006
 // input: apps/web/app/(main)/developer/webhooks/page.tsx 77fd472c1367fd7059b1eb21f51bdabd9949d7ef6cb30ecb9a23b395a0244bc6
@@ -644,7 +643,7 @@
 // input: apps/web/app/(main)/settings/agent-security/page.tsx 05f814b69e0997b6fd53e7a9a6417dfb6c619c13d1fd68eeca2fc33481978db9
 // input: apps/web/app/(main)/settings/api-keys/page.tsx a7dbc19c182b692c6afb78b272e168cb450c2233399d9683c5ad41765202f727
 // input: apps/web/app/(main)/settings/authorizations/page.tsx d71db5301ac6f84190dfe6501a24de15ba7a9fb24668bd1eb4ae4550a005df5c
-// input: apps/web/app/(main)/settings/billing/page.tsx a0d8d989717b4fb2569c85ff2db54251c886c5cd579a31ba06c7a03bda092305
+// input: apps/web/app/(main)/settings/billing/page.tsx 517cb02c318648efafdada490581deb1f2800d1e43b0533acdd040d889d4487c
 // input: apps/web/app/(main)/settings/connected-accounts/page.tsx b4e52eb15f650c5fc8f3911e37a8d41b12c0c31b1448239f7219b76a18d0f148
 // input: apps/web/app/(main)/settings/data-export/page.tsx 7fab3cedd580815d1dd6a345cfd532e927841e998dfcf26a55ee3248d2657cf6
 // input: apps/web/app/(main)/settings/data-rights/page.tsx 90ed0afb758aec32743d33f7444df3de5e90c370caea8b287e1ca8a0887bd730
@@ -769,7 +768,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-18T16:07:26.852Z
+// generatedAt: 2026-12-18T16:50:53.709Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1142,7 +1141,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/developer/relay/usage', param: false, group: 'developer' },
   { path: '/developer/sandbox', param: false, group: 'developer' },
   { path: '/developer/settings', param: false, group: 'developer' },
-  { path: '/developer/subscription', param: false, group: 'developer' },
   { path: '/developer/team', param: false, group: 'developer' },
   { path: '/developer/versions', param: false, group: 'developer' },
   { path: '/developer/webhooks', param: false, group: 'developer' },

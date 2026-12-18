@@ -15039,21 +15039,6 @@
     "subtitle": "API를 온라인으로 호출하여 요청과 응답을 검증",
     "title": "샌드박스 테스트"
   },
-  "developerSubscriptionPage": {
-    "current": "현재",
-    "currentPlan": "현재 플랜",
-    "expireTime": "만료일:",
-    "loading": "로딩 중...",
-    "month": "월",
-    "quotaUsage": "할당량 사용",
-    "renew": "갱신",
-    "renewSuccess": "갱신 성공",
-    "subtitle": "현재 플랜, 갱신 및 업그레이드 관리",
-    "title": "구독 관리",
-    "upgrade": "업그레이드",
-    "upgradePlans": "업그레이드 가능 플랜",
-    "upgradeSuccess": "플랜이 업그레이드되었습니다"
-  },
   "developerVersionsPage": {
     "deprecateTime": "폐기 시간:",
     "empty": "버전 정보가 없습니다",
@@ -20740,7 +20725,6 @@
     "developerRelayUsage": "사용량",
     "developerSandbox": "샌드박스",
     "developerSettings": "설정",
-    "developerSubscription": "개발자 플랜",
     "developerTeam": "개발자 팀",
     "developerTools": "개발자 도구",
     "developerVersions": "버전",

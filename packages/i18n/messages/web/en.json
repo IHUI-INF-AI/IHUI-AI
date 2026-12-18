@@ -15006,21 +15006,6 @@
     "subtitle": "Call APIs online to verify requests and responses",
     "title": "Sandbox Testing"
   },
-  "developerSubscriptionPage": {
-    "current": "Current",
-    "currentPlan": "Current plan",
-    "expireTime": "Expires:",
-    "loading": "Loading...",
-    "month": "month",
-    "quotaUsage": "Quota usage",
-    "renew": "Renew",
-    "renewSuccess": "Renewal successful",
-    "subtitle": "Manage current plan, renewal, and upgrades",
-    "title": "Subscription",
-    "upgrade": "Upgrade",
-    "upgradePlans": "Available upgrades",
-    "upgradeSuccess": "Plan upgraded"
-  },
   "developerVersionsPage": {
     "deprecateTime": "Deprecation time:",
     "empty": "No version information",
@@ -20920,7 +20905,6 @@
     "developerRelayUsage": "Usage",
     "developerSandbox": "Sandbox",
     "developerSettings": "Developer Settings",
-    "developerSubscription": "Developer Subscription",
     "developerTeam": "Developer Team",
     "developerTools": "Developer Tools",
     "developerVersions": "Versions",

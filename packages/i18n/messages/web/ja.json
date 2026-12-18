@@ -15040,21 +15040,6 @@
     "subtitle": "APIをオンラインで呼び出してリクエストとレスポンスを検証",
     "title": "サンドボックステスト"
   },
-  "developerSubscriptionPage": {
-    "current": "現在",
-    "currentPlan": "現在のプラン",
-    "expireTime": "有効期限：",
-    "loading": "読み込み中...",
-    "month": "月",
-    "quotaUsage": "クォータ使用量",
-    "renew": "更新",
-    "renewSuccess": "更新が成功しました",
-    "subtitle": "現在のプラン、更新、アップグレードを管理",
-    "title": "サブスクリプション管理",
-    "upgrade": "アップグレード",
-    "upgradePlans": "アップグレード可能プラン",
-    "upgradeSuccess": "プランをアップグレードしました"
-  },
   "developerVersionsPage": {
     "deprecateTime": "廃止日時:",
     "empty": "バージョン情報はありません",
@@ -20741,7 +20726,6 @@
     "developerRelayUsage": "使用量",
     "developerSandbox": "サンドボックス",
     "developerSettings": "設定",
-    "developerSubscription": "開発者プラン",
     "developerTeam": "開発者チーム",
     "developerTools": "開発者ツール",
     "developerVersions": "バージョン",

@@ -15016,21 +15016,6 @@
     "subtitle": "在線調用 API 驗證請求與響應",
     "title": "沙箱測試"
   },
-  "developerSubscriptionPage": {
-    "current": "當前",
-    "currentPlan": "當前套餐",
-    "expireTime": "到期時間：",
-    "loading": "加載中...",
-    "month": "月",
-    "quotaUsage": "配額使用",
-    "renew": "續費",
-    "renewSuccess": "續費成功",
-    "subtitle": "管理當前套餐與續費升級",
-    "title": "訂閱管理",
-    "upgrade": "升級",
-    "upgradePlans": "可升級套餐",
-    "upgradeSuccess": "套餐已升級"
-  },
   "developerVersionsPage": {
     "deprecateTime": "廢棄時間:",
     "empty": "暫無版本信息",
@@ -20929,7 +20914,6 @@
     "developerRelayUsage": "用量明細",
     "developerSandbox": "沙箱",
     "developerSettings": "開發者設置",
-    "developerSubscription": "開發者訂閱",
     "developerTeam": "開發者團隊",
     "developerTools": "開發者工具",
     "developerVersions": "版本",

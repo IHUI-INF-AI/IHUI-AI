@@ -164,9 +164,9 @@ test.describe('真机验证 8 项清单', () => {
     expect(filterNoise(serverErrors)).toHaveLength(0)
   })
 
-  // ============ 验证 5: 开发者套餐订阅 ============
-  test('5. developer subscription 页面可访问', async ({ page }) => {
-    await page.goto('/developer/subscription')
+  // ============ 验证 5: 网关订阅套餐 ============
+  test('5. developer relay subscriptions 页面可访问', async ({ page }) => {
+    await page.goto('/developer/relay/subscriptions')
     await page.waitForLoadState('domcontentloaded')
 
     // 验证页面渲染(可能重定向到登录)
