@@ -8442,9 +8442,7 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged",
-        "accept": "Accept",
-        "reject": "Reject"
+        "unstaged": "Unstaged"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -19461,24 +19459,7 @@
       "businessAction": "Submit enterprise inquiry",
       "supportTitle": "Customer support",
       "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
-      "supportAction": "Go to help center",
-      "channels": {
-        "qq": "Business QQ",
-        "qqDesc": "Online 9:00-22:00 on weekdays",
-        "wechat": "WeChat",
-        "wechatDesc": "Scan or search to add and note your purpose",
-        "email": "Business Email",
-        "emailDesc": "Enterprise procurement, private deployment, and customization",
-        "phone": "Business Phone",
-        "phoneDesc": "Weekdays 9:00-18:00 (Li Chunchuan)"
-      },
-      "hours": {
-        "title": "Service Hours",
-        "weekday": "Monday - Friday",
-        "weekend": "Saturday - Sunday",
-        "holiday": "Public Holidays",
-        "closed": "Closed"
-      }
+      "supportAction": "Go to help center"
     },
     "contextLength": "Context",
     "detail": {
@@ -21588,8 +21569,6 @@
     "loadMoreCount": "Load more ({count} remaining)",
     "marketAiSkills": "AI Skills",
     "marketCapabilityMarket": "Capability Market",
-    "marketConnectors": "Connectors",
-    "marketMcpStore": "MCP Store",
     "marketSkillsMarket": "Skill Market",
     "modelIntegrated": "Setup required",
     "mutationError": "Operation failed, please retry",
@@ -21597,18 +21576,17 @@
     "open": "Open",
     "pin": "Pin",
     "pinned": "{name} pinned",
-    "promptOnly": "External",
     "realIntegrated": "Ready to use",
-    "relatedMarkets": "Related markets",
+    "relatedMarkets": "More markets",
     "removedFromChat": "Removed {name} from chat",
     "resultCount": "{count} plugins",
     "searchPlaceholder": "Search plugins by name, description or tag…",
-    "sectionMarket": "Popular Plugin Markets",
-    "sectionMarketDesc": "Popular AI plugins and scripts. Click Invoke to use them in chat.",
+    "sectionMarket": "Popular market plugins",
+    "sectionMarketDesc": "Pick from popular marketplaces to add to chat or open directly.",
     "sectionProject": "Built-in Plugins",
     "sectionProjectDesc": "Plugins built into the project. Click a card to open its feature.",
     "sortDefault": "Default",
-    "sortInstalled": "Enabled",
+    "sortInstalled": "Enabled first",
     "sortLabel": "Sort",
     "sortName": "Name",
     "subtitle": "Find plugins, enable features, and add them to AI chat in one click",
