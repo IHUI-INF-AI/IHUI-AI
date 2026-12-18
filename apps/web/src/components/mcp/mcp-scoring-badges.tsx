@@ -10,7 +10,7 @@
  * - ScoringBadges:质量分徽章(等级 A/B/C/D 色标 + 数值分)+ 权限风险等级徽章;
  *   hover 提示用 @/components/feedback 的 Tooltip(禁原生 title)。
  * - ReviewBadge:市场审核状态徽章(pending/approved/rejected)。
- * 被 mcp-store PageClient 与质量看板共用。
+ * 供 mcp-store PageClient 使用。
  */
 import { useTranslations } from 'next-intl'
 

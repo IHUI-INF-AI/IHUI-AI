@@ -44,7 +44,6 @@ import { clearMcpAuth } from '@ihui/api-client/endpoints/control-frames'
 import { useAuthStore } from '@/stores/auth'
 import { Badge } from '@/components/data'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-import { McpQualityDashboard } from '@/components/mcp/mcp-quality-dashboard'
 import { ReviewBadge, ScoringBadges } from '@/components/mcp/mcp-scoring-badges'
 import {
   Button,
@@ -97,6 +96,7 @@ export default function McpStorePageClient() {
     data: store,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['mcp-store', 'store'],
     queryFn: async (): Promise<McpStoreResponse> => {
@@ -123,7 +123,12 @@ export default function McpStorePageClient() {
    * 无主体时请求照发,结果落 'anonymous' 这一格;跨账号的另一半由
    * `providers/query-provider.tsx:52-59` 的"主体由有到无 ⇒ 清空缓存"补上。
    */
-  const { data: registered } = useQuery({
+  const {
+    data: registered,
+    isLoading: registeredLoading,
+    error: registeredError,
+    refetch: refetchRegistered,
+  } = useQuery({
     queryKey: ['mcp-store', 'registered', principalId ?? 'anonymous'],
     queryFn: async (): Promise<McpExternalServersResponse> => {
       const r = await listExternalServers()
@@ -347,11 +352,19 @@ export default function McpStorePageClient() {
           </div>
         )}
         {error && (
-          <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-            {t('loadFailed')}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
+            <span>{t('loadFailed')}</span>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              {t('retry')}
+            </Button>
           </div>
         )}
-        {!isLoading && !error && (
+        {!isLoading && !error && servers.length === 0 && (
+          <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
+            {t('empty')}
+          </div>
+        )}
+        {!isLoading && !error && servers.length > 0 && (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {servers.map((entry) => (
               <DirectoryCard
@@ -371,10 +384,7 @@ export default function McpStorePageClient() {
           </div>
         )}
 
-        {/* 质量看板(H8:各 server 运行时指标 + 质量/安全评分;端点不可用时静默降级不渲染) */}
-        <McpQualityDashboard />
-
-        {/* 已注册外部 Server(手动注册通道,保留原有功能) */}
+        {/* 已接入的外部工具（手动接入通道） */}
         <section className="space-y-3">
           <div className="flex items-center gap-1.5">
             <Server className="h-4 w-4 text-muted-foreground" />
@@ -383,7 +393,19 @@ export default function McpStorePageClient() {
               <Badge variant="default">{registeredServers.length}</Badge>
             )}
           </div>
-          {registeredServers.length === 0 ? (
+          {registeredLoading ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg bg-card py-6 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>{t('loading')}</span>
+            </div>
+          ) : registeredError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card px-3 py-4 text-body text-muted-foreground">
+              <span>{t('registeredLoadFailed')}</span>
+              <Button variant="outline" size="sm" onClick={() => void refetchRegistered()}>
+                {t('retry')}
+              </Button>
+            </div>
+          ) : registeredServers.length === 0 ? (
             <div className="rounded-lg bg-card py-6 text-center text-body text-muted-foreground">
               {t('registeredEmpty')}
             </div>
@@ -399,7 +421,9 @@ export default function McpStorePageClient() {
                     <span className="truncate text-body font-medium text-foreground">
                       {srv.name}
                     </span>
-                    <span className="text-label text-muted-foreground">{srv.transport}</span>
+                    <span className="text-label text-muted-foreground">
+                      {srv.transport === 'sse' ? t('transportRemote') : t('transportLocal')}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={srv.connected ? 'success' : 'default'}>
@@ -441,10 +465,14 @@ export default function McpStorePageClient() {
             <div className="space-y-3">
               {envEntry?.env_required.map((key) => (
                 <div key={key} className="space-y-1.5">
-                  <Label className="text-label text-muted-foreground">
-                    {t('requiredEnv')}: {key}
+                  <Label
+                    htmlFor={`mcp-env-${key}`}
+                    className="text-label text-muted-foreground"
+                  >
+                    {t('requiredEnv')}：{key}
                   </Label>
                   <Input
+                    id={`mcp-env-${key}`}
                     type="text"
                     value={envValues[key] ?? ''}
                     onChange={(e) => setEnvValues((prev) => ({ ...prev, [key]: e.target.value }))}
@@ -606,12 +634,12 @@ function DirectoryCard({
           <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <Plug className="h-3 w-3" />
-              {t('transport')}: {entry.transport}
+              {entry.transport === 'sse' ? t('transportRemote') : t('transportLocal')}
             </span>
             {needsEnv && (
               <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-500">
                 <Database className="h-3 w-3" />
-                {t('envRequired')}: {entry.env_required.join(', ')}
+                {t('envRequired')}：{entry.env_required.join('、')}
               </span>
             )}
             {entry.installed && (

@@ -16,13 +16,10 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import React from 'react'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, cleanup } from '@testing-library/react'
 
 import { ScoringBadges, ReviewBadge } from '../src/components/mcp/mcp-scoring-badges'
-import { McpQualityDashboard } from '../src/components/mcp/mcp-quality-dashboard'
 import { TooltipProvider } from '@/components/feedback'
-import { getMcpQualityDashboard } from '@ihui/api-client/endpoints/mcp'
 
 // ─── next-intl mock:t 函数查表 + {param} 插值(key 为命名空间内相对 key) ──
 vi.mock('next-intl', () => {
@@ -37,15 +34,6 @@ vi.mock('next-intl', () => {
     reviewPending: '待审核',
     reviewApproved: '已通过',
     reviewRejected: '已驳回',
-    dashboardTitle: '质量看板',
-    dashboardSubtitle: '各 MCP Server 运行时指标与质量 / 安全评分',
-    dashboardServer: 'Server',
-    dashboardScoring: '评分',
-    dashboardCalls: '调用次数',
-    dashboardSuccessRate: '成功率',
-    dashboardAvgLatency: '平均延迟',
-    dashboardNoData: '暂无数据',
-    dashboardLatency: '{value}s',
   }
   return {
     useTranslations: () => (key: string, params?: Record<string, string | number>) => {
@@ -70,17 +58,8 @@ vi.mock('@radix-ui/react-tooltip', () => {
   }
 })
 
-// ─── api-client mock:看板端点可注入 成功/失败 两种返回 ──
-const { getMcpQualityDashboardMock } = vi.hoisted(() => ({
-  getMcpQualityDashboardMock: vi.fn(),
-}))
-vi.mock('@ihui/api-client/endpoints/mcp', () => ({
-  getMcpQualityDashboard: getMcpQualityDashboardMock,
-}))
-
 afterEach(() => {
   cleanup()
-  getMcpQualityDashboardMock.mockReset()
 })
 
 describe('ScoringBadges(质量分徽章 + 权限风险等级)', () => {
@@ -124,60 +103,6 @@ describe('ReviewBadge(市场审核状态)', () => {
       </TooltipProvider>,
     )
     expect(screen.getByText(label)).toBeTruthy()
-  })
-})
-
-describe('McpQualityDashboard(质量看板,静默降级)', () => {
-  const renderDashboard = () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    return render(
-      <QueryClientProvider client={qc}>
-        <McpQualityDashboard />
-      </QueryClientProvider>,
-    )
-  }
-
-  it('端点失败:不渲染区块、不抛错(静默降级)', async () => {
-    getMcpQualityDashboardMock.mockResolvedValue({ success: false, error: 'service down' })
-    const { container } = renderDashboard()
-    await waitFor(() => expect(getMcpQualityDashboard).toHaveBeenCalled())
-    expect(container.innerHTML).toBe('')
-  })
-
-  it('端点成功:渲染 server 行与运行时指标', async () => {
-    getMcpQualityDashboardMock.mockResolvedValue({
-      success: true,
-      data: {
-        count: 1,
-        servers: [
-          {
-            key: 'filesystem',
-            name: 'Filesystem',
-            metrics: {
-              calls: 10,
-              successes: 9,
-              failures: 1,
-              success_rate: 0.9,
-              avg_latency_s: 0.42,
-              schema_mismatches: 0,
-              schema_compatibility: 1,
-              tools: 3,
-              collision_tools: 0,
-            },
-            quality: { score: 88.5, grade: 'A', dimensions: [] },
-            security: { score: 75, level: 'medium', risk_factors: [] },
-          },
-        ],
-      },
-    })
-    renderDashboard()
-
-    expect(await screen.findByText('质量看板')).toBeTruthy()
-    expect(screen.getByText('Filesystem')).toBeTruthy()
-    expect(screen.getByText('质量 A 88.5')).toBeTruthy()
-    expect(screen.getByText('中风险')).toBeTruthy()
-    expect(screen.getByText('90.0%')).toBeTruthy()
-    expect(screen.getByText('0.42s')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
