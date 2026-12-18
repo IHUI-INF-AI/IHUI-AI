@@ -7,13 +7,8 @@
 import { Flame, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-<<<<<<<< HEAD:apps/web/app/(main)/news/ai-world/HotAppsCard.tsx
 import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 
-========
-import { Button } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
->>>>>>>> origin/main:apps/web/app/(main)/admin/skills/SkillFilter.tsx
 interface Props {
   hotApps: Array<{ id: string; name: string; href: string; hot?: boolean }>
   onNavigate: (href: string) => void

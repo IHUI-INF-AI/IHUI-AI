@@ -2,28 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-<<<<<<<< HEAD:apps/web/app/(main)/assets/loading.tsx
 export default function Loading() {
-========
-'use client'
-
-import * as React from 'react'
-import { Search } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { Button, Label } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { FIELDS } from './helpers'
-
-interface Props {
-  search: Record<string, string>
-  setSearch: React.Dispatch<React.SetStateAction<Record<string, string>>>
-  onSearch: () => void
-  onReset: () => void
-}
-
-export function ContactFilter({ search, setSearch, onSearch, onReset }: Props) {
-  const t = useTranslations('adminContact')
->>>>>>>> origin/main:apps/web/app/(main)/admin/contact/ContactFilter.tsx
   return (
     <div className="space-y-4 p-3">
       <div className="space-y-2">

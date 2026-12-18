@@ -6,7 +6,6 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import PageClient from './PageClient'
 
-<<<<<<<< HEAD:apps/web/app/(main)/community/asks/page.tsx
 export const metadata: Metadata = {
   title: 'AI 问答社区 — 技术问答与经验分享 | 智汇 AI',
   description:
@@ -18,14 +17,6 @@ export const metadata: Metadata = {
     url: 'https://www.aizhs.top/asks',
     type: 'website',
   },
-========
-import {} from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react/search-input'
-interface Props {
-  search: string
-  setSearch: (v: string) => void
->>>>>>>> origin/main:apps/web/app/(main)/admin/carousel/CarouselFilter.tsx
 }
 
 export default function Page() {
