@@ -618,7 +618,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     deleteBtn: { alignSelf: 'flex-start' },
-    // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
+    // emptyText 保留给「加载中」文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

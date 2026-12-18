@@ -7,7 +7,7 @@
  *
  * 立因:`WorkflowListScreen` 与 `WorkflowDetailScreen` 各定义一份
  * `TRIGGER_KEYS`(四键映射)与 `TRIGGER_OPTIONS`(四值顺序),逐字相同;
- * 加一种触发方式要改两处,漏一处就是"列表能筛、详情筛不了"。
+ * 加一种触发方式要改两处,漏一处就是「列表能筛、详情筛不了」。
  */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 

@@ -56,7 +56,7 @@ const TYPE_TABS: { id: ModelPlazaTypeFilter; labelKey: string }[] = [
  * 厂商图标首字母映射。
  * 品牌底色不在此写字面量:唯一来源是 provider-colors.ts 的 PROVIDER_BRAND_COLORS
  * (外部品牌资产、不随主题变换,该文件在此前是无人 import 的死代码)。
- * 这里只保留"厂商 id → 首字母"的展示映射,bg 在 providerIcon() 里按 id 现取单一源。
+ * 这里只保留「厂商 id → 首字母」的展示映射,bg 在 providerIcon() 里按 id 现取单一源。
  */
 const PROVIDER_LETTERS: Record<string, string> = {
   openai: 'O',
@@ -270,7 +270,7 @@ export function ModelPlazaScreen({
         ListEmptyComponent={
           // 骨架屏只在「真的还没有任何数据」时出现。
           // 2026-12-16 真机复现:搜索无结果时若只看 loading 标记,会一直停在 4 条骨架卡上,
-          // 用户以为还在加载,实际是"搜不到" —— 有数据打底就一律走空态。
+          // 用户以为还在加载,实际是「搜不到」 —— 有数据打底就一律走空态。
           loading && items.length === 0 ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : error ? (

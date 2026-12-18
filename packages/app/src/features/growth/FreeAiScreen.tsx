@@ -49,7 +49,7 @@ export interface FreeAiScreenProps {
  * `freeAi` 命名空间（已从 web 词包下沉 shared 词包）。
  *
  * 这里刻意**不做**「免费额度雷达」与「我的额度卡册」：那两块在 web 上依赖登录态与
- * 它自己的接口，且卡册是"领过哪些"的个人账本；App 侧保留一条「去网页看额度雷达」的
+ * 它自己的接口，且卡册是「领过哪些」的个人账本；App 侧保留一条「去网页看额度雷达」的
  * 明出口，比在手机上摆一个取不到数的空雷达诚实。
  */
 export function FreeAiScreen({

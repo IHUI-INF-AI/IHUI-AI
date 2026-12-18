@@ -6,7 +6,7 @@ import { Tappable } from '@ihui/ui-native'
 /**
  * 「我的任务」的总管派发层级（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  *
- * 一张父牌 + N 条子任务：父牌是"总管派出去的那件事"，子牌是它拆出来的每条。
+ * 一张父牌 + N 条子任务：父牌是「总管派出去的那件事」，子牌是它拆出来的每条。
  * 只画，不取数；清除按钮的忙碌态由宿主给。
  */
 import { GitBranchPlus } from 'lucide-react-native'
@@ -26,7 +26,7 @@ import { ICON_SIZES } from '@ihui/design-tokens'
  * 一条子任务都没拆出来时说什么（2026-12-15）。
  *
  * 病灶：父牌早已跑完，底下还挂着「等待拆出任务…」，读起来像卡住了。
- * 已结束的父牌要如实说"没拆"，成功的那次补一句"自己干完了"。
+ * 已结束的父牌要如实说「没拆」，成功的那次补一句「自己干完了」。
  */
 export function emptyChildrenText(status: string, t: (key: string) => string): string {
   if (isMasterRunActive(status)) return t('masterTasks.hierarchyWaiting')

@@ -14,7 +14,7 @@ export type { CourseAnnexItem, CourseAnnexScreenProps }
 
 /**
  * 课程附件共享屏 — 页头由 PageShell 声明,正文委托 CourseFileListBody
- * (与课程资源共用一套排布),本文件只声明"行内说明 / 动作文案 / 可否点击"。
+ * (与课程资源共用一套排布),本文件只声明「行内说明 / 动作文案 / 可否点击」。
  *
  * 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案
  * (与 web `<a href={fileUrl}>` 同语义)。

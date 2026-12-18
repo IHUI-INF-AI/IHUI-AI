@@ -250,6 +250,10 @@
       "placements": ["header"]
     },
     {
+      "file": "packages/app/src/features/favorite/FavoriteScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "packages/app/src/features/groups/GroupsScreen.tsx",
       "placements": ["local"],
       "note": "共享屏内兜底筛选:RN宿主 GroupsScreen 已把 all/mine 放 NavBar 右侧并传 hideFilter=true;未接页头的宿主回退渲染"

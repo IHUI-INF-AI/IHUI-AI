@@ -272,11 +272,11 @@ function createStyles(tk: AppThemeTokens) {
     pkgCard: {
       ...cardSurface(tk),
       // 2026-12-15 真机:130 宽时第三张卡只露出约 60dp、把「挑」字切在中间,读起来像排版坏了。
-      // 收到 118 后仍能露出 84dp,足够表达"还能往左滑",又不会切断正文。
+      // 收到 118 后仍能露出 84dp,足够表达「还能往左滑」,又不会切断正文。
       width: 118,
       padding: rnSpacing['md-loose'],
       alignItems: 'center',
-      // 各档内容行数不同(有的带"奖励"行),价格必须贴底对齐,否则两卡价格基线差一行。
+      // 各档内容行数不同(有的带「奖励」行),价格必须贴底对齐,否则两卡价格基线差一行。
       justifyContent: 'flex-start',
     },
     // 推荐档只加中性 1px 描边,不再改底色:旧写法「1.5px 无描边色 + muted 底」在亮暗两档
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       // 价格不再需要 auto 贴底,回到常规上间距即可同基线。
       marginTop: rnSpacing.sm,
       // 此前价格是 brand.cta 黑底胶囊(28 高 + panel 圆角),四张卡各一枚,
-      // 读起来像"四个黑色按钮",还把套餐金额压在下面成了配角。价格是信息不是动作,
+      // 读起来像「四个黑色按钮」,还把套餐金额压在下面成了配角。价格是信息不是动作,
       // 整卡本身已是可点区(Tappable),故改为无底色纯文字,抬到标题字号当卡片重心。
       paddingHorizontal: rnSpacing.xs,
       alignItems: 'center',

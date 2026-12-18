@@ -5,14 +5,14 @@
 /**
  * 「AI 总管」来源页解析(RN 与小程序共用,2026-12-05)。
  *
- * 移动端没有 Web 那种常驻侧栏,用户的真实路径是"从某一页跳进总管问这一页的事"。
+ * 移动端没有 Web 那种常驻侧栏,用户的真实路径是「从某一页跳进总管问这一页的事」。
  * 总管屏只需要「页名 + 记录号」两样东西,而页名字典三端只有一份
  * (@ihui/shared/chat/page-names,380 条路由)——所以这里只做「端路由名 → 路径」的
  * 薄映射,再交给字典翻成中文,不在本端另养一张中文表(§22c 单一真相源)。
  *
  * 登记口径:**只收路径语义确凿的路由**。未登记的路由宁可返回 null 不显示感知条,
  * 也不猜 —— 错误页名会让 AI 认错现场,比没有上下文更糟。
- * 端专属页(小程序"圈子/学习"、RN 未收录路由)在条目上显式写 pageName;
+ * 端专属页(小程序「圈子/学习」、RN 未收录路由)在条目上显式写 pageName;
  * 凡是字典能命中的路径**不得**重复写 pageName —— 测试会对账,覆盖即红。
  * 带参数的路由(详情页)把 id 作为 entityId 传出去,AI 才能直接查这一条记录。
  */
@@ -65,7 +65,7 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
  * 兜底,`pages/distribution/plan-*` 单独给「分销计划」。共 132 条;详情页按源码 `navigateTo` 的 query 键登记 entityParam(17 条),
  * 取不到参数时自动退化列表页语义,不拼假记录号。
  * Webview、AI 对话页本身(`pkg-ai/ai/chat`)、总管自身(`pages/master/index` `pkg-mirror/master/index`)
- * 等无"来源页"语义的页不登记。
+ * 等无「来源页」语义的页不登记。
  */
 export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/agent-market/index': { pathname: '/agents' },

@@ -22,7 +22,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   cloudflare_workers_ai: 'Cloudflare Workers AI',
   // 2026-12-16：模型广场改读统一模型目录后，这些厂商会真实出现在列表里，
   // 原先只配了上面两条，界面就会把 `pollinations`、`openai` 这种原始代码甩给用户。
-  // 只补"业界通用写法"，不臆造中文品牌译名（智谱/Gemini 等已在别处有译名的按通用叫法）。
+  // 只补「业界通用写法」，不臆造中文品牌译名（智谱/Gemini 等已在别处有译名的按通用叫法）。
   openai: 'OpenAI',
   anthropic: 'Anthropic',
   google: 'Google',

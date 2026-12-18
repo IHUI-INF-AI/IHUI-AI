@@ -129,6 +129,14 @@ export function FavoriteScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('favorite.title')}</Text>
+          {/* 页面级单轴筛选统一放页头右侧动作槽 */}
+          <CategoryMenu
+            items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+            selectedId={activeTab}
+            onSelect={(id) => onSelectTab(id as FavoriteFilterTab)}
+            colorScheme={colorScheme}
+            testID="favorite-tab-switch"
+          />
         </PageShell.Header>
       }
     >
@@ -143,15 +151,6 @@ export function FavoriteScreen({
           testID="favorite-hero"
         />
       </View>
-      {/* 收藏类型筛选走全仓唯一分类菜单:按后端 resourceType 枚举展开,八项不挤占分段页签 */}
-      <CategoryMenu
-        items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
-        selectedId={activeTab}
-        onSelect={(id) => onSelectTab(id as FavoriteFilterTab)}
-        colorScheme={colorScheme}
-        style={styles.tabsSwitch}
-        testID="favorite-tab-switch"
-      />
 
       {error ? (
         <ErrorState
@@ -257,9 +256,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     heroWrap: {
-      marginBottom: rnSpacing.sm,
-    },
-    tabsSwitch: {
       marginBottom: rnSpacing.sm,
     },
     listBody: {

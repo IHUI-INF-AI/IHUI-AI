@@ -115,7 +115,7 @@ function createStyles(tk: AppThemeTokens) {
     entryCardBox: { width: '47%' } as ViewStyle,
     // 面层:把宽度显式还给盒子(按压态下移到内层后,外框按内容收拢会丢整格宽);
     // flex:1 把高度也还给盒子 —— 外层在 row + 默认 alignItems:stretch 下被拉成同行等高,
-    // 内层若不撑满则底色高度改由内容决定,一行里"一行描述"与"两行描述"两张卡会出现
+    // 内层若不撑满则底色高度改由内容决定,一行里「一行描述」与「两行描述」两张卡会出现
     // 可见的底色不齐。这是布局关系档(不是任何 px 数字档),与同批 CourseDetail/Learn/LiveDetail
     // 三屏 entryBtnHit 的处置同形。
     entryCardFace: { width: '100%', flex: 1 } as ViewStyle,

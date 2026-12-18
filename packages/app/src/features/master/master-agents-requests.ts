@@ -64,7 +64,7 @@ export async function fetchAgentList(
   }
 }
 
-/** 删工作台智能体：后端会一并停用它的调度定义(防"删了还能派活")。 */
+/** 删工作台智能体：后端会一并停用它的调度定义(防「删了还能派活」)。 */
 export async function deleteWorkspaceAgent(
   request: MasterRequest,
   agentId: string,

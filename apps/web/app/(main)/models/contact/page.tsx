@@ -8,6 +8,7 @@ import { ArrowRight, Building2, LifeBuoy, Mail, MessageCircle, Phone, Users } fr
 
 import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
+import { OFFICIAL_CONTACT } from '@/lib/contact-info'
 
 export default async function ContactPage() {
   const t = await getTranslations('models')
@@ -16,25 +17,25 @@ export default async function ContactPage() {
     {
       icon: MessageCircle,
       label: t('contact.channels.qq'),
-      value: '502319984',
+      value: OFFICIAL_CONTACT.qq,
       desc: t('contact.channels.qqDesc'),
     },
     {
       icon: Users,
       label: t('contact.channels.wechat'),
-      value: 'IHUI-AI-Official',
+      value: OFFICIAL_CONTACT.wechat,
       desc: t('contact.channels.wechatDesc'),
     },
     {
       icon: Mail,
       label: t('contact.channels.email'),
-      value: '502319984@qq.com',
+      value: OFFICIAL_CONTACT.email,
       desc: t('contact.channels.emailDesc'),
     },
     {
       icon: Phone,
       label: t('contact.channels.phone'),
-      value: '18643389808',
+      value: OFFICIAL_CONTACT.phone,
       desc: t('contact.channels.phoneDesc'),
     },
   ]
@@ -66,7 +67,7 @@ export default async function ContactPage() {
       </div>
 
       {/* 办理入口 */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
         <Link href="/enterprise/inquiry" className="block">
           <Card className="h-full transition-colors hover:bg-muted/40">
             <CardContent className="flex items-start gap-3 p-4">

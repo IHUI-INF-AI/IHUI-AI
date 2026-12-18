@@ -9,6 +9,7 @@ import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 import { cn } from '@/lib/utils'
 
 export interface AdminWorkspaceTab {
@@ -448,7 +449,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
                     <Link
                       href={item.href}
                       aria-current={pathname === item.href ? 'page' : undefined}
-                      className="flex items-center rounded-sm px-2 py-1.5 text-label text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent"
+                      className={MENU_ITEM_CLASS}
                     >
                       {item.label}
                     </Link>
