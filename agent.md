@@ -78,11 +78,11 @@
 - `watch-hidden.vbs` 原写死 `C:\IHUI-AI\...`，本机仓在 `D:\IHUI-AI` ⇒ 启动器 `FileExists` 失败后静默 `Quit 0`，装了也等于没装。已改为从自身目录解析 `enforce.mjs`。
 - 守望任务 `IHUI-WorktreeBan` **仍未安装**：它是每 5 分钟扫盘、会删树的常驻进程，与提交链基线树抢窗口；现阶段由 `--reap-clean`（每次 commit/push 必跑）承担同一职责，够用且不引入后台风险。要装时用 `schtasks /create /SC MINUTE /MO 5 /TN IHUI-WorktreeBan ...` 指向 `watch-hidden.vbs`。
 
-## 小程序端开发口径（机主 2026-12-07 强制）
+## 小程序端开发口径（机主 2026-12-07 强制；2026-12-18 为支付宝小程序发版解除编译拦截）
 
-- `apps/miniapp-taro` 的小程序端以后只做同步开发：改完代码即交付，不执行 `pnpm build:weapp`、Taro 编译、H5 编译、产物截图、`check-miniapp-css-landing` 等构建/产物验证。
-- 代码层闸门已落在两个入口：`apps/miniapp-taro/scripts/check-build-env.mjs`（`build`/`build:weapp` 第一环）与 `apps/miniapp-taro/config/index.ts`（所有 Taro 编译，含 H5）。两处默认 exit 1，**不提供任何编译放行开关**。
-- 跨端一致性以共享 spec 与源码对齐为准；不再用 weapp 产物门作为小程序交付前置。
+- `apps/miniapp-taro` 日常仍以同步开发为主：改完代码即交付，不顺手做 `pnpm build:weapp`、Taro 编译、H5 编译、产物截图、`check-miniapp-css-landing` 等构建/产物验证。
+- 2026-12-18 机主批准为支付宝小程序发版解除编译拦截：`apps/miniapp-taro/scripts/check-build-env.mjs`（`build`/`build:weapp` 第一环）与 `apps/miniapp-taro/config/index.ts`（所有 Taro 编译，含 H5）两处 `exit 1` 闸门已移除，可正常构建发版。
+- 跨端一致性以共享 spec 与源码对齐为准。
 - 本条只约束小程序端，不影响 Web/RN/后端门禁；与 `AGENTS.md` 中“到端生效看产物门”的旧口径冲突时，以本条机主指令为准。
 - 小程序端改动不拆 subagent，直接同步修改与交付。
 
