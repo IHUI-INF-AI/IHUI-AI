@@ -22,7 +22,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface ThemeForm {
@@ -254,12 +254,7 @@ export default function EditThemePage() {
             </div>
 
             {err && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edit.[id].error' }}
-                variant="danger"
-                description={err}
-                className="mt-3"
-              />
+              <ErrorState message="主题保存失败" hint={err} dense className="mt-3" />
             )}
 
             <div className="mt-4 flex flex-wrap justify-end gap-2">

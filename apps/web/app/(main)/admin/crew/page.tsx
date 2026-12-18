@@ -41,8 +41,8 @@ import {
 } from '@ihui/api-client'
 import { EMPTY_FORM, fmtTime, statusBadgeClass } from './helpers'
 import type { CreateSessionForm, HealthState } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageTitle, Empty, AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function CrewPage() {
   const router = useRouter()
@@ -281,11 +281,12 @@ export default function CrewPage() {
       </div>
 
       {sessionsQ.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.crew.error' }}
-          variant="danger"
-          title="查询失败"
-          description={(sessionsQ.error as Error).message}
+        <ErrorState
+          message="查询失败"
+          hint={(sessionsQ.error as Error).message}
+          onRetry={() => void sessionsQ.refetch()}
+          retryLabel="重试"
+          dense
         />
       )}
 
