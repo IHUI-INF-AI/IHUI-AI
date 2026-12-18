@@ -67,6 +67,7 @@ export function ProfileScreen({
   onAvatarPress,
   colorScheme = 'light',
   userExtra,
+  userHeaderAction,
   quickActions,
   children,
 }: ProfileScreenProps) {
@@ -188,6 +189,9 @@ export function ProfileScreen({
                 </View>
               ) : null}
             </View>
+            {userHeaderAction ? (
+              <View style={styles.userHeaderAction}>{userHeaderAction}</View>
+            ) : null}
           </View>
           {userExtra ? <View style={styles.userExtraSlot}>{userExtra}</View> : null}
         </View>
@@ -361,9 +365,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // surface.card 暗色 #1A1A1A 才有分层。底色已分区,不再叠 1px 透明描边占位。
       gap: rnSpacing.md,
     },
-    /** 头像 + 昵称/身份/联系方式一行;userExtra 另起一行,避免动作行被挤压在头像右侧半栏 */
+    /** 头像 + 昵称/身份/联系方式一行(可带右侧动作);userExtra 另起一行,避免动作行被挤压在头像右侧半栏 */
     userHeader: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    userMeta: { flex: 1, gap: rnSpacing.xs },
+    userMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
+    /** 用户信息头部右侧动作(如编辑资料):贴右且不参与压缩,与整列资料垂直居中 */
+    userHeaderAction: { flexShrink: 0 },
     /** 用户卡内附加区(宿主注入账户动作);宽度撑满,动作行由宿主自行排版 */
     userExtraSlot: { width: '100%' },
     identityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },

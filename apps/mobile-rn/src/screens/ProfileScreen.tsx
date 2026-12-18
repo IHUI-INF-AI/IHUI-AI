@@ -229,7 +229,8 @@ const MEMBERSHIP_BENEFITS: readonly {
  * 渲染共享 ProfileScreen(唯一用户卡)。首屏只留 4×2 高频入口,长尾菜单收进「全部功能」页。
  *
  * 本端独有能力不另起卡片,只通过共享屏的插槽注入:
- * - userExtra:账户动作(编辑资料/充值/退订或开通会员),渲染在同一张用户卡内;
+ * - userHeaderAction:用户信息头部右侧(用户名/邮箱/电话/实名整列右边)注入编辑资料入口;
+ * - userExtra:账户动作(充值/退订或开通会员),渲染在同一张用户卡内;
  * - quickActions:首屏 4×2 高频入口(订单/钱包/会员/收藏/消息/设置),底部另有整行「全部功能」;
  * - children:会员权益摘要 + 4 Tab 创作内容,渲染在功能菜单之后、退出登录之前。
  */
@@ -755,52 +756,53 @@ export function ProfileScreen() {
                   user ? setEditProfileVisible(true) : rootNav?.navigate('Login')
                 }
                 onBack={() => navigation.goBack()}
+                userHeaderAction={
+                  user ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      hitSlop={8}
+                      onPress={() => setEditProfileVisible(true)}
+                      accessibilityLabel={t('profile.editProfile')}
+                    >
+                      <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
+                      {t('profile.editProfile')}
+                    </Button>
+                  ) : undefined
+                }
                 userExtra={
                   user ? (
-                    <View style={styles.accountActionStack}>
-                      <View style={styles.accountActions}>
+                    <View style={styles.accountActions}>
+                      <MoneyCtaButton
+                        tone="obsidian"
+                        size="sm"
+                        title={t('wallet.recharge')}
+                        icon={Coins}
+                        onPress={() => rootNav?.navigate('Wallet')}
+                        accessibilityLabel={t('wallet.recharge')}
+                        style={styles.accountAction}
+                      />
+                      {user.isVip === 1 ? (
+                        <Button
+                          variant="outline"
+                          size="touch"
+                          style={styles.accountAction}
+                          onPress={() => setUnsubscribeVisible(true)}
+                          accessibilityLabel={t('uiText.unsubscribe')}
+                        >
+                          {t('uiText.unsubscribe')}
+                        </Button>
+                      ) : (
                         <MoneyCtaButton
-                          tone="obsidian"
+                          tone="gold"
                           size="sm"
-                          title={t('wallet.recharge')}
-                          icon={Coins}
-                          onPress={() => rootNav?.navigate('Wallet')}
-                          accessibilityLabel={t('wallet.recharge')}
+                          title={t('vipTrader.openTitle')}
+                          icon={Crown}
+                          onPress={() => rootNav?.navigate('Vip')}
+                          accessibilityLabel={t('vipTrader.openTitle')}
                           style={styles.accountAction}
                         />
-                        {user.isVip === 1 ? (
-                          <Button
-                            variant="outline"
-                            size="touch"
-                            style={styles.accountAction}
-                            onPress={() => setUnsubscribeVisible(true)}
-                            accessibilityLabel={t('uiText.unsubscribe')}
-                          >
-                            {t('uiText.unsubscribe')}
-                          </Button>
-                        ) : (
-                          <MoneyCtaButton
-                            tone="gold"
-                            size="sm"
-                            title={t('vipTrader.openTitle')}
-                            icon={Crown}
-                            onPress={() => rootNav?.navigate('Vip')}
-                            accessibilityLabel={t('vipTrader.openTitle')}
-                            style={styles.accountAction}
-                          />
-                        )}
-                      </View>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        style={styles.editProfileLink}
-                        hitSlop={8}
-                        onPress={() => setEditProfileVisible(true)}
-                        accessibilityLabel={t('profile.editProfile')}
-                      >
-                        <Pencil size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                        {t('profile.editProfile')}
-                      </Button>
+                      )}
                     </View>
                   ) : (
                     <Button
@@ -2249,10 +2251,7 @@ const styles = StyleSheet.create({
   },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
-  /** 用户卡内账户区:充值 + 开通会员同行等宽(44dp 紧凑主钮),编辑资料降为轻量文字入口 */
-  accountActionStack: {
-    gap: rnSpacing.sm,
-  },
+  /** 用户卡内账户区:充值 + 开通会员同行等宽(44dp 紧凑主钮);编辑资料收进头部右侧 */
   accountActions: {
     // 2026-12-19 李总定调：两枚大钮太占首屏，充值/开通会员同行等宽；首页余额行另收成行内小钮。
     flexDirection: 'row',
@@ -2262,11 +2261,6 @@ const styles = StyleSheet.create({
   accountAction: {
     flex: 1,
     minWidth: 0,
-  },
-  editProfileLink: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 0,
-    gap: rnSpacing.xs,
   },
   accountActionGuest: {
     width: '100%',
