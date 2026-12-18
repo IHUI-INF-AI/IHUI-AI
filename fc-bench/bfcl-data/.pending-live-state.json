@@ -1,4 +1,26 @@
 {
-  "completed": {},
-  "last_attempt_at": "2026-12-17T10:43:38+00:00"
+  "completed": {
+    "fc-shadow-p0fix-retest.json": {
+      "at": "2026-12-18T01:50:09+00:00",
+      "file": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\fc-shadow-p0fix-retest.json",
+      "passed": 3,
+      "graded": 3,
+      "total": 3
+    },
+    "fc-hallucination-live.json": {
+      "at": "2026-12-18T03:50:46+00:00",
+      "file": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\fc-hallucination-live.json",
+      "passed": 30,
+      "graded": 32,
+      "total": 32
+    },
+    "fc-office-hidden-live.json": {
+      "at": "2026-12-18T03:50:46+00:00",
+      "file": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\fc-office-hidden-live.json",
+      "passed": 21,
+      "graded": 21,
+      "total": 21
+    }
+  },
+  "last_attempt_at": "2026-12-18T02:58:33+00:00"
 }

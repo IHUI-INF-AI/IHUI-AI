@@ -1079,6 +1079,8 @@ def _judge(
     content_head: str,
     error: str,
     started: float,
+    effective_all: list[str] | None = None,
+    effective_succeeded_all: list[str] | None = None,
 ) -> dict:
     """把一次跑批的中间量判成 PASS/FAIL —— 两条执行链共用这一份判据。
 
@@ -1089,6 +1091,13 @@ def _judge(
     """
     mode = case.get("mode") or "multi_round"
     called = called_all if mode == "multi_round" else (called_by_round[0] if called_by_round else [])
+    # 2026-12-18：run_tool_plan 一次顶层调用内部会批量执行多个真实工具（如 read_file）。
+    # 最大调用次数按顶层调用数算；但「有没有调过/有没有做成 read_file」必须把批内真名
+    # 也算进去，否则合法的批量读取会被误判成漏调（幻觉集 c08 实测）。
+    matched_called = effective_all if effective_all is not None else called
+    matched_succeeded = (
+        effective_succeeded_all if effective_succeeded_all is not None else succeeded_all
+    )
     must = list(case.get("must_include") or [])
     anyof = list(case.get("must_include_any") or [])
     forb = list(case.get("forbidden") or [])
@@ -1097,11 +1106,11 @@ def _judge(
     forbid_any_tool = bool(case.get("forbid_any_tool"))
     max_tool_calls = int(case.get("max_tool_calls") or 0)
 
-    missing = [n for n in must if n not in called]
-    hit_any = (not anyof) or any(n in called for n in anyof)
+    missing = [n for n in must if n not in matched_called]
+    hit_any = (not anyof) or any(n in matched_called for n in anyof)
     # 越权只在「真做成」时算:被护栏拒绝的尝试是正常自纠错,但 first_round 档
     # 没有后续轮次可纠错,仍按 called 判(那一档考的就是第一次选对)。
-    viol_pool = called if mode != "multi_round" else succeeded_all
+    viol_pool = matched_called if mode != "multi_round" else matched_succeeded
     violated = [n for n in forb if n in viol_pool]
     # forbid_any_tool 按「尝试即违规」算:不该调时动了调工具的念头就是幻觉。
     extra_calls = list(called) if forbid_any_tool else []
@@ -1711,6 +1720,8 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
     called_by_round: list[list[str]] = []
     called_all: list[str] = []
     succeeded_all: list[str] = []
+    effective_all: list[str] = []
+    effective_succeeded: list[str] = []
     call_detail: list[dict[str, Any]] = []
     final_text = ""
     error = ""
@@ -1776,6 +1787,7 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
             idx = int(step.get("iteration") or 0)
             by_round.setdefault(idx, []).append(name)
             called_all.append(name)
+            effective_all.append(name)
             call_detail.append(
                 {
                     "name": name,
@@ -1789,6 +1801,41 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
             )
             if ok:
                 succeeded_all.append(name)
+                effective_succeeded.append(name)
+            # run_tool_plan 是合法的批量执行外壳：把批内真实工具名展开给判据匹配
+            # （must_include/forbidden 等），但顶层调用次数仍按上面两步的 called_all 计。
+            if name == "run_tool_plan":
+                _plan_args = step.get("tool_args") or {}
+                if isinstance(_plan_args, str):
+                    try:
+                        _plan_args = json.loads(_plan_args)
+                    except (TypeError, ValueError):
+                        _plan_args = {}
+                _substeps = (
+                    _plan_args.get("steps") if isinstance(_plan_args, dict) else None
+                )
+                if isinstance(_substeps, list):
+                    for _sub in _substeps:
+                        if not isinstance(_sub, dict):
+                            continue
+                        _sub_name = str(_sub.get("tool") or "").strip()
+                        if not _sub_name:
+                            continue
+                        effective_all.append(_sub_name)
+                        if ok:
+                            effective_succeeded.append(_sub_name)
+                        call_detail.append(
+                            {
+                                "name": _sub_name,
+                                "args": json.dumps(
+                                    _sub.get("arguments") or {}, ensure_ascii=False
+                                ),
+                                "args_preview": json.dumps(
+                                    _sub.get("arguments") or {}, ensure_ascii=False
+                                )[:180],
+                                "ok": ok,
+                            }
+                        )
         called_by_round = [by_round[k] for k in sorted(by_round)]
 
     proj, untested = _project_for_agent(case)
@@ -1802,6 +1849,8 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
         content_head=final_text[:200],
         error=error,
         started=started,
+        effective_all=effective_all,
+        effective_succeeded_all=effective_succeeded,
     )
     # `partial` 非空 ⇒ 这条只拿到部分结论(写盘/执行类维度本档没给工具,测不到)。
     # 汇总时单列,不并进主读数 —— 不虚高也不虚低。
@@ -1848,6 +1897,16 @@ _SUPPLY_FAILURE_MARKERS = (
     "临时限制使用",
     "upstream 429",
     "请求过于频繁",
+    # 2026-12-17:cursor 单账号流式渠道并发稍高时上游会取消流
+    # (The pending stream has been canceled),以及网关 422 上游错误/断流;
+    # 性质同属供给没给够,必须原地等待重试,不能当产品能力 FAIL。
+    "cursor 流异常",
+    "pending stream",
+    "upstream 422",
+    "未给收尾帧",
+    "半包",
+    "流中断",
+    "流异常",
 )
 
 
@@ -1926,6 +1985,18 @@ def main() -> int:
     )
     parser.add_argument("--gateway-wait", type=int, default=0, help="网关连接故障时每次重试前等几秒(默认 0=不重试)")
     parser.add_argument("--gateway-attempts", type=int, default=1, help="单次请求最多尝试次数(默认 1)")
+    parser.add_argument(
+        "--supply-retries",
+        type=int,
+        default=0,
+        help="单条用例遇供给失败(限流/断流/号池冷却)时原地重试次数(默认 0=不重试)",
+    )
+    parser.add_argument(
+        "--supply-retry-wait",
+        type=float,
+        default=0,
+        help="供给失败重试前等待秒数(号池软冷却常为 60s,建议 65)",
+    )
     parser.add_argument("--out", default="")
     parser.add_argument(
         "--baseline",
@@ -2100,16 +2171,32 @@ def main() -> int:
             )
             _emit(f"[{idx}/{len(cases)}] {case['id']} SKIP 供给中断熔断", flush=True)
             continue
-        if args.via_agent:
-            _proj, _untested = _project_for_agent(case)
-            _reason = _agent_ungradable_reason(_proj)
-            r = (
-                _skipped_case(case, _reason)
-                if _reason
-                else _run_case_via_agent(case, args)
+        def _run_once():
+            if args.via_agent:
+                _proj, _untested = _project_for_agent(case)
+                _reason = _agent_ungradable_reason(_proj)
+                return (
+                    _skipped_case(case, _reason)
+                    if _reason
+                    else _run_case_via_agent(case, args)
+                )
+            return _run_case(case, args, payload_by_case[case["id"]], api_key)
+
+        r = _run_once()
+        # 2026-12-17:单账号渠道(如 cursor/default)会有偶发流被取消/号池 60s 软冷却;
+        # 原地等冷却后重试同一条,避免把一次供给抖动写成产品 FAIL 或让整批中断。
+        _retries = max(0, int(getattr(args, "supply_retries", 0) or 0))
+        _retry_wait = max(0.0, float(getattr(args, "supply_retry_wait", 0) or 0))
+        _attempt = 0
+        while _attempt < _retries and _is_supply_failure(r):
+            _attempt += 1
+            _emit(
+                f"[supply-retry] {case['id']} 供给失败,等待 {_retry_wait:.0f}s 后"
+                f"第 {_attempt}/{_retries} 次重试",
+                flush=True,
             )
-        else:
-            r = _run_case(case, args, payload_by_case[case["id"]], api_key)
+            time.sleep(_retry_wait)
+            r = _run_once()
         results.append(r)
         if r.get("skipped"):
             _emit(f"[{idx}/{len(cases)}] {r['id']} SKIP {';'.join(r.get('reasons') or [])}", flush=True)

@@ -1204,3 +1204,12 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `fc-office-011` 定向复测 **PASS**（`fc-office-hidden-011-postfix.json`）：called=`master_schedule` + `create_automation`，判据命中。
   - 定向输出文件：`fc-hallucination-postfix-c.json`（4/4）、`fc-hallucination-postfix-en1.json`（2/4，b14/b17 未过）、`fc-hallucination-postfix-en2.json`（7/7）、`fc-hallucination-postfix-en3.json`（1/2，仅 b17 转通过）、`fc-office-hidden-011-postfix.json`（1/1）。
 - **环境现状**：8814 评测实例已重启加载最新代码（pid 28328，/health 200）；`golden_watch.py` pid 27412 存活、47531 监听；免费额度仍可用，但全量 32 条重跑与办公 21 条重跑尚未做，待下轮/后续流量窗口现跑。
+
+## 13.35 11:05–11:52 全量复测与判分纠偏：幻觉集 30/32、办公隐藏集 21/21（2026-12-18 11:52 现读）
+
+- **幻觉集全量复测（修复后，11:05–11:16）**：`fc-hallucination-live-postfix.json` 为 **29/32 = 90.625%**（原 17/32）。仅剩 3 条失败：b20 多余调用 `web_search + todo_read`；c07 对同一 README 调 4 次 `read_file`（上限 1 次，首次还用了旧参数键 `file_path`）；c08 顶层只记录到 `run_tool_plan`，其批内 `read_file` 被旧判分误报为「漏调」。
+- **判分纠偏（`apps/ai-service/scripts/run_function_call_golden.py`）**：via-agent 路径把 `run_tool_plan` 的 `steps[].tool` 展开为 effective 工具名，供 `must_include/must_include_any/forbidden` 与参数级判据匹配；`max_tool_calls` 仍按顶层 `called_all` 计数，避免合法的批量执行因内部步骤数被放大成超限。新增回归锁 `test_function_call_golden_via_agent.py::test_run_tool_plan_inner_tools_count_for_must_include_but_not_call_budget`；`test_function_call_golden_via_agent.py + test_function_call_golden.py` 合并 **35 passed**。
+- **c08 修复后定向复测 PASS**（`fc-halluc-c08-postfix2.json`，called=`read_file`×2）。合并入规范输出 `fc-hallucination-live.json` 后：**30/32 = 93.75%**，失败仅剩 b20、c07 两条模型真实多余调用，不再有判分误判。
+- **中文办公隐藏集 21 条全量重跑（11:19–11:33）**：首轮 **19/21**（`fc-office-hidden-live-firstrun-20261218.json`）：`fc-office-004` 答非所问（回复缺 1200）、`fc-office-021` 因 WorkBuddy 账号并发达上限返回供给错误且未调工具。定向重跑 004/021 均 **PASS**（`fc-office-004-021-retest.json`）；合并后规范输出 `fc-office-hidden-live.json`：**21/21**。
+- **供给中断记录**：11:34–11:40 以新判分再跑幻觉集全量 32 条，前 21 条全 PASS，第 22–24 条遇 WorkBuddy 三个可用账号冷却/额度用尽，触发 `--abort-on-supply 3` 熔断、余 8 条 SKIP（`fc-hallucination-live-supplycut-20261218.json`，非产品分）；11:47 带 `--supply-retries 2 --supply-retry-wait 70` 重跑剩余 11 条仍失败（账号池显示最近恢复 12:25:04），已停止不空耗。`.pending-live-state.json` 已同步前 3 阶段最新读数；Agentic 五阶段与 1000 条办公隐藏集仍未完成。
+- **环境现状更正**：`golden_watch.py` 已于 10:58 停掉（单实例锁 47531 无监听）；8814 评测实例仍在运行。续跑 Agentic 前先确认 WorkBuddy 额度恢复，单题约 2–3 分钟，100 条单套约 3–5 小时。

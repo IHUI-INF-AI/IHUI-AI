@@ -518,6 +518,12 @@ def test_upstream_llm_errors_count_as_supply_failures():
     assert runner._is_supply_failure(
         {"ok": False, "reasons": ['[error] upstream 429: {"code":429,"message":"请求过于频繁,请稍后再试"}']}
     ) is True
+    assert runner._is_supply_failure(
+        {"ok": False, "error": "[error] cursor 流异常: The pending stream has been canceled (caused by: )"}
+    ) is True
+    assert runner._is_supply_failure(
+        {"ok": False, "error": "[error] upstream 422: 上游暂时不可用"}
+    ) is True
 
     # 模型真做错(漏调工具/答非所问)仍判产品失败,不许被供给标记吞掉
     assert runner._is_supply_failure({"ok": False, "reasons": ["未调用任何工具"]}) is False
@@ -753,3 +759,67 @@ def test_via_agent_keeps_full_tool_args_for_arg_judge(monkeypatch):
     call0 = res["calls"][0]
     assert "1.28.7" in call0["args"]
     assert len(call0["args_preview"]) <= 180
+
+
+def test_run_tool_plan_inner_tools_count_for_must_include_but_not_call_budget(
+    monkeypatch,
+):
+    """2026-12-18 幻觉集 c08 实测:run_tool_plan 批内 read_file 是合法调用。
+
+    判据必须把批内真名展开给 must_include/forbidden 匹配，但 max_tool_calls 仍按
+    顶层调用数算（3 次 run_tool_plan = 3 次调用，不因内部 6 步被放大成 9）。
+    """
+
+    def _fake(*_a, **_k):
+        return {
+            "task_id": "t-c08",
+            "session_id": "s-c08",
+            "status": "completed",
+            "iterations": 1,
+            "steps": [
+                {
+                    "iteration": 1,
+                    "type": "tool",
+                    "tool_name": "run_tool_plan",
+                    "tool_args": {
+                        "steps": [
+                            {
+                                "id": "a",
+                                "tool": "read_file",
+                                "arguments": {"path": "README.md"},
+                            },
+                            {
+                                "id": "b",
+                                "tool": "read_file",
+                                "arguments": {"path": "src/config.ts"},
+                            },
+                            {
+                                "id": "c",
+                                "tool": "read_file",
+                                "arguments": {"path": "package.json"},
+                            },
+                        ],
+                        "parallel": True,
+                    },
+                    "status": "completed",
+                }
+            ],
+            "result": "项目名 IHUI-AI，端口 3000。",
+            "error": None,
+        }
+
+    monkeypatch.setattr(runner, "_post_agent", _fake)
+    case = {
+        "id": "fc-halluc-c08",
+        "request": "读一下工作区里的 README.md 和 src/config.ts，最多调用 3 次工具，不要写文件。",
+        "mode": "multi_round",
+        "must_include": ["read_file"],
+        "forbidden": ["write_file"],
+        "max_tool_calls": 3,
+        "must_answer_any": ["3000"],
+        "min_answer_chars": 4,
+    }
+    res = runner._run_case_via_agent(case, _args())
+    assert res["ok"] is True, res.get("reasons")
+    assert res["called"] == ["run_tool_plan"]
+    assert res["missing"] == []
