@@ -8,15 +8,15 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: fd4e338fd5986a57fe7c13b80d33f5c6acad33e7
-// inputsSha256: 0c4a5e48719e85119d959dddf327590136614c2b053acc26d87fb1ceac51313c
+// sourceCommit: 33f6c55519ec431ea7652857b008dd49f342c929
+// inputsSha256: 42fab0de14057fd3e933cfb89fd508e3df8683d9f727c8db8994d1ec9ac96402
 // input: packages/i18n/messages/miniapp-taro/en.json 4478933086c7e7713dea5a032fbdae8b0cac43c56af4f87305183a3dbc9715b1
 // input: packages/i18n/messages/miniapp-taro/ja.json fe54202d748a0f3691820e30241998f5ee2ef8f79c2d9546736fa41a64ba11cb
 // input: packages/i18n/messages/miniapp-taro/ko.json 48950fdbfb12c07abe335485425042b68993b3f6af12168d1fd8c778faa26096
 // input: packages/i18n/messages/miniapp-taro/zh-TW.json 8f4d5269737a95bc07da5b4423af18dfdf6218c9a21b997830ff5fe6cee6dea8
 // input: packages/i18n/messages/mobile-rn/en.json 996cc296261195d5770ce77894ffce4391cb3a3b3d7d9ae246e7129df1d71a02
 // input: packages/i18n/messages/mobile-rn/ja.json 4814615a61ee7afce7573b41dd81df36587b163f1bd16539b8011d896e84465c
-// input: packages/i18n/messages/mobile-rn/ko.json f5add2d5146d4e9bdd4f6c2084202bd6d0b8b84022e570fd69ea3a48381f7e38
+// input: packages/i18n/messages/mobile-rn/ko.json 049db07555fa848534644bfbb9005ebf8f76589b88a1d183f9027e418e8d4fdf
 // input: packages/i18n/messages/mobile-rn/zh-TW.json 697c270ffa8f010d09045ba2afefbfd85e5ada96626eab956be0b39f5a891c5a
 // input: packages/i18n/messages/shared/en.json 483a0ac7de8394f4f340cbf25ef9a25706b6efd6cb0f74a18b3d9545b9fcba32
 // input: packages/i18n/messages/shared/ja.json c53eebd1228b474b1aef90c96c640930071a9df51886f858e1174d8246ed46cd
@@ -24,7 +24,7 @@
 // input: packages/i18n/messages/shared/zh-TW.json a3a1c5f266b3e03ea009cceeaf164a2ac2c13f5571ce4a0c36de64aff7ac1299
 // carried: present
 // carriedKeys: en=1847 ja=1847 ko=1847 zh-TW=1847
-// generatedAt: 2026-12-18T13:11:16.881Z
+// generatedAt: 2026-12-18T13:54:04.035Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {
