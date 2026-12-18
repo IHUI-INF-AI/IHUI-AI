@@ -10,7 +10,6 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Boxes } from 'lucide-react'
 
 import {
-  Button,
   Select,
   SelectContent,
   SelectItem,
