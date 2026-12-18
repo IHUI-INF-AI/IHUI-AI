@@ -34010,5 +34010,22 @@
     "restoreAria": "「{page}」のページ文脈を再び付ける",
     "restore": "復元",
     "dismissAria": "今回は「{page}」のページ文脈を付けない"
+  },
+  "masterNudge": {
+    "requestFailed": "リクエストに失敗しました",
+    "justNow": "さっきの件",
+    "artifactCount": "成果物 {count} 個",
+    "durationCost": "所要時間 {duration}",
+    "durationSec": "{seconds} 秒",
+    "durationMin": "{minutes} 分",
+    "durationMinSec": "{minutes} 分 {seconds} 秒",
+    "resultTitle": "頼まれたことに結果が出ました",
+    "resultDetail": "「{title}」が完了しました{parts}。",
+    "failedTitle": "1 件うまくいきませんでした",
+    "failedDetail": "「{title}」は失敗しました{reasonPart}。別のやり方にしたい場合は言ってください。",
+    "pendingTitle": "確認待ちがあります",
+    "pendingBody": "削除申請が {count} 件止まっています。承認しないと実行できません。メインウィンドウの「確認待ち」で処理してください。",
+    "recentFailTitle": "さっきの件は失敗しました",
+    "recentFailDetail": "「{title}」は失敗しました{reasonPart}。詳細は「マイタスク」にあります。別のやり方も言ってください。"
   }
 }

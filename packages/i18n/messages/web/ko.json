@@ -34009,5 +34009,22 @@
     "restoreAria": "「{page}」 페이지 맥락 다시 연결",
     "restore": "복원",
     "dismissAria": "이번에는 「{page}」 페이지 맥락 제외"
+  },
+  "masterNudge": {
+    "requestFailed": "요청 실패",
+    "justNow": "방금 그 작업",
+    "artifactCount": "산출물 {count}개",
+    "durationCost": "소요 {duration}",
+    "durationSec": "{seconds}초",
+    "durationMin": "{minutes}분",
+    "durationMinSec": "{minutes}분 {seconds}초",
+    "resultTitle": "맡기신 일에 결과가 나왔습니다",
+    "resultDetail": "「{title}」 완료{parts}.",
+    "failedTitle": "한 건이 실패했습니다",
+    "failedDetail": "「{title}」 실패{reasonPart}. 다른 방식이 필요하면 말씀해 주세요.",
+    "pendingTitle": "제가 멈춰 있는 일이 있습니다",
+    "pendingBody": "삭제 요청 {count}건이 대기 중입니다. 승인하지 않으면 진행할 수 없습니다. 메인 창 「확인 대기」에서 처리하세요.",
+    "recentFailTitle": "방금 그 작업이 실패했습니다",
+    "recentFailDetail": "「{title}」 실패{reasonPart}. 자세한 내용은 「내 작업」에 있으며 다른 방식도 말씀해 주세요."
   }
 }

@@ -34006,5 +34006,22 @@
     "restoreAria": "Reattach page context for “{page}”",
     "restore": "Restore",
     "dismissAria": "Do not attach page context for “{page}” this time"
+  },
+  "masterNudge": {
+    "requestFailed": "Request failed",
+    "justNow": "that task",
+    "artifactCount": "{count} outputs",
+    "durationCost": "took {duration}",
+    "durationSec": "{seconds}s",
+    "durationMin": "{minutes}m",
+    "durationMinSec": "{minutes}m {seconds}s",
+    "resultTitle": "The task you gave me has a result",
+    "resultDetail": "“{title}” is done{parts}.",
+    "failedTitle": "One task did not succeed",
+    "failedDetail": "“{title}” failed{reasonPart}. Tell me if you want a different approach.",
+    "pendingTitle": "Something is waiting on me",
+    "pendingBody": "{count} deletion requests are waiting for your approval. Handle them under To confirm in the main window.",
+    "recentFailTitle": "The last task failed",
+    "recentFailDetail": "“{title}” failed{reasonPart}. Details are in My tasks; tell me if you want a different approach."
   }
 }

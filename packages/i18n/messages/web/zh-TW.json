@@ -34016,5 +34016,22 @@
     "restoreAria": "重新帶上「{page}」的頁面上下文",
     "restore": "恢復",
     "dismissAria": "這次不帶「{page}」的頁面上下文"
+  },
+  "masterNudge": {
+    "requestFailed": "請求失敗",
+    "justNow": "剛才那件",
+    "artifactCount": "產物 {count} 個",
+    "durationCost": "耗時 {duration}",
+    "durationSec": "{seconds} 秒",
+    "durationMin": "{minutes} 分",
+    "durationMinSec": "{minutes} 分 {seconds} 秒",
+    "resultTitle": "你讓我做的事有結果了",
+    "resultDetail": "「{title}」做完了{parts}。",
+    "failedTitle": "有一件沒跑成",
+    "failedDetail": "「{title}」沒跑成{reasonPart}。要我換個做法就說一聲。",
+    "pendingTitle": "有件事卡在我這了",
+    "pendingBody": "壓著 {count} 件刪除申請，你不點頭我不能動手。去主視窗「待你確認」處理一下。",
+    "recentFailTitle": "剛才那件沒跑成",
+    "recentFailDetail": "「{title}」沒跑成{reasonPart}。細節在「我的任務」裡，要我換個做法也可以直接說。"
   }
 }
