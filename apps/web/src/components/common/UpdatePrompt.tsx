@@ -19,6 +19,7 @@ import {
 import { useUpdateReady } from '@/hooks/use-update-ready'
 import { openExternalUrl } from '@/lib/tauri-bridge'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { hideUpdateMini, showUpdateMini } from '@ihui/shared/stores/update-mini-store'
 
 /**
  * 桌面更新提示（2026-11-30 跨端收口，第二版）。
@@ -71,16 +72,29 @@ export function UpdatePrompt() {
     return () => animation.cancel()
   }, [showProgress])
 
-  // 2026-12-18 跨端统一：更新重启入口只留在本卡片内，和移动端「一会再说」语义一致。
-  // “一会再说”直接收起卡片，不再缩成顶栏的蓝色小钮；已下载更新下次启动生效。
-  const [dismissed, setDismissed] = React.useState(false)
+  // 2026-12-18 李总定稿：小蓝钮必须保留，桌面与 RN 统一放在左侧侧边栏底部（用户行上方）。
+  // 点“一会再说”后卡片收起，把重启回调交给 UpdateReadyMini；新版本就绪/离开 ready 态时复位。
+  const [minimized, setMinimized] = React.useState(false)
+  const restartRef = React.useRef(restart)
+  restartRef.current = restart
   React.useEffect(() => {
-    if (!visible) setDismissed(false)
+    if (!visible) {
+      setMinimized(false)
+      hideUpdateMini()
+    }
   }, [visible])
   React.useEffect(() => {
-    setDismissed(false)
+    setMinimized(false)
+    hideUpdateMini()
   }, [status.available])
-  const readyVisible = visible && !dismissed
+  React.useEffect(() => () => hideUpdateMini(), [])
+  const readyVisible = visible && !minimized
+  const handleLater = React.useCallback(() => {
+    setMinimized(true)
+    showUpdateMini(() => {
+      void restartRef.current()
+    })
+  }, [])
 
   if (!readyVisible && !bootstrap && !rollbackNotice && !showProgress) return null
 
@@ -322,7 +336,7 @@ export function UpdatePrompt() {
           {status.mandatory ? null : (
             <button
               type="button"
-              onClick={() => setDismissed(true)}
+              onClick={handleLater}
               aria-label={t('later')}
               className="flex shrink-0 items-center justify-center transition-colors hover:bg-muted/60"
               style={laterStyle}

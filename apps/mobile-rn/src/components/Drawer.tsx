@@ -64,6 +64,7 @@ import {
   View,
 } from 'react-native'
 import { AppModal } from './common/AppModal'
+import { UpdateReadyMini } from './UpdateReadyMini'
 import { appAlert } from './BottomPops'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
@@ -1823,6 +1824,8 @@ export function Drawer(props: DrawerProps) {
               className="shrink-0"
               style={{ paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.sm }}
             >
+              {/* 2026-12-18 李总定稿：更新点「一会再说」后，蓝色重启小钮固定在抽屉底部用户行上方（与 Web 侧栏统一）。 */}
+              <UpdateReadyMini />
               {isLoggedIn ? (
                 <Tappable
                   onPress={() => setUserMenuOpen((v) => !v)}

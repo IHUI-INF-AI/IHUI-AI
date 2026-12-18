@@ -49,15 +49,28 @@ describe('OTA 更新链路防回退锁', () => {
     expect(autoInstall).not.toMatch(/12\s*\*\s*60\s*\*\s*60/)
   })
 
-  it('移动端更新重启入口只在更新弹窗内，顶栏与登录页不得挂迷你蓝钮', () => {
+  it('移动端点“一会再说”后蓝钮只挂左侧抽屉底部，顶栏与登录页不得挂', () => {
     const prompt = read('src/components/UpdatePrompt.tsx')
+    const drawer = read('src/components/Drawer.tsx')
+    const mini = read('src/components/UpdateReadyMini.tsx')
     const navbar = read('src/components/NavBar.tsx')
     const app = read('App.tsx')
-    expect(prompt).not.toMatch(/UpdateReadyMini|update-mini|handleLater|showUpdateMini/)
-    expect(navbar).not.toContain('UpdateReadyMini')
-    expect(app).not.toContain('UpdateReadyMini')
+    expect(prompt).toContain('showUpdateMini')
+    expect(prompt).toContain('hideUpdateMini')
+    expect(prompt).toContain('handleLater')
+    expect(prompt).toContain('onPress={handleLater}')
     expect(prompt).toContain("t('appUpdate.later')")
     expect(prompt).toContain('dismissOtaPrompt')
+    expect(drawer).toContain('UpdateReadyMini')
+    expect(drawer).toMatch(/UpdateReadyMini\s*\/>[\s\S]{0,240}isLoggedIn/)
+    expect(mini).toContain("from '@ihui/shared/stores'")
+    expect(mini).toContain('UPDATE_PROMPT.mini')
+    expect(mini).toContain('iconCenter')
+    // 2026-12-18 真机实拍：Button 收到 pressedStyle 会退化成函数式 style，与 NativeWind className
+    // 叠加后静态 36×36 尺寸被丢弃，蓝钮盒塌成 0 高导致与用户行重叠、旋转图标不居中。
+    expect(mini).not.toMatch(/\bpressedStyle\s*=/)
+    expect(navbar).not.toContain('UpdateReadyMini')
+    expect(app).not.toContain('UpdateReadyMini')
   })
 
   it('更新卡与 AI 输入框共用紫辉光,并保留收回/发散呼吸', () => {

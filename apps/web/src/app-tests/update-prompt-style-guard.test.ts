@@ -11,6 +11,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const read = (rel: string) => fs.readFileSync(path.resolve(here, rel), 'utf8')
 
 const prompt = read('../components/common/UpdatePrompt.tsx')
+const webMini = read('../components/common/UpdateReadyMini.tsx')
+const sidebarUserRow = read('../components/sidebar/SidebarUserRow.tsx')
 const notice = read('../components/common/UpdateNoticeCard.tsx')
 const gate = read('../components/common/AppVersionGatePrompt.tsx')
 const pwa = read('../components/common/PWAUpdatePrompt.tsx')
@@ -23,6 +25,9 @@ const mobileCardStyles = read('../../../mobile-rn/src/components/update-card-sty
 const mobileGlow = read('../../../mobile-rn/src/components/update-card-glow.tsx')
 const mobileNavbar = read('../../../mobile-rn/src/components/NavBar.tsx')
 const mobileApp = read('../../../mobile-rn/App.tsx')
+const mobileDrawer = read('../../../mobile-rn/src/components/Drawer.tsx')
+const mobileMini = read('../../../mobile-rn/src/components/UpdateReadyMini.tsx')
+const miniStore = read('../../../../packages/shared/src/stores/update-mini-store.ts')
 const updateSpec = read('../../../../packages/design-tokens/src/update-prompt.ts')
 
 /** 注释里提到某个类名不算使用/不算定义 —— 判据必须去注释后再认。 */
@@ -155,33 +160,47 @@ describe('桌面更新卡视觉守卫', () => {
     expect(glow).toContain('active')
   })
 
-  it('更新重启入口跨端统一只留在更新卡内，顶栏不再有蓝色迷你钮', () => {
+  it('更新重启蓝钮跨端统一保留在左侧侧边栏底部用户行上方，共用规格与状态', () => {
     const spec = stripCode(updateSpec)
+    expect(spec).toContain('mini:')
+    expect(spec).toContain("blue: '#2563EB'")
     expect(spec).toContain('later:')
-    expect(spec).not.toContain('mini:')
-    expect(spec).not.toContain('#2563EB')
-    // 桌面：顶栏不留挂载槽、卡片不缩成蓝色小钮、样式表不再定义扫光小钮。
+    // Web：顶栏不再挂蓝钮；侧栏用户行渲染统一的小钮组件；卡片「一会再说」把重启回调交给 store。
     expect(topbarCode).not.toContain('update-ready-mini-slot')
-    expect(promptCode).not.toContain('update-ready-mini')
-    expect(promptCode).not.toContain('update-mini-restart')
-    expect(promptCode).not.toContain('handleLater')
-    expect(promptCode).not.toContain('createPortal')
-    expect(cssCode).not.toContain('ihui-update-mini-shine')
-    expect(cssCode).not.toContain('update-mini-restart')
-    // 桌面“一会再说”与移动同语义：直接收起卡片，重启入口只剩卡内“立即重启”。
+    expect(stripCode(sidebarUserRow)).toContain('UpdateReadyMini')
+    expect(promptCode).toContain('handleLater')
+    expect(promptCode).toContain('showUpdateMini')
+    expect(promptCode).toContain('hideUpdateMini')
     expect(promptCode).toContain('UPDATE_PROMPT.later.height')
-    expect(promptCode).toContain('setDismissed(true)')
-    // 移动：2026-12-18 李总纠偏——重启入口只在更新弹窗内（立即重启）；
-    // “一会再说”只收起弹窗，不再缩成顶栏/登录页的蓝色小钮。
+    expect(promptCode).not.toContain('createPortal')
+    expect(stripCode(webMini)).toContain('UPDATE_PROMPT.mini')
+    expect(stripCode(webMini)).toContain('useUpdateMini')
+    expect(stripCode(webMini)).toContain('RotateCw')
+    expect(stripCode(webMini)).toContain('items-center justify-center')
+    expect(cssCode).toContain('@keyframes ihui-update-mini-shine')
+    expect(cssCode).toContain('.update-mini-restart')
+    // 移动端：小钮只挂左侧抽屉底部（用户行上方），顶栏与登录页不得挂；共用同一 store。
     const mobileOtaCode = stripCode(mobileOta)
-    expect(mobileOtaCode).not.toContain('showUpdateMini')
-    expect(mobileOtaCode).not.toContain('UpdateReadyMini')
-    expect(mobileOtaCode).not.toContain('handleLater')
+    expect(mobileOtaCode).toContain('showUpdateMini')
+    expect(mobileOtaCode).toContain('hideUpdateMini')
+    expect(mobileOtaCode).toContain('handleLater')
     expect(mobileOtaCode).toContain("t('appUpdate.later')")
     expect(mobileOtaCode).toContain('dismissOtaPrompt')
+    expect(stripCode(mobileDrawer)).toContain('UpdateReadyMini')
+    expect(stripCode(mobileMini)).toContain("from '@ihui/shared/stores'")
+    expect(stripCode(mobileMini)).toContain('UPDATE_PROMPT.mini')
+    expect(stripCode(mobileMini)).toContain('iconCenter')
+    expect(stripCode(mobileMini)).toMatch(
+      /iconCenter:\s*\{[^}]*position:\s*'absolute'[^}]*top:\s*0[^}]*right:\s*0[^}]*bottom:\s*0[^}]*left:\s*0[^}]*alignItems:\s*'center'[^}]*justifyContent:\s*'center'/,
+    )
     expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
+    // 跨端共用同一份小钮状态机。
+    const storeCode = stripCode(miniStore)
+    expect(storeCode).toContain('useSyncExternalStore')
+    expect(storeCode).toContain('showUpdateMini')
+    expect(storeCode).toContain('hideUpdateMini')
   })
 
   it('标题按状态取词：ready / rollback 两条键径，不得三元链兜底', () => {

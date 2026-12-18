@@ -18,13 +18,7 @@ import * as React from 'react'
 import { Animated, AppState, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  UPDATE_PROMPT,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
@@ -45,6 +39,7 @@ import { tryAutoApplyApk } from '../lib/auto-install'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
+import { hideUpdateMini, showUpdateMini } from '@ihui/shared/stores'
 import { Button, Loading, ProgressBar, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
@@ -123,6 +118,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 点击后到 reload 之间必须先让遮罩真正画出来(2026-10-27 机主「点完更新直接跳到灰屏页」):
   // reloadAsync 会当场拆掉当前 JS 面,不等这一拍用户看到的就是"点完就消失",而不是"正在更新"。
   const [starting, setStarting] = React.useState(false)
+  const [minimized, setMinimized] = React.useState(false)
 
   const handleUpdate = React.useCallback(async () => {
     setStarting(true)
@@ -131,9 +127,20 @@ export function UpdatePrompt(): React.JSX.Element | null {
     // 失败不静默:卡片已回到 ready(可再点一次重试),但必须如实告诉用户刚才没成功
     if (!ok) {
       setStarting(false)
+      setMinimized(false)
+      hideUpdateMini()
       appAlert(t('appUpdate.error'), t('appUpdate.errorDesc'))
     }
   }, [t])
+
+  // 2026-12-18 李总定稿：点“一会再说”后卡片滑出，蓝色重启小钮保留在左侧抽屉底部
+  // 用户行上方；关闭 X 才是彻底收起提示、不保留小钮。
+  const handleLater = React.useCallback(() => {
+    setMinimized(true)
+    showUpdateMini(() => {
+      void handleUpdate()
+    })
+  }, [handleUpdate])
 
   // installing 也要继续显示:点了更新到进程重启之间有一段窗口,卡片突然消失会让人以为没反应;
   // downloading 同理:静默检查开始下载后立刻出卡片 + 读条,别让用户对着黑盒等(对齐
@@ -144,9 +151,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 顶部下滑横幅(2026-11-13 改):原实现是 bottom:18% 浮层、无滑入动画,机主反馈"应该在顶部滑下来挂住"。
   // 这里把定位改到顶部,并用 Animated 做下滑入场 / 上滑退场。render 控制挂载:退场动画结束前不卸载,
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
-  // 2026-12-18 李总纠偏:更新重启入口只留在更新弹窗内("立即重启"),不再缩成顶栏/登录页的蓝色小钮;
-  // "一会再说"只收起弹窗,已下载的更新会在下次冷启动自动生效。
-  const shouldShow = (state === 'ready' || downloading) && !dismissed
+  // 2026-12-18 李总定稿：小蓝钮必须保留——点“一会再说”后卡片滑出，入口收进左侧抽屉底部；
+  // 关闭 X 才隐藏提示且不保留小钮；已下载更新仍可在小钮上一点重启。
+  const shouldShow = (state === 'ready' || downloading) && !dismissed && !minimized
   const [render, setRender] = React.useState(shouldShow)
   const [cardHeight, setCardHeight] = React.useState(0)
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
@@ -155,6 +162,13 @@ export function UpdatePrompt(): React.JSX.Element | null {
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
+  React.useEffect(() => {
+    if (state !== 'ready' || dismissed || mandatory || !isAuthenticated) {
+      setMinimized(false)
+      hideUpdateMini()
+    }
+  }, [state, dismissed, mandatory, isAuthenticated])
+  React.useEffect(() => () => hideUpdateMini(), [])
   React.useEffect(() => {
     if (!render) return
     const off = -(cardH.current || 320)
@@ -322,7 +336,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
                 variant="outline"
                 size="regular"
                 style={UPDATE_CARD_STYLES.laterSlot}
-                onPress={dismissOtaPrompt}
+                onPress={handleLater}
                 hitSlop={4}
                 accessibilityLabel={t('appUpdate.later')}
               >

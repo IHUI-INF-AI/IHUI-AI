@@ -40,6 +40,7 @@ import { DOWNLOADS, isDownloadAvailable, isExternalDownloadHref } from '@/lib/do
 import { liveEntryView } from '@/config/downloads-live-meta'
 import { useLiveDownloads } from '@/hooks/use-live-downloads'
 import { Avatar } from '@/components/data/Avatar'
+import { UpdateReadyMini } from '@/components/common/UpdateReadyMini'
 import { Dropdown, Modal, type DropdownItem } from '@/components/feedback'
 import {
   NotificationCenter,
@@ -954,6 +955,8 @@ export function SidebarUserRow({
         只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
       */}
       {collapsed && <SidebarRailActions actions={railActions} />}
+      {/* 2026-12-18 李总定稿：更新点「一会再说」后，蓝色重启小钮固定在侧栏底部用户行上方（与 RN 抽屉统一）。 */}
+      <UpdateReadyMini collapsed={collapsed} />
       {/*
         group/row:头像+昵称作为整体悬停单元
         - 2026-07-20 v3 改(根除"文字贴上按钮右侧"问题):
