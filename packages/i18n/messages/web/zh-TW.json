@@ -15119,6 +15119,8 @@
       "reviseLoadingProjects": "載入專案中…",
       "reviseSaveConfirm": "儲存",
       "reviseNoProjects": "尚無專案,請先在工作區建立專案",
+      "reviseLoadProjectsFailed": "專案列表載入失敗",
+      "reviseRetry": "重試",
       "reviseSavedAsVersion": "已儲存為第 {version} 版",
       "reviseVersionChangeLog": "AI 修訂稿:採納 {accepted}/{total} 處",
       "versionHistory": "歷史版本",

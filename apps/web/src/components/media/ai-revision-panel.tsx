@@ -162,6 +162,7 @@ export function AiRevisionPanel({
   const [projects, setProjects] = React.useState<Array<{ id: string; name: string }> | null>(null)
   const [pickerProjectId, setPickerProjectId] = React.useState('')
   const [loadingProjects, setLoadingProjects] = React.useState(false)
+  const [projectsError, setProjectsError] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
   // 多轮修订:baseText 非空 ⇒ 下一轮以"上一轮已接受的合并稿"为输入,而不是原文件;
   // rootOriginal 始终保留第一轮原文 —— docx 回写要靠它与原文件段落 1:1 对齐。
@@ -423,6 +424,27 @@ export function AiRevisionPanel({
    * 保存入口:项目文件查看器已带 projectId 直接上传;对话附件没有归属,先拉项目列表让用户选。
    * 只读当前用户的项目(接口按 userId 过滤),不缓存 —— 选错项目会把修订稿传进别人的项目。
    */
+  const loadProjects = async () => {
+    setLoadingProjects(true)
+    setProjectsError(null)
+    try {
+      const res = await fetchApi<{ projects?: Array<{ id: string; name: string }> }>(
+        '/api/workspace/projects',
+      )
+      if (!res.success) {
+        setProjectsError(res.error || t('reviseLoadProjectsFailed'))
+        return
+      }
+      const list = res.data?.projects ?? []
+      setProjects(list)
+      setPickerProjectId((prev) => prev || (list[0]?.id ?? ''))
+    } catch (e) {
+      setProjectsError(e instanceof Error ? e.message : t('reviseLoadProjectsFailed'))
+    } finally {
+      setLoadingProjects(false)
+    }
+  }
+
   const startSave = async () => {
     if (projectId || fileId) {
       await saveToDocs(projectId)
@@ -430,19 +452,7 @@ export function AiRevisionPanel({
     }
     setPickerOpen(true)
     if (projects !== null || loadingProjects) return
-    setLoadingProjects(true)
-    try {
-      const res = await fetchApi<{ projects?: Array<{ id: string; name: string }> }>(
-        '/api/workspace/projects',
-      )
-      const list = res.success ? (res.data?.projects ?? []) : []
-      setProjects(list)
-      setPickerProjectId((prev) => prev || (list[0]?.id ?? ''))
-    } catch {
-      setProjects([])
-    } finally {
-      setLoadingProjects(false)
-    }
+    await loadProjects()
   }
 
   const rows = React.useMemo(() => diff?.rows ?? [], [diff])
@@ -912,6 +922,17 @@ export function AiRevisionPanel({
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
                   <Loader2 className="h-3 w-3 animate-spin" />
                   {t('reviseLoadingProjects')}
+                </span>
+              ) : projectsError ? (
+                <span className="inline-flex items-center gap-1 text-destructive">
+                  <span>{t('reviseLoadProjectsFailed')}</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadProjects()}
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {t('reviseRetry')}
+                  </button>
                 </span>
               ) : projects && projects.length > 0 ? (
                 <>

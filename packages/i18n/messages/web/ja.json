@@ -15150,6 +15150,8 @@
       "reviseLoadingProjects": "プロジェクトを読み込み中…",
       "reviseSaveConfirm": "保存",
       "reviseNoProjects": "プロジェクトがありません。先にワークスペースで作成してください",
+      "reviseLoadProjectsFailed": "プロジェクト一覧の読み込みに失敗しました",
+      "reviseRetry": "再試行",
       "reviseSavedAsVersion": "バージョン {version} として保存しました",
       "reviseVersionChangeLog": "AI 改訂版:{accepted}/{total} 件を採用",
       "versionHistory": "バージョン履歴",
