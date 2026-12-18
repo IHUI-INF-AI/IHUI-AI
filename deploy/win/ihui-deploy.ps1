@@ -2948,8 +2948,7 @@ function Build-Web {
                 $bgCfgObj = @{
                     root = $Root
                     wt = $wtRoot
-                    pnpm = (Join-Path $DevEnvRoot 'tools
-pm-globalpnpm.cmd')
+                    pnpm = (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd')
                     outLog = $distBgLog
                     packages = $bgItems
                 }
@@ -2964,8 +2963,7 @@ pm-globalpnpm.cmd')
                     $rel = $script:DistPkgToPath[$pkg]; $stamp = $stampTable[$pkg]
                     $mainDist = Join-Path $Root (Join-Path $rel 'dist'); $cleanDist = Join-Path $wtRoot (Join-Path $rel 'dist')
                     if (-not ($stamp -and (Test-Path -LiteralPath $mainDist) -and ((Get-DistStampOf -DistDir $mainDist) -eq $stamp) -and (Copy-DistDirTree -From $mainDist -To $cleanDist))) {
-                        & (Join-Path $DevEnvRoot 'tools
-pm-globalpnpm.cmd') --filter $pkg run build
+                        & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') --filter $pkg run build
                         if ($LASTEXITCODE -ne 0) { throw "workspace 包 $pkg dist 重建失败(exit $LASTEXITCODE)" }
                     }
                     if ($stamp) { Set-DistStampOf -DistDir $cleanDist -Stamp $stamp }
