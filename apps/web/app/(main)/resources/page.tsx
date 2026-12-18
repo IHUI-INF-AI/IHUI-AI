@@ -13,7 +13,8 @@ import { BookOpen, FileText, Search, Loader2, Eye, Download } from 'lucide-react
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
-import { ListPager } from '@/components/common'
+import { ListPager, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Card,
   CardContent,
@@ -64,6 +65,7 @@ function fetchResources(params: {
 
 export default function ResourcesPage() {
   const t = useTranslations('resources')
+  const tc = useTranslations('common')
 
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -84,7 +86,7 @@ export default function ResourcesPage() {
       apiOrThrow<{ list: Category[] }>(`/api/resources/categories`).then((d) => d.list ?? []),
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', debounced, categoryId, page],
     queryFn: () => fetchResources({ page, categoryId, search: debounced }),
   })
@@ -135,12 +137,13 @@ export default function ResourcesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={FileText} title={t('empty')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {items.map((item) => (

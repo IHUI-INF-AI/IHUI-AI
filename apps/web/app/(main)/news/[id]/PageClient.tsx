@@ -9,12 +9,13 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronRight, Loader2, Eye, Bookmark, Heart, MessageSquare } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Loader2, Eye, Bookmark, Heart, MessageSquare, Newspaper } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
-import { SafeHtml, PageShell } from '@/components/common'
+import { SafeHtml, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Breadcrumb } from '@/components/layout'
 import { HotNews } from '@/components/operation/HotNews'
 import { NewsInteraction } from '@/components/news/NewsInteraction'
@@ -47,8 +48,9 @@ interface ArticleDetail {
 export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('news')
+  const tc = useTranslations('common')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'article', id],
     queryFn: () => apiOrThrow<ArticleDetail>(`/api/news/articles/${id}`),
   })
@@ -65,7 +67,7 @@ export default function NewsDetailPage() {
 
   if (error || !data)
     return (
-      <div className="mx-auto w-full max-w-5xl space-y-4">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
         <Link
           href="/news"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -73,7 +75,15 @@ export default function NewsDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Newspaper} title={t('notFound')} />
+        )}
       </div>
     )
 
@@ -84,9 +94,9 @@ export default function NewsDetailPage() {
         .map((s: string) => s.trim())
         .filter(Boolean)
     : []
-  const likeCount = article.likeCount ?? (Math.floor(article.viewCount * 0.05) || 36)
-  const favoriteCount = article.favoriteCount ?? (Math.floor(article.viewCount * 0.02) || 12)
-  const commentNum = article.commentNum ?? 4
+  const likeCount = article.likeCount ?? 0
+  const favoriteCount = article.favoriteCount ?? 0
+  const commentNum = article.commentNum ?? 0
 
   // 2026-08-02 P0-5 GEO 强化:Article JSON-LD 注入(客户端渲染,Googlebot 2024+ 可解析)
   const articleJsonLd = generateArticleSchema({

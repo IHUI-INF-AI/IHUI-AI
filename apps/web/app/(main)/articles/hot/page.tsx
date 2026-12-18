@@ -13,7 +13,8 @@ import { Flame, Loader2, Eye, Newspaper, ArrowLeft } from 'lucide-react'
 
 import { listHotArticles } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
-import { ListPager } from '@/components/common'
+import { Empty, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { formatLocaleDate } from '@/lib/format'
 
 interface HotArticle {
@@ -38,10 +39,11 @@ const PAGE_SIZE = 20
 
 export default function HotArticlesPage() {
   const t = useTranslations('articles')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', 'hot', page],
     queryFn: async () => {
       const r = await listHotArticles<ArticlesData>({ page, pageSize: PAGE_SIZE })
@@ -80,12 +82,13 @@ export default function HotArticlesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <Flame className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Flame} title={t('empty')} />
       ) : (
         <>
           <div className="space-y-3">
