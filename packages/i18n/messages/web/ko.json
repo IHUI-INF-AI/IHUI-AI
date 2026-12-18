@@ -18006,14 +18006,14 @@
       "search": {
         "empty": "검색 결과가 없습니다"
       },
-      "searchPlaceholder": "RAG 문서 검색...",
+      "searchPlaceholder": "지식베이스 문서 검색...",
       "sourceType": {
         "file": "파일",
         "text": "텍스트",
         "url": "URL"
       },
-      "subtitle": "RAG 지식 문서 탐색 및 검색",
-      "title": "지식 베이스 RAG",
+      "subtitle": "지식베이스 문서를 탐색하고 검색",
+      "title": "지식베이스",
       "upload": "업로드"
     },
     "manage": {
@@ -18026,8 +18026,8 @@
       "partialFailed": "{failed}개 문서 삭제 실패",
       "selectAll": "전체 선택",
       "singleDelete": "삭제",
-      "subtitle": "RAG 문서 일괄 관리",
-      "title": "RAG 지식 베이스 관리"
+      "subtitle": "지식베이스 문서 일괄 관리",
+      "title": "지식베이스 관리"
     },
     "upload": {
       "charCount": "{count}자",
@@ -18050,10 +18050,10 @@
     "title": "RAG 지식 베이스",
     "edit": "지식 편집",
     "search": "지식 검색",
-    "metaTitle": "RAG 지식 검색 — 벡터 + BM25 + 지식 그래프 | IHUI AI",
-    "metaDescription": "IHUI AI RAG 지식 검색: 문서 분할, 벡터화, 하이브리드 검색(벡터 + BM25 + 지식 그래프)을 지원하며 실시간 검색과 인용 추적을 제공합니다. 엔터프라이즈급 RAG 관리 플랫폼.",
-    "metaOgTitle": "RAG 지식 검색 — 벡터 + BM25 + 지식 그래프",
-    "metaOgDescription": "문서 분할 + 벡터화 + 하이브리드 검색 + 인용 추적"
+    "metaTitle": "스마트 검색 지식베이스 — 하이브리드 검색 및 인용 추적 | IHUI AI",
+    "metaDescription": "IHUI AI 스마트 검색 지식베이스: 문서 분할, 의미 검색, 키워드 검색, 지식 그래프를 지원하며 실시간 검색과 인용 추적을 제공합니다.",
+    "metaOgTitle": "스마트 검색 지식베이스 — 하이브리드 검색 및 인용 추적",
+    "metaOgDescription": "문서 분할 + 의미 검색 + 하이브리드 검색 + 인용 추적"
   },
   "learn": {
     "allCategories": "All categories",
@@ -19934,11 +19934,11 @@
       "expand": "상세 보기",
       "goal": "목표",
       "loading": "추적 데이터를 불러오는 중...",
-      "noData": "Agent 실행 추적이 없습니다",
+      "noData": "에이전트 실행 기록이 없습니다",
       "reasoning": "추론",
       "result": "결과",
       "retry": "재시도",
-      "searchPlaceholder": "session_id 검색...",
+      "searchPlaceholder": "세션 ID 검색...",
       "sessionId": "세션 ID",
       "status": "상태",
       "statusCompleted": "완료",
@@ -19946,7 +19946,7 @@
       "step": "단계",
       "steps": "단계 수",
       "timestamp": "시간",
-      "title": "Agent 실행 추적",
+      "title": "에이전트 실행 기록",
       "toolCalls": "도구 호출"
     },
     "usage": {
@@ -20056,7 +20056,7 @@
     "title": "내 자원"
   },
   "cloudRuns": {
-    "title": "클라우드 에이전트 실행",
+    "title": "클라우드 에이전트 실행 기록",
     "subtitle": "클라우드 에이전트의 실행 기록과 상세 출력을 확인합니다",
     "refresh": "새로고침",
     "loadFailed": "로드 실패",
@@ -20067,9 +20067,9 @@
     "error": "오류",
     "back": "뒤로",
     "detailTitle": "실행 상세",
-    "runId": "실행 ID",
+    "runId": "작업 번호",
     "agentType": "에이전트 유형",
-    "sessionAlias": "세션 별칭",
+    "sessionAlias": "세션 이름",
     "startTime": "시작 시간",
     "endTime": "종료 시간",
     "task": "작업",
@@ -20079,7 +20079,10 @@
     "noTask": "작업 설명 없음",
     "prev": "이전",
     "pagination": "{page} / {totalPages} 페이지, 총 {total}건",
-    "next": "다음"
+    "next": "다음",
+    "loginRequired": "로그인 후 실행 기록을 확인하세요",
+    "agentTypeStandard": "표준 모드",
+    "agentTypeCustom": "사용자 지정 모드"
   },
   "contextCompaction": {
     "title": "컨텍스트 압축",
@@ -20417,7 +20420,7 @@
     "knowledgeBase": "지식 베이스",
     "knowledgeCards": "지식 카드",
     "knowledgeGraph": "지식 그래프",
-    "knowledgeRag": "RAG 지식",
+    "knowledgeRag": "스마트 검색 지식베이스",
     "language": "언어",
     "learn": "학습",
     "lecturers": "강사",
@@ -20462,7 +20465,7 @@
     "modelsRedeem": "교환",
     "modelsReferral": "추천",
     "modelsSkills": "스킬",
-    "modelsTrajectory": "Agent 추적",
+    "modelsTrajectory": "에이전트 실행 기록",
     "modelsUsage": "사용량",
     "modelsUsers": "사용자",
     "myLearning": "내 학습",
@@ -20698,7 +20701,7 @@
     "traderPlans": "트레이더 플랜",
     "knowledgeSearch": "메모리 검색",
     "knowledgeBaseManage": "지식 베이스 관리",
-    "ragKnowledge": "RAG 지식 베이스",
+    "ragKnowledge": "스마트 검색 지식베이스",
     "knowledgePlanetNav": "지식 플래닛",
     "memoryLibrary": "메모리 라이브러리",
     "memoryManage": "메모리 관리",
@@ -20716,7 +20719,7 @@
     "featureCenter": "기능 센터",
     "agentsNav": "에이전트",
     "subagentsNav": "서브 에이전트",
-    "cloudRunAgents": "클라우드 호스팅 에이전트",
+    "cloudRunAgents": "클라우드 에이전트",
     "superAgent": "슈퍼 에이전트",
     "agentRuntime": "런타임",
     "agentPlan": "플랜",

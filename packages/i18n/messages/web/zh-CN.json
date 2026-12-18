@@ -17986,14 +17986,14 @@
       "search": {
         "empty": "暂无搜索结果"
       },
-      "searchPlaceholder": "搜索 RAG 文档...",
+      "searchPlaceholder": "搜索知识库文档...",
       "sourceType": {
         "file": "文件",
         "text": "文本",
         "url": "链接"
       },
-      "subtitle": "浏览、搜索 RAG 知识库文档",
-      "title": "知识库 RAG",
+      "subtitle": "浏览、搜索知识库文档",
+      "title": "知识库",
       "upload": "上传文档"
     },
     "manage": {
@@ -18006,8 +18006,8 @@
       "partialFailed": "{failed} 个文档删除失败",
       "selectAll": "全选",
       "singleDelete": "删除",
-      "subtitle": "批量管理 RAG 文档",
-      "title": "RAG 知识库管理"
+      "subtitle": "批量管理知识库文档",
+      "title": "知识库管理"
     },
     "upload": {
       "charCount": "{count} 字符",
@@ -18030,10 +18030,10 @@
     "title": "知识库",
     "edit": "编辑知识",
     "search": "搜索知识",
-    "metaTitle": "RAG 知识检索 — 向量 + BM25 + 知识图谱 | 智汇 AI",
-    "metaDescription": "智汇 AI RAG 知识检索:文档分块、向量化、混合检索(向量 + BM25 + 知识图谱),支持实时搜索与引用追溯。企业级 RAG 管理平台。",
-    "metaOgTitle": "RAG 知识检索 — 向量 + BM25 + 知识图谱",
-    "metaOgDescription": "文档分块 + 向量化 + 混合检索 + 引用追溯"
+    "metaTitle": "智能检索知识库 — 混合检索与引用追溯 | 智汇 AI",
+    "metaDescription": "智汇 AI 智能检索知识库：支持文档分块、语义检索、关键词检索与知识图谱，提供实时搜索与引用追溯，让每一条回答都有据可查。",
+    "metaOgTitle": "智能检索知识库 — 混合检索与引用追溯",
+    "metaOgDescription": "文档分块 + 语义检索 + 混合检索 + 引用追溯"
   },
   "learn": {
     "startLearning": "开始学习",
@@ -19540,7 +19540,7 @@
           "model": "模型",
           "modelPlaceholder": "输入模型名称 (如 stepfun/step-3.7-flash)",
           "promptName": "Prompt",
-          "promptNamePlaceholder": "输入 Prompt 名称",
+          "promptNamePlaceholder": "输入提示词名称",
           "running": "评估中...",
           "submit": "开始评估"
         },
@@ -19678,7 +19678,7 @@
     "navLogs": "日志",
     "navModel": "模型",
     "navOverview": "概览",
-    "navPrompts": "Prompt 管理",
+    "navPrompts": "提示词管理",
     "navRedeem": "兑换码",
     "navSkills": "技能",
     "navUsage": "使用",
@@ -19717,25 +19717,25 @@
     "perMillion": "/百万 tokens",
     "price": "价格",
     "prompts": {
-      "create": "创建 Prompt",
+      "create": "创建提示词",
       "delete": "删除",
       "detail": {
         "close": "关闭",
         "content": "内容",
-        "title": "Prompt 详情",
+        "title": "提示词详情",
         "version": "版本 {version}"
       },
       "edit": "编辑",
-      "empty": "暂无 Prompt",
+      "empty": "暂无提示词",
       "form": {
         "cancel": "取消",
         "content": "内容",
-        "contentPlaceholder": "输入 Prompt 模板内容...",
+        "contentPlaceholder": "输入提示词模板内容...",
         "contentRequired": "请输入内容",
         "description": "描述",
-        "descriptionPlaceholder": "输入 Prompt 描述（可选）",
+        "descriptionPlaceholder": "输入提示词描述（可选）",
         "name": "名称",
-        "namePlaceholder": "输入 Prompt 名称",
+        "namePlaceholder": "输入提示词名称",
         "nameRequired": "请输入名称",
         "submit": "提交"
       },
@@ -19753,7 +19753,7 @@
       "messages": {
         "createFailed": "创建失败",
         "createSuccess": "创建成功",
-        "deleteConfirm": "确定删除 Prompt \"{name}\"？",
+        "deleteConfirm": "确定删除提示词“{name}”吗？",
         "deleteFailed": "删除失败",
         "deleteSuccess": "删除成功",
         "loadFailed": "加载失败",
@@ -19761,8 +19761,8 @@
         "updateSuccess": "更新成功"
       },
       "rollback": "回滚",
-      "searchPlaceholder": "搜索 Prompt 名称...",
-      "subtitle": "创建、编辑和管理 Prompt 模板与版本",
+      "searchPlaceholder": "搜索提示词名称...",
+      "subtitle": "创建、编辑和管理提示词模板与版本",
       "table": {
         "actions": "操作",
         "description": "描述",
@@ -19770,7 +19770,7 @@
         "name": "名称",
         "updatedAt": "更新时间"
       },
-      "title": "Prompt 管理",
+      "title": "提示词管理",
       "view": "查看"
     },
     "quickFilters": {
@@ -19914,11 +19914,11 @@
       "expand": "展开详情",
       "goal": "目标",
       "loading": "正在加载轨迹数据...",
-      "noData": "暂无 Agent 执行轨迹",
+      "noData": "暂无智能体执行轨迹",
       "reasoning": "推理过程",
       "result": "结果",
       "retry": "重试",
-      "searchPlaceholder": "搜索 session_id...",
+      "searchPlaceholder": "搜索会话编号...",
       "sessionId": "会话 ID",
       "status": "状态",
       "statusCompleted": "已完成",
@@ -19926,7 +19926,7 @@
       "step": "步骤",
       "steps": "步骤数",
       "timestamp": "时间",
-      "title": "Agent 执行轨迹",
+      "title": "智能体执行轨迹",
       "toolCalls": "工具调用"
     },
     "usage": {
@@ -20036,8 +20036,8 @@
     "title": "我的资源"
   },
   "cloudRuns": {
-    "title": "云托管 Agent 运行",
-    "subtitle": "查看云托管 Agent 的历次运行记录与详细输出",
+    "title": "云端智能体运行记录",
+    "subtitle": "查看云端智能体的历史运行记录与详细输出",
     "refresh": "刷新",
     "loadFailed": "加载失败",
     "empty": "暂无运行记录",
@@ -20047,9 +20047,9 @@
     "error": "失败",
     "back": "返回",
     "detailTitle": "运行详情",
-    "runId": "运行 ID",
-    "agentType": "Agent 类型",
-    "sessionAlias": "会话别名",
+    "runId": "任务编号",
+    "agentType": "智能体类型",
+    "sessionAlias": "会话名称",
     "startTime": "开始时间",
     "endTime": "结束时间",
     "task": "任务描述",
@@ -20059,7 +20059,10 @@
     "noTask": "无任务描述",
     "prev": "上一页",
     "pagination": "第 {page} / {totalPages} 页，共 {total} 条",
-    "next": "下一页"
+    "next": "下一页",
+    "loginRequired": "请先登录后查看运行记录",
+    "agentTypeStandard": "标准模式",
+    "agentTypeCustom": "自定义模式"
   },
   "contextCompaction": {
     "title": "上下文压缩",
@@ -20521,7 +20524,7 @@
     "collapse": "收起",
     "comments": "评论",
     "commission": "佣金",
-    "cloudAgent": "云托管 Agent",
+    "cloudAgent": "云端智能体",
     "computerUse": "浏览器控制",
     "contact": "联系我们",
     "contentGroup": "内容",
@@ -20611,7 +20614,7 @@
     "knowledgeBase": "知识库",
     "knowledgeCards": "知识卡片",
     "knowledgeGraph": "知识图谱",
-    "knowledgeRag": "RAG 知识库",
+    "knowledgeRag": "智能检索知识库",
     "language": "语言",
     "learn": "学习",
     "lecturers": "讲师",
@@ -20657,11 +20660,11 @@
     "modelsKeys": "密钥管理",
     "modelsLogs": "调用日志",
     "modelsOverview": "模型总览",
-    "modelsPrompts": "Prompt 管理",
+    "modelsPrompts": "提示词管理",
     "modelsRedeem": "兑换码",
     "modelsReferral": "推荐奖励",
     "modelsSkills": "技能",
-    "modelsTrajectory": "Agent 轨迹",
+    "modelsTrajectory": "智能体运行轨迹",
     "modelsUsage": "用量",
     "modelsUsers": "用户",
     "myLearning": "我的学习",
@@ -20888,7 +20891,7 @@
     "traderPlans": "交易者方案",
     "knowledgeSearch": "记忆搜索",
     "knowledgeBaseManage": "知识库管理",
-    "ragKnowledge": "RAG 知识库",
+    "ragKnowledge": "智能检索知识库",
     "knowledgePlanetNav": "知识星球",
     "memoryLibrary": "记忆库",
     "memoryManage": "记忆管理",
@@ -20906,7 +20909,7 @@
     "featureCenter": "功能中心",
     "agentsNav": "智能体",
     "subagentsNav": "子智能体",
-    "cloudRunAgents": "云托管 Agent",
+    "cloudRunAgents": "云端智能体",
     "superAgent": "超级智能体",
     "agentRuntime": "运行时",
     "agentPlan": "计划",
