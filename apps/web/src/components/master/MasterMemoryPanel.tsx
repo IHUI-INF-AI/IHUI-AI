@@ -377,6 +377,12 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && query) {
+                event.stopPropagation()
+                setQuery('')
+              }
+            }}
             placeholder={`在 ${loaded} 条记忆里找…`}
             aria-label="搜索记忆"
             className={`min-w-0 flex-1 rounded-xs bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-subtle ${MASTER_FOCUS_RING}`}

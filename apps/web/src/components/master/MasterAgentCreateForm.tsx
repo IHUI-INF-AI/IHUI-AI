@@ -140,6 +140,7 @@ export function MasterAgentCreateForm({
             <NativeSelect
               value={teamId}
               onChange={(event) => setTeamId(event.target.value)}
+              aria-label="选择团队"
               className={`${inputClass} max-w-[15rem]`}
             >
               <option value="">选一个团队</option>

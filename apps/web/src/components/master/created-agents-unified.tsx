@@ -228,7 +228,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') setKeyword('')
+                  if (event.key === 'Escape' && keyword) {
+                    event.stopPropagation()
+                    setKeyword('')
+                  }
                 }}
                 placeholder="搜名字、描述或来源"
                 aria-label="搜索全部智能体"

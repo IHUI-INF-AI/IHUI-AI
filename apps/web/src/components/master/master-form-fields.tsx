@@ -114,6 +114,7 @@ export function TokenListField({
               }
             }}
             list={listId}
+            aria-label={`${label}：输名字后回车添加`}
             placeholder="输名字后回车添加"
             className={inputClass}
           />

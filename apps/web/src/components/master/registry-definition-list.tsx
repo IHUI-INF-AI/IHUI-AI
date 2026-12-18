@@ -49,15 +49,20 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
 
       <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
         <input
+          type="search"
           placeholder="搜名称、描述或能力，比如「写周报」"
           aria-label="搜索智能体"
           value={ctx.query}
           onChange={(event) => ctx.setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') ctx.setQuery('')
+          }}
           className={`min-w-56 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
         />
         <NativeSelect
           value={ctx.status}
           onChange={(event) => ctx.setStatus(event.target.value)}
+          aria-label="按状态筛选智能体"
           className={`rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted ${MASTER_FOCUS_RING}`}
         >
           <option value="active">可用</option>
