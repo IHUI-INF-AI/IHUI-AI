@@ -43,11 +43,14 @@ import {
   listTaxSessionCredentials,
   mergeTaxSessionCookies,
   probeTaxCredentials,
+  probeTaxSession,
+  pushTaxSessionSnapshot,
   readTaxSession,
   syncTaxSessionBackupToDb,
   type ProbeResult,
   type TaxCredentials,
 } from '../services/tax-session-vault.js'
+import { tryDesktopDockReauth } from '../services/tax-session-desktop-bridge.js'
 import { logger } from '../utils/logger.js'
 
 const DEFAULT_INTERVAL_MS = 30_000
@@ -99,6 +102,11 @@ let lastSsoAlive: boolean | null = null
 let lastSsoReason: string | null = null
 let lastSsoTokenSig = ''
 let ssoCheckRunning = false
+// 桌面端内置浏览器「静默重授权」：仅在号池已判 reauth_required 时触发，两次尝试间隔 ≥10 分钟，
+// 避免把税局单会话顶来顶去，也给桌面端页面加载钩子留够时间写回新快照。
+const DESKTOP_REAUTH_COOLDOWN_MS = 10 * 60_000
+let lastDesktopReauthAt = 0
+let desktopReauthRunning = false
 const startedAt = new Date().toISOString()
 let lastTick = {
   at: startedAt,
@@ -481,6 +489,97 @@ async function maybeProbeSso(): Promise<void> {
   }
 }
 
+/**
+ * 税局业务会话被判失效后的最后一道自动复活：
+ * 让本机正在运行的项目桌面端（智汇AI）内置浏览器停靠标签静默走一遍统一认证授权——
+ * 税局单会话只认浏览器上下文里的 SSO 主票，Node 直连 authorize 恒被跳回登录页。
+ * 桌面端页面加载钩子会把换发的新业务票写回 etax-session.json；这里读到更新的快照后
+ * 合并写回号池，并立刻用业务接口复核。找不到桌面端/SSO 已过期时只记日志等下一轮。
+ */
+async function maybeTryDesktopDockReauth(): Promise<void> {
+  if (desktopReauthRunning) return
+  if (Date.now() - lastDesktopReauthAt < DESKTOP_REAUTH_COOLDOWN_MS) return
+  desktopReauthRunning = true
+  try {
+    const { row, creds } = await readTaxSession(accountKey)
+    if (!row || !creds) return
+    if (row.sessionState !== 'reauth_required') return
+    lastDesktopReauthAt = Date.now()
+    if (!hasTpassSsoToken(creds)) {
+      logger.info('[tax-keepalive-worker] 号池缺少统一认证 SSO 主票，跳过桌面端静默重授权', {
+        round: rounds,
+      })
+      return
+    }
+    const savedMs = creds.savedAt ? Date.parse(creds.savedAt) : Number.NaN
+    const beforeSavedAtEpoch = Number.isFinite(savedMs) && savedMs > 0 ? Math.floor(savedMs / 1000) : 0
+    const tokenCookieName = String(creds.localStorage?.xwcj_tpass_token ?? '').trim()
+    const beforeBizToken =
+      (creds.cookies ?? []).find((c) => c.name === tokenCookieName)?.value ??
+      (creds.cookies ?? []).find((c) => c.name.startsWith('tpass_'))?.value
+    logger.info('[tax-keepalive-worker] 账号已被税局判失效，尝试驱动桌面端内置浏览器静默重授权', {
+      round: rounds,
+      accountKey,
+      beforeSavedAtEpoch,
+    })
+    const result = await tryDesktopDockReauth({
+      beforeSavedAtEpoch: beforeSavedAtEpoch || undefined,
+      beforeBizToken,
+      bizCookieName: tokenCookieName || undefined,
+    })
+    if (!result.ok || !result.snapshot) {
+      logger.info('[tax-keepalive-worker] 桌面端静默重授权未成功', {
+        round: rounds,
+        reason: result.reason,
+      })
+      return
+    }
+    const pushed = await pushTaxSessionSnapshot(
+      {
+        cookies: result.snapshot.cookies,
+        localStorage: result.snapshot.localStorage,
+        savedAtEpoch: result.snapshot.savedAtEpoch,
+      },
+      accountKey,
+    )
+    if (!pushed.ok) {
+      logger.warn('[tax-keepalive-worker] 桌面端静默重授权得到的新快照被号池拒绝', {
+        round: rounds,
+        reason: pushed.reason,
+      })
+      return
+    }
+    logger.info('[tax-keepalive-worker] 桌面端内置浏览器已静默换发新税局会话，已写回号池', {
+      round: rounds,
+      cookieCount: pushed.cookieCount,
+      localStorageCount: pushed.localStorageCount,
+    })
+    try {
+      const verified = await probeTaxSession(accountKey)
+      logger.info('[tax-keepalive-worker] 桌面端换发新会话后复核结果', {
+        round: rounds,
+        ok: verified.ok,
+        state: verified.state,
+        reason: verified.reason,
+      })
+      await refreshBackupFromDb()
+      await refreshAllAccountBackupsFromDb()
+    } catch (error) {
+      logger.warn('[tax-keepalive-worker] 桌面端换发新会话后复核异常', {
+        round: rounds,
+        err: (error as Error).message,
+      })
+    }
+  } catch (error) {
+    logger.warn('[tax-keepalive-worker] 桌面端静默重授权检查异常', {
+      round: rounds,
+      err: (error as Error).message,
+    })
+  } finally {
+    desktopReauthRunning = false
+  }
+}
+
 async function tick(): Promise<void> {
   if (stopped) return
   rounds += 1
@@ -542,6 +641,9 @@ async function tick(): Promise<void> {
     await refreshBackupFromDb()
     await refreshAllAccountBackupsFromDb()
     await restoreNewerAccountBackupsToDb()
+    if (result.probed > 0 && result.healthy < result.probed) {
+      await maybeTryDesktopDockReauth()
+    }
     lastTick = {
       at: new Date().toISOString(),
       ok: true,
