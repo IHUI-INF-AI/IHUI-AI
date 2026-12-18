@@ -460,23 +460,35 @@ export async function recoverEtaxSessionViaSso(
       }
     }
 
+    // 统一认证在 authorize 成功时可能顺带轮换/续期 SSO 主票（token Cookie）。
+    // 必须把这次响应里的 Set-Cookie 一起收回后续凭据，否则换回业务票的同时丢了新主票，
+    // 下一轮继续拿旧主票探活仍会被判过期。只在这一步确认 SSO 有效后才合并，登录页/失效页不碰。
+    const liveCreds: TaxCredentials = (() => {
+      if (!authorizeRes.setCookies.length) return creds
+      const mergedSso = mergeSetCookieHeaders(creds.cookies ?? [], authorizeRes.setCookies, {
+        host: TAX_TPASS_HOST,
+        defaultPath: '/',
+      })
+      return mergedSso.changed ? { ...creds, cookies: mergedSso.cookies } : creds
+    })()
+
     const tryDesktopCallback = async (): Promise<SsoRecoveryResult | null> => {
       if (!desktopCallback) return null
       let viaBrowser: { setCookies: string[] } | null
       try {
-        viaBrowser = await desktopCallback(callbackUrl.toString(), creds)
+        viaBrowser = await desktopCallback(callbackUrl.toString(), liveCreds)
       } catch {
         return null
       }
       if (!viaBrowser?.setCookies.length) return null
-      const mergedBrowser = mergeSetCookieHeaders(cookies, viaBrowser.setCookies, {
+      const mergedBrowser = mergeSetCookieHeaders(liveCreds.cookies ?? [], viaBrowser.setCookies, {
         host: TAX_ETAX_HOST,
         defaultPath: '/',
       })
       if (!mergedBrowser.changed) return null
       return {
         recovered: true,
-        updatedCreds: { ...creds, cookies: mergedBrowser.cookies },
+        updatedCreds: { ...liveCreds, cookies: mergedBrowser.cookies },
         ssoAlive: true,
         reason: `已通过统一身份认证 SSO 与桌面端内置浏览器回调自动换发新会话（${client.key} 客户端）`,
       }
@@ -539,7 +551,7 @@ export async function recoverEtaxSessionViaSso(
       }
     }
 
-    const merged = mergeSetCookieHeaders(cookies, callbackRes.setCookies, {
+    const merged = mergeSetCookieHeaders(liveCreds.cookies ?? [], callbackRes.setCookies, {
       host: TAX_ETAX_HOST,
       defaultPath: '/',
     })
@@ -553,7 +565,7 @@ export async function recoverEtaxSessionViaSso(
     }
     return {
       recovered: true,
-      updatedCreds: { ...creds, cookies: merged.cookies },
+      updatedCreds: { ...liveCreds, cookies: merged.cookies },
       ssoAlive: true,
       reason: `已通过统一身份认证 SSO 自动换发电子税务局新会话（${client.key} 客户端）`,
     }
@@ -570,11 +582,11 @@ export async function recoverEtaxSessionViaSso(
 export async function probeTpassSso(
   creds: TaxCredentials,
   options: { get?: RecoveryHttpGet; state?: string } = {},
-): Promise<{ alive: boolean; reason: string }> {
+): Promise<{ alive: boolean; reason: string; setCookies: string[] }> {
   const cookies = creds.cookies ?? []
   const tpassCookieHeader = tpassCookieHeaderFor(cookies)
   if (!tpassCookieHeader || !hasTpassSsoToken(creds)) {
-    return { alive: false, reason: '没有统一身份认证 SSO Cookie' }
+    return { alive: false, reason: '没有统一身份认证 SSO Cookie', setCookies: [] }
   }
   const get = options.get ?? defaultRecoveryHttpGet
   const state = options.state ?? randomBytes(8).toString('hex')
@@ -595,7 +607,11 @@ export async function probeTpassSso(
       if (res.status >= 300 && res.status < 400 && res.location) {
         const loc = new URL(res.location)
         if (loc.searchParams.get('code') && loc.hostname === TAX_ETAX_HOST) {
-          return { alive: true, reason: '统一身份认证 SSO 会话有效' }
+          return {
+            alive: true,
+            reason: '统一身份认证 SSO 会话有效',
+            setCookies: res.setCookies ?? [],
+          }
         }
       }
       lastReason = `统一身份认证 SSO 未授权（HTTP ${res.status}）`
@@ -603,6 +619,6 @@ export async function probeTpassSso(
       lastReason = (error as Error).message
     }
   }
-  return { alive: false, reason: lastReason }
+  return { alive: false, reason: lastReason, setCookies: [] }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
