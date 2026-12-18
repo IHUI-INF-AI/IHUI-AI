@@ -73,12 +73,13 @@ const NSSM =
   process.env.IHUI_NSSM || path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'nssm.exe')
 
 function parseArgs(argv) {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   const out = {
     target: 'auto',
     healthTimeoutSec: 120,
     drainSec: 20,
-    stateFile: 'D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json',
-    logFile: 'D:\\DevEnv\\logs\\api-bluegreen.log',
+    stateFile: path.join(repoRoot, 'deploy', 'run', 'api-bluegreen.json'),
+    logFile: path.join(repoRoot, '..', 'logs', 'api-bluegreen.log'),
     dryRun: false,
     // 目标形态参数(2026-10-29 加):默认 = API,web 蓝绿显式覆写。默认不改 ⇒ 旧调用方零影响。
     svcBlue: 'IHUI-API-BLUE',

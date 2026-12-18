@@ -1709,10 +1709,13 @@ function Set-HealthMarker {
     Set-Content -Path "$dir\IHUI_HEALTH_SHA" -Value $text -NoNewline -ErrorAction SilentlyContinue
 }
 function Set-BuildMarker {
+    param([string]$Sha = '')
     # 标记必须写进「当前活跃色」的构建目录(与 Get-BuildStale 同一把尺子),见 Get-WebActiveBuildDir。
     $dirNext = Get-WebActiveBuildDir
     if (-not (Test-Path $dirNext)) { return }
-    $sha = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
+    # 标记必须写「本轮实际构建的源码 SHA」,不能回读当前 HEAD:构建期间若有并发提交推进 HEAD,
+    # 回读会把旧构建标成新 HEAD,下一轮误判新鲜而永久跳过重建。
+    $sha = if ($Sha -match '^[0-9a-f]{7,40}$') { $Sha } else { (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim() }
     if ($sha -match '^[0-9a-f]{7,40}$') { Set-Content -Path "$dirNext\IHUI_BUILD_SHA" -Value $sha -NoNewline -ErrorAction SilentlyContinue }
 }
 
@@ -5270,7 +5273,9 @@ if ($SkipWebBuild) {
     Set-WebSkipRecord -BuiltSha $prevBuilt -Head $buildSha
     Log ("[FAST-PATH] web 产物仍为 {0};已记 web-skip.json(head={1})" -f $prevBuilt, $buildSha)
 } else {
-    Set-BuildMarker
+    Set-BuildMarker -Sha $buildSha
+    # 健康标记也钉在本轮实际构建的源码 SHA 上,避免构建期间 HEAD 被并发提交推进后错标。
+    $script:HealthShaOverride = $buildSha
     Clear-WebSkipRecord
 }
 
@@ -5524,7 +5529,9 @@ if (-not (Test-HealthGate)) {
             $bgRc = 1
             $bgText = ''
             try {
-                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 2>&1
+                $bgStateFile = Join-Path $Root 'deploy\run\api-bluegreen.json'
+                $bgLogFile = Join-Path $DevEnvRoot 'logs\api-bluegreen.log'
+                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 --state-file $bgStateFile --log-file $bgLogFile 2>&1
                 $bgRc = $LASTEXITCODE
                 $bgText = (@($bgOut) -join "`n")
                 foreach ($line in @($bgOut)) { Log "  [bg] $line" }
