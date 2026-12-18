@@ -248,7 +248,7 @@ function Row({
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

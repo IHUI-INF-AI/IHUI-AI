@@ -697,12 +697,13 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   transcriptBox: {
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
     maxHeight: 128,
-  
-backgroundColor: tokens.surface.inputBg,},
+  },
   transcriptText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,

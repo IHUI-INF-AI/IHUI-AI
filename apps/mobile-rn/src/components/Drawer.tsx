@@ -128,7 +128,7 @@ import {
   KeyboardAware,
   Tappable,
 } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
-import { SearchInput, TextField } from '@ihui/rn-app'
+import { TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 
@@ -1426,13 +1426,13 @@ export function Drawer(props: DrawerProps) {
                     </View>
 
                     {historySearchOpen ? (
-                      <SearchInput
+                      <TextField
                         colorScheme={currentRnTheme()}
                         value={historyQuery}
                         onChangeText={setHistoryQuery}
                         placeholder={t(drawerActionKey('search'))}
-                        accessibilityLabel={t(drawerActionKey('search'))}
-                        containerStyle={styles.historySearchInput}
+                        placeholderTextColor={tokens.text.medium}
+                        style={styles.historySearchInput}
                       />
                     ) : null}
 
@@ -1824,31 +1824,29 @@ export function Drawer(props: DrawerProps) {
               className="shrink-0"
               style={{ paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.sm }}
             >
+              {/* 2026-12-18 李总定稿：更新点「一会再说」后，蓝色重启小钮固定在抽屉底部用户行上方（与 Web 侧栏统一）。 */}
+              <UpdateReadyMini />
               {isLoggedIn ? (
-                <View className="flex-row items-center" style={{ columnGap: rnSpacing.xs }}>
-                  <Tappable
-                    onPress={() => setUserMenuOpen((v) => !v)}
-                    className="flex-1 flex-row items-center rounded-md active:opacity-60"
-                    style={drawerRowStyle}
-                    android_ripple={{ color: tokens.surface.muted }}
+                <Tappable
+                  onPress={() => setUserMenuOpen((v) => !v)}
+                  className="flex-row items-center rounded-md active:opacity-60"
+                  style={drawerRowStyle}
+                  android_ripple={{ color: tokens.surface.muted }}
+                >
+                  <Avatar
+                    size={USER_AVATAR_SIZE}
+                    name={displayName || t('drawer.notLoggedIn')}
+                    source={displayAvatar ? { uri: displayAvatar } : undefined}
+                    textColor={tokens.text.secondary}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className="flex-1"
+                    style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
                   >
-                    <Avatar
-                      size={USER_AVATAR_SIZE}
-                      name={displayName || t('drawer.notLoggedIn')}
-                      source={displayAvatar ? { uri: displayAvatar } : undefined}
-                      textColor={tokens.text.secondary}
-                    />
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1"
-                      style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
-                    >
-                      {displayName}
-                    </Text>
-                  </Tappable>
-                  {/* 2026-12-18 李总纠偏：重启胶囊嵌进用户行右侧，不再单独占一排（与 Web 侧栏统一）。 */}
-                  <UpdateReadyMini />
-                </View>
+                    {displayName}
+                  </Text>
+                </Tappable>
               ) : (
                 // web SidebarUserRow 未登录 trigger 同形:整宽 h-9 实底按钮、左图标 + 左对齐文字,
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
@@ -1957,10 +1955,18 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
-  // 搜索框外观由共享 SearchInput 统一承担,这里只保留列表上方的外边距
+  // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
   historySearchInput: {
+    height: rnControlHeight.compact,
     marginHorizontal: rnSpacing.xs,
     marginBottom: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.default,
+    color: tokens.text.primary,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
   },
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。

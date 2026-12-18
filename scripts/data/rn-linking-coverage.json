@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T09:09:55.228Z",
+  "generatedAt": "2026-12-18T04:59:57.344Z",
   "inputSha256": {
-    "contract": "40bbdb224788adf01397e5d32bf4e1ee85f910a14fc1e56c51ea66087942753d",
+    "contract": "2814da6e2d3f07123d2a3751c54ac791d23d84e6f55059faf90cb12153ceddaa",
     "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
-    "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
+    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 781,
-  "coveredRows": 781,
-  "resolvedRows": 780,
+  "contractRowsWithRn": 782,
+  "coveredRows": 782,
+  "resolvedRows": 781,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 318,
-  "aliasRows": 462,
+  "aliasRows": 463,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -128,6 +128,7 @@
         "admin/edu/learn",
         "admin/edu/learn/community",
         "admin/edu/learn/homework",
+        "admin/edu/learn/live",
         "admin/edu/learn/maps",
         "admin/edu/learn/materials",
         "admin/edu/learn/plan",
@@ -368,9 +369,26 @@
     "AiCareer": "ai-career",
     "AigcList": "ai-generation",
     "VideoTasks": "ai-generation/video-tasks",
+    "AiWorld": {
+      "path": "ai-news",
+      "alias": [
+        "ai-world"
+      ]
+    },
     "AiSkill": "ai-skills",
     "AiSkillDetail": "ai-skills/:id",
+    "AiWorldDetail": {
+      "path": "ai-world/:id",
+      "alias": [
+        "ai-world/share/:id"
+      ]
+    },
+    "AiWorldCreate": "ai-world/create",
+    "AiWorldEdit": "ai-world/edit/:id",
+    "AiWorldFavorites": "ai-world/favorites",
     "ProfileAllFunctions": "all",
+    "Announcement": "announcements",
+    "AnnouncementDetail": "announcements/:id",
     "AppPermission": "app-permissions",
     "AppSquare": "app-square",
     "UserPublic": {
@@ -388,7 +406,30 @@
     },
     "GenAppData": "apps/:appId/data/:collectionKey",
     "GenAppSettings": "apps/:appId/settings",
+    "ArticleList": {
+      "path": "blog",
+      "alias": [
+        "articles"
+      ]
+    },
+    "ArticleDetail": {
+      "path": "blog/:id",
+      "alias": [
+        "articles/:id"
+      ]
+    },
+    "ArticleEdit": "articles/edit",
+    "ArticleHot": "articles/hot",
     "Artifacts": "artifacts",
+    "AskList": {
+      "path": "asks",
+      "alias": [
+        "student/my-asks"
+      ]
+    },
+    "AskDetail": "asks/:id",
+    "AskCreate": "asks/edit",
+    "AskEdit": "asks/edit/:id",
     "Assets": "assets",
     "Automations": "automations",
     "AvailableChannels": "available-channels",
@@ -425,6 +466,9 @@
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
+    "CircleIndex": "circles",
+    "CircleDetail": "circles/:id",
+    "CirclePost": "circles/post",
     "CloudRun": "cloud-run",
     "MyComments": "comments",
     "Invite": {
@@ -434,21 +478,6 @@
       ]
     },
     "Community": "community",
-    "AskList": {
-      "path": "community/asks",
-      "alias": [
-        "student/my-asks"
-      ]
-    },
-    "AskDetail": "community/asks/:id",
-    "AskCreate": "community/asks/edit",
-    "AskEdit": "community/asks/edit/:id",
-    "CircleIndex": "community/circles",
-    "CircleDetail": "community/circles/:id",
-    "CirclePost": "community/circles/post",
-    "Plaza": "community/plaza",
-    "PostDetail": "community/plaza/:id",
-    "PlazaNew": "community/plaza/new",
     "CompanyCapabilities": "company/capabilities",
     "CompanyDepartment": "company/departments/:deptId",
     "Compare": {
@@ -803,37 +832,6 @@
     "ModelsPrompts": "models/prompts",
     "Usage": "models/usage",
     "NewsArticle": "news/:id",
-    "AiWorld": {
-      "path": "news/ai-news",
-      "alias": [
-        "news/ai-world"
-      ]
-    },
-    "AiWorldDetail": {
-      "path": "news/ai-world/:id",
-      "alias": [
-        "news/ai-world/share/:id"
-      ]
-    },
-    "AiWorldCreate": "news/ai-world/create",
-    "AiWorldEdit": "news/ai-world/edit/:id",
-    "AiWorldFavorites": "news/ai-world/favorites",
-    "Announcement": "news/announcements",
-    "AnnouncementDetail": "news/announcements/:id",
-    "ArticleList": {
-      "path": "news/blog",
-      "alias": [
-        "news/articles"
-      ]
-    },
-    "ArticleDetail": {
-      "path": "news/blog/:id",
-      "alias": [
-        "news/articles/:id"
-      ]
-    },
-    "ArticleEdit": "news/articles/edit",
-    "ArticleHot": "news/articles/hot",
     "NewsCategory": "news/category/:id",
     "Newsletter": "newsletter",
     "NotificationList": "notifications",
@@ -858,6 +856,9 @@
     "PlanDetail": "plan/:id",
     "PlanNew": "plan/new",
     "Playground": "playground",
+    "Plaza": "plaza",
+    "PostDetail": "plaza/:id",
+    "PlazaNew": "plaza/new",
     "PluginMarket": "plugins",
     "Vip": {
       "path": "vip",

@@ -474,10 +474,7 @@ export function WorkflowDetailScreen({
                     {`${t('workflowsPage.completedAt')}: ${formatDateTime(i.completedAt)}`}
                   </Text>
                   {i.error ? (
-                    <FieldError
-                      colorScheme={colorScheme}
-                      message={`${t('workflowsPage.errorLabel')}: ${i.error}`}
-                    />
+                    <FieldError message={`${t('workflowsPage.errorLabel')}: ${i.error}`} />
                   ) : null}
                   <View style={styles.instActions}>
                     <Button
@@ -646,7 +643,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     card: {
       ...cardSurface(tk),

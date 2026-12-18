@@ -152,7 +152,9 @@ export function EduOutboundScreen() {
           style={[
             styles.card,
             {
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -211,7 +213,9 @@ export function EduOutboundScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -287,7 +291,7 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
   },
   hint: {
     fontSize: rnType.bodySm.size,

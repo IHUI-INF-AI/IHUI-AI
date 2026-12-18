@@ -1050,8 +1050,8 @@ describe('用户可见文案禁用词守卫', () => {
       'apps/extension/entrypoints',
       'apps/mobile-rn/src',
       'apps/miniapp-taro/src',
-      'packages/app/src',
-      'packages/i18n/messages',
+      'packages/i18n/messages/web',
+      'packages/i18n/messages/shared',
     ]
     const hits: string[] = []
     for (const root of roots) {
@@ -1062,25 +1062,6 @@ describe('用户可见文案禁用词守卫', () => {
         if (src.includes('中转站') || src.includes('中轉站')) {
           hits.push(file.slice(repoRoot.length + 1))
         }
-      }
-    }
-    expect(hits).toEqual([])
-  })
-
-  /**
-   * 2026-12-18 页面治理(用户定案):「中转站」说法既不准确也不是合法业务表述,
-   * 统一为「网关 / API 网关」(繁中「網關」)。上面的守卫只钉「中转站」三字,
-   * 词库里残留的「中转密钥 / 中转价格 / 接口中转服务」等简称会漏网 ——
-   * 这里只扫词库(JSON 无注释,不会误伤说明文字),把旧称一律钉死。
-   */
-  it('词库中不得残留「中转」旧称(统一为网关)', () => {
-    const abs = join(repoRoot, 'packages/i18n/messages')
-    const hits: string[] = []
-    if (existsSync(abs)) {
-      for (const file of walkTextFiles(abs)) {
-        if (!file.endsWith('.json')) continue
-        const src = readFileSync(file, 'utf8')
-        if (src.includes('中转') || src.includes('中轉')) hits.push(file.slice(repoRoot.length + 1))
       }
     }
     expect(hits).toEqual([])

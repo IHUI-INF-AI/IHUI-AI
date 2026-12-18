@@ -132,7 +132,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'resume')}
-                      className="inline-flex items-center gap-0.5 rounded bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-stroke-success-soft bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
                     >
                       <Play className="h-2.5 w-2.5" aria-hidden />
                       继续

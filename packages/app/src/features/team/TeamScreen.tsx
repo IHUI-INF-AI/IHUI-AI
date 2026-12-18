@@ -654,7 +654,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     contributionBox: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -798,7 +798,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
     },
     treeHeader: {

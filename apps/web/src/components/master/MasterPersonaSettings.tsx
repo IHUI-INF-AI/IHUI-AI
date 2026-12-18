@@ -15,8 +15,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, SlidersHorizontal } from 'lucide-react'
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 
 import { describeMasterError } from './master-error-text'
@@ -145,7 +144,7 @@ export function MasterPersonaSettings({
   }
 
   return (
-    <div className="mx-4 mb-2 rounded-md bg-master-canvas">
+    <div className="mx-4 mb-2 rounded-md border border-stroke-subtle bg-master-canvas">
       <TapTarget
         type="button"
         onClick={() => setOpen((current) => !current)}

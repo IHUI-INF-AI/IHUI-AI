@@ -19,13 +19,6 @@ import crypto from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  createApkBufferCache,
-  isDirectDownloadPath,
-  MAX_CACHED_APK_BYTES,
-  MAX_CACHED_APK_ENTRIES,
-  serveEdgeApkDownload,
-} from './lib/apk-download-edge.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
@@ -44,39 +37,21 @@ const HOST = process.env.IHUI_LOCAL_EDGE_HOST || 'www.aizhs.top'
 const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
 const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
 const ALT_SVC = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
-// 2026-12-18 R16：Caddy HTTP/3 反代只走本机明文回环，去掉 Caddy→Edge 的内层 TLS 握手与加解密。
-// 0 表示不启用（默认不改变其他本机边缘部署的监听面）。
-const INTERNAL_HTTP_PORT = Number(process.env.IHUI_LOCAL_EDGE_INTERNAL_PORT || 0)
-// 2026-12-18 下载直出：安装包不再经 8801 Web 路由/Next 重写，直接读 server-root 并缓存到内存。
-const CDN_PORT = Number(process.env.IHUI_LOCAL_EDGE_CDN_PORT || 80)
-const SERVER_ROOT = process.env.IHUI_LOCAL_EDGE_SERVER_ROOT || join(HERE, '..', 'server-root')
-const apkDownloadCache = createApkBufferCache({
-  maxEntries: MAX_CACHED_APK_ENTRIES,
-  maxTotalBytes: MAX_CACHED_APK_BYTES,
-})
 
 // 2026-12-17 第五轮：公开页首屏 JS 合并包。79 个全页共用 chunk 合为 core 包、每页少量独有
 // chunk 合为 route 包，整包 Brotli q11 比逐文件压缩再省约 140KB/页，脚本请求 90→2 个；
 // 产物由 deploy/win/build-edge-js-bundles.mjs 生成到 public-edge/js-bundles/。
 const JS_BUNDLE_DIR = process.env.IHUI_LOCAL_EDGE_JS_BUNDLE_DIR || join(HERE, 'public-edge', 'js-bundles')
 const JS_BUNDLE_PREFIX = '/__edge/js/'
-const JS_BUNDLE_RE = /^(?:app|core|route|idle)-[0-9a-f]{12}\.js$/
+const JS_BUNDLE_RE = /^(?:core|route)-[0-9a-f]{12}\.js$/
 const jsBundleCache = new Map()
 let jsBundleManifest = null
-let jsBundleCoreChunks = null
 // 第十轮：公开页关键 CSS 合并 + 剔除公开页字体覆盖后永远不会命中的纯 HarmonyOS 切片 @font-face 文件。
 const CSS_BUNDLE_DIR = process.env.IHUI_LOCAL_EDGE_CSS_BUNDLE_DIR || join(HERE, 'public-edge', 'css-bundles')
 const CSS_BUNDLE_PREFIX = '/__edge/css/'
 const CSS_BUNDLE_RE = /^css-[0-9a-f]{12}\.css$/
 const cssBundleCache = new Map()
 let cssBundleManifest = null
-// R25：公开页 RSC flight 负载外置。每页约 64-87KB 的内联 self.__next_f 脚本占 HTML
-// Brotli 后体积近一半；原样搬到同源可缓存的独立脚本（执行位置/顺序不变，并提前 preload），
-// HTML 主文档可少传约 10-13KB（约 40%-67%），浏览器仍拿到完全相同的负载。
-const FLIGHT_PREFIX = '/__edge/flight/'
-const FLIGHT_RE = /^flight-[0-9a-f]{12}\.js$/
-const flightCache = new Map()
-let flightExposeCount = 0
 
 // 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
 // 页面字体栈首选 'HarmonyOS Sans SC UI'，会下载 core/rest（每字重约 364KB）；本方案在边缘
@@ -305,7 +280,7 @@ function loadJsBundleManifest() {
   try {
     const manifest = JSON.parse(readFileSync(join(JS_BUNDLE_DIR, 'manifest.json'), 'utf8'))
     if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
-    const names = new Set([manifest.core, manifest.idle, ...Object.values(manifest.routes).flatMap((r) => (r ? [r.extra, r.app] : []))].filter(Boolean))
+    const names = new Set([manifest.core, ...Object.values(manifest.routes).map((r) => r && r.extra).filter(Boolean)])
     for (const name of names) {
       if (typeof name !== 'string' || !JS_BUNDLE_RE.test(name)) throw new Error(`bad bundle name ${name}`)
       const raw = readFileSync(join(JS_BUNDLE_DIR, name))
@@ -313,7 +288,6 @@ function loadJsBundleManifest() {
       const gz = readFileSync(join(JS_BUNDLE_DIR, name + '.gz'))
       jsBundleCache.set(name, { raw, br, gz })
     }
-    jsBundleCoreChunks = new Set(manifest.coreChunks.filter((u) => typeof u === 'string'))
     return manifest
   } catch (err) {
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} js bundles disabled: ${err.message}`)
@@ -340,8 +314,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
   if (!route) return raw
   const html = raw.toString('utf8')
   const found = publicChunkScripts(html)
-  const idleChunks = Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : []
-  const expected = [...jsBundleManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
+  const expected = [...jsBundleManifest.coreChunks, ...(route.extraChunks || [])]
   if (found.length !== expected.length) return raw
   const foundSorted = [...found].sort()
   const expectedSorted = [...expected].sort()
@@ -358,19 +331,13 @@ function rewriteBundleScriptsHtml(raw, routePath) {
     replaced++
     if (!inserted) {
       inserted = true
-      // R26f：每页首屏用 app 合并包（core + 该页 route 独有 chunk），所有模块在首次水合前同步就位，
-      // 不再有异步 chunk 等待造成的 React #412，也无需再发路由级 chunk 请求。
-      const appName = route.app || null
-      let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsBundleManifest.core}" defer="" fetchpriority="high"></script>`
-      if (!appName && route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" defer="" fetchpriority="high"></script>`
+      let ins = `<script src="${JS_BUNDLE_PREFIX}${jsBundleManifest.core}" async=""></script>`
+      if (route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" async=""></script>`
       return ins
     }
     return ''
   })
   if (replaced !== expected.length) return raw
-  // R17：现代浏览器不执行 noModule 兜底脚本，直接移除可少传一段无用 HTML；
-  // 该旧浏览器兜底路径与合并后的 core 脚本不兼容，保留也没有意义。
-  out = out.replace(/<script\b[^>]*\bnoModule\b[^>]*><\/script>/gi, '')
   // 第七轮：原 HTML 里 Next 为 webpack runtime 预加载的脚本已在 core 合并包内，
   // 不去掉会让浏览器白下一个 13KB 的重复 chunk 并占用预加载带宽。
   out = out.replace(/<link\b[^>]*>/gi, (tag) => {
@@ -378,44 +345,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
     const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1] || ''
     return allowed.has(href) ? '' : tag
   })
-  // 第十八轮：Turbopack 的运行时清单脚本会等待 otherChunks 各自的脚本先注册并 resolve；
-  // 这些脚本已合并进 core/route，原标签被移除后 Promise 永不 resolve 会导致客户端一直不水合。
-  // 合并包里所有模块工厂都已就位，清空 otherChunks 即可立即执行 runtimeModuleIds。
-  out = out.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (tag, body) => {
-    if (!/"runtimeModuleIds"/.test(body) || !/"otherChunks"/.test(body)) return tag
-    return tag.replace(/"otherChunks":\[[^\]]*\]/, '"otherChunks":[]')
-  })
   return Buffer.from(out, 'utf8')
-}
-
-
-// R26：core 合并包已含全部核心 chunk 的模块工厂，但 Turbopack 运行时按原始 chunk URL
-// 查不到对应 <script> 时会再次动态拉取 70+ 个原始 chunk（约 450KB br）并重复执行 React/Flight
-// 客户端（触发 React #412）。对已合并进 core 的 chunk 请求返回极小的注册桩：只把该 chunk
-// URL 的加载 Promise resolve，不重复注册模块工厂，模块直接复用 core 里已就绪的工厂。
-let coreChunkStubBody = null
-function serveCoreChunkStub(req, res, started) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { allow: 'GET, HEAD' })
-    res.end()
-    return
-  }
-  if (!coreChunkStubBody) {
-    coreChunkStubBody = Buffer.from('(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push([document.currentScript,{otherChunks:[],runtimeModuleIds:[]}]);\n', 'utf8')
-  }
-  const headers = {
-    'content-type': 'application/javascript; charset=utf-8',
-    'content-length': String(coreChunkStubBody.length),
-    'cache-control': 'public, max-age=31536000, immutable',
-    'x-content-type-options': 'nosniff',
-    'x-ihui-edge-cache': 'CHUNK-STUB',
-  }
-  applyAltSvc(headers)
-  res.writeHead(200, headers)
-  res.end(req.method === 'HEAD' ? undefined : coreChunkStubBody)
-  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms chunk-stub ${coreChunkStubBody.length}`)
-  }
 }
 
 function serveJsBundle(req, res, started) {
@@ -451,115 +381,6 @@ function serveJsBundle(req, res, started) {
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms bundle ${enc || 'identity'} ${body.length}`)
   }
-}
-
-function registerFlightAsset(scriptBody) {
-  const raw = Buffer.from(scriptBody, 'utf8')
-  const name = `flight-${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)}.js`
-  if (!flightCache.has(name)) {
-    const br = zlib.brotliCompressSync(raw, {
-      params: {
-        [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
-        [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
-      },
-    })
-    const gz = zlib.gzipSync(raw, { level: 9 })
-    flightCache.set(name, { raw, br, gz })
-  }
-  return name
-}
-
-function flightNameOfHtml(html) {
-  const m = /<script\b[^>]*\bsrc="\/__edge\/flight\/(flight-[0-9a-f]{12}\.js)"[^>]*\bdata-ihui-flight="1"/i.exec(html)
-  return m ? m[1] : ''
-}
-
-function externalizeFlightHtml(raw) {
-  if (!raw) return raw
-  const html = raw.toString('utf8')
-  if (flightNameOfHtml(html)) return raw
-  // 必须把 [0] 初始化与 [1, 负载] 两个紧邻脚本一起搬到同一个外部文件：
-  // 只搬后者时，核心包可能趁两次内联脚本之间的网络空档先执行并把空流关闭（React #412）。
-  const pair = /<script\b([^>]*)>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)\.push\(\[0\]\)|self\.__next_f\.push\(\[0\]\)))<\/script>\s*<script\b([^>]*)>([\s\S]*?)<\/script>/i.exec(html)
-  if (!pair) return raw
-  const firstBody = pair[2]
-  const secondBody = pair[4]
-  if (secondBody.length < 5000 || !/^\s*self\.__next_f\.push\(\[1,/.test(secondBody)) return raw
-  // R26b：flight 里记录的客户端 chunk URL 同步改走 /__edge/chunks/，与 Turbopack 运行时同前缀，
-  // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
-  // R26k：只改写 .js chunk 地址，CSS chunk 地址保持原样：flight 预载逻辑会等待 CSS 链接，改写后形成重复 CSS 请求并拖到流关闭之后（React #412）。
-  const scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
-  const name = registerFlightAsset(scriptBody)
-  const tag = `<script src="${FLIGHT_PREFIX}${name}" data-ihui-flight="1"></script>`
-  let next = html.slice(0, pair.index) + tag + html.slice(pair.index + pair[0].length)
-  const preload = `<link rel="preload" href="${FLIGHT_PREFIX}${name}" as="script"/>`
-  const css = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/i.exec(next)
-  if (css) next = next.slice(0, css.index + css[0].length) + preload + next.slice(css.index + css[0].length)
-  else if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload)
-  else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload)
-  else next = preload + next
-  return Buffer.from(next, 'utf8')
-}
-
-function serveFlightAsset(req, res, started) {
-  const name = String(req.url || '').split('?')[0].slice(FLIGHT_PREFIX.length)
-  const entry = FLIGHT_RE.test(name) ? flightCache.get(name) : null
-  if (!entry) {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('not found')
-    return
-  }
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { allow: 'GET, HEAD' })
-    res.end()
-    return
-  }
-  const enc = pickEncoding(req.headers['accept-encoding'])
-  const body = enc === 'br' ? entry.br : enc === 'gzip' ? entry.gz : entry.raw
-  const headers = {
-    'content-type': 'application/javascript; charset=utf-8',
-    'content-length': String(body.length),
-    'cache-control': 'public, max-age=31536000, immutable',
-    'x-content-type-options': 'nosniff',
-    'vary': 'Accept-Encoding',
-    'x-ihui-edge-cache': 'FLIGHT',
-  }
-  if (enc) {
-    headers['content-encoding'] = enc
-    headers['x-ihui-edge-encoding'] = enc
-  }
-  applyAltSvc(headers)
-  res.writeHead(200, headers)
-  res.end(req.method === 'HEAD' ? undefined : body)
-  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms flight ${enc || 'identity'} ${body.length}`)
-  }
-}
-
-function retargetFlightLinkHeader(headers, raw) {
-  if (!headers || !headers.link) return
-  let html = ''
-  try { html = raw ? raw.toString('utf8') : '' } catch {}
-  const name = flightNameOfHtml(html)
-  if (!name) return
-  const flightPath = `${FLIGHT_PREFIX}${name}`
-  const parts = String(headers.link).split(/,\s*(?=<)/)
-  let found = false
-  const kept = []
-  for (const part of parts) {
-    if (/^<(?:\/__edge\/flight\/flight-[0-9a-f]{12}\.js)>;\s*rel=preload;\s*as=script/i.test(part.trim())) {
-      if (part.includes(`<${flightPath}>`)) found = true
-      continue
-    }
-    kept.push(part)
-  }
-  if (!found) {
-    const idx = kept.findIndex((part) => /rel=preload;\s*as=script/i.test(part) && !part.includes(`<${flightPath}>`))
-    const item = `<${flightPath}>; rel=preload; as=script`
-    if (idx >= 0) kept.splice(idx + 1, 0, item)
-    else kept.unshift(item)
-  }
-  headers.link = kept.filter(Boolean).join(', ')
 }
 
 function applyAltSvc(headers) {
@@ -631,108 +452,6 @@ function rewriteCssBundleHtml(raw, routePath) {
   return Buffer.from(out, 'utf8')
 }
 
-// R19/R20：边缘已为展示图生成 1x/2x 变体（manifest.sizes + baseWidth）。
-// 给对应 <img> 补 srcset/sizes，桌面/2x 屏不再被迫拿 3 倍图。页头 logo 保持 lazy：
-// 首屏可见的 lazy 图浏览器会立即取，隐藏的暗色 logo（display:none）则不会白白多下一次请求。
-const XIAOFANG_RESPONSIVE_WIDTHS = [120, 240, 360]
-const XIAOFANG_IMG_SIZES = '120px'
-
-function xiaofangUrlWithWidth(url, width) {
-  return `${url}${url.includes('?') ? '&' : '?'}w=${width}`
-}
-
-// R21：响应式变体 URL 自带内容版本号，配合 optimizeStaticHeaders 的 v= 分支拿到 30 天 immutable，
-// 部署换图后新 HTML 会带新版本号，旧缓存不会串图。
-function imgOptVersionFor(pathname) {
-  if (!imgOptIndex) return ''
-  const item = imgOptIndex[pathname]
-  if (!item) return ''
-  const file = String(item.avif || item.webp || '')
-  const hash = file.split('.')[0]
-  return /^[0-9a-f]{8,}$/i.test(hash) ? hash.slice(0, 12) : ''
-}
-
-function responsiveImgWidthsFor(pathname) {
-  if (!imgOptIndex) return null
-  const item = imgOptIndex[pathname]
-  if (!item || !item.sizes || !item.baseWidth) return null
-  const widths = Object.keys(item.sizes)
-    .map(Number)
-    .filter((w) => Number.isFinite(w) && w > 0 && w < item.baseWidth)
-    .sort((a, b) => a - b)
-  if (!widths.length) return null
-  return { widths, baseWidth: item.baseWidth }
-}
-
-function rewriteXiaofangResponsiveHtml(raw) {
-  if (!raw) return raw
-  try {
-    let html = raw.toString('utf8')
-    let touched = false
-    html = html.replace(/<img\b[^>]*>/gi, (tag) => {
-      if (/\bsrcset=/i.test(tag)) return tag
-      const m = /\bsrc="([^"]+)"/i.exec(tag)
-      if (!m) return tag
-      const base = m[1].replace(/&amp;/g, '&')
-      const pathname = base.split('?')[0]
-      const info = responsiveImgWidthsFor(pathname)
-      if (!info) return tag
-      const disp = /\bwidth="(\d+)"/i.exec(tag)
-      const dispW = disp ? Number(disp[1]) : 0
-      if (!dispW) return tag
-      // R23：同一个 manifest 路径会被桌面 36px 和移动 14px 两个 <img> 引用，
-      // 每个标签只保留本标签 1x–3x 真正可能用到的候选 + 基线，避免桌面标签塞进 14/28w、
-      // 移动标签塞进 72w 等无用候选，把 HTML 压回去也更省手机流量。
-      const widths = [...new Set([
-        ...info.widths.filter((w) => w >= dispW && w % dispW === 0),
-        info.baseWidth,
-      ])].sort((a, b) => a - b)
-      if (widths.length <= 1 && widths[0] === info.baseWidth) return tag
-      let baseForSrcset = base
-      if (!/[?&]v=/.test(baseForSrcset)) {
-        const version = imgOptVersionFor(pathname)
-        if (version) baseForSrcset += `${baseForSrcset.includes('?') ? '&' : '?'}v=${version}`
-      }
-      const srcset = widths
-        .map((w) => `${xiaofangUrlWithWidth(baseForSrcset, w).replace(/&/g, '&amp;')} ${w}w`)
-        .join(', ')
-      const next = tag.replace(m[0], `${m[0]} srcset="${srcset}" sizes="${dispW}px"`)
-      touched = true
-      return next
-    })
-    let removedHint = 0
-    html = html.replace(/:HL\[[^\]]*\](?:\\n|\n)?/g, (hint) => {
-      if (hint.includes('/images/xiaofang-assets/xiaofang.png') && hint.includes('image')) {
-        removedHint++
-        return ''
-      }
-      return hint
-    })
-    if (!touched && !removedHint) return raw
-    return Buffer.from(html, 'utf8')
-  } catch {
-    return raw
-  }
-}
-
-function rewriteXiaofangPreloadLinkHeader(headers) {
-  if (!headers || !headers.link) return
-  const parts = String(headers.link).split(/,\s*(?=<)/)
-  let changed = false
-  const next = parts.map((part) => {
-    if (/imagesrcset=/i.test(part)) return part
-    if (!(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('/images/xiaofang-assets/xiaofang.png') && !/[?&]w=/.test(part))) return part
-    const m = /<([^>]*\/images\/xiaofang-assets\/xiaofang\.png[^>]*)>/i.exec(part)
-    if (!m) return part
-    const base = m[1]
-    const srcset = XIAOFANG_RESPONSIVE_WIDTHS.map((w) => `${xiaofangUrlWithWidth(base, w)} ${w}w`).join(', ')
-    const fallback = xiaofangUrlWithWidth(base, 120)
-    changed = true
-    return `<${fallback}>; rel=preload; as=image; imagesrcset="${srcset}"; imagesizes="${XIAOFANG_IMG_SIZES}"; fetchpriority="high"`
-  })
-  if (changed) headers.link = next.join(', ')
-}
-
 function serveCssBundle(req, res, started) {
   const name = String(req.url || '').split('?')[0].slice(CSS_BUNDLE_PREFIX.length)
   const entry = CSS_BUNDLE_RE.test(name) ? cssBundleCache.get(name) : null
@@ -773,9 +492,8 @@ function appendBundleLinkHeader(headers, routePath, html) {
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   if (jsBundleManifest && jsBundleManifest.routes[route]) {
     const r = jsBundleManifest.routes[route]
-    const appName = r.app || jsBundleManifest.core
-    if (html.includes(`src="${JS_BUNDLE_PREFIX}${appName}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${appName}`, 'script'])
-    if (!r.app && r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
+    if (html.includes(`src="${JS_BUNDLE_PREFIX}${jsBundleManifest.core}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${jsBundleManifest.core}`, 'script'])
+    if (r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
   }
   if (cssBundleManifest && cssBundleManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}"`)) {
     hrefs.push([`${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}`, 'style'])
@@ -788,11 +506,7 @@ function appendBundleLinkHeader(headers, routePath, html) {
     additions.push(`<${href}>; rel=preload; as=${as}`)
   }
   if (!additions.length) return
-  // R17：CSS 阻塞首帧优先，其次 1MB 级核心脚本，最后才是字体/图片，尽早让主线程拿到水合所需代码。
-  const styleAdditions = additions.filter((a) => a.endsWith('; as=style'))
-  const scriptAdditions = additions.filter((a) => a.endsWith('; as=script'))
-  const otherAdditions = additions.filter((a) => !a.endsWith('; as=style') && !a.endsWith('; as=script'))
-  headers.link = [...styleAdditions, ...scriptAdditions, link, ...otherAdditions].filter(Boolean).join(', ')
+  headers.link = link ? `${link}, ${additions.join(', ')}` : additions.join(', ')
 }
 
 function loadTls() {
@@ -830,35 +544,10 @@ function clientIpFor(req) {
   return remote
 }
 
-/** 按路径挑上游端口：`/ws/*` 直连 API；`/downloads/*` 直连静态 cdn-server；其余仍走 Web。 */
+/** 按路径挑上游端口：`/ws/*` 直连 API（WebSocket 不能被 Web 的 rewrite 处理），其余仍走 Web。 */
 function upstreamPortFor(url) {
   const path = String(url || '')
-  if (path.startsWith('/ws/') || path === '/ws') return API_PORT
-  if (isDirectDownloadPath(path)) return CDN_PORT
-  return UPSTREAM_PORT
-}
-
-function proxyToUpstream(req, res, started, port, opts = {}) {
-  const upstream = http.request(
-    {
-      host: UPSTREAM_HOST,
-      port: port ?? upstreamPortFor(req.url),
-      method: req.method,
-      path: req.url,
-      headers: upstreamHeaders(req),
-      timeout: 120000,
-    },
-    (up) => proxyResponse(req, res, up, started),
-  )
-  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => sendBadGateway(res, err))
-  if (opts.endOnly) {
-    upstream.end()
-  } else {
-    req.pipe(upstream)
-    req.on('aborted', () => upstream.destroy())
-  }
-  return upstream
+  return path.startsWith('/ws/') || path === '/ws' ? API_PORT : UPSTREAM_PORT
 }
 
 function upstreamHeaders(req, opts = {}) {
@@ -919,7 +608,7 @@ const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_M
 
 // 静态资源（Next 分片 JS、CSS、字体、图片）体积大、入口多：缓存在边缘并预压缩，
 // 避免每个访客都让 Node 重新回源+逐块 Brotli 压缩。登录页单次整页约 97 个资源。
-const STATIC_PATH_RE = /^\/(?:_next\/static\/|fonts\/|images\/|brands\/|footer\/|favicon\.ico|apple-touch-icon\.png|manifest\.json|manifest\.webmanifest)/
+const STATIC_PATH_RE = /^\/(?:_next\/static\/|fonts\/|images\/|brands\/|footer\/|favicon\.ico|apple-touch-icon\.png|manifest\.webmanifest)/
 const STATIC_MAX_ENTRY_BYTES = 8 * 1024 * 1024
 const STATIC_MAX_CACHE_BYTES = 48 * 1024 * 1024
 const STATIC_MAX_ENTRIES = 500
@@ -1318,24 +1007,6 @@ function deriveCurrencyHtml(raw, target) {
       ['\\"initialCurrency\\":\\"auto\\"', `\\"initialCurrency\\":\\"${target}\\"`],
     ]
     let html = raw.toString('utf8')
-    const flightName = flightNameOfHtml(html)
-    if (flightName) {
-      if (html.split(replacements[0][0]).length - 1 !== 1) return null
-      const asset = flightCache.get(flightName)
-      if (!asset) return null
-      let js = asset.raw.toString('utf8')
-      let jsCount = 0
-      for (const [from, to] of replacements.slice(1)) {
-        const n = js.split(from).length - 1
-        jsCount += n
-        js = js.split(from).join(to)
-      }
-      if (jsCount !== 2) return null
-      const newName = registerFlightAsset(js)
-      html = html.split(replacements[0][0]).join(replacements[0][1])
-      html = html.split(`${FLIGHT_PREFIX}${flightName}`).join(`${FLIGHT_PREFIX}${newName}`)
-      return Buffer.from(html, 'utf8')
-    }
     let count = 0
     for (const [from, to] of replacements) {
       const parts = html.split(from)
@@ -1352,13 +1023,14 @@ async function storeLoginEntry(key, entry) {
   const publicPage = isPublicPageCacheKey(key)
   entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
   entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
-  // 首页、登录页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
-  // 加 Vary 让同浏览器的 5 分钟内重复访问/来回切页直接命中本地缓存，改语言或货币后 Cookie 变化会自动失效。
-  // 登录页同样是匿名桶（cacheable 已排除 set-cookie），缓存 5 分钟可省掉每次进登录页的一次边缘往返。
-  entry.headers['cache-control'] = 'private, max-age=300, stale-while-revalidate=3600'
-  appendVary(entry.headers, 'Cookie')
-  appendVary(entry.headers, 'Accept-Language')
-  appendVary(entry.headers, 'Accept-Encoding')
+  // 首页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
+  // 加 Vary 让同浏览器的 60 秒内重复访问/来回切页直接命中本地缓存，改语言或货币后 Cookie 变化会自动失效。
+  if (!isLoginCacheKey(key)) {
+    entry.headers['cache-control'] = 'private, max-age=60, stale-while-revalidate=300'
+    appendVary(entry.headers, 'Cookie')
+    appendVary(entry.headers, 'Accept-Language')
+    appendVary(entry.headers, 'Accept-Encoding')
+  }
   entry.variants = new Map()
   entry.etag = `W/"${entry.raw.length.toString(16)}-${crypto.createHash('sha1').update(entry.raw).digest('hex').slice(0, 16)}"`
   entry.earlyHints = buildLoginEarlyHints(entry.raw.toString('utf8'))
@@ -1399,7 +1071,6 @@ async function storeLoginEntry(key, entry) {
     const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
     if (derivedRaw) {
       const derivedHeaders = { ...entry.headers }
-      retargetFlightLinkHeader(derivedHeaders, derivedRaw)
       delete derivedHeaders['content-length']
       delete derivedHeaders['date']
       delete derivedHeaders['etag']
@@ -1858,13 +1529,10 @@ function requestLoginEntry(url, headers) {
           raw = rewriteBundleScriptsHtml(raw, routePath)
           raw = rewritePublicFontsHtml(raw, routePath, requestLocale)
           raw = rewriteCssBundleHtml(raw, routePath)
-          raw = rewriteXiaofangResponsiveHtml(raw)
-          raw = externalizeFlightHtml(raw)
           if (outHeaders.link && raw) {
             outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, raw.toString('utf8'), requestLocale)
           }
           if (raw) appendBundleLinkHeader(outHeaders, routePath, raw.toString('utf8'))
-          if (raw) retargetFlightLinkHeader(outHeaders, raw)
           // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
           // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
           if (routePath === '/login' && outHeaders.link) {
@@ -1873,7 +1541,6 @@ function requestLoginEntry(url, headers) {
               .filter((part) => !(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('xiaofang')))
               .join(', ')
           }
-          if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
           delete outHeaders['date']
           delete outHeaders['etag']
           delete outHeaders['transfer-encoding']
@@ -2355,14 +2022,9 @@ function imgOptFile(item, format) {
 
 function pickImgOpt(req, url) {
   if (!imgOptIndex) return null
-  const [rawPath, query = ''] = String(url || '').split('?')
-  const pathname = rawPath
-  const baseItem = imgOptIndex[pathname]
-  if (!baseItem || typeof baseItem !== 'object') return null
-  const wantedWidth = /(?:^|&)w=(\d+)/.exec(query)?.[1] || ''
-  const item = wantedWidth && baseItem.sizes && baseItem.sizes[wantedWidth]
-    ? { ...baseItem, ...baseItem.sizes[wantedWidth] }
-    : baseItem
+  const pathname = String(url || '').split('?')[0]
+  const item = imgOptIndex[pathname]
+  if (!item || typeof item !== 'object') return null
   const accept = String(req.headers.accept || '').toLowerCase()
   let candidates = []
   if (item.avif && accept.includes('image/avif')) candidates.push('avif')
@@ -2376,7 +2038,7 @@ function pickImgOpt(req, url) {
       if (avif && webp && webp.size < avif.size) format = 'webp'
     } catch {}
   }
-  const cacheKey = `${format}:${pathname}:${item === baseItem ? '' : wantedWidth}`
+  const cacheKey = `${format}:${pathname}`
   const cached = imgOptCache.get(cacheKey)
   if (cached) return cached
   try {
@@ -2411,7 +2073,7 @@ function optimizeStaticHeaders(url, headers) {
   ]) delete headers[key]
   if (/^\/fonts\//.test(url)) {
     headers['cache-control'] = 'public, max-age=604800, stale-while-revalidate=604800'
-  } else if (url === '/manifest.webmanifest' || url === '/manifest.json') {
+  } else if (url === '/manifest.webmanifest') {
     headers['cache-control'] = 'public, max-age=86400, stale-while-revalidate=604800'
   } else if (/^\/(?:images|brands|footer)\//.test(url)) {
     headers['cache-control'] = /[?&]v=/.test(url)
@@ -2684,53 +2346,8 @@ function warmAll() {
 
 function handle(req, res) {
   const started = Date.now()
-  if (isDirectDownloadPath(req.url)) {
-    serveEdgeApkDownload(req, res, {
-      rootDir: SERVER_ROOT,
-      cache: apkDownloadCache,
-      extraHeaders: applyAltSvc({}),
-      log: process.env.IHUI_LOCAL_EDGE_LOG === '1' ? (line) => console.log(line) : null,
-    })
-      .then((handled) => {
-        if (!handled && !res.headersSent && !res.writableEnded) {
-          proxyToUpstream(req, res, started, CDN_PORT, { endOnly: true })
-        }
-      })
-      .catch((err) => {
-        if (!res.headersSent && !res.writableEnded) {
-          proxyToUpstream(req, res, started, CDN_PORT, { endOnly: true })
-        } else {
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`download error ${req.url} ${err && err.message}`)
-          res.destroy(err)
-        }
-      })
-    return
-  }
   if (jsBundleManifest && String(req.url || '').startsWith(JS_BUNDLE_PREFIX)) {
     serveJsBundle(req, res, started)
-    return
-  }
-  if (jsBundleCoreChunks && jsBundleCoreChunks.size > 0) {
-    const reqUrl = String(req.url || '')
-    const qIdx = reqUrl.indexOf('?')
-    const stubPath = qIdx >= 0 ? reqUrl.slice(0, qIdx) : reqUrl
-    let mappedChunkPath = ''
-    if (stubPath.startsWith('/__edge/chunks/')) {
-      mappedChunkPath = '/_next/' + stubPath.slice('/__edge/chunks/'.length)
-    } else if (stubPath.startsWith('/_next/static/chunks/')) {
-      mappedChunkPath = stubPath
-    }
-    if (mappedChunkPath && jsBundleCoreChunks.has(mappedChunkPath)) {
-      serveCoreChunkStub(req, res, started)
-      return
-    }
-    if (stubPath.startsWith('/__edge/chunks/')) {
-      // 非核心 chunk / CSS chunk 走原始静态资源链路（静态缓存或回源）
-      req.url = mappedChunkPath + (qIdx >= 0 ? reqUrl.slice(qIdx) : '')
-    }
-  }
-  if (String(req.url || '').startsWith(FLIGHT_PREFIX)) {
-    serveFlightAsset(req, res, started)
     return
   }
   if (cssBundleManifest && String(req.url || '').startsWith(CSS_BUNDLE_PREFIX)) {
@@ -2756,10 +2373,38 @@ function handle(req, res) {
     serveLogin(req, res, cacheKey, started)
     return
   }
-  proxyToUpstream(req, res, started)
+  const upstream = http.request(
+    {
+      host: UPSTREAM_HOST,
+      port: upstreamPortFor(req.url),
+      method: req.method,
+      path: req.url,
+      headers: upstreamHeaders(req),
+      timeout: 120000,
+    },
+    (up) => proxyResponse(req, res, up, started),
+  )
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+  upstream.on('error', (err) => sendBadGateway(res, err))
+  req.pipe(upstream)
+  req.on('aborted', () => upstream.destroy())
 }
 
-function attachUpgradeHandler(server) {
+function createServer(host) {
+  const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
+  const server = USE_H2
+    ? http2.createSecureServer({
+        ...tls,
+        allowHTTP1: true,
+        // 默认流控窗口仅 64KB：1MB 的 core JS 在海外高延迟链路上会多等一轮 WINDOW_UPDATE。
+        // 放大初始窗口与并发流上限，让大资源按 TCP 拥塞窗口连续下发。
+        settings: { initialWindowSize: 4 * 1024 * 1024, maxConcurrentStreams: 128 },
+        maxSessionMemory: 64,
+      }, handle)
+    : https.createServer(tls, handle)
+  server.keepAliveTimeout = 65000
+  server.headersTimeout = 70000
+  server.on('secureConnection', (socket) => { try { socket.setNoDelay(true) } catch {} })
   server.on('upgrade', (req, socket, head) => {
     const upstream = http.request({
       host: UPSTREAM_HOST,
@@ -2791,43 +2436,11 @@ function attachUpgradeHandler(server) {
     upstream.end()
     socket.on('error', () => upstream.destroy())
   })
-}
-
-function attachServerGuards(server) {
-  server.keepAliveTimeout = 65000
-  server.headersTimeout = 70000
-  attachUpgradeHandler(server)
   server.on('clientError', (_err, socket) => {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
     else socket.destroy()
   })
-}
-
-function createServer(host) {
-  const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
-  const server = USE_H2
-    ? http2.createSecureServer({
-        ...tls,
-        allowHTTP1: true,
-        // 默认流控窗口仅 64KB：1MB 的 core JS 在海外高延迟链路上会多等一轮 WINDOW_UPDATE。
-        // 放大初始窗口与并发流上限，让大资源按 TCP 拥塞窗口连续下发。
-        settings: { initialWindowSize: 4 * 1024 * 1024, maxConcurrentStreams: 128 },
-        maxSessionMemory: 64,
-      }, handle)
-    : https.createServer(tls, handle)
-  attachServerGuards(server)
-  server.on('secureConnection', (socket) => { try { socket.setNoDelay(true) } catch {} })
   server.listen(LISTEN_PORT, host, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
-  return server
-}
-
-// R16：只绑定回环的明文 HTTP 上游，供本机 Caddy HTTP/3 反代复用同一套 handle，
-// 外部仍然只看到 8443(TCP/TLS)/8444(UDP/QUIC) 的 HTTPS，不新增公网明文面。
-function createInternalServer() {
-  if (!(INTERNAL_HTTP_PORT > 0)) return null
-  const server = http.createServer(handle)
-  attachServerGuards(server)
-  server.listen(INTERNAL_HTTP_PORT, '127.0.0.1', () => console.log(`IHUI edge internal http://127.0.0.1:${INTERNAL_HTTP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server
 }
 
@@ -2839,7 +2452,6 @@ publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
-createInternalServer()
 if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
   setTimeout(warmAll, 300).unref?.()

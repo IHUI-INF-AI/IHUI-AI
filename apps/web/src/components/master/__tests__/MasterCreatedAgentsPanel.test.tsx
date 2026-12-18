@@ -13,26 +13,6 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
 
-// next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
-vi.mock('next-intl', async () => {
-  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
-  const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
-      node = (node as Record<string, unknown> | undefined)?.[part]
-    }
-    return typeof node === 'string' ? node : key
-  }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
-  return {
-    useTranslations: (ns = '') => withNs(ns),
-    useLocale: () => 'zh-CN',
-    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
-  }
-})
-
-
 // O71 只验「建完即派活」的接缝：派活抽屉替身只回显对准的智能体，不跑真聊天流。
 vi.mock('../MasterAgentChatDrawer', () => ({
   MasterAgentChatDrawer: ({
@@ -1495,35 +1475,15 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(drawer.textContent).toContain('口播写手')
   })
 
-  it('2026-12-18 单聊抽屉「管理」入口：看履历/编辑配置/复制一份/停用/删除，删除先关抽屉再弹确认框', async () => {
+  it('2026-12-18 单聊抽屉「管理」入口：看履历/编辑配置/停用/删除，删除先关抽屉再弹确认框', async () => {
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent(window, new CustomEvent('master:talk-definition', { detail: { id: 'd-active' } }))
     const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
     expect(within(drawer).getByTestId('agent-chat-manage-brief').textContent).toBe('看履历')
     expect(within(drawer).getByTestId('agent-chat-manage-config').textContent).toBe('编辑配置')
-    expect(within(drawer).getByTestId('agent-chat-manage-copy').textContent).toBe('复制一份')
     expect(within(drawer).getByTestId('agent-chat-manage-toggle').textContent).toBe('停用')
     expect(within(drawer).getByTestId('agent-chat-manage-delete').textContent).toBe('删除')
-    // 复制与启停走抽屉时不换页、不关抽屉，直接调动作接口并当场回执。
-    fireEvent.click(within(drawer).getByTestId('agent-chat-manage-copy'))
-    await waitFor(() =>
-      expect(
-        calls.some(
-          (call) =>
-            call.url.includes('/definitions/d-active/clone') && call.init?.method === 'POST',
-        ),
-      ).toBe(true),
-    )
-    fireEvent.click(within(drawer).getByTestId('agent-chat-manage-toggle'))
-    await waitFor(() => {
-      const disable = calls.find(
-        (call) =>
-          call.url.includes('/definitions/d-active/disable') && call.init?.method === 'POST',
-      )
-      expect(disable).toBeTruthy()
-      expect(JSON.parse(String(disable?.init?.body ?? '{}'))).toMatchObject({ ifVersion: 2 })
-    })
     fireEvent.click(within(drawer).getByTestId('agent-chat-manage-delete'))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull())
     const confirm = await screen.findByRole('dialog')

@@ -11,21 +11,23 @@ import {
   ArrowRight,
   Boxes,
   Check,
+  ChevronDown,
+  ExternalLink,
   Gift,
-  Layers,
   Pin,
   Plus,
   Power,
   Search,
   Shield,
   Sparkles,
+  X,
   Zap,
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
-import { Card, SearchInput, TapTarget, Button } from '@ihui/ui-react'
+import { Card, TapTarget, Button } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
+import { Input } from '@ihui/ui-react'
 import { usePlugins } from '@/hooks/use-plugins'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useLocalStorage } from '@/hooks/use-local-storage'
@@ -91,7 +93,6 @@ const CATEGORY_LABEL_KEYS: Record<PluginCategory, string> = {
 const RELATED_MARKETS = [
   { href: '/ai-skills', labelKey: 'marketAiSkills', icon: Sparkles },
   { href: '/capability-market', labelKey: 'marketCapabilityMarket', icon: Boxes },
-  { href: '/skills/market', labelKey: 'marketSkillsMarket', icon: Layers },
 ] as const
 
 const SORT_OPTIONS_ALL: readonly Sort[] = ['default', 'name', 'installed']
@@ -108,7 +109,8 @@ function normalizePluginPrefs(raw: unknown): PluginUIPrefs {
     typeof value.category === 'string' && value.category in CATEGORY_LABEL_KEYS
       ? (value.category as PluginCategory)
       : 'all'
-  const sort: Sort = value.sort === 'name' || value.sort === 'installed' ? value.sort : 'default'
+  const sort: Sort =
+    value.sort === 'name' || value.sort === 'installed' ? value.sort : 'default'
   return { source, status, category, sort }
 }
 
@@ -275,7 +277,10 @@ export function PluginMarketplace() {
     }
     return (Object.keys(CATEGORY_LABEL_KEYS) as PluginCategory[])
       .filter((key) => (byCategory.get(key) ?? 0) > 0)
-      .sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b))
+      .sort(
+        (a, b) =>
+          (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0) || a.localeCompare(b),
+      )
       .map((key) => ({
         key,
         label: t(CATEGORY_LABEL_KEYS[key]),
@@ -386,7 +391,7 @@ export function PluginMarketplace() {
 
   return (
     <div className="space-y-4">
-      {/* 更多市场直达:连接器/MCP 商店已在顶部工具族导航,这里只保留未重复的 3 个入口 */}
+      {/* 更多市场直达:技能市场已有内置卡片、连接器/MCP 商店在顶部导航,这里只保留未重复的 2 个入口 */}
       <div className="flex flex-wrap items-center gap-1.5 text-label">
         <span className="mr-1 text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span>{t('relatedMarkets')}</span>
@@ -405,12 +410,25 @@ export function PluginMarketplace() {
 
       {/* 工具栏:搜索 + 排序 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
-        <SearchInput
-          value={queryInput}
-          onChange={(e) => setQueryInput(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          wrapperClassName="flex-1 min-w-0"
-        />
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={queryInput}
+            onChange={(e) => setQueryInput(e.target.value)}
+            placeholder={t('searchPlaceholder')}
+            className="h-9 pl-9 pr-9 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          />
+          {queryInput && (
+            <TapTarget
+              type="button"
+              onClick={() => setQueryInput('')}
+              aria-label={t('clear')}
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </TapTarget>
+          )}
+        </div>
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">
@@ -464,14 +482,12 @@ export function PluginMarketplace() {
 
         {plugins.isAuthenticated && (
           <div role="group" aria-label={t('filterStatus')} className="flex items-center gap-1.5">
-            {[
-              {
-                key: 'installed' as StatusFilter,
-                label: t('catInstalled'),
-                count: counts.installed,
-              },
-              { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
-            ].map((tab) => (
+            {(
+              [
+                { key: 'installed' as StatusFilter, label: t('catInstalled'), count: counts.installed },
+                { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
+              ]
+            ).map((tab) => (
               <Button
                 variant="bare"
                 key={tab.key}
@@ -797,13 +813,7 @@ function ProjectPluginCard({
             ))}
           </div>
         </Link>
-        <Link
-          href={plugin.href}
-          className={cn(
-            'flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]',
-            focusClass,
-          )}
-        >
+        <Link href={plugin.href} className={cn('flex items-center justify-end text-label font-medium text-primary [&>span]:translate-y-[var(--text-vcenter-offset)]', focusClass)}>
           <span>{openLabel}</span>
           <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -953,14 +963,13 @@ function MarketPluginCard({
             <>
               <Button
                 variant="bare"
-                size="sm"
                 type="button"
                 aria-pressed={isAddedToChat}
                 onClick={onAddToChat}
                 className={cn(
-                  'flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+                  'h-8 flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
                   isAddedToChat
-                    ? 'bg-cta/10 text-primary'
+                    ? 'border-stroke-selected-soft bg-cta/10 text-primary'
                     : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
                 )}
               >
@@ -983,13 +992,12 @@ function MarketPluginCard({
               ) : isDialogMode ? (
                 <Button
                   variant="bare"
-                  size="sm"
                   type="button"
                   onClick={() => {
                     onRecordClick()
                     onInvoke()
                   }}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                  className="h-8 shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
                 >
                   <Zap className="h-3.5 w-3.5" />
                   <span>{invokeLabel}</span>

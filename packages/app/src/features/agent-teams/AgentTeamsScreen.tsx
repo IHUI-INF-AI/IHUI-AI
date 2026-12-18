@@ -342,10 +342,7 @@ export function AgentTeamsScreen({
                     {entry.fromLabel}
                   </Text>
                   {entry.failed ? (
-                    <FieldError
-                      colorScheme={colorScheme}
-                      message={t('agentTeamBoard.dispatchFailed')}
-                    />
+                    <FieldError message={t('agentTeamBoard.dispatchFailed')} />
                   ) : null}
                   <Text style={styles.metaText}>{entry.timeText}</Text>
                 </View>
@@ -547,10 +544,10 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollBody: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     },
     noticeBar: {
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
@@ -691,7 +688,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      marginTop: 0,
+      marginTop: rnSpacing.sm,
     },
     dispatchInput: {
       minHeight: rnControlHeight.touch * 1.4,

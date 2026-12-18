@@ -364,7 +364,7 @@ export function ConversationImportScreen({
           <Text style={styles.hint}>{t('conversationImport.uploadHint')}</Text>
         )}
 
-        {fieldError ? <FieldError colorScheme={colorScheme} message={fieldError} /> : null}
+        {fieldError ? <FieldError message={fieldError} /> : null}
         {toastError ? <ErrorToast message={toastError} /> : null}
         {doneMessage ? <Text style={styles.doneText}>{doneMessage}</Text> : null}
 
@@ -524,7 +524,6 @@ export function ConversationImportScreen({
                   <Text style={styles.historyFile} numberOfLines={1}>
                     {h.fileName || '—'}
                   </Text>
-                  {/* error-presentation-exempt: 导入历史记录的解析/失败条数统计，属于历史数据摘要而非请求提示 */}
                   <Text style={styles.rowMeta}>
                     {`${t('conversationImport.historyParsed')} ${h.parsedCount} · ${t(
                       'conversationImport.historyImported',
@@ -535,7 +534,6 @@ export function ConversationImportScreen({
                     } · ${h.importedAt || '—'}`}
                   </Text>
                   {h.errorMessage ? (
-                    /* error-presentation-exempt: 导入历史记录里保存的失败原因原文，属于历史记录数据而非请求提示 */
                     <Text style={styles.rowMeta} numberOfLines={2}>
                       {h.errorMessage}
                     </Text>

@@ -120,7 +120,7 @@ export function createStyles(tokens: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
     },
-    badgeOn: { borderColor: tokens.stroke.selected },
+    badgeOn: { borderColor: tokens.stroke.success },
     badgeOff: { borderColor: tokens.stroke.strong },
     badgeText: {
       ...badgeTextStyle,
@@ -150,7 +150,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.danger.deepText,
     },
     panel: {
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,

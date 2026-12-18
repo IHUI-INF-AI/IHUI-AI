@@ -11,11 +11,17 @@
  * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
  */
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import type { ViewStyle } from 'react-native'
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
-import { STROKE_WIDTH, ICON_SIZES, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
 import {
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
@@ -52,9 +58,6 @@ export function MasterTierPicker({
 }: MasterTierPickerProps) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
-  const [triggerHovered, setTriggerHovered] = useState(false)
-  const [triggerFocused, setTriggerFocused] = useState(false)
-  const [hoveredTier, setHoveredTier] = useState<MasterModelTier | null>(null)
   const triggerRef = useRef<View>(null)
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const palette = colorScheme === 'dark' ? rnCssDark : rnCssLight
@@ -93,26 +96,6 @@ export function MasterTierPicker({
 
   const vw = viewportWidth || 1024
   const vh = viewportHeight || 768
-  // NativeWind 的 css-interop 会把 `<Pressable style={函数}>` 的整份内联样式吃成空对象
-  // （布局退化成一列，2026-12-18 真机复现）；统一走 `Tappable` + 数组 style，按压/悬停/聚焦
-  // 状态由本地 state 驱动，Web 与 RN 同一份。
-  const triggerStyle: ViewStyle[] = [
-    styles.trigger,
-    {
-      borderRadius: SPEC.trigger.radius,
-      backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
-      borderColor: triggerFocused ? tk.stroke.focus : tk.stroke.subtle,
-      opacity: blocked ? 0.5 : 1,
-    },
-  ]
-  if (triggerFocused && Platform.OS === 'web') {
-    triggerStyle.push({
-      outlineStyle: 'solid',
-      outlineWidth: 2,
-      outlineOffset: 0,
-      outlineColor: tk.stroke.focus,
-    } as ViewStyle)
-  }
   const panelLeft = anchor
     ? Math.max(
         SPEC.panel.edge,
@@ -126,38 +109,56 @@ export function MasterTierPicker({
 
   return (
     <>
-      <Button
+      <Pressable
         ref={triggerRef}
-        variant="secondary"
-        size="mini"
         testID="master-tier-picker-trigger"
+        role="button"
         disabled={blocked}
         accessibilityLabel={`模型档位：${modelTierLabel(tier)}，点击切换`}
         accessibilityState={{ selected: tier !== 'auto', disabled: blocked }}
         onPress={() => {
           if (!blocked) setOpen((current) => !current)
         }}
-        onHoverIn={() => setTriggerHovered(true)}
-        onHoverOut={() => setTriggerHovered(false)}
-        onFocus={() => setTriggerFocused(true)}
-        onBlur={() => setTriggerFocused(false)}
-        style={triggerStyle}
+        style={(state) => {
+          const s = state as typeof state & { hovered?: boolean; focused?: boolean }
+          return [
+            styles.trigger,
+            {
+              backgroundColor: s.hovered && !blocked ? palette.masterSoft : palette.masterSurface,
+              borderColor: s.focused ? tk.stroke.focus : tk.stroke.subtle,
+              opacity: blocked ? 0.5 : 1,
+            },
+            s.focused && Platform.OS === 'web'
+              ? {
+                  outlineStyle: 'solid',
+                  outlineWidth: 2,
+                  outlineOffset: 0,
+                  outlineColor: tk.stroke.focus,
+                }
+              : null,
+          ]
+        }}
       >
-        <Gauge size={ICON_SIZES.sm} color={palette.masterGold} />
+        <Gauge size={SPEC.trigger.icon} color={palette.masterGold} />
         <Text style={[styles.triggerText, { color: palette.masterInkMuted }]} numberOfLines={1}>
           {modelTierLabel(tier)}
         </Text>
         <View style={open ? styles.chevronOpen : undefined}>
-          <ChevronDown size={ICON_SIZES.sm} color={palette.masterInkFaint} />
+          <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
         </View>
-      </Button>
+      </Pressable>
 
-      <AppModal visible={open} variant="none" onRequestClose={close} statusBarTranslucent>
+      <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        onRequestClose={close}
+        statusBarTranslucent
+      >
         <View style={styles.modalRoot}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
-            accessibilityRole="button"
             accessibilityLabel="关闭模型档位选择"
           />
           <View
@@ -180,28 +181,26 @@ export function MasterTierPicker({
             <View style={styles.optionList}>
               {MODEL_TIER_OPTIONS.map((option) => {
                 const active = tier === option.value
-                const hovered = hoveredTier === option.value
                 return (
-                  <Tappable
+                  <Pressable
                     key={option.value}
                     role="option"
                     aria-selected={active}
                     onPress={() => choose(option.value)}
-                    onHoverIn={() => setHoveredTier(option.value)}
-                    onHoverOut={() =>
-                      setHoveredTier((current) => (current === option.value ? null : current))
-                    }
-                    style={[
-                      styles.option,
-                      {
-                        backgroundColor: hovered
-                          ? palette.masterSoft
-                          : active
-                            ? palette.masterGoldSoft
-                            : palette.masterSurface,
-                        borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
-                      },
-                    ]}
+                    style={(state) => {
+                      const s = state as typeof state & { hovered?: boolean }
+                      return [
+                        styles.option,
+                        {
+                          backgroundColor: s.hovered
+                            ? palette.masterSoft
+                            : active
+                              ? palette.masterGoldSoft
+                              : palette.masterSurface,
+                          borderColor: active ? tk.stroke.warning : tk.stroke.subtle,
+                        },
+                      ]
+                    }}
                   >
                     <View style={styles.optionTitleRow}>
                       <Text
@@ -219,25 +218,26 @@ export function MasterTierPicker({
                     <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
                       {option.hint}
                     </Text>
-                  </Tappable>
+                  </Pressable>
                 )
               })}
             </View>
           </View>
         </View>
-      </AppModal>
+      </Modal>
     </>
   )
 }
 
 const styles = StyleSheet.create({
-  // button-exempt: 档位选择器触发钮按共享 MASTER_COMPOSER_SPEC 定尺寸，Web/RN 同源
   trigger: {
     height: SPEC.trigger.height,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPEC.trigger.gap,
     paddingHorizontal: SPEC.trigger.padX,
+    borderRadius: SPEC.trigger.radius,
+    borderWidth: SPEC.trigger.borderWidth,
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
@@ -253,8 +253,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: SPEC.panel.width,
     borderRadius: SPEC.panel.radius,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
+    borderWidth: SPEC.panel.borderWidth,
     padding: SPEC.panel.pad,
   },
   panelHint: {
@@ -271,8 +270,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPEC.option.padX,
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
+    borderWidth: SPEC.option.borderWidth,
   },
   optionTitleRow: {
     flexDirection: 'row',

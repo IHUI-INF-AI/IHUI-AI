@@ -15,7 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { BrandHero, EmptyState, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -160,7 +160,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -196,7 +198,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -225,7 +229,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -256,7 +262,9 @@ export function AiOrchestrationScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
                 },
               ]}
             >

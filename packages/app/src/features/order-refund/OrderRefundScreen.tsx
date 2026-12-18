@@ -197,9 +197,7 @@ export function OrderRefundScreen({
                     placeholderTextColor={tk.text.secondary}
                     multiline
                   />
-                  {submitError ? (
-                    <FieldError colorScheme={colorScheme} message={submitError} />
-                  ) : null}
+                  {submitError ? <FieldError message={submitError} /> : null}
                   <View style={styles.formActions}>
                     <Button
                       style={{ flex: 1 }}

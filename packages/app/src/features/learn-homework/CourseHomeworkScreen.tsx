@@ -223,9 +223,7 @@ export function CourseHomeworkScreen({
                       maxLength={3000}
                       editable={!submitting}
                     />
-                    {submitError ? (
-                      <FieldError colorScheme={colorScheme} message={submitError} />
-                    ) : null}
+                    {submitError ? <FieldError message={submitError} /> : null}
                     <View style={styles.answerActions}>
                       <Button
                         variant="ghost"

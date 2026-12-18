@@ -252,6 +252,7 @@
     "a11yCloseModels": "Close model list",
     "a11yModelSearch": "Search models",
     "a11yModelSearchInput": "Model search field",
+    "a11yClearQuery": "Clear search",
     "a11yCloseMatList": "Close material list",
     "noAgentsHint": "No agents yet",
     "matDetailFallback": "Material details",
@@ -307,6 +308,7 @@
     "phdBundledAv": "Integrated video + audio",
     "phdOtherType": "Other model types",
     "phdKbSearch": "General knowledge retrieval",
+    "retryText": "Retry",
     "pubTip": "Notice",
     "pubOk": "OK",
     "pubPermAlbumImage": "Photo access is needed to pick a cover",
@@ -1925,6 +1927,7 @@
     "imageHint": "Image search is unavailable here; type your query instead"
   },
   "coupon": {
+    "retry": "Retry",
     "empty": "No coupons",
     "loadFailed": "Failed to load",
     "minSpend": "Min spend {amount}",
@@ -1988,6 +1991,7 @@
     "priceRange": "Price Range",
     "reset": "Reset",
     "apply": "Apply",
+    "retry": "Retry",
     "empty": "No courses match the filters",
     "instructor": "Instructor",
     "free": "Free",
@@ -2180,6 +2184,10 @@
   },
   "favorite": {
     "title": "My Favorites",
+    "tabAll": "All",
+    "tabCourse": "Courses",
+    "tabLive": "Live",
+    "tabArticle": "Articles",
     "empty": "No favorites yet",
     "loadFailed": "Failed to load favorites",
     "deleteTitle": "Remove favorite",
@@ -3331,6 +3339,7 @@
     "langJa": "Japanese",
     "transcribe": "Start transcription",
     "transcribing": "Transcribing...",
+    "retry": "Retry",
     "noFile": "Please choose an audio file first",
     "pickFailed": "Failed to pick a file",
     "clear": "Clear",
@@ -3666,6 +3675,7 @@
   "taskCenter": {
     "title": "Task Center",
     "subtitle": "Complete tasks, earn rewards",
+    "retry": "Retry",
     "empty": "No tasks available",
     "claimed": "Claimed",
     "claim": "Claim",
@@ -3968,10 +3978,21 @@
     "twoFactorCancelled": "Two-factor authentication cancelled"
   },
   "bookmark": {
+    "empty": "No bookmarks",
+    "loadFailed": "Failed to load",
+    "loadMore": "Load more",
+    "loadingMore": "Loading...",
+    "remove": "Remove",
     "title": "My Bookmarks",
     "type": {
-      "other": "Other"
-    }
+      "article": "Article",
+      "course": "Course",
+      "note": "Note",
+      "other": "Other",
+      "post": "Post"
+    },
+    "heroSubtitle": "Everything you want to revisit later is saved here",
+    "heroCountLabel": "bookmarks"
   },
   "certificate": {
     "empty": "No certificates",
@@ -4115,6 +4136,9 @@
     "viewList": "View exam list",
     "share": "Share result",
     "shareTitle": "My exam score: {n}"
+  },
+  "favorites": {
+    "remove": "Remove"
   },
   "feedback": {
     "contact": "Contact",
@@ -4869,7 +4893,8 @@
     "statusFailed": "Failed"
   },
   "webView": {
-    "loadFailed": "Failed to load page"
+    "loadFailed": "Failed to load page",
+    "retry": "Retry"
   },
   "settingsActivity": {
     "title": "Account activity",
@@ -6254,6 +6279,8 @@
     "removeAttach": "Remove attachment",
     "stop": "Stop",
     "holdAsk": "Hold to speak",
+    "zoomOut": "Shrink input",
+    "zoomIn": "Expand input",
     "addFile": "Add image or file"
   },
   "bab": {
@@ -8592,6 +8619,9 @@
       "viewDocs": "View Docs",
       "download": "Download"
     }
+  },
+  "modelsPricing": {
+    "retry": "Retry"
   },
   "examRegistration": {
     "title": "My Exam Sign-ups",

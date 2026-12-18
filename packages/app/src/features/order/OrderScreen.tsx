@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     // 商品图 130×130 圆角(对齐 Uniapp card-img;无图不渲染)
     cardBodyRow: { flexDirection: 'row', gap: rnSpacing.md },

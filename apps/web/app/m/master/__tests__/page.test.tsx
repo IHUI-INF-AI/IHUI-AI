@@ -98,9 +98,7 @@ describe('手机端总管页', () => {
   it('2026-12-18 更多菜单支持键盘上下键与 Home/End', async () => {
     render(<MobileMasterPage />)
     await screen.findByTestId('chat-panel')
-    const moreTrigger = screen.getByTestId('mobile-master-more')
-    fireEvent.click(moreTrigger)
-    moreTrigger.focus()
+    fireEvent.click(screen.getByTestId('mobile-master-more'))
     const menu = screen.getByTestId('mobile-master-more-menu')
     const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'))
     expect(items.length).toBeGreaterThan(2)

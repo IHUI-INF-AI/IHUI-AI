@@ -184,6 +184,8 @@ export function ForgeScreen() {
 
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
   }
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
@@ -374,7 +376,7 @@ export function ForgeScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

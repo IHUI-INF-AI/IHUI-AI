@@ -107,12 +107,9 @@ export function WalletScreen({
         {loading && !balance ? (
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         ) : !primaryCard ? (
-          <ErrorState
-            colorScheme={colorScheme}
-            dense
-            message={t('wallet.loadFailed')}
-            onRetry={onRefresh}
-          />
+          <View style={styles.center}>
+            <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
+          </View>
         ) : (
           // 2026-12-17 品牌化:余额主卡改用共享 BrandHero(暖金纸感/墨色,亮暗同源),
           // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
@@ -216,30 +213,28 @@ export function WalletScreen({
           <View style={styles.actions}>
             <Button
               variant="default"
-              size="md"
-              accessibilityRole="button"
-              style={styles.actionBtn}
+              style={styles.rechargeBtn}
               onPress={() => onAction('recharge')}
             >
-              {t('wallet.recharge')}
+              <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
             </Button>
             <Button
               variant="secondary"
               size="md"
               accessibilityRole="button"
-              style={styles.actionBtn}
+              style={styles.withdrawBtn}
               onPress={() => onAction('withdraw')}
             >
-              {t('wallet.withdraw')}
+              <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
             </Button>
             <Button
               variant="secondary"
               size="md"
               accessibilityRole="button"
-              style={styles.actionBtn}
+              style={styles.withdrawBtn}
               onPress={() => onAction('income')}
             >
-              {t('wallet.incomeDetail')}
+              <Text style={styles.withdrawBtnText}>{t('wallet.incomeDetail')}</Text>
             </Button>
           </View>
         ) : null}
@@ -438,10 +433,24 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.sm,
     },
-    // 充值/提现/收支明细三钮同档:外观与字号全部走共享 Button(default|secondary / md),
-    // 本表只保留等宽布局 —— 三钮同高 40、同字号,不再各自写 title 字号与字重。
-    actionBtn: {
+    rechargeBtn: {
       flex: 1,
+      // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
+    },
+    rechargeBtnText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
+    withdrawBtn: {
+      flex: 1,
+    },
+    withdrawBtnText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
     flowRow: {

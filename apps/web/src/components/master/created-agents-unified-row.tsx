@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import { ExternalLink, Eye } from '@/components/icons/lucide-safe'
 
-import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
@@ -33,7 +32,6 @@ import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton, masterButtonVariants } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { judgeAgentHealth } from './master-agent-health'
-import { healthHintTextOf, healthLabelTextOf } from './master-health-text'
 import type { UnifiedAgentItem } from './master-types'
 import { Checkbox, TapTarget } from '@ihui/ui-react'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -48,21 +46,7 @@ export function UnifiedAgentRow({
   /** 勾选它去做批量启停（2026-12-14）。不传 = 这一行不参与批量，也不画勾。 */
   pick?: { checked: boolean; onToggle: () => void }
 }) {
-  const t = useTranslations('createdAgentsRow')
-  const tCard = useTranslations('agentCard')
   const reg = ctx.defById.get(item.id)
-  const healthLabelText = (h: NonNullable<ReturnType<typeof judgeAgentHealth>>) =>
-    healthLabelTextOf(tCard, h)
-  const healthHintText = (h: NonNullable<ReturnType<typeof judgeAgentHealth>>) =>
-    healthHintTextOf(tCard, h)
-  const sourceLabel = (source: string) =>
-    source === 'registry'
-      ? t('sourceRegistry')
-      : source === 'workspace'
-        ? t('sourceWorkspace')
-        : source === 'subagent-role'
-          ? t('sourceRole')
-          : source
   /** 点名字看履历（2026-12-14）：这只最近跑过什么、卡在哪。 */
   const [briefOpen, setBriefOpen] = useState(false)
   // 已接调度的工作台智能体，其定义详情会随统一清单一起补进来；
@@ -95,7 +79,7 @@ export function UnifiedAgentRow({
             <Checkbox
               checked={pick.checked}
               onCheckedChange={() => pick.onToggle()}
-              aria-label={t('selectAria', { name: label.title })}
+              aria-label={`选中「${label.title}」，用于批量启停`}
               className="mt-0.5"
             />
           ) : null}
@@ -113,7 +97,7 @@ export function UnifiedAgentRow({
               <TapTarget
                 type="button"
                 onClick={() => setBriefOpen(true)}
-                aria-label={t('briefAria', { name: label.title })}
+                aria-label={`看「${label.title}」的履历`}
                 className="truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
               >
                 {label.title}
@@ -121,26 +105,26 @@ export function UnifiedAgentRow({
               {isMaster && (
                 <span
                   data-testid="master-self-badge"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-warning-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
                 >
                   <ShieldCheck className="h-3 w-3" />
-                  {t('masterSelf')}
+                  总管本人
                 </span>
               )}
               {health && (
                 <TooltipProvider>
-                  <Tooltip content={healthHintText(health)}>
+                  <Tooltip content={health.hint}>
                     <span
-                      aria-label={healthHintText(health)}
+                      aria-label={health.hint}
                       className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
                     >
-                      {healthLabelText(health)}
+                      {health.label}
                     </span>
                   </Tooltip>
                 </TooltipProvider>
               )}
               <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-                {sourceLabel(item.source)}
+                {item.sourceLabel}
               </span>
             </div>
             <p className="mt-1 line-clamp-1 text-size-caption leading-5 text-master-ink-subtle">
@@ -154,13 +138,13 @@ export function UnifiedAgentRow({
                 data-testid={`unified-stats-${item.id}`}
                 className="mt-0.5 text-size-badge tabular-nums text-master-ink-faint"
               >
-                {statsLineOf(item.stats ?? reg?.stats, tCard)}
+                {statsLineOf(item.stats ?? reg?.stats)}
               </p>
             ) : null}
           </div>
         </div>
         <span className="shrink-0 text-size-badge text-master-ink-faint">
-          {t('updatedAt', { time: dateText(item.updatedAt) })}
+          改于 {dateText(item.updatedAt)}
         </span>
       </div>
       {item.source === 'registry' && reg ? (
@@ -172,7 +156,7 @@ export function UnifiedAgentRow({
           ) : null}
           <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
             <MessageCircle className="h-3.5 w-3.5" />
-            {t('chat')}
+            对话
           </MasterButton>
           {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
                                   不给「编辑」这个点了必失败的入口；但提示词/模型/工具
@@ -180,12 +164,12 @@ export function UnifiedAgentRow({
           {reg.isBuiltin ? (
             <MasterButton onClick={() => ctx.setViewingId(reg.id)}>
               <Eye className="h-3.5 w-3.5" />
-              {t('view')}
+              查看
             </MasterButton>
           ) : (
             <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
               <Pencil className="h-3.5 w-3.5" />
-              {t('edit')}
+              编辑
             </MasterButton>
           )}
           <MasterButton
@@ -197,15 +181,15 @@ export function UnifiedAgentRow({
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {t('copy')}
+            复制
           </MasterButton>
           {isMaster ? (
             <span
               data-testid="master-permanent"
-              className="inline-flex items-center gap-1 rounded-md bg-master-gold-soft px-2 py-1 text-size-caption text-master-gold"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-warning-soft bg-master-gold-soft px-2 py-1 text-size-caption text-master-gold"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              {t('neverStop')}
+              常驻不可停
             </span>
           ) : (
             <MasterButton
@@ -219,7 +203,7 @@ export function UnifiedAgentRow({
               ) : (
                 <PlayCircle className="h-3.5 w-3.5" />
               )}
-              {reg.status === 'active' ? t('disable') : t('enable')}
+              {reg.status === 'active' ? '停用' : '启用'}
             </MasterButton>
           )}
           {reg.isBuiltin ? null : (
@@ -229,7 +213,7 @@ export function UnifiedAgentRow({
               tone="danger"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              {t('delete')}
+              删除
             </MasterButton>
           )}
         </div>
@@ -246,11 +230,11 @@ export function UnifiedAgentRow({
                   data-testid={`workspace-dispatchable-${item.id}`}
                 >
                   <Sparkles className="h-3 w-3" />
-                  {t('attached')}
+                  已接调度
                 </span>
               ) : (
                 <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption text-master-ink-subtle">
-                  {t('notAttached')}
+                  未接调度
                 </span>
               )}
               {item.dispatchable && linkedDefinition?.status === 'active' && (
@@ -258,7 +242,7 @@ export function UnifiedAgentRow({
                   <MasterDispatchButton agentName={label.title} />
                   <MasterButton onClick={() => ctx.setChatTarget(linkedDefinition)}>
                     <MessageCircle className="h-3.5 w-3.5" />
-                    {t('chat')}
+                    对话
                   </MasterButton>
                 </>
               )}
@@ -274,7 +258,7 @@ export function UnifiedAgentRow({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {t('attach')}
+                  接进总管调度
                 </MasterButton>
               )}
               <Link
@@ -282,7 +266,7 @@ export function UnifiedAgentRow({
                 className={masterButtonVariants({ tone: 'neutral', size: 'caption' })}
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                {t('openWorkspace')}
+                去工作台看这个智能体
               </Link>
               {/*
                                           2026-12-06 修：这里原先指到 /agents/edit/<id>，那是**市场智能体资料**编辑页
@@ -293,7 +277,7 @@ export function UnifiedAgentRow({
               {item.definitionId ? (
                 <MasterButton onClick={() => ctx.setWorkspaceEditingId(item.definitionId ?? '')}>
                   <Pencil className="h-3.5 w-3.5" />
-                  {t('editPrompt')}
+                  编辑提示词与模型
                 </MasterButton>
               ) : null}
               <MasterButton
@@ -304,7 +288,7 @@ export function UnifiedAgentRow({
                 }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                {t('delete')}
+                删除
               </MasterButton>
             </span>
           ) : item.source === 'subagent-role' ? (
@@ -318,7 +302,7 @@ export function UnifiedAgentRow({
                 }}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                {t('editRole')}
+                编辑角色
               </MasterButton>
               <MasterButton
                 tone="danger"
@@ -329,20 +313,20 @@ export function UnifiedAgentRow({
                 }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                {t('deleteRole')}
+                删除角色
               </MasterButton>
             </span>
           ) : (
             /* 明细没取到时不罗列「可做」——那会承诺点不了的按钮。
                                    给一个真能重试的入口，取到后本行自动换成操作按钮。 */
             <span className="inline-flex flex-wrap items-center gap-1.5">
-              {t('detailMissing')}
+              详情没取到，先
               <TapTarget
                 type="button"
                 onClick={() => void ctx.loadUnified(false)}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
-                {t('retry')}
+                重试
               </TapTarget>
             </span>
           )}

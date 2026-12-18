@@ -17,6 +17,7 @@ import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   capSection: { gap: rnSpacing.sm, paddingBottom: rnSpacing.xs },
   sectionTitle: {

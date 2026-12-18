@@ -100,7 +100,7 @@ export function RealNameAuthScreen({
           ) : (
             <Text style={styles.hint}>{t('realNameAuth.unverifiedDesc')}</Text>
           )}
-          {status?.reason ? <FieldError colorScheme={colorScheme} message={status.reason} /> : null}
+          {status?.reason ? <FieldError message={status.reason} /> : null}
         </View>
         {showForm ? (
           <View style={styles.card}>
@@ -122,7 +122,7 @@ export function RealNameAuthScreen({
               placeholder={t('user.realname.form.idCardPlaceholder')}
               placeholderTextColor={tk.text.secondary}
             />
-            {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
+            {error ? <FieldError message={error} /> : null}
             <Button
               variant="default"
               style={styles.submitBtn}

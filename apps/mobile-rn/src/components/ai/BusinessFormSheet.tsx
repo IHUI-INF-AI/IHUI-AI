@@ -315,7 +315,12 @@ function FormPanel({
                     multiline={f.type === 'multiline'}
                     style={s.input}
                   />
-                  {err ? <FieldError message={t(`${NS}.${formFieldErrorKey(err)}`)} /> : null}
+                  {err ? (
+                    <FieldError
+                      colorScheme={currentRnTheme()}
+                      message={t(`${NS}.${formFieldErrorKey(err)}`)}
+                    />
+                  ) : null}
                   {f.type === 'attendees' && attendees.length > 0 ? (
                     <View style={s.attendeeWrap}>
                       {shownAttendees.map((a, i) => (
@@ -362,7 +367,7 @@ function FormPanel({
             </Button>
             <Button
               variant="default"
-              style={[s.action, (busy || decided) && s.actionDisabled]}
+              style={[s.action, s.approve, (busy || decided) && s.actionDisabled]}
               onPress={onApprove}
               disabled={busy || decided}
             >
@@ -455,6 +460,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
     },
     reject: {},
+    approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.stroke.selected },
     actionDisabled: { opacity: 0.5 },
     actionText: {
       fontSize: rnType.bodySm.size,

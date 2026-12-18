@@ -77,7 +77,7 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
-          className="border border-stroke-default bg-card shadow-elevation-sm hover:text-destructive"
+          className="border border-stroke-default bg-card shadow-elevation-sm hover:border-stroke-danger-soft hover:text-destructive"
          variant="icon-muted">
           <Eraser aria-hidden />
         </Button>
@@ -147,7 +147,7 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
                       className={cn(
                         'h-auto',
                         'inline-flex items-center rounded-md border border-stroke-default bg-card p-1 text-muted-foreground',
-                        'shadow-elevation-sm transition-colors hover:text-destructive',
+                        'shadow-elevation-sm transition-colors hover:border-stroke-danger-soft hover:text-destructive',
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                       )}
                     >

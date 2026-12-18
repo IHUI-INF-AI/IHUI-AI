@@ -34,8 +34,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Building2, LayoutGrid, UsersRound } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { ArrowRight, Building2, LayoutGrid, Search, UsersRound } from 'lucide-react'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import type { NavItem } from '@/components/sidebar/types'
 import { cn } from '@/lib/utils'
@@ -83,8 +82,12 @@ export const HUB_TOKENS = {
   metaRow: 'mt-3 flex flex-wrap items-center gap-2',
   /** 功能数徽标 */
   chip: CHIP,
-  /** 搜索区外层布局(输入井视觉由全项目唯一 SearchInput 提供) */
-  searchWrap: 'mt-3 w-full sm:max-w-sm',
+  /** 搜索区 */
+  searchWrap: 'relative mt-3 w-full sm:max-w-sm',
+  searchIcon:
+    'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground',
+  searchInput:
+    'h-9 w-full rounded-md border border-stroke-default bg-background pl-8 pr-3 text-body text-foreground shadow-elevation-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-focus focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
   body: 'mt-5 space-y-6',
   /** 单个分组 */
   section: 'space-y-2.5',
@@ -422,13 +425,17 @@ export function DomainHub({
             </span>
           </div>
 
-          <SearchInput
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchPlaceholder')}
-            wrapperClassName={HUB_TOKENS.searchWrap}
-          />
+          <div className={HUB_TOKENS.searchWrap}>
+            <Search className={HUB_TOKENS.searchIcon} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              className={HUB_TOKENS.searchInput}
+            />
+          </div>
         </div>
       </header>
 

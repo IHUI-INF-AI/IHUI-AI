@@ -45,7 +45,6 @@ import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { ErrorToast, FieldError } from '@ihui/rn-app'
 export interface SpecGeneratePanelProps {
   t: TFunction
 }
@@ -107,7 +106,6 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [requirementFormat, setRequirementFormat] = useState<SpecRequirementFormat>('text')
   const [requirementBusy, setRequirementBusy] = useState(false)
   const [requirementError, setRequirementError] = useState('')
-  const [requirementFormError, setRequirementFormError] = useState('')
   const [requirementResult, setRequirementResult] = useState<SpecRequirementOutput | null>(null)
   const [requirementAdopted, setRequirementAdopted] = useState(false)
   const workspacePromiseRef = useRef<ReturnType<typeof ensureAgentDefaultWorkspace> | null>(null)
@@ -376,7 +374,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     const path = requireWorkspace()
     if (!path) return
     if (!requirement.trim()) {
-      setRequirementFormError(t('spec.requirementEmpty'))
+      setRequirementError(t('spec.requirementEmpty'))
       return
     }
     setRequirementBusy(true)
@@ -486,7 +484,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           />
         ) : null}
 
-        <ErrorToast message={error} />
+        {error ? <Text className="mt-2 text-xs text-danger-text">{error}</Text> : null}
         {notice ? <Text className="mt-2 text-xs text-success-text">{notice}</Text> : null}
 
         <Button
@@ -509,7 +507,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             {copyNotice ? (
               <Text className="mt-1 text-xs text-success-text">{copyNotice}</Text>
             ) : null}
-            <ErrorToast message={copyError} />
+            {copyError ? <Text className="mt-1 text-xs text-danger-text">{copyError}</Text> : null}
             <Text
               className={`mt-1 text-xs ${
                 loadedVersion ? 'text-success-text' : 'text-muted-foreground'
@@ -569,7 +567,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   {t(historyBusy ? 'common.loading' : 'common.retry')}
                 </Button>
               </View>
-              <ErrorToast message={historyError} />
+              {historyError ? (
+                <Text className="mt-2 text-xs text-danger-text">{historyError}</Text>
+              ) : null}
               {historyBusy && history.length === 0 ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
@@ -618,7 +618,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   </Text>
                 </View>
               ) : null}
-              <ErrorToast message={diffError} />
+              {diffError ? (
+                <Text className="mt-2 text-xs text-danger-text">{diffError}</Text>
+              ) : null}
               {diff ? (
                 <>
                   <Text className="mt-1 text-xs text-muted-foreground">
@@ -661,14 +663,18 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               {tasksNotice ? (
                 <Text className="mt-1 text-xs text-success-text">{tasksNotice}</Text>
               ) : null}
-              <ErrorToast message={!result ? copyError : null} />
+              {!result && copyError ? (
+                <Text className="mt-1 text-xs text-danger-text">{copyError}</Text>
+              ) : null}
               {tasksBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
                 </View>
               ) : null}
-              <ErrorToast message={tasksError} />
+              {tasksError ? (
+                <Text className="mt-2 text-xs text-danger-text">{tasksError}</Text>
+              ) : null}
               {tasks && tasks.tasks.length === 0 ? (
                 <Text className="mt-2 text-xs text-muted-foreground">{t('spec.tasksEmpty')}</Text>
               ) : null}
@@ -703,7 +709,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
                 </View>
               ) : null}
-              <ErrorToast message={enhanceError} />
+              {enhanceError ? (
+                <Text className="mt-2 text-xs text-danger-text">{enhanceError}</Text>
+              ) : null}
               {enhancement?.enhancement ? (
                 <Text selectable className="mt-2 text-xs leading-5 text-foreground">
                   {enhancement.enhancement}
@@ -742,10 +750,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               <Input
                 plain
                 value={requirement}
-                onChangeText={(v) => {
-                  setRequirement(v)
-                  if (requirementFormError) setRequirementFormError('')
-                }}
+                onChangeText={setRequirement}
                 editable={!requirementBusy}
                 multiline
                 numberOfLines={5}
@@ -761,7 +766,6 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 }}
                 className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
               />
-              <FieldError message={requirementFormError} />
               <Button
                 className="mt-2"
                 loading={requirementBusy}
@@ -770,7 +774,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               >
                 {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
               </Button>
-              <ErrorToast message={requirementError} />
+              {requirementError ? (
+                <Text className="mt-1 text-xs text-danger-text">{requirementError}</Text>
+              ) : null}
               {requirementResult ? (
                 <View className="mt-2">
                   {requirementResult.sections.length > 0 ? (

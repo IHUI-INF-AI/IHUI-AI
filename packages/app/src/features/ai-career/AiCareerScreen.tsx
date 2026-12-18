@@ -276,6 +276,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
     },
     scoreText: {
       fontSize: rnType.title.size,

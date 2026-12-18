@@ -17,6 +17,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Button, Loading } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: {
     borderRadius: rnRadiusFor.card,

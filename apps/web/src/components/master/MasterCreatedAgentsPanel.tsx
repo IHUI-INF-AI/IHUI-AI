@@ -13,7 +13,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { SearchInput } from '@ihui/ui-react'
 
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
@@ -22,6 +21,7 @@ import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
 import { MasterButton } from './master-button'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -123,11 +123,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                           !allShownSelected,
                         )
                       }
+                      className="px-2 py-1"
                     >
                       {allShownSelected ? '取消全选当前' : `全选当前 ${selectableShown.length} 个`}
                     </MasterButton>
                   )}
-                  <SearchInput
+                  <input
+                    type="search"
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
                     onKeyDown={(event) => {
@@ -138,7 +140,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     }}
                     placeholder="搜名字、描述或能力"
                     aria-label="搜索智能体"
-                    wrapperClassName="ml-auto w-full max-w-[220px]"
+                    className={`ml-auto h-8 w-full max-w-[220px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
                   />
                 </div>
                 {shownDefinitions.length === 0 ? (

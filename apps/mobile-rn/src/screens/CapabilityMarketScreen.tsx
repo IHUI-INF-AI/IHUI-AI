@@ -31,6 +31,7 @@ import {
   ErrorState,
 } from '@ihui/rn-app'
 import {
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -151,7 +152,7 @@ export function CapabilityMarketScreen() {
       <View style={styles.tabs}>
         <SegmentedTabs
           items={[
-            { id: 'market', label: '能力管理' },
+            { id: 'market', label: '能力市场' },
             { id: 'overview', label: '能力总览' },
           ]}
           value={tab}
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing['sm-loose'],
   },
   card: {
     borderRadius: rnRadiusFor.card,

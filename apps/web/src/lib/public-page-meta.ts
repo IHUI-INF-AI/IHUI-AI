@@ -48,7 +48,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'エージェント、LLM、RAG、MCP とエンジニアリング実践の深掘り記事。',
       ko: '에이전트, LLM, RAG, MCP 및 엔지니어링 실무 심층 아티클.',
     },
-    canonical: '/news/articles',
+    canonical: '/articles',
   },
   faq: {
     title: {
@@ -94,8 +94,7 @@ export const PUBLIC_PAGE_META = {
     },
     description: {
       zh: '覆盖核心业务、岗位提效与行业增强的 15 个 AI 用例:客服、知识库、代码、内容、数据、HR、运维、市场、产品、销售、设计、营销、科研、翻译、教育。',
-      'zh-TW':
-        '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
+      'zh-TW': '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
       en: '15 AI use cases across core business, role productivity and industry scenarios, from customer support and knowledge base to design, research, translation and education.',
       ja: 'コア業務、職種の効率化、業界強化をカバーする 15 の AI ユースケース。',
       ko: '핵심 업무, 직무 생산성, 산업 강화를 아우르는 15가지 AI 사용 사례.',
@@ -236,7 +235,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI 実務者のためのサークル、Q&A、ディスカッション。エージェント活用と実践知を共有。',
       ko: 'AI 실무자를 위한 서클, Q&A, 토론. 에이전트 활용과 실전 경험 공유.',
     },
-    canonical: '/community/plaza',
+    canonical: '/plaza',
   },
   community: {
     title: {
@@ -332,8 +331,8 @@ export const PUBLIC_PAGE_META = {
       ko: '시스템 상태 — IHUI AI',
     },
     description: {
-      zh: 'IHUI-AI 网关公开状态页，展示各模型可用性、系统总览与最近事件。',
-      'zh-TW': 'IHUI-AI 網關公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
+      zh: 'IHUI-AI 中转站公开状态页，展示各模型可用性、系统总览与最近事件。',
+      'zh-TW': 'IHUI-AI 中轉站公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
       en: 'Public status page: model availability, system overview and recent incidents.',
       ja: '公開ステータスページ：モデルの可用性、システム概要、最近のインシデント。',
       ko: '공개 상태 페이지: 모델 가용성, 시스템 개요, 최근 인시던트.',
@@ -348,7 +347,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'お知らせ',
       ko: '공지사항',
     },
-    canonical: '/news/announcements',
+    canonical: '/announcements',
   },
   agreement: {
     title: {
@@ -398,7 +397,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI ワールド',
       ko: 'AI 월드',
     },
-    canonical: '/news/ai-world',
+    canonical: '/ai-world',
   },
   skillsMarket: {
     title: {

@@ -12,7 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
-
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -199,6 +199,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,

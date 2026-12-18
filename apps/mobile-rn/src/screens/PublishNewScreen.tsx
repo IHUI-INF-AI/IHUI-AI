@@ -451,6 +451,8 @@ function makeStyles() {
     notice: {
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.stroke.default,
       backgroundColor: tokens.warning.orangeLight,
       gap: rnSpacing.xs,
     },

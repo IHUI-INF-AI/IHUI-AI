@@ -16,7 +16,8 @@ const SRC_DIR = path.join(ROOT, 'apps/web/src')
 const OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
-const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
+// 支持点分命名空间（如 skills.market）：首屏词库按顶层对象裁剪，因此只取第一段。
+const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_.-]+)['"]/g
 // next-intl 的 useTranslations 允许空参（= 当前 provider 的默认 ns），不拘。
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
 
@@ -64,7 +65,7 @@ function collectNamespaces(entryFiles, depth = 3) {
     } catch {
       continue
     }
-    for (const m of text.matchAll(NS_RE)) ns.add(m[1])
+    for (const m of text.matchAll(NS_RE)) ns.add(m[1].split('.')[0])
     if (left === 0) continue
     for (const m of text.matchAll(IMPORT_RE)) {
       const target = resolveImport(m[1], file)

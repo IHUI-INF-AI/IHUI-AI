@@ -16,15 +16,10 @@ import {
   MASTER_QUICK_LINKS,
   type MasterQuickLinkDef,
 } from '@/components/master/master-quick-links'
-import { moveMenuFocus } from '@/components/master/menu-arrow-keys'
-import { MASTER_FOCUS_RING } from '@/components/master/master-form-fields'
 import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { useMasterLayerEscape } from '@/components/master/use-master-layer-escape'
-
-const MOBILE_MORE_OVERLAY_ID = 'master-mobile-more-menu'
 
 /**
  * 手机浏览器里的总管对话（2026-12-04 立；2026-12-11 会话同源）。
@@ -60,7 +55,6 @@ export default function MobileMasterPage() {
   const sickBadge = sickCount !== null && sickCount > 0 ? sickCount : null
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLDivElement | null>(null)
-  const moreMenuRef = useRef<HTMLDivElement | null>(null)
   const moreButtonRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -79,11 +73,7 @@ export default function MobileMasterPage() {
     if (useAiPanelStore.getState().open) useAiPanelStore.setState({ open: false })
   }, [hydrated])
 
-  // 「更多」菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；Esc 只退本层。
-  useMasterLayerEscape(moreOpen, MOBILE_MORE_OVERLAY_ID, () => {
-    setMoreOpen(false)
-    moreButtonRef.current?.focus()
-  })
+  // 「更多」菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）。
   useEffect(() => {
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
@@ -91,9 +81,10 @@ export default function MobileMasterPage() {
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      // 菜单打开后焦点在别处时，方向键不归这个菜单管。
-      if (!moreRef.current?.contains(document.activeElement)) return
-      if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setMoreOpen(false)
+      moreButtonRef.current?.focus()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -156,7 +147,7 @@ export default function MobileMasterPage() {
           <Link
             href="/"
             aria-label="返回首页"
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -176,7 +167,7 @@ export default function MobileMasterPage() {
                 aria-expanded={moreOpen}
                 aria-controls="mobile-master-more-menu"
                 onClick={() => setMoreOpen((value) => !value)}
-                className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
+                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink aria-expanded:bg-master-soft aria-expanded:text-master-ink"
               >
                 更多
                 <ChevronDown
@@ -184,7 +175,6 @@ export default function MobileMasterPage() {
                 />
               </button>
               <div
-                ref={moreMenuRef}
                 id="mobile-master-more-menu"
                 role="menu"
                 aria-label="更多工作区入口"
@@ -211,7 +201,7 @@ export default function MobileMasterPage() {
                           role="menuitem"
                           data-testid={link.testId}
                           onClick={() => setMoreOpen(false)}
-                          className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+                          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
                         >
                           <Icon className="h-3.5 w-3.5" />
                           {link.label}
@@ -235,7 +225,7 @@ export default function MobileMasterPage() {
                 key={link.key}
                 href={link.href}
                 data-testid={link.testId}
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
               >
                 <Icon className="h-3.5 w-3.5" />
                 {link.label}

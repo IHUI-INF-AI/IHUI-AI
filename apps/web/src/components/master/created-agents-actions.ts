@@ -48,20 +48,18 @@ export function createLifecycleActions(
   const labelOf = (item: AgentDefinitionView) =>
     item.displayName?.trim() || item.name?.trim() || '未命名智能体'
   const receiptOf = (
-    action: BulkActionReceipt['action'],
+    label: BulkActionReceipt['label'],
     items: BulkActionReceiptItem[],
   ): BulkActionReceipt => ({
-    action,
+    label,
     total: items.length,
     succeeded: items.filter((item) => item.ok).length,
     failed: items.filter((item) => !item.ok).length,
     items,
   })
 
-  async function toggleDefinition(
-    item: AgentDefinitionView,
-  ): Promise<{ ok: boolean; message: string }> {
-    if (busyId) return { ok: false, message: '上一个操作还在进行，稍等一下再试。' }
+  async function toggleDefinition(item: AgentDefinitionView) {
+    if (busyId) return
     setBusyId(item.id)
     setError('')
     setNotice('')
@@ -71,17 +69,13 @@ export function createLifecycleActions(
         method: 'POST',
         body: JSON.stringify({ ifVersion: item.version }),
       })
-      const message = `${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`
-      setNotice(message)
+      setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
       await load(true)
       // 「全部（三套）」里的系统/团队定义不在自己的清单里，统一视图要单独刷新一次，
       // 否则按钮文字和状态角标要等 15 秒轮询才变。
       await loadUnified(true)
-      return { ok: true, message }
     } catch (err) {
-      const message = describeMasterError(err, '操作失败')
-      setError(message)
-      return { ok: false, message }
+      setError(describeMasterError(err, '操作失败'))
     } finally {
       setBusyId('')
     }
@@ -111,7 +105,6 @@ export function createLifecycleActions(
   async function runBulkItems(
     action: 'disable' | 'enable' | 'restore',
     targets: AgentDefinitionView[],
-    options: { undoable?: boolean } = {},
   ): Promise<BulkActionReceipt | null> {
     if (bulkBusy || targets.length === 0) return null
     setBulkBusy(true)
@@ -119,7 +112,8 @@ export function createLifecycleActions(
     setBulkReceipt(null)
     setError('')
     setNotice('')
-    const label = action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
+    const label: BulkActionReceipt['label'] =
+      action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
     const records: BulkActionReceiptItem[] = []
     for (const item of targets) {
       try {
@@ -145,10 +139,7 @@ export function createLifecycleActions(
       }
       setBulkDone(records.length)
     }
-    const receipt: BulkActionReceipt = {
-      ...receiptOf(action, records),
-      undoable: action !== 'restore' && options.undoable !== false,
-    }
+    const receipt = receiptOf(label, records)
     setBulkBusy(false)
     setBulkReceipt(receipt)
     setNotice(
@@ -183,24 +174,11 @@ export function createLifecycleActions(
    * 所以目标从 defById 还原，而不是只看 selectableDefinitions。
    */
   async function bulkApplyByIds(ids: string[], action: 'disable' | 'enable') {
-    const resolved = ids
+    const targets = ids
       .map((id) => defById?.get(id))
       .filter((item): item is AgentDefinitionView => Boolean(item))
-    if (resolved.length === 0) {
-      setError('选中的这几条读不到定义详情，刷新后再试')
-      return
-    }
-    // 与「在用的」页签同一口径（2026-12-18）：批量启停只改需要改状态的那一拨，
-    // 已停用的不再送去停用、已启用的不再送去启用，免得白跑一趟再报冲突。
-    const targets = resolved.filter((item) =>
-      action === 'disable' ? item.status === 'active' : item.status !== 'active',
-    )
     if (targets.length === 0) {
-      setError(
-        action === 'disable'
-          ? '选中的智能体都已停用，无需重复停用'
-          : '选中的智能体都已启用，无需重复启用',
-      )
+      setError('选中的这几条读不到定义详情，刷新后再试')
       return
     }
     await runBulkItems(action, targets)
@@ -215,7 +193,7 @@ export function createLifecycleActions(
     const failedIds = new Set(bulkReceipt.items.filter((item) => !item.ok).map((item) => item.id))
     if (failedIds.size === 0) return
     const action: 'disable' | 'enable' | 'restore' =
-      bulkReceipt.action
+      bulkReceipt.label === '停用' ? 'disable' : bulkReceipt.label === '启用' ? 'enable' : 'restore'
     const pool =
       action === 'restore'
         ? selectableDefinitions
@@ -234,40 +212,6 @@ export function createLifecycleActions(
       setError(`还有 ${missing} 个失败项已不在当前清单里，已跳过；刷新后可以再确认。`)
     }
     if (action === 'restore' || view !== 'all') {
-      setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
-    }
-  }
-
-  /**
-   * 整批停用/启用全部完成后的一键撤回（2026-12-18）：按刚才成功的 id 取最新定义，
-   * 反向调用一次启停接口；撤回产生的新回执标 undoable:false，避免来回反复撤回。
-   */
-  async function undoLastBulk() {
-    if (bulkBusy || !bulkReceipt) return
-    if (bulkReceipt.action === 'restore' || bulkReceipt.undoable === false) return
-    if (bulkReceipt.failed > 0) return
-    const succeededIds = new Set(bulkReceipt.items.filter((item) => item.ok).map((item) => item.id))
-    if (succeededIds.size === 0) return
-    const undoAction: 'disable' | 'enable' = bulkReceipt.action === 'disable' ? 'enable' : 'disable'
-    const pool = defById ? [...defById.values()] : selectableDefinitions
-    const targets = pool.filter((item) => succeededIds.has(item.id))
-    if (targets.length === 0) {
-      setError('没找到刚才那批智能体的最新定义，刷新后再确认。')
-      return
-    }
-    const missing = succeededIds.size - targets.length
-    const previousAction = bulkReceipt.action
-    const receipt = await runBulkItems(undoAction, targets, { undoable: false })
-    if (!receipt) return
-    setNotice(
-      receipt.failed === 0
-        ? `已撤回刚才的批量${previousAction === 'disable' ? '停用' : '启用'}：${undoAction === 'enable' ? '重新启用' : '重新停用'} ${receipt.succeeded} 个。`
-        : `撤回没全部完成：${receipt.succeeded} 个已改回，${receipt.failed} 个没成（下面逐条写明原因）。`,
-    )
-    if (missing > 0) {
-      setError(`还有 ${missing} 个目标已不在当前清单里，已跳过；刷新后可以再确认。`)
-    }
-    if (receipt.failed > 0 && view !== 'all') {
       setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
     }
   }
@@ -328,10 +272,8 @@ export function createLifecycleActions(
     }
   }
 
-  async function copyDefinition(
-    item: AgentDefinitionView,
-  ): Promise<{ ok: boolean; message: string }> {
-    if (copyingId) return { ok: false, message: '上一个复制还没完成，稍等一下再试。' }
+  async function copyDefinition(item: AgentDefinitionView) {
+    if (copyingId) return
     setCopyingId(item.id)
     setError('')
     setNotice('')
@@ -355,19 +297,15 @@ export function createLifecycleActions(
       }
       // 与新建同一条 O71 体验：复制出来的也是一份「新智能体」，别只丢一句提示就完事。
       // 在「我创建的」视图给带直达按钮的成功条；在「全部」视图只留一句提示（成功条只在该视图渲染）。
-      const fallbackNotice = `已复制「${source}」，新的一份已进列表。`
       if (view === 'active') {
         setJustCreated(target)
       } else {
-        setNotice(fallbackNotice)
+        setNotice(`已复制「${source}」，新的一份已进列表。`)
       }
       await load(true)
       await loadUnified(true)
-      return { ok: true, message: fallbackNotice }
     } catch (err) {
-      const message = describeMasterError(err, '复制失败')
-      setError(message)
-      return { ok: false, message }
+      setError(describeMasterError(err, '复制失败'))
     } finally {
       setCopyingId('')
     }
@@ -383,6 +321,5 @@ export function createLifecycleActions(
     bulkAction,
     bulkApplyByIds,
     retryFailedBulk,
-    undoLastBulk,
   }
 }

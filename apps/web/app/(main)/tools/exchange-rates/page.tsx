@@ -16,6 +16,7 @@ import {
   Info,
   Link2,
   RefreshCw,
+  Search,
   Timer,
 } from 'lucide-react'
 import {
@@ -28,7 +29,6 @@ import {
   Input,
   SelectableCard,
   NativeSelect,
-  SearchInput,
 } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -961,13 +961,16 @@ export default function ExchangeRatesToolPage() {
               点任一币种，把它设为换算源；中文名、符号和小数位来自服务端
             </CardDescription>
           </div>
-          <SearchInput
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            placeholder="搜索币种 / 中文名"
-            aria-label="搜索币种"
-            wrapperClassName="w-full min-[640px]:w-64"
-          />
+          <div className="relative w-full min-[640px]:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="搜索币种 / 中文名"
+              aria-label="搜索币种"
+              className="pl-9"
+            />
+          </div>
         </CardHeader>
         <CardContent>
           {currenciesQuery.isLoading ? (

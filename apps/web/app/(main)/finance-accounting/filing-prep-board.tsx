@@ -107,7 +107,7 @@ export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
         ) : (
           <div className="space-y-3">
             {items.map((it) => (
-              <div key={it.taskId} className="rounded-md bg-muted/20 p-2.5">
+              <div key={it.taskId} className="rounded-md border border-border/60 p-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-label">
                   <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="font-medium">{it.clientName}</span>

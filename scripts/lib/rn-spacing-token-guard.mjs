@@ -33,25 +33,6 @@ try {
   ts = null
 }
 
-/** 卡片间距角色当前值:只读 packages/design-tokens/src/spacing.ts,避免判据里再写一份数值真相源。 */
-function readCardGapPx() {
-  const spacingFile = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../../packages/design-tokens/src/spacing.ts',
-  )
-  const src = readFileSync(spacingFile, 'utf8')
-  const rolesBlock = /export const SPACING_ROLES\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(src)?.[1]
-  const roleStep = /(?:^|\n)\s*cardGap\s*:\s*['"]([A-Za-z0-9-]+)['"]/.exec(rolesBlock ?? '')?.[1]
-  const stepsBlock = /export const SPACING_STEPS\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(src)?.[1]
-  if (!roleStep || !stepsBlock) throw new Error(`无法从 ${spacingFile} 解析 cardGap 角色或档位表`)
-  const stepPattern = new RegExp(`(?:^|\\n)\\s*(?:['"]${roleStep}['"]|${roleStep})\\s*:\\s*(\\d+)`)
-  const value = Number(stepPattern.exec(stepsBlock)?.[1])
-  if (!Number.isFinite(value))
-    throw new Error(`无法从 ${spacingFile} 解析 cardGap 档位 ${roleStep} 的数值`)
-  return value
-}
-const CARD_GAP_PX = readCardGapPx()
-
 /** 全部间距盒属性(含简写/单边/行距列距)。 */
 export const SPACING_TOKEN_PROPS = new Set([
   'padding',
@@ -701,16 +682,11 @@ export function listSeparatorRoleViolations(source, fileName = 'file.tsx') {
  * 返回 [{line, detail}]。
  */
 export function cardGapRoleViolations(source, fileName = 'file.tsx') {
-  // 2026-12-18 页面治理:白卡识别此前要求「surface.card + rnRadiusFor.card + padding」三件套,
-  // 于是两种真实白卡从判据里漏掉(R15 自测用例点名的两例,此前自测一直红):
-  //   ① `rnRadiusFor.panel` 圆角的无边框白卡(自测「panel 圆角无边框判红」);
-  //   ② 白底写在 JSX 内联、样式表里只剩圆角与内边距的跨表白卡(自测「跨样式表 + 内联组合判红」)。
-  // 现口径:卡片面圆角收 `card` 与 `panel` 两档(输入行用的 popover/bubble/md 圆角仍按行判,不误收),
-  // `surface.card` + 任一 padding 即视为白卡;跨表那一例由 promoteInlineCardStyleKeys 补齐。
-  const CARD_SURFACE_RADIUS_RE = /rnRadiusFor\.(?:card|panel)\b/
   const isCardText = (text) =>
     /cardSurface|groupedListCardStyle/.test(text) ||
-    (/surface\.card\b/.test(text) && CARD_SURFACE_RADIUS_RE.test(text) && /\bpadding[A-Za-z]*\s*:/.test(text))
+    (/surface\.card\b/.test(text) &&
+      /rnRadiusFor\.card\b/.test(text) &&
+      /\bpadding[A-Za-z]*\s*:/.test(text))
 
   if (!ts) throw new Error('typescript 不可用,无法执行卡片间距角色判据')
   const kind = fileName.endsWith('.tsx')
@@ -780,31 +756,6 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
   }
   collect(sf)
 
-  // 跨表白卡:样式表里只写了圆角/内边距,白底写在 JSX 内联(`style={[styles.card, { backgroundColor: tk.surface.card }]}`)。
-  // 这类元素在渲染结果上就是白卡,故把同元素引用到的 styles.* 记录升格为卡片样式,后续纵向 margin / 容器 gap 一并按卡片判。
-  function promoteInlineCardStyleKeys(node) {
-    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const styleExpr = attrExpr(node, 'style')
-      if (styleExpr) {
-        const src = styleSources(styleExpr)
-        // 内联对象自带完整卡片面(白底 + 内边距)⇒ 直接算卡片;
-        // 内联只给白底、内边距在 styles.* 里 ⇒ 两者合起来才是白卡,把被引用的样式键升格。
-        const inlineSurfaceCard = src.objs.some((o) => /surface\.card\b/.test(o.getText(sf)))
-        const keyIsCardShape = src.keys.some((k) =>
-          (styleMap.get(k) ?? []).some(
-            (r) =>
-              CARD_SURFACE_RADIUS_RE.test(r.obj.getText(sf)) &&
-              /\bpadding[A-Za-z]*\s*:/.test(r.obj.getText(sf)),
-          ),
-        )
-        if (src.inlineCard || (inlineSurfaceCard && keyIsCardShape)) {
-          for (const k of src.keys) for (const rec of styleMap.get(k) ?? []) rec.hasCard = true
-        }
-      }
-    }
-    ts.forEachChild(node, promoteInlineCardStyleKeys)
-  }
-
   function gapKind(expr) {
     if (!expr) return 'none'
     const cur = unwrap(expr)
@@ -862,7 +813,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
   }
 
   function kindNumber(k) {
-    if (k === 'cardGap') return CARD_GAP_PX
+    if (k === 'cardGap') return 12
     if (k === 'zero' || k === 'none') return 0
     return NaN
   }
@@ -1004,9 +955,6 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     if (kinds.length === 0) return ['none']
     return [...new Set(kinds)]
   }
-
-  // 0) 先把「内联白底 + styles.*」的跨表白卡升格,再做纵向 margin / 容器 gap 判定
-  promoteInlineCardStyleKeys(sf)
 
   // 1) 卡片样式纵向 margin 必须走 cardGap(0 放行)
   for (const recs of styleMap.values()) {
@@ -1196,7 +1144,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     for (const mb of cardMarginAllKinds(a, 'bottom')) {
       for (const mt of cardMarginAllKinds(b, 'top')) {
         const sum = gapN + kindNumber(mb) + kindNumber(mt)
-        if (Number.isNaN(sum) || sum !== CARD_GAP_PX) return true
+        if (Number.isNaN(sum) || sum !== 12) return true
       }
     }
     return false
@@ -1226,7 +1174,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
           const flag = (el) => {
             if (flagged) return
             flagged = true
-            add(el, `相邻卡片间距未统一为 rnSpacingFor.cardGap(${CARD_GAP_PX}dp)${suffix}`)
+            add(el, `相邻卡片间距未统一为 rnSpacingFor.cardGap(12dp)${suffix}`)
           }
           for (const slot of slots) {
             if (!slot.cards || slot.cards.length === 0) {

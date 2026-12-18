@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { UserCircle, FileJson, Loader2, ChevronDown } from 'lucide-react'
-import { Card, CardContent, CardHeader, SearchInput } from '@ihui/ui-react'
+import { UserCircle, FileJson, Loader2, Search, ChevronDown } from 'lucide-react'
+import { Card, CardContent, CardHeader, Input } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -195,12 +195,16 @@ export default function PersonasPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <SearchInput
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t('searchPlaceholder')}
-        aria-label={t('searchPlaceholder')}
-      />
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          className="pl-9"
+        />
+      </div>
 
       {error ? (
         <ErrorState

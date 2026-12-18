@@ -15,14 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  BrandHero,
-  CategoryMenu,
-  PageShell,
-  SearchInput,
-  getTokens,
-  ErrorState,
-} from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, getTokens, ErrorState } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -31,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
@@ -416,7 +409,18 @@ export function AdminConsoleScreen() {
   // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
   const card = {
     backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
   }
+  const inputStyle = [
+    styles.input,
+    {
+      backgroundColor: tk.surface.inputBg,
+      borderColor: tk.stroke.default,
+      borderWidth: STROKE_WIDTH.base,
+      color: tk.text.primary,
+    },
+  ]
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
 
   const extraPage = active === 'page' && isExtraAdminPage(pageKey)
@@ -681,14 +685,15 @@ export function AdminConsoleScreen() {
         active === 'users' ||
         (active === 'page' && !detail && !extraPage) ? (
           <View style={styles.searchRow}>
-            <SearchInput
-              colorScheme={resolvedTheme}
+            <Input
+              plain
               value={keyword}
               onChangeText={setKeyword}
               placeholder="按名称 / 状态搜"
-              accessibilityLabel="按名称 / 状态搜"
-              onSubmit={() => void load()}
-              containerStyle={{ flex: 1 }}
+              placeholderTextColor={tk.text.tertiary}
+              returnKeyType="search"
+              onSubmitEditing={() => void load()}
+              style={[inputStyle, styles.flex1]}
             />
             <Button variant="default" size="sm" onPress={() => void load()}>
               {t('common.search')}
@@ -977,12 +982,19 @@ export function AdminConsoleScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
   searchRow: { flexDirection: 'row', gap: rnSpacing['2xs'] },
   flex1: { flex: 1 },
+  input: {
+    borderRadius: rnRadiusFor.control,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   statCard: {
     borderRadius: rnRadiusFor.card,

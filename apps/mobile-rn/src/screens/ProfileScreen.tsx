@@ -52,8 +52,8 @@ import { tokens } from '../theme/active-tokens'
 import {
   CategoryMenu,
   ErrorToast,
-  ErrorState,
   FieldError,
+  ErrorState,
   ProfileScreen as SharedProfileScreen,
   ScreenSkeleton,
   ScrollJumpButton,
@@ -193,6 +193,28 @@ const REALNAME_BADGE_STATUS: Record<string, RealnameBadgeStatus | undefined> = {
   approved: 'verified',
   rejected: 'rejected',
 }
+
+/**
+ * 胶囊几何占高之外还必须让出的「淡出遮罩带」(px)。为什么 tabBarScrollReserve 不够(2026-10-30
+ * 真机:滚到底时末几项仍被胶囊压住,实测差额不在呼吸量):
+ *  · 胶囊几何占高 = TAB_BAR_HEIGHT 62 + TAB_BAR_GAP_TOP 6 + max(8, inset/2+4);
+ *    tabBarScrollReserve 本身就等于「占高 + 16 呼吸」,与 TAB_BAR_FLOAT_RESERVE 同值 ⇒ 呼吸量没缺。
+ *  · 真正的遮挡件是 TabBar 自带的 BottomFadeMask。2026-12-14 起分两种形态：
+ *    - 悬浮态(HomeScreen):渐变段高 90(2026-11-04 机主两次点名「太高」,160 → 120 → 90)、
+ *      底边贴胶囊顶沿、本体继续铺到屏幕底,顶部 22% 透明、55% 处 0.7 —— 胶囊顶沿上方
+ *      0..70.2 依次压上 1.0..0 的页面底色;
+ *    - 停靠态(本屏等主 Tab 屏,docked):16dp 实底 + 其上 `EDGE_FADE_HEIGHT_PX`
+ *      (24,来自 `@ihui/shared/ui/bottom-fade-spec`,与 Web `ScrollEdgeFades` 同一份),
+ *      过渡带共 40dp。
+ *    末项底边若只高出胶囊顶沿 22(6 顶隙 + 16 呼吸),在悬浮态落在 ≈0.91 不透明带里
+ *    —— 观感正是「被压住」;停靠态则仍落在 40dp 过渡带之上,不会被压。
+ *  · 取值:按更狠的悬浮态算,末项底边须越过遮罩全透明起点 90×(1−22%) = 70.2,
+ *    现有预留只给到 22 ⇒ 补 48(≥48.2,取 8 的倍数),停靠态的 40dp 过渡带一并覆盖。
+ *    HomeScreen 的 dockHeight + 16 实测停在胶囊顶沿上方约 120 处,已越过这一档,
+ *    且首页输入框另有 inputLayer 压在遮罩之上,不随本值联动。
+ *  · 若 BottomFadeMask 的高度/透明带比例再变,本值须同步(它只有这一个消费点)。
+ */
+const TAB_BAR_FADE_CLEARANCE_PX = rnSpacing['5xl']
 
 /** 会员权益 3 项(对齐 Uniapp memberBenefitsData 行 297-310;title/desc 存 i18n 键,消费处 t 解析) */
 const MEMBERSHIP_BENEFITS: readonly {
@@ -617,7 +639,7 @@ export function ProfileScreen() {
             styles.screenScrollContent,
             {
               paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
-              paddingBottom: tabBarScrollReserve(insets.bottom),
+              paddingBottom: tabBarScrollReserve(insets.bottom) + TAB_BAR_FADE_CLEARANCE_PX,
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -757,20 +779,21 @@ export function ProfileScreen() {
                         onPress={() => setEditProfileVisible(true)}
                         accessibilityLabel={t('profile.editProfile')}
                       >
-                        <Pencil size={ICON_SIZES.md} color={tokens.text.primary} />
-                        {t('profile.editProfile')}
+                        <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
+                        <Text style={styles.accountActionText}>{t('profile.editProfile')}</Text>
                       </Button>
                       {user.isVip === 1 ? (
                         <>
                           <Button
                             variant="default"
-                            size="md"
                             style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            {t('wallet.recharge')}
+                            <Text style={styles.accountActionTextPrimary}>
+                              {t('wallet.recharge')}
+                            </Text>
                           </Button>
                           <Button
                             variant="outline"
@@ -779,7 +802,7 @@ export function ProfileScreen() {
                             onPress={() => setUnsubscribeVisible(true)}
                             accessibilityLabel={t('uiText.unsubscribe')}
                           >
-                            {t('uiText.unsubscribe')}
+                            <Text style={styles.accountActionText}>{t('uiText.unsubscribe')}</Text>
                           </Button>
                         </>
                       ) : (
@@ -792,17 +815,20 @@ export function ProfileScreen() {
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={ICON_SIZES.md} color={tokens.text.primary} />
-                            {t('wallet.recharge')}
+                            <Text style={styles.accountActionTextStrong}>
+                              {t('wallet.recharge')}
+                            </Text>
                           </Button>
                           <Button
                             variant="default"
-                            size="md"
                             style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
                             <Crown size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-                            {t('vipTrader.openTitle')}
+                            <Text style={styles.accountActionTextPrimary}>
+                              {t('vipTrader.openTitle')}
+                            </Text>
                           </Button>
                         </>
                       )}
@@ -1044,8 +1070,8 @@ function EditProfileModal({
   const [avatarHint, setAvatarHint] = useState('')
   const [avatarUpdating, setAvatarUpdating] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
-  const [nicknameError, setNicknameError] = useState('')
+  const [saveFieldError, setSaveFieldError] = useState('')
+  const [saveToastError, setSaveToastError] = useState('')
 
   useUiTextField({
     label: t('profile.nickPlaceholder'),
@@ -1060,8 +1086,8 @@ function EditProfileModal({
       setNickname(user.nickname ?? user.username ?? '')
       setAvatarHint('')
       setAvatarUpdating(false)
-      setSaveError('')
-      setNicknameError('')
+      setSaveFieldError('')
+      setSaveToastError('')
     }
   }, [visible, user.nickname, user.username])
 
@@ -1117,22 +1143,22 @@ function EditProfileModal({
   const handleSave = async () => {
     const trimmed = nickname.trim()
     if (!trimmed) {
-      setNicknameError(t('profile.nickEmpty'))
+      setSaveFieldError(t('profile.nickEmpty'))
       return
     }
-    setNicknameError('')
     setSaving(true)
-    setSaveError('')
+    setSaveFieldError('')
+    setSaveToastError('')
     try {
       const res = await updateProfile({ nickname: trimmed })
       if (!res.success) {
-        setSaveError(apiFailureToText(res, t('profile.saveRetryLater')))
+        setSaveToastError(apiFailureToText(res, t('profile.saveRetryLater')))
         return
       }
       onSaved()
     } catch (e: unknown) {
       const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setSaveError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
+      setSaveToastError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setSaving(false)
     }
@@ -1149,7 +1175,6 @@ function EditProfileModal({
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
       scroll={false}
     >
-      <ErrorToast message={saveError} />
       <ScrollView
         style={styles.editProfileScroll}
         showsVerticalScrollIndicator={false}
@@ -1185,15 +1210,11 @@ function EditProfileModal({
             colorScheme={resolvedTheme}
             style={styles.editProfileInput}
             value={nickname}
-            onChangeText={(value) => {
-              setNickname(value)
-              if (nicknameError) setNicknameError('')
-            }}
+            onChangeText={setNickname}
             placeholder={t('profile.nickPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             maxLength={8}
           />
-          <FieldError message={nicknameError} />
         </View>
 
         {/* 邮箱(只读) */}
@@ -1219,6 +1240,11 @@ function EditProfileModal({
             placeholderTextColor={tokens.text.secondary}
           />
         </View>
+
+        {saveFieldError ? (
+          <FieldError message={saveFieldError} colorScheme={resolvedTheme} />
+        ) : null}
+        {saveToastError ? <ErrorToast message={saveToastError} /> : null}
       </ScrollView>
       <View style={styles.editProfileBtnRow}>
         <Button
@@ -1916,7 +1942,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
       </View>
       <View style={styles.contentBody}>
         {!item.audioUrl ? (
-          <Text style={styles.tabUnavailableText}>{t('profile.audioInvalidPlay')}</Text>
+          <Text style={styles.audioInvalidText}>{t('profile.audioInvalidPlay')}</Text>
         ) : (
           <View style={styles.audioPlayer}>
             <Button
@@ -2257,12 +2283,31 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: rpx(80),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
   },
   accountActionGuest: {
     flex: 0,
     width: '100%',
+  },
+  accountActionText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.secondary,
+  },
+  accountActionTextStrong: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  accountActionTextPrimary: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
   quickStack: {
@@ -2702,7 +2747,7 @@ const styles = StyleSheet.create({
   tabLoaderWrap: {
     paddingTop: rnSpacing.xl,
   },
-  tabUnavailableText: {
+  audioInvalidText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
@@ -2802,7 +2847,7 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rnSpacing.xs,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing['sm-loose'],
   },
   levelIntroItemHeader: {
     marginBottom: rnSpacing.sm,

@@ -997,7 +997,7 @@ export function SidebarUserRow({
         - 用户名 span 移入 button 内,继续走 group-hover/row:text-foreground 的文字变亮效果。
         - 折叠态(!collapsed=false)只渲染内层 28×28 头像 span,不渲染用户名,行为与旧版一致。
       */}
-      <div className={cn(collapsed ? 'flex justify-center' : 'flex items-center gap-1')}>
+      <div className={cn(collapsed ? 'flex justify-center' : 'flex items-center gap-1.5')}>
         <div className={cn(!collapsed && 'min-w-0 flex-1')}>
           <Dropdown
             align="start"

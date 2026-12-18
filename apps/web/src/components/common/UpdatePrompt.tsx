@@ -72,7 +72,7 @@ export function UpdatePrompt() {
     return () => animation.cancel()
   }, [showProgress])
 
-  // 2026-12-18 李总定稿：重启入口必须保留，桌面与 RN 统一嵌在左侧侧边栏底部用户行内右侧。
+  // 2026-12-18 李总定稿：小蓝钮必须保留，桌面与 RN 统一放在左侧侧边栏底部（用户行上方）。
   // 点“一会再说”后卡片收起，把重启回调交给 UpdateReadyMini；新版本就绪/离开 ready 态时复位。
   const [minimized, setMinimized] = React.useState(false)
   const restartRef = React.useRef(restart)

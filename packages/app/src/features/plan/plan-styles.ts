@@ -72,6 +72,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
+      borderRadius: rnRadiusFor.control,
     },
     headerBtnText: {
       fontSize: rnType.bodySm.size,

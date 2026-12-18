@@ -15,11 +15,13 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
-import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, SearchInput, ErrorState } from '@ihui/rn-app'
+import { Loading, Input } from '@ihui/ui-native'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -123,13 +125,23 @@ export function ModelsPricingScreen() {
         style={{ marginBottom: rnSpacing.sm }}
       />
       <View style={styles.head}>
-        <SearchInput
-          colorScheme={resolvedTheme}
+        <Input
+          plain
           value={input}
           onChangeText={setInput}
-          onSubmit={() => setQuery(input)}
+          onSubmitEditing={() => setQuery(input)}
           placeholder="搜索模型，如 kimi / glm"
-          accessibilityLabel="搜索模型"
+          placeholderTextColor={tk.text.secondary}
+          returnKeyType="search"
+          style={[
+            styles.search,
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.inputBg,
+              borderColor: tk.stroke.default,
+              color: tk.text.primary,
+            },
+          ]}
         />
       </View>
 
@@ -159,7 +171,9 @@ export function ModelsPricingScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
                 },
               ]}
             >
@@ -196,7 +210,13 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
+  search: {
+    height: rnControlHeight.medium,
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.md,
+    fontSize: rnType.body.size,
+  },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

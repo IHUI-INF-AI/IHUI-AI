@@ -143,7 +143,7 @@ function MessageStepSectionsImpl({
             仅当消息含 ≥2 个 diff 卡且已注册批量回调时显示;左侧聚合徽章展示应用进度 */}
         {diffStats.total >= 2 && (onApplyAllDiffs || onRejectAllDiffs) && (
           <div
-            className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-3 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-1.5"
             data-testid={`batch-diff-bar-${m.id}`}
           >
             <span className="text-label text-muted-foreground">

@@ -15,10 +15,8 @@ import { describe, expect, it } from 'vitest'
  *   ① 静息卡面 BAR_SURFACE 仍只负责底色/圆角/描边,不写投影、不写 overflow:hidden;
  *   ② 顶栏 HeaderSurface 外框与底栏 TabBar 胶囊容器共用 `FLOATING_BAR_ELEVATION`
  *      (design-tokens 唯一源 = ELEVATION_STEPS.md),投影层与圆角裁剪层必须分开;
- *   ③ 顶栏与底栏定位层外围透明:无页面底色板、无实底垫片;但四周补回「透明柔光遮罩」——
- *      顶栏(PageFrame / overlay NavChrome)与底栏(TabBar)共用同一枚 `BarHaloMask`,
- *      页底色封顶 0.68(半透明),内容从遮罩下经过仍可见(2026-12-18 李总「那怎么不透明呢
- *      还有顶部标题栏上下左右也得是啊」);
+ *   ③ 顶栏与底栏定位层外围透明:无页面底色板、无实底垫片;底栏只保留跨全宽的
+ *      `BottomFadeMask` 页底色渐隐过渡(2026-12-18 李总点名恢复,不铺硬边矩形),顶栏不挂遮罩;
  *   ④ 提示条仍独占更重的 BAR_FLOAT_SHADOW,不与停靠 chrome 混用。
  */
 const ROOT = join(import.meta.dirname, '..')
@@ -75,9 +73,9 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(header, '共享顶栏壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
-  it('Top/Bottom 共用透明柔光遮罩:禁止铺实底或各自再造一份模糊层', () => {
+  it('TabBar 透明定位层 + 底部渐隐遮罩:保留渐隐、禁止实底垫片;NavChrome 不挂遮罩', () => {
     const view = read('src/components/TabBar.tsx')
-    expect(view, 'TabBar 底部柔光遮罩丢失').toMatch(
+    expect(view, 'TabBar 底部渐隐遮罩丢失').toMatch(
       /BottomFadeMask offsetFromBottom=\{capsuleTopOffset\}/,
     )
     expect(view, 'TabBar 又铺回不透明页面底色').not.toMatch(/tokens\.surface\.bg/)
@@ -87,24 +85,12 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(view).toMatch(/testID="tabbar-capsule"/)
     expect(view, 'TabBar 透明定位根未放行透明区触摸').toMatch(/pointerEvents="box-none"/)
 
-    const mask = read('src/components/BottomFadeMask.tsx')
-    expect(mask, '底栏胶囊遮罩又另写 SVG,未走共享 BarHaloMask').toMatch(
-      /<BarHaloMask anchor="bottom"/,
-    )
-
     const chrome = read('src/components/NavChrome.tsx')
-    expect(chrome, 'NavChrome overlay 未挂顶栏四周透明柔光遮罩').toMatch(
-      /<BarHaloMask[\s\S]*?anchor="top"[\s\S]*?barPx=\{HEADER_HEIGHT_PX\}/,
-    )
-    expect(chrome, 'NavChrome 又挂回旧 BottomFadeMask').not.toMatch(/BottomFadeMask/)
-    expect(chrome, 'NavChrome 又自铺不透明页面底色').not.toMatch(
-      /backgroundColor:\s*tokens\.surface\.bg/,
-    )
+    expect(chrome, 'NavChrome 又挂回底部淡出遮罩').not.toMatch(/BottomFadeMask|EDGE_FADE_HEIGHT_PX/)
+    expect(chrome, 'NavChrome 又自铺页面底色').not.toMatch(/tokens\.surface\.bg/)
 
     const frame = read('../../packages/app/src/components/PageFrame.tsx')
-    expect(frame, 'PageFrame 未挂页头四周透明柔光遮罩').toMatch(/<BarHaloMask[\s\S]*?anchor="top"/)
-    expect(frame).toMatch(/testID="page-header-halo"/)
-    expect(frame, 'PageFrame 又引用实底 EdgeFadeMask').not.toMatch(/EdgeFadeMask/)
+    expect(frame, 'PageFrame 又挂回页头渐隐遮罩').not.toMatch(/EdgeFadeMask|page-header-fade/)
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
   })

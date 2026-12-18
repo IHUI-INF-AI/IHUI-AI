@@ -13,7 +13,6 @@ import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 
 import { Button, Input, Loading } from '@ihui/ui-native'
-import { ErrorToast } from '@ihui/rn-app'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
 export interface LegacyAgentRuntimePanelProps {
@@ -94,7 +93,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
 
         {permission ? (
           <View
-            className="mb-3 rounded-md p-3"
+            className="mb-3 rounded-md border border-stroke-warning p-3"
             style={{ backgroundColor: tokens.warning.amberLight }}
           >
             <Text
@@ -123,7 +122,19 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
           </View>
         ) : null}
 
-        <ErrorToast message={error ? `${t('agent.runtimeError')}：${error}` : null} />
+        {error ? (
+          <View
+            className="mb-3 rounded-md border border-stroke-default p-3"
+            style={{ borderColor: tokens.stroke.danger, backgroundColor: tokens.error.bg }}
+          >
+            <Text className="mb-1 text-xs font-medium" style={{ color: tokens.error.onBg }}>
+              {t('agent.runtimeError')}
+            </Text>
+            <Text className="text-xs" style={{ color: tokens.error.onBg }}>
+              {error}
+            </Text>
+          </View>
+        ) : null}
 
         {!plan && !output && !error && !permission ? (
           <View className="items-center py-8">
