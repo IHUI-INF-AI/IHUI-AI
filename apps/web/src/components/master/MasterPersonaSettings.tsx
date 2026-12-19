@@ -14,7 +14,7 @@
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { TapTarget, Input } from '@ihui/ui-react'
@@ -91,6 +91,8 @@ export function MasterPersonaSettings({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  // 保存/恢复默认后卡片会收起，保存钮随之卸载；把焦点交回摘要开关，键盘用户不丢位置。
+  const toggleRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) setDraft(value)
@@ -119,6 +121,7 @@ export function MasterPersonaSettings({
       await onSave(draft)
       setNotice('已保存，下一句对话就按新偏好')
       setOpen(false)
+      toggleRef.current?.focus()
     } catch (err) {
       setError(describeMasterError(err, '保存失败'))
     } finally {
@@ -137,6 +140,7 @@ export function MasterPersonaSettings({
       setDraft(EMPTY_PERSONA)
       setNotice('已恢复默认，下一句对话就按默认来')
       setOpen(false)
+      toggleRef.current?.focus()
     } catch (err) {
       setError(describeMasterError(err, '恢复默认失败'))
     } finally {
@@ -147,6 +151,7 @@ export function MasterPersonaSettings({
   return (
     <div className="mx-4 mb-2 rounded-md border border-line-divider bg-master-canvas">
       <TapTarget
+        ref={toggleRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
         data-testid="master-persona-toggle"
@@ -155,7 +160,11 @@ export function MasterPersonaSettings({
       >
         <SlidersHorizontal className="h-3.5 w-3.5 text-master-gold" aria-hidden />
         <span className="min-w-0 flex-1 truncate">沟通偏好：{summaryOf(value)}</span>
-        {notice ? <span className="text-size-badge text-master-green">{notice}</span> : null}
+        {notice ? (
+          <span role="status" className="text-size-badge text-master-green">
+            {notice}
+          </span>
+        ) : null}
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-master-ink-faint transition ${open ? 'rotate-180' : ''}`}
           aria-hidden
@@ -174,6 +183,7 @@ export function MasterPersonaSettings({
                     key={option.value}
                     tone={active ? 'goldLine' : 'line3'}
                     size="caption"
+                    aria-pressed={active}
                     onClick={() => toggleStyle(option.value)}
                     className="px-2.5 py-1"
                   >
@@ -200,6 +210,7 @@ export function MasterPersonaSettings({
                     key={option.value}
                     tone={active ? 'goldLine' : 'line3'}
                     size="caption"
+                    aria-pressed={active}
                     onClick={() => toggleProactivity(option.value)}
                     className="px-2.5 py-1"
                   >
@@ -228,6 +239,7 @@ export function MasterPersonaSettings({
                     key={option.value}
                     tone={active ? 'goldLine' : 'line3'}
                     size="caption"
+                    aria-pressed={active}
                     onClick={() => toggleModelTier(option.value)}
                     className="px-2.5 py-1"
                   >

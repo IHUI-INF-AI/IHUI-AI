@@ -74,7 +74,12 @@ describe('MasterPersonaSettings', () => {
     const onSave = vi.fn().mockResolvedValue(EMPTY)
     render(
       <MasterPersonaSettings
-        value={{ style: 'detailed', proactivity: 'passive', preferredName: '李总', modelTier: null }}
+        value={{
+          style: 'detailed',
+          proactivity: 'passive',
+          preferredName: '李总',
+          modelTier: null,
+        }}
         onSave={onSave}
       />,
     )
@@ -106,6 +111,72 @@ describe('MasterPersonaSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '主动' }))
     expect(screen.getByText('小事直接做，做完回报')).toBeTruthy()
+  })
+
+  it('三组选项用 aria-pressed 暴露选中态，再点一次即取消', () => {
+    render(
+      <MasterPersonaSettings
+        value={{ style: 'brief', proactivity: 'proactive', preferredName: null, modelTier: 'fast' }}
+        onSave={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('master-persona-toggle'))
+
+    const brief = screen.getByRole('button', { name: '简短' })
+    const detailed = screen.getByRole('button', { name: '详细' })
+    const proactive = screen.getByRole('button', { name: '主动' })
+    const passive = screen.getByRole('button', { name: '先问再做' })
+    const fast = screen.getByRole('button', { name: '快档' })
+    const auto = screen.getByRole('button', { name: '自动' })
+    expect(brief.getAttribute('aria-pressed')).toBe('true')
+    expect(detailed.getAttribute('aria-pressed')).toBe('false')
+    expect(proactive.getAttribute('aria-pressed')).toBe('true')
+    expect(passive.getAttribute('aria-pressed')).toBe('false')
+    expect(fast.getAttribute('aria-pressed')).toBe('true')
+    expect(auto.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.click(brief)
+    expect(brief.getAttribute('aria-pressed')).toBe('false')
+    expect(detailed.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(fast)
+    expect(fast.getAttribute('aria-pressed')).toBe('false')
+    expect(auto.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('保存成功收起后焦点回到偏好开关，并用状态区播报结果', async () => {
+    const onSave = vi.fn().mockResolvedValue({ ...EMPTY, style: 'brief' })
+    render(<MasterPersonaSettings value={EMPTY} onSave={onSave} />)
+    const toggle = screen.getByTestId('master-persona-toggle')
+
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: '简短' }))
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    await waitFor(() => expect(document.activeElement).toBe(toggle))
+    expect(screen.queryByLabelText('怎么称呼你（留空按默认）')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('已保存')
+  })
+
+  it('恢复默认收起后焦点同样回到偏好开关', async () => {
+    const onSave = vi.fn().mockResolvedValue(EMPTY)
+    render(
+      <MasterPersonaSettings
+        value={{
+          style: 'detailed',
+          proactivity: 'passive',
+          preferredName: '李总',
+          modelTier: 'strong',
+        }}
+        onSave={onSave}
+      />,
+    )
+    const toggle = screen.getByTestId('master-persona-toggle')
+
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认' }))
+
+    await waitFor(() => expect(document.activeElement).toBe(toggle))
+    expect(screen.getByRole('status').textContent).toContain('已恢复默认')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
