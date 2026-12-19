@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -124,9 +124,7 @@ export default function AdminAgentsPage() {
   }
 
   function handleDelete(agent: Agent) {
-    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-      if (ok) deleteMut.mutate(agent.agentId)
-    })
+    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(agent.agentId))
   }
 
   const categories = catData?.list ?? []

@@ -4,7 +4,7 @@
 
 'use client'
 import { Tag, Pencil, Trash2 } from 'lucide-react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -134,9 +134,7 @@ export function CategoryTable({
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-                      if (ok) onDelete(c)
-                    })
+                    confirmAction({ title: t('deleteConfirm') }, () => onDelete(c))
                   }}
                   disabled={deletePending}
                 >

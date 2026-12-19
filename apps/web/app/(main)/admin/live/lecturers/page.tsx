@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -112,9 +112,7 @@ export default function AdminLiveLecturersPage() {
     saveMut.mutate()
   }
   function handleDelete(l: Lecturer) {
-    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-      if (ok) deleteMut.mutate(l.id)
-    })
+    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(l.id))
   }
 
   const total = data?.total ?? 0

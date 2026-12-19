@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmDialog, confirmAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -165,9 +165,7 @@ export default function EduLearnRecordedPage() {
     })
   }
   function handleDelete(r: Video) {
-    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-      if (ok) deleteMut.mutate(r.id)
-    })
+    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(r.id))
   }
 
   const total = data?.total ?? 0

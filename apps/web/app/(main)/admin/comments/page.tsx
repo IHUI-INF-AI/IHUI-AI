@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -65,9 +65,7 @@ export default function AdminCommentsPage() {
   })
 
   function handleDelete(item: CommentItem) {
-    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-      if (ok) deleteMut.mutate(item.id)
-    })
+    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(item.id))
   }
 
   function resetFilters() {

@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -118,9 +118,7 @@ export default function AdminPointPage() {
   }
 
   function handleDelete(channel: Channel) {
-    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-      if (ok) deleteMut.mutate(channel.id)
-    })
+    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(channel.id))
   }
 
   const total = data?.total ?? 0

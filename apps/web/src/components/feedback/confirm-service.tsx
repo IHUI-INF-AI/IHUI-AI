@@ -101,6 +101,13 @@ export function confirmDialog(options: ConfirmServiceOptions = {}): Promise<bool
   })
 }
 
+/** 先弹确认框，用户确认后再执行给定动作（不阻塞调用方）。 */
+export function confirmAction(options: ConfirmServiceOptions, onConfirm: () => void): void {
+  void confirmDialog(options).then((ok) => {
+    if (ok) onConfirm()
+  })
+}
+
 /** 全局单例挂载(app/layout.tsx)——渲染当前确认请求,复用应用上下文 */
 export function ConfirmServiceHost() {
   const [current, setCurrent] = React.useState<ConfirmRequest | null>(null)

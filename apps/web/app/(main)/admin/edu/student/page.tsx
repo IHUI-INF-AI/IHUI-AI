@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
@@ -174,9 +174,7 @@ export default function EduStudentPage() {
         error={error as Error | null}
         onEdit={openEdit}
         onDelete={(s) => {
-          void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-            if (ok) deleteMut.mutate(s.id)
-          })
+          confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(s.id))
         }}
         deletePending={deleteMut.isPending}
       />
