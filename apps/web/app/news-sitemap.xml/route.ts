@@ -13,6 +13,7 @@
  * 路由:/news-sitemap.xml
  * 缓存:1 小时
  */
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -101,15 +102,6 @@ const NEWS_ENTRIES: NewsEntry[] = [
     source: 'apps/web/app/{image-sitemap,news-sitemap,feed.json,opml}/route.ts',
   },
 ]
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
-}
 
 // 可选:从 docs/CHANGELOG.md 提取真实 commit 数量作为统计信号(非占位,真实读取)
 function getChangelogCommitCount(): number {

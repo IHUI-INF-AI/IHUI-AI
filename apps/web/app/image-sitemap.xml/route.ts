@@ -13,6 +13,7 @@
  * 路由:/image-sitemap.xml
  * 缓存:1 小时(同 sitemap.xml/rss.xml/atom.xml 策略)
  */
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileExtOf } from '@ihui/shared/utils'
@@ -73,15 +74,6 @@ function deriveCaption(relPath: string): string {
   if (dir.startsWith('images/loginSANFANG')) return '智汇 AI 扫码登录三方图标'
   if (dir.startsWith('images/brands')) return '智汇 AI 合作品牌素材'
   return '智汇 AI(IHUI AI)全栈 AI 操作系统官方图片资源'
-}
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
 }
 
 export async function GET() {
