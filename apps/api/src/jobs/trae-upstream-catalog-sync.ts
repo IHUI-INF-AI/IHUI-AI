@@ -14,16 +14,13 @@
  *   - 缺失行:只登记不启用(enabled=false,isRelayPublic=false),沿用全收费闸门
  * 上游取不到 ⇒ 明确返回 ok=false,绝不拿推断值或本机旧缓存覆盖 DB。
  */
+import { stopScheduledTask } from './scheduled-task-control.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
-import {
-  aiModelConfig,
-  aiModelConfigModels,
-  aiRelayAccountPool,
-} from '@ihui/database'
+import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 import { decryptAccountCredentials } from '../services/relay-account-pool-service.js'
 import {
@@ -67,13 +64,15 @@ function sameNumber(a: unknown, b: number | null): boolean {
  * 从号池取启用 Trae 账号 → 直连云端目录 → 合并多账号视角。
  * 返回 null 表示本轮一个账号都没成功(如实失败,不回落本机缓存)。
  */
-export async function readTraeUpstreamCatalogFromPool(options: {
-  maxAccounts?: number
-  maxAttempts?: number
-  now?: number
-  fetchImpl?: typeof fetch
-  endpoint?: string
-} = {}): Promise<{
+export async function readTraeUpstreamCatalogFromPool(
+  options: {
+    maxAccounts?: number
+    maxAttempts?: number
+    now?: number
+    fetchImpl?: typeof fetch
+    endpoint?: string
+  } = {},
+): Promise<{
   entries: TraeUpstreamModelEntry[]
   accountsTried: number
   accountsOk: number
@@ -98,12 +97,7 @@ export async function readTraeUpstreamCatalogFromPool(options: {
       machineId: aiRelayAccountPool.machineId,
     })
     .from(aiRelayAccountPool)
-    .where(
-      and(
-        eq(aiRelayAccountPool.providerCode, 'trae'),
-        eq(aiRelayAccountPool.isEnabled, true),
-      ),
-    )
+    .where(and(eq(aiRelayAccountPool.providerCode, 'trae'), eq(aiRelayAccountPool.isEnabled, true)))
     .orderBy(asc(aiRelayAccountPool.priority), asc(aiRelayAccountPool.id))
     .limit(maxAttempts)
 
@@ -297,20 +291,20 @@ export function startTraeUpstreamCatalogSyncScheduler(): void {
         logger.info(
           `[trae-upstream-catalog-sync] done: ok=${r.ok} catalog=${r.catalogCount} accounts=${r.accountsOk}/${r.accountsTried} updated=${r.updated} inserted=${r.inserted} unchanged=${r.unchanged} failed=${r.failed}`,
         )
-        if (r.errors.length > 0) logger.warn('[trae-upstream-catalog-sync] errors:', { errors: r.errors.slice(0, 5) })
+        if (r.errors.length > 0)
+          logger.warn('[trae-upstream-catalog-sync] errors:', { errors: r.errors.slice(0, 5) })
       } catch (err) {
         logger.error('[trae-upstream-catalog-sync] fatal:', { error: err })
       }
     },
     { timezone: 'Asia/Shanghai' },
   )
-  logger.info('[trae-upstream-catalog-sync] scheduler started (cron: "7-59/15 * * * *" Asia/Shanghai)')
+  logger.info(
+    '[trae-upstream-catalog-sync] scheduler started (cron: "7-59/15 * * * *" Asia/Shanghai)',
+  )
 }
 
 export function stopTraeUpstreamCatalogSyncScheduler(): void {
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-  }
+  scheduledTask = stopScheduledTask(scheduledTask)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

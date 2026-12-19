@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * push-gate-hook — 本地 bare 中继仓的 pre-receive 入口。
+ * 1) 对 main 做不可跳过的语法/导入导出解析门；2) 通过后把本次更新转发到真实远端。
+ * 客户端 --no-verify 只能跳客户端钩子，跳不过这里的服务端钩子。
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runPreReceive } from './lib/push-gate-check.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MAIN_REPO = path.resolve(HERE, '..');
+const LOG_FILE = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate.log');
+
+function log(line) {
+  try {
+    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+    fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${line}\n`, 'utf8');
+  } catch { /* 日志写失败不影响门禁判定 */ }
+}
+
+function readStdin() {
+  try { return fs.readFileSync(0, 'utf8'); } catch { return ''; }
+}
+
+function gitCwd(args) {
+  const r = spawnSync('git', args, { cwd: process.cwd(), env: process.env, encoding: 'utf8' });
+  return r.status === 0 ? (r.stdout || '').trim() : '';
+}
+
+function forward(update) {
+  if (process.env.IHUI_PUSH_GATE_FORWARDED === '1') {
+    return { ok: false, error: '转发保护触发：门禁转发不允许再次进入门禁' };
+  }
+  const url = process.env.IHUI_PUSH_GATE_FORWARD_URL || gitCwd(['config', '--get', 'ihui.forwardUrl']);
+  if (!url) return { ok: false, error: '中继仓缺少 ihui.forwardUrl，拒绝放行（无法确认代码真的到达远端）' };
+  const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
+  const started = Date.now();
+  const r = spawnSync('git', ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', url, refspec], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_PUSH_GATE_FORWARDED: '1',
+      GIT_ASKPASS: process.env.GIT_ASKPASS || '',
+    },
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const ms = Date.now() - started;
+  if (r.status === 0) {
+    log(`FWD-OK ${update.ref} ${update.oldrev.slice(0, 10)}->${update.newrev.slice(0, 10)} ${ms}ms`);
+    return { ok: true };
+  }
+  const detail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean).slice(-12).join('\n');
+  log(`FWD-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+  return {
+    ok: false,
+    error: `已通过本地检查，但转发到真实远端失败（exit=${r.status}）。这通常意味着远端刚被别的会话推进，或凭据失效；请 fetch 后重新基于最新 main 提交再推：\n${detail}`,
+  };
+}
+
+const input = readStdin();
+const started = Date.now();
+const result = await runPreReceive({
+  cwd: process.cwd(),
+  env: process.env,
+  input,
+  onForward: forward,
+});
+const ms = Date.now() - started;
+if (!result.ok) {
+  const head = input.trim().replace(/\s+/g, ' ');
+  log(`REJECT (${ms}ms) ${head.slice(0, 200)} :: ${result.errors.slice(0, 8).join(' || ').slice(0, 800)}`);
+  process.stderr.write('\n[主干推送门] 已拦截本次推送（跳过客户端 --no-verify 无效，这里在接收端执行）：\n');
+  for (const e of result.errors.slice(0, 20)) process.stderr.write(`  - ${e}\n`);
+  if (result.errors.length > 20) process.stderr.write(`  - …另有 ${result.errors.length - 20} 条\n`);
+  process.stderr.write('请修复后重新提交；此门只读提交对象，不会改写你的工作区。\n\n');
+  process.exit(1);
+}
+const ups = (result.updates || []).map((u) => `${u.ref} ${u.oldrev.slice(0, 10)}->${u.newrev.slice(0, 10)}`).join('; ');
+log(`ACCEPT (${ms}ms) ${ups}${result.stats ? ` changed=${result.stats.changed ?? 0} code=${result.stats.code ?? 0}` : ''}`);
+process.exit(0);

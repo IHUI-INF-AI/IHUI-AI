@@ -15,7 +15,7 @@
  * - DINGTALK_APP_KEY / DINGTALK_APP_SECRET / DINGTALK_REDIRECT_URI
  */
 
-import { randomHex as generateState } from '../utils/crypto-random.js'
+import { randomHex as generateState, randomHex } from '../utils/crypto-random.js'
 export { generateState }
 import { env } from 'node:process'
 import { randomBytes } from 'node:crypto'
@@ -821,7 +821,7 @@ export function generateClientId(): string {
 
 /** 生成 client_secret */
 export function generateClientSecret(): string {
-  return randomBytes(32).toString('hex')
+  return randomHex(32)
 }
 
 /** 生成用户 SK（sk- 前缀） */

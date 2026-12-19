@@ -17,7 +17,7 @@
  * 读写分离:写用 db,读用 dbRead(参照 developer-api-keys-service.ts 模式)。
  * 类型约束:禁止 any,所有输入输出显式类型标注。
  */
-import { randomBytes } from 'node:crypto'
+import { randomHex } from '../utils/crypto-random.js'
 import { eq, and, inArray, lt, isNull, isNotNull, or, desc, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 // NOTE:apiKeyShares 由本任务新增,主 agent 后续在 schema/index.ts 统一 export 后,
@@ -64,9 +64,6 @@ export interface ShareWithSource extends ApiKeyShare {
 }
 
 /** 生成 64 字符 hex 的 share_token(crypto.randomBytes 32 字节)。 */
-function generateShareToken(): string {
-  return randomBytes(32).toString('hex')
-}
 
 /**
  * 创建 API Key 分享(带源 Key 归属权校验)。
@@ -82,7 +79,7 @@ export async function createShare(input: CreateShareInput): Promise<CreatedShare
     .limit(1)
   if (!sourceKey || sourceKey.userId !== input.createdBy) return null
 
-  const shareToken = generateShareToken()
+  const shareToken = randomHex(32)
   const [record] = await db
     .insert(apiKeyShares)
     .values({

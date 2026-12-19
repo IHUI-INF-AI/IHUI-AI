@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
+import { asString as readString } from '@ihui/shared/utils/trim-string'
 import { readNumber } from '../lib/read-number'
 import { useTheme } from '../context/ThemeContext'
 import { useCallback, useEffect, useState } from 'react'
@@ -10,8 +11,18 @@ import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getAiModels, getModelContextCapacity, listLlmModels, type AiModel, type LlmModel } from '@ihui/api-client'
-import { MODEL_PLAZA_ALL_PROVIDERS, modelProviderGroupLabelOf, sortModelProviders } from '@ihui/types'
+import {
+  getAiModels,
+  getModelContextCapacity,
+  listLlmModels,
+  type AiModel,
+  type LlmModel,
+} from '@ihui/api-client'
+import {
+  MODEL_PLAZA_ALL_PROVIDERS,
+  modelProviderGroupLabelOf,
+  sortModelProviders,
+} from '@ihui/types'
 import { FALLBACK_MODELS } from '@ihui/shared/constants'
 import {
   ModelPlazaScreen as SharedModelPlazaScreen,
@@ -28,10 +39,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 function readModelType(v: unknown): ModelPlazaModelType {
   return v === 'image' || v === 'av' ? v : 'text'
-}
-
-function readString(v: unknown): string {
-  return typeof v === 'string' ? v : ''
 }
 
 function readStringArray(v: unknown): string[] {
@@ -212,7 +219,9 @@ export default function ModelPlazaScreen() {
         // 后端不可达/返回空 ⇒ 降级到已验证兜底组(旧端内版同语义,转壳时且回)。
         // 降级列表是可用内容,不 setError:挂错误横幅反而挡住它。
         applyList(
-          resp.success && resp.data.list.length > 0 ? resp.data.list.map(mapAiModel) : fallbackItems(),
+          resp.success && resp.data.list.length > 0
+            ? resp.data.list.map(mapAiModel)
+            : fallbackItems(),
         )
       } catch {
         applyList(fallbackItems())

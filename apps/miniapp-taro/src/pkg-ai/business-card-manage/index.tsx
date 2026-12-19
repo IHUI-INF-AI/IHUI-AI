@@ -7,6 +7,7 @@
  * `packages/app/src/features/business-card/BusinessCardManageScreen.tsx` 的两段渲染,
  * 本页只保留取数、删除/取消收藏/分享动作与平台提示。
  */
+import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { useCallback, useState } from 'react'
 import { View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -20,10 +21,6 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
 import { onToast } from '@/host/on-toast'
 import { WEB_BASE_URL } from '@/constants/web-portal'
-
-function textOf(v: unknown): string {
-  return typeof v === 'string' ? v : ''
-}
 
 function toItem(row: Record<string, unknown>): BusinessCardManageItem {
   return {

@@ -7,6 +7,7 @@
  * name/title/company/phone/email/wechat/address/avatar/intro/template。
  * 写入口与 Web 相同:`POST /api/business-card/me`(按登录用户 upsert)。
  */
+import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { useEffect, useState } from 'react'
 import { View, Text, Input, Textarea, Picker, Button } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
@@ -43,10 +44,6 @@ const EMPTY_FORM: FormState = {
 }
 
 const TEMPLATE_VALUES = ['minimal', 'business', 'creative'] as const
-
-function textOf(v: unknown): string {
-  return typeof v === 'string' ? v : ''
-}
 
 export default function BusinessCardEditPage() {
   const { t } = useI18n()
@@ -114,7 +111,9 @@ export default function BusinessCardEditPage() {
       }
       body.intro = form.intro.trim() || undefined
       await api.updateBusinessCard(body)
-      onToast(editId ? t('businessCardEditor.updated') : t('businessCardEditor.created'), { kind: 'success' })
+      onToast(editId ? t('businessCardEditor.updated') : t('businessCardEditor.created'), {
+        kind: 'success',
+      })
       setTimeout(() => {
         Taro.navigateBack()
       }, 400)
@@ -249,7 +248,9 @@ export default function BusinessCardEditPage() {
             </View>
 
             <View className="flex flex-col gap-xs">
-              <Text className="text-label text-muted-foreground">{t('businessCardEditor.fieldBio')}</Text>
+              <Text className="text-label text-muted-foreground">
+                {t('businessCardEditor.fieldBio')}
+              </Text>
               <Textarea
                 className="h-4xl rounded-md border border-line-container p-md text-body bg-card"
                 value={form.intro}

@@ -13,6 +13,7 @@
  * 退出码:0 全部处理完(含 skip)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { asString as asText } from '@ihui/shared/utils/trim-string'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readStdin } from './relay-stdin.js'
 import { createHash } from 'node:crypto'
@@ -60,10 +61,6 @@ export interface DoubaoSyncSummary {
 }
 
 type CookieLike = Record<string, unknown>
-
-function asText(v: unknown): string {
-  return typeof v === 'string' ? v : ''
-}
 
 /** cookie 名的唯一读点:跨界载荷带 name,内部条目带 key */
 function cookieNameOf(c: CookieLike): string {
@@ -176,7 +173,10 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
 
   const candidateUids = (payload.accounts as unknown[])
     .map((a) =>
-      resolveImportAccountUid('doubao', (a && typeof a === 'object' ? a : {}) as ImportAccountInput),
+      resolveImportAccountUid(
+        'doubao',
+        (a && typeof a === 'object' ? a : {}) as ImportAccountInput,
+      ),
     )
     .filter((u): u is string => typeof u === 'string' && u !== '')
   const candidateRows =
@@ -210,10 +210,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
 
   for (const raw of payload.accounts as unknown[]) {
     const account = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-    const resolvedUid = resolveImportAccountUid(
-      'doubao',
-      account as ImportAccountInput,
-    )
+    const resolvedUid = resolveImportAccountUid('doubao', account as ImportAccountInput)
     // --uid 是人工切号后点名目标行的唯一出口;它只改目标行,不改 cookie 推导出的账号身份
     const namedUid = asText(account.targetUid)
     const uid = namedUid || resolvedUid || ''
@@ -272,7 +269,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
             uid,
             decision: 'auto-import',
             applied: false,
-            error: `归属判据装载失败(未判定): ${(errorMessage(e)).slice(0, 160)}`,
+            error: `归属判据装载失败(未判定): ${errorMessage(e).slice(0, 160)}`,
           })
           continue
         }
@@ -322,7 +319,12 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
       }
       if (dryRun) {
         summary.applied++
-        summary.rows.push({ uid, decision: 'cookie-bundle-changed', applied: false, error: 'dry-run 未写' })
+        summary.rows.push({
+          uid,
+          decision: 'cookie-bundle-changed',
+          applied: false,
+          error: 'dry-run 未写',
+        })
         continue
       }
       await db
@@ -342,7 +344,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
         uid: uid ?? '(unknown)',
         decision: 'apply',
         applied: false,
-        error: (errorMessage(e)).slice(0, 200),
+        error: errorMessage(e).slice(0, 200),
       })
     }
   }
