@@ -83,12 +83,13 @@ const FLIGHT_LIVE_RE = /^flight-[0-9a-f]{24}\.js$/
 const flightCache = new Map()
 const flightLiveCache = new Map()
 let flightExposeCount = 0
-// R47：应用页动态 HTML 短缓存。匿名访客（无登录 cookie）的同一页面 30 秒内直接命中内存，
-// 跳过回源 SSR、词库裁剪、flight 外置与 Brotli 压缩，降低首屏 TTFB 与源站负载；
-// 带登录态的请求绝不进缓存，避免把个人页面串给其他用户。
-const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 30000)
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 64
+// R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
+// 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
+// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
+const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 60000)
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 32
 const dynamicHtmlCache = new Map()
+const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency', 'ihui-fx-snapshot']
 
 // 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
 // 页面字体栈首选 'HarmonyOS Sans SC UI'，会下载 core/rest（每字重约 364KB）；本方案在边缘
@@ -505,15 +506,29 @@ function sendBundleEarlyHints(res, bundleKey) {
   } catch {}
 }
 
+// 只提取真正影响 SSR 输出的匿名偏好 cookie（locale / 展示币种 / 汇率快照）；
+// 登录态、主题、埋点等 cookie 一律不进缓存键，既不串个人数据也能让登录用户共享页面壳。
+function dynamicHtmlCacheCookieKey(cookieHeader) {
+  const picked = Object.create(null)
+  for (const part of String(cookieHeader || '').split(';')) {
+    const idx = part.indexOf('=')
+    if (idx <= 0) continue
+    const name = part.slice(0, idx).trim()
+    if (DYNAMIC_HTML_CACHE_COOKIE_NAMES.includes(name)) picked[name] = part.slice(idx + 1).trim()
+  }
+  return DYNAMIC_HTML_CACHE_COOKIE_NAMES.map((name) => `${name}=${picked[name] || ''}`).join('&')
+}
+
 function dynamicHtmlCacheKey(req) {
   if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0) || !jsBundleManifest) return ''
   if (req.method !== 'GET') return ''
+  // 带 Bearer 令牌的多为接口/程序调用，不参与页面壳缓存；浏览器页面请求不带该头。
   if (req.headers.authorization) return ''
-  const cookie = String(req.headers.cookie || '')
-  if (/(?:^|;\s*)(?:auth_token|refresh_token)=/i.test(cookie)) return ''
   const url = String(req.url || '')
   if (!url.startsWith('/') || url.length > 2048) return ''
-  return `${url}\n${String(req.headers['user-agent'] || '')}\n${String(req.headers['accept-language'] || '')}\n${cookie}`
+  // 合并包清单每次构建都会换 builtAt/head，换构建后旧 HTML 自动失效，避免引用已下线的旧脚本。
+  const buildKey = String(jsBundleManifest.builtAt || jsBundleManifest.head || '')
+  return `${buildKey}\n${url}\n${String(req.headers['user-agent'] || '')}\n${String(req.headers['accept-language'] || '')}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
 }
 
 function dynamicHtmlFlightOf(entry) {
@@ -541,9 +556,13 @@ function readDynamicHtmlCache(key) {
 
 function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewrote) {
   if (!key || status !== 200 || !compressible || !Buffer.isBuffer(body)) return
-  // 带 Set-Cookie 的响应或超长页面不缓存，避免把会话下发或异常大页常驻内存。
+  // 带 Set-Cookie 的响应、超长页面或启用了逐请求 nonce 的页面不缓存；
+  // 当前生产 CSP 走 unsafe-inline 无 nonce，若未来切回 nonce 分支则自动退回实时回源。
   if (outHeaders['set-cookie'] || body.length > 2 * 1024 * 1024) return
-  const flightPath = flightAssetPathOfHtml(body.toString('utf8'))
+  const htmlText = body.toString('utf8')
+  const csp = String(outHeaders['content-security-policy'] || '')
+  if (/'nonce-/.test(csp) || /\snonce="/i.test(htmlText)) return
+  const flightPath = flightAssetPathOfHtml(htmlText)
   const flightName = flightPath.startsWith(FLIGHT_LIVE_PREFIX) ? flightPath.slice(FLIGHT_LIVE_PREFIX.length) : ''
   const headers = { ...outHeaders }
   delete headers.etag
@@ -561,13 +580,10 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   }
   dynamicHtmlCache.delete(key)
   dynamicHtmlCache.set(key, entry)
-  const cutoff = Date.now() - DYNAMIC_HTML_CACHE_TTL_MS
-  for (const [k, v] of dynamicHtmlCache) {
-    if (dynamicHtmlCache.size <= DYNAMIC_HTML_CACHE_MAX_ENTRIES) break
-    if (v.expiresAt <= cutoff + DYNAMIC_HTML_CACHE_TTL_MS || k !== key) {
-      if (dynamicHtmlCache.size <= DYNAMIC_HTML_CACHE_MAX_ENTRIES) break
-      dynamicHtmlCache.delete(k)
-    }
+  while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
+    const oldest = dynamicHtmlCache.keys().next().value
+    if (oldest === undefined) break
+    dynamicHtmlCache.delete(oldest)
   }
   dynamicHtmlFlightOf(entry)
 }
