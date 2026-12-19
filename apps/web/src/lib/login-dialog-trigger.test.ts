@@ -92,8 +92,24 @@ describe('isPublicPath 公开路径白名单', () => {
     expect(isPublicPath('')).toBe(true)
   })
 
-  it('PUBLIC_PATHS 白名单包含所有 12 条公开路径', () => {
-    expect(PUBLIC_PATHS.size).toBe(12)
+  it('资讯频道(列表/详情/分类/分享)是公开路径', () => {
+    expect(isPublicPath('/news')).toBe(true)
+    expect(isPublicPath('/news?utm_source=test')).toBe(true)
+    expect(isPublicPath('/news/817848fc-feea-4f9b-8a43-2713673faeb3')).toBe(true)
+    expect(isPublicPath('/news/category/ai')).toBe(true)
+    expect(isPublicPath('/news/ai-world/share/abc')).toBe(true)
+    expect(isPublicPath('/newsletter')).toBe(false)
+  })
+
+  it('资讯频道下的编辑/个人页不算公开路径', () => {
+    expect(isPublicPath('/news/articles/edit')).toBe(false)
+    expect(isPublicPath('/news/ai-world/create')).toBe(false)
+    expect(isPublicPath('/news/ai-world/edit/1')).toBe(false)
+    expect(isPublicPath('/news/ai-world/favorites')).toBe(false)
+  })
+
+  it('PUBLIC_PATHS 白名单包含所有 13 条公开路径', () => {
+    expect(PUBLIC_PATHS.size).toBe(13)
     expect(Array.from(PUBLIC_PATHS).sort()).toEqual(
       [
         '/',
@@ -104,6 +120,7 @@ describe('isPublicPath 公开路径白名单', () => {
         '/forgot-password',
         '/free-ai',
         '/login',
+        '/news',
         '/pricing',
         '/reset-password',
         '/sso/login',
