@@ -8,6 +8,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getNewsArticles, getNewsCategories } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
+  buildNewsArticlesQuery,
+  NEWS_PAGE_SIZE,
+  normalizeNewsArticleList,
+  normalizeNewsCategories,
+  toNewsCategoryArticle,
+} from '@ihui/shared/news'
+import {
   NewsCategoryScreen as SharedNewsCategoryScreen,
   type NewsCategoryArticle,
 } from '@ihui/rn-app'
@@ -23,8 +30,7 @@ type ShellParams = RootStackParamList & {
 type NavigationProp = NativeStackNavigationProp<ShellParams>
 type CategoryRoute = RouteProp<ShellParams, 'NewsCategory'>
 
-/** 与 web 同参:PAGE_SIZE=20(PageClient.tsx:55) */
-const PAGE_SIZE = 20
+/** 分页大小/请求参数/条目归一统一来自 `@ihui/shared/news`(与 Web 分类页同一份) */
 
 /**
  * RN 端「资讯分类」薄壳 —— 承载 web /news/category/[id]。渲染全部委托共享屏
@@ -64,7 +70,7 @@ export function NewsCategoryScreen() {
         const res = await getNewsCategories()
         if (!alive) return
         if (res.success && res.data) {
-          setCategories((res.data.list ?? []).map((c) => ({ id: c.id, name: c.name })))
+          setCategories(normalizeNewsCategories(res.data.list))
         }
       } catch {
         // 静默降级,见上
@@ -87,20 +93,13 @@ export function NewsCategoryScreen() {
         return { success: true as const, data: { list: [] as NewsCategoryArticle[], total: 0 } }
       }
       try {
-        const res = await getNewsArticles({ page, pageSize, categoryId })
+        const res = await getNewsArticles(buildNewsArticlesQuery({ page, pageSize, categoryId }))
         if (!res.success || !res.data) {
           return { success: false as const, error: res.error ?? t('news.categoryLoadFailed') }
         }
-        const rows: NewsCategoryArticle[] = (res.data.list ?? []).map((a) => ({
-          id: a.id,
-          title: a.title,
-          summary: a.summary ?? null,
-          coverImage: a.coverImage ? resolveApiAssetUrl(a.coverImage) : null,
-          isPinned: Boolean(a.isPinned),
-          authorName: a.authorName ?? null,
-          viewCount: a.viewCount ?? 0,
-          publishedAt: a.publishedAt ?? null,
-        }))
+        const rows: NewsCategoryArticle[] = normalizeNewsArticleList(res.data.list).map((article) =>
+          toNewsCategoryArticle(article, { resolveCoverUrl: resolveApiAssetUrl }),
+        )
         return { success: true as const, data: { list: rows, total: res.data.total ?? 0 } }
       } catch {
         return { success: false as const, error: t('news.categoryLoadFailed') }
@@ -109,7 +108,7 @@ export function NewsCategoryScreen() {
     [categoryId, t],
   )
 
-  const list = usePaginatedList<NewsCategoryArticle>(fetchArticles, PAGE_SIZE, {
+  const list = usePaginatedList<NewsCategoryArticle>(fetchArticles, NEWS_PAGE_SIZE, {
     dedupeBy: (item) => item.id,
   })
 

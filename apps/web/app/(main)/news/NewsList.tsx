@@ -9,13 +9,14 @@ import { useTranslations } from 'next-intl'
 import { Eye, Pin, FileText } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
-import { fmtDate, PAGE_SIZE } from './helpers'
-import type { NewsArticle } from './types'
+import type { NewsListArticle } from '@ihui/shared/news'
+import { NEWS_PAGE_SIZE } from '@ihui/shared/news'
+import { fmtDate } from './helpers'
 import { ListPager, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
-  items: NewsArticle[]
+  items: NewsListArticle[]
   isLoading: boolean
   error: Error | null
   page: number
@@ -107,11 +108,15 @@ export function NewsList({
                       {item.authorName && (
                         <>
                           <span className="font-medium text-foreground/75">{item.authorName}</span>
-                          <span aria-hidden className="text-muted-foreground/40">·</span>
+                          <span aria-hidden className="text-muted-foreground/40">
+                            ·
+                          </span>
                         </>
                       )}
                       <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
-                      <span aria-hidden className="text-muted-foreground/40">·</span>
+                      <span aria-hidden className="text-muted-foreground/40">
+                        ·
+                      </span>
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Eye className="h-3.5 w-3.5" />
                         {t('viewCount', { count: item.viewCount })}
@@ -125,7 +130,7 @@ export function NewsList({
         </div>
       )}
 
-      {total > PAGE_SIZE && (
+      {total > NEWS_PAGE_SIZE && (
         <ListPager
           summary={t('total', { total })}
           page={page}
