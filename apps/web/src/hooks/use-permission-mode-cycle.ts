@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { switchPermissionMode } from '@/components/ai/permission-mode-popover'
 import { isFullAccessConfirmSuppressed } from '@/components/ai/full-access-confirm-dialog'
 import { recordModeChange, updateLatestRecordSource } from '@/lib/permission-mode-history'
 // 上次主动选择档位的读写单一出口(票 G-414 ②:此前只写不读)
@@ -172,6 +171,8 @@ export function usePermissionModeCycle(): {
     // 注：不在此处手动乐观更新 store，统一交由 switchPermissionMode 处理。
     // 若此处提前 setActiveWorkspace，会导致 switchPermissionMode 读到已被污染的 previousMode，
     // 误判 mode === previousMode 而直接返回，跳过落库与正确回滚。
+    // 权限弹层体积较大（含历史面板/双轴选择器），快捷键循环触发时才按需加载。
+    const { switchPermissionMode } = await import('@/components/ai/permission-mode-popover')
     const result = await switchPermissionMode(next)
     if (!result.ok) {
       // 2026-08-02 修复 P1 陈旧闭包 + 2026-08-31 修复工作区竞态:回滚时从 store 获取最新 activeWorkspace,

@@ -198,7 +198,9 @@ export function LoginDialog() {
                 {mode === 'login' ? (
                   // 2026-12-04(机主定案):密码登录不再由前端拦提交 —— Turnstile 在国内网络
                   // 常加载不出/要人工点选,点「登录」只弹「请先完成人机验证」等同登不上。
-                  // 是否真需要人机验证交给服务端裁决(管理员与国内来源豁免,海外仍 403)。
+                  // 是否真需要人机验证交给服务端裁决(浏览器上下文无票才 403;原生客户端走
+                  // X-IHUI-Client 验签免验 —— 服务端并无"管理员/国内来源"豁免,以 auth.ts 为准)。
+                  // 2026-12-20:点登录时票据还在路上最多等 8 秒(见 LoginFormContent),等不到照旧放行。
                   <LoginWithTurnstile enforceSubmitGate={false}>
                     <LoginFormContent
                       tabs={['email', 'phone', 'password']}
@@ -248,7 +250,7 @@ export function LoginDialog() {
                 </div>
               )}
               {mode === 'login' ? (
-                // 同移动端:密码登录提交闸交给服务端裁决,前端不再因 token 缺失拦下发。
+                // 同移动端:密码登录不由前端拦提交(提交前最多等 8 秒人机验证票据,判定交服务端)。
                 <LoginWithTurnstile enforceSubmitGate={false}>
                   <LoginFormContent onSuccess={handleLoginSuccess} />
                 </LoginWithTurnstile>

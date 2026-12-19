@@ -8,7 +8,7 @@ import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-popover'
+import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 /**

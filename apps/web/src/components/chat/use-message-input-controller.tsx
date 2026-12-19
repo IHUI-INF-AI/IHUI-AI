@@ -31,7 +31,7 @@ import {
   type UnifiedSuggestionItem,
 } from '@/components/chat/unified-suggestion-sources'
 import { useUnifiedSuggestions } from '@/hooks/use-unified-suggestions'
-import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-popover'
+import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-utils'
 
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
@@ -52,7 +52,7 @@ import { runManualCompact } from '@/hooks/use-chat/manual-compact'
 // 任务进度常驻状态条:输入框上方动态显示"在做什么 / 第几步 / 改了多少文件",plan_updated 驱动
 
 // D124(G-238):发送前位图标注 —— 图片附件可进 canvas 标注编辑器,结果回填为新附件
-import { dataUrlToFile } from '@/components/chat/image-annotator'
+import { dataUrlToFile } from '@/lib/image-data-url'
 
 import { useSlashCommands } from '@/hooks/use-slash-commands'
 import { usePermissionModeCycle } from '@/hooks/use-permission-mode-cycle'
