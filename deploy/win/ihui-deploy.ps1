@@ -4918,7 +4918,7 @@ if (-not $fetchSource) {
             Log "跳过本机取源 $local(没有可用的 $pushedRef ⇒ 无法确证哪一枚是已推送基线,不取未推送的本机 main)"
             continue
         }
-        $lr = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'fetch', $local, 'main') -TimeoutSec 120
+        $lr = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'fetch', '--no-tags', $local, 'main') -TimeoutSec 120
         $lr.Output.Trim() | Write-Host
         if ($lr.ExitCode -eq 0 -and -not $lr.TimedOut -and -not ($lr.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
             $localMainTip = (& git -C $local rev-parse --verify --quiet 'refs/heads/main' 2>&1 | Out-String).Trim()
