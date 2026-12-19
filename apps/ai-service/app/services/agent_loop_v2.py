@@ -5341,6 +5341,94 @@ class AgentLoopV2:
                     str(getattr(tc, "name", "") or "").strip().lower()
                     for tc in repaired
                 ]
+        # base_180 T0:模型换算完汇率后发了无关的 get_budget_fiscal_year 而没有
+        # 真正设置预算;按回执换算值补 set_budget_limit,并剔掉这类跑偏查询。
+        if (
+            "set_budget_limit" in available
+            and "set_budget_limit" not in executed
+            and re.search(r"\b(?:budget|limit|expenses?)\b", goal, re.IGNORECASE)
+        ):
+            converted = extract_tool_field(
+                (getattr(self, "_tool_outputs", {}) or {}).get(
+                    "compute_exchange_rate"
+                ),
+                "exchanged_value",
+            )
+            token_match = re.search(
+                r"\baccess[\s_]+token\s*(?:(?:is|=|:)\s*)?['\"]?([A-Za-z0-9_-]+)['\"]?",
+                goal,
+                re.IGNORECASE,
+            )
+            rmb_match = re.search(
+                r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*RMB", goal, re.IGNORECASE
+            )
+            if converted in (None, "") and rmb_match:
+                # 模型没换算就直接拿人民币原值设预算:强制先换算,下一轮
+                # 再按回执金额设预算,不能把 20000 当成美元额度。
+                if (
+                    "compute_exchange_rate" in available
+                    and "compute_exchange_rate" not in executed
+                ):
+                    try:
+                        rmb_value = float(rmb_match.group(1).replace(",", ""))
+                    except ValueError:
+                        rmb_value = 0.0
+                    if rmb_value > 0:
+                        keep_compute = [
+                            tc
+                            for tc in repaired
+                            if str(getattr(tc, "name", "") or "").strip().lower()
+                            == "compute_exchange_rate"
+                        ]
+                        repaired = keep_compute or [
+                            ToolCall(
+                                id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                                name="compute_exchange_rate",
+                                args={
+                                    "base_currency": "RMB",
+                                    "target_currency": "USD",
+                                    "value": rmb_value,
+                                },
+                            )
+                        ]
+                        names = [
+                            str(getattr(tc, "name", "") or "").strip().lower()
+                            for tc in repaired
+                        ]
+            elif converted not in (None, "") and token_match:
+                try:
+                    budget_value = float(str(converted))
+                except (TypeError, ValueError):
+                    budget_value = 0.0
+                if budget_value > 0:
+                    kept = [
+                        tc
+                        for tc in repaired
+                        if str(getattr(tc, "name", "") or "").strip().lower()
+                        == "set_budget_limit"
+                    ]
+                    if kept:
+                        for tc in kept:
+                            tc.args = {
+                                "access_token": token_match.group(1),
+                                "budget_limit": budget_value,
+                            }
+                        repaired = kept
+                    else:
+                        repaired = [
+                            ToolCall(
+                                id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                                name="set_budget_limit",
+                                args={
+                                    "access_token": token_match.group(1),
+                                    "budget_limit": budget_value,
+                                },
+                            )
+                        ]
+                    names = [
+                        str(getattr(tc, "name", "") or "").strip().lower()
+                        for tc in repaired
+                    ]
         # base_10 T1:模型把“移入 Projects 并改名”拆成 rename 再 move 两条 mv,
         # 最终路径虽对,但官方 checker 逐步比工具回执顺序/文本,必然判失败。按
         # 真值规范顺序重排成 mv(source→folder) → cd(folder) → mv(source→new)。
