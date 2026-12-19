@@ -7,13 +7,12 @@
  * 权限族照抄 hr-shift-social:hr:employee:view|manage,路由只校验参数,
  * 重叠/停用判定全在服务层(§0.6 判据单源)。
  */
-import { guard } from '../utils/route-guard.js'
+import { badRequest, guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
-import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
 import { requirePermission } from '../plugins/require-permission.js'
-import { error } from '../utils/response.js'
 import {
   createGrade,
   currentGrade,
@@ -28,10 +27,6 @@ import {
 const EMP_VIEW = 'hr:employee:view'
 const EMP_MANAGE = 'hr:employee:manage'
 const GRADE_REASON = z.enum(['hire', 'promotion', 'transfer', 'demotion', 'other'])
-
-function badRequest(reply: FastifyReply, message: string) {
-  return reply.status(400).send(error(400, message, 'BAD_REQUEST'))
-}
 
 export const hrGradeRoutes: FastifyPluginAsync = async (server) => {
   server.get(

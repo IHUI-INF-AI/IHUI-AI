@@ -6,9 +6,9 @@
  * 培训路由(2026-11-24 八波)。前缀 /api/hr-training。
  * 权限族 hr:employee:view|manage;自助面只看本人学时。
  */
-import { guard } from '../utils/route-guard.js'
+import { badRequest, guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
-import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -38,10 +38,6 @@ const EMP_VIEW = 'hr:employee:view'
 const EMP_MANAGE = 'hr:employee:manage'
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const HOURS = z.union([z.string(), z.number()])
-
-function badRequest(reply: FastifyReply, message: string) {
-  return reply.status(400).send(error(400, message, 'BAD_REQUEST'))
-}
 
 export const hrTrainingRoutes: FastifyPluginAsync = async (server) => {
   // ---------- 课程 ----------

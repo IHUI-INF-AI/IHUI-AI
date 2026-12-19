@@ -7,9 +7,9 @@
  * 自助面 requireSelf + 服务端解析本人档案;管理面 hr:employee:view|manage;
  * 流转判据全在服务层 reviewTransition(§0.6)。
  */
-import { guard } from '../utils/route-guard.js'
+import { badRequest, guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
-import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -37,10 +37,6 @@ const EMP_VIEW = 'hr:employee:view'
 const EMP_MANAGE = 'hr:employee:manage'
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const SCORE = z.number().int().min(0).max(100)
-
-function badRequest(reply: FastifyReply, message: string) {
-  return reply.status(400).send(error(400, message, 'BAD_REQUEST'))
-}
 
 async function selfEmployee(userId: string) {
   const [emp] = await db
