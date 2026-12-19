@@ -8,6 +8,7 @@
  * 页面操作、表单填写、数据抓取。
  * 注：puppeteer 未安装时降级为 fetch API 调用。
  */
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
 import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { generateCompactId } from '../../utils/crypto-random.js'
@@ -15,9 +16,6 @@ import { ensureSafeFetchUrl, safeFetch } from '../../utils/ssrf-guard.js'
 import { startStopwatch } from '../../utils/elapsed-ms.js'
 
 /** 转义字符串中的正则元字符,防止用户输入注入 ReDoS(2026-08-02 安全加固) */
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 export interface BrowserPage {
   id: string

@@ -17,6 +17,7 @@
  *   - 重载/泛型的精确解析
  */
 
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
 import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -193,10 +194,6 @@ const DEFINITION_PATTERNS: Array<{ re: RegExp; kind: string }> = [
   { re: new RegExp(`\\bexport\\s+enum\\s+({SYMBOL})\\b`), kind: 'enum' },
   { re: new RegExp(`\\benum\\s+({SYMBOL})\\b`), kind: 'enum' },
 ];
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 // ==================== P1-6 增量索引集成 ====================
 // 灵感来源:参考行业 Agent 框架的 codebase-graph 增量索引 + 持久化设计。

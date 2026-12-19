@@ -17,6 +17,7 @@
  * 2. 目录存在性 —— `requireCapabilityOrThrow` 拦未登记 scope;
  * 3. 语义 —— `dataClass=platform` / `thirdPartyEligible=false` / `isM2MAllowed=false` 一律拒登记。
  */
+import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
 import {
   effectiveDataClass,
   getCapability,
@@ -176,10 +177,6 @@ interface Matcher {
   entry: OpenCapabilityEntry
   methods: ReadonlySet<string>
   pattern: RegExp
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /** 合法参数段:冒号开头 + 标识符,整段占位(`:id` / `:repoId`);不允许出现在段中间。 */

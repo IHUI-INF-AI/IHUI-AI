@@ -13,10 +13,6 @@ export const TABS: { value: TabKey; labelKey: 'all' | 'users' | 'projects' | 'fi
   { value: 'file', labelKey: 'files' },
 ]
 
-export function escapeRegExp(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 export function formatSize(bytes: number): string {
   return formatBytes(bytes)
 }

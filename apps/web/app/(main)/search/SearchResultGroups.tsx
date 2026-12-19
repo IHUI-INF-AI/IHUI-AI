@@ -4,13 +4,14 @@
 
 'use client'
 
+import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Search, User, FolderOpen, FileText, Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@ihui/ui-react'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
-import { escapeRegExp, formatSize } from './helpers'
+import { formatSize } from './helpers'
 import type { UserResult, ProjectResult, FileResult, TabKey } from './types'
 
 type IconType = React.ComponentType<{ className?: string }>

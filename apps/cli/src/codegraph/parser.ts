@@ -14,6 +14,7 @@
  *   - 引用 = import 语句引用 + 对已定义符号在文件内其他位置的使用
  */
 
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
 import type { DefinitionEntry, ReferenceEntry, SymbolLocation } from './index.js'
 
 export interface ParseResult {
@@ -50,9 +51,6 @@ const DEF_PATTERNS: DefPattern[] = [
 const IMPORT_RE = /\bimport\s+.*?\b(\w+)\b.*?\bfrom\b/g
 
 /** 转义正则特殊字符 */
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /** 预计算每行起始偏移(用于快速行号查找) */
 function buildLineStarts(content: string): number[] {
