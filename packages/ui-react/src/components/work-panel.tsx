@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
-import { Input, InputShellProvider } from './input'
+import { Input, InputShell, InputShellProvider } from './input'
 import { Button } from './button'
 import { TapTarget } from './tap-target'
 import { CloseButton } from './close-button'
@@ -139,6 +139,10 @@ export interface WorkPanelProps {
   onManageLibrary?: () => void
   /** 清空历史记录 */
   onClearHistory?: () => void
+  /** 收藏/历史下拉展开态（受控；不传则由组件内部自管） */
+  favoritesDropdownOpen?: boolean
+  /** 收藏/历史下拉展开态变化（停靠浏览器据此在原生页之上显示浮层） */
+  onFavoritesDropdownOpenChange?: (open: boolean) => void
   /** Tab 列表 */
   tabs: WorkPanelTabItem[]
   activeTabId: string | null
@@ -265,6 +269,8 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       onRemoveHistory,
       onManageLibrary,
       onClearHistory,
+      favoritesDropdownOpen,
+      onFavoritesDropdownOpenChange,
       tabs,
       activeTabId,
       onTabChange,
@@ -282,14 +288,29 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       () => ({ ...DEFAULT_LABELS, ...labelsProp }),
       [labelsProp],
     )
-    // P3+:收藏 + 历史 dropdown 面板状态
-    const [dropdownOpen, setDropdownOpen] = React.useState(false)
+    // P3+:收藏 + 历史 dropdown 面板状态（可由调用方受控，停靠浏览器据此隐藏原生页）
+    const [uncontrolledDropdownOpen, setUncontrolledDropdownOpen] = React.useState(false)
+    const isDropdownControlled = favoritesDropdownOpen !== undefined
+    const dropdownOpen = isDropdownControlled ? favoritesDropdownOpen : uncontrolledDropdownOpen
+    const onFavoritesDropdownOpenChangeRef = React.useRef(onFavoritesDropdownOpenChange)
+    onFavoritesDropdownOpenChangeRef.current = onFavoritesDropdownOpenChange
+    const setDropdownOpen = React.useCallback(
+      (next: boolean | ((prev: boolean) => boolean)) => {
+        const resolved = typeof next === 'function' ? next(dropdownOpen) : next
+        if (!isDropdownControlled) setUncontrolledDropdownOpen(resolved)
+        onFavoritesDropdownOpenChangeRef.current?.(resolved)
+      },
+      [dropdownOpen, isDropdownControlled],
+    )
     const [dropdownTab, setDropdownTab] = React.useState<'favorites' | 'history'>('favorites')
     const [dropdownQuery, setDropdownQuery] = React.useState('')
     const dropdownRef = React.useRef<HTMLDivElement>(null)
     const dropdownTriggerRef = React.useRef<HTMLButtonElement>(null)
     // Esc 层栈(2026-09-26 立):dropdown 的浮层注册 id
     const escStackId = React.useId()
+    const dropdownPanelId = React.useId()
+    // 是否启用 dropdown(需要 onSelectFromList + 至少一个列表数据源)
+    const dropdownEnabled = !!onSelectFromList && (!!favorites || !!recentUrls)
 
     // P3++:Tab 拖拽状态(记录被拖动的 tab id,用于半透明 + 防止自己 drop 到自己)
     const [draggedTabId, setDraggedTabId] = React.useState<string | null>(null)
@@ -330,10 +351,52 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       }
     }, [dropdownOpen, escStackId])
 
-    if (!open) return null
+    // 下拉打开时:焦点进入面板、Tab 在面板内循环，关闭后焦点回到触发按钮。
+    React.useEffect(() => {
+      if (!dropdownOpen || !dropdownEnabled) return
+      const panel = dropdownRef.current
+      if (!panel) return
+      const previouslyFocused =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const getFocusable = () =>
+        Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+      getFocusable()[0]?.focus()
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== 'Tab') return
+        const items = getFocusable()
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (!first || !last) return
+        const active = document.activeElement
+        if (event.shiftKey) {
+          if (active === first || !panel.contains(active)) {
+            event.preventDefault()
+            last.focus()
+          }
+        } else if (active === last || !panel.contains(active)) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+      panel.addEventListener('keydown', onKeyDown)
+      return () => {
+        panel.removeEventListener('keydown', onKeyDown)
+        const active = document.activeElement
+        if (
+          previouslyFocused &&
+          document.contains(previouslyFocused) &&
+          (active === document.body || panel.contains(active))
+        ) {
+          previouslyFocused.focus()
+        }
+      }
+    }, [dropdownOpen, dropdownEnabled])
 
-    // 是否启用 dropdown(需要 onSelectFromList + 至少一个列表数据源)
-    const dropdownEnabled = !!onSelectFromList && (!!favorites || !!recentUrls)
+    if (!open) return null
 
     // 当前 tab 列表数据(带下拉内搜索过滤)
     const rawDropdownItems = dropdownTab === 'favorites' ? (favorites ?? []) : (recentUrls ?? [])
@@ -445,6 +508,9 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               ref={dropdownTriggerRef}
               onClick={() => setDropdownOpen((v) => !v)}
               title={labels.favoritesAndHistory}
+              aria-haspopup="dialog"
+              aria-expanded={dropdownOpen}
+              aria-controls={dropdownPanelId}
               className={dropdownOpen ? 'bg-muted text-foreground' : undefined}
             >
               <ChevronDown className="h-4 w-4" />
@@ -492,6 +558,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
         {dropdownOpen && dropdownEnabled && (
           <div
             ref={dropdownRef}
+            id={dropdownPanelId}
             role="dialog"
             aria-label={labels.favoritesAndHistory}
             className={cn(
@@ -540,14 +607,16 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             {/* 下拉内搜索:按标题/网址过滤收藏与历史 */}
             {rawDropdownItems.length > 0 && (
               <div className="px-1 pb-1">
-                <Input
-                  type="text"
-                  value={dropdownQuery}
-                  onChange={(e) => setDropdownQuery(e.target.value)}
-                  placeholder={labels.searchLibrary}
-                  aria-label={labels.searchLibrary}
-                  className="h-7 text-xs"
-                />
+                <InputShell className="h-7 w-full rounded-md bg-background px-0">
+                  <Input
+                    type="text"
+                    value={dropdownQuery}
+                    onChange={(e) => setDropdownQuery(e.target.value)}
+                    placeholder={labels.searchLibrary}
+                    aria-label={labels.searchLibrary}
+                    className="h-full px-3 py-0 text-xs"
+                  />
+                </InputShell>
               </div>
             )}
 

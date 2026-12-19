@@ -4,7 +4,7 @@
 
 import * as React from 'react'
 import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
-import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, InputShell, NativeSelect } from '@ihui/ui-react'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
@@ -121,14 +121,16 @@ export function DockSettingsModal({
             <label htmlFor="dock-set-home" className="text-xs font-medium text-foreground">
               {t('settingsHomePage')}
             </label>
-            <Input
-              id="dock-set-home"
-              type="text"
-              value={homePage}
-              onChange={(e) => setHomePage(e.target.value)}
-              placeholder="https://aizhs.top/"
-              className="mt-1 h-8 text-label"
-            />
+            <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
+              <Input
+                id="dock-set-home"
+                type="text"
+                value={homePage}
+                onChange={(e) => setHomePage(e.target.value)}
+                placeholder="https://aizhs.top/"
+                className="h-full px-3 py-0 text-label"
+              />
+            </InputShell>
             <div className="mt-1 text-[10px] text-muted-foreground">
               {t('settingsHomePageHint')}
             </div>
@@ -141,7 +143,7 @@ export function DockSettingsModal({
               </label>
               <NativeSelect
                 id="dock-set-engine"
-                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label"
+                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label focus-visible:border-line-focus focus-visible:outline-none"
                 value={searchEngine}
                 onChange={(e) => setSearchEngine(e.target.value)}
               >
@@ -158,7 +160,7 @@ export function DockSettingsModal({
               </label>
               <NativeSelect
                 id="dock-set-idle"
-                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label"
+                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label focus-visible:border-line-focus focus-visible:outline-none"
                 value={String(idleDiscardSecs)}
                 onChange={(e) => setIdleDiscardSecs(Number(e.target.value))}
               >
@@ -178,14 +180,16 @@ export function DockSettingsModal({
               {t('settingsDownloadDir')}
             </label>
             <div className="mt-1 flex items-center gap-1.5">
-              <Input
-                id="dock-set-dir"
-                type="text"
-                value={downloadDir}
-                onChange={(e) => setDownloadDir(e.target.value)}
-                placeholder={t('settingsDownloadDirDefault')}
-                className="h-8 min-w-0 flex-1 text-label"
-              />
+              <InputShell className="h-8 min-w-0 flex-1 rounded-md bg-background px-0">
+                <Input
+                  id="dock-set-dir"
+                  type="text"
+                  value={downloadDir}
+                  onChange={(e) => setDownloadDir(e.target.value)}
+                  placeholder={t('settingsDownloadDirDefault')}
+                  className="h-full px-3 py-0 text-label"
+                />
+              </InputShell>
               <Button
                 type="button"
                 size="2xs"
@@ -204,29 +208,33 @@ export function DockSettingsModal({
               <label htmlFor="dock-set-dock-tabs" className="text-xs font-medium text-foreground">
                 {t('settingsMaxDockTabs')}
               </label>
-              <Input
-                id="dock-set-dock-tabs"
-                type="number"
-                min={1}
-                max={12}
-                value={maxDockTabs}
-                onChange={(e) => setMaxDockTabs(e.target.value)}
-                className="mt-1 h-8 text-label"
-              />
+              <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
+                <Input
+                  id="dock-set-dock-tabs"
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={maxDockTabs}
+                  onChange={(e) => setMaxDockTabs(e.target.value)}
+                  className="h-full px-3 py-0 text-label"
+                />
+              </InputShell>
             </div>
             <div>
               <label htmlFor="dock-set-tabs" className="text-xs font-medium text-foreground">
                 {t('settingsMaxTabs')}
               </label>
-              <Input
-                id="dock-set-tabs"
-                type="number"
-                min={2}
-                max={20}
-                value={maxTabs}
-                onChange={(e) => setMaxTabs(e.target.value)}
-                className="mt-1 h-8 text-label"
-              />
+              <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
+                <Input
+                  id="dock-set-tabs"
+                  type="number"
+                  min={2}
+                  max={20}
+                  value={maxTabs}
+                  onChange={(e) => setMaxTabs(e.target.value)}
+                  className="h-full px-3 py-0 text-label"
+                />
+              </InputShell>
             </div>
           </div>
 

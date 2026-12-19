@@ -12,6 +12,7 @@ import {
   TapTarget,
   Button,
   Input,
+  InputShell,
   InputShellProvider,
 } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
@@ -138,6 +139,7 @@ import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 import { useDockMenuFocus } from './use-dock-menu-focus'
+import { captureDockOverlaySnapshot, setDockPageVisibleWithRetry } from './dock-overlay-snapshot'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import {
@@ -1088,6 +1090,7 @@ export function WebWorkPanel() {
   const [sourceText, setSourceText] = React.useState('')
   const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [tabMenu, setTabMenu] = React.useState<{ id: number; x: number; y: number } | null>(null)
+  const [favoritesDropdownOpen, setFavoritesDropdownOpen] = React.useState(false)
   const [addressSuggestOpen, setAddressSuggestOpen] = React.useState(false)
   const [permissionRequests, setPermissionRequests] = React.useState<DockPermissionRequest[]>([])
   const [permissionPromptBusy, setPermissionPromptBusy] = React.useState(false)
@@ -1117,6 +1120,7 @@ export function WebWorkPanel() {
     sourceOpen ||
     pageToolsMenu !== null ||
     tabMenu !== null ||
+    favoritesDropdownOpen ||
     addressSuggestOpen ||
     permissionPromptOpen
   const [permissionHint, setPermissionHint] = React.useState('')
@@ -1299,8 +1303,9 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const seq = ++dockOverlaySeqRef.current
     if (!modalOpen) {
-      void setDockedBrowserPageVisible(true).then(() => {
-        if (seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true).then((error) => {
+        // 只有确认原生页已恢复才撤掉垫底快照；失败时保留快照，避免停在空白宿位。
+        if (!error && seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
       })
       return
     }
@@ -1309,13 +1314,9 @@ export function WebWorkPanel() {
       // 原生停靠页是独立的子 WebView，盖在主界面之上；打开菜单/弹层时必须先隐藏它，
       // 否则浮层会被原生页挡住。直接隐藏会露出空白底：先抓一帧页面画面垫在宿位里，
       // 等快照绘到主界面后再隐藏原生页，菜单出现时背后仍是刚看到的页面。
-      let dataUrl = ''
-      try {
-        const shot = await captureDockedBrowserScreenshot()
-        if (shot.ok && shot.screenshot) dataUrl = `data:image/png;base64,${shot.screenshot}`
-      } catch {
-        /* 抓帧失败仍按原行为隐藏原生页 */
-      }
+      const dataUrl = await captureDockOverlaySnapshot({
+        capture: captureDockedBrowserScreenshot,
+      })
       if (cancelled || seq !== dockOverlaySeqRef.current) return
       if (dataUrl) {
         setDockOverlaySnapshot(dataUrl)
@@ -1330,13 +1331,13 @@ export function WebWorkPanel() {
         })
         if (cancelled || seq !== dockOverlaySeqRef.current) return
       }
-      void setDockedBrowserPageVisible(false)
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false)
     }
     void hidePageWithSnapshot()
     return () => {
       cancelled = true
       // 离开/切换浮层前恢复原生页；快照由下一次 effect 在确认恢复后再撤，避免闪白。
-      void setDockedBrowserPageVisible(true)
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true)
     }
   }, [isDockedMode, modalOpen])
 
@@ -1383,12 +1384,17 @@ export function WebWorkPanel() {
         event.preventDefault()
         event.stopImmediatePropagation()
         setTabMenu(null)
+      } else if (favoritesDropdownOpen) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setFavoritesDropdownOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [
     downloadsOpen,
+    favoritesDropdownOpen,
     isDockedMode,
     libraryOpen,
     modalOpen,
@@ -2985,18 +2991,20 @@ export function WebWorkPanel() {
             }
           }}
         >
-          <Input
-            ref={findInputRef}
-            type="text"
-            value={findText}
-            onChange={(e) => {
-              setFindText(e.target.value)
-              setFindResult({ count: 0, index: 0 })
-            }}
-            placeholder={tw('findPlaceholder')}
-            aria-label={tw('findAria')}
-            className="h-7 w-44 shrink-0 text-label"
-          />
+          <InputShell className="h-7 w-44 shrink-0 rounded-md bg-background px-0">
+            <Input
+              ref={findInputRef}
+              type="text"
+              value={findText}
+              onChange={(e) => {
+                setFindText(e.target.value)
+                setFindResult({ count: 0, index: 0 })
+              }}
+              placeholder={tw('findPlaceholder')}
+              aria-label={tw('findAria')}
+              className="h-full px-3 py-0 text-label"
+            />
+          </InputShell>
           <Tooltip content={tw('findMatchCase')}>
             <Button
               type="button"
@@ -3733,6 +3741,8 @@ export function WebWorkPanel() {
         onRemoveHistory={(target) => void handleDeleteHistory(target)}
         onManageLibrary={() => openLibrary('bookmarks')}
         onClearHistory={handleClearHistory}
+        favoritesDropdownOpen={favoritesDropdownOpen}
+        onFavoritesDropdownOpenChange={setFavoritesDropdownOpen}
         // 停靠档的历史栈在前端是空的(导航发生在原生 webview 里),按钮不能按栈禁用
         canBack={isDockedMode ? true : canBack}
         canForward={isDockedMode ? true : canForward}

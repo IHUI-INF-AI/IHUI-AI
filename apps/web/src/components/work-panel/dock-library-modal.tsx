@@ -13,7 +13,7 @@ import {
   Pencil,
   Check,
 } from 'lucide-react'
-import { Button, Input, SearchInput } from '@ihui/ui-react'
+import { Button, Input, InputShell, SearchInput } from '@ihui/ui-react'
 import { formatMonthDayTime } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
@@ -193,25 +193,29 @@ export function DockLibraryModal({
           {tab === 'bookmarks' ? (
             <div className="space-y-0.5">
               <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
-                <Input
-                  type="text"
-                  value={newUrl}
-                  onChange={(e) => setNewUrl(e.target.value)}
-                  placeholder={t('libraryAddUrlPlaceholder')}
-                  aria-label={t('libraryAddUrlPlaceholder')}
-                  className="h-7 min-w-[12rem] flex-1 text-xs"
-                />
-                <Input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder={t('libraryAddTitlePlaceholder')}
-                  aria-label={t('libraryAddTitlePlaceholder')}
-                  className="h-7 w-40 text-xs"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void handleAdd()
-                  }}
-                />
+                <InputShell className="h-7 min-w-[12rem] flex-1 rounded-md bg-background px-0">
+                  <Input
+                    type="text"
+                    value={newUrl}
+                    onChange={(e) => setNewUrl(e.target.value)}
+                    placeholder={t('libraryAddUrlPlaceholder')}
+                    aria-label={t('libraryAddUrlPlaceholder')}
+                    className="h-full px-3 py-0 text-xs"
+                  />
+                </InputShell>
+                <InputShell className="h-7 w-40 rounded-md bg-background px-0">
+                  <Input
+                    type="text"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    placeholder={t('libraryAddTitlePlaceholder')}
+                    aria-label={t('libraryAddTitlePlaceholder')}
+                    className="h-full px-3 py-0 text-xs"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleAdd()
+                    }}
+                  />
+                </InputShell>
                 <Button
                   type="button"
                   size="2xs"
@@ -248,17 +252,19 @@ export function DockLibraryModal({
                     <div className="min-w-0 flex-1">
                       {editingId === b.id ? (
                         <div className="flex items-center gap-1">
-                          <Input
-                            ref={editInputRef}
-                            type="text"
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') void handleSaveEdit(b)
-                              if (e.key === 'Escape') setEditingId(null)
-                            }}
-                            className="h-7 min-w-0 flex-1 text-xs"
-                          />
+                          <InputShell className="h-7 min-w-0 flex-1 rounded-md bg-background px-0">
+                            <Input
+                              ref={editInputRef}
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') void handleSaveEdit(b)
+                                if (e.key === 'Escape') setEditingId(null)
+                              }}
+                              className="h-full px-3 py-0 text-xs"
+                            />
+                          </InputShell>
                           <Button
                             type="button"
                             size="icon-2xs"
