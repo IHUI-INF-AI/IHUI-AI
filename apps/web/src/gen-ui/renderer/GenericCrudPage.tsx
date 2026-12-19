@@ -44,6 +44,7 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
+import { formatDateTimeFields } from '@/lib/format'
 import {
   buildInitialValues,
   compileSpec,
@@ -152,13 +153,36 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
     case 'date': {
       const date = new Date(String(raw))
       if (Number.isNaN(date.getTime())) return <span>{String(raw)}</span>
-      return <span className="tabular-nums">{date.toLocaleDateString()}</span>
+      return (
+        <span className="tabular-nums">
+          {formatDateTimeFields(
+            date,
+            { year: 'numeric', month: 'numeric', day: 'numeric' },
+            { locale: null },
+          )}
+        </span>
+      )
     }
 
     case 'datetime': {
       const date = new Date(String(raw))
       if (Number.isNaN(date.getTime())) return <span>{String(raw)}</span>
-      return <span className="tabular-nums">{date.toLocaleString()}</span>
+      return (
+        <span className="tabular-nums">
+          {formatDateTimeFields(
+            date,
+            {
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              second: '2-digit',
+            },
+            { locale: null },
+          )}
+        </span>
+      )
     }
 
     case 'time': {
