@@ -618,19 +618,21 @@ function finishDynamicHtml(req, res, started, status, outHeaders, body, compress
 }
 
 function rscPrefetchCacheKey(req) {
-  if (!(RSC_PREFETCH_CACHE_TTL_MS > 0) || !jsBundleManifest) return ''
+  if (!(RSC_PREFETCH_CACHE_TTL_MS > 0)) return ''
   if (req.method !== 'GET' || req.headers.authorization || req.headers.range) return ''
   if (String(req.headers.rsc || '') !== '1') return ''
   if (String(req.headers['next-router-prefetch'] || '') !== '1') return ''
   const url = String(req.url || '')
   if (!url.startsWith('/') || url.length > 2048) return ''
   const pathname = url.split('?')[0]
-  if (!resolveBundleRouteKey(pathname)) return ''
+  // 不依赖单包清单新鲜度：蓝绿切流后的单包重建空窗期也要继续给预取加速。
+  if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/ws' || pathname.startsWith('/ws/')) return ''
+  if (pathname.startsWith('/_next/') || pathname.startsWith('/__edge/')) return ''
   const stateTree = String(req.headers['next-router-state-tree'] || '')
   const segment = String(req.headers['next-router-segment-prefetch'] || '')
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
-  const buildKey = String(jsBundleManifest.builtAt || jsBundleManifest.head || '')
+  const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   return `${buildKey}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${String(req.headers['accept-language'] || '')}\n${segment}\n${nextUrl}\n${stateTree}`
 }
 
@@ -1492,6 +1494,7 @@ function syncActiveWebBuild(force = false) {
   loginCacheEpoch += 1
   loginCache.clear()
   loginInflight.clear()
+  rscPrefetchCache.clear()
   reloadEdgeManifestsForBuild()
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
