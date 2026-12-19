@@ -20,7 +20,6 @@ import { Button, Textarea } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import {
-  GAME_KEY_MAP,
   QUALITY_PRESETS,
   base64ToBytes,
   type MonitorInfo,
