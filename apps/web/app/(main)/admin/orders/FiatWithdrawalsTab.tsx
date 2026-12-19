@@ -1,12 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import * as React from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 
@@ -14,6 +14,8 @@ interface FiatWithdrawalRow {
   id: string
   withdrawalNo: string
   userId: string
+  userLabel?: string
+  userEmail?: string | null
   amountCents: number
   actualAmountCents: number
   source: 'principal' | 'profit'
@@ -24,6 +26,9 @@ interface FiatWithdrawalRow {
   status: string
   rejectReason: string | null
   receiptNo: string | null
+  receiptVoucherUrl?: string | null
+  reviewedAt?: string | null
+  completedAt?: string | null
   createdAt: string
 }
 
@@ -48,24 +53,35 @@ const fmt = (cents: number) => `¥${(cents / 100).toFixed(2)}`
 export function FiatWithdrawalsTab() {
   const toast = useToast()
   const [status, setStatus] = React.useState('pending')
+  const [keyword, setKeyword] = React.useState('')
+  const [appliedKeyword, setAppliedKeyword] = React.useState('')
   const [rows, setRows] = React.useState<FiatWithdrawalRow[]>([])
+  const [total, setTotal] = React.useState(0)
   const [loading, setLoading] = React.useState(true)
   const [busyId, setBusyId] = React.useState('')
 
-  const load = React.useCallback(async (nextStatus: string) => {
+  const load = React.useCallback(async (nextStatus: string, kw: string) => {
+    const qs = new URLSearchParams({ status: nextStatus, page: '1', pageSize: '50' })
+    if (kw.trim()) qs.set('keyword', kw.trim())
     const r = await fetchApi<{ items: FiatWithdrawalRow[]; total: number }>(
-      `/api/admin/fiat-account/withdrawals?status=${encodeURIComponent(nextStatus)}&page=1&pageSize=50`,
+      `/api/admin/fiat-account/withdrawals?${qs.toString()}`,
     )
     if (!r.success) throw new Error(r.error || '加载真钱提现申请失败')
     setRows(r.data.items)
+    setTotal(r.data.total ?? r.data.items.length)
   }, [])
 
   React.useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
+    return () => window.clearTimeout(timer)
+  }, [keyword])
+
+  React.useEffect(() => {
     setLoading(true)
-    load(status)
+    load(status, appliedKeyword)
       .catch((e) => toast.error(e instanceof Error ? e.message : '加载真钱提现申请失败'))
       .finally(() => setLoading(false))
-  }, [status, load])
+  }, [status, appliedKeyword, load])
 
   const act = async (row: FiatWithdrawalRow, action: 'approve' | 'reject' | 'complete') => {
     let body: Record<string, string> | undefined
@@ -78,7 +94,8 @@ export function FiatWithdrawalsTab() {
     } else {
       const receiptNo = window.prompt('请输入打款或退款回单号')
       if (!receiptNo || !receiptNo.trim()) return
-      body = { receiptNo: receiptNo.trim() }
+      const receiptVoucherUrl = window.prompt('回单凭证链接（可选，可留空）') || ''
+      body = { receiptNo: receiptNo.trim(), ...(receiptVoucherUrl.trim() ? { receiptVoucherUrl: receiptVoucherUrl.trim() } : {}) }
     }
     setBusyId(row.id)
     try {
@@ -91,7 +108,7 @@ export function FiatWithdrawalsTab() {
         return
       }
       toast.success(action === 'approve' ? '已审核通过' : action === 'reject' ? '已驳回并退回余额' : '已登记完成')
-      await load(status)
+      await load(status, appliedKeyword)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '操作失败')
     } finally {
@@ -104,17 +121,21 @@ export function FiatWithdrawalsTab() {
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="font-semibold">真钱账户提现审核</div>
+            <div className="font-semibold">真钱账户提现审核（共 {total} 笔）</div>
             <p className="text-label text-muted-foreground">
-              审核本金原路退回与收益提现申请；审核通过后按回单登记完成，驳回自动退回余额。
+              审核本金原路退回与收益提现申请；通过后登记回单与凭证完成，驳回自动退回余额。
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void load(status).catch(() => undefined)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void load(status, appliedKeyword).catch(() => undefined)}
+          >
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
             刷新
           </Button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {FILTERS.map((f) => (
             <Button
               key={f.key}
@@ -125,6 +146,14 @@ export function FiatWithdrawalsTab() {
               {f.label}
             </Button>
           ))}
+          <SearchInput
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="单号 / 用户 / 收款账户 / 回单号"
+            aria-label="搜索提现申请"
+            size="sm"
+            wrapperClassName="w-full max-w-xs sm:ml-auto"
+          />
         </div>
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
@@ -146,11 +175,23 @@ export function FiatWithdrawalsTab() {
                     {fmt(row.amountCents)}
                   </div>
                   <div className="text-muted-foreground">
-                    {STATUS_LABELS[row.status] || row.status} · {row.payoutAccount || row.channel}
+                    {STATUS_LABELS[row.status] || row.status} ·{' '}
+                    {row.userLabel || row.userEmail || row.userId} · {row.payoutAccount || row.channel}
                     {row.rechargeOrderNo ? ` · 充值单 ${row.rechargeOrderNo}` : ''}
                     {row.receiptNo ? ` · 回单 ${row.receiptNo}` : ''}
                     {row.rejectReason ? ` · 原因：${row.rejectReason}` : ''}
                   </div>
+                  {row.receiptVoucherUrl ? (
+                    <a
+                      href={row.receiptVoucherUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-label text-primary hover:underline"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      查看回单凭证
+                    </a>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {row.status === 'pending' ? (
@@ -200,4 +241,3 @@ export function FiatWithdrawalsTab() {
     </Card>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
