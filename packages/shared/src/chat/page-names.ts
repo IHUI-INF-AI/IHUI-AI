@@ -171,7 +171,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/model-pricing-console': '定价管控台',
   '/admin/online-users': '在线用户', // 修正:原自动提取值为表头「用户名」
   '/admin/oss': '存储管理',
-  '/admin/points-mall': '积分商城',
+  '/admin/points-mall': '智汇值商城',
   '/admin/private-letters': '私信管理',
   '/admin/promotion-rule': '促销规则',
   '/admin/relay-param-ops': '参数覆盖规则',

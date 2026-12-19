@@ -29,27 +29,27 @@ const costRows: CostRow[] = [
   {
     model: 'DeepSeek V3.2',
     mult: '1x',
-    cost: '1 积分 / 1K Token',
+    cost: '0.01 智汇值 / 1K Token',
     tag: '经济',
     Icon: Gift,
   },
-  { model: 'Qwen-Turbo', mult: '1x', cost: '1 积分 / 1K Token', tag: '经济', Icon: Gift },
-  { model: 'GPT-4o-mini', mult: '1x', cost: '1 积分 / 1K Token', tag: '经济', Icon: Coins },
-  { model: 'Claude Haiku 3.5', mult: '1x', cost: '1 积分 / 1K Token', tag: '经济', Icon: Coins },
-  { model: 'GPT-4o', mult: '3x', cost: '3 积分 / 1K Token', tag: '标准', Icon: Star },
-  { model: 'Claude Sonnet 4.5', mult: '3x', cost: '3 积分 / 1K Token', tag: '标准', Icon: Star },
-  { model: 'Claude Opus 4.5', mult: '10x', cost: '10 积分 / 1K Token', tag: '高级', Icon: Gem },
-  { model: 'o3-mini', mult: '10x', cost: '10 积分 / 1K Token', tag: '高级', Icon: Brain },
-  { model: '旗舰推理模型', mult: '30x', cost: '30 积分 / 1K Token', tag: '旗舰', Icon: Gem },
-  { model: 'Ollama(本地)', mult: '0x', cost: '0 积分', tag: '完全免费', Icon: Gift },
+  { model: 'Qwen-Turbo', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Gift },
+  { model: 'GPT-4o-mini', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Coins },
+  { model: 'Claude Haiku 3.5', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Coins },
+  { model: 'GPT-4o', mult: '3x', cost: '0.03 智汇值 / 1K Token', tag: '标准', Icon: Star },
+  { model: 'Claude Sonnet 4.5', mult: '3x', cost: '0.03 智汇值 / 1K Token', tag: '标准', Icon: Star },
+  { model: 'Claude Opus 4.5', mult: '10x', cost: '0.10 智汇值 / 1K Token', tag: '高级', Icon: Gem },
+  { model: 'o3-mini', mult: '10x', cost: '0.10 智汇值 / 1K Token', tag: '高级', Icon: Brain },
+  { model: '旗舰推理模型', mult: '30x', cost: '0.30 智汇值 / 1K Token', tag: '旗舰', Icon: Gem },
+  { model: 'Ollama(本地)', mult: '0x', cost: '0 智汇值', tag: '完全免费', Icon: Gift },
 ]
 
 const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
-  title: '第 5 章 积分与订阅 — 智汇 AI 使用说明手册',
+  title: '第 5 章 智汇值与订阅 — 智汇 AI 使用说明手册',
   description:
-    '智汇 AI 使用说明手册第 5 章:积分消耗规则、套餐对比、充值、发票、团队共享积分池操作指南。',
+    '智汇 AI 使用说明手册第 5 章:智汇值消耗规则、套餐对比、真钱账户充值兑换、发票、团队共享智汇值池操作指南。',
   alternates: {
     canonical: '/docs/manual/billing',
     languages: {
@@ -57,12 +57,12 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: '第 5 章 积分与订阅 — 智汇 AI',
-    description: '积分规则、套餐对比、充值、发票、共享池。',
+    title: '第 5 章 智汇值与订阅 — 智汇 AI',
+    description: '智汇值规则、套餐对比、充值、发票、共享池。',
     url: `${SITE_URL}/docs/manual/billing`,
     type: 'article',
     images: [
-      { url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 积分订阅' },
+      { url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 智汇值订阅' },
     ],
   },
 }
@@ -75,20 +75,20 @@ export default function ManualBillingPage() {
         <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
           第 05 章 · 使用说明手册
         </div>
-        <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">积分与订阅</h1>
+        <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">智汇值与订阅</h1>
         <p className="font-[weight:inherit] text-body text-muted-foreground min-[768px]:text-base">
-          智汇 AI 用积分计费,一套积分全模型通用,无需每家厂商单独充值。
-          本章教你查积分、充值、订阅套餐、开发票。
+          智汇 AI 用智汇值计费,一套智汇值全模型通用,无需每家厂商单独充值。
+          本章教你查智汇值、充值兑换、订阅套餐、开发票。
         </p>
       </header>
 
-      {/* 积分规则 */}
+      {/* 智汇值规则 */}
       <section id="credits-rule" className="mt-10 space-y-3">
-        <h2 className="text-heading font-bold">5.1 积分消耗规则</h2>
+        <h2 className="text-heading font-bold">5.1 智汇值消耗规则</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <p>
-            <strong>1 积分 = 1 分钱（¥0.01）</strong>。LLM 按 token 计费：1 积分 ≈ 1000 token ×
-            模型倍率；图片 / 视频 / 语音按次或按秒报价，价格直接来自模型定价表。
+            <strong>1 智汇值 = 1 元（100 分）</strong>。LLM 按 token 计费：每 1000 token 消耗
+            0.01 智汇值 × 模型倍率；图片 / 视频 / 语音按次或按秒报价，价格直接来自模型定价表。
           </p>
           <div className="space-y-2">
             {costRows.map(({ model, mult, cost, tag, Icon }, i) => (
@@ -108,32 +108,31 @@ export default function ManualBillingPage() {
           </div>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
-            <strong>省积分技巧</strong>:日常对话用 DeepSeek(几乎免费),重要任务才用 GPT-4o / Claude。
-            1000 积分用 DeepSeek 可对话 5000+ 轮,用 GPT-4o 只能 50
-            轮。图片、视频、语音按模型定价表单独计价,不套用 LLM 倍率。
+            <strong>省智汇值技巧</strong>:日常对话用 DeepSeek 等经济模型,重要任务才用 GPT-4o / Claude
+            等高价模型。图片、视频、语音按模型定价表单独计价,不套用 LLM 倍率。
           </p>
         </div>
       </section>
 
-      {/* 查积分 */}
+      {/* 查智汇值 */}
       <section id="check-credits" className="mt-10 space-y-3">
-        <h2 className="text-heading font-bold">5.2 查看积分余额与消耗</h2>
+        <h2 className="text-heading font-bold">5.2 查看智汇值余额与消耗</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <ul className="ml-4 list-disc space-y-1">
             <li>
-              <strong>右上角</strong>:头像旁实时显示余额(如"1,234 积分")
+              <strong>右上角</strong>:头像旁实时显示余额(如"1,234.56 智汇值")
             </li>
             <li>
-              <strong>设置 → 积分</strong>:详细记录
+              <strong>资产 → 智汇值</strong>:详细记录
               <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 mt-1 text-label">
                 <li>当前余额</li>
                 <li>本月消耗(按日折线图)</li>
                 <li>按模型 / Agent 维度的消耗分布</li>
-                <li>最近 30 天的消耗流水(时间 / Agent / 模型 / Token / 积分)</li>
+                <li>最近 30 天的消耗流水(时间 / Agent / 模型 / Token / 智汇值)</li>
               </ul>
             </li>
             <li>
-              <strong>预警</strong>:余额低于 100 积分自动邮件提醒
+              <strong>预警</strong>:余额低于 1 智汇值（100 分）自动提醒
             </li>
           </ul>
         </div>
@@ -151,7 +150,7 @@ export default function ManualBillingPage() {
             <p className="mt-1 text-display font-bold">¥0</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">永久免费</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
-              <li>每天赠送 100 积分(当天有效,跨日清零)</li>
+              <li>每天赠送 1 智汇值（100 分，当天有效，跨日清零）</li>
               <li>全模型可用(含 GPT-4o / Claude)</li>
               <li>3 个 Agent / 1 个知识库(1GB)</li>
               <li>历史对话保留 30 天</li>
@@ -168,7 +167,7 @@ export default function ManualBillingPage() {
               按月订阅,随时取消
             </p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
-              <li>按月发放 AI 预算 / 配额(不直接发积分,额度以订阅页为准)</li>
+              <li>按月发放 AI 预算 / 配额(不直接发智汇值,额度以订阅页为准)</li>
               <li>优先队列(高峰期不排队)</li>
               <li>无限 Agent / 10 个知识库(各 5GB)</li>
               <li>历史对话永久保留</li>
@@ -187,7 +186,7 @@ export default function ManualBillingPage() {
               / 5 人(每加 1 人 +¥49)
             </p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
-              <li>共享 AI 预算 / 配额(不直接发积分,额度以订阅页为准)</li>
+              <li>共享 AI 预算 / 配额(不直接发智汇值,额度以订阅页为准)</li>
               <li>5 个成员席位</li>
               <li>完整 RBAC(7 级角色)</li>
               <li>团队知识库共享(100GB)</li>
@@ -204,7 +203,7 @@ export default function ManualBillingPage() {
             <p className="mt-1 text-display font-bold">定制</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">联系销售</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
-              <li>不限席位 / 不限积分</li>
+              <li>不限席位 / 不限智汇值</li>
               <li>私有化部署(数据 100% 自有)</li>
               <li>SSO + LDAP / AD 同步</li>
               <li>审计日志 3 年 + SIEM 对接</li>
@@ -218,22 +217,22 @@ export default function ManualBillingPage() {
 
       {/* 充值 */}
       <section id="recharge" className="mt-10 space-y-3">
-        <h2 className="text-heading font-bold">5.4 充值钱包并兑换 AI 积分</h2>
+        <h2 className="text-heading font-bold">5.4 充值真钱账户并兑换智汇值</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
-            <li>设置 → 钱包 → "充值",选择档位并完成支付,到账金额进入钱包余额(单位:分)</li>
-            <li>打开 设置 → 钱包 → "钱包余额兑换 AI 积分",输入要兑换的积分数(最低 100,即 ¥1)</li>
-            <li>确认后按 1 分 = 1 积分实时到账;同一幂等键不会重复扣款</li>
-            <li>支付方式:支付宝 / 微信 / PayPal / USDT / 公对公转账</li>
+            <li>打开 资产 → 真钱账户 → "充值",选择微信支付 / 支付宝 / USDT 并完成支付,到账金额进入真钱账户本金(可原路退回)</li>
+            <li>在真钱账户点击 "手动兑换智汇值",输入要兑换的金额(最低 1 元)</li>
+            <li>确认后按 1 元 = 1 智汇值实时到账;按赠金 → 收益 → 本金顺序扣减</li>
+            <li>银行卡、信用卡可在微信或支付宝收银台选择付款</li>
           </ol>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
-            <strong>两本账别混</strong>:钱包余额用于充值、提现、Relay 转账;AI
-            对话、Crew、股票、生涯建议、智能体与媒体生成全部只扣 AI
-            积分。两者通过兑换桥打通,不再把钱包余额直接当积分扣。
+            <strong>两本账别混</strong>:真钱账户用于储值、提现与收益结算;智汇值用于 AI
+            对话、Crew、股票、生涯建议、智能体与媒体生成等平台消耗。两者只通过 1:1
+            手动兑换打通,兑换后的智汇值不能退回真钱账户。
           </p>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
-            <strong>积分有效期</strong>:兑换后的积分长期有效;每日赠送的 100 积分当天有效,跨日清零。
+            <strong>智汇值有效期</strong>:兑换后的智汇值长期有效;每日赠送的 1 智汇值(100 分)当天有效,跨日清零。
           </p>
         </div>
       </section>
@@ -243,7 +242,7 @@ export default function ManualBillingPage() {
         <h2 className="text-heading font-bold">5.5 申请发票</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
-            <li>设置 → 积分 → "账单与发票"</li>
+            <li>设置 → 账单与发票</li>
             <li>选择要开票的订单(可合并多单)</li>
             <li>
               填写发票信息:
@@ -264,7 +263,7 @@ export default function ManualBillingPage() {
 
       {/* 共享池 */}
       <section id="shared-pool" className="mt-10 space-y-3">
-        <h2 className="text-heading font-bold">5.6 团队共享积分池(Team / Enterprise)</h2>
+        <h2 className="text-heading font-bold">5.6 团队共享智汇值池(Team / Enterprise)</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <ul className="ml-4 list-disc space-y-1">
             <li>Admin 一次充值,全团队共享</li>

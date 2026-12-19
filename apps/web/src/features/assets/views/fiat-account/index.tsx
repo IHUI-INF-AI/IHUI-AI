@@ -19,6 +19,10 @@ import {
   fiatTxTypeLabel,
   fiatWithdrawStatusLabel,
 } from '@/lib/fiat-labels'
+import {
+  pickAvailableFiatPayMethod,
+  type FiatPayMethod,
+} from '@/lib/fiat-recharge-channel'
 
 interface FiatSummary {
   account: {
@@ -96,8 +100,6 @@ interface UsdtCreateData {
   amountCents: number
 }
 
-type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
-
 const fmt = (cents: number) => `¥${(cents / 100).toFixed(2)}`
 const toCents = (raw: string) => {
   const value = Number(raw)
@@ -146,6 +148,7 @@ export default function FiatAccountView() {
     ])
     if (!sumRes.success) throw new Error(errorText(sumRes, '加载真钱账户失败'))
     setSummary(sumRes.data)
+    setPayMethod((prev) => pickAvailableFiatPayMethod(sumRes.data.channels, prev) ?? prev)
     setTxs(txRes.success ? txRes.data.items : [])
     setTxTotal(txRes.success ? txRes.data.total : 0)
     const nextOrders = orderRes.success ? orderRes.data : []
@@ -258,6 +261,10 @@ export default function FiatAccountView() {
   }, [usdtOrderId])
 
   const onRecharge = async () => {
+    if (!summary?.channels.some((c) => c.code === payMethod && c.available)) {
+      toast.error('当前充值渠道暂未开通，请选择其他可用渠道')
+      return
+    }
     const yuan = Number(rechargeYuan)
     if (!Number.isInteger(yuan) || yuan < 1) {
       toast.error('请输入整数金额，至少 1 元')
@@ -388,7 +395,10 @@ export default function FiatAccountView() {
   const acc = summary.account
   const selectedOrder = orders.find((o) => o.orderNo === rechargeOrderNo)
   const availableOrders = orders.filter((o) => o.refundableCents > 0)
-  const selectedMethodName = summary.channels.find((c) => c.code === payMethod)?.name ?? '微信支付'
+  const selectedChannel = summary.channels.find((c) => c.code === payMethod)
+  const selectedChannelAvailable = Boolean(selectedChannel?.available)
+  const hasAvailableChannel = summary.channels.some((c) => c.available)
+  const selectedMethodName = selectedChannel?.name ?? '可用渠道'
 
   return (
     <div className="space-y-4">
@@ -460,10 +470,16 @@ export default function FiatAccountView() {
             </div>
             <Button
               className="w-full"
-              disabled={busy === 'recharge'}
+              disabled={busy === 'recharge' || !selectedChannelAvailable}
               onClick={() => void onRecharge()}
             >
-              {busy === 'recharge' ? '正在创建支付订单…' : `用${selectedMethodName}充值`}
+              {busy === 'recharge'
+                ? '正在创建支付订单…'
+                : !hasAvailableChannel
+                  ? '暂无可用充值渠道'
+                  : !selectedChannelAvailable
+                    ? '请选择已开通的充值渠道'
+                    : `用${selectedMethodName}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
               支持微信、支付宝及 USDT
