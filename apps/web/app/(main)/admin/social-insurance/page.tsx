@@ -167,10 +167,22 @@ export default function SocialInsurancePage() {
         api<EntryInfo>(`${BASE}/entry`).catch(() => null),
       ])
       let nextSummary = data
-      if (!data.profile) {
+      const currentProfile = data.profile
+      const needsAutoFill =
+        !currentProfile ||
+        !currentProfile.insuredName?.trim() ||
+        !currentProfile.insuredIdCard?.trim() ||
+        !currentProfile.insuredPhone?.trim()
+      if (needsAutoFill) {
         try {
-          // 首次进入自动从账户实名认证信息带出姓名/身份证号/手机号，不再让人手抄。
-          await api(`${BASE}/profile/auto-fill`, { method: 'POST', body: JSON.stringify({}) })
+          // 首次进入或历史档案缺姓名/身份证号/手机号时，自动从账户实名认证信息补齐，不再让人手抄。
+          await api(`${BASE}/profile/auto-fill`, {
+            method: 'POST',
+            body: JSON.stringify({
+              insuredType: currentProfile?.insuredType ?? 'flexible',
+              regionName: currentProfile?.regionName ?? '长春市',
+            }),
+          })
           nextSummary = await api<Summary>(`${BASE}/summary`)
         } catch {
           // 账户未实名认证等情况保留下方手工表单兜底。

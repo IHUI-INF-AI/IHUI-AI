@@ -68,6 +68,8 @@ interface StopMetaItem {
   channelLabel: string
   options: string[]
   defaultReason: string
+  defaultNote?: string
+  noteDefaults?: Record<string, string>
   reasonRequired: boolean
   noteHint: string
   maxMaterials: number
@@ -208,6 +210,13 @@ export function PersonalOfficialPanel({
         const next = { ...prev }
         for (const item of metaRes.items) {
           if (!next[item.jobType]) next[item.jobType] = item.defaultReason || item.options[0] || ''
+        }
+        return next
+      })
+      setNotes((prev) => {
+        const next = { ...prev }
+        for (const item of metaRes.items) {
+          if (!next[item.jobType]?.trim() && item.defaultNote) next[item.jobType] = item.defaultNote
         }
         return next
       })
@@ -929,9 +938,19 @@ export function PersonalOfficialPanel({
                           <NativeSelect
                             className={`${field} mt-1 h-8`}
                             value={reasonValue}
-                            onChange={(e) =>
-                              setReasons((prev) => ({ ...prev, [item.jobType]: e.target.value }))
-                            }
+                            onChange={(e) => {
+                              const nextReason = e.target.value
+                              const prevDefault = itemMeta?.noteDefaults?.[reasonValue] ?? ''
+                              const nextDefault = itemMeta?.noteDefaults?.[nextReason] ?? ''
+                              setReasons((prev) => ({ ...prev, [item.jobType]: nextReason }))
+                              setNotes((prev) => {
+                                const current = (prev[item.jobType] ?? '').trim()
+                                if (!current || current === prevDefault) {
+                                  return { ...prev, [item.jobType]: nextDefault }
+                                }
+                                return prev
+                              })
+                            }}
                           >
                             {reasonOptions.map((reason) => (
                               <option key={reason} value={reason}>
