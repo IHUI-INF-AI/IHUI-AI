@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useMounted } from '@/hooks/use-mounted'
 
 interface ClientOnlyProps {
   children: React.ReactNode
@@ -24,10 +25,7 @@ interface ClientOnlyProps {
  *   </ClientOnly>
  */
 export function ClientOnly({ children, fallback = null }: ClientOnlyProps): React.ReactElement {
-  const [mounted, setMounted] = React.useState<boolean>(false)
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useMounted()
   return mounted ? <>{children}</> : <>{fallback}</>
 }
 

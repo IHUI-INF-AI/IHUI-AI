@@ -12,6 +12,7 @@ import {
   fiatWithdrawChannelLabel,
   fiatWithdrawStatusLabel,
 } from '../src/lib/fiat-labels'
+import { pickAvailableFiatPayMethod } from '../src/lib/fiat-recharge-channel'
 
 const root = join(__dirname, '..')
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
@@ -53,5 +54,28 @@ describe('真钱账户界面业务中文标签', () => {
     expect(adminPage).not.toContain('{t.source}')
     expect(adminPage).not.toContain('UUID')
     expect(withdrawTab).not.toContain('const STATUS_LABELS')
+  })
+
+  it('默认微信不可用时自动切到已开通渠道，无可用渠道时不伪装成微信支付', () => {
+    const channels = [
+      { code: 'wechat', name: '微信支付', available: false },
+      { code: 'alipay', name: '支付宝', available: true },
+      { code: 'usdt_trc20', name: 'USDT（TRC20）', available: true },
+    ]
+    expect(pickAvailableFiatPayMethod(channels, 'wechat')).toBe('alipay')
+    expect(pickAvailableFiatPayMethod(channels, 'alipay')).toBe('alipay')
+    expect(pickAvailableFiatPayMethod(channels, 'usdt_trc20')).toBe('usdt_trc20')
+    expect(
+      pickAvailableFiatPayMethod(
+        channels.map((c) => ({ ...c, available: false })),
+        'wechat',
+      ),
+    ).toBeNull()
+
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('pickAvailableFiatPayMethod')
+    expect(userPage).not.toContain("?? '微信支付'")
+    expect(userPage).toContain('当前充值渠道暂未开通')
+    expect(userPage).toContain('暂无可用充值渠道')
   })
 })

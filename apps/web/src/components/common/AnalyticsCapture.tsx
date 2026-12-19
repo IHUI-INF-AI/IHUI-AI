@@ -27,6 +27,7 @@ import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { stripUrlCredentialSegments } from '@ihui/shared/utils/sanitize-url'
 import { useAuthStore } from '@/stores/auth'
+import { getVisitSessionId } from '@/lib/visit-session'
 import { isAnalyticsEnabled, refreshAnalyticsConsent } from '@/hooks/use-analytics'
 
 const REPORT_URL = '/api/analytics/track' // method: POST
@@ -34,19 +35,6 @@ const REPORT_URL = '/api/analytics/track' // method: POST
 // 常见文档/下载扩展名
 const DOWNLOAD_RE =
   /\.(pdf|docx?|xlsx?|pptx?|zip|rar|7z|tar|gz|mp4|mp3|wav|png|jpe?g|webp|gif)(\?|#|$)/i
-
-function getSessionId(): string {
-  try {
-    let sid = sessionStorage.getItem('ihui_visit_sid')
-    if (!sid) {
-      sid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-      sessionStorage.setItem('ihui_visit_sid', sid)
-    }
-    return sid
-  } catch {
-    return ''
-  }
-}
 
 /** 图标按钮 aria-label 的最长采信长度:超过它的是"把整份清单塞进 aria-label"的那类
  * (如直达面板 trigger 的 Intl.ListFormat 全量项),截断后仍是长串噪声,宁可不采信。 */
@@ -141,7 +129,7 @@ export function AnalyticsCapture() {
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    const sid = getSessionId()
+    const sid = getVisitSessionId()
     const path = pathname ?? window.location.pathname
 
     const emit = (name: string, label: string, extra: Record<string, unknown> = {}) => {

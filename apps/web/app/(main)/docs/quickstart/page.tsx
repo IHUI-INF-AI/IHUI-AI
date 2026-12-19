@@ -51,7 +51,7 @@ const quickstartJsonLd = {
           '@type': 'HowToStep',
           position: 1,
           name: '注册账号',
-          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 100 积分(当天有效)。',
+          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 1 智汇值(100 分,当天有效)。',
           url: 'https://www.aizhs.top/sso/register',
           image: 'https://www.aizhs.top/images/logo.png',
         },
@@ -67,7 +67,7 @@ const quickstartJsonLd = {
           '@type': 'HowToStep',
           position: 3,
           name: '配置 AI 模型',
-          text: '在模型管理页面(https://www.aizhs.top/models)选择 AI 模型(支持 OpenAI GPT-4o、Claude 4、Gemini 2.5、通义千问、DeepSeek 等 100+ 主流模型),或使用智汇 AI 统一积分。',
+          text: '在模型管理页面(https://www.aizhs.top/models)选择 AI 模型(支持 OpenAI GPT-4o、Claude 4、Gemini 2.5、通义千问、DeepSeek 等 100+ 主流模型),或使用智汇 AI 统一智汇值。',
           url: 'https://www.aizhs.top/models',
         },
         {
@@ -151,7 +151,7 @@ const quickstartJsonLd = {
           name: 'IHUI AI 适合什么人使用?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'IHUI AI 适合:AI 应用开发者(搭建/分发/变现 Agent)、企业 IT(私有化 AI 能力中心,数据不出域)、团队负责人(多用户协作,统一知识库,统一计费)、独立开发者/创业者(发布 Agent 到市场,被动收入)、教育培训(课程 Agent,7×24 答疑)、客服团队(AI 客服 + 人工协同)、内容创作者(多模态生成,统一积分池)。',
+            text: 'IHUI AI 适合:AI 应用开发者(搭建/分发/变现 Agent)、企业 IT(私有化 AI 能力中心,数据不出域)、团队负责人(多用户协作,统一知识库,统一计费)、独立开发者/创业者(发布 Agent 到市场,被动收入)、教育培训(课程 Agent,7×24 答疑)、客服团队(AI 客服 + 人工协同)、内容创作者(多模态生成,统一智汇值池)。',
           },
         },
         {
@@ -159,7 +159,7 @@ const quickstartJsonLd = {
           name: 'IHUI AI 和 Dify、FastGPT 有什么区别?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Dify 偏 Web 端 LLM 应用开发;FastGPT 专注知识库 Q&A。IHUI AI 是六端同源的全栈 AI 操作系统,集成 Agent 市场 + 知识库 RAG + 多模型调度 + MCP + 工作流 + 团队协作 + 积分计费,Apache 2.0 开源,支持私有化部署。',
+            text: 'Dify 偏 Web 端 LLM 应用开发;FastGPT 专注知识库 Q&A。IHUI AI 是六端同源的全栈 AI 操作系统,集成 Agent 市场 + 知识库 RAG + 多模型调度 + MCP + 工作流 + 团队协作 + 智汇值计费,Apache 2.0 开源,支持私有化部署。',
           },
         },
         {
@@ -167,7 +167,7 @@ const quickstartJsonLd = {
           name: '需要付费吗?有免费版吗?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: '有免费版。每天赠送 100 积分(当天有效),全模型可试用,无需信用卡;需要更多可在钱包充值后按 1 分 = 1 积分兑换。Pro 版 ¥49/月,按月发放 AI 预算 / 配额 + 优先队列 + 高级 RAG。Team 版 ¥299/月/人,提供共享 AI 预算 + RBAC + 审计日志。企业版支持私有化部署,定制报价。',
+            text: '有免费版。每天赠送 1 智汇值(100 分,当天有效),全模型可试用,无需信用卡;需要更多可在真钱账户充值后按 1 元 = 1 智汇值手动兑换。Pro 版 ¥49/月,按月发放 AI 预算 / 配额 + 优先队列 + 高级 RAG。Team 版 ¥299/月/人,提供共享 AI 预算 + RBAC + 审计日志。企业版支持私有化部署,定制报价。',
           },
         },
         {
@@ -306,7 +306,7 @@ export default function QuickstartPage() {
                   <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
                     https://www.aizhs.top/sso/register
                   </a>
-                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 100 积分(当天有效)。
+                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 1 智汇值(100 分,当天有效)。
                 </p>
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
                   <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />

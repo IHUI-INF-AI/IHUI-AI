@@ -89,7 +89,7 @@ export const chapters = {
   '02': { href: '/docs/manual/ai-chat', num: '02', title: 'AI 对话' },
   '03': { href: '/docs/manual/agent', num: '03', title: '使用 Agent' },
   '04': { href: '/docs/manual/knowledge-base', num: '04', title: '知识库' },
-  '05': { href: '/docs/manual/billing', num: '05', title: '积分与订阅' },
+  '05': { href: '/docs/manual/billing', num: '05', title: '智汇值与订阅' },
   '06': { href: '/docs/manual/account', num: '06', title: '账户设置' },
   '07': { href: '/docs/manual/faq', num: '07', title: '常见问题' },
   '08': { href: '/docs/manual/developer-access', num: '08', title: '开发者接入' },

@@ -73,14 +73,14 @@ export default function ManualGettingStartedPage() {
               </ul>
             </li>
             <li>
-              注册成功后,每天自动赠送 <strong>100 积分</strong>
-              (当天有效,跨日清零);需要更多可在钱包充值后按 1 分 = 1 积分兑换
+              注册成功后,每天自动赠送 <strong>1 智汇值（100 分）</strong>
+              (当天有效,跨日清零);需要更多可在真钱账户充值后按 1 元 = 1 智汇值手动兑换
             </li>
           </ol>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>提示</strong>:无需信用卡,无隐藏消费;平台不提供免费模型,所有 AI
-            调用都按积分计费,积分用完可充值或在钱包按 1 分 = 1 积分兑换。
+            调用都按智汇值计费,智汇值用完可在真钱账户充值后按 1 元 = 1 智汇值手动兑换。
           </p>
         </div>
         <ManualFigure
@@ -141,7 +141,7 @@ export default function ManualGettingStartedPage() {
                 <strong>历史对话</strong>:查看过往对话记录
               </li>
               <li>
-                <strong>设置</strong>:账户、积分、API Key 等
+                <strong>设置</strong>:账户、智汇值、API Key 等
               </li>
             </ul>
           </div>
@@ -163,7 +163,7 @@ export default function ManualGettingStartedPage() {
             </p>
             <ul className="font-[weight:inherit] ml-4 mt-1 list-disc space-y-1 text-label">
               <li>头像点击 → 下拉菜单(个人资料/设置/退出)</li>
-              <li>积分余额实时显示</li>
+              <li>智汇值余额实时显示</li>
               <li>主题切换(亮色/暗色/跟随系统)</li>
             </ul>
           </div>
@@ -210,7 +210,7 @@ export default function ManualGettingStartedPage() {
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>切换模型</strong>:顶部模型选择器,默认 GPT-4o,可切 Claude / 通义 / DeepSeek 等。
-            贵模型消耗积分多,便宜模型(DeepSeek)几乎免费。
+            贵模型消耗智汇值多,便宜模型(DeepSeek)几乎免费。
           </p>
         </div>
       </section>

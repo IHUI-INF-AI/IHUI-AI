@@ -28,7 +28,7 @@ const manualJsonLd = {
       '@id': 'https://www.aizhs.top/docs/manual#list',
       name: '智汇 AI 使用说明手册目录',
       description:
-        '面向终端用户的智汇 AI 使用说明手册,从注册登录到 AI 对话、Agent 使用、知识库、积分订阅、账户设置、常见问题全流程图文教程。',
+        '面向终端用户的智汇 AI 使用说明手册,从注册登录到 AI 对话、Agent 使用、知识库、智汇值订阅、账户设置、常见问题全流程图文教程。',
       itemListElement: [
         {
           '@type': 'ListItem',
@@ -57,7 +57,7 @@ const manualJsonLd = {
         {
           '@type': 'ListItem',
           position: 5,
-          name: '积分与订阅',
+          name: '智汇值与订阅',
           url: 'https://www.aizhs.top/docs/manual/billing',
         },
         {
