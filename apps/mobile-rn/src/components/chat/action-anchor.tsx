@@ -6,17 +6,10 @@
 
 import { type ReactNode } from 'react'
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { OptionChip } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
 import { useI18n } from '../../i18n'
 
 /**
@@ -138,22 +131,8 @@ const styles = StyleSheet.create({
   // 属"能跑但各端不一致"的写法(iOS/Android 行内视图命中区域与基线对齐都有差异),
   // 这里要的是**可预测的点击区域**,故让文字片段与芯片同为行内块、随行换行。
   anchorChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['2xs'],
+    alignSelf: 'center',
     marginVertical: rnSpacing['2xs'],
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.muted,
-  },
-  // 用户气泡(brand.cta 实底)上的芯片:cta/ctaForeground 是**成对**的明暗翻面档,
-  // 与 msgBubbleUser / msgTextUser 同一口径,不另取一档色。
-  anchorChipUser: {
-    borderColor: tokens.line.selected,
-    backgroundColor: tokens.brand.ctaForeground,
   },
   anchorChipLabel: {
     fontSize: rnType.bodySm.size,
@@ -199,20 +178,24 @@ export function ActionAnchorChip({
   }
   const ink = isUser ? tokens.brand.cta : tokens.brandAccent.deep
   return (
-    <Tappable
-      style={[styles.anchorChip, isUser ? styles.anchorChipUser : null]}
-      hitSlop={6}
+    <OptionChip
       onPress={() => {
         onActionAnchor(anchor)
       }}
-      accessibilityRole="button"
+      label={anchor.label}
+      leading={<MousePointerClick size={ICON_SIZES.sm} color={ink} />}
+      variant="soft"
+      palette={{
+        inactiveBg: isUser ? tokens.brand.ctaForeground : tokens.surface.muted,
+        inactiveBorder: isUser ? tokens.line.selected : tokens.line.container,
+        inactiveText: ink,
+        inactiveWeight: FONT_WEIGHTS.semibold,
+      }}
+      textStyle={[textStyle, styles.anchorChipLabel, isUser ? styles.anchorChipLabelUser : null]}
+      hitSlop={6}
       accessibilityLabel={t('chat.actionRunA11y', { label: anchor.label })}
-    >
-      <MousePointerClick size={ICON_SIZES.sm} color={ink} />
-      <Text style={[textStyle, styles.anchorChipLabel, isUser ? styles.anchorChipLabelUser : null]}>
-        {anchor.label}
-      </Text>
-    </Tappable>
+      style={styles.anchorChip}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
