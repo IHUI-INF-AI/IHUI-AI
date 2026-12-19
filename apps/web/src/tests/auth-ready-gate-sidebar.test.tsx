@@ -32,7 +32,7 @@ vi.mock('@/components/chat/conversation-export', () => ({
   downloadConversationJson: vi.fn(),
   downloadConversationSnapshot: vi.fn(),
   downloadConversationShareCard: vi.fn(),
-  copyConversationShareLink: vi.fn(),
+  shareConversationLink: vi.fn(),
   printConversationPdf: vi.fn(),
 }))
 vi.mock('@/components/chat/issue-bind-dialog', () => ({

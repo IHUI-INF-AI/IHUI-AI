@@ -87,7 +87,7 @@ export interface ArticleListScreenProps extends ListPaginationProps {
   onRefresh: () => void
   /** 点击文章卡片回调,平台注入导航跳转 */
   onPressItem: (item: ArticleListItem) => void
-  /** 文章分享回调（RN 资讯屏注入）；缺省不渲染分享按钮 */
+  /** 点击文章卡片分享按钮回调(缺省不渲染分享入口) */
   onShareItem?: (item: ArticleListItem) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
