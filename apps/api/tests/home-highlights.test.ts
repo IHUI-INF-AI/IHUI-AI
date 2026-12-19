@@ -1,0 +1,129 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { describe, expect, it } from 'vitest'
+import {
+  APP_UPDATE_WINDOW_MS,
+  buildAppVersionHighlights,
+  buildFeatureHighlights,
+  buildHomeHighlights,
+  cleanFeatureSubject,
+  FEATURE_WINDOW_MS,
+  parseGitLogOutput,
+} from '../src/services/home-highlights.js'
+
+const NOW = Date.parse('2026-12-19T12:00:00+08:00')
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+const iso = (offsetMs: number) => new Date(NOW + offsetMs).toISOString()
+
+describe('首页全自动动态 sources', () => {
+  it('应用更新:取近 30 天最新的手机端 latest 版本,忽略网页端与过期版本', () => {
+    const items = buildAppVersionHighlights(
+      [
+        { platform: 'ios', version: '1.34.7', buildNumber: 103407000, createdAt: iso(-10 * DAY), status: 'latest' },
+        { platform: 'ios', version: '1.34.8', buildNumber: 103408000, createdAt: iso(-1 * DAY), status: 'latest' },
+        { platform: 'android', version: '1.34.7', buildNumber: 103407000, createdAt: iso(-2 * DAY), status: 'latest' },
+        { platform: 'web', version: '1.33.4', buildNumber: 103304000, createdAt: iso(-3 * HOUR), status: 'latest' },
+      ],
+      NOW,
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      id: 'ver-ios-1.34.8',
+      kind: 'app-update',
+      text: '手机端 1.34.8 已上线',
+      href: '/download',
+      isNew: true,
+    })
+  })
+
+  it('应用更新:超过 30 天或没有手机端 latest 版本时为空', () => {
+    const old = buildAppVersionHighlights(
+      [{ platform: 'android', version: '1.30.0', createdAt: iso(-APP_UPDATE_WINDOW_MS - HOUR), status: 'latest' }],
+      NOW,
+    )
+    expect(old).toEqual([])
+    expect(
+      buildAppVersionHighlights(
+        [{ platform: 'web', version: '1.33.4', createdAt: iso(-HOUR), status: 'latest' }],
+        NOW,
+      ),
+    ).toEqual([])
+  })
+
+  it('能力上新:剔除内部/样式/测试提交,去掉括号补充与定向说明,截断过长标题', () => {
+    expect(cleanFeatureSubject('feat(social-insurance): 停保参保材料自动生成并挂载')).toBe(
+      '停保参保材料自动生成并挂载',
+    )
+    expect(
+      cleanFeatureSubject('feat(web): 首页公告栏升级为「最新动态」播报条(公告+活动自动聚合；定向说明:守门 --no-guard)'),
+    ).toBe('首页公告栏升级为「最新动态」播报条')
+    expect(
+      cleanFeatureSubject('feat(web): 新页面标题(公告+活动自动聚合；定向说明:守门 --no-guard 未闭合'),
+    ).toBe('新页面标题')
+    expect(cleanFeatureSubject('feat(i18n): 全部页面本地化')).toBeNull()
+    expect(cleanFeatureSubject('feat(search): 搜索面板第 12 轮 — 美化')).toBeNull()
+    expect(cleanFeatureSubject('feat(master): 驾驶舱页签键盘导航与草稿留存')).toBeNull()
+    expect(cleanFeatureSubject('feat(api): 新增充值下单接口')).toBeNull()
+    expect(cleanFeatureSubject('fix(web): 修复样式')).toBeNull()
+    const long = cleanFeatureSubject(`feat(web): ${'这是一段特别长的用户可感知新能力描述文案'.repeat(3)}`)
+    expect(Array.from(long ?? '')).toHaveLength(34)
+    expect(long?.endsWith('…')).toBe(true)
+  })
+
+  it('能力上新:只取近 14 天、按时间倒序去重并受条数上限约束', () => {
+    const commits = [
+      { hash: 'a1', date: iso(-1 * DAY), subject: 'feat(fiat): 真钱账户支持链上转账充值' },
+      { hash: 'a2', date: iso(-2 * DAY), subject: 'feat(web): 真钱账户支持链上转账充值' },
+      { hash: 'a3', date: iso(-3 * HOUR), subject: 'feat(desktop): 内置浏览器支持下载控制' },
+      { hash: 'o1', date: iso(-FEATURE_WINDOW_MS - HOUR), subject: 'feat(web): 很久以前的功能' },
+      { hash: 'i1', date: iso(-4 * HOUR), subject: 'feat(i18n): 页面本地化' },
+    ]
+    const items = buildFeatureHighlights(commits, NOW, 2)
+    expect(items.map((i) => i.text)).toEqual(['内置浏览器支持下载控制', '真钱账户支持链上转账充值'])
+    expect(items[0]).toEqual(
+      expect.objectContaining({
+        id: 'feat-a3',
+        kind: 'feature',
+        text: '内置浏览器支持下载控制',
+        isNew: true,
+      }),
+    )
+    expect(items[1]?.id).toBe('feat-a1'
+    )
+  })
+
+  it('能力上新:去重后仍按时间倒序,且不超过上限', () => {
+    const commits = [
+      { hash: 'h1', date: iso(-1 * HOUR), subject: 'feat(web): 新增能力甲' },
+      { hash: 'h2', date: iso(-2 * HOUR), subject: 'feat(web): 新增能力甲' },
+      { hash: 'h3', date: iso(-3 * HOUR), subject: 'feat(web): 新增能力乙' },
+      { hash: 'h4', date: iso(-4 * HOUR), subject: 'feat(web): 新增能力丙' },
+    ]
+    const items = buildFeatureHighlights(commits, NOW, 2)
+    expect(items.map((i) => i.text)).toEqual(['新增能力甲', '新增能力乙'])
+    expect(items[0]?.id).toBe('feat-h1')
+  })
+
+  it('汇总时应用更新在前、能力上新在后', () => {
+    const items = buildHomeHighlights({
+      versions: [
+        { platform: 'android', version: '1.34.7', createdAt: iso(-HOUR), status: 'latest' },
+      ],
+      commits: [{ hash: 'c1', date: iso(-2 * HOUR), subject: 'feat(web): 新增跨端同步能力' }],
+      now: NOW,
+    })
+    expect(items.map((i) => i.kind)).toEqual(['app-update', 'feature'])
+    expect(items.map((i) => i.text)).toEqual(['手机端 1.34.7 已上线', '新增跨端同步能力'])
+  })
+
+  it('解析 git log 每行 hash␟date␟subject,忽略脏行', () => {
+    const rows = parseGitLogOutput(
+      'abc123\u001f2026-12-19T10:00:00+08:00\u001ffeat(web): 新功能\u001f带分隔符\n坏行\n\n',
+    )
+    expect(rows).toEqual([
+      { hash: 'abc123', date: '2026-12-19T10:00:00+08:00', subject: 'feat(web): 新功能\u001f带分隔符' },
+    ])
+  })
+})

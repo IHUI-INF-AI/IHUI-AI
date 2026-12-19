@@ -19284,6 +19284,7 @@
       "ariaLabel": "最新情報：お知らせ・イベント・新機能",
       "kinds": {
         "update": "新着",
+        "appUpdate": "アップデート",
         "activityLive": "イベント",
         "activitySoon": "予告",
         "notice": "お知らせ",

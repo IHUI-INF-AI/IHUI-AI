@@ -19266,6 +19266,7 @@
       "ariaLabel": "最新动态：公告、活动与产品上新",
       "kinds": {
         "update": "上新",
+        "appUpdate": "更新",
         "activityLive": "活动",
         "activitySoon": "预告",
         "notice": "公告",

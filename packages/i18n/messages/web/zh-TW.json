@@ -19256,6 +19256,7 @@
       "ariaLabel": "最新動態：公告、活動與產品上新",
       "kinds": {
         "update": "上新",
+        "appUpdate": "更新",
         "activityLive": "活動",
         "activitySoon": "預告",
         "notice": "公告",

@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   CalendarClock,
   ChevronRight,
+  Download,
   Flame,
   Info,
   Megaphone,
@@ -35,6 +36,7 @@ interface MarqueeProps {
 
 type KindBadgeKey =
   | 'kinds.update'
+  | 'kinds.appUpdate'
   | 'kinds.activityLive'
   | 'kinds.activitySoon'
   | 'kinds.notice'
@@ -50,6 +52,11 @@ const KIND_META: Record<
     badgeKey: 'kinds.update',
     icon: Sparkles,
     className: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  },
+  'app-update': {
+    badgeKey: 'kinds.appUpdate',
+    icon: Download,
+    className: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
   },
   'activity-live': {
     badgeKey: 'kinds.activityLive',
@@ -81,9 +88,9 @@ const KIND_META: Record<
 /**
  * 官网首页「最新动态」播报条(2026-12-19 升级为自动更新 + 最吸睛版)。
  *
- * 数据优先级:显式 items prop > useHomeTickerItems(后台公告 + 活动实时聚合) >
+ * 数据优先级:显式 items prop > useHomeTickerItems(后台公告 + 活动 + 全自动应用更新/能力上新) >
  * i18n 静态兜底(marketing.marquee.items,仅在接口无数据/失败时出现)。
- * 条目带彩色类别徽标(上新/活动/预告/公告/提醒/维护),可点击直达详情页;
+ * 条目带彩色类别徽标(上新/更新/活动/预告/公告/提醒/维护),可点击直达详情页或下载页;
  * 多条时无缝滚动、悬停暂停,系统开启「减少动效」时静止展示。
  */
 export function Marquee({ items }: MarqueeProps) {
