@@ -317,6 +317,9 @@ def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFo
         return ImageFont.load_default()
 
 
+_WRAP_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.\-_/'+]*|\s+|.", re.S)
+
+
 def _wrap_text(
     draw: ImageDraw.ImageDraw,
     text: str,
@@ -324,28 +327,66 @@ def _wrap_text(
     max_width: int,
     max_lines: int = 3,
 ) -> list[str]:
+    """按宽度折行:中文逐字可断,英文单词/型号保持整词,避免把 Google 切成 G/ogle。"""
     text = " ".join((text or "").split())
     if not text:
         return [""]
+
+    def _fits(value: str) -> bool:
+        return draw.textlength(value, font=font) <= max_width
+
+    tokens = _WRAP_TOKEN_RE.findall(text)
     lines: list[str] = []
     current = ""
-    for ch in text:
-        if draw.textlength(current + ch, font=font) <= max_width:
-            current += ch
-            continue
-        if current:
-            lines.append(current)
-            current = ch
-        else:
-            current = ch
-        if len(lines) == max_lines:
+    truncated = False
+    index = 0
+    while index < len(tokens):
+        if len(lines) >= max_lines:
+            truncated = True
             break
-    if len(lines) < max_lines and current:
-        lines.append(current)
-    consumed = sum(len(line) for line in lines)
-    if consumed < len(text):
+        token = tokens[index]
+        index += 1
+        if token.isspace():
+            if current and _fits(current + " "):
+                current += " "
+            elif current:
+                lines.append(current.rstrip())
+                current = ""
+            continue
+        if _fits(current + token):
+            current += token
+            continue
+        if current.strip():
+            lines.append(current.rstrip())
+            current = ""
+            if len(lines) >= max_lines:
+                truncated = True
+                break
+        if _fits(token):
+            current = token
+            continue
+        # 超长英文串/型号才逐字硬切,保证任何宽度下都能收敛
+        for ch in token:
+            if _fits(current + ch):
+                current += ch
+            else:
+                if current:
+                    lines.append(current)
+                    current = ""
+                    if len(lines) >= max_lines:
+                        truncated = True
+                        break
+                current = ch
+        if truncated:
+            break
+
+    if len(lines) < max_lines and current.strip():
+        lines.append(current.rstrip())
+    elif current.strip():
+        truncated = True
+    if truncated:
         last = lines[-1] if lines else ""
-        while last and draw.textlength(last + "…", font=font) > max_width:
+        while last and not _fits(last + "…"):
             last = last[:-1]
         lines[-1] = (last or "…") + "…"
     return lines or [""]
