@@ -25,6 +25,7 @@
  *
  * 纪律:本文件只做协议翻译,不做计费/鉴权决策;票从号池来,由调用方解密后传入。
  */
+import { asString } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 
 // =============================================================================
@@ -149,10 +150,6 @@ function resolveFetch(opts: McodeCallOptions): typeof fetch {
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
-}
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : ''
 }
 
 function asNumber(v: unknown): number | undefined {

@@ -16,6 +16,7 @@
  * 对接后端 apps/api/src/routes/workflows.ts,prefix /api/workflows,所有端点需 JWT Bearer token。
  */
 
+import { asString } from '@ihui/shared/utils/trim-string'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -97,10 +98,6 @@ interface WorkflowTask {
 // ==================== 辅助函数(复用 capabilities.ts 模式) ====================
 
 // ==================== 类型守卫(零 any) ====================
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
 
 function asStringOrUndef(v: unknown): string | undefined {
   return typeof v === 'string' && v ? v : undefined;

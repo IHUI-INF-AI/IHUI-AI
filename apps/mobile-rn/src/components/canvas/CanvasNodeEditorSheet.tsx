@@ -6,6 +6,7 @@
  * 节点属性底部面板:标题、媒体内容/地址、AI 面板组件说明、尺寸增减、复制/置顶/删除、
  * 以及该节点上下游连线管理。所有编辑直接写入共享 CanvasStore(带撤销事务)。
  */
+import { asString as stringOf } from '@ihui/shared/utils/trim-string'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { AppImage, Button, Input } from '@ihui/ui-native'
@@ -30,10 +31,6 @@ interface CanvasNodeEditorSheetProps {
   store: CanvasStore
   onClose: () => void
   onOpenNativeScreen?: (screen: AiPanelNativeScreen) => void
-}
-
-function stringOf(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 export function CanvasNodeEditorSheet({

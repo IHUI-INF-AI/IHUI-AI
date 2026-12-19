@@ -14,6 +14,7 @@
  * - 19 位作品 ID 超过 JS 安全整数,解析时保留原文本转字符串(否则查文本必报 28001007);
  * - 子进程 windowsHide,禁止弹控制台(AGENTS.md §16)。
  */
+import { asString } from '@ihui/shared/utils/trim-string'
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -94,10 +95,6 @@ function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {}
-}
-
-function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 function asNumber(value: unknown): number {
