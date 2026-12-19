@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=694adeec7005da29c8ee5ff421ff33e13b1f74f74629faf4931de2823ed9eedf navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=d3b3778bdd44379db92d88f1a07606938756ccc4d72369fcd98a0c2dcaa2ab10 navigator=2bba4c048e541109f82e8dfa88616e77508f7f57891c213953679a74ec82c0d3 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -677,8 +677,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   VipRefund: 'vip/refund',
   VoiceLibrary: 'voices',
   VoiceStt: 'tools/voice-stt',
-  Withdraw: 'assets/withdraw',
-  WithdrawalRecords: 'assets/withdraw/records',
   WorkflowDetail: 'workflows/:id',
   WorkflowInstanceDetail: 'workflows/instances/:id',
   WorkflowList: 'workflows',

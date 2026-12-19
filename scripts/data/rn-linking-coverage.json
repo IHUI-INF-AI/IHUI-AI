@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-19T05:08:16.051Z",
+  "generatedAt": "2026-12-19T23:11:28.992Z",
   "inputSha256": {
-    "contract": "694adeec7005da29c8ee5ff421ff33e13b1f74f74629faf4931de2823ed9eedf",
-    "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
+    "contract": "d3b3778bdd44379db92d88f1a07606938756ccc4d72369fcd98a0c2dcaa2ab10",
+    "navigator": "2bba4c048e541109f82e8dfa88616e77508f7f57891c213953679a74ec82c0d3",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 704,
-  "coveredRows": 704,
-  "resolvedRows": 703,
+  "contractRowsWithRn": 702,
+  "coveredRows": 702,
+  "resolvedRows": 701,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 317,
+  "screenCount": 315,
   "aliasRows": 386,
   "nestedTabs": 3,
   "unresolved": [],
@@ -323,8 +323,6 @@
     "BankCard": "assets/bank-cards",
     "TopupFail": "assets/recharge/fail",
     "TopupSuccess": "assets/recharge/success",
-    "Withdraw": "assets/withdraw",
-    "WithdrawalRecords": "assets/withdraw/records",
     "Automations": "automations",
     "AvailableChannels": "available-channels",
     "BusinessCard": {

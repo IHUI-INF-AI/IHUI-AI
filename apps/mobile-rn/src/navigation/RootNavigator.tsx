@@ -451,7 +451,6 @@ import { DevEnterCoverScreen } from '../screens/DevEnterCoverScreen'
 import { PlazaCoverScreen } from '../screens/PlazaCoverScreen'
 import { SetNeedScreen } from '../screens/SetNeedScreen'
 import { SubPackageIndexScreen } from '../screens/SubPackageIndexScreen'
-import AppTopupScreen from '../screens/AppTopupScreen'
 // M3 补齐(2026-08-26):web 核心用户功能 → 移动端原生
 import { KnowledgeBaseScreen } from '../screens/KnowledgeBaseScreen'
 import { KnowledgeCreateScreen } from '../screens/KnowledgeCreateScreen'
@@ -751,7 +750,8 @@ export type RootStackParamList = {
   EduScheduling: undefined
   UserArticles: undefined
   Invoices: undefined
-  Purchase: undefined
+  /** 统一购买页:subscribe 订阅(default) / topup 充值;对齐 Web `/purchase?tab=topup` */
+  Purchase: { tab?: 'subscribe' | 'topup' } | undefined
   PublishAccounts: undefined
   PublishAnalytics: undefined
   PublishCalendar: undefined
@@ -962,7 +962,7 @@ export type RootStackParamList = {
   // 2026-12-17:会话分享 16 位 token 深链 /chat/share/:id 独立原生屏(此前误映射 ShareLanding)
   ChatShare: { id: string }
   SharedDemo: undefined
-  // 2026-12-06 去冗余:Recharge 合并进 AppTopup(两者同组件同参数,Recharge 原为钱包页占位名)。
+  // 2026-12-06 去冗余:Recharge 合并进 AppTopup;2026-12-20 统一:AppTopup 已并回 Purchase{tab:'topup'}。
   AigcCover: { id: string; title: string }
   AigcPublish: undefined
   // H10-H18 新增路由(复刻 Uniapp 缺失页面)
@@ -1018,7 +1018,8 @@ export type RootStackParamList = {
   PlazaCover: undefined
   SetNeed: undefined
   SubPackageIndex: undefined
-  AppTopup: undefined
+  /** 旧充值路由已并回统一购买页充值 Tab(仅保留兼容旧深链/调用,不再有第二套界面) */
+  AppTopup: { tab?: 'topup' } | undefined
   // M3 补齐(2026-08-26)
   KnowledgeBase: undefined
   KnowledgeCreate: undefined
@@ -1775,9 +1776,9 @@ function RootNavigatorInner() {
             <RootStack.Screen name="History" component={HistoryScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
-        <RootStack.Screen name="ChatShare" component={ChatShareScreen} />
+            <RootStack.Screen name="ChatShare" component={ChatShareScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
-            {/* 2026-12-06 去冗余:Recharge 别名已删,统一走 AppTopup(同一屏/同参数,原别名是钱包页占位遗留)。 */}
+            {/* 旧充值别名(Recharge/AppTopup)已全部并回统一购买页充值 Tab,不再保留第二套充值界面。 */}
             <RootStack.Screen name="AigcCover" component={AigcCoverScreen} />
             <RootStack.Screen name="AigcPublish" component={AigcPublishScreen} />
             {/* H10-H18 新增 Screen(复刻 Uniapp 缺失页面) */}
@@ -1823,7 +1824,11 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PlazaCover" component={PlazaCoverScreen} />
             <RootStack.Screen name="SetNeed" component={SetNeedScreen} />
             <RootStack.Screen name="SubPackageIndex" component={SubPackageIndexScreen} />
-            <RootStack.Screen name="AppTopup" component={AppTopupScreen} />
+            <RootStack.Screen
+              name="AppTopup"
+              component={PurchaseScreen}
+              initialParams={{ tab: 'topup' }}
+            />
             {/* M3 补齐(2026-08-26) */}
             <RootStack.Screen name="KnowledgeBase" component={KnowledgeBaseScreen} />
             <RootStack.Screen name="KnowledgeCreate" component={KnowledgeCreateScreen} />

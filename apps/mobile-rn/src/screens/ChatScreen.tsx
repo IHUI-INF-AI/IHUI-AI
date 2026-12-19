@@ -879,7 +879,7 @@ export function ChatScreen() {
   // 对话页顶部「查看卡片」折叠(对齐 Uniapp ai_index2.vue tishi_show:初始展开,点击 tishiHandle 切换)
   const [tishiShow, setTishiShow] = useState(true)
   // 智汇值卡(对齐 Uniapp ai_index2 tokenQuantity;数据源 getTokenBalance 真实余额,
-  // 接口异常静默降级为 0,不阻塞页面;充值跳 AppTopup)
+  // 接口异常静默降级为 0,不阻塞页面;充值跳统一购买页充值 Tab)
   const [tokenQuantity, setTokenQuantity] = useState<number | undefined>(undefined)
   const [materialCards, setMaterialCards] = useState<MaterialCard[]>([])
   // 当前对话 DB id(Profile/Drawer 跳转加载历史对话时写入;新会话为 null → 收藏降级为本地 UI 状态)
@@ -3269,7 +3269,7 @@ export function ChatScreen() {
         body={
           <IntelligentAssistant
             tokenQuantity={tokenQuantity}
-            onRecharge={() => onNavigate('AppTopup')}
+            onRecharge={() => onNavigate('Purchase', { tab: 'topup' })}
           />
         }
       />,

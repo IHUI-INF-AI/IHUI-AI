@@ -19,6 +19,13 @@ import {
   TOPUP_MAX_YUAN as MAX_YUAN,
   TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
 } from '@ihui/shared/constants/topup'
+import {
+  buildTopupOrderPath,
+  isTopupPaymentReady,
+  isValidTopupAmount,
+  parseTopupAmount,
+  sanitizeTopupAmountInput,
+} from '@ihui/shared/utils/topup'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2, Wallet } from 'lucide-react'
@@ -62,13 +69,13 @@ export function TopupTab() {
   }
 
   const onAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // 只允许整数元,避免小数触发后端 int 校验失败
-    const raw = e.target.value.replace(/[^\d]/g, '')
+    // 只允许整数元,避免小数触发后端 int 校验失败(净化/解析与 RN 共用同一份实现)
+    const raw = sanitizeTopupAmountInput(e.target.value)
     setAmountText(raw)
-    setAmount(raw ? Number.parseInt(raw, 10) : 0)
+    setAmount(parseTopupAmount(raw))
   }
 
-  const invalid = !Number.isFinite(amount) || amount < MIN_YUAN || amount > MAX_YUAN
+  const invalid = !isValidTopupAmount(amount)
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -80,21 +87,16 @@ export function TopupTab() {
     try {
       // 2026-09-18 修复(与既有充值链路同源):微信金额单位为分、带 orderType=2 才入账、
       // 微信走 native 扫码下单;支付凭据透传到结果页展示,不再"下单即成功"。
-      const r =
-        method === 'wechat'
-          ? await fetchApi<PaymentCreateData>(
-              `/api/payments/wechat/native?amount=${amount * 100}&orderType=2&description=${encodeURIComponent(t('rechargeDescription'))}`,
-              { method: 'POST' },
-            )
-          : await fetchApi<PaymentCreateData>(
-              `/api/payments/alipay/create?amount=${amount}&orderType=2&subject=${encodeURIComponent(t('rechargeDescription'))}`,
-              { method: 'POST' },
-            )
+      // 下单地址拼装走 @ihui/shared/utils/topup,与 RN 统一购买屏共用同一份口径。
+      const r = await fetchApi<PaymentCreateData>(
+        buildTopupOrderPath(method, amount, t('rechargeDescription')),
+        { method: 'POST' },
+      )
       if (!r.success) {
         toast.error(r.error)
         return
       }
-      if (r.data.mock || (!r.data.codeUrl && !r.data.payUrl)) {
+      if (!isTopupPaymentReady(r.data)) {
         toast.error(t('paymentChannelUnavailable'))
         return
       }

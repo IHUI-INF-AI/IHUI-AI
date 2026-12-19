@@ -781,7 +781,7 @@ export function ProfileScreen() {
                         size="sm"
                         title={t('wallet.recharge')}
                         icon={Coins}
-                        onPress={() => rootNav?.navigate('Wallet')}
+                        onPress={() => rootNav?.navigate('Purchase', { tab: 'topup' })}
                         accessibilityLabel={t('wallet.recharge')}
                         style={styles.accountAction}
                       />
