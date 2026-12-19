@@ -70,7 +70,7 @@ import {
   TERMINAL_EVENT_NAMES,
   type OpenAiUsage,
 } from './trae-protocol.js'
-import { readTraeClientModels } from './trae-client-models.js'
+import { fetchTraeUpstreamCatalog } from './trae-upstream-catalog.js'
 import {
   buildTraeToolProtocolHint,
   extractTraeToolSpecs,
@@ -399,27 +399,28 @@ function rememberModelConfigs(ctx: AdapterAccountContext, configs: TraeModelConf
   modelConfigCache.set(modelConfigCacheKey(ctx), { at: Date.now(), configs })
 }
 
-/** 拉取 model_list;失败抛错(调用方降级为无元数据,绝不阻断 chat) */
+/** 拉取 Trae 云端模型目录并归一成 model_configs 形状;失败抛错(调用方降级,绝不阻断 chat) */
 async function fetchModelConfigs(
+  ctx: AdapterAccountContext,
   fetchImpl: typeof fetch,
   jwt: string,
   signal?: AbortSignal,
 ): Promise<TraeModelConfig[]> {
-  const res = await fetchImpl(TRAE_MODEL_LIST_URL, {
-    method: 'GET',
-    headers: { Authorization: `Cloud-IDE-JWT ${jwt}`, Accept: 'application/json' },
-    signal,
-  })
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => {})
-    throw new Error(`model_list HTTP ${res.status}`)
-  }
-  return extractModelConfigs(await res.json().catch(() => null)) ?? []
+  const catalog = await fetchTraeUpstreamCatalog(
+    {
+      uid: ctx.row.uid,
+      token: jwt,
+      deviceId: ctx.row.deviceId ?? null,
+      machineId: ctx.row.machineId ?? null,
+    },
+    { fetchImpl, signal },
+  )
+  return catalog.configs
 }
 
 /**
  * 取模型元数据:新鲜缓存 → 直用;否则刷新,失败回退过期缓存(可用性优先)。
- * 典型场景:首个 chat 请求触发一次 model_list(轻量不耗配额),之后 5 分钟内复用。
+ * 典型场景:首个 chat 请求触发一次云端目录(轻量不耗配额),之后 5 分钟内复用。
  */
 async function ensureModelConfigs(
   ctx: AdapterAccountContext,
@@ -430,7 +431,7 @@ async function ensureModelConfigs(
   const cached = readModelConfigCache(ctx)
   if (cached?.fresh) return cached.configs
   try {
-    const configs = await fetchModelConfigs(fetchImpl, jwt, signal)
+    const configs = await fetchModelConfigs(ctx, fetchImpl, jwt, signal)
     rememberModelConfigs(ctx, configs)
     return configs
   } catch {
@@ -709,49 +710,39 @@ function withStopCleanup(
 const MULTI_PATH_MSG = 'trae 走 executeChat 多段式路径'
 
 /**
- * 模型清单探测(2026-11-25 立):上游 model_list 优先,失败/空清单回落客户端同源缓存。
- * scope 如实标注清单来源,供 listModelsDetailed 上报(不许把缓存来源冒充成上游)。
+ * 模型清单探测(2026-12-20 改直连云端):调用 Trae IDE 自己使用的 batch_get_detail_param。
+ * 不再回落本机 state.vscdb 客户端缓存:取不到就如实失败。
  */
 type TraeModelProbe =
-  | { ok: true; names: string[]; scope: 'upstream-model-list' | 'local-client-cache' }
+  | { ok: true; names: string[]; scope: 'upstream-model-list' }
   | { ok: false; error: Error }
 
 async function probeTraeModelNames(
   ctx: AdapterAccountContext,
   opts?: AdapterCallOptions,
 ): Promise<TraeModelProbe> {
-  let httpError: Error | null = null
   try {
-    const res = await resolveFetchImpl(opts ?? {})(TRAE_MODEL_LIST_URL, {
-      method: 'GET',
-      headers: {
-        Authorization: `Cloud-IDE-JWT ${ctx.credentials.token}`,
-        Accept: 'application/json',
+    const catalog = await fetchTraeUpstreamCatalog(
+      {
+        uid: ctx.row.uid,
+        token: ctx.credentials.token,
+        deviceId: ctx.row.deviceId ?? null,
+        machineId: ctx.row.machineId ?? null,
       },
-    })
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      throw new TraeUpstreamError(
-        res.status,
-        `Trae model_list 失败(HTTP ${res.status})${text ? `: ${text.slice(0, 300)}` : ''}`,
-      )
-    }
-    const configs = extractModelConfigs(await res.json().catch(() => null)) ?? []
-    if (configs.length > 0) rememberModelConfigs(ctx, configs)
-    const names = configs
-      .map((c) => (typeof c?.name === 'string' ? c.name : null))
-      .filter((n): n is string => n !== null && n !== '')
+      { fetchImpl: resolveFetchImpl(opts ?? {}), signal: opts?.signal },
+    )
+    const names = catalog.entries.map((e) => e.name)
+    if (catalog.configs.length > 0) rememberModelConfigs(ctx, catalog.configs)
     if (names.length > 0) return { ok: true, names, scope: 'upstream-model-list' }
+    return {
+      ok: false,
+      error: new TraeUpstreamError(0, 'Trae 云端目录未返回可用模型'),
+    }
   } catch (e) {
-    httpError = e instanceof Error ? e : new TraeUpstreamError(0, String(e))
-  }
-  const localModels = await readTraeClientModels().catch(() => null)
-  if (localModels && localModels.length > 0) {
-    return { ok: true, names: localModels, scope: 'local-client-cache' }
-  }
-  return {
-    ok: false,
-    error: httpError ?? new TraeUpstreamError(0, 'Trae model_list 与客户端缓存均取不到模型清单'),
+    return {
+      ok: false,
+      error: e instanceof Error ? e : new TraeUpstreamError(0, String(e)),
+    }
   }
 }
 
@@ -818,14 +809,17 @@ export const traeAdapter: RelayUpstreamAdapter = {
       // 第 1 步:创建回合
       // Trae 同一账号在上一轮会话收尾前会回 409 operation_in_progress(retry_after_seconds≈1)。
       // 这是可重试的临时锁，不是账号失效；直接换号会把三个号一起撞成 in_progress。
+      // 2026-12-20:实测连续跑评测时该锁可能持续数秒到数十秒，仅重试 1 次(1.2s)会漏给
+      // 转发层，被记成失败并触发号池熔断/冷却，导致唯一可用号被冻结、整池报 503。
+      // 现在同号内做 5 次退避重试(约 29s 总等待)，仍失败才上抛交给转发层换号。
+      const CREATE_IN_PROGRESS_DELAYS_MS = [1_200, 2_500, 5_000, 8_000, 12_000] as const
       let createBody: unknown = null
       const createPayload = buildCreatePayload(ctx.row.uid, req, modelConfig)
-      for (let attempt = 1; attempt <= 2; attempt += 1) {
+      for (let attempt = 1; attempt <= CREATE_IN_PROGRESS_DELAYS_MS.length + 1; attempt += 1) {
         if (attempt > 1) {
           // 409 operation_in_progress 是 biz_session_id 维度的临时锁：同一个账号+模型
           // 的上一回合还没收尾，重复用同一个 biz id 会一直撞锁。重试时换一枚一次性
           // biz id，绕开旧回合；正常首轮仍用稳定 id，避免无谓的“异常流量”形态。
-          // 只重试一次：同号持续 409 时快速交给下一个账号，不再在单号上空耗 3 轮。
           const im = createPayload.initial_message as Record<string, unknown>
           const cp = JSON.parse(String(im.common_params)) as Record<string, unknown>
           cp.biz_session_id = globalThis.crypto.randomUUID()
@@ -843,8 +837,13 @@ export const traeAdapter: RelayUpstreamAdapter = {
           break
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          if (attempt < 2 && message.includes('operation_in_progress')) {
-            await new Promise((resolve) => setTimeout(resolve, 1200))
+          const retryDelay = CREATE_IN_PROGRESS_DELAYS_MS[attempt - 1]
+          if (retryDelay !== undefined && message.includes('operation_in_progress')) {
+            const hintedSec = Number(
+              message.match(/"retry_after_seconds"\s*:\s*(\d+(?:\.\d+)?)/)?.[1] ?? '0',
+            )
+            const hintedMs = Number.isFinite(hintedSec) ? Math.min(hintedSec * 1000, 15_000) : 0
+            await new Promise((resolve) => setTimeout(resolve, Math.max(retryDelay, hintedMs)))
             continue
           }
           throw err
@@ -1158,26 +1157,31 @@ export const traeAdapter: RelayUpstreamAdapter = {
       }
     }
     try {
-      const res = await doFetch(TRAE_MODEL_LIST_URL, {
-        method: 'GET',
-        headers: {
-          Authorization: `Cloud-IDE-JWT ${ctx.credentials.token}`,
-          Accept: 'application/json',
+      const catalog = await fetchTraeUpstreamCatalog(
+        {
+          uid: ctx.row.uid,
+          token: ctx.credentials.token,
+          deviceId: ctx.row.deviceId ?? null,
+          machineId: ctx.row.machineId ?? null,
         },
-      })
-      if (!res.ok) {
-        const text = await res.text().catch(() => '')
-        const rejected = res.status === 401 || res.status === 403
-        // 5xx = 元数据端点自身故障,不是"凭据死"的结论。2026-10-24 线上实证:
-        // model_list 对已认证请求恒 500,而同一枚 token 打 ent_usage 得 200 ⇒ 退到
-        // ent_usage 自证凭据活性;否则活号会被一轮轮写成 down(比"未判定"更糟:直接摘除)。
-        if (!rejected && res.status >= 500) {
+        { fetchImpl: doFetch, signal: opts?.signal },
+      )
+      // 健康检查顺带暖缓存:后续 chat 的 custom_model 直接复用
+      rememberModelConfigs(ctx, catalog.configs)
+      return { ok: true }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      const rejected = /HTTP\s+(401|403)\b/.test(message)
+      // 元数据端点自身 5xx 不等于凭据死:退到 ent_usage 自证凭据活性,避免活号被误写 down。
+      if (!rejected && /HTTP\s+5\d\d\b/.test(message)) {
+        try {
           const fallback = await doFetch(TRAE_ENT_USAGE_URL, {
             method: 'GET',
             headers: {
               Authorization: `Cloud-IDE-JWT ${ctx.credentials.token}`,
               Accept: 'application/json',
             },
+            signal: opts?.signal,
           })
           if (fallback.ok) return { ok: true }
           const fbRejected = fallback.status === 401 || fallback.status === 403
@@ -1185,48 +1189,33 @@ export const traeAdapter: RelayUpstreamAdapter = {
             ok: false,
             indeterminate: !fbRejected,
             authFailed: fbRejected,
-            error: `model_list HTTP ${res.status};ent_usage HTTP ${fallback.status}${
+            error: `云端模型目录 ${message};ent_usage HTTP ${fallback.status}${
               fbRejected ? '' : '(未判定)'
             }`,
           }
-        }
-        return {
-          ok: false,
-          indeterminate: !rejected,
-          authFailed: rejected,
-          error: `model_list HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}${
-            rejected ? '' : '(未判定)'
-          }`,
-        }
-      }
-      const configs = extractModelConfigs(await res.json().catch(() => null))
-      if (!configs) {
-        return {
-          ok: false,
-          indeterminate: true,
-          error: 'model_list 响应缺少 model_configs(未判定)',
+        } catch (fallbackError) {
+          return {
+            ok: false,
+            indeterminate: true,
+            error: `云端模型目录 ${message};ent_usage ${
+              fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+            }(未判定)`,
+          }
         }
       }
-      // 健康检查顺带暖缓存:后续 chat 的 custom_model 直接复用
-      rememberModelConfigs(ctx, configs)
-      return { ok: true }
-    } catch (e) {
       return {
         ok: false,
-        indeterminate: true,
-        error: `model_list ${e instanceof Error ? e.message : String(e)}(未判定)`,
+        indeterminate: !rejected,
+        authFailed: rejected,
+        error: `云端模型目录 ${message}${rejected ? '' : '(未判定)'}`,
       }
     }
   },
 
   /**
-   * 模型列表:上游 model_list → model_configs[].name。
+   * 模型列表:直连 Trae 云端 batch_get_detail_param → 可用模型 id。
    *
-   * 2026-11-25 实证:该端点对号池凭据整批 401(code=1001),连本机当前登录态
-   * (JWT 未到期)直连也 401 ⇒ HTTP 端点本身不再接受外部直连。客户端却把官方
-   * 清单落盘在 state.vscdb(`chat_v3` 25 条)。故 HTTP 失败/空清单时回落到
-   * 客户端同源缓存(见 trae-client-models.ts);两路都取不到才如实抛错,
-   * 绝不把"取不到"伪装成"上游没模型"。
+   * 2026-12-20 起不再读本机 state.vscdb 客户端缓存;云端取不到就如实失败。
    */
   async listModels(ctx: AdapterAccountContext, opts?: AdapterCallOptions): Promise<string[]> {
     const r = await probeTraeModelNames(ctx, opts)
@@ -1235,9 +1224,8 @@ export const traeAdapter: RelayUpstreamAdapter = {
   },
 
   /**
-   * 富清单(2026-11-25 补):把清单来源如实上报 —— `upstream-model-list` = 上游端点直取;
-   * `local-client-cache` = 上游 401/空清单后回落的客户端 state.vscdb 同源缓存。
-   * 消费方(号池/同步器)据此区分证据强度,不再出现"回落来源失标"。
+   * 富清单(2026-12-20 改云端直取):scope 固定 `upstream-model-list`,
+   * 来源为 Trae IDE 云端 batch_get_detail_param,不再回落客户端缓存。
    */
   async listModelsDetailed(
     ctx: AdapterAccountContext,

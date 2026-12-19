@@ -88,6 +88,8 @@ import {
   startRelayModelsSyncScheduler,
   stopRelayModelsSyncScheduler,
 } from './jobs/relay-models-sync.js'
+// Trae 上游目录自动同步(2026-12-20):直连云端 batch_get_detail_param 获取真实倍率/上下文并更新目录
+import { startTraeUpstreamCatalogSyncScheduler } from './jobs/trae-upstream-catalog-sync.js'
 // 门 121 接线(2026-11-01):四族「写了保留策略却从未有人执行」的清理作业 ——
 // 过期验证码 / 到期·已撤销临时分享 / USAGE_RETENTION_DAYS 天前的渠道日用量 / 过期文件缓存。
 // 四族共用一枚日批 cron(每天 05:30,错开 03:30 PII 与 04:xx 那几档),outbox 那一族不在此面:
@@ -411,6 +413,9 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // DEFAULT_MODEL_SYNC_CRON 单源定义,RELAY_MODEL_SYNC_CRON 可覆盖;
   // ENABLE_RELAY_MODEL_SYNC=false 的禁用短路在 job 内部,不在这里重复判断)
   startRelayModelsSyncScheduler()
+
+  // 启动 Trae 云端目录同步(每 15 分钟,错开 7/22/37/52 分;直连上游接口,真实倍率/上下文写回 DB)
+  startTraeUpstreamCatalogSyncScheduler()
 
   // 启动数据库备份定时调度(读 backup_settings;备份设置页可改,2026-09-16 立)
   void startBackupCronScheduler()

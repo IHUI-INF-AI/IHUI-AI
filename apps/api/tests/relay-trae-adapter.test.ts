@@ -95,15 +95,25 @@ function makeRelayFetchStub(
   })
 }
 
-/** 打桩 fetch:model_list → 给定模型元数据;其余同 makeRelayFetchStub */
+/** 打桩 fetch:云端目录 → 给定模型元数据;其余同 makeRelayFetchStub */
 function makeFetchStubWithModelList(
   modelConfigs: unknown[],
   sseText: string,
   createBody: unknown = { data: { chat_session_id: 'cs-1', message_id: 'ms-1' } },
 ) {
+  const configInfoList = modelConfigs.map((cfg) => {
+    const rec = (cfg ?? {}) as Record<string, unknown>
+    return {
+      ...rec,
+      config_name: rec.config_name ?? rec.name,
+      config_switch: true,
+      display_contact_config: { consumption_rate: { enable: true, data: { rate: 0.2 } } },
+    }
+  })
+  const response = { function_configs: [{ function: 'chat_v3', config_info_list: configInfoList }] }
   return vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
     const url = String(input)
-    if (url.includes('model_list')) return jsonResponse({ model_configs: modelConfigs })
+    if (url.includes('batch_get_detail_param')) return jsonResponse(response)
     if (url.endsWith('/stop')) return jsonResponse({ ok: true })
     if (url.includes('/events')) return sseResponse(sseText)
     return jsonResponse(createBody)
@@ -820,7 +830,7 @@ describe('Trae 专有协议字段', () => {
     await collectChunks(result.stream!)
 
     const fetchUrls = fetchImpl.mock.calls.map(([u]) => String(u))
-    expect(fetchUrls.some((u) => u.includes('model_list'))).toBe(true)
+    expect(fetchUrls.some((u) => u.includes('batch_get_detail_param'))).toBe(true)
 
     const im = getCreatePayload(fetchImpl).initial_message as Record<string, unknown>
     const cm = im.custom_model as Record<string, unknown>
@@ -974,14 +984,27 @@ describe('trae listModelsDetailed(2026-11-25 清单来源标注)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('上游直取 ⇒ scope=upstream-model-list,模型 id 原样', async () => {
+  it('云端目录直取 ⇒ scope=upstream-model-list,模型 id 原样', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        jsonResponse({ model_configs: [{ name: 'glm-5.3' }, { name: 'kimi-k3' }] }),
+        jsonResponse({
+          function_configs: [
+            {
+              function: 'chat_v3',
+              config_info_list: [
+                { config_name: 'glm-5.3', config_switch: true, display_config: { display_name: 'GLM-5.3' } },
+                { config_name: 'kimi-k3', config_switch: true, display_config: { display_name: 'Kimi K3' } },
+              ],
+            },
+          ],
+        }),
       ),
     )
-    const r = await traeAdapter.listModelsDetailed?.({ row: { uid: 'test-uid' }, credentials: { token: 't' } } as never)
+    const r = await traeAdapter.listModelsDetailed?.({
+      row: { uid: 'test-uid' },
+      credentials: { token: 't' },
+    } as never)
     expect(r?.ok).toBe(true)
     expect(r?.scope).toBe('upstream-model-list')
     expect(r?.models?.map((m) => m.id)).toEqual(['glm-5.3', 'kimi-k3'])

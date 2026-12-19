@@ -2849,10 +2849,7 @@
         "DEFAULT_SOCKET_MAX_QUEUED_FRAMES",
         "SOCKET_HEARTBEAT_MISS_LIMIT"
       ],
-      "apps/api/src/services/upstream-adapters/trae-client-models.ts": [
-        "resolveTraeStateDbCandidates"
-      ],
-      "apps/api/src/services/relay-upstream-capability-matrix.ts": [
+            "apps/api/src/services/relay-upstream-capability-matrix.ts": [
         "__test__"
       ],
       "apps/api/src/services/relay-welfare-claim.ts": [

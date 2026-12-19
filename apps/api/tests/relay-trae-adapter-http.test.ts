@@ -30,6 +30,8 @@ let base = ''
 const seen: Seen[] = []
 /** 上游剧本:每次请求按队列决定返回什么(测 401 自愈用) */
 let createStatus = 200
+/** 创建会话前 N 次返回 409 operation_in_progress(测临时锁退避重试) */
+let createInProgressRemaining = 0
 let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' = 'ok'
 /** 健康检查端点剧本(测三态定级):500 = 上游故障,401 = 凭据被拒 */
 let modelListStatus = 200
@@ -144,6 +146,29 @@ beforeAll(async () => {
     const url = req.url ?? ''
     seen.push({ path: url, method: req.method ?? '', headers: req.headers, body })
 
+    if (url.startsWith('/api/ide/v1/batch_get_detail_param')) {
+      if (modelListStatus !== 200) return json(res, modelListStatus, { code: modelListStatus })
+      return json(res, 200, {
+        function_configs: [
+          {
+            function: 'chat_v3',
+            config_info_list: [
+              {
+                config_name: 'auto',
+                config_switch: true,
+                display_config: { display_name: 'Auto' },
+              },
+              {
+                config_name: 'glm-5.3',
+                config_switch: true,
+                display_config: { display_name: 'GLM-5.3', multimodal: true },
+                display_contact_config: { consumption_rate: { enable: true, data: { rate: 0.2 } } },
+              },
+            ],
+          },
+        ],
+      })
+    }
     if (url.startsWith('/api/ide/v1/model_list')) {
       if (modelListStatus !== 200) return json(res, modelListStatus, { code: modelListStatus })
       return json(res, 200, MODEL_CONFIGS)
@@ -188,6 +213,14 @@ beforeAll(async () => {
     }
     if (url.endsWith('/chat_sessions') && req.method === 'POST') {
       if (createStatus === 401) return json(res, 401, { code: 1001, message: 'unauthorized' })
+      if (createInProgressRemaining > 0) {
+        createInProgressRemaining -= 1
+        return json(res, 409, {
+          code: 991210,
+          error: { reason: 'operation_in_progress', retry_after_seconds: 1 },
+          message: 'operation_in_progress',
+        })
+      }
       return json(res, 200, { data: { chat_session_id: 'cs-http-1', message_id: 'ms-http-1' } })
     }
     if (url.includes('/events')) {
@@ -227,6 +260,7 @@ beforeAll(async () => {
   process.env.NODE_ENV = 'test'
   process.env.TRAE_REMOTE_BASE = `${base}/api/remote/v1`
   process.env.TRAE_MODEL_LIST_URL = `${base}/api/ide/v1/model_list?type=chat`
+  process.env.TRAE_UPSTREAM_CATALOG_URL = `${base}/api/ide/v1/batch_get_detail_param`
   process.env.TRAE_EXCHANGE_TOKEN_URL = `${base}/oauth/ExchangeToken`
   process.env.TRAE_EXCHANGE_TOKEN_PROOF_URL = `${base}/trae/api/v3/oauth/ExchangeToken`
   process.env.TRAE_GET_USER_TOKEN_URL = `${base}/cloudide/api/v3/common/GetUserToken`
@@ -300,6 +334,31 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       chat_session_id: 'cs-http-1',
       user_message_id: 'ms-http-1',
     })
+  })
+
+  it('创建会话遇 409 operation_in_progress 连续临时锁时同号退避重试直到成功', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    createInProgressRemaining = 2
+    try {
+      const res = await traeAdapter.executeChat!(makeCtx(), CHAT_REQ, {})
+      expect(res.stream).toBeTruthy()
+      for await (const _c of res.stream!) {
+        /* 消费完流确保 stop 收尾 */
+      }
+      const creates = seen.filter((s) => s.path.endsWith('/chat_sessions') && s.method === 'POST')
+      expect(creates).toHaveLength(3)
+      // 重试时 biz_session_id 必须换新,不能继续撞旧锁
+      const bizIds = creates.map((s) => {
+        const body = JSON.parse(s.body) as { initial_message: { common_params: string } }
+        return (JSON.parse(body.initial_message.common_params) as { biz_session_id: string })
+          .biz_session_id
+      })
+      expect(new Set(bizIds).size).toBe(3)
+    } finally {
+      createInProgressRemaining = 0
+    }
   })
 
   it('工具模式:query 注入协议,拆帧 JSON 缓冲后还原 tool_calls(流式 + 非流式)', async () => {

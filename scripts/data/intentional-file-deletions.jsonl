@@ -811,3 +811,5 @@
 {"path":"packages/app/src/features/ecosystem/ExpertPackDetailScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
 {"path":"packages/app/src/features/ecosystem/index.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
 {"path":"packages/shared/src/data/ecosystem/index.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/api/src/services/upstream-adapters/trae-client-models.ts","reason":"Trae 模型目录已改为直连云端 batch_get_detail_param，退役 state.vscdb 客户端缓存解析与回落逻辑","until":"2026-12-31"}
+{"path":"apps/api/tests/relay-trae-client-models.test.ts","reason":"对应客户端缓存解析模块已退役，旧单测随模块一并删除，云端目录解析由新单测覆盖","until":"2026-12-31"}
