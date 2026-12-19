@@ -25,7 +25,7 @@ const SITE_URL = 'https://www.aizhs.top'
 export const metadata: Metadata = {
   title: '第 7 章 常见问题 — 智汇 AI 使用说明手册',
   description:
-    '智汇 AI 使用说明手册第 7 章:账号、积分、对话、Agent、知识库、安全、付费等高频问题解答,含故障排查与联系方式。',
+    '智汇 AI 使用说明手册第 7 章:账号、智汇值、对话、Agent、知识库、安全、付费等高频问题解答,含故障排查与联系方式。',
   alternates: {
     canonical: '/docs/manual/faq',
     languages: {
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: '第 7 章 常见问题 — 智汇 AI',
-    description: '账号 / 积分 / 对话 / Agent / 知识库 / 安全 / 付费高频 FAQ。',
+    description: '账号 / 智汇值 / 对话 / Agent / 知识库 / 安全 / 付费高频 FAQ。',
     url: `${SITE_URL}/docs/manual/faq`,
     type: 'article',
     images: [{ url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI FAQ' }],
@@ -80,28 +80,28 @@ const faqGroups: FaqGroup[] = [
     ],
   },
   {
-    category: '积分与付费',
+    category: '智汇值与付费',
     icon: Coins,
     items: [
       {
         q: '平台有免费模型吗?',
-        a: '没有。智汇 AI 不提供免费模型,所有 LLM/图片/视频/语音调用都按积分计费;新用户每天有 100 积分当日额度,可先体验,额度用完需充值或在钱包按 1 分 = 1 积分兑换。',
+        a: '没有。智汇 AI 不提供免费模型,所有 LLM/图片/视频/语音调用都按智汇值计费;新用户每天有 1 智汇值(100 分)当日额度,可先体验,额度用完可在真钱账户充值后按 1 元 = 1 智汇值手动兑换。',
       },
       {
-        q: '积分为什么消耗得比预期快?',
-        a: '① 用了贵模型(GPT-4o 消耗是 DeepSeek 的 10 倍);② 对话上下文过长(每次发送都带历史消息);③ 知识库检索消耗(每次 0.5-2 积分)。查看:设置 → 积分 → 消耗明细。',
+        q: '智汇值为什么消耗得比预期快?',
+        a: '① 用了贵模型(GPT-4o 消耗是 DeepSeek 的 10 倍);② 对话上下文过长(每次发送都带历史消息);③ 知识库检索消耗。查看:资产 → 智汇值 → 消耗明细。',
       },
       {
-        q: '充值后钱包余额没到账?',
-        a: '① 支付宝 / 微信通常实时到账,偶有 1-5 分钟延迟;② 公对公转账需人工确认(1 工作日);③ 超 30 分钟未到账,联系客服并提供订单号。',
+        q: '充值后真钱账户余额没到账?',
+        a: '① 支付宝 / 微信通常实时到账,偶有 1-5 分钟延迟;② USDT 需等待链上确认;③ 超 30 分钟未到账,联系客服并提供订单号。',
       },
       {
         q: '订阅可以退款吗?',
-        a: '退款按钱包余额与已消耗积分分别核算,具体以退款政策页为准。充值金额先进入钱包余额,兑换为 AI 积分后不可逆,不能退回钱包。',
+        a: '退款按真钱账户本金与已消耗智汇值分别核算,具体以退款政策页为准。充值金额先进入真钱账户本金,兑换为智汇值后不可逆,不能退回真钱账户。',
       },
       {
         q: '团队套餐怎么加人?',
-        a: 'Admin 进入设置 → 团队 → 邀请成员(邮箱 / 飞书 / 链接)。每加 1 人 +¥49/月,从共享积分池扣费,可随时移除。',
+        a: 'Admin 进入设置 → 团队 → 邀请成员(邮箱 / 飞书 / 链接)。每加 1 人 +¥49/月,从共享智汇值池扣费,可随时移除。',
       },
     ],
   },
@@ -141,7 +141,7 @@ const faqGroups: FaqGroup[] = [
       },
       {
         q: '我发布的 Agent 会被人盗用吗?',
-        a: '① 公开 Agent 他人只能调用,不能查看 Prompt / 知识库源文件;② 私有 Agent 仅自己可见;③ 付费 Agent 调用需扣积分,你获得 70% 分成。',
+        a: '① 公开 Agent 他人只能调用,不能查看 Prompt / 知识库源文件;② 私有 Agent 仅自己可见;③ 付费 Agent 调用需扣智汇值,你获得 70% 分成。',
       },
       {
         q: '知识库支持哪些文档?',
@@ -213,7 +213,7 @@ export default function ManualFaqPage() {
         </div>
         <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">常见问题</h1>
         <p className="font-[weight:inherit] text-body text-muted-foreground min-[768px]:text-base">
-          按类别整理的高频问题解答,覆盖账号、积分、对话、Agent、知识库、安全、故障排查。
+          按类别整理的高频问题解答,覆盖账号、智汇值、对话、Agent、知识库、安全、故障排查。
           找不到答案可在底部联系客服。
         </p>
       </header>
