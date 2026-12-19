@@ -36,13 +36,17 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 
 /** 可发起真钱充值人民币入账的现有渠道（PayPal/USDT 涉及外币或链上结算，单列后续接入）。 */
 export const FIAT_RECHARGE_CHANNELS = [
-  { code: 'alipay', name: '支付宝', available: true, note: '支付成功后进入真钱账户本金' },
-  { code: 'wechat', name: '微信支付', available: true, note: '支付成功后进入真钱账户本金' },
   {
-    code: 'bank_card',
-    name: '银行卡 / 信用卡收单',
-    available: false,
-    note: '已确认有收单商户号，待提供收单机构与商户资料后开通',
+    code: 'alipay',
+    name: '支付宝',
+    available: true,
+    note: '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
+  },
+  {
+    code: 'wechat',
+    name: '微信支付',
+    available: true,
+    note: '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
   },
 ] as const
 
