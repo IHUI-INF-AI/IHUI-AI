@@ -55,6 +55,7 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
 import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { formatYuanFromCents as fmtYuan } from './format'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -71,12 +72,6 @@ const FILTER_KEYS: Array<{ value: Filter; labelKey: string }> = [
 const CADENCE_ORDER: FreeTokenCadence[] = ['once', 'daily', 'weekly', 'monthly']
 
 /** 分 → 元，去掉多余小数。 */
-function fmtYuan(cents: number): string {
-  const yuan = cents / 100
-  if (Number.isInteger(yuan)) return String(yuan)
-  return yuan.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
-}
-
 /** ISO → 北京日期（只到日）。
  *
  * 必须按北京时区取，不能直接 toISOString().slice(0, 10)：那是 UTC 日期，

@@ -17,6 +17,7 @@ import { CalendarCheck, Loader2, LogIn, LogOut } from 'lucide-react'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
+import { bizTodayKey } from '@/lib/biz-day'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
@@ -54,11 +55,6 @@ interface MonthlyRow {
   leaveDays: Record<string, number> | null
   otHours: string
   signed: boolean
-}
-
-/** 上海时区的今天(YYYY-MM-DD),与后端 bizDayKey 同口径,避免 UTC 跨日错位。 */
-function bizToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
 }
 
 /** 考勤状态 → i18n key(显式联合,避免动态拼接绕过 next-intl 类型校验)。 */
@@ -116,7 +112,7 @@ export default function MyAttendancePage() {
   const punch = useMutation({
     mutationFn: (kind: 'in' | 'out') => {
       if (!employee) throw new Error(t('noEmployeeHint'))
-      const date = bizToday()
+      const date = bizTodayKey()
       if (kind === 'in') {
         return api('/api/hr-attendance/check-in', {
           method: 'POST',
@@ -189,7 +185,7 @@ export default function MyAttendancePage() {
                   {t('colDepartment')}: {employee.departmentName ?? '—'}
                 </p>
                 <p className="text-label text-muted-foreground">
-                  <span className="font-medium">{t('todayLabel')}</span> {bizToday()} ·{' '}
+                  <span className="font-medium">{t('todayLabel')}</span> {bizTodayKey()} ·{' '}
                   {t('colCheckIn')} {clock(today?.checkInTime ?? null)} · {t('colCheckOut')}{' '}
                   {clock(today?.checkOutTime ?? null)}
                 </p>

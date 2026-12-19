@@ -23,6 +23,11 @@ import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import {
+  formatGenUiDuration as durationLabel,
+  formatGenUiInterval as intervalLabel,
+  formatGenUiTime as formatTime,
+} from '../gen-ui-shared'
 
 type LedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
@@ -81,25 +86,6 @@ const STATUS_META: Record<LedgerStatus, { label: string; className: string }> = 
   ahead: { label: '账本领先', className: 'bg-orange-50 text-orange-700' },
   behind: { label: '账本落后', className: 'bg-amber-50 text-amber-700' },
   mismatch: { label: '内容不一致', className: 'border-line-danger bg-red-50 text-red-700' },
-}
-
-function formatTime(value: string | null): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('zh-CN', { hour12: false })
-}
-
-function intervalLabel(ms: number): string {
-  if (ms <= 0) return '未启用'
-  if (ms % 60_000 === 0) return `${ms / 60_000} 分钟`
-  if (ms % 1_000 === 0) return `${ms / 1_000} 秒`
-  return `${ms} 毫秒`
-}
-
-function durationLabel(ms: number): string {
-  if (ms < 1_000) return `${Math.max(1, Math.round(ms))}ms`
-  return `${(ms / 1_000).toFixed(1)}s`
 }
 
 export default function GenUiAuditLedgerPage() {

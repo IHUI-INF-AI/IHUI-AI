@@ -26,6 +26,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import dynamic from 'next/dynamic'
+import { splitIds } from '@/lib/split-ids'
 import {
   type Channel,
   type Category,
@@ -45,13 +46,6 @@ const TiptapRichText = dynamic(
     loading: () => <div className="min-h-[200px] rounded-lg border border-line-container" />,
   },
 )
-
-function splitIds(v: string): string[] {
-  return v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-}
 
 export function ChannelFormDialog({
   open,

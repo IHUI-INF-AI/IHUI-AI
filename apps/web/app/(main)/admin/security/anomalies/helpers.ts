@@ -5,17 +5,12 @@
 import { listSecurityAnomalies } from '@ihui/api-client'
 import type { AnomalyListData, AnomalyQuery } from './types'
 
+export { formatSecurityTime as formatTime, riskScoreClass as scoreClass } from '../security-shared'
+
 export async function fetchAnomalies(query: AnomalyQuery): Promise<AnomalyListData> {
   const res = await listSecurityAnomalies(query)
   if (!res.success) throw new Error(res.error)
   return res.data
-}
-
-export function scoreClass(score: number): string {
-  if (score >= 80) return 'text-red-600'
-  if (score >= 50) return 'text-orange-600'
-  if (score >= 20) return 'text-yellow-600'
-  return 'text-green-600'
 }
 
 export function recommendationLabel(r: string): string {
@@ -42,19 +37,6 @@ export function recommendationClass(r: string): string {
     default:
       return 'bg-muted text-muted-foreground'
   }
-}
-
-export function formatTime(ts: number): string {
-  if (!ts) return '-'
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(new Date(ts))
 }
 
 export const PAGE_SIZE = 20

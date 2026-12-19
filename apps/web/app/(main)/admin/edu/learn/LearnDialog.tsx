@@ -24,6 +24,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { selectClass } from '@/lib/edu'
+import { splitIds } from '@/lib/split-ids'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import dynamic from 'next/dynamic'
 import type { Category, LForm, Lesson } from './types'
@@ -36,13 +37,6 @@ const TiptapRichText = dynamic(
     loading: () => <div className="min-h-[200px] rounded-lg border border-line-container" />,
   },
 )
-
-function splitIds(v: string): string[] {
-  return v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-}
 
 interface Props {
   open: boolean

@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { bizDayKey, bizDaysAgoKey, bizMonthDayLabel, bizTodayKey } from '../biz-day'
+import { bizDayKey, bizDaysAgoKey, bizMonthDayLabel, bizThisMonthKey, bizTodayKey } from '../biz-day'
 
 const DAY = 86_400_000
 
@@ -45,6 +45,13 @@ describe('biz-day 业务日键(Asia/Shanghai 截日)', () => {
     expect(bizDaysAgoKey(1)).toBe('2026-10-31')
     expect(bizDaysAgoKey(7)).toBe('2026-10-25')
     expect(bizDayKey(new Date(Date.now() - 30 * DAY))).toBe(bizDaysAgoKey(30))
+  })
+
+  it('bizThisMonthKey 按业务月截取(跨月边界)', () => {
+    vi.useFakeTimers()
+    // 北京 2026-11-01 00:30(UTC 仍是 10-31)⇒ 月份必须读到 11 月
+    vi.setSystemTime(new Date('2026-10-31T16:30:00.000Z'))
+    expect(bizThisMonthKey()).toBe('2026-11')
   })
 
   it('bizMonthDayLabel 去前导零(展示串与键同源)', () => {
