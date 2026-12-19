@@ -9,12 +9,13 @@
  * 超出单文件守门。这里只放"多份要共用"的东西 —— schema 与 guard/badRequest;
  * 端点本身留在各自的插件里,路径与权限一字未改。
  */
+import { guard } from '../utils/route-guard.js'
+export { guard }
 import { userIdOf } from '../utils/request-user.js'
 export { userIdOf }
 import { z } from 'zod'
 
-import { AppError } from '../errors/AppError.js'
-import { success, error } from '../utils/response.js'
+import { error } from '../utils/response.js'
 
 export const VIEW = 'finance:ledger:view'
 export const MANAGE = 'finance:ledger:manage'
@@ -127,21 +128,6 @@ export const statementBody = z.object({
   serialNo: z.string().max(100).optional(),
   sourceRef: z.string().max(200).optional(),
 })
-
-export async function guard<T>(
-  reply: { status: (n: number) => { send: (b: unknown) => void }; send: (b: unknown) => void },
-  fn: () => Promise<T>,
-) {
-  try {
-    reply.send(success(await fn()))
-  } catch (err) {
-    if (err instanceof AppError) {
-      reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-      return
-    }
-    throw err
-  }
-}
 
 export function badRequest(
   reply: { status: (n: number) => { send: (b: unknown) => void } },

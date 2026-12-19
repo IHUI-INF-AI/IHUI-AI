@@ -19,6 +19,7 @@
  * canonicalJSON:递归排序对象 key,确保 metadata 序列化稳定,
  * 避免 JSONB 读取后 key 顺序变化导致 hash 误报。
  */
+import { toRows } from '../utils/sql-rows.js'
 import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { canonicalStringify } from '@ihui/shared'
@@ -195,13 +196,6 @@ export function computeAuditHash(
 // =============================================================================
 
 /** 安全提取 db.execute / tx.execute 结果为数组行。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /**
  * 记录一条审计日志:事务内取链尾 hash → 算 current_hash → 落库。

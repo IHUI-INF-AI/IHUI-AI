@@ -30,6 +30,7 @@
  * 安全:任何输出都不包含令牌明文;cookies/token 只在内存与加密落库之间流动。
  * 退出码:0 成功 / 1 校验不通过或全部失败 / 2 参数/读取/环境未判定。
  */
+import { toRows } from '../src/utils/sql-rows.js'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -373,13 +374,6 @@ async function main(argv: string[]): Promise<number> {
 }
 
 /** 安全提取 db.execute 结果为数组(与 src/db/audit-queries.ts 的 toRows 同形)。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /**
  * 归属 email 对照表(2026-11-12 立,跨环境同步的身份键收口)。

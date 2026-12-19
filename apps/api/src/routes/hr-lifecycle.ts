@@ -13,13 +13,13 @@
  * 路由纪律:只做参数校验 + 权限 + 调服务;任何状态字段的写入都在服务层动作里,
  * 避免"路由直接 PATCH status"把状态机绕过。
  */
+import { guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { AppError } from '../errors/AppError.js'
 import { requirePermission } from '../plugins/require-permission.js'
-import { success, error } from '../utils/response.js'
+import { error } from '../utils/response.js'
 import {
   advanceCandidate,
   applyResignation,
@@ -56,18 +56,6 @@ const RECRUIT = 'hr:recruit:manage'
 type ReplyLike = {
   status: (n: number) => { send: (b: unknown) => void }
   send: (b: unknown) => void
-}
-
-async function guard<T>(reply: ReplyLike, fn: () => Promise<T>) {
-  try {
-    reply.send(success(await fn()))
-  } catch (err) {
-    if (err instanceof AppError) {
-      reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-      return
-    }
-    throw err
-  }
 }
 
 function fail(reply: ReplyLike, message: string, code = 'VALIDATION_FAILED') {

@@ -32,6 +32,7 @@
  *   CREATE INDEX idx_audit_chain_user  ON audit_logs_chain(user_id);
  *   CREATE INDEX idx_audit_chain_act   ON audit_logs_chain(action);
  */
+import { toRows } from '../utils/sql-rows.js'
 import { sql, type SQL } from 'drizzle-orm'
 import { db, dbRead } from './index.js'
 import { logger } from '../utils/logger.js'
@@ -126,13 +127,6 @@ function mapRow(r: Record<string, unknown>): AuditLogChainRow {
 }
 
 /** 安全提取 db.execute 结果为数组。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /** 动态构建 WHERE 子句(无过滤项时返回 TRUE,保持语法完整)。 */
 function buildWhere(f: AuditLogFilters): SQL {

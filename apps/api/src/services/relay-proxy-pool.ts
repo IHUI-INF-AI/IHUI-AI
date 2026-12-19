@@ -16,6 +16,7 @@
  * - listProxies / createProxy / updateProxy / deleteProxy / getProxyById:管理面 CRUD。
  * 全部永不抛:取代理失败返回 null(直连),上报失败静默 warn,CRUD 返回可判别结果。
  */
+import { toRows } from '../utils/sql-rows.js'
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { aiRelayProxyPool, type AiRelayProxyPool } from '@ihui/database'
 import { db, dbRead } from '../db/index.js'
@@ -88,13 +89,6 @@ export function maskAccountProxyUrl(stored: string | null | undefined): string |
 }
 
 /** 安全提取 db.execute 结果为数组(兼容 postgres.js RowList / {rows} 两种形态)。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /**
  * 为账号选出口代理。账号自带 proxyUrl(落库密文,先解密)→ 直接返回(账号级独立出口优先);
