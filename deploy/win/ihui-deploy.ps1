@@ -5400,6 +5400,35 @@ Ok "根护栏通过(闸面=HEAD=$((& git -C $Root rev-parse --short HEAD 2>$null
 # 逃生舱:IHUI_DEPLOY_FORCE_WEB=1 强制走整包重建(怀疑 fast-path 判错时用)。
 $buildSha = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
 $prevBuilt = Get-WebBundleSha
+
+# ── 主干推送门部署前复核(与推送中继 pre-receive 共用 scripts/lib/push-gate-check.mjs)──
+# 中继门只能拦住走本机 git push 的推送；其他机器/接口直推的提交可能绕过中继。
+# 这里在备份/构建之前对“上一在线版本..本轮 HEAD”的改动面重跑同一套检查：
+# 失败时 1~2 秒就停手，不白跑 next build，也不切流；主线修好后的下一轮自动重试。
+$pgOut = ''
+$pgRc = 2
+try {
+    $pgNode = Resolve-NodeExe
+    $pgScript = Join-Path $Root 'scripts\push-gate-preflight.mjs'
+    if (-not $pgNode -or -not (Test-Path -LiteralPath $pgScript)) {
+        throw "node=$pgNode script=$pgScript"
+    }
+    $pgArgs = @($pgScript, '--sha', $buildSha)
+    if ($prevBuilt -match '^[0-9a-f]{7,40}$') { $pgArgs += @('--base', $prevBuilt) }
+    $pgOut = (& $pgNode @pgArgs 2>&1 | Out-String)
+    $pgRc = $LASTEXITCODE
+} catch {
+    $pgOut = "推送门预检无法执行: $($_.Exception.Message)"
+    $pgRc = 2
+}
+foreach ($ln in ($pgOut -split "`r?`n")) { if ($ln.Trim()) { Log "  [push-gate] $ln" } }
+if ($pgRc -ne 0) {
+    $pgFirst = (($pgOut -split "`r?`n" | Where-Object { $_ -match '^\s+- ' } | Select-Object -First 1) -join ' ').Trim()
+    if (-not $pgFirst) { $pgFirst = "预检退出码 $pgRc" }
+    Fail "主干推送门预检未通过：本轮提交会破坏构建，已跳过构建与切流（等待主线修复后自动重试）" -Detail ($pgOut.Trim()) -Reason "push-gate-preflight: $pgFirst"
+}
+Ok "主干推送门预检通过(闸面=HEAD=$($buildSha.Substring(0,10)))"
+
 $SkipWebBuild = $false
 if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[0-9a-f]{7,40}$') {
     if (Test-BackendOnlyChange -From $prevBuilt -To $buildSha) {

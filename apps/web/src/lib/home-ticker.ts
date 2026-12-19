@@ -48,6 +48,8 @@ export interface TickerHighlight {
   href?: string
   publishedAt?: string
   isNew?: boolean
+  /** 后台置顶：排在普通自动动态之前、进行中活动之后 */
+  pinned?: boolean
 }
 
 export interface TickerAnnouncement {
@@ -200,26 +202,29 @@ export function buildHomeTickerItems(
     }
   }
 
-  const auto: TickerItem[] = highlights
-    .filter((h) => !!h?.id && !!h?.text)
-    .map((h) => {
-      const published = toTime(h.publishedAt)
-      const isNew =
-        h.isNew ??
-        (Number.isFinite(published) &&
-          now - published >= 0 &&
-          now - published <= TICKER_NEW_WINDOW_MS)
-      return {
-        id: `auto-${h.id}`,
-        text: h.text,
-        kind: h.kind === 'app-update' ? 'app-update' : 'update',
-        ...(h.href ? { href: h.href } : {}),
-        isNew,
-      }
-    })
+  const pinnedAuto: TickerItem[] = []
+  const auto: TickerItem[] = []
+  for (const h of highlights) {
+    if (!h?.id || !h?.text) continue
+    const published = toTime(h.publishedAt)
+    const isNew =
+      h.isNew ??
+      (Number.isFinite(published) &&
+        now - published >= 0 &&
+        now - published <= TICKER_NEW_WINDOW_MS)
+    const item: TickerItem = {
+      id: `auto-${h.id}`,
+      text: h.text,
+      kind: h.kind === 'app-update' ? 'app-update' : 'update',
+      ...(h.href ? { href: h.href } : {}),
+      isNew,
+    }
+    if (h.pinned) pinnedAuto.push(item)
+    else auto.push(item)
+  }
 
   const seen = new Set<string>()
-  const merged = [...pinned, ...live, ...auto, ...updates, ...others, ...soon]
+  const merged = [...pinned, ...pinnedAuto, ...live, ...auto, ...updates, ...others, ...soon]
   return merged
     .filter((item) => {
       const key = item.text.trim()

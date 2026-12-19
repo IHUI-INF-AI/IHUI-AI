@@ -1277,6 +1277,19 @@
       "vipTotalDiscounted": "割引総額"
     },
     "announcements": {
+      "homePreview": {
+        "title": "ホームのお知らせプレビュー",
+        "desc": "ホームの「最新」欄に表示される現在の内容です。自動更新は固定または非表示にできます。",
+        "openHome": "ホームを開く",
+        "loading": "読み込み中…",
+        "empty": "現在表示できるお知らせはありません",
+        "pin": "固定",
+        "unpin": "固定解除",
+        "hide": "非表示",
+        "restore": "表示に戻す",
+        "hiddenTitle": "非表示にした自動更新",
+        "saveFailed": "保存に失敗しました。しばらくしてからお試しください。"
+      },
       "colActions": "操作",
       "colPinned": "ピンめ",
       "colPublished": "み",

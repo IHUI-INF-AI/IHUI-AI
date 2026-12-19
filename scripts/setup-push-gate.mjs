@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * setup-push-gate — 安装/查看本机主干推送中继门。
  * 原理：pushInsteadOf 把对 Gitee/GitHub 的 push 改写到本机 bare 中继仓；
@@ -66,13 +70,35 @@ function getAlternatesMain() {
   return posix(path.resolve(MAIN, common, 'objects'));
 }
 
+function syncRelayBaseline(dir, remoteName) {
+  const track = git(['rev-parse', '--verify', `refs/remotes/${remoteName}/main`], { allowFail: true }).out;
+  if (!/^[0-9a-f]{40}$/.test(track)) return { changed: false, note: '本机没有远端 main 跟踪引用，保留中继原值' };
+  const cur = git(['rev-parse', '--verify', 'refs/heads/main'], { cwd: dir, allowFail: true }).out;
+  if (cur === track) return { changed: false, note: '中继与远端跟踪引用一致' };
+  if (!cur) {
+    git(['update-ref', 'refs/heads/main', track], { cwd: dir });
+    return { changed: true, note: `中继基线补齐 ${track.slice(0, 10)}` };
+  }
+  if (/^[0-9a-f]{40}$/.test(cur) && git(['merge-base', '--is-ancestor', cur, track], { cwd: dir, allowFail: true }).ok) {
+    git(['update-ref', 'refs/heads/main', track], { cwd: dir });
+    return { changed: true, note: `中继基线快进 ${cur.slice(0, 10)} -> ${track.slice(0, 10)}` };
+  }
+  return { changed: false, note: `中继基线(${cur.slice(0, 10)})与远端跟踪(${track.slice(0, 10)})分叉，未自动改，请先核对远端历史` };
+}
+
+function withScope(scope, fn) {
+  try {
+    return { ok: true, value: fn() };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+}
+
 function install() {
   const commonObj = getAlternatesMain();
   const targets = remoteTargets();
   if (!targets.length) throw new Error('没有找到可门禁的 origin/github 远端');
   fs.mkdirSync(GATE_ROOT, { recursive: true });
-  const originMain = git(['rev-parse', '--verify', 'refs/remotes/origin/main'], { allowFail: true }).out
-    || git(['rev-parse', '--verify', 'HEAD'], { allowFail: true }).out;
   for (const t of targets) {
     const dir = gateDirOf(t.name);
     if (!fs.existsSync(path.join(dir, 'HEAD'))) {
@@ -90,15 +116,12 @@ function install() {
     const hookFile = path.join(dir, 'hooks', 'pre-receive');
     fs.mkdirSync(path.dirname(hookFile), { recursive: true });
     fs.writeFileSync(hookFile, hookBody(t.url), 'utf8');
-    // 补齐中继 ref 基线，避免首次推送把全历史当成变更检查
-    if (originMain) {
-      const hasRef = git(['show-ref', '--verify', '--quiet', 'refs/heads/main'], { cwd: dir, allowFail: true }).ok;
-      if (!hasRef) git(['update-ref', 'refs/heads/main', originMain], { cwd: dir });
-    }
-    console.log(`[gate] 中继仓已就绪: ${dir} -> ${t.url}`);
+    // 补齐/快进中继 ref 基线：避免把历史上已上线的提交当成本次变更重查，也避免中继长期落后。
+    const sync = syncRelayBaseline(dir, t.name);
+    console.log(`[gate] 中继仓已就绪: ${dir} -> ${t.url}（${sync.note}）`);
   }
-  // 最后一步才改主仓 url 重写，避免门禁半成品就接管推送
-  // 同时写全局 config：并行会话若从其他工作目录/临时检出推送，同样被中继门接管。
+  // 最后一步才改主仓 url 重写，避免门禁半成品就接管推送。
+  // 依次写本仓/全局/系统三档：系统级让同机其他用户、服务身份、临时克隆也统一走中继门。
   for (const t of targets) {
     const dir = posix(gateDirOf(t.name));
     const prefixes = new Set([t.url, t.url.replace(/\.git$/, '')]);
@@ -106,11 +129,15 @@ function install() {
       const key = `url.${dir}.pushInsteadOf`;
       if (!listConfig(key, '--local').includes(prefix)) git(['config', '--local', '--add', key, prefix]);
       if (!listConfig(key, '--global').includes(prefix)) git(['config', '--global', '--add', key, prefix]);
+      const sys = withScope('--system', () => {
+        if (!listConfig(key, '--system').includes(prefix)) git(['config', '--system', '--add', key, prefix]);
+      });
+      if (!sys.ok) console.log(`[gate] WARN 系统级 pushInsteadOf 未写入（权限不足或不可写）：${sys.error.slice(0, 120)}`);
     }
   }
   // 显示新增配置
   const all = git(['config', '--local', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true }).out;
-  console.log('[gate] 已启用推送重写(本仓 + 全局):\n' + all);
+  console.log('[gate] 已启用推送重写(本仓 + 全局 + 系统可用时):\n' + all);
   console.log('[gate] 说明：只影响 git push，不影响 git fetch/pull；检查逻辑在 scripts/lib/push-gate-check.mjs');
 }
 
@@ -123,22 +150,46 @@ function uninstall() {
       if (key.includes('deploy/run/push-gate')) unsetAll(key, scope);
     }
   }
-  console.log('[gate] 已移除本仓与全局指向本机中继仓的 pushInsteadOf 配置（中继目录与日志保留，便于审计）');
+  const sys = withScope('--system', () => {
+    const r = git(['config', '--system', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
+    if (!r.out) return;
+    for (const line of r.out.split(/\r?\n/).filter(Boolean)) {
+      const key = line.split(/\s+/)[0];
+      if (key.includes('deploy/run/push-gate')) unsetAll(key, '--system');
+    }
+  });
+  if (!sys.ok) console.log(`[gate] WARN 系统级配置未能清理：${sys.error.slice(0, 120)}`);
+  console.log('[gate] 已移除本仓、全局与系统级指向本机中继仓的 pushInsteadOf 配置（中继目录与日志保留，便于审计）');
+}
+
+function syncOnly() {
+  for (const t of remoteTargets()) {
+    const dir = gateDirOf(t.name);
+    if (!fs.existsSync(path.join(dir, 'HEAD'))) {
+      console.log(`[gate] ${t.name}: 中继仓不存在，先跑 --install`);
+      continue;
+    }
+    const sync = syncRelayBaseline(dir, t.name);
+    console.log(`[gate] ${t.name}: ${sync.note}`);
+  }
+  console.log('提示：同步前先 git fetch origin main / git fetch github main，基线只读本机远端跟踪引用。');
 }
 
 function status() {
   console.log(`主仓: ${MAIN}`);
   console.log(`中继根: ${GATE_ROOT}`);
-  for (const scope of ['--local', '--global']) {
+  for (const scope of ['--local', '--global', '--system']) {
     const r = git(['config', scope, '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
-    console.log(`pushInsteadOf(${scope}):\n` + (r.out || '(无)'));
+    console.log(`pushInsteadOf(${scope}):\n` + (r.out || '(无或不可读)'));
   }
   for (const t of remoteTargets()) {
     const dir = gateDirOf(t.name);
     const hook = path.join(dir, 'hooks', 'pre-receive');
     const mainRef = git(['rev-parse', '--verify', 'refs/heads/main'], { cwd: dir, allowFail: true }).out;
     const fwd = git(['config', '--get', 'ihui.forwardUrl'], { cwd: dir, allowFail: true }).out;
-    console.log(`${t.name}: gate=${dir} exists=${fs.existsSync(hook)} forward=${fwd || '(缺)'} ref=${mainRef.slice(0, 12) || '(无)'}`);
+    const trackRef = git(['rev-parse', '--verify', `refs/remotes/${t.name}/main`], { allowFail: true }).out;
+    const same = mainRef && trackRef ? (mainRef === trackRef ? '与远端跟踪一致' : '与远端跟踪不一致（可能有人绕过中继推送；先 fetch 再 --sync）') : '基线未判定';
+    console.log(`${t.name}: gate=${dir} exists=${fs.existsSync(hook)} forward=${fwd || '(缺)'} ref=${mainRef.slice(0, 12) || '(无)'} ${same}`);
   }
   const logFile = path.join(MAIN, 'deploy', 'run', 'push-gate.log');
   if (fs.existsSync(logFile)) {
@@ -151,7 +202,9 @@ const cmd = process.argv[2] || '--status';
 if (cmd === '--install') install();
 else if (cmd === '--uninstall') uninstall();
 else if (cmd === '--status') status();
+else if (cmd === '--sync') syncOnly();
 else {
-  console.error('用法: node scripts/setup-push-gate.mjs [--install|--status|--uninstall]');
+  console.error('用法: node scripts/setup-push-gate.mjs [--install|--status|--sync|--uninstall]');
   process.exit(2);
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

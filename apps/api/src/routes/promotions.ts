@@ -76,7 +76,7 @@ const createActivitySchema = z
     status: z.enum(ACTIVITY_STATUS).optional(),
     rules: z.unknown().optional(),
   })
-  .refine((d) => d.endAt > d.startAt, { message: 'endAt 必须晚于 startAt', path: ['endAt'] })
+  .refine((d) => d.endAt > d.startAt, { message: '结束时间必须晚于开始时间', path: ['endAt'] })
 
 const updateActivitySchema = z
   .object({
@@ -95,7 +95,7 @@ const updateActivitySchema = z
     rules: z.unknown().optional(),
   })
   .refine((d) => !(d.startAt && d.endAt) || d.endAt > d.startAt, {
-    message: 'endAt 必须晚于 startAt',
+    message: '结束时间必须晚于开始时间',
     path: ['endAt'],
   })
 
@@ -474,6 +474,15 @@ export const adminPromotionRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findActivityById(idParsed.data.id)
     if (!existing) {
       return reply.status(404).send(error(404, '活动不存在'))
+    }
+
+    if (!parsed.data.endAt && !existing.endAt) {
+      return reply.status(400).send(error(400, '请填写活动结束时间'))
+    }
+    const nextStartAt = parsed.data.startAt ?? existing.startAt
+    const nextEndAt = parsed.data.endAt ?? existing.endAt
+    if (new Date(nextEndAt).getTime() <= new Date(nextStartAt).getTime()) {
+      return reply.status(400).send(error(400, '结束时间必须晚于开始时间'))
     }
 
     const activity = await updateActivity(idParsed.data.id, {

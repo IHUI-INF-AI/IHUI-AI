@@ -1548,6 +1548,19 @@
       "vipTotalDiscounted": "折扣總額"
     },
     "announcements": {
+      "homePreview": {
+        "title": "首頁播報預覽",
+        "desc": "展示官網首頁「動態」欄目當前內容；自動動態可置頂或隱藏",
+        "openHome": "開啟首頁",
+        "loading": "載入中…",
+        "empty": "目前沒有可播報的動態",
+        "pin": "置頂",
+        "unpin": "取消置頂",
+        "hide": "隱藏",
+        "restore": "恢復顯示",
+        "hiddenTitle": "已隱藏的自動動態",
+        "saveFailed": "儲存失敗，請稍後重試"
+      },
       "colActions": "操作",
       "colPinned": "置頂",
       "colPublished": "發布狀態",
