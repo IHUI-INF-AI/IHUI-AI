@@ -59,13 +59,13 @@ afterEach(() => {
 })
 
 describe('MessageItem 反馈问卷卡接线(D64 ⑤)', () => {
-  it('本消息点踩事件 → 挂载问卷卡(免打扰门全开态可渲染);他消息事件不挂', () => {
+  it('本消息点踩事件 → 挂载问卷卡(免打扰门全开态可渲染);他消息事件不挂', async () => {
     renderMessage(assistantMsg())
     expect(screen.queryByTestId(`feedback-survey-${TARGET_ID}`)).toBeNull()
     dispatchSurveyOpen('fb-survey-other')
     expect(screen.queryByTestId(`feedback-survey-${TARGET_ID}`)).toBeNull()
     dispatchSurveyOpen(TARGET_ID)
-    const card = screen.getByTestId(`feedback-survey-${TARGET_ID}`)
+    const card = await screen.findByTestId(`feedback-survey-${TARGET_ID}`)
     expect(card.getAttribute('data-feedback-survey')).toBe('open')
   })
 
@@ -73,7 +73,7 @@ describe('MessageItem 反馈问卷卡接线(D64 ⑤)', () => {
     mockFetchApi.mockResolvedValueOnce({ success: true, data: { rated: true } })
     renderMessage(assistantMsg())
     dispatchSurveyOpen(TARGET_ID)
-    fireEvent.click(screen.getByRole('radio', { name: 'feedbackSurvey.answer.solved' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'feedbackSurvey.answer.solved' }))
     fireEvent.click(document.querySelector('[data-feedback-action="submit"]') as HTMLButtonElement)
     await waitFor(() => expect(mockFetchApi).toHaveBeenCalledTimes(1))
     expect(mockFetchApi).toHaveBeenCalledWith(
@@ -89,7 +89,7 @@ describe('MessageItem 反馈问卷卡接线(D64 ⑤)', () => {
     mockFetchApi.mockResolvedValueOnce({ success: true, data: { rated: true } })
     renderMessage(assistantMsg())
     dispatchSurveyOpen(TARGET_ID)
-    fireEvent.click(screen.getByRole('radio', { name: 'feedbackSurvey.answer.partial' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'feedbackSurvey.answer.partial' }))
     fireEvent.change(document.querySelector('[data-feedback-comment]') as HTMLInputElement, {
       target: { value: '少了最后一步' },
     })
@@ -114,7 +114,7 @@ describe('MessageItem 反馈问卷卡接线(D64 ⑤)', () => {
     const errSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
     renderMessage(assistantMsg())
     dispatchSurveyOpen(TARGET_ID)
-    fireEvent.click(screen.getByRole('radio', { name: 'feedbackSurvey.answer.notSolved' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'feedbackSurvey.answer.notSolved' }))
     fireEvent.click(document.querySelector('[data-feedback-action="submit"]') as HTMLButtonElement)
     await waitFor(() => expect(errSpy).toHaveBeenCalledTimes(1))
   })

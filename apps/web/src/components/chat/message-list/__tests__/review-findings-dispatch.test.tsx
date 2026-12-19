@@ -154,7 +154,7 @@ describe('MessageItem 派发修复接线(D06/D115)', () => {
     )
   }
 
-  it('点某条 finding ⇒ 既有派发对话框以该条预填值打开,其他 finding 不受影响', () => {
+  it('点某条 finding ⇒ 既有派发对话框以该条预填值打开,其他 finding 不受影响', async () => {
     const other = finding({
       findingId: 'rf-2',
       severity: 'P2',
@@ -173,7 +173,7 @@ describe('MessageItem 派发修复接线(D06/D115)', () => {
 
     act(() => screen.getByTestId('review-dispatch-rf-1').click())
 
-    expect(screen.getAllByTestId('dispatch-dialog-stub')).toHaveLength(1)
+    expect(await screen.findAllByTestId('dispatch-dialog-stub')).toHaveLength(1)
     const props = dialogCalls[dialogCalls.length - 1]!
     expect(props.open).toBe(true)
     expect(props.preset?.goal).toContain('src/a.ts:42')
