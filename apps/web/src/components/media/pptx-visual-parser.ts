@@ -1,0 +1,840 @@
+// @font-doc — 文档/导出保真字体,非界面字号;禁止在此加 UI 文本。
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// stroke-exempt-file: PPTX 演示文稿形状原始描边(还原演示文件数据,非宿主 UI 描边)
+
+import JSZip from 'jszip'
+import { imageMimeOfFile } from '@ihui/shared/utils'
+
+export const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+export const DEFAULT_CX = 12192000
+export const DEFAULT_CY = 6858000
+/** 版式坐标系基准宽度:1pt 恰好 1px,字号用 cqw 随容器等比缩放。 */
+export const SLIDE_BASE_PX = 960
+
+export interface PptxBox {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+  /** 旋转角度(度,顺时针;DrawingML rot 60000 单位已归一化)。 */
+  readonly rotation?: number
+  /** OOXML `cNvPr/@name`;批注锚点优先用它,缺失时渲染层用稳定序号兜底。 */
+  readonly name?: string
+}
+
+export interface PptxRun {
+  readonly text: string
+  readonly sizePt: number
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly underline: boolean
+  readonly color?: string
+}
+
+export interface PptxParagraph {
+  readonly align: 'left' | 'center' | 'right' | 'justify'
+  readonly bullet: string | null
+  readonly runs: readonly PptxRun[]
+}
+
+export interface PptxTextShape extends PptxBox {
+  readonly kind: 'text'
+  readonly paragraphs: readonly PptxParagraph[]
+  readonly fill?: string
+  readonly line?: string
+  readonly lineWidth?: number
+  readonly radius?: number | string
+  readonly alignY: 'top' | 'center' | 'bottom'
+  readonly color: string
+}
+
+export interface PptxImageShape extends PptxBox {
+  readonly kind: 'image'
+  readonly src: string
+}
+
+export interface PptxTableShape extends PptxBox {
+  readonly kind: 'table'
+  readonly rows: readonly (readonly string[])[]
+}
+
+export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape
+
+export interface PptxVisualSlide {
+  readonly index: number
+  readonly background: string
+  readonly backgroundImage?: string
+  readonly shapes: readonly PptxVisualShape[]
+  readonly notes: string | null
+}
+
+export interface PptxVisualDeck {
+  readonly cx: number
+  readonly cy: number
+  readonly slides: readonly PptxVisualSlide[]
+}
+
+export interface RelTarget {
+  readonly target: string
+  readonly type: string
+}
+
+export interface ColorContext {
+  readonly theme: ReadonlyMap<string, string> | null
+  readonly clrMap: ReadonlyMap<string, string>
+}
+
+export const DEFAULT_CLR_MAP: ReadonlyMap<string, string> = new Map([
+  ['bg1', 'lt1'],
+  ['tx1', 'dk1'],
+  ['bg2', 'lt2'],
+  ['tx2', 'dk2'],
+  ['accent1', 'accent1'],
+  ['accent2', 'accent2'],
+  ['accent3', 'accent3'],
+  ['accent4', 'accent4'],
+  ['accent5', 'accent5'],
+  ['accent6', 'accent6'],
+  ['hlink', 'hlink'],
+  ['folHlink', 'folHlink'],
+])
+
+export const DEFAULT_COLOR_CONTEXT: ColorContext = {
+  theme: null,
+  clrMap: DEFAULT_CLR_MAP,
+}
+
+export interface RawBox {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+export function parseXml(xml: string): Document | null {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+  return descendants(doc.documentElement, 'parsererror').length > 0 ? null : doc
+}
+
+export function descendants(root: Element | Document, localName: string): Element[] {
+  const all = root.getElementsByTagName('*')
+  return Array.from(all).filter((el) => el.localName === localName)
+}
+
+export function kids(root: Element, localName: string): Element[] {
+  return Array.from(root.children).filter((el) => el.localName === localName)
+}
+
+export function firstKid(root: Element | undefined, localName: string): Element | undefined {
+  return root ? kids(root, localName)[0] : undefined
+}
+
+export function firstDesc(root: Element | undefined, localName: string): Element | undefined {
+  return root ? descendants(root, localName)[0] : undefined
+}
+
+export function numAttr(el: Element | undefined, name: string): number | null {
+  const raw = el?.getAttribute(name)
+  if (raw === null || raw === undefined || raw === '') return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}
+
+export function boolAttr(el: Element | undefined, name: string): boolean {
+  const raw = el?.getAttribute(name)
+  return raw === '1' || raw === 'true'
+}
+
+export function relAttr(el: Element | undefined, localName: 'id' | 'embed'): string | null {
+  if (!el) return null
+  const byNs = Array.from(el.attributes).find(
+    (attr) => attr.localName === localName && attr.namespaceURI === R_NS,
+  )
+  const byPrefixed = Array.from(el.attributes).find((attr) => attr.name === `r:${localName}`)
+  return byNs?.value ?? byPrefixed?.value ?? null
+}
+
+export function resolvePart(baseDir: string, target: string): string {
+  const out = baseDir.split('/').filter(Boolean)
+  for (const part of target.replace(/\\/g, '/').split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') {
+      out.pop()
+      continue
+    }
+    out.push(part)
+  }
+  return out.join('/')
+}
+
+export async function readRels(
+  zip: JSZip,
+  relPath: string,
+  baseDir: string,
+): Promise<Map<string, RelTarget>> {
+  const map = new Map<string, RelTarget>()
+  const file = zip.file(relPath)
+  if (!file) return map
+  const doc = parseXml(await file.async('string'))
+  if (!doc) return map
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    const id = rel.getAttribute('Id')
+    const target = rel.getAttribute('Target')
+    const type = rel.getAttribute('Type') ?? ''
+    const external = rel.getAttribute('TargetMode') === 'External'
+    if (!id || !target || external) continue
+    map.set(id, { target: resolvePart(baseDir, target), type })
+  }
+  return map
+}
+
+let zipPromise: ReturnType<typeof importZip> | null = null
+export async function importZip() {
+  const mod = await import('jszip')
+  return mod.default
+}
+export function loadZip() {
+  zipPromise ??= importZip()
+  return zipPromise
+}
+
+export function normalizeHex(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  const hex = value.replace(/^#/, '').trim()
+  return /^[0-9a-fA-F]{6}$/.test(hex) ? `#${hex.toUpperCase()}` : undefined
+}
+
+export function parseThemeColors(doc: Document | null): Map<string, string> {
+  const colors = new Map<string, string>()
+  if (!doc) return colors
+  const scheme = firstDesc(doc.documentElement, 'clrScheme')
+  if (!scheme) return colors
+  for (const slot of Array.from(scheme.children)) {
+    const srgb = normalizeHex(firstKid(slot, 'srgbClr')?.getAttribute('val'))
+    const sys = normalizeHex(firstKid(slot, 'sysClr')?.getAttribute('lastClr'))
+    const value = srgb ?? sys
+    if (value) colors.set(slot.localName, value)
+  }
+  return colors
+}
+
+export function parseClrMap(doc: Document | null): ReadonlyMap<string, string> {
+  const clrMap = doc ? firstDesc(doc.documentElement, 'clrMap') : undefined
+  if (!clrMap) return DEFAULT_CLR_MAP
+  const map = new Map(DEFAULT_CLR_MAP)
+  for (const attr of Array.from(clrMap.attributes)) map.set(attr.name, attr.value)
+  return map
+}
+
+export async function readThemeDoc(zip: JSZip): Promise<Document | null> {
+  const candidates = ['ppt/theme/theme1.xml']
+  const themeFile = candidates.map((path) => zip.file(path)).find(Boolean)
+  if (!themeFile) return null
+  return parseXml(await themeFile.async('string'))
+}
+
+export function schemeColor(
+  val: string | null,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): string | undefined {
+  if (!val) return undefined
+  const mapped = context.clrMap.get(val) ?? val
+  const themeColor = context.theme?.get(mapped) ?? context.theme?.get(val)
+  if (themeColor) return themeColor
+  // 主题部件缺失/损坏时的稳定兜底:预览仍要成形,不能因为配色表不见就白屏。
+  const palette: Record<string, string> = {
+    tx1: '#111827',
+    dk1: '#111827',
+    tx2: '#374151',
+    dk2: '#374151',
+    bg1: '#FFFFFF',
+    lt1: '#FFFFFF',
+    bg2: '#F3F4F6',
+    lt2: '#F3F4F6',
+    accent1: '#2563EB',
+    accent2: '#DC2626',
+    accent3: '#16A34A',
+    accent4: '#F59E0B',
+    accent5: '#7C3AED',
+    accent6: '#0891B2',
+    hlink: '#2563EB',
+    folHlink: '#7C3AED',
+  }
+  return palette[val]
+}
+
+export function colorOfFill(
+  fill: Element | undefined,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): string | undefined {
+  if (!fill) return undefined
+  const srgb = normalizeHex(firstKid(fill, 'srgbClr')?.getAttribute('val'))
+  if (srgb) return srgb
+  const sys = normalizeHex(firstKid(fill, 'sysClr')?.getAttribute('lastClr'))
+  if (sys) return sys
+  const scheme = schemeColor(firstKid(fill, 'schemeClr')?.getAttribute('val') ?? null, context)
+  if (scheme) return scheme
+  const preset = firstKid(fill, 'prstClr')?.getAttribute('val')
+  switch (preset) {
+    case 'black':
+      return '#000000'
+    case 'white':
+      return '#FFFFFF'
+    case 'red':
+      return '#FF0000'
+    case 'green':
+      return '#008000'
+    case 'blue':
+      return '#0000FF'
+    default:
+      return undefined
+  }
+}
+
+export function solidFillOf(
+  root: Element | undefined,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): string | undefined {
+  return colorOfFill(firstKid(root, 'solidFill'), context)
+}
+
+export function gradientFillCss(
+  fill: Element,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): string | undefined {
+  const stops = kids(fill, 'gsLst').flatMap((list) =>
+    kids(list, 'gs').map((stop) => {
+      const color = colorOfFill(stop, context)
+      const pos = Math.max(0, Math.min(100, (numAttr(stop, 'pos') ?? 0) / 1000))
+      return color ? { color, pos } : null
+    }),
+  )
+  const valid = stops.filter((stop): stop is { color: string; pos: number } => stop !== null)
+  if (valid.length === 0) return undefined
+  valid.sort((a, b) => a.pos - b.pos)
+  const colorStops = valid.map((stop) => `${stop.color} ${stop.pos.toFixed(1)}%`).join(', ')
+  const lin = firstKid(fill, 'lin')
+  if (lin) {
+    // DrawingML 的 0° 是左→右,而 CSS 的 0° 是下→上;+90° 做一次坐标系对齐。
+    const deg = (numAttr(lin, 'ang') ?? 0) / 60000 + 90
+    return `linear-gradient(${Math.round(deg)}deg, ${colorStops})`
+  }
+  return `radial-gradient(circle, ${colorStops})`
+}
+
+export async function pictureFillCss(
+  blipFill: Element,
+  zip: JSZip | undefined,
+  rels: Map<string, RelTarget> | undefined,
+): Promise<string | undefined> {
+  if (!zip || !rels) return undefined
+  const embed = relAttr(firstDesc(blipFill, 'blip'), 'embed')
+  if (!embed) return undefined
+  const rel = rels.get(embed)
+  if (!rel) return undefined
+  const file = zip.file(rel.target)
+  if (!file) return undefined
+  const base64 = await file.async('base64')
+  return `url("data:${mimeOfPath(rel.target)};base64,${base64}") center / cover no-repeat`
+}
+
+/** 形状填充 → 可直接放进 CSS `background` 的值(solid / gradient / picture / transparent)。 */
+export async function fillOf(
+  root: Element | undefined,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+  zip?: JSZip,
+  rels?: Map<string, RelTarget>,
+): Promise<string | undefined> {
+  if (!root) return undefined
+  const solid = solidFillOf(root, context)
+  if (solid) return solid
+  const gradient = firstKid(root, 'gradFill')
+  if (gradient) {
+    const css = gradientFillCss(gradient, context)
+    if (css) return css
+  }
+  const picture = firstKid(root, 'blipFill')
+  if (picture) {
+    const css = await pictureFillCss(picture, zip, rels)
+    if (css) return css
+  }
+  return firstKid(root, 'noFill') ? 'transparent' : undefined
+}
+
+export function isDark(hex: string | undefined): boolean {
+  if (!hex) return false
+  const value = hex.replace('#', '')
+  if (value.length !== 6) return false
+  const r = parseInt(value.slice(0, 2), 16)
+  const g = parseInt(value.slice(2, 4), 16)
+  const b = parseInt(value.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 < 132
+}
+
+export function readBackground(
+  doc: Document | null,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): string | undefined {
+  if (!doc) return undefined
+  const cSld = descendants(doc.documentElement, 'cSld')[0]
+  const bg = firstKid(cSld, 'bg')
+  const bgPr = firstKid(bg, 'bgPr')
+  return solidFillOf(bgPr, context)
+}
+
+export async function readBackgroundImage(
+  doc: Document | null,
+  zip: JSZip,
+  rels: Map<string, RelTarget>,
+): Promise<string | undefined> {
+  if (!doc) return undefined
+  const cSld = descendants(doc.documentElement, 'cSld')[0]
+  const bg = firstKid(cSld, 'bg')
+  const bgPr = firstKid(bg, 'bgPr')
+  const blip = firstDesc(bgPr, 'blip')
+  const embed = relAttr(blip, 'embed')
+  if (!embed) return undefined
+  const rel = rels.get(embed)
+  if (!rel) return undefined
+  const file = zip.file(rel.target)
+  if (!file) return undefined
+  const base64 = await file.async('base64')
+  return `url("data:${mimeOfPath(rel.target)};base64,${base64}")`
+}
+
+export function readBox(el: Element | undefined): RawBox | null {
+  const xfrm = firstDesc(el, 'xfrm')
+  const off = firstKid(xfrm, 'off')
+  const ext = firstKid(xfrm, 'ext')
+  const x = numAttr(off, 'x')
+  const y = numAttr(off, 'y')
+  const w = numAttr(ext, 'cx')
+  const h = numAttr(ext, 'cy')
+  if (x === null || y === null || w === null || h === null || w <= 0 || h <= 0) return null
+  return { x, y, w, h }
+}
+
+export function rotationOf(el: Element | undefined): number | undefined {
+  const rot = numAttr(firstDesc(el, 'xfrm'), 'rot')
+  return rot === null ? undefined : rot / 60000
+}
+
+export function toBox(raw: RawBox, cx: number, cy: number): PptxBox | null {
+  if (cx <= 0 || cy <= 0) return null
+  const w = raw.w / cx
+  const h = raw.h / cy
+  if (w <= 0 || h <= 0) return null
+  return {
+    x: raw.x / cx,
+    y: raw.y / cy,
+    w,
+    h,
+  }
+}
+
+export function placeholderKey(sp: Element): string | null {
+  const ph = firstDesc(sp, 'ph')
+  if (!ph) return null
+  return `${ph.getAttribute('type') ?? 'body'}:${ph.getAttribute('idx') ?? '0'}`
+}
+
+export function defaultPtFor(phType: string | null): number {
+  switch (phType) {
+    case 'title':
+    case 'ctrTitle':
+      return 40
+    case 'subTitle':
+      return 24
+    case 'ftr':
+    case 'sldNum':
+    case 'dt':
+      return 12
+    default:
+      return 18
+  }
+}
+
+export function heuristicBox(phType: string | null, idx: string): PptxBox | null {
+  switch (phType) {
+    case 'title':
+    case 'ctrTitle':
+      return { x: 0.07, y: 0.06, w: 0.86, h: 0.18 }
+    case 'subTitle':
+      return { x: 0.12, y: 0.62, w: 0.76, h: 0.18 }
+    case 'body':
+    case 'obj':
+      return { x: 0.08, y: 0.27 + Math.max(0, Number(idx) || 0) * 0.03, w: 0.84, h: 0.58 }
+    default:
+      return null
+  }
+}
+
+export function firstRunSize(root: Element): number | null {
+  const rPr = descendants(root, 'rPr')[0]
+  const sz = numAttr(rPr, 'sz')
+  return sz && sz > 0 ? sz / 100 : null
+}
+
+export function parseParagraphs(
+  root: Element,
+  defaultPt: number,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): PptxParagraph[] {
+  const txBody = firstDesc(root, 'txBody')
+  if (!txBody) return []
+  const paragraphs: PptxParagraph[] = []
+  for (const p of kids(txBody, 'p')) {
+    const pPr = firstKid(p, 'pPr')
+    const alignRaw = pPr?.getAttribute('algn')
+    const align: PptxParagraph['align'] =
+      alignRaw === 'ctr'
+        ? 'center'
+        : alignRaw === 'r'
+          ? 'right'
+          : alignRaw === 'just'
+            ? 'justify'
+            : 'left'
+    const buChar = firstDesc(p, 'buChar')?.getAttribute('char')
+    const bullet = buChar ? `${buChar} ` : firstDesc(p, 'buAutoNum') ? '• ' : null
+    const runs: PptxRun[] = []
+    for (const child of Array.from(p.children)) {
+      if (child.localName === 'br') {
+        runs.push({
+          text: '\n',
+          sizePt: defaultPt,
+          bold: false,
+          italic: false,
+          underline: false,
+        })
+        continue
+      }
+      if (child.localName !== 'r' && child.localName !== 'fld') continue
+      const text = descendants(child, 't')
+        .map((t) => t.textContent ?? '')
+        .join('')
+      if (!text) continue
+      const rPr = firstKid(child, 'rPr')
+      const size = numAttr(rPr, 'sz')
+      runs.push({
+        text,
+        sizePt: size && size > 0 ? size / 100 : defaultPt,
+        bold: boolAttr(rPr, 'b'),
+        italic: boolAttr(rPr, 'i'),
+        underline: (() => {
+          const u = rPr?.getAttribute('u')
+          return !!u && u !== 'none'
+        })(),
+        color: solidFillOf(rPr, context),
+      })
+    }
+    if (runs.length > 0) paragraphs.push({ align, bullet, runs })
+  }
+  return paragraphs
+}
+
+export function lineStyle(
+  spPr: Element | undefined,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): Pick<PptxTextShape, 'line' | 'lineWidth'> {
+  const ln = firstKid(spPr, 'ln')
+  const color = solidFillOf(ln, context)
+  if (!color) return {}
+  const w = numAttr(ln, 'w') ?? 12700
+  return { line: color, lineWidth: Math.max(1, Math.round(w / 12700)) }
+}
+
+export function shapeRadius(spPr: Element | undefined): number | string | undefined {
+  const preset = firstDesc(spPr, 'prstGeom')?.getAttribute('prst')
+  if (preset === 'ellipse') return '50%'
+  if (preset === 'roundRect') return 10
+  return undefined
+}
+
+/** PPTX 自带的形状名(通常为“标题 1”“文本框 2”等),用于稳定批注锚点。 */
+export function shapeName(el: Element): string | undefined {
+  const name = firstDesc(el, 'cNvPr')?.getAttribute('name')?.trim()
+  return name || undefined
+}
+
+export async function parseTextShape(
+  sp: Element,
+  layoutPlaceholders: Map<string, { box: RawBox; fontSize: number | null }>,
+  cx: number,
+  cy: number,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+  zip?: JSZip,
+  rels?: Map<string, RelTarget>,
+): Promise<PptxTextShape | null> {
+  const spPr = firstKid(sp, 'spPr')
+  const ph = firstDesc(sp, 'ph')
+  // `<p:ph idx="N"/>` 省略 type 时按 OOXML 默认语义就是 body,不能当无类型丢掉。
+  const phType = ph ? (ph.getAttribute('type') ?? 'body') : null
+  const phKey = placeholderKey(sp)
+  const inherited = phKey ? layoutPlaceholders.get(phKey) : undefined
+  const raw = readBox(spPr) ?? inherited?.box ?? null
+  const box = raw ? toBox(raw, cx, cy) : heuristicBox(phType, ph?.getAttribute('idx') ?? '0')
+  if (!box) return null
+  const defaultPt = firstRunSize(sp) ?? inherited?.fontSize ?? defaultPtFor(phType)
+  const paragraphs = parseParagraphs(sp, defaultPt, context)
+  if (paragraphs.length === 0) return null
+  const fill = await fillOf(spPr, context, zip, rels)
+  const bodyPr = firstDesc(sp, 'bodyPr')
+  const anchor = bodyPr?.getAttribute('anchor')
+  return {
+    kind: 'text',
+    ...box,
+    name: shapeName(sp),
+    rotation: rotationOf(spPr),
+    paragraphs,
+    fill,
+    ...lineStyle(spPr, context),
+    radius: shapeRadius(spPr),
+    alignY: anchor === 'ctr' ? 'center' : anchor === 'b' ? 'bottom' : 'top',
+    color: isDark(fill) ? '#f8fafc' : '#111827',
+  }
+}
+
+export function mimeOfPath(path: string): string {
+  return imageMimeOfFile(path, 'image/png')
+}
+
+export async function parsePictureShape(
+  zip: JSZip,
+  pic: Element,
+  rels: Map<string, RelTarget>,
+  cx: number,
+  cy: number,
+): Promise<PptxImageShape | null> {
+  const raw = readBox(pic)
+  const box = raw ? toBox(raw, cx, cy) : null
+  if (!box) return null
+  const blip = firstDesc(pic, 'blip')
+  const embed = relAttr(blip, 'embed')
+  if (!embed) return null
+  const rel = rels.get(embed)
+  if (!rel) return null
+  const file = zip.file(rel.target)
+  if (!file) return null
+  const base64 = await file.async('base64')
+  return {
+    kind: 'image',
+    ...box,
+    name: shapeName(pic),
+    rotation: rotationOf(pic),
+    src: `data:${mimeOfPath(rel.target)};base64,${base64}`,
+  }
+}
+
+export function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
+  const raw = readBox(frame)
+  const box = raw ? toBox(raw, cx, cy) : null
+  if (!box) return null
+  const table = firstDesc(frame, 'tbl')
+  if (!table) return null
+  const rows = kids(table, 'tr').map((tr) =>
+    kids(tr, 'tc').map((tc) =>
+      descendants(tc, 't')
+        .map((t) => t.textContent ?? '')
+        .join(' '),
+    ),
+  )
+  if (rows.length === 0) return null
+  return { kind: 'table', ...box, name: shapeName(frame), rotation: rotationOf(frame), rows }
+}
+
+export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
+  const JSZip = await loadZip()
+  const zip = await JSZip.loadAsync(buffer)
+
+  const presFile = zip.file('ppt/presentation.xml')
+  const presXml = presFile ? await presFile.async('string') : ''
+  const presDoc = presXml ? parseXml(presXml) : null
+  const presRels = await readRels(zip, 'ppt/_rels/presentation.xml.rels', 'ppt')
+  const themeDoc = await readThemeDoc(zip)
+  const theme = parseThemeColors(themeDoc)
+
+  let cx = DEFAULT_CX
+  let cy = DEFAULT_CY
+  const sldSz = presDoc ? firstDesc(presDoc.documentElement, 'sldSz') : undefined
+  const rawCx = numAttr(sldSz, 'cx')
+  const rawCy = numAttr(sldSz, 'cy')
+  if (rawCx && rawCy && rawCx > 0 && rawCy > 0) {
+    cx = rawCx
+    cy = rawCy
+  }
+
+  const ordered: string[] = []
+  const sldIds = presDoc ? descendants(presDoc.documentElement, 'sldId') : []
+  for (const sldId of sldIds) {
+    const rid = relAttr(sldId, 'id')
+    const target = rid ? presRels.get(rid)?.target : undefined
+    if (target) ordered.push(target)
+  }
+  // 某些 XML 解析器(含测试环境的 happy-dom)会丢弃带命名空间前缀的属性,
+  // 这里按原始 XML 再抽一次 r:id;真实浏览器通常走上面的 DOM 分支。
+  if (ordered.length === 0 && presXml) {
+    for (const match of presXml.matchAll(/<p:sldId[^>]*\br:id="([^"]+)"/g)) {
+      const target = presRels.get(match[1] ?? '')?.target
+      if (target) ordered.push(target)
+    }
+  }
+  if (ordered.length === 0) {
+    zip.forEach((path, file) => {
+      if (!file.dir && /^ppt\/slides\/slide\d+\.xml$/.test(path)) ordered.push(path)
+    })
+    ordered.sort((a, b) => {
+      const an = Number(/slide(\d+)\.xml/.exec(a)?.[1] ?? 0)
+      const bn = Number(/slide(\d+)\.xml/.exec(b)?.[1] ?? 0)
+      return an - bn
+    })
+  }
+
+  const slides: PptxVisualSlide[] = []
+  for (let i = 0; i < ordered.length; i += 1) {
+    const slidePath = ordered[i]
+    if (!slidePath) continue
+    const slideFile = zip.file(slidePath)
+    if (!slideFile) continue
+    const slideDoc = parseXml(await slideFile.async('string'))
+    if (!slideDoc) continue
+    const baseName = slidePath.slice(slidePath.lastIndexOf('/') + 1)
+    const relPath = `ppt/slides/_rels/${baseName}.rels`
+    const rels = await readRels(zip, relPath, 'ppt/slides')
+
+    let layoutDoc: Document | null = null
+    let layoutPath: string | undefined
+    let layoutRels: Map<string, RelTarget> = new Map()
+    let masterDoc: Document | null = null
+    let masterRels: Map<string, RelTarget> = new Map()
+    let notesPath: string | undefined
+    for (const rel of rels.values()) {
+      if (/\/slideLayout$/.test(rel.type)) {
+        layoutPath = rel.target
+        const file = zip.file(rel.target)
+        if (file) layoutDoc = parseXml(await file.async('string'))
+      } else if (/\/notesSlide$/.test(rel.type)) {
+        notesPath = rel.target
+      }
+    }
+    if (layoutPath) {
+      const layoutBase = layoutPath.slice(layoutPath.lastIndexOf('/') + 1)
+      layoutRels = await readRels(
+        zip,
+        `ppt/slideLayouts/_rels/${layoutBase}.rels`,
+        'ppt/slideLayouts',
+      )
+      for (const rel of layoutRels.values()) {
+        if (/\/slideMaster$/.test(rel.type)) {
+          const file = zip.file(rel.target)
+          if (file) masterDoc = parseXml(await file.async('string'))
+          const masterBase = rel.target.slice(rel.target.lastIndexOf('/') + 1)
+          masterRels = await readRels(
+            zip,
+            `ppt/slideMasters/_rels/${masterBase}.rels`,
+            'ppt/slideMasters',
+          )
+          break
+        }
+      }
+    }
+
+    const placeholderMap = new Map<string, { box: RawBox; fontSize: number | null }>()
+    if (layoutDoc) {
+      for (const sp of descendants(layoutDoc.documentElement, 'sp')) {
+        const key = placeholderKey(sp)
+        const box = readBox(firstKid(sp, 'spPr'))
+        if (key && box) placeholderMap.set(key, { box, fontSize: firstRunSize(sp) })
+      }
+    }
+
+    const colorContext: ColorContext = { theme, clrMap: parseClrMap(masterDoc) }
+    const background =
+      readBackground(slideDoc, colorContext) ??
+      readBackground(layoutDoc, colorContext) ??
+      readBackground(masterDoc, colorContext) ??
+      '#ffffff'
+    const backgroundImage =
+      (await readBackgroundImage(slideDoc, zip, rels)) ??
+      (await readBackgroundImage(layoutDoc, zip, layoutRels)) ??
+      (await readBackgroundImage(masterDoc, zip, masterRels))
+    const shapes: PptxVisualShape[] = []
+    for (const sp of descendants(slideDoc.documentElement, 'sp')) {
+      const shape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
+      if (shape) shapes.push(shape)
+    }
+    for (const pic of descendants(slideDoc.documentElement, 'pic')) {
+      const shape = await parsePictureShape(zip, pic, rels, cx, cy)
+      if (shape) shapes.push(shape)
+    }
+    for (const frame of descendants(slideDoc.documentElement, 'graphicFrame')) {
+      const shape = parseTableShape(frame, cx, cy)
+      if (shape) shapes.push(shape)
+    }
+
+    let notes: string | null = null
+    if (notesPath) {
+      const notesFile = zip.file(notesPath)
+      if (notesFile) {
+        const notesDoc = parseXml(await notesFile.async('string'))
+        const texts = notesDoc
+          ? descendants(notesDoc.documentElement, 't')
+              .map((t) => t.textContent ?? '')
+              .filter(Boolean)
+          : []
+        if (texts.length > 0) notes = texts.join(' ')
+      }
+    }
+
+    slides.push({ index: i + 1, background, backgroundImage, shapes, notes })
+  }
+
+  return { cx, cy, slides }
+}
+
+// ---------------------------------------------------------------- outline ----
+
+export interface PptxOutlineSlide {
+  readonly text: string
+  readonly notes: string | null
+}
+
+/** 逐 slide 提取 <a:t> 文本与 notesSlide 备注(按编号对齐,OOXML 实际以关系映射,
+ *  但主流生成器编号一致,降级大纲可接受)。 */
+export async function parsePptx(buffer: ArrayBuffer): Promise<PptxOutlineSlide[]> {
+  const JSZip = await loadZip()
+  const zip = await JSZip.loadAsync(buffer)
+
+  const slidePaths: { n: number; path: string }[] = []
+  const notePaths = new Map<number, string>()
+  zip.forEach((relPath, file) => {
+    if (file.dir) return
+    const sm = /^ppt\/slides\/slide(\d+)\.xml$/.exec(relPath)
+    if (sm) slidePaths.push({ n: Number(sm[1]), path: relPath })
+    const nm = /^ppt\/notesSlides\/notesSlide(\d+)\.xml$/.exec(relPath)
+    if (nm) notePaths.set(Number(nm[1]), relPath)
+  })
+  slidePaths.sort((a, b) => a.n - b.n)
+
+  const slides: PptxOutlineSlide[] = []
+  for (const s of slidePaths) {
+    const file = zip.file(s.path)
+    if (!file) continue
+    const xml = await file.async('string')
+    const texts = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
+    let notes: string | null = null
+    const notePath = notePaths.get(s.n)
+    if (notePath) {
+      const noteFile = zip.file(notePath)
+      if (noteFile) {
+        const nxml = await noteFile.async('string')
+        const ntexts = [...nxml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
+        if (ntexts.length > 0) notes = ntexts.join(' ')
+      }
+    }
+    slides.push({ text: texts.join(' '), notes })
+  }
+  return slides
+}
