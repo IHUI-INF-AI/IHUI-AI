@@ -137,7 +137,7 @@ import { McpProjectsScreen } from '../screens/McpProjectsScreen'
 import { AgentTimelineScreen } from '../screens/AgentTimelineScreen'
 import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
 import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
-import { AgentCanvasScreen } from '../screens/AgentCanvasScreen'
+import { AgentCanvasRedirectScreen } from '../screens/AgentCanvasRedirectScreen'
 import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
 import { PlaygroundScreen } from '../screens/PlaygroundScreen'
 import { ComputerUseScreen } from '../screens/ComputerUseScreen'
@@ -537,6 +537,8 @@ export type RootStackParamList = {
      * url = 上传后的公开地址;durationSec = 录音时长(秒,气泡显示用)。
      */
     autoSendVoice?: { url: string; durationSec: number }
+    /** 2026-12-19: 旧 /agent-canvas 入口统一落回 AI 对话屏内嵌无限画布 */
+    openCanvas?: boolean
   }
   /** 聊天工作台(web /chat/workbench 的移动端承载,2026-10-29 立) */
   ChatWorkbench: undefined
@@ -1540,7 +1542,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AgentTimeline" component={AgentTimelineScreen} />
             <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
             <RootStack.Screen name="AgentKanban" component={AgentKanbanScreen} />
-            <RootStack.Screen name="AgentCanvas" component={AgentCanvasScreen} />
+            <RootStack.Screen name="AgentCanvas" component={AgentCanvasRedirectScreen} />
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Playground" component={PlaygroundScreen} />
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />

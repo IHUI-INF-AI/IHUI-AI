@@ -1,0 +1,103 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createCanvasStore, createStarterCanvasDocument } from '@ihui/shared/canvas'
+import { CanvasWorkbenchContext } from '@/components/canvas/canvas-context'
+import { CanvasWorkNodeBody } from '@/components/canvas/canvas-work-node-body'
+import { CanvasInspector } from '@/components/canvas/canvas-inspector'
+import { CanvasSidebar } from '@/components/canvas/canvas-sidebar'
+
+afterEach(() => {
+  cleanup()
+})
+
+function setupNode(type: string) {
+  const store = createCanvasStore(createStarterCanvasDocument())
+  const node = store.addNode(type, { x: 40, y: 40 })!
+  const value = {
+    store,
+    beginEdit: () => store.beginTransaction(),
+    endEdit: () => store.endTransaction(),
+  }
+  return { store, node, value }
+}
+
+describe('CanvasWorkNodeBody · 通用工作节点配置', () => {
+  it('按共享 configFields 渲染条件分支字段并写回节点数据', () => {
+    const { store, node, value } = setupNode('control:condition')
+    render(
+      <CanvasWorkbenchContext.Provider value={value}>
+        <CanvasWorkNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    expect(screen.getByText('分支条件')).toBeTruthy()
+    const textarea = screen.getByPlaceholderText('例如: result.score >= 80')
+    fireEvent.change(textarea, { target: { value: 'result.score >= 80' } })
+    expect(store.getState().doc.nodes.find((item) => item.id === node.id)?.data.expression).toBe(
+      'result.score >= 80',
+    )
+  })
+
+  it('缩小时显示配置摘要而不是完整表单', () => {
+    const { node, value } = setupNode('context:spec')
+    render(
+      <CanvasWorkbenchContext.Provider value={value}>
+        <CanvasWorkNodeBody node={node} live={false} />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    expect(screen.getByText('规格文档')).toBeTruthy()
+    expect(screen.queryByPlaceholderText('目标、范围、约束、验收标准…')).toBeNull()
+  })
+})
+
+describe('CanvasInspector · 节点锁定与强调色', () => {
+  it('可切换强调色与锁定;锁定后尺寸输入禁用', () => {
+    const { store, node, value } = setupNode('document:doc')
+    const current = store.getState().doc.nodes.find((item) => item.id === node.id)!
+    render(
+      <CanvasWorkbenchContext.Provider value={value}>
+        <CanvasInspector
+          node={current}
+          onClose={vi.fn()}
+          onDelete={vi.fn()}
+          onDuplicate={vi.fn()}
+          onBringToFront={vi.fn()}
+        />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '强调色 绿色' }))
+    expect(store.getState().doc.nodes.find((item) => item.id === node.id)?.accent).toBe('green')
+    fireEvent.click(screen.getByRole('button', { name: '锁定节点位置' }))
+    expect(store.getState().doc.nodes.find((item) => item.id === node.id)?.locked).toBe(true)
+  })
+})
+
+describe('CanvasSidebar · 物料搜索与工作流模板', () => {
+  it('搜索只保留匹配物料,并触发工作流画布创建', () => {
+    const onCreateWorkflow = vi.fn()
+    render(
+      <CanvasSidebar
+        projects={[]}
+        currentProjectId={null}
+        onOpenProject={vi.fn()}
+        onCreateStarter={vi.fn()}
+        onCreateWorkflow={onCreateWorkflow}
+        onCreateAiBoard={vi.fn()}
+        onDeleteProject={vi.fn()}
+        onImportAiPanels={vi.fn()}
+        onAddNode={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('搜索节点物料'), { target: { value: '条件分支' } })
+    expect(screen.queryByTestId('canvas-add-control:condition')).toBeTruthy()
+    expect(screen.queryByTestId('canvas-add-text')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /工作流画布/ }))
+    expect(onCreateWorkflow).toHaveBeenCalledTimes(1)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

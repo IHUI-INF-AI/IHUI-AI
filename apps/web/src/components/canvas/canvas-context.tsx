@@ -13,6 +13,8 @@ export interface CanvasWorkbenchContextValue {
   /** 进入/退出一次连续编辑(输入、拖拽、缩放共用一条撤销记录) */
   beginEdit: () => void
   endEdit: () => void
+  /** 按当前画布容器宽高比与节点数自适应整理为网格(只排一次、可撤销) */
+  autoLayoutGrid?: () => void
 }
 
 export const CanvasWorkbenchContext = React.createContext<CanvasWorkbenchContextValue | null>(null)

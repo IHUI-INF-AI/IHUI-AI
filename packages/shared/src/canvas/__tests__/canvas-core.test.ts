@@ -5,19 +5,41 @@
 import { describe, expect, it } from 'vitest'
 import {
   AI_PANEL_CHAT_TYPE,
+  CANVAS_NODE_LIVE_ZOOM,
   CanvasSyncController,
   AI_PANEL_TOOL_TABS,
-  CANVAS_AI_BOARD_COLUMNS,
+  CANVAS_GRID_GAP,
   CANVAS_NODE_SPECS,
+  CONTROL_NODE_SPECS,
+  WORK_NODE_SPECS,
   appendMissingAiPanelNodes,
+  aiPanelPreviewKindOf,
+  alignCanvasNodes,
+  autoLayoutCanvasNodes,
   bezierEdgePath,
+  canvasConfigFieldsOf,
+  canvasEdgeArrowPath,
+  canvasEdgeToneHexes,
+  canvasToneHexOfNode,
+  canvasToneOfNode,
+  canvasInputPortsOf,
+  canvasNodeSummaryOf,
+  canvasOutputPortsOf,
   centerOnWorldPoint,
+  chooseAutoLayoutColumns,
   computeFitViewport,
   createAiPanelBoardDocument,
+  createCanvasNode,
   createCanvasStore,
   createStarterCanvasDocument,
+  createWorkflowCanvasDocument,
+  defaultNodeData,
+  distributeCanvasNodes,
+  duplicateCanvasNodes,
   getCanvasNodeSpec,
   groupCanvasNodeSpecs,
+  isCanvasNodeLive,
+  isCanvasPortConnectionAllowed,
   normalizeCanvasDocument,
   parseCanvasDocument,
   screenToWorld,
@@ -25,7 +47,12 @@ import {
   viewportForPinch,
   worldToScreen,
 } from '../index'
-import type { CanvasProjectCreateInput, CanvasProjectRecord, CanvasProjectSaveInput, CanvasSyncAdapter } from '../index'
+import type {
+  CanvasProjectCreateInput,
+  CanvasProjectRecord,
+  CanvasProjectSaveInput,
+  CanvasSyncAdapter,
+} from '../index'
 
 describe('画布节点注册表(Web/RN 单一真相源)', () => {
   it('AI 面板全部组件 = 对话 + 27 个工具 tab,物料库一个不少', () => {
@@ -33,26 +60,406 @@ describe('画布节点注册表(Web/RN 单一真相源)', () => {
     expect(CANVAS_NODE_SPECS.filter((spec) => spec.type.startsWith('ai-panel:'))).toHaveLength(28)
     expect(getCanvasNodeSpec(AI_PANEL_CHAT_TYPE).label).toBe('AI 对话')
     const grouped = groupCanvasNodeSpecs()
-    expect(grouped.reduce((sum, group) => sum + group.specs.length, 0)).toBe(CANVAS_NODE_SPECS.length)
+    expect(grouped.reduce((sum, group) => sum + group.specs.length, 0)).toBe(
+      CANVAS_NODE_SPECS.length,
+    )
     expect(grouped.some((group) => group.group === '对话')).toBe(true)
-    const descriptions = AI_PANEL_TOOL_TABS.map((tab) => getCanvasNodeSpec(`ai-panel:${tab.key}`).description)
+    const descriptions = AI_PANEL_TOOL_TABS.map(
+      (tab) => getCanvasNodeSpec(`ai-panel:${tab.key}`).description,
+    )
     expect(new Set(descriptions).size).toBe(27)
-    expect(descriptions.every((desc) => desc.length >= 8 && !desc.startsWith('AI 面板组件 ·'))).toBe(
+    expect(
+      descriptions.every((desc) => desc.length >= 8 && !desc.startsWith('AI 面板组件 ·')),
+    ).toBe(true)
+  })
+})
+
+describe('画布视觉语义(节点色调与连线端点色)', () => {
+  it('强调色优先于分类色,未设强调色按分类取色', () => {
+    const chat = createCanvasNode(AI_PANEL_CHAT_TYPE, { x: 0, y: 0 })
+    expect(canvasToneOfNode(chat)).toBe('violet')
+    const text = createCanvasNode('text', { x: 0, y: 0 })
+    expect(canvasToneOfNode(text)).toBe('sky')
+    const accented = createCanvasNode('text', { x: 0, y: 0 }, { accent: 'green' })
+    expect(canvasToneOfNode(accented)).toBe('emerald')
+    expect(canvasToneHexOfNode(accented)).toBe('#10b981')
+    // AI 面板全部组件走统一紫色调,避免 28 个节点五彩斑斓
+    expect(canvasToneOfNode(createCanvasNode('ai-panel:tasks', { x: 0, y: 0 }))).toBe('violet')
+    expect(canvasToneOfNode(createCanvasNode('ai-panel:tokens', { x: 0, y: 0 }))).toBe('violet')
+    // AI 面板总览预览类型两端共用一张表
+    expect(aiPanelPreviewKindOf('goal')).toBe('goal')
+    expect(aiPanelPreviewKindOf('tasks')).toBe('steps')
+    expect(aiPanelPreviewKindOf('memorygraph')).toBe('graph')
+    expect(aiPanelPreviewKindOf('tokens')).toBe('bars')
+    expect(aiPanelPreviewKindOf('kanban')).toBe('board')
+    expect(aiPanelPreviewKindOf('progress')).toBe('progress')
+    expect(aiPanelPreviewKindOf('unknown-tab')).toBe('docs')
+  })
+
+  it('连线端点色由源/目标节点色调决定,缺节点时回落中性色', () => {
+    const from = createCanvasNode('text', { x: 0, y: 0 })
+    const to = createCanvasNode(AI_PANEL_CHAT_TYPE, { x: 0, y: 0 })
+    expect(canvasEdgeToneHexes(from, to)).toEqual({ from: '#0ea5e9', to: '#8b5cf6' })
+    expect(canvasEdgeToneHexes(undefined, to).from).toBe('#737373')
+  })
+
+  it('连线箭头与水平贝塞尔末端切线对齐', () => {
+    expect(canvasEdgeArrowPath(100, 50, 'left')).toBe('M 92 45.5 L 98.5 50 L 92 54.5')
+    expect(canvasEdgeArrowPath(100, 50, 'right')).toBe('M 108 45.5 L 101.5 50 L 108 54.5')
+  })
+
+  it('节点实时组件阈值:选中即进入,未选中需放大到 175% 以上', () => {
+    expect(CANVAS_NODE_LIVE_ZOOM).toBe(1.75)
+    expect(isCanvasNodeLive(true, 0.5)).toBe(true)
+    expect(isCanvasNodeLive(false, 1.74)).toBe(false)
+    expect(isCanvasNodeLive(false, 1.75)).toBe(true)
+  })
+})
+
+describe('扩展工作对象节点(控制流/上下文/文档/数据/工具/应用)', () => {
+  it('注册表覆盖全部新分组,且控制流节点具备多端口与配置字段', () => {
+    expect(CONTROL_NODE_SPECS.length).toBeGreaterThanOrEqual(8)
+    expect(WORK_NODE_SPECS.length).toBeGreaterThanOrEqual(30)
+    const groups = new Set(groupCanvasNodeSpecs().map((item) => item.group))
+    for (const group of [
+      '控制流',
+      '上下文与规格',
+      '知识与来源',
+      '文档与审阅',
+      '数据与分析',
+      '工具与环境',
+      '应用与智能体',
+      '画布结构',
+    ]) {
+      expect(groups.has(group)).toBe(true)
+    }
+    const condition = getCanvasNodeSpec('control:condition')
+    expect(condition.inputs?.[0]?.id).toBe('in')
+    expect(condition.outputs?.map((port) => port.id)).toEqual(['true', 'false'])
+    expect(
+      canvasConfigFieldsOf('control:condition').some((field) => field.key === 'expression'),
+    ).toBe(true)
+    expect(defaultNodeData('control:loop')).toMatchObject({ mode: 'sequential', concurrency: 3 })
+    expect(
+      canvasNodeSummaryOf({
+        id: 'n',
+        type: 'control:trigger',
+        title: '触发器',
+        x: 0,
+        y: 0,
+        width: 280,
+        height: 200,
+        z: 1,
+        data: defaultNodeData('control:trigger'),
+      }),
+    ).toContain('手动触发')
+  })
+
+  it('类型化端口按数据类型校验,any 通配但 text/context 不混接', () => {
+    expect(isCanvasPortConnectionAllowed('document:doc', 'out', 'document:review', 'in')).toBe(true)
+    expect(isCanvasPortConnectionAllowed('context:pack', 'out', 'agent:agent', 'context')).toBe(
       true,
     )
+    expect(isCanvasPortConnectionAllowed('context:pack', 'out', 'document:review', 'in')).toBe(
+      false,
+    )
+    expect(isCanvasPortConnectionAllowed('agent:agent', 'out', 'document:review', 'in')).toBe(false)
+    expect(isCanvasPortConnectionAllowed('control:condition', 'true', 'agent:agent', 'in')).toBe(
+      true,
+    )
+    expect(canvasInputPortsOf('control:trigger')).toHaveLength(0)
+    expect(canvasOutputPortsOf('control:trigger')).toHaveLength(1)
+  })
+
+  it('工作流模板全链路连接有效,类型不匹配的节点连线被拒绝', () => {
+    const doc = createWorkflowCanvasDocument()
+    expect(doc.nodes).toHaveLength(8)
+    expect(doc.edges).toHaveLength(7)
+    for (const edge of doc.edges) {
+      const source = doc.nodes.find((node) => node.id === edge.source)!
+      const target = doc.nodes.find((node) => node.id === edge.target)!
+      expect(
+        isCanvasPortConnectionAllowed(source.type, edge.sourcePort, target.type, edge.targetPort),
+      ).toBe(true)
+    }
+    const store = createCanvasStore(doc)
+    const agent = doc.nodes.find((node) => node.type === 'agent:agent')!
+    const review = doc.nodes.find((node) => node.type === 'document:review')!
+    expect(store.connect(agent.id, review.id)).toBeNull()
+    expect(store.getState().doc.edges).toHaveLength(doc.edges.length)
+  })
+
+  it('节点锁定后不可移动/缩放,但可改标题、强调色与复制;非法强调色被归一化丢弃', () => {
+    const store = createCanvasStore(createStarterCanvasDocument())
+    const node = store.getState().doc.nodes[0]!
+    store.updateNode(node.id, { locked: true, accent: 'green' })
+    store.moveNodeTo(node.id, 999, 999)
+    store.resizeNode(node.id, 999, 999)
+    const locked = store.getState().doc.nodes.find((item) => item.id === node.id)!
+    expect(locked.x).toBe(node.x)
+    expect(locked.y).toBe(node.y)
+    expect(locked.width).toBe(node.width)
+    expect(locked.locked).toBe(true)
+    expect(locked.accent).toBe('green')
+    store.updateNode(node.id, { title: '锁定后的标题' })
+    expect(store.getState().doc.nodes.find((item) => item.id === node.id)?.title).toBe(
+      '锁定后的标题',
+    )
+    expect(store.duplicateNode(node.id)?.locked).toBe(true)
+    const normalized = normalizeCanvasDocument({
+      title: '归一化',
+      nodes: [{ id: 'n1', type: 'control:wait', x: 0, y: 0, locked: true, accent: 'not-a-color' }],
+      edges: [],
+    })
+    expect(normalized.nodes[0]?.locked).toBe(true)
+    expect(normalized.nodes[0]?.accent).toBeUndefined()
+  })
+})
+
+describe('画布整理:对齐、等距分布、自动排版与批量操作', () => {
+  function arrangeDoc() {
+    return normalizeCanvasDocument({
+      title: '整理测试',
+      nodes: [
+        { id: 'a', type: 'text', x: 0, y: 0, width: 200, height: 100 },
+        { id: 'b', type: 'text', x: 300, y: 80, width: 100, height: 140 },
+        { id: 'c', type: 'text', x: 500, y: 200, width: 160, height: 100 },
+        { id: 'lock', type: 'text', x: 999, y: 999, width: 160, height: 100, locked: true },
+      ],
+      edges: [],
+    })
+  }
+
+  it('六种对齐都只移动可移动节点,锁定节点保持原位', () => {
+    const doc = arrangeDoc()
+    const ids = ['a', 'b', 'c', 'lock']
+    const left = alignCanvasNodes(doc, ids, 'left')
+    expect(left.nodes.filter((node) => node.id !== 'lock').map((node) => node.x)).toEqual([0, 0, 0])
+    expect(left.nodes.find((node) => node.id === 'lock')?.x).toBe(999)
+    const right = alignCanvasNodes(doc, ids, 'right')
+    expect(right.nodes.find((node) => node.id === 'a')?.x).toBe(500)
+    expect(right.nodes.find((node) => node.id === 'b')?.x).toBe(500)
+    expect(right.nodes.find((node) => node.id === 'c')?.x).toBe(500)
+    const centerX = alignCanvasNodes(doc, ids, 'center-x')
+    expect(centerX.nodes.find((node) => node.id === 'a')?.x).toBe(250)
+    expect(centerX.nodes.find((node) => node.id === 'b')?.x).toBe(250)
+    expect(centerX.nodes.find((node) => node.id === 'c')?.x).toBe(250)
+    expect(alignCanvasNodes(doc, ids, 'top').nodes.find((node) => node.id === 'c')?.y).toBe(0)
+    expect(alignCanvasNodes(doc, ids, 'bottom').nodes.find((node) => node.id === 'b')?.y).toBe(180)
+    expect(alignCanvasNodes(doc, ids, 'middle-y').nodes.find((node) => node.id === 'b')?.y).toBe(90)
+  })
+
+  it('等距分布保持首尾不动,中间节点间距相等', () => {
+    const doc = normalizeCanvasDocument({
+      title: '分布测试',
+      nodes: [
+        { id: 'n1', type: 'text', x: 0, y: 0, width: 100, height: 100 },
+        { id: 'n2', type: 'text', x: 120, y: 40, width: 100, height: 100 },
+        { id: 'n3', type: 'text', x: 300, y: 80, width: 100, height: 100 },
+        { id: 'n4', type: 'text', x: 600, y: 120, width: 100, height: 100 },
+      ],
+      edges: [],
+    })
+    const result = distributeCanvasNodes(doc, ['n1', 'n2', 'n3', 'n4'], 'horizontal')
+    const xs = result.nodes.map((node) => node.x)
+    expect(xs).toHaveLength(4)
+    expect(xs[0]).toBe(0)
+    expect(xs[3]).toBe(600)
+    expect(xs[1]! - xs[0]!).toBeCloseTo(xs[2]! - xs[1]!, 1)
+    expect(xs[3]! - xs[2]!).toBeCloseTo(xs[2]! - xs[1]!, 1)
+    expect(result.nodes.map((node) => node.y)).toEqual([0, 40, 80, 120])
+    const vertical = distributeCanvasNodes(
+      normalizeCanvasDocument({
+        title: '纵向',
+        nodes: [
+          { id: 'v1', type: 'text', x: 0, y: 0, width: 100, height: 100 },
+          { id: 'v2', type: 'text', x: 20, y: 150, width: 100, height: 100 },
+          { id: 'v3', type: 'text', x: 40, y: 500, width: 100, height: 100 },
+        ],
+        edges: [],
+      }),
+      ['v1', 'v2', 'v3'],
+      'vertical',
+    )
+    expect(vertical.nodes.map((node) => node.y)).toEqual([0, 250, 500])
+  })
+
+  it('自动排版支持横向一行、纵向一列与按列宽行高对齐的网格', () => {
+    const doc = normalizeCanvasDocument({
+      title: '排版测试',
+      nodes: [
+        { id: 'a', type: 'text', x: 500, y: 300, width: 200, height: 100 },
+        { id: 'b', type: 'text', x: 10, y: 20, width: 100, height: 150 },
+        { id: 'c', type: 'text', x: 200, y: 0, width: 150, height: 120 },
+      ],
+      edges: [],
+    })
+    const row = autoLayoutCanvasNodes(doc, undefined, 'row', { gap: 20 })
+    expect(row.nodes.find((node) => node.id === 'b')).toMatchObject({ x: 10, y: 0 })
+    expect(row.nodes.find((node) => node.id === 'c')?.x).toBe(230)
+    expect(row.nodes.find((node) => node.id === 'a')?.x).toBe(450)
+    expect(row.nodes.every((node) => node.y === 0)).toBe(true)
+    const column = autoLayoutCanvasNodes(doc, undefined, 'column', { gap: 20 })
+    expect(column.nodes.find((node) => node.id === 'b')).toMatchObject({ x: 10, y: 0 })
+    expect(column.nodes.find((node) => node.id === 'c')?.y).toBe(170)
+    expect(column.nodes.find((node) => node.id === 'a')?.y).toBe(310)
+    const grid = autoLayoutCanvasNodes(doc, undefined, 'grid', { gap: 20, columns: 2 })
+    // 网格按阅读顺序(先上后下、先左后右):c(200,0) → b(10,20) → a(500,300)
+    expect(grid.nodes.find((node) => node.id === 'c')).toMatchObject({ x: 10, y: 0 })
+    expect(grid.nodes.find((node) => node.id === 'b')).toMatchObject({ x: 230, y: 0 })
+    expect(grid.nodes.find((node) => node.id === 'a')).toMatchObject({ x: 10, y: 170 })
+    const lockedDoc = normalizeCanvasDocument({
+      title: '锁定',
+      nodes: [
+        { id: 'x', type: 'text', x: 100, y: 100, locked: true },
+        { id: 'y', type: 'text', x: 0, y: 0 },
+        { id: 'z', type: 'text', x: 50, y: 50 },
+      ],
+      edges: [],
+    })
+    expect(
+      autoLayoutCanvasNodes(lockedDoc, undefined, 'row').nodes.find((n) => n.id === 'x'),
+    ).toMatchObject({ x: 100, y: 100 })
+  })
+
+  it('批量复制复制内部连线与锁定状态,但不复制指向外部的连线', () => {
+    let doc = normalizeCanvasDocument({
+      title: '复制测试',
+      nodes: [
+        { id: 'src', type: 'document:doc', x: 0, y: 0, locked: true },
+        { id: 'rev', type: 'document:review', x: 300, y: 0 },
+        { id: 'out', type: 'document:note', x: 600, y: 0 },
+      ],
+      edges: [],
+    })
+    const store = createCanvasStore(doc)
+    doc = store.getState().doc
+    store.connect('src', 'rev', { sourcePort: 'out', targetPort: 'in' })
+    expect(store.getState().doc.edges).toHaveLength(1)
+    const result = duplicateCanvasNodes(store.getState().doc, ['src', 'rev'], 40)
+    expect(result.nodes).toHaveLength(2)
+    expect(result.nodes[0]?.locked).toBe(true)
+    expect(result.nodes[0]?.x).toBe(40)
+    expect(result.nodes[0]?.id).not.toBe('src')
+    expect(result.document.nodes).toHaveLength(5)
+    expect(result.document.edges).toHaveLength(2)
+    const copiedEdge = result.document.edges.find((edge) => edge.source === result.nodes[0]?.id)
+    expect(copiedEdge?.target).toBe(result.nodes[1]?.id)
+  })
+
+  it('store 支持多选整理、批量锁定、批量复制与删除选中', () => {
+    const store = createCanvasStore(createWorkflowCanvasDocument())
+    store.selectAllNodes()
+    expect(store.getState().selectedNodeIds).toHaveLength(8)
+    store.autoLayoutNodes('grid', { columns: 4, gap: 32 })
+    const gridNodes = store.getState().doc.nodes
+    const xs = Array.from(new Set(gridNodes.map((node) => node.x)))
+    expect(xs).toHaveLength(4)
+    store.alignSelected('top')
+    expect(new Set(store.getState().doc.nodes.map((node) => node.y)).size).toBe(1)
+    store.setSelectedLocked(true)
+    expect(store.getState().doc.nodes.every((node) => node.locked)).toBe(true)
+    store.alignSelected('left')
+    expect(new Set(store.getState().doc.nodes.map((node) => node.x)).size).toBe(4)
+    store.setSelectedLocked(false)
+    const copies = store.duplicateSelected()
+    expect(copies).toHaveLength(8)
+    expect(store.getState().selectedNodeIds).toEqual(copies.map((node) => node.id))
+    expect(store.getState().doc.nodes).toHaveLength(16)
+    store.removeSelected()
+    expect(store.getState().doc.nodes).toHaveLength(8)
+    expect(store.getState().selectedNodeIds).toEqual([])
   })
 })
 
 describe('画布文档操作', () => {
-  it('AI 面板画布包含对话与全部 27 个组件,且按 4 列网格排布', () => {
+  it('AI 面板画布包含对话与全部 27 个组件,且按自适应网格排布、无重叠', () => {
     const doc = createAiPanelBoardDocument('AI 面板画布')
     expect(doc.nodes).toHaveLength(28)
     expect(doc.nodes.some((node) => node.type === AI_PANEL_CHAT_TYPE)).toBe(true)
     for (const tab of AI_PANEL_TOOL_TABS) {
       expect(doc.nodes.some((node) => node.type === `ai-panel:${tab.key}`)).toBe(true)
     }
-    const xs = new Set(doc.nodes.slice(0, CANVAS_AI_BOARD_COLUMNS).map((node) => node.x))
-    expect(xs.size).toBe(CANVAS_AI_BOARD_COLUMNS)
+    const firstRowY = doc.nodes[0]!.y
+    const firstRow = doc.nodes.filter((node) => node.y === firstRowY)
+    expect(firstRow.length).toBeGreaterThan(1)
+    expect(new Set(firstRow.map((node) => node.x)).size).toBe(firstRow.length)
+    // 行高按该行最高节点计算:「AI 对话」440 高不能压住下一行 340 高节点
+    for (let i = 0; i < doc.nodes.length; i += 1) {
+      for (let j = i + 1; j < doc.nodes.length; j += 1) {
+        const a = doc.nodes[i]!
+        const b = doc.nodes[j]!
+        const overlap =
+          a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+        expect(overlap, `${a.type} 与 ${b.type} 不应重叠`).toBe(false)
+      }
+    }
+  })
+
+  it('自适应网格列数随容器宽高比变化,不写死固定列数', () => {
+    const nodes = createAiPanelBoardDocument().nodes
+    const narrow = chooseAutoLayoutColumns(nodes, {
+      gap: CANVAS_GRID_GAP,
+      viewportWidth: 470,
+      viewportHeight: 760,
+    })
+    const wide = chooseAutoLayoutColumns(nodes, {
+      gap: CANVAS_GRID_GAP,
+      viewportWidth: 1100,
+      viewportHeight: 760,
+    })
+    const tall = chooseAutoLayoutColumns(nodes, {
+      gap: CANVAS_GRID_GAP,
+      viewportWidth: 300,
+      viewportHeight: 900,
+    })
+    // 当前 AI 面板窄栏(约 470×760)自适应算出 4 列,拉宽后自动增加列数、压高后自动减少列数
+    expect(narrow).toBe(4)
+    expect(wide).toBeGreaterThan(narrow)
+    expect(tall).toBeLessThan(narrow)
+  })
+
+  it('自动整理按传入的自适应列数铺开且不重叠,可撤销恢复原位', () => {
+    const board = createAiPanelBoardDocument()
+    const store = createCanvasStore(board)
+    const nodes = store.getState().doc.nodes
+    const wideColumns = chooseAutoLayoutColumns(nodes, {
+      gap: CANVAS_GRID_GAP,
+      viewportWidth: 1100,
+      viewportHeight: 760,
+    })
+    store.autoLayoutNodes('grid', { columns: wideColumns, gap: CANVAS_GRID_GAP })
+    const arranged = store.getState().doc.nodes
+    expect(new Set(arranged.map((node) => node.x)).size).toBe(wideColumns)
+    expect(new Set(arranged.map((node) => node.y)).size).toBe(Math.ceil(arranged.length / wideColumns))
+    for (let i = 0; i < arranged.length; i += 1) {
+      for (let j = i + 1; j < arranged.length; j += 1) {
+        const a = arranged[i]!
+        const b = arranged[j]!
+        const overlap =
+          a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+        expect(overlap, `${a.type} 与 ${b.type} 不应重叠`).toBe(false)
+      }
+    }
+    store.undo()
+    expect(store.getState().doc.nodes.map((node) => ({ x: node.x, y: node.y }))).toEqual(
+      board.nodes.map((node) => ({ x: node.x, y: node.y })),
+    )
+  })
+
+  it('appendMissingAiPanelNodes 把缺失组件补回标准网格原位', () => {
+    const full = createAiPanelBoardDocument()
+    const missingTypes = new Set(full.nodes.slice(-2).map((node) => node.type))
+    const partial = {
+      ...full,
+      nodes: full.nodes.filter((node) => !missingTypes.has(node.type)),
+    }
+    const result = appendMissingAiPanelNodes(partial)
+    expect(result.added).toBe(2)
+    for (const added of result.document.nodes.filter((node) => missingTypes.has(node.type))) {
+      const slot = full.nodes.find((node) => node.type === added.type)!
+      expect({ x: added.x, y: added.y }).toEqual({ x: slot.x, y: slot.y })
+    }
   })
 
   it('appendMissingAiPanelNodes 只补缺失组件,重复调用不新增', () => {
@@ -63,6 +470,15 @@ describe('画布文档操作', () => {
     const second = appendMissingAiPanelNodes(first.document)
     expect(second.added).toBe(0)
     expect(second.document).toBe(first.document)
+  })
+
+  it('起步画布使用固定节点/连线 ID,服务端与客户端水合一致', () => {
+    const first = createStarterCanvasDocument()
+    const second = createStarterCanvasDocument()
+    expect(first.nodes.map((node) => node.id)).toEqual(second.nodes.map((node) => node.id))
+    expect(first.edges.map((edge) => edge.id)).toEqual(second.edges.map((edge) => edge.id))
+    expect(first.nodes.every((node) => node.id.startsWith('node-starter-'))).toBe(true)
+    expect(first.edges.every((edge) => edge.id.startsWith('edge-starter-'))).toBe(true)
   })
 
   it('序列化/反序列化保留节点、连线与视口', () => {
@@ -157,7 +573,10 @@ describe('画布几何', () => {
     const viewport = computeFitViewport(doc.nodes, 800, 600, 48)
     for (const node of doc.nodes) {
       const topLeft = worldToScreen({ x: node.x, y: node.y }, viewport)
-      const bottomRight = worldToScreen({ x: node.x + node.width, y: node.y + node.height }, viewport)
+      const bottomRight = worldToScreen(
+        { x: node.x + node.width, y: node.y + node.height },
+        viewport,
+      )
       expect(topLeft.x).toBeGreaterThanOrEqual(47)
       expect(topLeft.y).toBeGreaterThanOrEqual(47)
       expect(bottomRight.x).toBeLessThanOrEqual(753)

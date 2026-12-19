@@ -11,11 +11,51 @@
 
 import { CANVAS_SCHEMA_VERSION } from './constants'
 
-export type CanvasNodeCategory = 'media' | 'ai-panel'
+export type CanvasNodeCategory =
+  | 'media'
+  | 'ai-panel'
+  | 'control'
+  | 'context'
+  | 'knowledge'
+  | 'document'
+  | 'data'
+  | 'tool'
+  | 'environment'
+  | 'app'
+  | 'agent'
+  | 'structure'
+
+export type CanvasNodeAccent = 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'purple'
+
+export type CanvasPortDataType =
+  'any' | 'text' | 'control' | 'context' | 'knowledge' | 'data' | 'artifact' | 'model' | 'app'
+
+export interface CanvasPortSpec {
+  id: string
+  label: string
+  dataType: CanvasPortDataType
+  required?: boolean
+}
+
+export type CanvasConfigFieldKind = 'text' | 'textarea' | 'number' | 'select'
+
+export interface CanvasConfigSelectOption {
+  value: string
+  label: string
+}
+
+export interface CanvasConfigFieldSpec {
+  key: string
+  label: string
+  kind: CanvasConfigFieldKind
+  placeholder?: string
+  options?: readonly CanvasConfigSelectOption[]
+  defaultValue?: unknown
+}
 
 export interface CanvasNode {
   id: string
-  /** 节点类型(见 registry: text / image / video / audio / script / ai-panel:<tab>) */
+  /** 节点类型(见 registry: text / image / video / audio / script / ai-panel:<tab> / control:* …) */
   type: string
   title: string
   x: number
@@ -24,6 +64,10 @@ export interface CanvasNode {
   height: number
   z: number
   data: Record<string, unknown>
+  /** 锁定后不可拖动与缩放(仍可选中/编辑属性/复制) */
+  locked?: boolean
+  /** 节点强调色,只用于轻量状态点,不改变画布主题与描边体系 */
+  accent?: CanvasNodeAccent
   createdAt?: string
   updatedAt?: string
 }

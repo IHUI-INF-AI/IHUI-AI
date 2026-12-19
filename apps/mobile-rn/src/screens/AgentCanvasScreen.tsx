@@ -9,14 +9,15 @@
  * - 单指拖动空白平移、双指捏合缩放(共享 touchMetrics / viewportForPinch)
  * - 节点单指拖动、点按选中、底部操作条连接/复制/置顶/删除、属性面板编辑
  * - 物料库含 5 类创作节点与全部 AI 面板组件(对话 + 27 个工具面板)
+ * - 顶部「整理」按共享自动排版算法把画布节点排成网格并适配视野
  * - 云端项目列表/自动保存/冲突处理/轮询同步;旧 DAG 整图运行保留为次级面板
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AppState, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
-import Svg, { Line, Path } from 'react-native-svg'
+import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button, Input } from '@ihui/ui-native'
@@ -29,10 +30,15 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import {
+  CANVAS_GRID_GAP,
   CanvasSyncController,
   aiPanelTabOfNodeType,
+  autoLayoutGridTargets,
   bezierEdgePath,
+  canvasEdgeArrowPath,
+  canvasEdgeToneHexes,
   centerOnWorldPoint,
+  chooseAutoLayoutColumns,
   clampZoom,
   computeFitViewport,
   createAiPanelBoardDocument,
@@ -196,7 +202,7 @@ interface GestureState {
   moved: boolean
 }
 
-export function AgentCanvasScreen() {
+export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
@@ -248,10 +254,19 @@ export function AgentCanvasScreen() {
       if (!source || !target) return []
       const p1 = nodeOutputPoint(source, viewport)
       const p2 = nodeInputPoint(target, viewport)
+      const tones = canvasEdgeToneHexes(source, target)
       return [
         {
           id: edge.id,
+          gradientId: `canvas-edge-grad-${edge.id.replace(/[^a-zA-Z0-9_-]/g, '')}`,
+          x1: p1.x,
+          y1: p1.y,
+          x2: p2.x,
+          y2: p2.y,
           d: bezierEdgePath(p1.x, p1.y, p2.x, p2.y),
+          arrowD: canvasEdgeArrowPath(p2.x, p2.y, 'left'),
+          fromHex: tones.from,
+          toHex: tones.to,
           active:
             selectedNodeSet.has(edge.source) ||
             selectedNodeSet.has(edge.target) ||
@@ -643,7 +658,10 @@ export function AgentCanvasScreen() {
   return (
     <PageShell
       title="无限画布"
-      onBack={() => navigation.goBack()}
+      onBack={() => {
+        if (onClose) onClose()
+        else navigation.goBack()
+      }}
       backLabel="返回"
       colorScheme={resolvedTheme}
     >
@@ -669,6 +687,24 @@ export function AgentCanvasScreen() {
           </Button>
           <Button variant="outline" size="sm" onPress={handleFit}>
             适配
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => {
+              const state = store.getState()
+              const targets = autoLayoutGridTargets(state.doc, state.selectedNodeIds)
+              const { width, height } = canvasSizeRef.current
+              const columns = chooseAutoLayoutColumns(targets, {
+                gap: CANVAS_GRID_GAP,
+                viewportWidth: width,
+                viewportHeight: height,
+              })
+              store.autoLayoutNodes('grid', { columns, gap: CANVAS_GRID_GAP })
+              handleFit()
+            }}
+          >
+            整理
           </Button>
           <Button variant="outline" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
             撤销
@@ -781,14 +817,49 @@ export function AgentCanvasScreen() {
                   strokeWidth={1}
                 />
               ))}
+              <Defs>
+                {edgePaths.map((edge) => (
+                  <LinearGradient
+                    key={edge.gradientId}
+                    id={edge.gradientId}
+                    gradientUnits="userSpaceOnUse"
+                    x1={edge.x1}
+                    y1={edge.y1}
+                    x2={edge.x2}
+                    y2={edge.y2}
+                  >
+                    <Stop offset="0" stopColor={edge.fromHex} />
+                    <Stop offset="1" stopColor={edge.toHex} />
+                  </LinearGradient>
+                ))}
+              </Defs>
               {edgePaths.map((edge) => (
-                <Path
-                  key={edge.id}
-                  d={edge.d}
-                  stroke={edge.active ? tk.brandAccent.deep : tk.line.containerStrong}
-                  strokeWidth={edge.active ? 3 : 2}
-                  fill="none"
-                />
+                <Fragment key={edge.id}>
+                  <Path
+                    d={edge.d}
+                    stroke={`url(#${edge.gradientId})`}
+                    strokeOpacity={edge.active ? 0.2 : 0.08}
+                    strokeWidth={edge.active ? 10 : 7}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <Path
+                    d={edge.d}
+                    stroke={`url(#${edge.gradientId})`}
+                    strokeOpacity={edge.active ? 1 : 0.86}
+                    strokeWidth={edge.active ? 2.4 : 1.6}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <Path
+                    d={edge.arrowD}
+                    stroke={`url(#${edge.gradientId})`}
+                    strokeWidth={edge.active ? 2.4 : 1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </Fragment>
               ))}
             </Svg>
 

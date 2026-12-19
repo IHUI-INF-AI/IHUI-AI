@@ -116,6 +116,16 @@ export function bezierEdgePath(x1: number, y1: number, x2: number, y2: number): 
   return `M ${round(x1)} ${round(y1)} C ${round(c1x)} ${round(y1)}, ${round(c2x)} ${round(y2)}, ${round(x2)} ${round(y2)}`
 }
 
+/** 连线末端箭头(与贝塞尔曲线末端水平切线对齐,Web/RN 共用) */
+export function canvasEdgeArrowPath(
+  x: number,
+  y: number,
+  incomingSide: 'left' | 'right' = 'left',
+): string {
+  const dir = incomingSide === 'right' ? 1 : -1
+  return `M ${round(x + dir * 8)} ${round(y - 4.5)} L ${round(x + dir * 1.5)} ${round(y)} L ${round(x + dir * 8)} ${round(y + 4.5)}`
+}
+
 function round(n: number): number {
   return Math.round(n * 10) / 10
 }

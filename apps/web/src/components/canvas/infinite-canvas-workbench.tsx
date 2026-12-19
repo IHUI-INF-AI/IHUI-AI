@@ -8,24 +8,33 @@ import * as React from 'react'
 import {
   Background,
   BackgroundVariant,
+  ConnectionLineType,
   MiniMap,
   ReactFlow,
   type Connection,
   type Edge,
   type EdgeChange,
+  type EdgeTypes,
   type NodeChange,
   type NodeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
+  CANVAS_GRID_GAP,
   CANVAS_MAX_ZOOM,
   CANVAS_MIN_ZOOM,
   CanvasSyncController,
+  autoLayoutGridTargets,
+  canvasEdgeToneHexes,
+  canvasToneHexOfNode,
+  chooseAutoLayoutColumns,
   computeFitViewport,
   createAiPanelBoardDocument,
   createCanvasStore,
   createStarterCanvasDocument,
+  createWorkflowCanvasDocument,
   getCanvasNodeSpec,
+  isCanvasPortConnectionAllowed,
   screenToWorld,
   useCanvasStoreState,
   useCanvasSyncState,
@@ -35,14 +44,17 @@ import {
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { CanvasWorkbenchContext, type CanvasWorkbenchContextValue } from './canvas-context'
+import { CanvasEdge, type CanvasFlowEdge } from './canvas-edge'
 import { CanvasNodeCard, type CanvasFlowNode } from './canvas-node-card'
 import { CanvasSidebar } from './canvas-sidebar'
 import { CanvasInspector } from './canvas-inspector'
+import { CanvasSelectionBar } from './canvas-selection-bar'
 import { CanvasToolbar } from './canvas-toolbar'
 import { webCanvasSyncAdapter } from './web-canvas-adapter'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 const nodeTypes: NodeTypes = { ihuiCanvasNode: CanvasNodeCard }
+const edgeTypes: EdgeTypes = { canvasEdge: CanvasEdge }
 const INFINITE_CANVAS_OVERLAY_ID = 'infinite-canvas-workbench'
 
 interface RfNodeCacheEntry {
@@ -62,28 +74,49 @@ function buildFlowNode(node: CanvasNode, selected: boolean): CanvasFlowNode {
     data: { node },
     selected,
     zIndex: node.z,
+    draggable: !node.locked,
     dragHandle: '.canvas-node-drag-handle',
   }
 }
 
-/** Web 端 LibTV 风格无限画布工作台(与 RN 共用 shared/canvas 的文档模型与同步控制器) */
-export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () => void }) {
-  const store = React.useMemo(() => createCanvasStore(createStarterCanvasDocument()), [])
+/**
+ * AI 面板内嵌无限画布工作台(2026-12-19 李总定档:全项目唯一画布宿主在 AI 面板内,
+ * 不再作为独立页面或右侧工作区出现)。与 RN 共用 shared/canvas 的文档模型与同步控制器。
+ */
+export function InfiniteCanvasWorkbench() {
+  const store = React.useMemo(() => createCanvasStore(createAiPanelBoardDocument()), [])
   const controller = React.useMemo(
     () => new CanvasSyncController(store, webCanvasSyncAdapter),
     [store],
   )
-  const { doc, selectedNodeIds, selectedEdgeId, dirty, canUndo, canRedo } = useCanvasStoreState(store)
+  const { doc, selectedNodeIds, selectedEdgeId, dirty, canUndo, canRedo } =
+    useCanvasStoreState(store)
   const sync = useCanvasSyncState(controller)
   const containerRef = React.useRef<HTMLDivElement>(null)
   const rfNodeCacheRef = React.useRef(new Map<string, RfNodeCacheEntry>())
-  const [paletteOpen, setPaletteOpen] = React.useState(true)
+  const [paletteOpen, setPaletteOpen] = React.useState(false)
 
   const beginEdit = React.useCallback(() => store.beginTransaction(), [store])
   const endEdit = React.useCallback(() => store.endTransaction(), [store])
+  const autoLayoutGrid = React.useCallback(() => {
+    const state = store.getState()
+    const targets = autoLayoutGridTargets(state.doc, state.selectedNodeIds)
+    const el = containerRef.current
+    const columns = chooseAutoLayoutColumns(targets, {
+      gap: CANVAS_GRID_GAP,
+      viewportWidth: el?.clientWidth,
+      viewportHeight: el?.clientHeight,
+    })
+    store.autoLayoutNodes('grid', { columns, gap: CANVAS_GRID_GAP })
+    if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+      store.setViewport(
+        computeFitViewport(store.getState().doc.nodes, el.clientWidth, el.clientHeight, 72),
+      )
+    }
+  }, [store])
   const ctx = React.useMemo<CanvasWorkbenchContextValue>(
-    () => ({ store, beginEdit, endEdit }),
-    [store, beginEdit, endEdit],
+    () => ({ store, beginEdit, endEdit, autoLayoutGrid }),
+    [store, beginEdit, endEdit, autoLayoutGrid],
   )
 
   const rfNodes = React.useMemo<CanvasFlowNode[]>(() => {
@@ -104,18 +137,21 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
     return result
   }, [doc.nodes, selectedNodeIds])
 
-  const rfEdges = React.useMemo<Edge[]>(
-    () =>
-      doc.edges.map((edge) => ({
+  const rfEdges = React.useMemo<Edge[]>(() => {
+    const nodeById = new Map(doc.nodes.map((node) => [node.id, node]))
+    return doc.edges.map((edge) => {
+      const tones = canvasEdgeToneHexes(nodeById.get(edge.source), nodeById.get(edge.target))
+      const flowEdge: CanvasFlowEdge = {
         id: edge.id,
         source: edge.source,
         target: edge.target,
+        type: 'canvasEdge',
         selected: selectedEdgeId === edge.id,
-        animated: selectedEdgeId === edge.id,
-        style: { strokeWidth: selectedEdgeId === edge.id ? 2.2 : 1.5 },
-      })),
-    [doc.edges, selectedEdgeId],
-  )
+        data: { fromToneHex: tones.from, toToneHex: tones.to },
+      }
+      return flowEdge
+    })
+  }, [doc.edges, doc.nodes, selectedEdgeId])
 
   const addNodeAtLocalPoint = React.useCallback(
     (type: string, local: { x: number; y: number }) => {
@@ -177,47 +213,33 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
     }
   }, [controller, store])
 
-  // 首次进入:拉取我的画布 → 打开最近一份;无画布且带 ?panel=all 时直接新建 AI 面板全量画布
+  // 首次进入:拉取「AI 面板画布」→ 打开并补齐全部 AI 面板组件;
+  // 没有云端画布(或未登录/网络不可用)时以本地 AI 面板全量画布起步,不依赖 URL 参数与页面路由。
   React.useEffect(() => {
     controller.start({ autoRefresh: false })
     let cancelled = false
+    const AI_BOARD_TITLE = 'AI 面板画布'
     const boot = async () => {
       const projects = await controller.refreshProjects()
       if (cancelled) return
-      const panel = new URLSearchParams(window.location.search).get('panel')
-      const failed = Boolean(controller.getState().error) && projects.length === 0
-      if (failed) {
-        if (panel === 'all') {
-          store.replaceDocument(createAiPanelBoardDocument(), { markClean: false, resetHistory: true })
-        }
-        return
-      }
-      if (projects.length > 0) {
-        await controller.openProject(projects[0]!.id)
+      const board = projects.find((project) => project.title === AI_BOARD_TITLE)
+      if (board) {
+        await controller.openProject(board.id)
         if (cancelled) return
-        if (panel === 'all') {
-          const added = store.importAiPanelComponents()
-          if (added > 0) await controller.saveNow()
-        } else if (panel) {
-          addNodeAtViewportCenter(`ai-panel:${panel}`)
-          await controller.saveNow()
-        }
+        const added = store.importAiPanelComponents()
+        if (added > 0) await controller.saveNow()
         return
       }
-      if (panel === 'all') {
-        store.replaceDocument(createAiPanelBoardDocument(), { markClean: false, resetHistory: true })
-        try {
-          await controller.createProject('AI 面板画布', store.getState().doc)
-        } catch {
-          /* 保持本地草稿,登录/网络恢复后可点保存 */
-        }
-      } else if (panel) {
-        addNodeAtViewportCenter(`ai-panel:${panel}`)
-        try {
-          await controller.createProject(store.getState().doc.title, store.getState().doc)
-        } catch {
-          /* 保持本地草稿 */
-        }
+      // 先落本地全量画布,保证未登录/接口失败时画布也不空白
+      store.replaceDocument(createAiPanelBoardDocument(), {
+        markClean: false,
+        resetHistory: true,
+      })
+      if (controller.getState().error) return
+      try {
+        await controller.createProject(AI_BOARD_TITLE, store.getState().doc)
+      } catch {
+        /* 保持本地草稿,登录/网络恢复后可点保存 */
       }
     }
     void boot()
@@ -235,7 +257,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
       document.removeEventListener('visibilitychange', onVisibility)
       controller.dispose()
     }
-  }, [controller, store, addNodeAtViewportCenter])
+  }, [controller, store])
 
   // 快捷键:Ctrl/⌘+Z 撤销、Shift+Ctrl/⌘+Z / Ctrl+Y 重做、Ctrl/⌘+S 保存、Esc 取消选择
   React.useEffect(() => {
@@ -244,13 +266,23 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
       const target = event.target as HTMLElement | null
       if (
         target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
       ) {
         return
       }
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
-      if (mod && key === 'z') {
+      if (mod && key === 'a') {
+        event.preventDefault()
+        window.getSelection()?.removeAllRanges()
+        store.selectAllNodes()
+      } else if (mod && key === 'd') {
+        event.preventDefault()
+        store.duplicateSelected()
+      } else if (mod && key === 'z') {
         event.preventDefault()
         if (event.shiftKey) store.redo()
         else store.undo()
@@ -309,10 +341,20 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
   const handleConnect = React.useCallback(
     (connection: Connection) => {
       if (!connection.source || !connection.target) return
-      store.connect(connection.source, connection.target, {
-        sourcePort: connection.sourceHandle ?? 'out',
-        targetPort: connection.targetHandle ?? 'in',
-      })
+      const sourcePort = connection.sourceHandle ?? 'out'
+      const targetPort = connection.targetHandle ?? 'in'
+      const current = store.getState().doc.nodes
+      const sourceNode = current.find((node) => node.id === connection.source)
+      const targetNode = current.find((node) => node.id === connection.target)
+      if (
+        sourceNode &&
+        targetNode &&
+        !isCanvasPortConnectionAllowed(sourceNode.type, sourcePort, targetNode.type, targetPort)
+      ) {
+        toast.error('端口类型不匹配，无法连接这两个节点')
+        return
+      }
+      store.connect(connection.source, connection.target, { sourcePort, targetPort })
     },
     [store],
   )
@@ -355,6 +397,16 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
     }
   }, [controller, store])
 
+  const handleCreateWorkflow = React.useCallback(async () => {
+    const workflow = createWorkflowCanvasDocument('工作流画布')
+    try {
+      await controller.createProject('工作流画布', workflow)
+      toast.success('已创建工作流画布:来源、上下文、触发、智能体、文档与审批已连好')
+    } catch {
+      store.replaceDocument(workflow, { markClean: false, resetHistory: true })
+    }
+  }, [controller, store])
+
   const handleCreateAiBoard = React.useCallback(async () => {
     const board = createAiPanelBoardDocument()
     try {
@@ -392,7 +444,10 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
         return
       }
       if (wasCurrent) {
-        store.replaceDocument(createStarterCanvasDocument(), { markClean: true, resetHistory: true })
+        store.replaceDocument(createAiPanelBoardDocument(), {
+          markClean: true,
+          resetHistory: true,
+        })
       }
       toast.success('画布已删除')
     },
@@ -413,7 +468,10 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
 
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
-      <div className="flex flex-col gap-3 px-4 py-4">
+      <div
+        className="flex h-full min-h-0 flex-col gap-2 px-2 pb-2 pt-1"
+        data-testid="ai-panel-infinite-canvas"
+      >
         <CanvasToolbar
           title={doc.title}
           onTitleChange={(title) => store.setTitle(title)}
@@ -429,24 +487,26 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
           onZoomOut={() => handleZoomBy(1 / 1.2)}
           onZoomIn={() => handleZoomBy(1.2)}
           onFitView={handleFitView}
+          onAutoLayout={autoLayoutGrid}
           onImportAiPanels={handleImportAiPanels}
           onSave={() => void handleSave()}
           dirty={dirty}
           hasProject={hasProject}
           sync={sync}
-          onSwitchToDag={onSwitchToDag}
+          compact
         />
 
         <div
           ref={containerRef}
           data-testid="infinite-canvas"
-          className="relative h-[calc(100vh-210px)] min-h-[520px] overflow-hidden rounded-lg border border-line-container bg-card"
+          className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-master-canvas"
         >
           <ReactFlow
             nodes={rfNodes}
             edges={rfEdges}
             nodeTypes={nodeTypes}
-          onlyRenderVisibleElements
+            edgeTypes={edgeTypes}
+            onlyRenderVisibleElements
             viewport={doc.viewport}
             onViewportChange={(viewport) => store.setViewport(viewport)}
             onNodesChange={handleNodesChange}
@@ -457,6 +517,13 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
             onPaneClick={handlePaneClick}
             onNodeDragStart={handleNodeDragStart}
             onNodeDragStop={handleNodeDragStop}
+            connectionLineType={ConnectionLineType.Bezier}
+            connectionLineStyle={{
+              stroke: 'var(--color-line-selected)',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+            }}
+            connectionRadius={24}
             fitView={false}
             minZoom={CANVAS_MIN_ZOOM}
             maxZoom={CANVAS_MAX_ZOOM}
@@ -464,7 +531,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
             multiSelectionKeyCode="Shift"
             zoomOnDoubleClick={false}
             proOptions={{ hideAttribution: true }}
-            className="bg-background [&_.react-flow__attribution]:!bg-transparent"
+            className="bg-master-canvas [&_.react-flow__attribution]:!bg-transparent"
           >
             <Background
               variant={BackgroundVariant.Dots}
@@ -475,7 +542,13 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
             <MiniMap
               pannable
               zoomable
-              className="!rounded-lg !border !border-line-container !bg-card"
+              nodeColor={(node) => {
+                const data = node.data as { node?: CanvasNode } | undefined
+                return data?.node ? canvasToneHexOfNode(data.node) : 'var(--color-muted-foreground)'
+              }}
+              nodeStrokeWidth={0}
+              style={{ width: 84, height: 54 }}
+              className="!rounded-lg !border !border-line-container !bg-card !opacity-90 !transition-opacity hover:!opacity-100"
               maskColor="rgba(127,127,127,0.12)"
             />
           </ReactFlow>
@@ -486,6 +559,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
               currentProjectId={sync.currentProjectId}
               onOpenProject={(id) => void handleOpenProject(id)}
               onCreateStarter={() => void handleCreateStarter()}
+              onCreateWorkflow={() => void handleCreateWorkflow()}
               onCreateAiBoard={() => void handleCreateAiBoard()}
               onDeleteProject={(id) => void handleDeleteProject(id)}
               onImportAiPanels={handleImportAiPanels}
@@ -504,21 +578,30 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
             />
           )}
 
+          <CanvasSelectionBar offsetLeft={paletteOpen ? 264 : 0} />
+
           {doc.nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <p className="rounded-lg bg-card px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
-                双击空白处添加文本节点,或从左侧物料库添加节点 / AI 面板组件
+                双击空白处添加文本节点,或从左侧物料库添加节点 / 工作流模板 / AI 面板组件
               </p>
             </div>
           )}
 
           {sync.status === 'conflict' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="text-label text-foreground">{sync.error ?? '云端画布已有更新版本'}</span>
+              <span className="text-label text-foreground">
+                {sync.error ?? '云端画布已有更新版本'}
+              </span>
               <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                 保留本地并覆盖云端
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => void controller.adoptRemote()}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void controller.adoptRemote()}
+              >
                 采用云端版本
               </Button>
             </div>
@@ -526,7 +609,9 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
 
           {sync.status === 'error' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="truncate text-label text-destructive">{sync.error ?? '保存失败'}</span>
+              <span className="truncate text-label text-destructive">
+                {sync.error ?? '保存失败'}
+              </span>
               <Button
                 type="button"
                 size="sm"

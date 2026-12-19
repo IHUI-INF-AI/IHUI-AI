@@ -5,8 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Layers, Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Layers, Plus, Search, Sparkles, Trash2, Workflow, X } from 'lucide-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { groupCanvasNodeSpecs, type CanvasProjectSummary } from '@ihui/shared/canvas'
 
 export interface CanvasSidebarProps {
@@ -14,6 +14,7 @@ export interface CanvasSidebarProps {
   currentProjectId: string | null
   onOpenProject: (id: string) => void
   onCreateStarter: () => void
+  onCreateWorkflow: () => void
   onCreateAiBoard: () => void
   onDeleteProject: (id: string) => void
   onImportAiPanels: () => void
@@ -27,13 +28,29 @@ export function CanvasSidebar({
   currentProjectId,
   onOpenProject,
   onCreateStarter,
+  onCreateWorkflow,
   onCreateAiBoard,
   onDeleteProject,
   onImportAiPanels,
   onAddNode,
   onClose,
 }: CanvasSidebarProps) {
-  const groups = React.useMemo(() => groupCanvasNodeSpecs(), [])
+  const [query, setQuery] = React.useState('')
+  const groups = React.useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    if (!keyword) return groupCanvasNodeSpecs()
+    return groupCanvasNodeSpecs()
+      .map(({ group, specs }) => ({
+        group,
+        specs: specs.filter((spec) =>
+          [spec.label, spec.description, spec.group, spec.type]
+            .join(' ')
+            .toLowerCase()
+            .includes(keyword),
+        ),
+      }))
+      .filter(({ specs }) => specs.length > 0)
+  }, [query])
   return (
     <aside
       data-testid="canvas-sidebar"
@@ -61,11 +78,31 @@ export function CanvasSidebar({
             <Plus className="h-3.5 w-3.5" />
             <span>新画布</span>
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={onCreateAiBoard}>
+          <Button type="button" size="sm" variant="outline" onClick={onCreateWorkflow}>
+            <Workflow className="h-3.5 w-3.5" />
+            <span>工作流画布</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="col-span-2"
+            onClick={onCreateAiBoard}
+          >
             <Sparkles className="h-3.5 w-3.5" />
             <span>AI 面板画布</span>
           </Button>
         </div>
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            aria-label="搜索节点物料"
+            placeholder="搜索节点：条件、文档、数据、终端…"
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 pl-7 text-size-caption"
+          />
+        </label>
       </div>
 
       {projects.length > 0 && (
@@ -107,33 +144,40 @@ export function CanvasSidebar({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
-        {groups.map(({ group, specs }) => (
-          <div key={group} className="mb-3 last:mb-0">
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-size-caption text-muted-foreground">{group}</span>
-              {group === '对话' && (
-                <Button type="button" size="2xs" variant="outline" onClick={onImportAiPanels}>
-                  全部导入
-                </Button>
-              )}
+        {groups.length === 0 ? (
+          <p className="py-6 text-center text-size-caption text-muted-foreground">
+            没有匹配的节点物料
+          </p>
+        ) : (
+          groups.map(({ group, specs }) => (
+            <div key={group} className="mb-3 last:mb-0">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-size-caption text-muted-foreground">{group}</span>
+                {group === '对话' && (
+                  <Button type="button" size="2xs" variant="outline" onClick={onImportAiPanels}>
+                    全部导入
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {specs.map((spec) => (
+                  <Button
+                    key={spec.type}
+                    type="button"
+                    size="2xs"
+                    variant="outline"
+                    data-testid={`canvas-add-${spec.type}`}
+                    aria-label={`${spec.label}：${spec.description}`}
+                    onClick={() => onAddNode(spec.type)}
+                    className="w-full justify-start overflow-hidden"
+                  >
+                    <span className="truncate">{spec.label}</span>
+                  </Button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {specs.map((spec) => (
-                <Button
-                  key={spec.type}
-                  type="button"
-                  size="2xs"
-                  variant="outline"
-                  data-testid={`canvas-add-${spec.type}`}
-                  onClick={() => onAddNode(spec.type)}
-                  className="w-full justify-start overflow-hidden"
-                >
-                  <span className="truncate">{spec.label}</span>
-                </Button>
-              ))}
-            </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </aside>
   )

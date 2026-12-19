@@ -4,8 +4,11 @@
 
 export * from './types'
 export * from './constants'
+export * from './presentation'
 export * from './registry'
 export * from './geometry'
+export * from './grid'
+export * from './arrange'
 export * from './document'
 export * from './store'
 export * from './sync'

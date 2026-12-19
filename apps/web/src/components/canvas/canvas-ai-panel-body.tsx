@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
+import { Maximize2 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
-import type { CanvasNode } from '@ihui/shared/canvas'
+import { canvasToneOfNode, getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
 import {
   AI_PANEL_TOOL_TABS,
   aiPanelTabOfNodeType,
@@ -18,6 +19,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useChat } from '@/hooks/use-chat'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { ChatFlowCanvas } from '@/components/chat/chat-flow-canvas'
+import { CANVAS_TONE_BAR_CLASS } from './canvas-appearance'
+import { CanvasAiPanelPreview } from './canvas-ai-panel-preview'
+import { cn } from '@/lib/utils'
 
 // 与 AI 侧面板同一份动态导入(不重复第二套组件);画布节点内只渲染单个组件内容
 const AiSidePanelTools = dynamic(
@@ -49,9 +53,7 @@ function CanvasChatNodeBody() {
     if (!content || isStreaming) return
     if (!isAuthenticated) {
       openLoginDialogOnce(
-        typeof window === 'undefined'
-          ? '/agent-canvas'
-          : window.location.pathname + window.location.search,
+        typeof window === 'undefined' ? '/chat' : window.location.pathname + window.location.search,
       )
       return
     }
@@ -116,10 +118,12 @@ function CanvasChatNodeBody() {
 export const CanvasAiPanelNodeBody = React.memo(
   function CanvasAiPanelNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
     const tab = aiPanelTabOfNodeType(node.type)
-    if (!tab || tab === 'chat') return <CanvasChatNodeBody />
+    if (!tab) return <CanvasChatNodeBody />
+    // AI 对话节点:总览态与其它 AI 面板节点同走内容型预览,放大或选中后再挂真实聊天流
+    if (tab === 'chat' && live) return <CanvasChatNodeBody />
     const tabKey = tab as AiPanelToolTabKey
-    const meta = AI_PANEL_TOOL_TABS.find((item) => item.key === tabKey)
-    if (!meta) {
+    const meta = tab === 'chat' ? null : AI_PANEL_TOOL_TABS.find((item) => item.key === tabKey)
+    if (tab !== 'chat' && !meta) {
       return (
         <div className="flex h-full items-center justify-center p-3 text-size-caption text-muted-foreground">
           AI 面板组件「{tab}」暂不可用
@@ -127,13 +131,28 @@ export const CanvasAiPanelNodeBody = React.memo(
       )
     }
     if (!live) {
+      const spec = getCanvasNodeSpec(node.type)
+      const tone = canvasToneOfNode(node)
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-          <span className="text-label font-medium text-foreground">{meta.label}</span>
-          <span className="text-size-caption text-muted-foreground">{meta.group}</span>
-          <span className="text-size-caption text-muted-foreground">
-            放大画布或选中节点后加载组件内容
-          </span>
+        <div className="flex h-full flex-col bg-card px-3 pb-3 pt-2 text-left">
+          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span
+                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', CANVAS_TONE_BAR_CLASS[tone])}
+              />
+              <span className="truncate">{spec.group}</span>
+            </span>
+            <Maximize2
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+            />
+          </div>
+          <div className="mt-2 min-h-0 flex-1 overflow-hidden">
+            <CanvasAiPanelPreview tab={tab} />
+          </div>
+          <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-foreground/75">
+            {spec.description}
+          </p>
         </div>
       )
     }
@@ -144,6 +163,9 @@ export const CanvasAiPanelNodeBody = React.memo(
     )
   },
   (prev, next) =>
-    prev.node.id === next.node.id && prev.node.type === next.node.type && prev.live === next.live,
+    prev.node.id === next.node.id &&
+    prev.node.type === next.node.type &&
+    prev.node.accent === next.node.accent &&
+    prev.live === next.live,
 )
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

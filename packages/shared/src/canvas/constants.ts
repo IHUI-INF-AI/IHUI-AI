@@ -19,7 +19,8 @@ export const CANVAS_NODE_MAX_HEIGHT = 1600
 
 /** 画布自动排版间距(AI 面板全量节点/新增加节点错位用) */
 export const CANVAS_GRID_GAP = 48
-export const CANVAS_AI_BOARD_COLUMNS = 4
+/** AI 面板窄栏默认宽高比:仅用于没有容器尺寸时估算初始网格,不是列数限制 */
+export const CANVAS_AI_PANEL_DEFAULT_ASPECT = 0.62
 
 /** 云同步防抖时长(多端保存共用) */
 export const CANVAS_SAVE_DEBOUNCE_MS = 1200

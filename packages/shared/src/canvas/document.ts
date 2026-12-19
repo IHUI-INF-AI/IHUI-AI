@@ -7,11 +7,13 @@ import {
   AI_PANEL_NODE_SPECS,
   CANVAS_NODE_SPECS,
   aiPanelTabOfNodeType,
+  canvasConfigFieldsOf,
   getCanvasNodeSpec,
   isAiPanelNodeType,
+  isCanvasPortConnectionAllowed,
 } from './registry'
 import {
-  CANVAS_AI_BOARD_COLUMNS,
+  CANVAS_AI_PANEL_DEFAULT_ASPECT,
   CANVAS_GRID_GAP,
   CANVAS_MAX_EDGES,
   CANVAS_MAX_NODES,
@@ -22,14 +24,31 @@ import {
   CANVAS_NODE_MIN_WIDTH,
   CANVAS_SCHEMA_VERSION,
 } from './constants'
-import { boundsOfNodes, clampZoom } from './geometry'
+import { clampZoom } from './geometry'
+import { chooseAutoLayoutColumns } from './grid'
 import type {
   CanvasDocument,
   CanvasEdge,
   CanvasNode,
+  CanvasNodeAccent,
   CanvasPoint,
   CanvasViewport,
 } from './types'
+
+const CANVAS_NODE_ACCENTS: readonly CanvasNodeAccent[] = [
+  'neutral',
+  'blue',
+  'green',
+  'amber',
+  'red',
+  'purple',
+]
+
+export function normalizeCanvasNodeAccent(value: unknown): CanvasNodeAccent | undefined {
+  return typeof value === 'string' && CANVAS_NODE_ACCENTS.includes(value as CanvasNodeAccent)
+    ? (value as CanvasNodeAccent)
+    : undefined
+}
 
 let idSequence = 0
 
@@ -59,7 +78,35 @@ export function defaultNodeData(type: string): Record<string, unknown> {
   if (isAiPanelNodeType(type)) return { tab: aiPanelTabOfNodeType(type) ?? 'goal' }
   if (type === 'text' || type === 'script') return { text: '' }
   if (type === 'image' || type === 'video' || type === 'audio') return { prompt: '', url: '' }
-  return {}
+  const fields = canvasConfigFieldsOf(type)
+  if (fields.length === 0) return {}
+  const data: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (field.defaultValue !== undefined) data[field.key] = field.defaultValue
+    else if (field.kind === 'select' && field.options?.[0]) data[field.key] = field.options[0].value
+    else if (field.kind === 'number') data[field.key] = 0
+    else data[field.key] = ''
+  }
+  return data
+}
+
+/** 节点配置摘要(两端通用的卡片摘要,最多取两个已填字段) */
+export function canvasNodeSummaryOf(node: CanvasNode): string {
+  const fields = canvasConfigFieldsOf(node.type)
+  const parts: string[] = []
+  for (const field of fields) {
+    const raw = node.data[field.key]
+    if (raw === undefined || raw === null) continue
+    const text =
+      field.kind === 'select'
+        ? (field.options?.find((option) => option.value === String(raw))?.label ?? String(raw))
+        : String(raw)
+    const clean = text.trim()
+    if (!clean) continue
+    parts.push(`${field.label}: ${clean.slice(0, 36)}`)
+    if (parts.length >= 2) break
+  }
+  return parts.join(' · ') || getCanvasNodeSpec(node.type).description
 }
 
 export function createCanvasNode(
@@ -89,6 +136,8 @@ export function createCanvasNode(
     height,
     z: finiteOr(overrides.z, 1),
     data: { ...defaultNodeData(type), ...(overrides.data ?? {}) },
+    ...(overrides.locked ? { locked: true } : {}),
+    ...(overrides.accent ? { accent: normalizeCanvasNodeAccent(overrides.accent) } : {}),
     createdAt: overrides.createdAt ?? now,
     updatedAt: overrides.updatedAt ?? now,
   }
@@ -129,7 +178,9 @@ export function addCanvasNodeAt(
 export function updateCanvasNode(
   document: CanvasDocument,
   nodeId: string,
-  patch: Partial<Pick<CanvasNode, 'title' | 'x' | 'y' | 'width' | 'height' | 'z' | 'data'>>,
+  patch: Partial<
+    Pick<CanvasNode, 'title' | 'x' | 'y' | 'width' | 'height' | 'z' | 'data' | 'locked' | 'accent'>
+  >,
 ): CanvasDocument {
   let changed = false
   const nodes = document.nodes.map((node) => {
@@ -153,6 +204,8 @@ export function updateCanvasNode(
       y: finiteOr(patch.y, node.y),
       title: patch.title !== undefined ? String(patch.title).slice(0, 200) : node.title,
       data: patch.data ? { ...node.data, ...patch.data } : node.data,
+      locked: patch.locked !== undefined ? Boolean(patch.locked) : node.locked,
+      accent: patch.accent !== undefined ? normalizeCanvasNodeAccent(patch.accent) : node.accent,
       updatedAt: new Date().toISOString(),
     }
     return next
@@ -186,7 +239,10 @@ export function moveCanvasNodesBy(
   return changed ? { ...document, nodes } : document
 }
 
-export function removeCanvasNodes(document: CanvasDocument, nodeIds: readonly string[]): CanvasDocument {
+export function removeCanvasNodes(
+  document: CanvasDocument,
+  nodeIds: readonly string[],
+): CanvasDocument {
   const ids = new Set(nodeIds)
   if (ids.size === 0) return document
   const nodes = document.nodes.filter((node) => !ids.has(node.id))
@@ -225,23 +281,28 @@ export function addCanvasEdge(
 ): { document: CanvasDocument; edge: CanvasEdge | null } {
   if (!source || !target || source === target) return { document, edge: null }
   if (document.edges.length >= CANVAS_MAX_EDGES) return { document, edge: null }
-  const hasSource = document.nodes.some((node) => node.id === source)
-  const hasTarget = document.nodes.some((node) => node.id === target)
-  if (!hasSource || !hasTarget) return { document, edge: null }
+  const sourceNode = document.nodes.find((node) => node.id === source)
+  const targetNode = document.nodes.find((node) => node.id === target)
+  if (!sourceNode || !targetNode) return { document, edge: null }
+  const sourcePort = options.sourcePort ?? 'out'
+  const targetPort = options.targetPort ?? 'in'
+  if (!isCanvasPortConnectionAllowed(sourceNode.type, sourcePort, targetNode.type, targetPort)) {
+    return { document, edge: null }
+  }
   const duplicated = document.edges.some(
     (edge) =>
       edge.source === source &&
       edge.target === target &&
-      (edge.sourcePort ?? 'out') === (options.sourcePort ?? 'out') &&
-      (edge.targetPort ?? 'in') === (options.targetPort ?? 'in'),
+      (edge.sourcePort ?? 'out') === sourcePort &&
+      (edge.targetPort ?? 'in') === targetPort,
   )
   if (duplicated) return { document, edge: null }
   const edge: CanvasEdge = {
     id: options.id ?? createCanvasId('edge'),
     source,
     target,
-    sourcePort: options.sourcePort ?? 'out',
-    targetPort: options.targetPort ?? 'in',
+    sourcePort,
+    targetPort,
     createdAt: new Date().toISOString(),
   }
   return { document: { ...document, edges: [...document.edges, edge] }, edge }
@@ -252,7 +313,10 @@ export function removeCanvasEdge(document: CanvasDocument, edgeId: string): Canv
   return edges.length === document.edges.length ? document : { ...document, edges }
 }
 
-export function setCanvasViewport(document: CanvasDocument, viewport: CanvasViewport): CanvasDocument {
+export function setCanvasViewport(
+  document: CanvasDocument,
+  viewport: CanvasViewport,
+): CanvasDocument {
   return {
     ...document,
     viewport: {
@@ -292,6 +356,7 @@ export function normalizeCanvasDocument(input: unknown): CanvasDocument {
         ? { ...defaultNodeData(type), ...(n.data as Record<string, unknown>) }
         : defaultNodeData(type)
     seenIds.add(id)
+    const accent = normalizeCanvasNodeAccent(n.accent)
     nodes.push({
       id,
       type,
@@ -302,6 +367,8 @@ export function normalizeCanvasDocument(input: unknown): CanvasDocument {
       height,
       z: finiteOr(n.z, nodes.length + 1),
       data,
+      ...(n.locked === true ? { locked: true } : {}),
+      ...(accent ? { accent } : {}),
       ...(typeof n.createdAt === 'string' ? { createdAt: n.createdAt } : {}),
       ...(typeof n.updatedAt === 'string' ? { updatedAt: n.updatedAt } : {}),
     })
@@ -322,7 +389,10 @@ export function normalizeCanvasDocument(input: unknown): CanvasDocument {
     const pair = `${source}:${sourcePort}->${target}:${targetPort}`
     if (seenPairs.has(pair)) continue
     seenPairs.add(pair)
-    const id = typeof e.id === 'string' && e.id.trim() && !seenEdges.has(e.id) ? e.id : createCanvasId('edge')
+    const id =
+      typeof e.id === 'string' && e.id.trim() && !seenEdges.has(e.id)
+        ? e.id
+        : createCanvasId('edge')
     seenEdges.add(id)
     edges.push({
       id,
@@ -334,7 +404,9 @@ export function normalizeCanvasDocument(input: unknown): CanvasDocument {
     })
   }
   const rawViewport =
-    raw.viewport && typeof raw.viewport === 'object' ? (raw.viewport as Record<string, unknown>) : {}
+    raw.viewport && typeof raw.viewport === 'object'
+      ? (raw.viewport as Record<string, unknown>)
+      : {}
   const viewport: CanvasViewport = {
     x: finiteOr(rawViewport.x, 48),
     y: finiteOr(rawViewport.y, 48),
@@ -371,7 +443,13 @@ export function createStarterCanvasDocument(title = '新的画布'): CanvasDocum
   let document = createEmptyCanvasDocument(title)
   const ids: Record<string, string> = {}
   for (const item of layout) {
-    const created = addCanvasNodeAt(document, item.type, { x: item.x, y: item.y })
+    // 固定 ID：确保服务端渲染与客户端水合得到同一份节点树，避免随机 ID 触发水合不匹配
+    const created = addCanvasNodeAt(
+      document,
+      item.type,
+      { x: item.x, y: item.y },
+      { id: `node-starter-${item.type}` },
+    )
     document = created.document
     ids[item.type] = created.node.id
   }
@@ -382,27 +460,134 @@ export function createStarterCanvasDocument(title = '新的画布'): CanvasDocum
     ['video', 'audio'],
   ]
   for (const [from, to] of pairs) {
-    document = addCanvasEdge(document, ids[from]!, ids[to]!).document
+    document = addCanvasEdge(document, ids[from]!, ids[to]!, {
+      id: `edge-starter-${from}-${to}`,
+    }).document
   }
   return { ...document, viewport: { x: 48, y: 120, zoom: 0.75 } }
+}
+
+/** 工作流画布模板:来源 → 上下文包 → 触发器 → 智能体 → 文档 → 审阅 → 人工审批 */
+export function createWorkflowCanvasDocument(title = '工作流画布'): CanvasDocument {
+  let document = createEmptyCanvasDocument(title)
+  const ids: Record<string, string> = {}
+  const layout: Array<{ key: string; type: string; x: number; y: number }> = [
+    { key: 'source', type: 'knowledge:source', x: 0, y: 40 },
+    { key: 'context', type: 'context:pack', x: 380, y: 0 },
+    { key: 'prompt', type: 'context:prompt', x: 380, y: 380 },
+    { key: 'trigger', type: 'control:trigger', x: 800, y: 120 },
+    { key: 'agent', type: 'agent:agent', x: 1140, y: 40 },
+    { key: 'doc', type: 'document:doc', x: 1540, y: 40 },
+    { key: 'review', type: 'document:review', x: 1960, y: 40 },
+    { key: 'approval', type: 'control:approval', x: 2340, y: 40 },
+  ]
+  for (const item of layout) {
+    const created = addCanvasNodeAt(document, item.type, { x: item.x, y: item.y })
+    document = created.document
+    ids[item.key] = created.node.id
+  }
+  const links: Array<[string, string, string?, string?]> = [
+    ['source', 'context', 'out', 'in'],
+    ['context', 'agent', 'out', 'context'],
+    ['prompt', 'agent', 'out', 'in'],
+    ['trigger', 'agent', 'out', 'in'],
+    ['agent', 'doc', 'out', 'in'],
+    ['doc', 'review', 'out', 'in'],
+    ['review', 'approval', 'out', 'in'],
+  ]
+  for (const [from, to, sourcePort, targetPort] of links) {
+    document = addCanvasEdge(document, ids[from]!, ids[to]!, {
+      sourcePort,
+      targetPort,
+    }).document
+  }
+  return { ...document, viewport: { x: 48, y: 140, zoom: 0.62 } }
+}
+
+const AI_PANEL_BOARD_ORIGIN = 40
+
+function aiPanelBoardColumns(): number {
+  return chooseAutoLayoutColumns(
+    AI_PANEL_NODE_SPECS.map((spec) => ({ width: spec.defaultWidth, height: spec.defaultHeight })),
+    {
+      gap: CANVAS_GRID_GAP,
+      targetAspectRatio: CANVAS_AI_PANEL_DEFAULT_ASPECT,
+    },
+  )
+}
+
+/**
+ * AI 面板画布的初始网格槽位:列数按组件默认尺寸与面板默认宽高比自适应算出,不写死固定列数。
+ * 行高/列宽取该行(列)内节点默认尺寸的最大值,避免「AI 对话」440 高与下一行 340 高节点叠在一起。
+ */
+function aiPanelBoardGrid(): {
+  slots: Array<{ spec: (typeof AI_PANEL_NODE_SPECS)[number]; x: number; y: number }>
+  columnX: number[]
+  rowY: number[]
+  columns: number
+} {
+  const specs = AI_PANEL_NODE_SPECS
+  const columns = aiPanelBoardColumns()
+  const rowCount = Math.max(1, Math.ceil(specs.length / columns))
+  const columnX: number[] = []
+  let cursorX = AI_PANEL_BOARD_ORIGIN
+  for (let col = 0; col < columns; col += 1) {
+    const width = Math.max(
+      ...specs.filter((_, index) => index % columns === col).map((spec) => spec.defaultWidth),
+      0,
+    )
+    columnX.push(cursorX)
+    cursorX += width + CANVAS_GRID_GAP
+  }
+  const rowY: number[] = []
+  let cursorY = AI_PANEL_BOARD_ORIGIN
+  for (let row = 0; row < rowCount; row += 1) {
+    const height = Math.max(
+      ...specs.slice(row * columns, (row + 1) * columns).map((spec) => spec.defaultHeight),
+      0,
+    )
+    rowY.push(cursorY)
+    cursorY += height + CANVAS_GRID_GAP
+  }
+  const slots = specs.map((spec, index) => ({
+    spec,
+    x: columnX[index % columns]!,
+    y: rowY[Math.floor(index / columns)]!,
+  }))
+  return { slots, columnX, rowY, columns }
+}
+
+function aiPanelNodeId(type: string): string {
+  // 固定 ID:服务端渲染与客户端水合得到同一份节点树,避免随机 ID 触发水合不匹配
+  return `node-ai-panel-${type.replace(/[^a-z0-9]+/gi, '-')}`
+}
+
+function rectsOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 }
 
 /** AI 面板全量画布:把 AI 面板里所有组件(对话 + 27 个工具 tab)各摆一个节点 */
 export function createAiPanelBoardDocument(title = 'AI 面板画布'): CanvasDocument {
   let document = createEmptyCanvasDocument(title)
-  const specs = AI_PANEL_NODE_SPECS
-  const columns = CANVAS_AI_BOARD_COLUMNS
-  specs.forEach((spec, index) => {
-    const col = index % columns
-    const row = Math.floor(index / columns)
-    const x = 40 + col * (spec.defaultWidth + CANVAS_GRID_GAP)
-    const y = 40 + row * (spec.defaultHeight + CANVAS_GRID_GAP)
-    document = addCanvasNodeAt(document, spec.type, { x, y }).document
-  })
-  return { ...document, viewport: { x: 48, y: 48, zoom: 0.55 } }
+  for (const { spec, x, y } of aiPanelBoardGrid().slots) {
+    document = addCanvasNodeAt(
+      document,
+      spec.type,
+      { x, y },
+      { id: aiPanelNodeId(spec.type) },
+    ).document
+  }
+  return { ...document, viewport: { x: 16, y: 16, zoom: 0.5 } }
 }
 
-/** 把文档里还没有的 AI 面板组件节点补到现有节点右侧(整体一次排成 4 列) */
+/**
+ * 把文档里还没有的 AI 面板组件节点补齐。
+ * 优先填回自适应初始网格中该组件的原位;原位被用户摆放的节点占用时,找网格里的空位;
+ * 网格全满才在现有节点下方另起一行,不再甩到画布最右侧拉扁总览。
+ */
 export function appendMissingAiPanelNodes(document: CanvasDocument): {
   document: CanvasDocument
   added: number
@@ -410,21 +595,80 @@ export function appendMissingAiPanelNodes(document: CanvasDocument): {
   const existingTypes = new Set(document.nodes.map((node) => node.type))
   const missing = AI_PANEL_NODE_SPECS.filter((spec) => !existingTypes.has(spec.type))
   if (missing.length === 0) return { document, added: 0 }
-  const bounds = boundsOfNodes(document.nodes)
-  const columns = CANVAS_AI_BOARD_COLUMNS
-  const columnWidth = Math.max(...missing.map((spec) => spec.defaultWidth)) + CANVAS_GRID_GAP
-  const rowHeight = Math.max(...missing.map((spec) => spec.defaultHeight)) + CANVAS_GRID_GAP
-  const originX = bounds ? bounds.x + bounds.width + CANVAS_GRID_GAP * 2 : 40
-  const originY = bounds ? bounds.y : 40
+
+  const grid = aiPanelBoardGrid()
+  const specs = AI_PANEL_NODE_SPECS
+  const columns = grid.columns
+  const fixedIds = new Set(document.nodes.map((node) => node.id))
+  const rects = document.nodes.map((node) => ({
+    x: node.x,
+    y: node.y,
+    width: node.width,
+    height: node.height,
+  }))
+  const canPlace = (spec: (typeof specs)[number], x: number, y: number) => {
+    const rect = { x, y, width: spec.defaultWidth, height: spec.defaultHeight }
+    return !rects.some((existing) => rectsOverlap(existing, rect))
+  }
+  const place = (spec: (typeof specs)[number], x: number, y: number) => {
+    rects.push({ x, y, width: spec.defaultWidth, height: spec.defaultHeight })
+  }
+
+  const lastRow = grid.rowY.length - 1
+  const lastRowHeight = specs
+    .slice(lastRow * columns)
+    .reduce((max, spec) => Math.max(max, spec.defaultHeight), 0)
+  const existingBottom = document.nodes.reduce(
+    (max, node) => Math.max(max, node.y + node.height),
+    0,
+  )
+  let extraRowY = Math.max(grid.rowY[lastRow]! + lastRowHeight, existingBottom) + CANVAS_GRID_GAP
+  let extraCol = 0
+  let extraRowHeight = 0
+
   let next = document
-  missing.forEach((spec, index) => {
-    const col = index % columns
-    const row = Math.floor(index / columns)
-    next = addCanvasNodeAt(next, spec.type, {
-      x: originX + col * columnWidth,
-      y: originY + row * rowHeight,
-    }).document
-  })
+  for (const spec of missing) {
+    const canonicalIndex = specs.indexOf(spec)
+    const canonicalCol = canonicalIndex % columns
+    const canonicalRow = Math.floor(canonicalIndex / columns)
+    let point: CanvasPoint | null = null
+    const canonicalX = grid.columnX[canonicalCol]
+    const canonicalY = grid.rowY[canonicalRow]
+    if (
+      canonicalX !== undefined &&
+      canonicalY !== undefined &&
+      canPlace(spec, canonicalX, canonicalY)
+    ) {
+      point = { x: canonicalX, y: canonicalY }
+    }
+    if (!point) {
+      for (let row = 0; row < grid.rowY.length && !point; row += 1) {
+        for (let col = 0; col < columns; col += 1) {
+          const x = grid.columnX[col]!
+          const y = grid.rowY[row]!
+          if (canPlace(spec, x, y)) {
+            point = { x, y }
+            break
+          }
+        }
+      }
+    }
+    if (!point) {
+      if (extraCol >= columns) {
+        extraRowY += extraRowHeight + CANVAS_GRID_GAP
+        extraCol = 0
+        extraRowHeight = 0
+      }
+      point = { x: grid.columnX[extraCol]!, y: extraRowY }
+      extraCol += 1
+      extraRowHeight = Math.max(extraRowHeight, spec.defaultHeight)
+    }
+    place(spec, point.x, point.y)
+    const fixedId = aiPanelNodeId(spec.type)
+    const overrides = fixedIds.has(fixedId) ? {} : { id: fixedId }
+    if (overrides.id) fixedIds.add(overrides.id)
+    next = addCanvasNodeAt(next, spec.type, point, overrides).document
+  }
   return { document: next, added: missing.length }
 }
 

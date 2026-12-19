@@ -57,6 +57,11 @@ export interface ChatStreamPanelProps extends Omit<
   isStreaming: MessageListProps['isStreaming']
   /** 空会话时的宿主欢迎面;不传 = 使用 MessageList 自带空态 */
   empty?: React.ReactNode
+  /**
+   * 主体内容替换槽(2026-12-19):传了就在消息展示区原位渲染它(AI 面板内嵌无限画布),
+   * 不再渲染消息列/流式画布/空态;底部输入区与宿主工具条保持原位。
+   */
+  canvasSlot?: React.ReactNode
   /** 消息列上方/下方的宿主浮层(来源交代、进度 popover 等;位于滚动容器内) */
   messageListBefore?: React.ReactNode
   messageListAfter?: React.ReactNode
@@ -103,6 +108,7 @@ export function ChatStreamPanel({
   messages,
   isStreaming,
   empty,
+  canvasSlot,
   messageListBefore,
   messageListAfter,
   beforeInput,
@@ -134,79 +140,93 @@ export function ChatStreamPanel({
 
   return (
     <div {...rootProps} className={cn('flex h-full min-h-0 w-full flex-col', className)}>
-      <div className={cn('min-h-0 flex-1', flowCanvas && 'flex flex-col', contentClassName)}>
-        {messageListBefore}
-        {showEmpty ? (
-          empty
-        ) : flowCanvas ? (
-          <ChatFlowCanvas
-            className="min-h-0 flex-1"
-            messages={messages}
-            isStreaming={isStreaming}
-            isLoading={messageListProps?.isLoading}
-            loadingLabel={messageListProps?.loadingLabel}
-            emptyTitle={messageListProps?.emptyTitle}
-            emptyHint={messageListProps?.emptyHint}
-            emptyExtra={messageListProps?.emptyExtra}
-            emptyKind={messageListProps?.emptyKind}
-            onTemplateSelect={messageListProps?.onTemplateSelect}
-            hasMoreHistory={messageListProps?.hasMoreHistory}
-            loadingMoreHistory={messageListProps?.loadingMoreHistory}
-            onLoadMoreHistory={messageListProps?.onLoadMoreHistory}
-            onApplyDiff={messageListProps?.onApplyDiff}
-            onRejectDiff={messageListProps?.onRejectDiff}
-            conversationKey={flowConversationKey}
-            onQuote={flowQuote}
-          />
+      <div className={cn('min-h-0 flex-1', (flowCanvas || canvasSlot) && 'flex flex-col', contentClassName)}>
+        {canvasSlot ? (
+          <div className="flex min-h-0 flex-1 flex-col" data-testid="chat-stream-canvas-slot">
+            {canvasSlot}
+          </div>
         ) : (
-          <MessageList
-            messages={messages}
-            isStreaming={isStreaming}
-            emptyTitle={t('empty')}
-            emptyHint={t('emptyHint')}
-            assistantLabel={t('assistant')}
-            loadingLabel={t('loading')}
-            {...messageListProps}
-          />
+          <>
+            {messageListBefore}
+            {showEmpty ? (
+              empty
+            ) : flowCanvas ? (
+              <ChatFlowCanvas
+                className="min-h-0 flex-1"
+                messages={messages}
+                isStreaming={isStreaming}
+                isLoading={messageListProps?.isLoading}
+                loadingLabel={messageListProps?.loadingLabel}
+                emptyTitle={messageListProps?.emptyTitle}
+                emptyHint={messageListProps?.emptyHint}
+                emptyExtra={messageListProps?.emptyExtra}
+                emptyKind={messageListProps?.emptyKind}
+                onTemplateSelect={messageListProps?.onTemplateSelect}
+                hasMoreHistory={messageListProps?.hasMoreHistory}
+                loadingMoreHistory={messageListProps?.loadingMoreHistory}
+                onLoadMoreHistory={messageListProps?.onLoadMoreHistory}
+                onApplyDiff={messageListProps?.onApplyDiff}
+                onRejectDiff={messageListProps?.onRejectDiff}
+                conversationKey={flowConversationKey}
+                onQuote={flowQuote}
+              />
+            ) : (
+              <MessageList
+                messages={messages}
+                isStreaming={isStreaming}
+                emptyTitle={t('empty')}
+                emptyHint={t('emptyHint')}
+                assistantLabel={t('assistant')}
+                loadingLabel={t('loading')}
+                {...messageListProps}
+              />
+            )}
+            {messageListAfter}
+          </>
         )}
-        {messageListAfter}
       </div>
 
-      {/* 输入区外壳:工具条占位在上,浮层相对**输入框本身**定位(bottom 贴 textarea 上沿,
-          只留 4px 呼吸位),向上展开盖在工具条与消息区之上,不占布局高度。
-          浮层容器 pointer-events-none、卡片自身 pointer-events-auto —— 容器左右留白不挡
-          消息区的滚动与点击。 */}
-      <div className="relative flex flex-col">
-        {beforeInput}
+      {/* 画布插槽出现时整块 AI 面板主体交给画布（输入区也作为画布节点存在），
+          不再保留固定底栏，避免同一组件出现第二套不可移动的副本。 */}
+      {canvasSlot ? null : (
+        <>
+          {/* 输入区外壳:工具条占位在上,浮层相对**输入框本身**定位(bottom 贴 textarea 上沿,
+              只留 4px 呼吸位),向上展开盖在工具条与消息区之上,不占布局高度。
+              浮层容器 pointer-events-none、卡片自身 pointer-events-auto —— 容器左右留白不挡
+              消息区的滚动与点击。 */}
+          <div className="relative flex flex-col">
+            {beforeInput}
 
-        <div className="relative">
-          {floatingAboveInput ? (
-            <div
-              data-testid="chat-stream-floating-layer"
-              className="pointer-events-none absolute inset-x-0 bottom-full z-20 px-2 pb-1"
-            >
-              <div className="pointer-events-auto">{floatingAboveInput}</div>
+            <div className="relative">
+              {floatingAboveInput ? (
+                <div
+                  data-testid="chat-stream-floating-layer"
+                  className="pointer-events-none absolute inset-x-0 bottom-full z-20 px-2 pb-1"
+                >
+                  <div className="pointer-events-auto">{floatingAboveInput}</div>
+                </div>
+              ) : null}
+
+              {composerSlot !== undefined ? (
+                composerSlot
+              ) : (
+                <MessageInput
+                  onSend={onSend}
+                  onStop={onStop}
+                  isStreaming={isStreaming}
+                  placeholder={placeholder}
+                  sendLabel={resolvedSendLabel}
+                  stopLabel={resolvedStopLabel}
+                  model={model}
+                  onModelChange={onModelChange}
+                  modelLabel={resolvedModelLabel}
+                  {...inputProps}
+                />
+              )}
             </div>
-          ) : null}
-
-          {composerSlot !== undefined ? (
-            composerSlot
-          ) : (
-            <MessageInput
-              onSend={onSend}
-              onStop={onStop}
-              isStreaming={isStreaming}
-              placeholder={placeholder}
-              sendLabel={resolvedSendLabel}
-              stopLabel={resolvedStopLabel}
-              model={model}
-              onModelChange={onModelChange}
-              modelLabel={resolvedModelLabel}
-              {...inputProps}
-            />
-          )}
-        </div>
-      </div>
+          </div>
+        </>
+      )}
 
       {afterInput}
     </div>

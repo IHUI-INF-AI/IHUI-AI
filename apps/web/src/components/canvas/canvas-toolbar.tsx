@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Check,
   CloudOff,
+  Grid2X2,
   Loader2,
   Maximize,
   PanelLeft,
@@ -15,13 +16,13 @@ import {
   Save,
   Sparkles,
   Undo2,
-  Workflow,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
+import { Tooltip } from '@/components/feedback'
 
 export interface CanvasToolbarProps {
   title: string
@@ -38,12 +39,14 @@ export interface CanvasToolbarProps {
   onZoomOut: () => void
   onZoomIn: () => void
   onFitView: () => void
+  onAutoLayout: () => void
   onImportAiPanels: () => void
   onSave: () => void
   dirty: boolean
   hasProject: boolean
   sync: CanvasSyncState
-  onSwitchToDag: () => void
+  /** AI 面板内嵌态:工具栏更紧凑,标题与同步状态收窄 */
+  compact?: boolean
 }
 
 function syncChip(
@@ -110,17 +113,22 @@ export function CanvasToolbar({
   onZoomOut,
   onZoomIn,
   onFitView,
+  onAutoLayout,
   onImportAiPanels,
   onSave,
   dirty,
   hasProject,
   sync,
-  onSwitchToDag,
+  compact = false,
 }: CanvasToolbarProps) {
   const t = useTranslations('canvasWorkbench')
   const chip = syncChip(dirty, hasProject, sync, t)
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2">
+    <div
+      className={`flex shrink-0 flex-wrap items-center rounded-lg bg-card px-2 py-1.5 ${
+        compact ? 'gap-1' : 'gap-1.5'
+      }`}
+    >
       <Button
         type="button"
         size="icon-sm"
@@ -136,17 +144,23 @@ export function CanvasToolbar({
         onFocus={onTitleEditStart}
         onBlur={onTitleEditEnd}
         onChange={(e) => onTitleChange(e.target.value)}
-        className="h-8 w-[200px] text-label font-medium"
+        className={
+          compact
+            ? 'h-8 w-[92px] text-size-caption font-medium'
+            : 'h-8 w-[200px] text-label font-medium'
+        }
       />
-      <span
-        data-testid="canvas-sync-status"
-        className={`flex max-w-[260px] items-center gap-1.5 truncate text-size-caption ${chip.tone}`}
-      >
-        {chip.icon}
-        <span className="truncate">{chip.text}</span>
-      </span>
+      <Tooltip content={chip.text}>
+        <span
+          data-testid="canvas-sync-status"
+          className={`flex items-center gap-1.5 truncate text-size-caption ${compact ? 'max-w-[24px]' : 'max-w-[260px]'} ${chip.tone}`}
+        >
+          {chip.icon}
+          <span className={compact ? 'sr-only' : 'truncate'}>{chip.text}</span>
+        </span>
+      </Tooltip>
 
-      <div className="ml-auto flex flex-wrap items-center gap-1.5">
+      <div className={`ml-auto flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-1.5'}`}>
         <Button
           type="button"
           size="icon-sm"
@@ -167,7 +181,11 @@ export function CanvasToolbar({
         >
           <Redo2 className="h-4 w-4" />
         </Button>
-        <div className="flex items-center gap-1 rounded-md bg-muted/40 px-1">
+        <div
+          className={`flex items-center ${
+            compact ? 'gap-0.5 rounded-md bg-muted/40 px-0.5' : 'gap-1 rounded-md bg-muted/40 px-1'
+          }`}
+        >
           <Button
             type="button"
             size="icon-sm"
@@ -177,7 +195,11 @@ export function CanvasToolbar({
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
-          <span className="w-11 text-center text-size-caption tabular-nums text-muted-foreground">
+          <span
+            className={`text-center text-size-caption tabular-nums text-muted-foreground ${
+              compact ? 'w-9' : 'w-11'
+            }`}
+          >
             {zoomPercent}%
           </span>
           <Button
@@ -199,21 +221,36 @@ export function CanvasToolbar({
         >
           <Maximize className="h-4 w-4" />
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onImportAiPanels}>
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{t('importPanels')}</span>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="icon-muted"
+          aria-label="自动整理画布为网格"
+          onClick={onAutoLayout}
+        >
+          <Grid2X2 className="h-4 w-4" />
         </Button>
-        <Button type="button" size="sm" onClick={onSave} disabled={sync.saving}>
+        <Button
+          type="button"
+          size={compact ? 'icon-sm' : 'sm'}
+          variant={compact ? 'icon-muted' : 'outline'}
+          onClick={onImportAiPanels}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span className={compact ? 'sr-only' : undefined}>{t('importPanels')}</span>
+        </Button>
+        <Button
+          type="button"
+          size={compact ? 'icon-sm' : 'sm'}
+          onClick={onSave}
+          disabled={sync.saving}
+        >
           {sync.saving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}
-          <span>{t('save')}</span>
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onSwitchToDag}>
-          <Workflow className="h-3.5 w-3.5" />
-          <span>{t('dagMode')}</span>
+          <span className={compact ? 'sr-only' : undefined}>{t('save')}</span>
         </Button>
       </div>
     </div>

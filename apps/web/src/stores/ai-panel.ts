@@ -151,6 +151,12 @@ interface AiPanelState {
    */
   masterMode: boolean
   /**
+   * 无限画布视图(2026-12-19 李总定档):无限画布只允许在 AI 面板内使用,不再是独立页面/右侧工作区。
+   * true = AI 面板主体整块切换为内嵌无限画布(全部 AI 面板组件节点 + 对话节点),
+   * 固定输入区收起,输入能力由画布里的 AI 对话节点承载。会话级 UI 态,不持久化;总管模式与画布视图互斥。
+   */
+  canvasOpen: boolean
+  /**
    * 本次总管对话的 sessionId(2026-11-28):
    * 右侧「总管创建的智能体」只按这个 session 拉运行账本,不拉注册表模板。
    * 跨 `/workspace` ↔ `/master` 路由切换要保留;新建任务清空。
@@ -171,6 +177,10 @@ interface AiPanelState {
   openMaster: () => void
   /** 退出总管模式,回到普通 AI 对话(新建任务/关闭面板时调用) */
   exitMaster: () => void
+  /** 打开 AI 面板并切到内嵌无限画布(唯一画布入口;不跳路由、不进右侧工作区) */
+  openCanvasPanel: () => void
+  /** 关闭画布视图,回到普通对话主体 */
+  closeCanvas: () => void
   /** 记录/清空当前总管对话的 sessionId,供右侧运行列表拉取使用 */
   setMasterSessionId: (sessionId: string | null) => void
   setWidth: (w: number) => void
@@ -230,6 +240,7 @@ export const useAiPanelStore = create<AiPanelState>()(
       floatSizeCustomized: false,
       floatFabPosition: null,
       masterMode: false,
+      canvasOpen: false,
       masterSessionId: null,
       workAreaCollapsed: false,
       workAreaFullscreen: false,
@@ -260,9 +271,21 @@ export const useAiPanelStore = create<AiPanelState>()(
         // 先按视口落形态(复用 openPanel),再切内容形态 —— 顺序反了会让窄屏
         // 先渲染一帧总管再变浮窗,观感闪跳。浮窗折叠态也必须展开,否则只看到输入条。
         get().openPanel()
-        set({ masterMode: true, floatCollapsed: false, floatMinimized: false })
+        set({ masterMode: true, canvasOpen: false, floatCollapsed: false, floatMinimized: false })
       },
       exitMaster: () => set({ masterMode: false }),
+      openCanvasPanel: () => {
+        // 画布是 AI 面板内的一种主体形态:先按视口落形态,再切到画布并退出总管。
+        // 不写 URL、不跳路由、不进右侧工作区,保证全项目只有 AI 面板一个画布宿主。
+        get().openPanel()
+        set({
+          masterMode: false,
+          canvasOpen: true,
+          floatCollapsed: false,
+          floatMinimized: false,
+        })
+      },
+      closeCanvas: () => set({ canvasOpen: false }),
       setMasterSessionId: (sessionId) => set({ masterSessionId: sessionId }),
       setWidth: (w) =>
         set({

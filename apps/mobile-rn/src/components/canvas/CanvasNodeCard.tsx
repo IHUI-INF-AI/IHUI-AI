@@ -13,10 +13,17 @@ import { AppImage } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CanvasStore } from '@ihui/shared/canvas'
-import { getCanvasNodeSpec, isAiPanelNodeType, worldToScreen } from '@ihui/shared/canvas'
+import {
+  getCanvasNodeSpec,
+  isAiPanelNodeType,
+  worldToScreen,
+  canvasNodeSummaryOf,
+  canvasToneHexOfNode,
+} from '@ihui/shared/canvas'
 import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { textOf } from '../../utils/text-of'
+import { CanvasNodePreview } from './CanvasNodePreview'
 
 type AppTokens = ReturnType<typeof getTokens>
 
@@ -38,9 +45,13 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
   storeRef.current = store
   const onTapRef = useRef(onTap)
   onTapRef.current = onTap
-  const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(
-    null,
-  )
+  const dragRef = useRef<{
+    id: string
+    startX: number
+    startY: number
+    moved: boolean
+    locked: boolean
+  } | null>(null)
 
   const panResponder = useMemo(
     () =>
@@ -56,12 +67,13 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
             startX: latest.x,
             startY: latest.y,
             moved: false,
+            locked: Boolean(latest.locked),
           }
-          storeRef.current.beginTransaction()
+          if (!latest.locked) storeRef.current.beginTransaction()
         },
         onPanResponderMove: (_event, gesture) => {
           const drag = dragRef.current
-          if (!drag) return
+          if (!drag || drag.locked) return
           if (!drag.moved && Math.abs(gesture.dx) + Math.abs(gesture.dy) > 4) drag.moved = true
           if (!drag.moved) return
           const zoom = storeRef.current.getState().doc.viewport.zoom || 1
@@ -76,14 +88,14 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
           const drag = dragRef.current
           dragRef.current = null
           if (!drag) return
-          storeRef.current.endTransaction()
+          if (!drag.locked) storeRef.current.endTransaction()
           if (!drag.moved) onTapRef.current(drag.id)
         },
         onPanResponderTerminate: () => {
           const drag = dragRef.current
           dragRef.current = null
           if (!drag) return
-          storeRef.current.endTransaction()
+          if (!drag.locked) storeRef.current.endTransaction()
         },
         onPanResponderTerminationRequest: (event) => event.nativeEvent.touches.length >= 2,
       }),
@@ -96,6 +108,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
   const scaledHeight = Math.max(1, node.height * viewport.zoom)
   const title = node.title.trim() || spec.label
   const isAiPanel = isAiPanelNodeType(node.type)
+  const toneHex = canvasToneHexOfNode(node)
   const textValue = textOf(node.data.text)
   const promptValue = textOf(node.data.prompt)
   const urlValue = textOf(node.data.url)
@@ -119,9 +132,9 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
     <View style={positionerStyle} {...panResponder.panHandlers} testID={`canvas-node-${node.id}`}>
       <View style={scaleBoxStyle}>
         <View style={styles.nodeShell}>
-          <View style={[styles.nodeHead, { backgroundColor: tk.surface.muted }]}>
-            <View style={[styles.kindPill, { backgroundColor: tk.surface.card }]}>
-              <Text style={[styles.kindText, { color: tk.text.secondary }]}>{spec.label}</Text>
+          <View style={styles.nodeHead}>
+            <View style={[styles.kindPill, { backgroundColor: tk.surface.muted }]}>
+              <Text style={[styles.kindText, { color: toneHex }]}>{spec.label}</Text>
             </View>
             <Text style={[styles.nodeTitleText, { color: tk.text.primary }]} numberOfLines={1}>
               {title}
@@ -130,7 +143,8 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
           <View style={styles.nodeBody}>
             {isAiPanel ? (
               <>
-                <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={3}>
+                <CanvasNodePreview type={node.type} toneHex={toneHex} tk={tk} />
+                <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={2}>
                   {spec.description}
                 </Text>
                 <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={1}>
@@ -148,6 +162,16 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                   点按节点后编辑文本
                 </Text>
               )
+            ) : null}
+            {!isAiPanel && !['text', 'script', 'image', 'video', 'audio'].includes(node.type) ? (
+              <>
+                <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={3}>
+                  {canvasNodeSummaryOf(node)}
+                </Text>
+                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={1}>
+                  {`${spec.group}${node.locked ? ' · 已锁定' : ''}`}
+                </Text>
+              </>
             ) : null}
             {node.type === 'image' ? (
               urlValue ? (
@@ -186,19 +210,22 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
         {selected ? (
           <View
             pointerEvents="none"
-            style={[styles.selectionRing, { borderColor: tk.line.selected }]}
+            style={[styles.selectionRing, { borderColor: tk.line.focus }]}
           />
         ) : null}
         <View
           pointerEvents="none"
           style={[
             styles.portIn,
-            { backgroundColor: tk.surface.card, borderColor: tk.line.selected },
+            { backgroundColor: tk.surface.card, borderColor: tk.line.containerStrong },
           ]}
         />
         <View
           pointerEvents="none"
-          style={[styles.portOut, { backgroundColor: tk.brandAccent.deep }]}
+          style={[
+            styles.portOut,
+            { backgroundColor: tk.surface.card, borderColor: tk.line.containerStrong },
+          ]}
         />
       </View>
     </View>
@@ -233,8 +260,8 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderTopLeftRadius: rnRadiusFor.card,
-      borderTopRightRadius: rnRadiusFor.card,
+      borderBottomWidth: STROKE_WIDTH.base,
+      borderBottomColor: tk.line.divider,
     },
     kindPill: {
       paddingHorizontal: rnSpacing.xs,
@@ -292,9 +319,9 @@ function makeStyles(tk: AppTokens) {
       width: 12,
       height: 12,
       marginTop: -rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.full,
+      borderRadius: rnRadiusFor.tiny,
       borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tk.line.selected,
+      borderColor: tk.line.containerStrong,
     },
     portOut: {
       position: 'absolute',
@@ -303,7 +330,8 @@ function makeStyles(tk: AppTokens) {
       width: 12,
       height: 12,
       marginTop: -rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.full,
+      borderRadius: rnRadiusFor.tiny,
+      borderWidth: STROKE_WIDTH.emphasis,
     },
   })
 }

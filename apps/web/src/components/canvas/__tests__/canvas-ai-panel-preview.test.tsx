@@ -1,0 +1,64 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AI_PANEL_TOOL_TABS } from '@ihui/shared/canvas/registry'
+import { aiPanelPreviewKindOf } from '@ihui/shared/canvas'
+import { CanvasAiPanelPreview } from '@/components/canvas/canvas-ai-panel-preview'
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
+  it('按组件用途映射到对应预览形态', () => {
+    expect(aiPanelPreviewKindOf('chat')).toBe('chat')
+    expect(aiPanelPreviewKindOf('goal')).toBe('goal')
+    expect(aiPanelPreviewKindOf('tasks')).toBe('steps')
+    expect(aiPanelPreviewKindOf('memory')).toBe('docs')
+    expect(aiPanelPreviewKindOf('memorygraph')).toBe('graph')
+    expect(aiPanelPreviewKindOf('agents')).toBe('team')
+    expect(aiPanelPreviewKindOf('trace')).toBe('timeline')
+    expect(aiPanelPreviewKindOf('checkpoints')).toBe('stack')
+    expect(aiPanelPreviewKindOf('tokens')).toBe('bars')
+    expect(aiPanelPreviewKindOf('kanban')).toBe('board')
+    expect(aiPanelPreviewKindOf('progress')).toBe('progress')
+  })
+
+  it('27 个 AI 面板组件全部落入 10 种预览形态,无遗漏', () => {
+    const kinds = new Set(AI_PANEL_TOOL_TABS.map((tab) => aiPanelPreviewKindOf(tab.key)))
+    expect(AI_PANEL_TOOL_TABS).toHaveLength(27)
+    expect(kinds).toEqual(
+      new Set([
+        'goal',
+        'steps',
+        'docs',
+        'graph',
+        'team',
+        'timeline',
+        'stack',
+        'bars',
+        'board',
+        'progress',
+      ]),
+    )
+  })
+
+  it('AI 对话也走同一套内容型预览,不再在总览态常驻真实输入框', () => {
+    render(<CanvasAiPanelPreview tab="chat" />)
+    const preview = screen.getByTestId('canvas-ai-preview-chat')
+    expect(preview.getAttribute('data-preview-kind')).toBe('chat')
+    expect(preview.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('总览预览是纯装饰占位,不包含真实业务文本', () => {
+    render(<CanvasAiPanelPreview tab="tasks" />)
+    const preview = screen.getByTestId('canvas-ai-preview-tasks')
+    expect(preview.getAttribute('data-preview-kind')).toBe('steps')
+    expect(preview.getAttribute('aria-hidden')).toBe('true')
+    expect(preview.textContent).toBe('')
+  })
+})

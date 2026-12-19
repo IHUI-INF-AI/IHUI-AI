@@ -4,6 +4,17 @@
 
 import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
 import {
+  alignCanvasNodes,
+  autoLayoutCanvasNodes,
+  distributeCanvasNodes,
+  duplicateCanvasNodes,
+  setCanvasNodesLocked,
+  type CanvasAlignMode,
+  type CanvasAutoLayoutMode,
+  type CanvasAutoLayoutOptions,
+  type CanvasDistributeAxis,
+} from './arrange'
+import {
   addCanvasEdge,
   addCanvasNode,
   appendMissingAiPanelNodes,
@@ -20,13 +31,7 @@ import {
   updateCanvasNode,
   updateCanvasNodeData,
 } from './document'
-import type {
-  CanvasDocument,
-  CanvasEdge,
-  CanvasNode,
-  CanvasPoint,
-  CanvasViewport,
-} from './types'
+import type { CanvasDocument, CanvasEdge, CanvasNode, CanvasPoint, CanvasViewport } from './types'
 
 export interface CanvasStoreState {
   doc: CanvasDocument
@@ -99,13 +104,18 @@ export class CanvasStore {
     this.future = []
   }
 
-  private cleanSelection(doc: CanvasDocument, selectedNodeIds: string[], selectedEdgeId: string | null): {
+  private cleanSelection(
+    doc: CanvasDocument,
+    selectedNodeIds: string[],
+    selectedEdgeId: string | null,
+  ): {
     selectedNodeIds: string[]
     selectedEdgeId: string | null
   } {
     const nodeIds = new Set(doc.nodes.map((node) => node.id))
     const nextNodes = selectedNodeIds.filter((id) => nodeIds.has(id))
-    const nextEdge = selectedEdgeId && doc.edges.some((edge) => edge.id === selectedEdgeId) ? selectedEdgeId : null
+    const nextEdge =
+      selectedEdgeId && doc.edges.some((edge) => edge.id === selectedEdgeId) ? selectedEdgeId : null
     return { selectedNodeIds: nextNodes, selectedEdgeId: nextEdge }
   }
 
@@ -214,7 +224,11 @@ export class CanvasStore {
     const previous = this.past.pop()
     if (!previous) return
     this.future.push(cloneCanvasData(this.state.doc))
-    const selection = this.cleanSelection(previous, this.state.selectedNodeIds, this.state.selectedEdgeId)
+    const selection = this.cleanSelection(
+      previous,
+      this.state.selectedNodeIds,
+      this.state.selectedEdgeId,
+    )
     this.state = {
       doc: previous,
       ...selection,
@@ -231,7 +245,11 @@ export class CanvasStore {
     const next = this.future.pop()
     if (!next) return
     this.past.push(cloneCanvasData(this.state.doc))
-    const selection = this.cleanSelection(next, this.state.selectedNodeIds, this.state.selectedEdgeId)
+    const selection = this.cleanSelection(
+      next,
+      this.state.selectedNodeIds,
+      this.state.selectedEdgeId,
+    )
     this.state = {
       doc: next,
       ...selection,
@@ -271,26 +289,37 @@ export class CanvasStore {
 
   updateNode(
     nodeId: string,
-    patch: Partial<Pick<CanvasNode, 'title' | 'x' | 'y' | 'width' | 'height' | 'data'>>,
+    patch: Partial<
+      Pick<CanvasNode, 'title' | 'x' | 'y' | 'width' | 'height' | 'data' | 'locked' | 'accent'>
+    >,
     options?: CanvasMutationOptions,
   ): void {
     this.mutate((doc) => updateCanvasNode(doc, nodeId, patch), options)
   }
 
   moveNodeTo(nodeId: string, x: number, y: number, options?: CanvasMutationOptions): void {
+    const node = this.state.doc.nodes.find((item) => item.id === nodeId)
+    if (!node || node.locked) return
     this.mutate((doc) => updateCanvasNode(doc, nodeId, { x, y }), options)
   }
 
-  moveNodesBy(nodeIds: readonly string[], dx: number, dy: number, options?: CanvasMutationOptions): void {
-    this.mutate((doc) => moveCanvasNodesBy(doc, nodeIds, dx, dy), options)
-  }
-
-  resizeNode(
-    nodeId: string,
-    width: number,
-    height: number,
+  moveNodesBy(
+    nodeIds: readonly string[],
+    dx: number,
+    dy: number,
     options?: CanvasMutationOptions,
   ): void {
+    const movable = nodeIds.filter((id) => {
+      const node = this.state.doc.nodes.find((item) => item.id === id)
+      return Boolean(node && !node.locked)
+    })
+    if (movable.length === 0) return
+    this.mutate((doc) => moveCanvasNodesBy(doc, movable, dx, dy), options)
+  }
+
+  resizeNode(nodeId: string, width: number, height: number, options?: CanvasMutationOptions): void {
+    const node = this.state.doc.nodes.find((item) => item.id === nodeId)
+    if (!node || node.locked) return
     this.mutate((doc) => updateCanvasNode(doc, nodeId, { width, height }), options)
   }
 
@@ -320,8 +349,64 @@ export class CanvasStore {
     this.mutate((doc) => updateCanvasNode(doc, nodeId, { z: topZ + 1 }))
   }
 
+  // ─── 批量整理(多选对齐/分布/自动排版/复制/锁定) ───
+  alignSelected(mode: CanvasAlignMode): void {
+    const ids = this.state.selectedNodeIds
+    if (ids.length < 2) return
+    this.mutate((doc) => alignCanvasNodes(doc, ids, mode))
+  }
+
+  distributeSelected(axis: CanvasDistributeAxis): void {
+    const ids = this.state.selectedNodeIds
+    if (ids.length < 3) return
+    this.mutate((doc) => distributeCanvasNodes(doc, ids, axis))
+  }
+
+  /** 多选时整理选中节点,否则整理整张画布的可移动节点 */
+  autoLayoutNodes(mode: CanvasAutoLayoutMode, options?: CanvasAutoLayoutOptions): void {
+    const ids = this.state.selectedNodeIds.length >= 2 ? this.state.selectedNodeIds : undefined
+    this.mutate((doc) => autoLayoutCanvasNodes(doc, ids, mode, options))
+  }
+
+  duplicateSelected(): CanvasNode[] {
+    const ids = this.state.selectedNodeIds
+    if (ids.length === 0) return []
+    const result = duplicateCanvasNodes(this.state.doc, ids)
+    if (result.nodes.length === 0) return []
+    this.commit(result.document)
+    this.emitState({
+      selectedNodeIds: result.nodes.map((node) => node.id),
+      selectedEdgeId: null,
+    })
+    return result.nodes
+  }
+
+  setSelectedLocked(locked: boolean): void {
+    const ids = this.state.selectedNodeIds
+    if (ids.length === 0) return
+    this.mutate((doc) => setCanvasNodesLocked(doc, ids, locked))
+  }
+
+  /** 删除当前选择:优先删选中的节点(及其连线),没有节点时删选中的连线 */
+  removeSelected(): void {
+    const ids = this.state.selectedNodeIds
+    if (ids.length > 0) {
+      this.removeNodes(ids)
+      return
+    }
+    if (this.state.selectedEdgeId) this.removeEdge(this.state.selectedEdgeId)
+  }
+
+  selectAllNodes(): void {
+    this.selectNodes(this.state.doc.nodes.map((node) => node.id))
+  }
+
   // ─── 连线 ───
-  connect(source: string, target: string, options?: { sourcePort?: string; targetPort?: string }): CanvasEdge | null {
+  connect(
+    source: string,
+    target: string,
+    options?: { sourcePort?: string; targetPort?: string },
+  ): CanvasEdge | null {
     const result = addCanvasEdge(this.state.doc, source, target, options)
     if (!result.edge) return null
     this.commit(result.document)
@@ -354,7 +439,11 @@ export class CanvasStore {
       return
     }
     const exists = this.state.selectedNodeIds.includes(nodeId)
-    this.selectNodes(exists ? this.state.selectedNodeIds.filter((id) => id !== nodeId) : [...this.state.selectedNodeIds, nodeId])
+    this.selectNodes(
+      exists
+        ? this.state.selectedNodeIds.filter((id) => id !== nodeId)
+        : [...this.state.selectedNodeIds, nodeId],
+    )
   }
 
   selectEdge(edgeId: string | null): void {
