@@ -1256,10 +1256,50 @@ export function WebWorkPanel() {
     [permissionLabel, permissionPromptBusy, permissionRequests],
   )
 
+  const [dockOverlaySnapshot, setDockOverlaySnapshot] = React.useState<string | null>(null)
+  const dockOverlaySeqRef = React.useRef(0)
+
   React.useEffect(() => {
     if (!isDockedMode) return
-    void setDockedBrowserPageVisible(!modalOpen)
+    const seq = ++dockOverlaySeqRef.current
+    if (!modalOpen) {
+      void setDockedBrowserPageVisible(true).then(() => {
+        if (seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
+      })
+      return
+    }
+    let cancelled = false
+    const hidePageWithSnapshot = async () => {
+      // 原生停靠页是独立的子 WebView，盖在主界面之上；打开菜单/弹层时必须先隐藏它，
+      // 否则浮层会被原生页挡住。直接隐藏会露出空白底：先抓一帧页面画面垫在宿位里，
+      // 等快照绘到主界面后再隐藏原生页，菜单出现时背后仍是刚看到的页面。
+      let dataUrl = ''
+      try {
+        const shot = await captureDockedBrowserScreenshot()
+        if (shot.ok && shot.screenshot) dataUrl = `data:image/png;base64,${shot.screenshot}`
+      } catch {
+        /* 抓帧失败仍按原行为隐藏原生页 */
+      }
+      if (cancelled || seq !== dockOverlaySeqRef.current) return
+      if (dataUrl) {
+        setDockOverlaySnapshot(dataUrl)
+        await new Promise<void>((resolve) => {
+          let frames = 0
+          const step = () => {
+            frames += 1
+            if (frames >= 2) resolve()
+            else window.requestAnimationFrame(step)
+          }
+          window.requestAnimationFrame(step)
+        })
+        if (cancelled || seq !== dockOverlaySeqRef.current) return
+      }
+      void setDockedBrowserPageVisible(false)
+    }
+    void hidePageWithSnapshot()
     return () => {
+      cancelled = true
+      // 离开/切换浮层前恢复原生页；快照由下一次 effect 在确认恢复后再撤，避免闪白。
       void setDockedBrowserPageVisible(true)
     }
   }, [isDockedMode, modalOpen])
@@ -3670,7 +3710,16 @@ export function WebWorkPanel() {
         ) : isDockedMode ? (
           /* 停靠浏览器:真正的页面由桌面端把原生 webview 按 `[data-ihui-dock-host]`
              的屏幕矩形铺在上面,这里只留宿位。标签条已上移到 topSlot(全面板只有一排)。 */
-          <div data-ihui-dock-host className="h-full w-full" />
+          <div data-ihui-dock-host className="relative h-full w-full overflow-hidden">
+            {dockOverlaySnapshot ? (
+              <div
+                role="presentation"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
+                style={{ backgroundImage: `url(${dockOverlaySnapshot})` }}
+              />
+            ) : null}
+          </div>
         ) : isPipWallMode && activeTab?.state.pipSessions ? (
           <PipWall
             sessions={activeTab.state.pipSessions}
