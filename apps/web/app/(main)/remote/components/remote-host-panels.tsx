@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Button, Loader2 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
