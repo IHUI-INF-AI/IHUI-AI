@@ -189,11 +189,26 @@ function escapeSeg(seg: string): string {
   return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+// 精确路由必须排在通配路由前面：`/news/*` 与 `/news/ai-news` 段数相同，旧排序只比段数后
+// 依赖字典序，结果 `*` 先命中，`/news/ai-news` 被切到通用 `news/*` 词库，首屏缺 aiNewsFeed
+// 直接触发 React 水合报错整页崩溃。逐段比较，先比段数，再比首个“字面量 vs 通配符”的段。
+function compareRoutePatterns(a: string, b: string): number {
+  const sa = a.split('/').filter(Boolean)
+  const sb = b.split('/').filter(Boolean)
+  if (sa.length !== sb.length) return sb.length - sa.length
+  for (let i = 0; i < sa.length; i += 1) {
+    const aw = sa[i] === '*'
+    const bw = sb[i] === '*'
+    if (aw !== bw) return aw ? 1 : -1
+  }
+  return a.length - b.length
+}
+
 const ROUTE_PATTERNS: Array<{ re: RegExp; ns: readonly string[] }> = Object.entries(
   routeNsMap as Record<string, readonly string[]>,
 )
   .filter(([, ns]) => ns.length > 0)
-  .sort((a, b) => b[0].split('/').length - a[0].split('/').length)
+  .sort((a, b) => compareRoutePatterns(a[0], b[0]))
   .map(([route, ns]) => ({
     re: new RegExp(
       `^${(route || '/')
