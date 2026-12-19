@@ -355,7 +355,72 @@ export async function openBrowserPipMonitor(
   handover.textContent = labels.handover
   footer.append(urlText, readOnlyBadge, continueBtn, handover)
   root.append(header, taskBar, stage, footer)
-  doc.body.append(root)
+  // Document PiP 是独立文档,拿不到应用 Tailwind 样式;这里复刻全站 Tooltip 的深色表面、
+  // 描边、圆角、6/12 内边距、12/16 字号、投影与 200ms 统一缓动,替代浏览器原生 title。
+  const tooltip = makeEl(
+    doc,
+    'div',
+    'position:fixed;left:0;top:0;z-index:2147483647;display:none;pointer-events:none;max-width:min(320px,calc(100vw - 16px));padding:6px 12px;border:1px solid var(--color-line-container-strong, rgba(255,255,255,0.24));border-radius:var(--radius-md, 6px);background:var(--color-popover, #1c1c1c);color:var(--color-popover-foreground, #fafafa);font-size:12px;line-height:16px;box-shadow:var(--shadow-elevation-md, 0 2px 8px rgba(0,0,0,0.08));white-space:normal;overflow-wrap:anywhere',
+  )
+  tooltip.setAttribute('role', 'tooltip')
+  doc.body.append(root, tooltip)
+
+  let tipAnchor: HTMLElement | null = null
+  let tipAnimation: Animation | null = null
+  const hideTip = (): void => {
+    if (!tipAnchor && tooltip.style.display === 'none') return
+    tipAnimation?.cancel()
+    tipAnimation = null
+    tipAnchor = null
+    tooltip.style.display = 'none'
+    tooltip.textContent = ''
+  }
+  const showTip = (anchor: HTMLElement, text: string): void => {
+    const content = text.trim()
+    if (!content) return
+    tipAnchor = anchor
+    tooltip.textContent = content
+    tooltip.style.display = 'block'
+    const pad = 8
+    const rect = anchor.getBoundingClientRect()
+    const tipRect = tooltip.getBoundingClientRect()
+    const maxLeft = Math.max(pad, pip.innerWidth - tipRect.width - pad)
+    const left = Math.max(pad, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, maxLeft))
+    let top = rect.top - tipRect.height - 4
+    const placedAbove = top >= pad
+    if (!placedAbove) top = Math.min(rect.bottom + 4, Math.max(pad, pip.innerHeight - tipRect.height - pad))
+    tooltip.style.left = `${Math.round(left)}px`
+    tooltip.style.top = `${Math.round(top)}px`
+    const reduceMotion = pip.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    tipAnimation?.cancel()
+    tipAnimation = null
+    if (!reduceMotion && typeof tooltip.animate === 'function') {
+      tooltip.style.transformOrigin = placedAbove ? 'bottom center' : 'top center'
+      tipAnimation = tooltip.animate(
+        [
+          { opacity: 0, transform: `translateY(${placedAbove ? 4 : -4}px) scale(0.95)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 200, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' },
+      )
+    }
+  }
+  const bindTooltip = (el: HTMLElement): void => {
+    const readText = (): string => el.textContent ?? ''
+    const show = (): void => showTip(el, readText())
+    const hide = (): void => {
+      if (tipAnchor === el) hideTip()
+    }
+    // taskBar 的 pointer-events:none 下,文字显式恢复指针事件才能悬停查看被截断全文。
+    el.style.pointerEvents = 'auto'
+    el.addEventListener('mouseenter', show)
+    el.addEventListener('mouseleave', hide)
+    el.addEventListener('focus', show)
+    el.addEventListener('blur', hide)
+  }
+  bindTooltip(goalText)
+  bindTooltip(requirementsText)
+  bindTooltip(urlText)
 
   let connected = false
   let phase: BrowserPipPhase = 'running'
@@ -392,6 +457,7 @@ export async function openBrowserPipMonitor(
   }
 
   const refreshTask = (raw: unknown): void => {
+    hideTip()
     taskView = resolveBrowserPipTaskView(raw)
     if (!taskView) {
       taskBar.style.display = 'none'
@@ -402,14 +468,12 @@ export async function openBrowserPipMonitor(
     }
     taskBar.style.display = 'flex'
     goalText.textContent = taskView.task.goal
-    goalText.title = taskView.task.goal
     progressText.textContent = labels.checkpointProgress(taskView.done, taskView.total)
     const requirementText = taskView.task.requirements.join(' · ')
     requirementsText.style.display = requirementText ? 'block' : 'none'
     requirementsText.textContent = requirementText
       ? `${labels.requirements} · ${requirementText}`
       : ''
-    requirementsText.title = requirementText
     const nodes = taskView.task.checkpoints.map((cp) => {
       const item = doc.createElement('span')
       item.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px'
@@ -512,9 +576,9 @@ export async function openBrowserPipMonitor(
         if (msg.type === 'frame' && typeof msg.data === 'string') {
           img.src = `data:image/jpeg;base64,${msg.data}`
         } else if (msg.type === 'navigation' && msg.url) {
+          hideTip()
           currentUrl = msg.url
           urlText.textContent = msg.url
-          urlText.title = msg.url
           if (msg.title) {
             pageTitle.textContent = msg.title
             pageTitle.style.display = ''

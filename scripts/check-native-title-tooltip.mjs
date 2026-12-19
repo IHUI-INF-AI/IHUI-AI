@@ -274,6 +274,85 @@ function scanFile(src) {
   return findings
 }
 
+/**
+ * 动态 DOM 原生 title 扫描 — 补 JSX 静态扫描盲区:
+ *  - `document.createElement(...).title = ...` / `marker.title = ...`
+ *  - `el.setAttribute('title', ...)`
+ * 编译后不会留下 JSX title= 字面量,但浏览器仍会生成原生悬浮提示,必须用统一 Tooltip 替代。
+ */
+function scanDynamicDomTitle(src) {
+  const lines = src.split('\n')
+  const domVars = new Set()
+  const findings = []
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx]
+    const trimmed = line.trim()
+    if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) continue
+    const decl = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+)$/.exec(trimmed)
+    if (decl) {
+      const [, name, rhs] = decl
+      if (
+        /(?:\bdocument\s*\.\s*(?:createElement|createElementNS)|querySelector(?:All)?\s*\(|\b(?:makeEl|makeElement|createEl|createDomElement)\s*\()/.test(
+          rhs,
+        )
+      ) {
+        domVars.add(name)
+      }
+    }
+    let violation = false
+    if (/\.setAttribute(?:NS)?\s*\([^)]*['"`]title['"`]/.test(line)) violation = true
+    if (
+      !violation &&
+      /(?:document\s*\.\s*(?:createElement|createElementNS|querySelector(?:All)?|getElementById|getElementsBy\w+)\s*\([^)]*\)(?:\s*\[[^\]]*\])?)\s*\.\s*title\s*=(?!=)/.test(
+        line,
+      )
+    ) {
+      violation = true
+    }
+    if (!violation) {
+      const m = /([A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*)\s*\.\s*title\s*=(?!=)/.exec(line)
+      if (m) {
+        const receiver = m[1].replace(/\s+/g, '')
+        const parts = receiver.split('.')
+        // document.title 是窗口标题元数据,不是元素悬浮提示,放行。
+        const isDocumentTitle = receiver === 'document' || parts[parts.length - 1] === 'document'
+        if (!isDocumentTitle && parts.some((part) => domVars.has(part))) violation = true
+      }
+    }
+    if (violation) {
+      const marker = line.match(/title|setAttribute/)
+      findings.push({
+        line: idx + 1,
+        col: marker ? marker.index + 1 : 0,
+        snippet: trimmed.slice(0, 140),
+      })
+    }
+  }
+  return findings
+}
+
+if (process.argv.includes('--self-test')) {
+  const cases = [
+    ["const el = document.createElement('button')\nel.title = 'x'\n", 1, 'element .title 赋值'],
+    ["const marker = makeEl(doc, 'span', '')\nmarker.title = 'x'\n", 1, 'makeEl 变量 .title'],
+    ["el.setAttribute('title', value)\n", 1, 'setAttribute title'],
+    ['pip.document.title = labels.title\n', 0, 'document.title 元数据'],
+    ["const meta = {}\nmeta.title = 'foo'\n", 0, '普通对象 title 字段'],
+    ["const pageTitle = document.createElement('span')\npageTitle.textContent = 'x'\n", 0, '只读 DOM 引用不误报'],
+  ]
+  let failed = 0
+  for (const [src, expected, label] of cases) {
+    const got = scanDynamicDomTitle(src).length
+    if (got !== expected) {
+      failed += 1
+      console.error(`SELFTEST FAIL ${label}: expected ${expected}, got ${got}`)
+    }
+  }
+  if (failed > 0) process.exit(1)
+  console.log(`SELFTEST OK (${cases.length}/${cases.length})`)
+  process.exit(0)
+}
+
 function collectFiles(dir, result = []) {
   if (!existsSync(dir)) return result
   // EPERM/EBUSY 兜底(2026-12-07):scan-profiles / .pytest_cache 被运行中进程锁住时
@@ -324,7 +403,7 @@ function getStagedFiles() {
 
 console.log(`${C.cyan}${C.bold}[原生 title tooltip 守门] 扫描 HTML title= 违规...${C.reset}`)
 console.log(
-  `${C.dim}规则: hover 提示必须用项目 <Tooltip>(@/components/feedback), 禁用原生 HTML title 属性${C.reset}`,
+  `${C.dim}规则: hover 提示必须用项目 <Tooltip>(@/components/feedback), 禁用原生 HTML title 属性与动态 DOM .title=/setAttribute('title')${C.reset}`,
 )
 console.log(
   `${C.dim}豁免: <Modal/Alert/StatCard/...> 等 component 自带 title prop / <iframe title>(a11y) / 本地语义 Card;Button asChild / TapTarget / MasterButton / CloseButton / Badge / Link / QRCodeSVG / CardTitle / TableCell / @ihui/ui-react Card 的 title 不再豁免${C.reset}`,
@@ -460,7 +539,7 @@ for (const file of files) {
   const src = readScannedFile(file)
   if (src === null) continue
   // 2026-08-07:改为文件级扫描,支持多行 JSX title= 检测
-  const allFindings = scanFile(src)
+  const allFindings = [...scanFile(src), ...scanDynamicDomTitle(src)]
   // staged 模式只保留 added 行;全量模式保留全部
   const findings = isStaged
     ? allFindings.filter((f) => {

@@ -6,6 +6,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, Sparkles, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { HoverPreviewCard } from '@/components/ai/progress-sections/hover-preview-card'
 import { OFFICE_LAZY_THRESHOLD, OFFICE_HARD_MAX, XLSX_PREVIEW_MAX_ROWS, SUPPORTED_EXTS, type OfficePreviewStatus, officeSourceAvailability, extractOfficeSourceText, xlsxColumnRef, buildDocxReviewBlocks, type XlsxReviewSheet, buildXlsxWorkbookReviewBlocks, officeReviewLabel, xlsxCellCss, xlsxColumnWidths, xlsxMergeMaps, loadXlsx } from './office-preview-helpers'
 
 export {
@@ -64,6 +66,30 @@ function DocxBody({
     readonly paragraph: number
     readonly excerpt: string
   } | null>(null)
+  // DOCX 批注钉由文档 DOM 动态创建,不能直接包 Radix Trigger;悬停/聚焦时复用全站
+  // HoverPreviewCard(同 TOOLTIP_SURFACE_CLASS / TOOLTIP_MOTION_CLASS)定位到钉旁。
+  const [pinTip, setPinTip] = React.useState<{
+    readonly id: string
+    readonly text: string
+    readonly x: number
+    readonly y: number
+  } | null>(null)
+
+  React.useEffect(() => {
+    if (!pinTip) return
+    const hide = (): void => setPinTip(null)
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') hide()
+    }
+    window.addEventListener('scroll', hide, true)
+    window.addEventListener('resize', hide)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      window.removeEventListener('resize', hide)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [pinTip])
 
   React.useEffect(() => {
     let cancelled = false
@@ -128,6 +154,8 @@ function DocxBody({
   React.useEffect(() => {
     const container = ref.current
     if (!container || rendered === 0) return
+    setPinTip((current) => (current === null ? current : null))
+    const cleanups: Array<() => void> = []
     const markers: { marker: HTMLElement; paragraph: HTMLElement; position: string }[] = []
     const paragraphPinCounts = new Map<HTMLElement, number>()
     const paragraphs = Array.from(container.querySelectorAll('p'))
@@ -144,7 +172,6 @@ function DocxBody({
       marker.dataset.testid = 'docx-annotation-pin'
       marker.dataset.annotationId = pin.id
       marker.setAttribute('aria-label', `查看批注：${pin.label}`)
-      marker.title = `${pin.label} · ${pin.body}`
       marker.textContent = '●'
       marker.style.cssText = [
         'position:absolute',
@@ -170,6 +197,29 @@ function DocxBody({
         event.stopPropagation()
         onAnnotationSelect?.(pin.id)
       })
+      const showPinTip = (): void => {
+        const rect = marker.getBoundingClientRect()
+        const tipWidth = 240
+        const x = Math.max(
+          8,
+          Math.min(rect.left + rect.width / 2 - tipWidth / 2, window.innerWidth - tipWidth - 8),
+        )
+        const y = rect.top >= 64 ? rect.top - 52 : rect.bottom + 8
+        setPinTip({ id: pin.id, text: `${pin.label} · ${pin.body}`, x, y })
+      }
+      const hidePinTip = (): void => {
+        setPinTip((current) => (current?.id === pin.id ? null : current))
+      }
+      marker.addEventListener('mouseenter', showPinTip)
+      marker.addEventListener('mouseleave', hidePinTip)
+      marker.addEventListener('focus', showPinTip)
+      marker.addEventListener('blur', hidePinTip)
+      cleanups.push(() => {
+        marker.removeEventListener('mouseenter', showPinTip)
+        marker.removeEventListener('mouseleave', hidePinTip)
+        marker.removeEventListener('focus', showPinTip)
+        marker.removeEventListener('blur', hidePinTip)
+      })
       paragraph.appendChild(marker)
       if (pin.id === focusedAnnotationId) {
         paragraph.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -177,10 +227,12 @@ function DocxBody({
       markers.push({ marker, paragraph, position })
     }
     return () => {
+      for (const cleanup of cleanups) cleanup()
       for (const item of markers) {
         item.marker.remove()
         item.paragraph.style.position = item.position
       }
+      setPinTip(null)
     }
   }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered])
 
@@ -205,6 +257,18 @@ function DocxBody({
         data-testid="docx-body"
         className="max-h-[420px] overflow-auto bg-white p-3 text-body"
       />
+      {pinTip && typeof document !== 'undefined'
+        ? createPortal(
+            <HoverPreviewCard
+              visible
+              position={{ x: pinTip.x, y: pinTip.y }}
+              content={pinTip.text}
+              className="w-auto max-w-[280px] break-words"
+              data-testid="docx-annotation-tip"
+            />,
+            document.body,
+          )
+        : null}
     </>
   )
 }
