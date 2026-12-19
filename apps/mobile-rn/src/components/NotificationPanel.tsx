@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: rnSpacing['sm-loose'],

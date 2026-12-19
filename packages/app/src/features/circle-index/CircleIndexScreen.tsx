@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cover: {
       height: rnSpacing['4xl'],
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
     },
     coverImage: {
       width: '100%',

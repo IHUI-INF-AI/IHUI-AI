@@ -214,7 +214,7 @@ function Row({
         accessibilityState={{ selected }}
         accessibilityLabel={item.name}
       >
-        <View style={styles.iconWrap}>
+        <View style={[styles.iconWrap, selected ? styles.iconWrapSelected : null]}>
           {item.vendor ? (
             <BrandIcon vendor={item.vendor} size={ICON_SIZES.xl} color={tokens.text.secondary} />
           ) : typeof item.icon === 'string' ? (
@@ -276,7 +276,7 @@ function AgentModeRow({
       accessibilityState={{ selected }}
       accessibilityLabel={t('model.agentMode')}
     >
-      <View style={styles.iconWrap}>
+      <View style={[styles.iconWrap, selected ? styles.iconWrapSelected : null]}>
         {/* Agent 行 logo 位的字形墨迹档:两端共用同一档(小程序端 LineIcon bot 同取该档 ×
             TARO_RPX_PER_PX)—— 端内不再留第二份 20,改锚即两端跟随。
             注意:普通模型行的 `<item.icon size={20}>` 与 `iconEmoji` 的 20 **不**并入本档,
@@ -471,6 +471,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // 选中行已是 muted 底:logo 块切到 card 反衬,避免块底与选中行同色融成一片。
+  iconWrapSelected: {
+    backgroundColor: tokens.surface.card,
   },
   iconEmoji: {
     // 块内字形走 ICON_SIZES.xl(20),与 lucide 分支 ICON_SIZES.xl 同档

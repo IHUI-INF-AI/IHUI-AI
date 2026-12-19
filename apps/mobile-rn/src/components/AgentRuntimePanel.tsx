@@ -156,7 +156,8 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border border-line-container p-2 text-sm"
             style={{
               borderColor: tokens.line.container,
-              backgroundColor: tokens.surface.card,
+              // 输入框底色走 inputBg 契约,不再复用面板卡底色(否则与面板同色只剩描边)。
+              backgroundColor: tokens.surface.inputBg,
               color: tokens.text.primary,
             }}
           />

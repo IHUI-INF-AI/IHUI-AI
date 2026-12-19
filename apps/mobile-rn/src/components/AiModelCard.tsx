@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   tag: {
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.chip,
   },
   tagText: {

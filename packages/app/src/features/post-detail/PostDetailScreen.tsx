@@ -254,7 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     circle: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.popover,

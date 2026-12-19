@@ -460,7 +460,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
+    // 底座 BottomPops 已是 card 卡面:轮次行取 muted 弱底分组,避免与弹层同色看不见。
+    backgroundColor: tokens.surface.muted,
   },
   rowFailed: {
     borderColor: tokens.line.danger,
@@ -551,7 +552,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
+    // 内部容器透明:行块已有 muted 分组底,回复块不再叠底色。
     gap: rnSpacing.xs,
   },
   responseText: {
@@ -562,7 +563,7 @@ const styles = StyleSheet.create({
   tool: {
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
+    // 内部容器透明:工具明细直接落在行块 muted 分组底上。
   },
   toolFailed: {
     borderColor: tokens.line.danger,

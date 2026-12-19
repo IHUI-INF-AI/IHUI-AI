@@ -188,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,

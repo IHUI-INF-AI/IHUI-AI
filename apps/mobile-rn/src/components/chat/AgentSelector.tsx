@@ -52,7 +52,8 @@ const styles = StyleSheet.create({
   personaMetaChip: {
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
-    backgroundColor: tokens.surface.muted,
+    // 外层 personaWrap 已是 muted 分组底:胶囊取 card 反衬出边界,不再 muted 叠 muted。
+    backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.chip,
   },
   personaMetaText: {

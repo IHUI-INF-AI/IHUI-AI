@@ -444,7 +444,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.bg,
+    // 卡内统计块取 muted 弱底分组,不再借用页底色(页底色只属于页面根层)。
+    backgroundColor: tokens.surface.muted,
   },
   resultCellLabel: {
     fontSize: rnType.badge.size,

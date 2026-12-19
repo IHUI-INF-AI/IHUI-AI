@@ -13,8 +13,8 @@
  * 井下可挂 panelExtra(历史/热门/联想等);点面板外、上滑、右侧关闭钮任一即收起。
  * 透明遮罩是有意的:面板滑下时下方列表还要看得见,边输边看过滤结果。
  * 视觉:40 高 / control 圆角 / 1px line.container 描边 / surface.inputBg 底,面板内输入井聚焦描边走 useWrapFocus。
- * 图标按钮走 @ihui/ui-native 的 Tappable + 内联 token 几何(不依赖 NativeWind className),
- * 这样 Web/扩展在没有 NativeWind 的 DOM 环境也能拿到同一套尺寸与配色。
+ * 图标按钮一律走 @ihui/ui-native 的 Button(variant="icon-muted" + 图标尺寸档),不再自绘 Tappable;
+ * 这样 Web / 扩展 / RN 三端拿到的是同一枚按钮(命中盒、按压反馈、无障碍角色同源)。
  *
  * 面板内输入行结构(2026-12-19 第 12 轮定稿:无框、无填充、与卡片同底的大字号输入行):
  * - 左侧:搜索图标(color text.secondary,20);传了 onSearchIconPress 时它是"立即重查"入口
@@ -58,6 +58,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import {
+  FONT_WEIGHTS,
   ICON_SIZES,
   STROKE_WIDTH,
   rnType,
@@ -66,6 +67,7 @@ import {
   rnSpacing,
   rnControlHeight,
 } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 import { Tappable } from '@ihui/ui-native/tappable'
 import { Sheet } from '@ihui/ui-native/sheet'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
@@ -415,15 +417,16 @@ export function SearchInput({
           {...(Platform.OS === 'web' ? ({ dataSet: { searchTrigger: '' } } as object) : null)}
         >
           {onSearchIconPress ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               style={styles.iconButton}
               onPress={onSearchIconPress}
               hitSlop={SEARCH_ICON_HIT_SLOP}
-              accessibilityRole="button"
               accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
             >
               <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
 
           <Tappable
@@ -448,20 +451,23 @@ export function SearchInput({
           </Tappable>
 
           {showClear ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               style={styles.iconButton}
               testID={clearTestID}
               onPress={handleClear}
               hitSlop={CLEAR_BUTTON_HIT_SLOP}
-              accessibilityRole="button"
               accessibilityLabel={clearAriaLabel}
             >
               <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
 
           {voiceEnabled ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-sm"
               style={[
                 styles.voiceToggleButton,
                 Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
@@ -471,7 +477,6 @@ export function SearchInput({
                 if (!isVoiceMode) handleToggleVoiceMode()
               }}
               hitSlop={VOICE_TOGGLE_HIT_SLOP}
-              accessibilityRole="button"
               accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
             >
               {isVoiceMode ? (
@@ -479,7 +484,7 @@ export function SearchInput({
               ) : (
                 <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
               )}
-            </Tappable>
+            </Button>
           ) : null}
 
           {trailingSlot}
@@ -519,15 +524,16 @@ export function SearchInput({
               ]}
             >
               {onSearchIconPress ? (
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-xl"
                   style={styles.iconButton}
                   onPress={onSearchIconPress}
                   hitSlop={SEARCH_ICON_HIT_SLOP}
-                  accessibilityRole="button"
                   accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
                 >
                   <Search size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
               ) : (
                 <Search size={ICON_SIZES.xl} color={tokens.text.secondary} />
               )}
@@ -590,27 +596,29 @@ export function SearchInput({
               )}
 
               {showClear ? (
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-sm"
                   style={styles.iconButton}
                   testID={clearTestID}
                   onPress={handleClear}
                   hitSlop={CLEAR_BUTTON_HIT_SLOP}
-                  accessibilityRole="button"
                   accessibilityLabel={clearAriaLabel}
                 >
                   <X size={ICON_SIZES.md} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
               ) : null}
 
               {voiceEnabled ? (
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-sm"
                   style={[
                     styles.voiceToggleButton,
                     Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
                   ]}
                   onPress={handleToggleVoiceMode}
                   hitSlop={VOICE_TOGGLE_HIT_SLOP}
-                  accessibilityRole="button"
                   accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
                 >
                   {isVoiceMode ? (
@@ -618,7 +626,7 @@ export function SearchInput({
                   ) : (
                     <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
                   )}
-                </Tappable>
+                </Button>
               ) : null}
 
               {trailingSlot}
@@ -747,9 +755,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kbdText: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '500',
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
   },
   panelFooterText: {
     fontSize: rnType.caption.size,

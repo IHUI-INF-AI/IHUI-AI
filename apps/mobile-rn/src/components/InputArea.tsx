@@ -1305,7 +1305,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
-    borderRadius: rnRadiusFor.control,
   },
   catChipText: {
     // web 触发钮 text-sm(14) 同源档,取输入字号表;font-medium → 500

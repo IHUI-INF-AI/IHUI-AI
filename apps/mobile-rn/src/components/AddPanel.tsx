@@ -215,7 +215,8 @@ const styles = StyleSheet.create({
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
     borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.surface.card,
+    // 底弹底座已是 card 卡面:图标托取 muted 弱底,不再与弹层同色。
+    backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },

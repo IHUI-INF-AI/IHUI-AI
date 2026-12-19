@@ -36,6 +36,7 @@ function MiniButton({
   const bg = dark ? mini.bgDark : mini.bg
 
   return (
+    // button-exempt: 更新重启轻量胶囊:高度/圆角/底色统一由 UPDATE_PROMPT.mini 跨端契约管控
     <Button
       variant="ghost"
       size="mini"

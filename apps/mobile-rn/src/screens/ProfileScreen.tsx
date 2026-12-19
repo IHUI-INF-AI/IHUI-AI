@@ -2857,8 +2857,10 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacing.xs,
   },
   levelIntroItem: {
-    // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角)。
-    ...cardSurface(tokens),
+    // 弹层底座(BottomPops)已是 card 卡面:内部等级说明块取 muted 弱底 + 卡片圆角,
+    // 不再叠同色 cardSurface(否则在弹层里边界不可见)。
+    backgroundColor: tokens.surface.muted,
+    borderRadius: rnRadius.lg,
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rnSpacing.xs,
     marginBottom: rnSpacing['sm-loose'],

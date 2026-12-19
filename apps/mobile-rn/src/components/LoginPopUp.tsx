@@ -756,7 +756,8 @@ const styles = StyleSheet.create({
     height: LOGIN_POPUP_ROW_HEIGHT_PX,
     borderRadius: rnRadiusFor.popover,
     paddingHorizontal: LOGIN_POPUP_ROW_PADDING_X_PX,
-    backgroundColor: tokens.surface.card,
+    // 表单行是控件壳:底色走输入框档(inputBg),与其余输入控件同源(弹层底座是 card)。
+    backgroundColor: tokens.surface.inputBg,
     borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.line.container,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
@@ -768,7 +769,7 @@ const styles = StyleSheet.create({
     width: LOGIN_POPUP_ICON_BADGE_SIZE_PX,
     height: LOGIN_POPUP_ICON_BADGE_SIZE_PX,
     borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.card,
+    // 内部容器透明:图标托只留描边环,不叠与行壳同色的底。
     borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.line.containerStrong,
     alignItems: 'center',
