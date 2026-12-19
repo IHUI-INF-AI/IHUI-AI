@@ -29,7 +29,7 @@
  *   转发层落到三件套如实抛"契约未实证"(2026-10-23 合并两个独立实现时定的唯一口径)。
  * 接入号池的账号可被调度器续期/健康检查;转发链路调 chat 时按上述两条路径如实得到结果或错误。
  */
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import { resolveFetchImpl } from './proxy-fetch.js'
 import { isProductionGuard } from '../../config/index.js'
 import { redactCredentialText } from '../../utils/redact-credential-text.js'
 import { extractTokenExpiry } from '../relay-account-format.js'
@@ -755,31 +755,6 @@ export const qoderAdapter: RelayUpstreamAdapter = {
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;与 trae-adapter 同优先级)
 // =============================================================================
-
-const proxyAgentCache = new Map<string, ProxyAgent>()
-
-function makeProxiedFetch(proxyUrl: string): typeof fetch {
-  let agent = proxyAgentCache.get(proxyUrl)
-  if (!agent) {
-    agent = new ProxyAgent(proxyUrl)
-    proxyAgentCache.set(proxyUrl, agent)
-  }
-  const dispatcher = agent
-  return ((input: string | URL, init?: RequestInit) =>
-    undiciFetch(
-      input as never,
-      {
-        ...(init ?? {}),
-        dispatcher,
-      } as never,
-    ) as unknown as Promise<Response>) as unknown as typeof fetch
-}
-
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // Cosy 设备头(风控面)

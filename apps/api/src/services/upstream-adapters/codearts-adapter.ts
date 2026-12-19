@@ -19,9 +19,9 @@
  * 凭证映射:tokenEnc←security_token;refreshTokenEnc←refresh_token;
  * secretsEnc←JSON{accessKeyId,secretAccessKey,dpopPrivateKeyJwk,codeVerifier,clientId,domainId,userName}。
  */
+import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -66,32 +66,8 @@ const AUTH_FAILURE_CODES = ['APIG.0301', 'APIG.0303', 'STS5.1804', 'STS5.1806']
 // =============================================================================
 
 /** proxyUrl → ProxyAgent 进程内缓存(每账号代理一个连接池,避免重复建 agent) */
-const proxyAgentCache = new Map<string, ProxyAgent>()
-
-function makeProxiedFetch(proxyUrl: string): typeof fetch {
-  let agent = proxyAgentCache.get(proxyUrl)
-  if (!agent) {
-    agent = new ProxyAgent(proxyUrl)
-    proxyAgentCache.set(proxyUrl, agent)
-  }
-  const dispatcher = agent
-  // 必须用 npm undici 自身的 fetch:Node 内置 fetch 与 npm undici 的 Dispatcher 不互通(见 utils/proxy-dispatcher.ts 同款教训)
-  return ((input: string | URL, init?: RequestInit) =>
-    undiciFetch(
-      input as never,
-      {
-        ...(init ?? {}),
-        dispatcher,
-      } as never,
-    ) as unknown as Promise<Response>) as unknown as typeof fetch
-}
 
 /** 优先级:opts.fetchImpl(测试打桩)> opts.proxyUrl(账号级代理)> 全局直连 */
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // secrets 读取

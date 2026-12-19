@@ -20,6 +20,7 @@
  * 凭证映射(服务端导入层负责,本文件只读):tokenEnc←auth.key 或 auth.access(按 type);
  * refreshTokenEnc←auth.refresh;secretsEnc←JSON{providerID, authType}。
  */
+import { resolveFetchImpl } from './proxy-fetch.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -54,11 +55,6 @@ const MODELS_URL = 'https://opencode.ai/zen/v1/models'
 // =============================================================================
 // fetch 缝(测试打桩 > 全局直连;对齐 codearts/minimax 同款做法)
 // =============================================================================
-
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // chat 请求构造(OpenAI 兼容形状,body 透传)

@@ -22,8 +22,8 @@
  * {"code":"...","message":"...","request_id":"..."}(HTTP 200 也可能出现)或
  * {"error":{...}}(兼容模式),两形都识别为错误帧,不得当成功。
  */
+import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import type {
   AdapterAccountContext,
@@ -54,32 +54,8 @@ const MODELS_PATH = '/compatible-mode/v1/models'
 // =============================================================================
 
 /** proxyUrl → ProxyAgent 进程内缓存(每账号代理一个连接池,避免重复建 agent) */
-const proxyAgentCache = new Map<string, ProxyAgent>()
-
-function makeProxiedFetch(proxyUrl: string): typeof fetch {
-  let agent = proxyAgentCache.get(proxyUrl)
-  if (!agent) {
-    agent = new ProxyAgent(proxyUrl)
-    proxyAgentCache.set(proxyUrl, agent)
-  }
-  const dispatcher = agent
-  // 必须用 npm undici 自身的 fetch:Node 内置 fetch 与 npm undici 的 Dispatcher 不互通
-  return ((input: string | URL, init?: RequestInit) =>
-    undiciFetch(
-      input as never,
-      {
-        ...(init ?? {}),
-        dispatcher,
-      } as never,
-    ) as unknown as Promise<Response>) as unknown as typeof fetch
-}
 
 /** 优先级:opts.fetchImpl(测试打桩)> opts.proxyUrl(账号级代理)> 全局直连 */
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // 凭证读取(零映射:适配器只认 token;地域面读 secrets.region)

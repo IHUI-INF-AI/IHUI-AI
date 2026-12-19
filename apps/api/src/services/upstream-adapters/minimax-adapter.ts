@@ -38,8 +38,8 @@
  *   refreshTokenEnc←refreshToken,secretsEnc←JSON{clientId,audience,region,…};
  *   到期←expiresAtMs(上游给的真值)。
  */
+import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -81,32 +81,6 @@ const QUOTA_PATH = '/v1/api/openplatform/coding_plan/remains'
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;对齐 codearts/trae 同款做法)
 // =============================================================================
-
-const proxyAgentCache = new Map<string, ProxyAgent>()
-
-function makeProxiedFetch(proxyUrl: string): typeof fetch {
-  let agent = proxyAgentCache.get(proxyUrl)
-  if (!agent) {
-    agent = new ProxyAgent(proxyUrl)
-    proxyAgentCache.set(proxyUrl, agent)
-  }
-  const dispatcher = agent
-  // 必须用 npm undici 自身的 fetch:Node 内置 fetch 与 npm undici 的 Dispatcher 不互通
-  return ((input: string | URL, init?: RequestInit) =>
-    undiciFetch(
-      input as never,
-      {
-        ...(init ?? {}),
-        dispatcher,
-      } as never,
-    ) as unknown as Promise<Response>) as unknown as typeof fetch
-}
-
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // 账号区域与凭证读取
