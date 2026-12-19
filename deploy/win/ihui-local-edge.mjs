@@ -98,7 +98,10 @@ const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency', 'ihu
 // R49：应用内链接预取（Next 路由 RSC 预取）短缓存。侧栏几十个链接会在首屏后各发一次预取，
 // 原来每次都要回源 300~900ms 且互相排队；同页面壳按 URL + 路由状态树 + 匿名偏好共享缓存后 1ms 返回，
 // 降低后台请求排队与源站压力，用户点侧栏时不再等预取队列。只缓存 prefetch 请求，正式导航仍实时回源。
-const RSC_PREFETCH_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_RSC_CACHE_MS || 60000)
+// R50：预取缓存从 60 秒放宽到 3 分钟。侧栏几十个链接的预取在多数会话里不会重复请求同一路由，
+// 60 秒过期后换一位访客或再过一分钟就全部重新回源、再次排队；3 分钟内共享同一份匿名路由数据，
+// 构建切换时仍由 syncActiveWebBuild 立即清空，不会跨构建串包。
+const RSC_PREFETCH_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_RSC_CACHE_MS || 180000)
 const RSC_PREFETCH_CACHE_MAX_ENTRIES = 64
 const RSC_PREFETCH_CACHE_MAX_BODY = 1024 * 1024
 const rscPrefetchCache = new Map()
