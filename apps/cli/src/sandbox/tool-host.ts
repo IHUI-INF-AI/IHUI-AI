@@ -17,6 +17,8 @@
  * 由 `TaskPrepare` 先建可丢弃副本，副本内写、显式发布，不靠放宽宿主机 MIC。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -409,10 +411,6 @@ class ToolHostConnection {
       pending.reject(err);
     }
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function connectRetry(path: string, child: ChildProcess, stderr: () => string): Promise<Socket> {

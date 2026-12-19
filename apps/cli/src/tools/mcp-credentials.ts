@@ -37,6 +37,8 @@
  */
 
 // L7570 第③格:诊断面的原文出口**只经**本仓唯一脱敏出口(packages/shared/src/utils/redact.ts)。
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
 import { redactSecrets } from '@ihui/shared/utils/redact';
 import { promises as fs, readFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -252,10 +254,6 @@ function credentialEntriesOf(parsed: unknown): McpCredentialEntry[] {
     }
   }
   return out;
-}
-
-function isPlainObject(value: unknown): boolean {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** 唯一的状态行出口:任何档位都不许静默(§5e"失败必须响"同条禁令)。 */

@@ -26,6 +26,8 @@
  *     而非笼统 internalError。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import {
   canonicalJson,
   frameBytes,
@@ -51,10 +53,6 @@ export interface PreparedWrite {
   readonly index: number
   readonly key: string | undefined
   readonly byteDelta: number
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function clone<T>(value: T): T {

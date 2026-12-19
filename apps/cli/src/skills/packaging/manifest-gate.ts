@@ -19,6 +19,7 @@
  */
 
 import { SkillPackageError } from './errors.js'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 
 export interface ManifestGateIssue {
   /** JSON 路径(如 `permissions[1]` / `scripts`) */
@@ -67,9 +68,6 @@ const FORBIDDEN_EXECUTABLE_KEYS: ReadonlySet<string> = new Set([
 /** 包身份规则(安装目录名来源);扩展 manifest 的 id 语义由对接的校验器负责。 */
 const PACKAGE_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/
 const PACKAGE_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function issue(path: string, code: string, message: string): ManifestGateIssue {
   return { path, code, message }

@@ -17,6 +17,8 @@
  * 房间容量都在服务端判，浏览器两端必须真实完成 SDP/ICE 才能 connected。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 
@@ -103,10 +105,6 @@ function send(peer: Peer | undefined, value: unknown): void {
   } catch {
     // 对端刚好断开：让 close/error 处理器收尾，不把信令异常泼到发送方。
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function parseSignal(raw: string): SignalMessage | null {

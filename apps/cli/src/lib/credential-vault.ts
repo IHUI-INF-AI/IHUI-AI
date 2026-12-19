@@ -21,6 +21,8 @@
  * - 信封结构与桌面端 `apps/web/src/lib/local-vault.ts` 同形(跨包同族约束 §3)。
  */
 
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
 import { execFile, execFileSync } from 'node:child_process';
 import {
   createCipheriv,
@@ -51,10 +53,6 @@ export interface CredentialEnvelopeBody {
   kid: string;
   iv: string;
   ct: string;
-}
-
-function isPlainObject(value: unknown): boolean {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 export function toBase64Url(bytes: Uint8Array): string {
