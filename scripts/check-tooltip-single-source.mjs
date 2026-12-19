@@ -29,6 +29,8 @@
  *   T7 ECharts 实例必须经唯一包装 apps/web/src/components/charts/EChart.tsx
  *      (绕开它会丢掉统一提示皮肤;禁止直接 import 'echarts-for-react')
  *   T8 禁止在 JSX 中写 SVG 原生 <title>(浏览器原生提示,样式不统一;改用统一 <Tooltip>)
+ *   T9 手写 role="tooltip" 气泡必须复用统一动效常量(TOOLTIP_MOTION_CLASS /
+ *      TOOLTIP_HOVER_MOTION_CLASS),或经 PortalPanel(role="tooltip") 统一补动效
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -54,6 +56,8 @@ const RADIX_IMPORT_RE =
   /from\s+['"]@radix-ui\/react-tooltip['"]|require\(\s*['"]@radix-ui\/react-tooltip['"]\s*\)/
 const ROLE_TOOLTIP_RE = /role\s*=\s*["']tooltip["']/
 const SURFACE_RE = /\bTOOLTIP_SURFACE_CLASS\b/
+const TOOLTIP_MOTION_RE = /\bTOOLTIP_(?:HOVER_)?MOTION_CLASS\b/
+const PORTAL_TOOLTIP_RE = /<PortalPanel[\s\S]*?role\s*=\s*["']tooltip["']/
 const EXEMPT_RE = /tooltip-exempt:\s*\S+/
 const SHIM_RE = /export\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*['"]@ihui\/ui-react\/tooltip['"]/
 const INLINE_TOOLTIP_DECL_RE = /\b(?:function|const|let|var)\s+Tooltip\b/
@@ -133,6 +137,16 @@ function handwrittenProblems(src, file) {
   if (SURFACE_RE.test(code) || EXEMPT_RE.test(src)) return []
   return [
     '手写提示气泡未复用统一外观:改用 <Tooltip> 或复用 TOOLTIP_SURFACE_CLASS(@ihui/ui-react/tooltip);确属特例写 tooltip-exempt: <原因>',
+  ]
+}
+
+function handwrittenMotionProblems(src, file) {
+  if (file === CANONICAL || file === SHIM) return []
+  const code = stripLineComments(src)
+  if (!ROLE_TOOLTIP_RE.test(code)) return []
+  if (TOOLTIP_MOTION_RE.test(code) || PORTAL_TOOLTIP_RE.test(code)) return []
+  return [
+    '手写提示气泡缺少统一动效:复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS,或经 PortalPanel(role="tooltip") 渲染',
   ]
 }
 
@@ -263,6 +277,27 @@ function selfTest() {
       nativeSvgTitleProblems('  <title>${escapeHtml(cert.name)}</title>', 'apps/web/x.tsx')
         .length === 0,
     ],
+    [
+      'T9 正例:手写 tooltip 复用统一动效常量',
+      handwrittenMotionProblems(
+        '<div role="tooltip" className={TOOLTIP_MOTION_CLASS} />',
+        'apps/web/x.tsx',
+      ).length === 0,
+    ],
+    [
+      'T9 正例:PortalPanel 统一补动效',
+      handwrittenMotionProblems(
+        '<PortalPanel open role="tooltip" className={TOOLTIP_SURFACE_CLASS} />',
+        'apps/web/x.tsx',
+      ).length === 0,
+    ],
+    [
+      'T9 反例:手写 tooltip 只有表面没有动效',
+      handwrittenMotionProblems(
+        '<div role="tooltip" className={TOOLTIP_SURFACE_CLASS} />',
+        'apps/web/x.tsx',
+      ).length > 0,
+    ],
   ]
   let failed = 0
   for (const [name, ok] of cases) {
@@ -373,6 +408,7 @@ for (const file of files) {
   for (const detail of rechartsTooltipProblems(src, file)) add('T6', file, detail)
   for (const detail of echartsReactProblems(src, file)) add('T7', file, detail)
   for (const detail of nativeSvgTitleProblems(src, file)) add('T8', file, detail)
+  for (const detail of handwrittenMotionProblems(src, file)) add('T9', file, detail)
 }
 
 // ─── 报告 ─────────────────────────────────────────────────────
@@ -390,7 +426,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
