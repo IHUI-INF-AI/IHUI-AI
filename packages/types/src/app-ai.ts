@@ -88,6 +88,9 @@ export interface AgentEditScreenProps {
   loading: boolean
   saving: boolean
   error: string
+  /** 加载失败(整屏无表单可展示时走共享 ErrorState) */
+  loadError?: string
+  onRetry?: () => void
   categories: AgentEditCategory[]
   statusOptions: string[]
   statusKeyOf: (status: string) => string

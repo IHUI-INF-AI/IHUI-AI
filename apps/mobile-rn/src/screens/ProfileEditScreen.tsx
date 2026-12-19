@@ -14,6 +14,7 @@ import { uploadFileWithProgress } from './AigcPublishUpload'
 import { apiFailureToText } from '@ihui/shared/utils'
 import {
   AvatarEditor,
+  ErrorToast,
   ProfileEditScreen as SharedProfileEditScreen,
   type Gender,
 } from '@ihui/rn-app'
@@ -69,6 +70,7 @@ export function ProfileEditScreen() {
   const [error, setError] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarError, setAvatarError] = useState('')
+  const [avatarToastError, setAvatarToastError] = useState('')
 
   // t 包装:缺失 key 的中文兜底优先,其余回落 i18n
   const uniappT = useCallback(
@@ -136,10 +138,11 @@ export function ProfileEditScreen() {
     async (source: 'album' | 'camera') => {
       if (avatarUploading) return
       setAvatarError('')
+      setAvatarToastError('')
       if (source === 'camera') {
         const permission = await ImagePicker.requestCameraPermissionsAsync()
         if (!permission.granted) {
-          setAvatarError(uniappT('profileEdit.avatarPermissionDenied'))
+          setAvatarToastError(uniappT('profileEdit.avatarPermissionDenied'))
           return
         }
       }
@@ -174,7 +177,7 @@ export function ProfileEditScreen() {
         setAvatar(resolveFileUrl(uploaded.data.path))
       } else {
         setAvatar(previousAvatar)
-        setAvatarError(apiFailureToText(uploaded, uniappT('profileEdit.avatarUploadFailed')))
+        setAvatarToastError(apiFailureToText(uploaded, uniappT('profileEdit.avatarUploadFailed')))
       }
     },
     [avatar, avatarUploading, uniappT],
@@ -183,9 +186,11 @@ export function ProfileEditScreen() {
   const onUploadAvatarUrl = (url: string) => {
     if (!url) {
       setAvatarError(uniappT('profileEdit.avatarUrlEmpty'))
+      setAvatarToastError('')
       return
     }
     setAvatarError('')
+    setAvatarToastError('')
     setAvatar(url)
   }
 
@@ -198,38 +203,41 @@ export function ProfileEditScreen() {
   }
 
   return (
-    <SharedProfileEditScreen
-      t={uniappT}
-      nickname={nickname}
-      bio={bio}
-      gender={gender}
-      avatar={avatar}
-      loading={loading}
-      saving={saving}
-      error={error}
-      avatarEditor={
-        <AvatarEditor
-          t={uniappT}
-          currentUrl={avatar}
-          onPickFromAlbum={() => void pickAvatar('album')}
-          onPickFromCamera={() => void pickAvatar('camera')}
-          onUpload={onUploadAvatarUrl}
-          uploading={avatarUploading}
-          error={avatarError}
-          onPreview={onPreviewAvatar}
-          nickname={nickname}
-          showUrlEntry
-          colorScheme={resolvedTheme}
-        />
-      }
-      onNicknameChange={setNickname}
-      onBioChange={setBio}
-      onGenderChange={setGender}
-      onSave={onSave}
-      onRetry={fetchProfile}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={avatarToastError} />
+      <SharedProfileEditScreen
+        t={uniappT}
+        nickname={nickname}
+        bio={bio}
+        gender={gender}
+        avatar={avatar}
+        loading={loading}
+        saving={saving}
+        error={error}
+        avatarEditor={
+          <AvatarEditor
+            t={uniappT}
+            currentUrl={avatar}
+            onPickFromAlbum={() => void pickAvatar('album')}
+            onPickFromCamera={() => void pickAvatar('camera')}
+            onUpload={onUploadAvatarUrl}
+            uploading={avatarUploading}
+            error={avatarError}
+            onPreview={onPreviewAvatar}
+            nickname={nickname}
+            showUrlEntry
+            colorScheme={resolvedTheme}
+          />
+        }
+        onNicknameChange={setNickname}
+        onBioChange={setBio}
+        onGenderChange={setGender}
+        onSave={onSave}
+        onRetry={fetchProfile}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

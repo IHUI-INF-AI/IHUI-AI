@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { HelpScreen as SharedHelpScreen, type HelpListItem } from '@ihui/rn-app'
+import { HelpScreen as SharedHelpScreen, ErrorToast, type HelpListItem } from '@ihui/rn-app'
 import { getHelpArticle, fetchApi } from '@ihui/api-client'
 import type { HelpArticleDetailState } from '@ihui/types'
 import { useI18n } from '../i18n'
@@ -35,6 +35,7 @@ export function HelpScreen() {
     'idle' | 'submitting' | 'success' | 'failed'
   >('idle')
   const [feedbackError, setFeedbackError] = useState('')
+  const [feedbackToastError, setFeedbackToastError] = useState('')
   // slug 详情轴:列表点进去取 /help/articles/:slug,同一共享屏切详情/列表
   const [articleDetail, setArticleDetail] = useState<HelpArticleDetailState | null>(null)
   const { onToast } = useHostPorts()
@@ -104,10 +105,12 @@ export function HelpScreen() {
     if (!feedbackName.trim() || !feedbackContact.trim() || !feedbackContent.trim()) {
       setFeedbackStatus('failed')
       setFeedbackError(t('feedback.contentRequired'))
+      setFeedbackToastError('')
       return
     }
     setFeedbackStatus('submitting')
     setFeedbackError('')
+    setFeedbackToastError('')
     try {
       const res = await fetchApi('/feedbacks', {
         method: 'POST',
@@ -123,48 +126,51 @@ export function HelpScreen() {
         return
       }
       setFeedbackStatus('failed')
-      setFeedbackError(res.error || t('feedback.failed'))
+      setFeedbackToastError(res.error || t('feedback.failed'))
     } catch {
       setFeedbackStatus('failed')
-      setFeedbackError(t('feedback.failed'))
+      setFeedbackToastError(t('feedback.failed'))
     }
   }, [feedbackName, feedbackContact, feedbackContent, t])
 
   return (
-    <SharedHelpScreen
-      t={t}
-      items={items}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      expandedId={expandedId}
-      onRefresh={onRefresh}
-      onRetry={() => onRefresh()}
-      onToggle={onToggle}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-      searchValue={query}
-      onSearchChange={setQuery}
-      feedbackName={feedbackName}
-      feedbackContact={feedbackContact}
-      feedbackContent={feedbackContent}
-      feedbackStatus={feedbackStatus}
-      feedbackError={feedbackError}
-      onFeedbackNameChange={setFeedbackName}
-      onFeedbackContactChange={setFeedbackContact}
-      onFeedbackContentChange={setFeedbackContent}
-      onSubmitFeedback={handleSubmitFeedback}
-      onToast={onToast}
-      onOpenArticle={(slug) => {
-        void openArticle(slug)
-      }}
-      articleDetail={articleDetail}
-      onCloseArticle={() => setArticleDetail(null)}
-      onOpenNeighbor={(slug) => {
-        void openArticle(slug)
-      }}
-      formatArticleDate={(iso) => formatDateByTemplate(iso, 'YYYY-MM-DD')}
-    />
+    <>
+      <ErrorToast message={feedbackToastError} />
+      <SharedHelpScreen
+        t={t}
+        items={items}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        expandedId={expandedId}
+        onRefresh={onRefresh}
+        onRetry={() => onRefresh()}
+        onToggle={onToggle}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+        searchValue={query}
+        onSearchChange={setQuery}
+        feedbackName={feedbackName}
+        feedbackContact={feedbackContact}
+        feedbackContent={feedbackContent}
+        feedbackStatus={feedbackStatus}
+        feedbackError={feedbackError}
+        onFeedbackNameChange={setFeedbackName}
+        onFeedbackContactChange={setFeedbackContact}
+        onFeedbackContentChange={setFeedbackContent}
+        onSubmitFeedback={handleSubmitFeedback}
+        onToast={onToast}
+        onOpenArticle={(slug) => {
+          void openArticle(slug)
+        }}
+        articleDetail={articleDetail}
+        onCloseArticle={() => setArticleDetail(null)}
+        onOpenNeighbor={(slug) => {
+          void openArticle(slug)
+        }}
+        formatArticleDate={(iso) => formatDateByTemplate(iso, 'YYYY-MM-DD')}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

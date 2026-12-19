@@ -19,6 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
@@ -196,7 +197,7 @@ export function OrderRefundScreen({
                     placeholderTextColor={tk.text.secondary}
                     multiline
                   />
-                  {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
+                  <FieldError message={submitError} colorScheme={colorScheme} />
                   <View style={styles.formActions}>
                     <Button
                       style={{ flex: 1 }}
@@ -239,11 +240,6 @@ export function OrderRefundScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     successWrap: { paddingVertical: rnSpacing.sm },
     successText: {
       fontSize: rnType.body.size,

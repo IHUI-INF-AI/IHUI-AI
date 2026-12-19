@@ -8,7 +8,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import type { AgentEditForm } from '@ihui/types'
-import { AgentEditScreen as SharedAgentEditScreen, type AgentEditCategory } from '@ihui/rn-app'
+import {
+  AgentEditScreen as SharedAgentEditScreen,
+  ErrorToast,
+  type AgentEditCategory,
+} from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -86,22 +90,25 @@ export function AgentEditScreen() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [toastError, setToastError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     void (async () => {
       setLoading(true)
-      setError('')
+      setLoadError('')
       const res = await fetchApi<AgentApiDetail>(`/api/agents/${encodeURIComponent(id)}`)
       if (cancelled) return
       if (res.success && res.data) setForm(detailToForm(res.data))
-      else setError(apiFailureToText(res, t('agentEdit.loadFailed')))
+      else setLoadError(apiFailureToText(res, t('agentEdit.loadFailed')))
       setLoading(false)
     })()
     return () => {
       cancelled = true
     }
-  }, [id, t])
+  }, [id, t, reloadKey])
 
   useEffect(() => {
     let cancelled = false
@@ -134,6 +141,7 @@ export function AgentEditScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     // body 键集与空值归一逐条对齐 web updateMut(PageClient.tsx:76-95):空串→undefined，数字→Number
     const res = await fetchApi<unknown>(`/api/agents/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -155,28 +163,33 @@ export function AgentEditScreen() {
       navigation.replace('AgentDetail', { id })
       return
     }
-    setError(apiFailureToText(res, t('agentEdit.saveFailed')))
+    setToastError(apiFailureToText(res, t('agentEdit.saveFailed')))
   }
 
-  /** loading 态由共享屏呈现；form 未就位时也必须让共享屏走 loading，否则首帧空表单 */
+  /** 首帧等表单；加载失败时放行到共享屏的整屏 ErrorState */
   const view = useMemo(() => form ?? EMPTY_FORM, [form])
 
   return (
-    <SharedAgentEditScreen
-      t={t}
-      form={view}
-      loading={loading || !form}
-      saving={saving}
-      error={error}
-      categories={categories}
-      statusOptions={STATUS_OPTIONS}
-      statusKeyOf={statusKeyOf}
-      categoryTextOf={categoryTextOf}
-      onChange={onChange}
-      onSubmit={onSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedAgentEditScreen
+        t={t}
+        form={view}
+        loading={loading || (!form && !loadError)}
+        saving={saving}
+        error={error}
+        loadError={loadError}
+        onRetry={() => setReloadKey((k) => k + 1)}
+        categories={categories}
+        statusOptions={STATUS_OPTIONS}
+        statusKeyOf={statusKeyOf}
+        categoryTextOf={categoryTextOf}
+        onChange={onChange}
+        onSubmit={onSubmit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

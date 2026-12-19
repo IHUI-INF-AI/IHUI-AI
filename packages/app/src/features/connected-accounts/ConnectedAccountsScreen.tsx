@@ -18,6 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorState } from '../../components/ScreenStates'
 
 import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -174,14 +175,13 @@ export function ConnectedAccountsScreen({
           {loading ? (
             <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
           ) : error ? (
-            <View style={styles.centerBox}>
-              <Text style={styles.error}>{error}</Text>
-              {L.retry ? (
-                <Button variant="outline" onPress={onRefresh} accessibilityLabel={L.retry}>
-                  <Text style={styles.outlineText}>{L.retry}</Text>
-                </Button>
-              ) : null}
-            </View>
+            <ErrorState
+              message={error}
+              onRetry={L.retry ? onRefresh : undefined}
+              retryLabel={L.retry}
+              colorScheme={colorScheme}
+              dense
+            />
           ) : (
             <>
               {KNOWN_ACCOUNT_PLATFORMS.map((platform) => {
@@ -286,13 +286,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       marginTop: rnSpacing['2xs'],
     },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
     loading: { paddingVertical: rnSpacing.lg },
-    centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -321,12 +315,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-
-    outlineText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
     },
   })
 }

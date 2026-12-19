@@ -8,7 +8,11 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getOrders, refundOrder, type Order } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { OrderRefundScreen as SharedOrderRefundScreen, type OrderRefundItem } from '@ihui/rn-app'
+import {
+  OrderRefundScreen as SharedOrderRefundScreen,
+  ErrorToast,
+  type OrderRefundItem,
+} from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatDateByTemplate } from '../utils/date-utils'
@@ -42,6 +46,7 @@ export function OrderRefundScreen() {
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [submitToastError, setSubmitToastError] = useState('')
   const [submitSuccess, setSubmitSuccess] = useState('')
 
   const load = async (refresh = false) => {
@@ -70,10 +75,12 @@ export function OrderRefundScreen() {
   const handleSubmit = async (order: OrderRefundItem) => {
     if (!reason.trim()) {
       setSubmitError(t('orderRefund.reasonRequired'))
+      setSubmitToastError('')
       return
     }
     setSubmitting(true)
     setSubmitError('')
+    setSubmitToastError('')
     setSubmitSuccess('')
     const res = await refundOrder(order.orderNo, reason.trim())
     setSubmitting(false)
@@ -83,37 +90,48 @@ export function OrderRefundScreen() {
       setSelectedId(null)
       void load(true)
     } else {
-      setSubmitError(apiFailureToText(res, t('orderRefund.submitFailed')))
+      setSubmitToastError(apiFailureToText(res, t('orderRefund.submitFailed')))
     }
   }
 
   const { onToast } = useHostPorts()
 
   return (
-    <SharedOrderRefundScreen
-      t={t}
-      orders={orders}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      selectedId={selectedId}
-      reason={reason}
-      submitting={submitting}
-      submitError={submitError}
-      submitSuccess={submitSuccess}
-      onSelectOrder={setSelectedId}
-      onReasonChange={setReason}
-      onSubmit={handleSubmit}
-      onCancel={() => {
-        setSelectedId(null)
-        setReason('')
-        setSubmitError('')
-      }}
-      onRefresh={() => load(true)}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-      onToast={onToast}
-    />
+    <>
+      <ErrorToast message={submitToastError} />
+      <SharedOrderRefundScreen
+        t={t}
+        orders={orders}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        selectedId={selectedId}
+        reason={reason}
+        submitting={submitting}
+        submitError={submitError}
+        submitSuccess={submitSuccess}
+        onSelectOrder={(id) => {
+          setSubmitError('')
+          setSubmitToastError('')
+          setSelectedId(id)
+        }}
+        onReasonChange={(text) => {
+          setReason(text)
+          if (submitError) setSubmitError('')
+        }}
+        onSubmit={handleSubmit}
+        onCancel={() => {
+          setSelectedId(null)
+          setReason('')
+          setSubmitError('')
+          setSubmitToastError('')
+        }}
+        onRefresh={() => load(true)}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+        onToast={onToast}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

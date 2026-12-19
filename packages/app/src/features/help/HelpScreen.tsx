@@ -23,6 +23,7 @@ import { SearchInput } from '../../components/SearchInput'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -247,7 +248,7 @@ export function HelpScreen({
                       : t('feedback.submit')}
                   </Text>
                 </Button>
-                {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
+                <FieldError message={feedbackError} colorScheme={colorScheme} />
                 {feedbackStatus === 'success' ? (
                   <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
                 ) : null}
@@ -326,11 +327,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     searchWrap: {
       paddingTop: rnSpacing.sm,

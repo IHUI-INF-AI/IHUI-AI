@@ -23,6 +23,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -129,7 +130,7 @@ export function AvatarEditor({
           </Button>
         </View>
       ) : null}
-      {error ? <Text style={styles.avatarError}>{error}</Text> : null}
+      <FieldError message={error} colorScheme={colorScheme} />
 
       {uploading ? (
         <View style={styles.avatarMask} testID="avatar-upload-mask">
@@ -187,11 +188,6 @@ function createAvatarStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-    },
-    avatarError: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.error.onBg,
     },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {

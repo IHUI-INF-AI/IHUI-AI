@@ -5,7 +5,8 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { AgentEditScreenProps } from '../../types'
 
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -38,6 +39,8 @@ export function AgentEditScreen({
   loading,
   saving,
   error,
+  loadError,
+  onRetry,
   categories,
   statusOptions,
   statusKeyOf,
@@ -54,6 +57,34 @@ export function AgentEditScreen({
       <View style={styles.center}>
         <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
       </View>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <PageShell
+        style={styles.root}
+        title={t('agentEdit.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('agentEdit.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="agent-edit-hero"
+        />
+        <View style={styles.center}>
+          <ErrorState
+            message={loadError}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        </View>
+      </PageShell>
     )
   }
 
@@ -75,11 +106,7 @@ export function AgentEditScreen({
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>{t('agentEdit.subtitle')}</Text>
 
-        {error ? (
-          <Text style={styles.error} accessibilityRole="text">
-            {error}
-          </Text>
-        ) : null}
+        <FieldError message={error} colorScheme={colorScheme} />
 
         <Text style={styles.label}>{t('agentEdit.fieldName')}</Text>
         <TextField
@@ -221,12 +248,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
     },
     label: {
       marginTop: rnSpacing.md,
