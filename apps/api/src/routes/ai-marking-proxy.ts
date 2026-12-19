@@ -12,6 +12,7 @@
  * - ai-service 不可用/超时返回 502 明示,绝不伪造分数。
  * - 前端通过 fetchApi 调用 /api/ai-marking/*,由 API 服务代理到 ai-service(避免 CORS / 直连)。
  */
+import { asString } from '@ihui/shared/utils/trim-string'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
@@ -73,10 +74,6 @@ interface AiMarkingResult {
 
 function asNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
-}
-
-function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 function asStringArray(value: unknown): string[] {

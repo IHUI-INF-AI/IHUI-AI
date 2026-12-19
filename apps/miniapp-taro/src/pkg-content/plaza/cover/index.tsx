@@ -9,6 +9,7 @@
 // 不迁(留页内,见 dev-guide-card / dev-password-card):未开发者引导卡(RN 无,且与 header CTA
 // 重复)、密码行(RN 数据模型无 password,无法两端显式传值)。共享屏为单体 ScrollView,
 // 本地两块只能置于屏外顶部;不为凑整页换壳加 headerSlot/footerSlot 单端槽。
+import { asString } from '@ihui/shared/utils/trim-string'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -37,10 +38,6 @@ const DEV_ENTRY_IDS = ['myAgents', 'agentIncome'] as const
 const ENTRY_TARGETS: Record<string, string> = {
   myAgents: '/pkg-ai/developer/index',
   agentIncome: '/pkg-ai/developer/income',
-}
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : ''
 }
 
 function formatExpires(time?: string): string {

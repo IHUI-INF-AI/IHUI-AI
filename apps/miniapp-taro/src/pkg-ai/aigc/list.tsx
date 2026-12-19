@@ -8,6 +8,7 @@
 //   ② 音频播放/停止 Taro.createInnerAudioContext(经 onToggleAudio 注入,播放态由宿主回传)
 //   ③ 视频内联播放 Taro Video(经 video.Renderer 注入,布局由共享屏卡位约束)
 
+import { asString } from '@ihui/shared/utils/trim-string'
 import Taro from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '@/i18n'
@@ -39,10 +40,6 @@ interface AigcItem {
 }
 
 const PAGE_SIZE = 10
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : ''
-}
 
 function asNumber(v: unknown, fallback = 0): number {
   const n = Number(v)
