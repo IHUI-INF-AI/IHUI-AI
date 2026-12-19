@@ -206,10 +206,11 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
     expect(screen.getByLabelText('会话新名称')).toBeTruthy()
-    // 改名输入里的 Esc 只退出改名，不关下拉
+    // 改名输入里的 Esc 只退出改名、不关下拉，焦点还回该行的重命名按钮
     fireEvent.keyDown(screen.getByLabelText('会话新名称'), { key: 'Escape' })
     expect(screen.queryByLabelText('会话新名称')).toBeNull()
     expect(screen.getByText('整理周报')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '重命名「整理周报」' }))
 
     // 下拉里再按 Esc 才收起整块
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -217,6 +218,22 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     const trigger = screen.getByText('历史对话').closest('button')
     expect(trigger?.getAttribute('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('点取消改名后焦点回到该行的重命名按钮', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('会话新名称'))
+    fireEvent.click(screen.getByRole('button', { name: '取消改名' }))
+    expect(screen.queryByLabelText('会话新名称')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '重命名「整理周报」' }))
   })
 
   it('会话列表读取失败时给「重新读取」，点了真的再拉一次', async () => {

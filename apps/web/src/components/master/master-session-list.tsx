@@ -108,6 +108,16 @@ export function MasterSessionList({
   onDelete,
   onSwitch,
 }: MasterSessionListProps) {
+  const triggerRefs = useRef(new Map<string, HTMLButtonElement>())
+  const prevRenamingIdRef = useRef<string | null>(renamingId)
+  // 退出改名（取消 / Esc / 保存成功）后，输入框会随改名态卸载；把焦点还给该行的重命名按钮，
+  // 避免焦点掉到 body，键盘用户重新摸回历史列表。
+  useEffect(() => {
+    const previous = prevRenamingIdRef.current
+    prevRenamingIdRef.current = renamingId
+    if (previous && !renamingId) triggerRefs.current.get(previous)?.focus()
+  }, [renamingId])
+
   if (sessions.length === 0) {
     return (
       <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
@@ -147,7 +157,12 @@ export function MasterSessionList({
                 </span>
               </TapTarget>
               <TapTarget
+                ref={(node) => {
+                  if (node) triggerRefs.current.set(item.session_id, node)
+                  else triggerRefs.current.delete(item.session_id)
+                }}
                 type="button"
+                data-session-rename-trigger={item.session_id}
                 onClick={() => onStartRename(item)}
                 aria-label={`重命名「${item.title}」`}
                 className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
