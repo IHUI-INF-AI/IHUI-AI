@@ -37,6 +37,7 @@ import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
 export { parseNumeric } from './text-utils'
 import { toast } from 'sonner'
+import { Tooltip } from '@/components/feedback'
 
 interface Props {
   entries: LeaderboardEntry[]
@@ -439,16 +440,17 @@ export function Leaderboard({ entries }: Props) {
   function sortableTh(field: SortField, labelKey: string, align: 'left' | 'right' = 'right') {
     if (!colVisible(field)) return null
     return (
-      <th
-        className={`px-3 py-2 ${align === 'right' ? 'text-right' : 'text-left'} font-medium cursor-pointer select-none hover:text-foreground transition-colors`}
-        onClick={() => toggleSort(field)}
-        title={t('leaderboard.sortHint')}
-      >
-        <span className="inline-flex items-center">
-          {t(labelKey)}
-          <SortIcon field={field} />
-        </span>
-      </th>
+      <Tooltip content={t('leaderboard.sortHint')}>
+        <th
+          className={`px-3 py-2 ${align === 'right' ? 'text-right' : 'text-left'} font-medium cursor-pointer select-none hover:text-foreground transition-colors`}
+          onClick={() => toggleSort(field)}
+        >
+          <span className="inline-flex items-center">
+            {t(labelKey)}
+            <SortIcon field={field} />
+          </span>
+        </th>
+      </Tooltip>
     )
   }
 

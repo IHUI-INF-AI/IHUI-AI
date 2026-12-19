@@ -141,7 +141,7 @@ const COMPONENT_TITLE_EXEMPT = new Set([
 
 /** HTML 原生元素 + 项目 Button 组件,凡是 title= 都视为违规 */
 const HTML_ELEMENTS_WITH_TITLE =
-  /^(button|Button|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
+  /^(button|Button|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|th|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
 
 /**
  * 违规判定 — 返回 true 表示该行违规(应使用 Tooltip 替代)。
