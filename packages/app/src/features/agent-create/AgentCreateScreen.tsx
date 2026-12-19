@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { AgentCreateScreenProps } from '../../types'
 
 import {
@@ -84,7 +85,6 @@ export function AgentCreateScreen({
             <Text style={styles.noticeText}>{notice}</Text>
           </View>
         ) : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('agent.fieldName')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -94,6 +94,9 @@ export function AgentCreateScreen({
           placeholder={t('agentCreate.namePlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         {variant === 'market' ? (
           <>
             <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
@@ -193,11 +196,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: {
-      marginBottom: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
+    fieldGap: {
+      marginTop: rnSpacing.xs,
     },
     label: {
       marginTop: rnSpacing.md,

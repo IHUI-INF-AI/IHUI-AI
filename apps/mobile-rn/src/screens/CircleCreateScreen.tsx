@@ -8,7 +8,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { CircleCreateScreen as SharedCircleCreateScreen } from '@ihui/rn-app'
+import { CircleCreateScreen as SharedCircleCreateScreen, ErrorToast } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -26,6 +26,7 @@ export function CircleCreateScreen() {
   const [description, setDescription] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   const onSubmit = async () => {
     if (!name.trim()) {
@@ -34,6 +35,7 @@ export function CircleCreateScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     // POST /api/circles 回 201 + success({ circle: created })(community/circles.ts:683),
     // id 在 envelope 内层的 circle 上,直接读 res.data.id 恒 undefined。
     const res = await fetchApi<{ circle: { id: string } | null }>('/api/circles', {
@@ -52,23 +54,29 @@ export function CircleCreateScreen() {
     if (createdId) {
       navigation.replace('CircleDetail', { id: createdId })
     } else if (!res.success) {
-      setError(apiFailureToText(res, t('circleCreate.saveFailed')))
+      setToastError(apiFailureToText(res, t('circleCreate.saveFailed')))
     }
   }
 
   return (
-    <SharedCircleCreateScreen
-      t={t}
-      name={name}
-      description={description}
-      saving={saving}
-      error={error}
-      onNameChange={setName}
-      onDescriptionChange={setDescription}
-      onSubmit={onSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <SharedCircleCreateScreen
+        t={t}
+        name={name}
+        description={description}
+        saving={saving}
+        error={error}
+        onNameChange={(value) => {
+          setName(value)
+          if (error) setError('')
+        }}
+        onDescriptionChange={setDescription}
+        onSubmit={onSubmit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+      <ErrorToast message={toastError} />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

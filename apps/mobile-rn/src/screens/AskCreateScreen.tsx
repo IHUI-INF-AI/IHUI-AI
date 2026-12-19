@@ -11,7 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { AsyncKvPort, MediaAsset, MediaPort } from '@ihui/types'
 import { createAsk } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { AskCreateScreen as SharedAskCreateScreen } from '@ihui/rn-app'
+import { AskCreateScreen as SharedAskCreateScreen, ErrorToast } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
@@ -98,6 +98,7 @@ export function AskCreateScreen() {
   const [tags, setTags] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const media = useMediaPort()
   const draft = useDraftPort()
 
@@ -108,6 +109,7 @@ export function AskCreateScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     const res = await createAsk({
       title: title.trim(),
       content: content.trim(),
@@ -118,29 +120,35 @@ export function AskCreateScreen() {
     })
     setSaving(false)
     if (res.success && res.data) navigation.replace('AskDetail', { id: res.data.id })
-    else if (!res.success) setError(apiFailureToText(res, t('askCreate.saveFailed')))
+    else if (!res.success) setToastError(apiFailureToText(res, t('askCreate.saveFailed')))
   }
 
   const { onToast } = useHostPorts()
 
   return (
-    <SharedAskCreateScreen
-      t={t}
-      title={title}
-      content={content}
-      tags={tags}
-      saving={saving}
-      error={error}
-      onTitleChange={setTitle}
-      onContentChange={setContent}
-      onTagsChange={setTags}
-      onSubmit={onSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-      onToast={onToast}
-      media={media}
-      draft={draft}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedAskCreateScreen
+        t={t}
+        title={title}
+        content={content}
+        tags={tags}
+        saving={saving}
+        error={error}
+        onTitleChange={(value) => {
+          setTitle(value)
+          if (error) setError('')
+        }}
+        onContentChange={setContent}
+        onTagsChange={setTags}
+        onSubmit={onSubmit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+        onToast={onToast}
+        media={media}
+        draft={draft}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

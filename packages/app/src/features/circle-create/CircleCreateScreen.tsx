@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { CircleCreateScreenProps } from '../../types'
 
 import {
@@ -66,7 +67,6 @@ export function CircleCreateScreen({
         testID="circle-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('circleCreate.name')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -76,6 +76,9 @@ export function CircleCreateScreen({
           placeholder={t('circleCreate.namePlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         <Text style={styles.label}>{t('circleCreate.description')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -116,11 +119,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
+    fieldGap: {
+      marginTop: rnSpacing.xs,
     },
     title: {
       marginTop: rnSpacing.sm,

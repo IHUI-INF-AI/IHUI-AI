@@ -11,7 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Hash } from 'lucide-react-native'
 import { createCommunityPost } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { PostCreateScreen as SharedPostCreateScreen } from '@ihui/rn-app'
+import { PostCreateScreen as SharedPostCreateScreen, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -32,6 +32,7 @@ export function PostCreateScreen() {
   const [tags, setTags] = useState(topicName ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   // P1(2026-09-04):选话题入口(镜像 miniapp from=create + TOPIC_EVENT 回传,RN 用函数 params)
   const pickTopic = useCallback(() => {
@@ -51,6 +52,7 @@ export function PostCreateScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     const res = await createCommunityPost({
       title: title.trim(),
       content: content.trim(),
@@ -62,11 +64,12 @@ export function PostCreateScreen() {
     })
     setSaving(false)
     if (res.success && res.data) navigation.replace('PostDetail', { id: res.data.id })
-    else if (!res.success) setError(apiFailureToText(res, t('postCreate.saveFailed')))
+    else if (!res.success) setToastError(apiFailureToText(res, t('postCreate.saveFailed')))
   }, [title, content, tags, circleId, t, navigation])
 
   return (
     <View style={styles.pickWrap}>
+      <ErrorToast message={toastError} />
       {/* 守门 131 改型:pickBtn 的「父槽位」属性(alignSelf:flex-start + margin,决定它不占满
           整行、且命中区止于 margin 外沿)留在外层 pickBtnSlot;胶囊可视盒(边框/底色/圆角/
           padding)原样进内层,pressed 淡出覆盖整颗胶囊 —— 与旧函数形态同形同感。 */}
@@ -81,7 +84,10 @@ export function PostCreateScreen() {
         tags={tags}
         saving={saving}
         error={error}
-        onTitleChange={setTitle}
+        onTitleChange={(value) => {
+          setTitle(value)
+          if (error) setError('')
+        }}
         onContentChange={setContent}
         onTagsChange={setTags}
         onSubmit={onSubmit}

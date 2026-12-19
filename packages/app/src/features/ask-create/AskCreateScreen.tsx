@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { AskCreateScreenProps } from '../../types'
 
 import {
@@ -149,7 +150,6 @@ export function AskCreateScreen({
         testID="ask-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -246,6 +246,9 @@ export function AskCreateScreen({
           onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
           onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
         />
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         <Button style={{ marginTop: rnSpacing.xl }} onPress={onSubmit} disabled={saving}>
           {saving ? t('common.loading') : t('askCreate.submit')}
         </Button>
@@ -268,10 +271,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginBottom: rnSpacing.sm,
     },
     title: {

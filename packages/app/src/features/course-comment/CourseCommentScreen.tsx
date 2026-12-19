@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -37,7 +37,7 @@ export function CourseCommentScreen({
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
+        <ErrorState message={error} colorScheme={colorScheme} dense />
         <Button
           variant="default"
           size="regular"
@@ -109,13 +109,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
-      textAlign: 'center',
     },
     btn: {
       marginTop: rnSpacing.md,

@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { NoteCreateScreenProps } from '../../types'
 
 import {
@@ -71,7 +72,6 @@ export function NoteCreateScreen({
         testID="note-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('noteCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -105,6 +105,9 @@ export function NoteCreateScreen({
           <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
           <Switch checked={isPublic} onCheckedChange={onTogglePublic} />
         </View>
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         <Button
           variant="default"
           size="lg"
@@ -134,10 +137,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginBottom: rnSpacing.sm,
     },
     title: {

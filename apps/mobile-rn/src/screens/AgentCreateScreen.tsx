@@ -10,7 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, fetchChatModels } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
-import { AgentCreateScreen as SharedAgentCreateScreen, ErrorState } from '@ihui/rn-app'
+import { AgentCreateScreen as SharedAgentCreateScreen, ErrorState, ErrorToast } from '@ihui/rn-app'
 import { Loading, Sheet } from '@ihui/ui-native'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
 import { useI18n } from '../i18n'
@@ -38,6 +38,7 @@ export function AgentCreateScreen() {
   const [isPublic, setIsPublic] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   // ── 模型选择 ──
   const [model, setModel] = useState('')
@@ -95,6 +96,7 @@ export function AgentCreateScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     const res = await fetchApi<{ id: string }>('/api/agents', {
       method: 'POST',
       body: JSON.stringify({
@@ -107,12 +109,13 @@ export function AgentCreateScreen() {
     if (res.success && res.data) {
       navigation.replace('AgentDetail', { id: res.data.id })
     } else if (!res.success) {
-      setError(apiFailureToText(res, t('agentCreate.saveFailed')))
+      setToastError(apiFailureToText(res, t('agentCreate.saveFailed')))
     }
   }
 
   return (
     <>
+      <ErrorToast message={toastError} />
       <SharedAgentCreateScreen
         t={t}
         variant="runtime"
@@ -130,7 +133,10 @@ export function AgentCreateScreen() {
             ? '已带入总管生成的上架草案：名称已填好；完整草案（定价、发布文案、交付清单）也已复制到剪贴板，可粘贴到系统提示词或备注里，逐项核对后再提交。'
             : undefined
         }
-        onNameChange={setName}
+        onNameChange={(value) => {
+          setName(value)
+          if (error) setError('')
+        }}
         onDescriptionChange={setDescription}
         onSystemPromptChange={setSystemPrompt}
         onCategoryChange={setCategory}

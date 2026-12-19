@@ -269,6 +269,7 @@ export default function PublishCalendarScreen() {
                     <Text style={styles.itemName} numberOfLines={1}>
                       {task.title}
                     </Text>
+                    {/* error-presentation-exempt: 任务失败状态徽章（业务状态映射），不是错误提示条 */}
                     <View
                       style={[
                         styles.pill,
@@ -279,6 +280,7 @@ export default function PublishCalendarScreen() {
                             : null,
                       ]}
                     >
+                      {/* error-presentation-exempt: 任务失败状态文字色（业务状态映射），不是错误提示条 */}
                       <Text
                         style={[
                           styles.pillText,
@@ -417,9 +419,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.muted,
     },
     pillSuccess: { backgroundColor: tokens.success.light },
+    // error-presentation-exempt: 任务失败状态徽章底色（业务状态映射），不是错误提示条
     pillFailed: { backgroundColor: tokens.danger.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
     pillTextSuccess: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    // error-presentation-exempt: 任务失败状态文字色（业务状态映射），不是错误提示条
     pillTextFailed: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
@@ -437,6 +441,7 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
+    // error-presentation-exempt: 任务执行失败详情（业务记录字段）文本样式
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     // ── 任务详情:容器/遮罩/标题栏已交 BottomPops ──
     cardTitle: {

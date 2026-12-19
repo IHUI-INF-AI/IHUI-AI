@@ -8,7 +8,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { NoteCreateScreen as SharedNoteCreateScreen } from '@ihui/rn-app'
+import { NoteCreateScreen as SharedNoteCreateScreen, ErrorToast } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -27,6 +27,7 @@ export function NoteCreateScreen() {
   const [isPublic, setIsPublic] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   const onSubmit = async () => {
     if (!title.trim() || !content.trim()) {
@@ -35,6 +36,7 @@ export function NoteCreateScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     // 对齐 web 口径:笔记存于 edu_notes 表(web 学习页/笔记页同走 /api/edu/notes),
     // courseId 对应 edu 域的 lessonId(仅接受 uuid;tags 两域均不落库,丢弃无损)。
     const lessonId =
@@ -53,26 +55,32 @@ export function NoteCreateScreen() {
     setSaving(false)
     // edu 域无单条详情 GET 端点(NoteDetail 仍读 notes 表),创建成功后回"我的笔记"列表
     if (res.success && res.data) navigation.replace('Note')
-    else if (!res.success) setError(apiFailureToText(res, t('noteCreate.saveFailed')))
+    else if (!res.success) setToastError(apiFailureToText(res, t('noteCreate.saveFailed')))
   }
 
   return (
-    <SharedNoteCreateScreen
-      t={t}
-      title={title}
-      content={content}
-      tags={tags}
-      isPublic={isPublic}
-      saving={saving}
-      error={error}
-      onTitleChange={setTitle}
-      onContentChange={setContent}
-      onTagsChange={setTags}
-      onTogglePublic={() => setIsPublic(!isPublic)}
-      onSubmit={onSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedNoteCreateScreen
+        t={t}
+        title={title}
+        content={content}
+        tags={tags}
+        isPublic={isPublic}
+        saving={saving}
+        error={error}
+        onTitleChange={(value) => {
+          setTitle(value)
+          if (error) setError('')
+        }}
+        onContentChange={setContent}
+        onTagsChange={setTags}
+        onTogglePublic={() => setIsPublic(!isPublic)}
+        onSubmit={onSubmit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

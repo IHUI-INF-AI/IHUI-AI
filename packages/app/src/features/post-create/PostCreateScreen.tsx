@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { PostCreateScreenProps } from '../../types'
 
 import {
@@ -107,7 +108,6 @@ export function PostCreateScreen({
         testID="post-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -137,6 +137,9 @@ export function PostCreateScreen({
           placeholder={t('postCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         <Button
           variant="default"
           size="lg"
@@ -173,10 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginBottom: rnSpacing.sm,
     },
     label: {
