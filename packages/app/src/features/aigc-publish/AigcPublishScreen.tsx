@@ -9,6 +9,8 @@ import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } fro
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 import {
   STROKE_WIDTH,
@@ -61,6 +63,7 @@ export function AigcPublishScreen({
   uploading,
   uploadProgress,
   error,
+  toastError,
   onWorkTypeChange,
   onTextContentChange,
   onTitleChange,
@@ -105,10 +108,13 @@ export function AigcPublishScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="aigc-publish-hero"
       />
+      <ErrorToast message={toastError} />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
 
         <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
         <View style={styles.typeRow}>
@@ -328,10 +334,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
     },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
+    fieldGap: {
       marginTop: rnSpacing.sm,
     },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },

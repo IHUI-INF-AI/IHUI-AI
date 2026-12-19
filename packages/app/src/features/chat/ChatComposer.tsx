@@ -16,6 +16,7 @@ import {
   X as CloseIcon,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ErrorToast } from '../../components/ErrorToast'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -348,8 +349,8 @@ export function ChatComposer({
         </View>
       ) : null}
 
-      {/* 错误条:位于输入框上方,不遮挡发送按钮 */}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {/* 非阻断错误统一走共享 ErrorToast,不遮挡发送按钮 */}
+      <ErrorToast message={error} />
 
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
@@ -725,12 +726,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    errorText: {
-      marginBottom: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     pickerOverlay: {
       flex: 1,

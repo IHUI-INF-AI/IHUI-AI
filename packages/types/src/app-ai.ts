@@ -506,6 +506,8 @@ export interface AigcPublishScreenProps {
    */
   uploadProgress?: number
   error: string
+  /** 非阻断请求/上传失败提示,由共享 ErrorToast 展示 */
+  toastError?: string
   onWorkTypeChange: (type: AigcPublishWorkType) => void
   onTextContentChange: (text: string) => void
   onTitleChange: (title: string) => void

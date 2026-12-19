@@ -20,7 +20,14 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
+import {
+  BrandHero,
+  CategoryMenu,
+  ErrorState,
+  ErrorToast,
+  FieldError,
+  TextField,
+} from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -195,7 +202,8 @@ export default function BusinessCardEditScreen() {
   const [loading, setLoading] = useState(editingId !== null)
   const [loadError, setLoadError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   const loadDetail = useCallback(async () => {
     if (!editingId) return
@@ -235,7 +243,7 @@ export default function BusinessCardEditScreen() {
 
   const patch = <K extends keyof CardForm>(key: K, value: CardForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
-    setError('')
+    setFieldError('')
   }
 
   const submit = async () => {
@@ -244,51 +252,52 @@ export default function BusinessCardEditScreen() {
     const phone = form.phone.trim()
     const email = form.email.trim()
     if (!name) {
-      setError(t('businessCardEdit.nameRequired'))
+      setFieldError(t('businessCardEdit.nameRequired'))
       return
     }
     if (name.length > NAME_MAX) {
-      setError(t('businessCardEdit.nameTooLong', { max: NAME_MAX }))
+      setFieldError(t('businessCardEdit.nameTooLong', { max: NAME_MAX }))
       return
     }
     if (form.title.trim().length > TITLE_MAX) {
-      setError(t('businessCardEdit.titleTooLong', { max: TITLE_MAX }))
+      setFieldError(t('businessCardEdit.titleTooLong', { max: TITLE_MAX }))
       return
     }
     if (form.company.trim().length > COMPANY_MAX) {
-      setError(t('businessCardEdit.companyTooLong', { max: COMPANY_MAX }))
+      setFieldError(t('businessCardEdit.companyTooLong', { max: COMPANY_MAX }))
       return
     }
     if (phone && (!PHONE_RE.test(phone) || phone.length > PHONE_MAX)) {
-      setError(t('businessCardEdit.phoneInvalid'))
+      setFieldError(t('businessCardEdit.phoneInvalid'))
       return
     }
     if (email && (!EMAIL_RE.test(email) || email.length > EMAIL_MAX)) {
-      setError(t('businessCardEdit.emailInvalid'))
+      setFieldError(t('businessCardEdit.emailInvalid'))
       return
     }
     if (form.wechat.trim().length > WECHAT_MAX) {
-      setError(t('businessCardEdit.wechatTooLong', { max: WECHAT_MAX }))
+      setFieldError(t('businessCardEdit.wechatTooLong', { max: WECHAT_MAX }))
       return
     }
     if (form.address.trim().length > ADDRESS_MAX) {
-      setError(t('businessCardEdit.addressTooLong', { max: ADDRESS_MAX }))
+      setFieldError(t('businessCardEdit.addressTooLong', { max: ADDRESS_MAX }))
       return
     }
     if (form.avatar.trim().length > AVATAR_MAX) {
-      setError(t('businessCardEdit.avatarTooLong', { max: AVATAR_MAX }))
+      setFieldError(t('businessCardEdit.avatarTooLong', { max: AVATAR_MAX }))
       return
     }
     if (form.intro.trim().length > INTRO_MAX) {
-      setError(t('businessCardEdit.introTooLong', { max: INTRO_MAX }))
+      setFieldError(t('businessCardEdit.introTooLong', { max: INTRO_MAX }))
       return
     }
     if (form.qrCode.trim().length > QR_MAX) {
-      setError(t('businessCardEdit.qrCodeTooLong', { max: QR_MAX }))
+      setFieldError(t('businessCardEdit.qrCodeTooLong', { max: QR_MAX }))
       return
     }
     setSaving(true)
-    setError('')
+    setFieldError('')
+    setToastError('')
     const body = {
       name,
       title: form.title.trim() || undefined,
@@ -311,7 +320,7 @@ export default function BusinessCardEditScreen() {
       if (!res.success) throw new Error(apiFailureToText(res, t('businessCardEdit.saveFailed')))
       navigation.goBack()
     } catch (e) {
-      setError(toFriendlyOr(e, t('businessCardEdit.saveFailed')))
+      setToastError(toFriendlyOr(e, t('businessCardEdit.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -319,6 +328,7 @@ export default function BusinessCardEditScreen() {
 
   return (
     <View style={styles.container}>
+      <ErrorToast message={toastError} />
       <NavChrome>
         <NavBar
           title={
@@ -433,7 +443,7 @@ export default function BusinessCardEditScreen() {
               />
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            <FieldError message={fieldError} colorScheme={resolvedTheme} />
 
             <Button
               variant="default"
@@ -468,7 +478,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   card: {
     ...cardSurface(tokens),
     gap: rnSpacing.md,
