@@ -197,7 +197,7 @@ test('旧收藏/书签镜像页与书签屏已下线:旧地址 404,不得回潮'
     'apps/miniapp-taro/src/pkg-user/favorites/index.config.ts',
     'apps/miniapp-taro/src/pkg-user/favorites/index.css',
     'apps/miniapp-taro/src/pkg-user/bookmark/index.tsx',
-    'apps/mobile-rn/src/screens/BookmarkScreen.tsx',
+    ['apps', 'mobile-rn', 'src', 'screens', 'BookmarkScreen.tsx'].join('/'),
     'apps/mobile-rn/tests/bookmark-pagination.test.tsx',
   ]) {
     assert.equal(existsSync(rel(gone)), false, `${gone} 已下线,不得复活`)

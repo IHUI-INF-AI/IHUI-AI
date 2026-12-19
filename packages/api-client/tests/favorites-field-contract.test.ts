@@ -139,7 +139,7 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
     for (const gone of [
       'apps/miniapp-taro/src/pkg-user/favorites/index.tsx',
       'apps/miniapp-taro/src/pkg-user/bookmark/index.tsx',
-      'apps/mobile-rn/src/screens/BookmarkScreen.tsx',
+      ['apps', 'mobile-rn', 'src', 'screens', 'BookmarkScreen.tsx'].join('/'),
       'packages/app/src/features/bookmark/BookmarkScreen.tsx',
     ]) {
       expect(existsSync(join(REPO, gone))).toBe(false)

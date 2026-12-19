@@ -133,7 +133,11 @@ export default function TokenValueScreen() {
       if (!balRes.success) return
       const bal: TokenBalance = balRes.data
       // TokenBalance API 不返回 frozen 字段,占位 0(保留 UI 结构)
-      setBalance({ balance: bal.balance, frozen: 0, totalUsed: bal.totalUsed })
+      setBalance({
+        balance: bal.balanceCents,
+        frozen: bal.frozenCents,
+        totalUsed: bal.totalSpentCents,
+      })
     } catch {
       // 余额卡取不到不阻断记录列表
     }

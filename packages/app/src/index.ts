@@ -188,6 +188,16 @@ export { CreditsHeatmapCard } from './features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from './features/billing/CreditsHeatmapCard'
 export { StudyPlanScreen } from './features/study-plan/StudyPlanScreen'
 export { WalletScreen } from './features/wallet/WalletScreen'
+export { PointHistoryScreen } from './features/point-history/PointHistoryScreen'
+export { PointsScreen } from './features/points/PointsScreen'
+export type {
+  PointsAccountInfo,
+  PointsLevelInfo,
+  PointsSignInToday,
+  PointsTransactionItem,
+} from './features/points/PointsScreen'
+export { PointsRecordScreen } from './features/points-record/PointsRecordScreen'
+export { TokenValueScreen } from './features/token-value/TokenValueScreen'
 export type { WalletOverview } from './features/wallet/WalletScreen'
 export { CourseCatalogScreen } from './features/course-catalog/CourseCatalogScreen'
 export { NoteListScreen } from './features/note-list/NoteListScreen'
