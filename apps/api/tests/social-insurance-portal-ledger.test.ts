@@ -10,6 +10,7 @@ import {
   parseOfficialJobResult,
   parseOfficialPaymentRecords,
   parseOfficialPaymentTables,
+  reconcileOfficialPaymentAmounts,
 } from '../src/services/official-channel/official-portal-ledger.js'
 
 describe('官方个人网厅缴费与欠费解析', () => {
@@ -490,6 +491,76 @@ describe('官方缴费查询真实表格结构(人社与医保校准)', () => {
     expect(merged[0]?.medicalAmount).toBe(435.43)
     expect(merged[0]?.totalAmount).toBe(1512.76)
     expect(merged[0]?.insurance).toBe('both')
+  })
+
+  it('人社与医保分两次同步时，后同步的险种保留已有另一险种并重算月度合计', () => {
+    const pensionRecord = {
+      periodMonth: '2026-11',
+      pensionAmount: 1077.33,
+      totalAmount: 1077.33,
+      status: 'paid' as const,
+      insurance: 'pension' as const,
+      snippet: '企业职工基本养老保险 2026-11 正常应缴 合计1077.33元',
+    }
+    const medicalRecord = {
+      periodMonth: '2026-11',
+      medicalAmount: 435.43,
+      totalAmount: 435.43,
+      status: 'paid' as const,
+      insurance: 'medical' as const,
+      snippet: '参保缴费信息 2026-11 职工基本医疗保险 合计435.43元',
+    }
+    const afterPension = reconcileOfficialPaymentAmounts(pensionRecord, null)
+    expect(afterPension).toEqual({
+      pensionAmount: 1077.33,
+      medicalAmount: 0,
+      totalAmount: 1077.33,
+    })
+    const afterMedical = reconcileOfficialPaymentAmounts(medicalRecord, {
+      pensionAmount: '1077.33',
+      medicalAmount: '0.00',
+    })
+    expect(afterMedical).toEqual({
+      pensionAmount: 1077.33,
+      medicalAmount: 435.43,
+      totalAmount: 1512.76,
+    })
+    const afterPensionAgain = reconcileOfficialPaymentAmounts(pensionRecord, {
+      pensionAmount: '1077.33',
+      medicalAmount: '435.43',
+    })
+    expect(afterPensionAgain).toEqual(afterMedical)
+  })
+
+  it('只有总额而没有分险种金额的旧页面记录也保留另一险种，不把养老或医疗清零', () => {
+    const medicalTotalOnly = reconcileOfficialPaymentAmounts(
+      {
+        totalAmount: 345.65,
+        status: 'paid',
+        insurance: 'medical',
+        snippet: '医疗保险 合计345.65元',
+      },
+      { pensionAmount: '861.42', medicalAmount: '0.00' },
+    )
+    expect(medicalTotalOnly).toEqual({
+      pensionAmount: 861.42,
+      medicalAmount: 345.65,
+      totalAmount: 1207.07,
+    })
+    const pensionTotalOnly = reconcileOfficialPaymentAmounts(
+      {
+        totalAmount: 861.42,
+        status: 'paid',
+        insurance: 'pension',
+        snippet: '养老保险 合计861.42元',
+      },
+      { pensionAmount: '0.00', medicalAmount: '345.65' },
+    )
+    expect(pensionTotalOnly).toEqual({
+      pensionAmount: 861.42,
+      medicalAmount: 345.65,
+      totalAmount: 1207.07,
+    })
   })
 })
 

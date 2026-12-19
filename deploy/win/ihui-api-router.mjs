@@ -78,6 +78,11 @@ const HEALTH_MATCH = process.env.IHUI_BG_HEALTH_MATCH || '"status":"ok"'
 // 本机回环建连成本可忽略 ⇒ 关闭复用 + 主动探活,比"猜连接还活着"更可靠。
 const UPSTREAM_AGENT = new http.Agent({ keepAlive: false })
 const UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_BG_UPSTREAM_TIMEOUT_MS || 8000)
+// 社保医保官方网厅自动查询需要真浏览器逐页读取,单次可能超过默认 8s 上游超时;
+// 只对该前缀放宽到 120s,避免同步接口被路由器提前 504(前端仍可立即断开)。
+const SOCIAL_INSURANCE_TIMEOUT_MS = Number(
+  process.env.IHUI_BG_SOCIAL_INSURANCE_TIMEOUT_MS || 120000,
+)
 const HEALTH_PROBE_TIMEOUT_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_TIMEOUT_MS || 3000)
 const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVAL_MS || 10000)
 
@@ -1218,6 +1223,9 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   // 直接 504 让客户端快速失败(配合上方健康熔断,正常不会走到这条路)。
   // 必须用一次性计时器从"发出请求"计到"收到响应头",不能对 socket 用 setTimeout ——
   // socket 级空闲计时会误杀复用中的连接。
+  const upstreamTimeoutMs = String(req.url ?? '').startsWith('/api/social-insurance/')
+    ? SOCIAL_INSURANCE_TIMEOUT_MS
+    : UPSTREAM_TIMEOUT_MS
   const respTimer = setTimeout(() => {
     if (wafMidBlocked || settled) return
     if (res.headersSent) {
@@ -1240,16 +1248,16 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
         primary: ports[0],
         secondary: ports[1],
         url: req.url,
-        timeoutMs: UPSTREAM_TIMEOUT_MS,
+        timeoutMs: upstreamTimeoutMs,
       })
       settled = true
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
-    log('error', 'proxy timeout', { port, url: req.url, timeoutMs: UPSTREAM_TIMEOUT_MS })
+    log('error', 'proxy timeout', { port, url: req.url, timeoutMs: upstreamTimeoutMs })
     settled = true
     sendJson(res, 504, { code: 504, message: 'api upstream timeout' })
-  }, UPSTREAM_TIMEOUT_MS)
+  }, upstreamTimeoutMs)
 
   upReq.on('response', (upRes) => {
     clearTimeout(respTimer)

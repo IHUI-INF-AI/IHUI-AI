@@ -17,6 +17,7 @@ import {
   mergeOfficialPaymentRecords,
   parseOfficialPaymentRecords,
   parseOfficialPaymentTables,
+  reconcileOfficialPaymentAmounts,
   type OfficialArrearsItem,
   type OfficialPaymentRecord,
   type OfficialPaymentTableSnapshot,
@@ -116,18 +117,12 @@ export async function syncOfficialPaymentLedger(
     const existing = existingByMonth.get(record.periodMonth)
     // 官方若只给出未缴/欠费,不覆盖人工已确认的已缴记录
     if (existing?.status === 'paid' && record.status !== 'paid') continue
-    let pension = record.pensionAmount ?? money(existing?.pensionAmount)
-    let medical = record.medicalAmount ?? money(existing?.medicalAmount)
-    const total = record.totalAmount ?? Math.round((pension + medical) * 100) / 100
-    if (!record.pensionAmount && !record.medicalAmount && record.totalAmount !== undefined) {
-      if (record.insurance === 'medical' || profile.insuredType === 'resident') {
-        pension = 0
-        medical = record.totalAmount
-      } else if (record.insurance === 'pension') {
-        pension = record.totalAmount
-        medical = 0
-      }
-    }
+    const amounts = reconcileOfficialPaymentAmounts(record, existing, {
+      resident: profile.insuredType === 'resident',
+    })
+    const pension = amounts.pensionAmount
+    const medical = amounts.medicalAmount
+    const total = amounts.totalAmount
     const status = record.status === 'paid' ? 'paid' : 'pending'
     const label = insuranceLabel(record)
     const note =
