@@ -4,20 +4,39 @@
 
 import { formatDateByTemplate } from '@ihui/shared'
 
-export function downloadText(
-  content: string,
+export interface DownloadBlobOptions {
+  /** 延迟释放 blob URL 的毫秒数；默认立即释放，部分浏览器需要延迟以确保下载已启动。 */
+  revokeDelayMs?: number
+}
+
+/** 统一的浏览器文件下载：Blob → ObjectURL → 临时 anchor 点击 → 释放 URL。 */
+export function downloadBlob(
+  blob: Blob,
   filename: string,
-  mimeType: string = 'text/plain',
-): void {
-  const blob = new Blob([content], { type: `${mimeType};charset=utf-8` })
+  options: DownloadBlobOptions = {},
+): string {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   document.body.appendChild(a)
   a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  a.remove()
+  const delay = options.revokeDelayMs
+  if (delay === undefined) {
+    URL.revokeObjectURL(url)
+  } else {
+    setTimeout(() => URL.revokeObjectURL(url), delay)
+  }
+  return url
+}
+
+export function downloadText(
+  content: string,
+  filename: string,
+  mimeType: string = 'text/plain',
+): void {
+  downloadBlob(new Blob([content], { type: `${mimeType};charset=utf-8` }), filename)
 }
 
 export function slugifyForFilename(title: string): string {

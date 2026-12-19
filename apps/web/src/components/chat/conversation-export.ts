@@ -13,6 +13,7 @@
 import { getMessages, exportConversationZip } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadBlob, downloadText } from '@/lib/download'
 import {
   buildConversationMarkdown,
   buildConversationMessagesJson,
@@ -118,30 +119,6 @@ function buildMarkdown(
 /** 序列化为 JSON:字段白名单与 Markdown 共用同一份共享实现 */
 function buildJson(title: string, messages: ExportMessage[]): string {
   return buildConversationMessagesJson(title, toExportMessages(messages), new Date().toISOString())
-}
-
-/** 触发浏览器下载(Blob 方案,内存即弃) */
-function downloadBlob(content: string, filename: string, mime: string): void {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
-
-function downloadBlobFile(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
 }
 
 /** 快照画布几何参数(浅色固定配色,不读 CSS 变量 — 离屏 canvas 无主题上下文) */
@@ -262,7 +239,7 @@ export async function downloadConversationMarkdown(
   const messages = await fetchConversationMessages(id)
   if (!messages.some(isExportableMessage)) return false
   const safeTitle = sanitizeText(title) || 'ai-chat'
-  downloadBlob(
+  downloadText(
     buildMarkdown(safeTitle, messages, roleLabel),
     `${toFileBase(title)}.md`,
     'text/markdown',
@@ -275,7 +252,7 @@ export async function downloadConversationJson(id: string, title: string): Promi
   const messages = await fetchConversationMessages(id)
   if (!messages.some(isExportableMessage)) return false
   const safeTitle = sanitizeText(title) || 'ai-chat'
-  downloadBlob(buildJson(safeTitle, messages), `${toFileBase(title)}.json`, 'application/json')
+  downloadText(buildJson(safeTitle, messages), `${toFileBase(title)}.json`, 'application/json')
   return true
 }
 
@@ -297,7 +274,7 @@ export async function copyConversationMarkdown(
 export async function downloadConversationZip(id: string, title: string): Promise<boolean> {
   const blob = await exportConversationZip(id)
   if (blob.size === 0) return false
-  downloadBlobFile(blob, `${toFileBase(title)}.zip`)
+  downloadBlob(blob, `${toFileBase(title)}.zip`)
   return true
 }
 
@@ -311,7 +288,7 @@ export async function downloadConversationSnapshot(
   if (!messages.some(isExportableMessage)) return false
   const blob = renderSnapshotBlob(sanitizeText(title) || 'ai-chat', messages, roleLabel)
   if (!blob) throw new Error('snapshot render failed')
-  downloadBlobFile(blob, `${toFileBase(title)}.png`)
+  downloadBlob(blob, `${toFileBase(title)}.png`)
   return true
 }
 
@@ -354,7 +331,7 @@ export async function downloadConversationShareCard(
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   URL.revokeObjectURL(url)
   if (!png) throw new Error('snapshot render failed')
-  downloadBlobFile(png, `${toFileBase(title)}.png`)
+  downloadBlob(png, `${toFileBase(title)}.png`)
   return true
 }
 

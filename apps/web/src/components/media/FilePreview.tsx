@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
 import { copyBlobToClipboard } from '@/lib/clipboard'
+import { downloadBlob } from '@/lib/download'
 import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
@@ -469,16 +470,10 @@ function ImagePreview({
       // 浏览器对跨域 URL 会忽略 download 属性(变成一次导航),所以先把字节取到手再落盘;
       // 取不到(被 CORS 拒 / 网络错 / 超上限)一律报失败,不播报"已保存"(G-851)。
       const blob = await fetchGatedBlob(current.url)
-      const objectUrl = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = objectUrl
-      a.download = downloadFilenameFor(current.name, `image-${active + 1}`, blob.type)
-      a.rel = 'noopener'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      // 同一 tick revoke 会被部分浏览器当成取消下载(仓内同款见 ai-career/page.tsx)
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      // 延迟释放 ObjectURL，避免部分浏览器把下载当成取消
+      downloadBlob(blob, downloadFilenameFor(current.name, `image-${active + 1}`, blob.type), {
+        revokeDelayMs: 1000,
+      })
       setTransfer({ kind: 'save', result: 'success' })
     } catch {
       // 下载被宿主拦下(无手势 / 策略拒绝 / 取体被拒)时**明说失败**,不静默吞

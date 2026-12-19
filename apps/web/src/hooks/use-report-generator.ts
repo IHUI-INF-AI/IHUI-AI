@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { exportMyReport } from '@ihui/api-client'
+import { downloadBlob } from '@/lib/download'
 
 export type ReportFormat = 'pdf' | 'excel' | 'json'
 
@@ -47,21 +48,13 @@ export function useReportGenerator(): UseReportGeneratorReturn {
       // 文件流(pdf/excel)→ blob 下载
       if (contentType.includes('application/pdf') || contentType.includes('spreadsheetml')) {
         const blob = await resp.blob()
-        const url = URL.createObjectURL(blob)
         // 从 Content-Disposition 解析文件名
         const cd = resp.headers.get('Content-Disposition') ?? ''
         const match = /filename="?([^";]+)"?/.exec(cd)
         const filename = match?.[1] ?? `student-report.${config.format === 'pdf' ? 'pdf' : 'xlsx'}`
-        // 创建临时 a 标签触发浏览器下载
-        const a = document.createElement('a')
-        a.href = url
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        // 释放 blob URL(延迟 1 秒以保障下载已开始)
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-        return { downloadUrl: url }
+        // 延迟释放 ObjectURL(1 秒)以保障下载已开始
+        const downloadUrl = downloadBlob(blob, filename, { revokeDelayMs: 1000 })
+        return { downloadUrl }
       }
 
       // JSON 数据

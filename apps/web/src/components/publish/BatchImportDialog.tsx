@@ -46,6 +46,7 @@ import {
   type BatchImportResult,
 } from '@ihui/api-client'
 import { useToast } from '@/hooks/use-toast'
+import { downloadBlob } from '@/lib/download'
 
 export interface BatchImportDialogProps {
   readonly open: boolean
@@ -80,15 +81,7 @@ function parseCsv(text: string): BatchImportRow[] {
 }
 
 function downloadCsv(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename)
 }
 
 export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImportDialogProps) {

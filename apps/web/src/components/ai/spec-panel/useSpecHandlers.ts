@@ -9,6 +9,7 @@
 import * as React from 'react'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import type { SpecGenerateOutput } from '@ihui/types'
 import type { SpecScopeType } from '@ihui/shared/spec'
 import type {
@@ -254,7 +255,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
       void refreshHistory()
     } catch (e) {
-      toast.error(t('specGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('specGenerateFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setLoading(false)
     }
@@ -311,7 +314,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
     } catch (e) {
-      toast.error(t('diffGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('diffGenerateFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setDiffLoading(false)
     }
@@ -373,7 +378,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
     } catch (e) {
-      toast.error(t('patchApplyFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('patchApplyFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setConfirmLoading(false)
     }
@@ -481,7 +488,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         description: r.data.fallback ? t('tasksSplitFallbackDesc') : t('tasksSplitSmartDesc'),
       })
     } catch (e) {
-      toast.error(t('splitTasksFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('splitTasksFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setTasksLoading(false)
     }
@@ -496,15 +505,10 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
     })
     const heading = t('tasksExportHeading', { date: new Date().toISOString().slice(0, 10) })
     const text = `\n## ${heading}\n\n${lines.join('\n')}\n`
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `spec-tasks-${Date.now()}.md`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([text], { type: 'text/plain;charset=utf-8' }),
+      `spec-tasks-${Date.now()}.md`,
+    )
     toast.success(t('tasksExported'), { description: t('tasksExportedDesc') })
   }, [tasksResult, t])
 
@@ -569,7 +573,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       toast.success(t('watchStarted'), { description: r.data.watchPath })
       void refreshWatchStatus()
     } catch (e) {
-      toast.error(t('watchStartFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('watchStartFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setWatchLoading(false)
     }
@@ -591,7 +597,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         toast.success(t('watchStopped'))
         void refreshWatchStatus()
       } catch (e) {
-        toast.error(t('watchStopFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error(t('watchStopFailed'), {
+          description: e instanceof Error ? e.message : String(e),
+        })
       } finally {
         setWatchLoading(false)
       }
@@ -664,7 +672,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       }
       setPipelineStatus(r.data)
     } catch (e) {
-      toast.error(t('statusQueryFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('statusQueryFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     }
   }, [activeWorkspacePath, pipelineIdInput, pipelineResult, scopeType, scopePath, t])
 
@@ -783,7 +793,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       setNewBranchName('')
       void refreshBranches()
     } catch (e) {
-      toast.error(t('branchCreateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('branchCreateFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setBranchLoading(false)
     }
@@ -873,7 +885,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }
         setBranchDiffResult(r.data)
       } catch (e) {
-        toast.error(t('branchDiffFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error(t('branchDiffFailed'), {
+          description: e instanceof Error ? e.message : String(e),
+        })
       } finally {
         setBranchLoading(false)
       }
@@ -914,7 +928,9 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         description: t('sectionsDesc', { count: r.data.sections.length }),
       })
     } catch (e) {
-      toast.error(t('smartGenerateFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('smartGenerateFailed'), {
+        description: e instanceof Error ? e.message : String(e),
+      })
     } finally {
       setGenLoading(false)
     }
@@ -932,15 +948,10 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
     }
     if (!content) return
     const ext = tabMode === 'diff' || tabMode === 'codegen' ? 'diff' : 'md'
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `spec-${Date.now()}.${ext}`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([content], { type: 'text/plain;charset=utf-8' }),
+      `spec-${Date.now()}.${ext}`,
+    )
   }, [result, tabMode, diffResult, applyResult])
 
   return {

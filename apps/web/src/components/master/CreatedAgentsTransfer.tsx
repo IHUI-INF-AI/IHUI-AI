@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Upload } from 'lucide-react'
 
 import { MasterButton } from './master-button'
+import { downloadBlob } from '@/lib/download'
 import { masterApi as api } from './master-api'
 import { describeMasterError } from './master-error-text'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -59,14 +60,9 @@ export function CreatedAgentsTransfer({ ctx }: { ctx: CreatedAgentsCtx }) {
         return
       }
       const text = serializeAgentPack(buildAgentPack(agents))
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = agentPackFilename()
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      downloadBlob(new Blob([text], { type: 'application/json' }), agentPackFilename(), {
+        revokeDelayMs: 1000,
+      })
       ctx.setError('')
       ctx.setNotice(t('exported', { count: agents.length }))
     } catch (err) {
