@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
+import { escapeHtml } from '@ihui/shared/artifact/render'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { useGenAppRender } from './render-context'
@@ -18,16 +19,8 @@ import { useGenAppRender } from './render-context'
 const BRIDGE_CHANNEL = 'ihui-gen-app-bridge'
 const RESULT_CHANNEL = 'ihui-gen-app-bridge-result'
 
-function escapeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-}
-
 function nonceAttribute(nonce?: string): string {
-  return nonce ? ` nonce="${escapeHtmlAttribute(nonce)}"` : ''
+  return nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
 }
 
 /**
@@ -72,11 +65,7 @@ function hasScope(manifest: SandboxManifest, collection: string, mode: 'read' | 
   })
 }
 
-function bridgeScript(
-  timeoutText: string,
-  requestFailedText: string,
-  nonce?: string,
-): string {
+function bridgeScript(timeoutText: string, requestFailedText: string, nonce?: string): string {
   return `<script${nonceAttribute(nonce)}>
 (() => {
   let seq = 0;

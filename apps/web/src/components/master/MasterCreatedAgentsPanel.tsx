@@ -14,6 +14,7 @@
 
 import { useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { formatDateTimeFields } from '@/lib/format'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
@@ -175,7 +176,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
         )}
         {view !== 'all' && updatedAt && hasDefinitions && (
           <p className="mt-5 text-center text-size-caption text-master-ink-faint">
-            {t('autoRefresh', { time: updatedAt.toLocaleTimeString(locale) })}
+            {t('autoRefresh', {
+              time: formatDateTimeFields(
+                updatedAt,
+                { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+                { locale },
+              ),
+            })}
           </p>
         )}
       </div>

@@ -15,7 +15,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { Card, CardContent, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { formatDurationMinute } from '@/lib/format'
+import { formatDateTimeFields, formatDurationMinute } from '@/lib/format'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
 import type { ContentPerformance } from '@/lib/publish/top-content'
 
@@ -377,7 +377,11 @@ export function AnalyticsDashboard({
                         </td>
                         <td className="px-3 text-muted-foreground">
                           {a.lastPublishedAt
-                            ? new Date(a.lastPublishedAt).toLocaleDateString(locale)
+                            ? formatDateTimeFields(
+                                a.lastPublishedAt,
+                                { year: 'numeric', month: 'numeric', day: 'numeric' },
+                                { locale },
+                              )
                             : '-'}
                         </td>
                         <td className="px-3">

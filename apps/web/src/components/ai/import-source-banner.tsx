@@ -27,6 +27,7 @@ import { Download, MessagesSquare, Sparkles, Users } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { formatSpeakerList, type ImportProvenance } from '@ihui/shared/import-analysis'
 import { Tooltip } from '@/components/feedback'
 
@@ -42,12 +43,8 @@ const SOURCE_LABEL_KEY: Record<ImportProvenance['source'], string> = {
   wechat: 'sourceWechat',
 }
 
-/** 时间跨度的展示格式(短日期;跨年时由 toLocaleDateString 自动带年) */
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-}
+/** 时间跨度的展示字段(短日期;跨年时自动带年,沿用运行环境语言) */
+const DATE_FIELDS = { year: 'numeric', month: '2-digit', day: '2-digit' } as const
 
 export interface ImportSourceBannerProps {
   readonly provenance: ImportProvenance
@@ -124,8 +121,8 @@ export function ImportSourceBanner({
       {hasRange && (
         <p className="text-muted-foreground" data-testid="import-source-range">
           {t('bannerRange', {
-            from: new Date(provenance.startedAt!).toLocaleDateString(undefined, DATE_FORMAT),
-            to: new Date(provenance.endedAt!).toLocaleDateString(undefined, DATE_FORMAT),
+            from: formatDateTimeFields(provenance.startedAt, DATE_FIELDS, { locale: null }),
+            to: formatDateTimeFields(provenance.endedAt, DATE_FIELDS, { locale: null }),
           })}
         </p>
       )}

@@ -16,6 +16,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button, Card, CardContent, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 
 export type TaskStatus = 'scheduled' | 'published' | 'failed' | 'draft'
 
@@ -271,10 +272,11 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                       <span className="text-size-badge text-muted-foreground">{task.platform}</span>
                     )}
                     <span className="text-size-badge text-muted-foreground">
-                      {new Date(task.scheduledAt).toLocaleTimeString(locale, {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {formatDateTimeFields(
+                        task.scheduledAt,
+                        { hour: '2-digit', minute: '2-digit' },
+                        { locale },
+                      )}
                     </span>
                   </div>
                 ))}

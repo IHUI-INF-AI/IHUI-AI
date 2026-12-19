@@ -21,6 +21,7 @@ import Link from 'next/link'
 import { Loader2, PackageOpen, RefreshCw } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { formatDateTimeFields } from '@/lib/format'
 import { ArtifactCard, EmptyState } from './conversation-artifacts-card'
 import { useConversationArtifacts } from './conversation-artifacts-feed'
 import { MasterButton } from './master-button'
@@ -157,7 +158,12 @@ export function MasterConversationArtifactsPanel({
             </ul>
             {updatedAt && (
               <p className="mt-5 text-center text-size-caption text-master-ink-faint">
-                每 5 秒自动刷新 · 最近 {updatedAt.toLocaleTimeString('zh-CN')}
+                每 5 秒自动刷新 · 最近{' '}
+                {formatDateTimeFields(
+                  updatedAt,
+                  { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+                  { locale: 'zh-CN' },
+                )}
               </p>
             )}
           </>

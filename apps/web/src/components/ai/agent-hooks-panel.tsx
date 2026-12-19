@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Bell, Plus, Trash2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { droppedNotice } from '@/lib/bounded-append'
 import {
   AGENT_HOOK_ACTIONS,
@@ -209,7 +210,11 @@ export function AgentHooksPanel() {
                 className="flex items-baseline gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-size-caption"
               >
                 <span className="shrink-0 font-mono text-muted-foreground">
-                  {new Date(e.at).toLocaleTimeString()}
+                  {formatDateTimeFields(
+                    e.at,
+                    { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+                    { locale: null, empty: '' },
+                  )}
                 </span>
                 <span className="shrink-0 font-medium">{t(`event.${e.event}`)}</span>
                 {e.summary && (
