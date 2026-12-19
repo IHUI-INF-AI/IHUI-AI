@@ -480,4 +480,71 @@ def test_round6_full_tank_fill_uses_current_fuel_level():
         [_call("fillFuelTank", fuelAmount=30.0)], full_goal, {}
     )
     assert no_status[0].args["fuelAmount"] == 30.0
+
+
+def test_round8_copied_file_cwd_context_adds_cd_before_operation():
+    from app.services.multi_action_guard import (
+        copied_file_destination,
+        copied_folder_cd_target,
+    )
+
+    assert copied_file_destination(
+        "mv", {"source": "a.txt", "destination": "archive"}
+    ) == ("a.txt", "archive")
+    assert copied_file_destination(
+        "mv", {"source": "a.txt", "destination": "renamed.txt"}
+    ) is None
+    assert copied_file_destination(
+        "cp", {"source": "summary.txt", "destination": "Research2023"}
+    ) == ("summary.txt", "Research2023")
+
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._run_goal = "Post review, organize the lines in 'summary.txt' alphabetically."
+    loop._focus_file = ""
+    loop._focus_folders = []
+    loop._copied_file_folders = {}
+    loop._current_folder = ""
+    loop._remember_file_focus(
+        "cp", {"source": "summary.txt", "destination": "Research2023"}
+    )
+    assert copied_folder_cd_target(
+        [_call("sort", file_name="summary.txt")],
+        loop._run_goal,
+        loop._copied_file_folders,
+        loop._current_folder,
+        ["cd", "sort"],
+    ) == "Research2023"
+
+    schema = [
+        {"function": {"name": "cd"}},
+        {"function": {"name": "sort"}},
+    ]
+    calls = [
+        ToolCall(id="c1", name="sort", args={"file_name": "summary.txt"})
+    ]
+    repaired = loop._repair_copied_file_cwd_calls(calls, schema)
+    assert [c.name for c in repaired] == ["cd", "sort"]
+    assert repaired[0].args == {"folder": "Research2023"}
+
+    # 已经 cd 进目标目录后不再重复补;带路径或显式 cd 的调用也不动。
+    loop._remember_file_focus("cd", {"folder": "Research2023"})
+    assert loop._repair_copied_file_cwd_calls(calls, schema) == calls
+    assert copied_folder_cd_target(
+        [_call("sort", file_name="Research2023/summary.txt")],
+        loop._run_goal,
+        loop._copied_file_folders,
+        "",
+        ["cd", "sort"],
+    ) is None
+    explicit_cd = [
+        ToolCall(id="c0", name="cd", args={"folder": "Research2023"}),
+        *calls,
+    ]
+    assert copied_folder_cd_target(
+        explicit_cd,
+        loop._run_goal,
+        loop._copied_file_folders,
+        "",
+        ["cd", "sort"],
+    ) is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

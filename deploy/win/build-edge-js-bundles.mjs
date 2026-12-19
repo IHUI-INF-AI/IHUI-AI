@@ -28,6 +28,11 @@ const ROUTES = [
   '/vip/enterprise', '/vip', '/vip/details', '/vip/license', '/vip/referral',
   '/vip/refund', '/agreement/user-agreement', '/agreement/privacy-policy',
   '/models-pricing', '/login',
+  // 2026-12-19：登录后应用页同样并入单包清单（边缘对这类动态 SSR 页逐请求改写脚本标签，不走缓存）。
+  // 实测这 13 条路由的初始脚本都完整包含公开页 85 个公共核心 chunk，不改变公开页 head/tail 包。
+  '/chat', '/master', '/agent-workbench', '/apps', '/automations',
+  '/domains/hr', '/finance-ai', '/finance-accounting',
+  '/domains/ai', '/domains/edu', '/domains/content', '/domains/trade', '/domains/personal',
 ]
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
