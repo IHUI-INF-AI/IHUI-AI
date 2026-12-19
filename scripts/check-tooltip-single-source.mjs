@@ -22,6 +22,8 @@
  *   T3 手写提示气泡(role="tooltip",canonical 除外)必须复用 TOOLTIP_SURFACE_CLASS,
  *      否则必须写 `tooltip-exempt: <原因>` 豁免(仅允许非文字气泡等特例)
  *   T4 禁止在 apps/web、packages/ui-react、apps/extension 新增第二个 *tooltip* 组件文件
+ *   T5 禁止在非唯一实现文件内再声明名为 Tooltip 的本地组件(典型:为绕开统一实现
+ *      手写 function Tooltip(...) 的悬浮气泡;一律改用 @ihui/ui-react/tooltip)
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -49,6 +51,7 @@ const ROLE_TOOLTIP_RE = /role\s*=\s*["']tooltip["']/
 const SURFACE_RE = /\bTOOLTIP_SURFACE_CLASS\b/
 const EXEMPT_RE = /tooltip-exempt:\s*\S+/
 const SHIM_RE = /export\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*['"]@ihui\/ui-react\/tooltip['"]/
+const INLINE_TOOLTIP_DECL_RE = /\b(?:function|const|let|var)\s+Tooltip\b/
 
 function git(args) {
   return execFileSync('git', args, {
@@ -122,6 +125,14 @@ function handwrittenProblems(src, file) {
   ]
 }
 
+function inlineTooltipProblems(src, file) {
+  if (file === CANONICAL || file === SHIM) return []
+  if (!INLINE_TOOLTIP_DECL_RE.test(stripLineComments(src))) return []
+  return [
+    '声明了本地 Tooltip 组件(绕开全站唯一实现):删除本地组件,改用 @ihui/ui-react/tooltip 或 @/components/feedback 的 Tooltip',
+  ]
+}
+
 // ─── 自检 ─────────────────────────────────────────────────────
 function selfTest() {
   const cases = [
@@ -158,6 +169,20 @@ function selfTest() {
         '<div role="tooltip" className="rounded-xl bg-popover" />',
         'apps/web/x.tsx',
       ).length > 0,
+    ],
+    [
+      'T5 反例:本地自建 Tooltip 组件',
+      inlineTooltipProblems(
+        'function Tooltip({ label }: { label: string }) { return <div>{label}</div> }',
+        'apps/web/x.tsx',
+      ).length > 0,
+    ],
+    [
+      'T5 正例:普通提示内容组件不叫 Tooltip',
+      inlineTooltipProblems(
+        'function ShortcutHint({ label }: { label: string }) { return <span>{label}</span> }',
+        'apps/web/x.tsx',
+      ).length === 0,
     ],
   ]
   let failed = 0
@@ -209,7 +234,7 @@ function listCandidateFiles() {
       'grep',
       '-l',
       '-E',
-      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:',
+      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip',
       'HEAD',
       '--',
       ...SCAN_ROOTS,
@@ -265,6 +290,7 @@ for (const file of files) {
     for (const detail of directRadixProblems(src)) add('T2', file, detail)
   }
   for (const detail of handwrittenProblems(src, file)) add('T3', file, detail)
+  for (const detail of inlineTooltipProblems(src, file)) add('T5', file, detail)
 }
 
 // ─── 报告 ─────────────────────────────────────────────────────
@@ -282,7 +308,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

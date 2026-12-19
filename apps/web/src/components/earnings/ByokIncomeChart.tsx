@@ -14,6 +14,8 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@ihui/ui-react'
 import { formatCny } from '@/lib/display-currency'
 import type { ByokIncomePoint } from '@/hooks/use-earnings'
+import { cn } from '@/lib/utils'
+import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 
 interface Props {
   data: ByokIncomePoint[]
@@ -73,7 +75,14 @@ export function ByokIncomeChart({ data, loading }: Props) {
                       style={{ height: `${h}%`, marginTop: 'auto' }}
                     />
                     {isHover && (
-                      <div className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-line-container-strong bg-popover px-2 py-1 text-label shadow-elevation-md">
+                      <div
+                        className={cn(
+                          'pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap',
+                          TOOLTIP_SURFACE_CLASS,
+                          TOOLTIP_MOTION_CLASS,
+                          'slide-in-from-bottom-1',
+                        )}
+                      >
                         <span className="font-medium text-emerald-600 dark:text-emerald-400">
                           {formatCny(p.amount, { digits: 2 })}
                         </span>

@@ -152,8 +152,10 @@ export function PortalPanel({
       data-testid={testId}
       className={cn(
         zIndexClassName,
-        // 手写 tooltip 角色(如拓扑图节点详情)与全站 Tooltip 共用同一套进出场动效。
+        // 手写 tooltip 角色(如拓扑图节点详情)与全站 Tooltip 共用同一套进出场动效,
+        // 4px 滑入方向跟随浮层在锚点上方/下方。
         role === 'tooltip' && TOOLTIP_MOTION_CLASS,
+        role === 'tooltip' && (side === 'top' ? 'slide-in-from-bottom-1' : 'slide-in-from-top-1'),
         className,
       )}
       style={{ ...panelStyle, ...style }}

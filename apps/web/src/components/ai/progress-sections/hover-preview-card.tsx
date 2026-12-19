@@ -112,8 +112,9 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
       ref={cardRef}
       className={cn(
         'pointer-events-none fixed z-popover w-[240px] rounded-md border border-line-container-strong bg-popover p-2 text-popover-foreground shadow-elevation-md',
-        // 动效与全站 Tooltip 同源:200ms 淡入 + 95%→100% 微缩放(项目统一缓动)。
+        // 动效与全站 Tooltip 同源:200ms 淡入 + 95%→100% 微缩放 + 4px 方向滑入(项目统一缓动)。
         TOOLTIP_MOTION_CLASS,
+        'slide-in-from-left-1',
         className,
       )}
       style={{ left: position.x, top: position.y }}

@@ -73,35 +73,42 @@ interface FloatIndicatorDotProps extends React.ButtonHTMLAttributes<HTMLButtonEl
  * - children 透传(如 QueryThumbRail 的 hover tooltip)
  * 豁免 5:≤8px 装饰指示点(AGENTS.md 第 4 节"装饰点"豁免项,守门脚本应放行)
  */
-export function FloatIndicatorDot({
-  active,
-  colorCls,
-  /** rounded-full 豁免:≤8px 装饰指示点 */
-  shapeCls = DEFAULT_SHAPE_CLS,
-  className = '',
-  children,
-  ...rest
-}: FloatIndicatorDotProps) {
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`group relative flex items-center justify-center ${
-        /**
-         * 选中态是 16×8 的**竖向条**,若沿用圆形形状类(半径 ≥ 短边一半),渲染出来就是胶囊
-         * —— 用户 2026-09-27 定档:本项目不允许出现胶囊型,且不保留任何豁免通道。
-         * 因此选中态显式取最小档 rounded-md(2px),非选中的 8×8 装饰点仍是正圆(方形盒 + 半径
-         * ≥ 半边长 = 圆,不是胶囊)。
-         */
-        active ? 'rounded-md' : shapeCls
-      } transition-all duration-300 ${
-        active
-          ? `${INDICATOR_PILL_SIZE} ${colorCls}`
-          : `origin-center hover:scale-125 bg-zinc-400 hover:bg-zinc-500 ${INDICATOR_DOT_SIZE}`
-      } ${className}`}
-    >
-      {children}
-    </button>
-  )
-}
+export const FloatIndicatorDot = React.forwardRef<HTMLButtonElement, FloatIndicatorDotProps>(
+  function FloatIndicatorDot(
+    {
+      active,
+      colorCls,
+      /** rounded-full 豁免:≤8px 装饰指示点 */
+      shapeCls = DEFAULT_SHAPE_CLS,
+      className = '',
+      children,
+      ...rest
+    },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        {...rest}
+        className={`group relative flex items-center justify-center ${
+          /**
+           * 选中态是 16×8 的**竖向条**,若沿用圆形形状类(半径 ≥ 短边一半),渲染出来就是胶囊
+           * —— 用户 2026-09-27 定档:本项目不允许出现胶囊型,且不保留任何豁免通道。
+           * 因此选中态显式取最小档 rounded-md(2px),非选中的 8×8 装饰点仍是正圆(方形盒 + 半径
+           * ≥ 半边长 = 圆,不是胶囊)。
+           */
+          active ? 'rounded-md' : shapeCls
+        } transition-all duration-300 ${
+          active
+            ? `${INDICATOR_PILL_SIZE} ${colorCls}`
+            : `origin-center hover:scale-125 bg-zinc-400 hover:bg-zinc-500 ${INDICATOR_DOT_SIZE}`
+        } ${className}`}
+      >
+        {children}
+      </button>
+    )
+  },
+)
+FloatIndicatorDot.displayName = 'FloatIndicatorDot'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

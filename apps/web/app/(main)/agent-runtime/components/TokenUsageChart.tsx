@@ -11,6 +11,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { cn } from '@/lib/utils'
+import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 
 export interface TokenUsageItem {
   sessionLabel: string
@@ -137,7 +139,14 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                     />
                     <div className="w-full bg-primary" style={{ height: `${promptH}%` }} />
                     {hoverIdx === i && (
-                      <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-line-container-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md">
+                      <div
+                        className={cn(
+                          'pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap',
+                          TOOLTIP_SURFACE_CLASS,
+                          TOOLTIP_MOTION_CLASS,
+                          'slide-in-from-bottom-1',
+                        )}
+                      >
                         <div>{d.sessionLabel}</div>
                         <div className="text-primary">Prompt: {formatToken(d.prompt)}</div>
                         <div className="text-primary/60">
