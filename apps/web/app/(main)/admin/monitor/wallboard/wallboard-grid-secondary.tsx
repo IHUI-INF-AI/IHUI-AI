@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
 'use client'
 
-import * as React from 'react'
 import { isNum, isUnset, thresholdTone } from './unknown-state'
 import { Database, Globe, Wallet } from 'lucide-react'
 import { EChart } from '@/components/charts/EChart'
