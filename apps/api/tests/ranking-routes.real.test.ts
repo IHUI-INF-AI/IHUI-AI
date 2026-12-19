@@ -334,7 +334,7 @@ describe('ranking-routes — 路由层真实 DB 集成测试', () => {
     const usersList = body.data.lists.find((l: { key: string }) => l.key === 'users')
     expect(usersList).toEqual({
       key: 'users',
-      name: '用户积分榜',
+      name: '用户智汇值榜',
       periods: ['day', 'week', 'month', 'total'],
     })
     const agentsList = body.data.lists.find((l: { key: string }) => l.key === 'agents')

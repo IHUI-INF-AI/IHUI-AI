@@ -53,7 +53,7 @@ describe('buildHomeTickerItems 首页动态播报装配', () => {
   it('排序:置顶公告 → 进行中活动 → 上新公告 → 其余公告 → 即将开始活动', () => {
     const items = buildHomeTickerItems(
       [
-        { id: 'a-old-update', title: '上新(旧的)', type: 'update', publishedAt: iso(-20 * DAY) },
+        { id: 'a-update', title: '上新公告', type: 'update', publishedAt: iso(-2 * DAY) },
         {
           id: 'a-pinned',
           title: '置顶通知',
@@ -86,7 +86,7 @@ describe('buildHomeTickerItems 首页动态播报装配', () => {
     expect(items.map((i) => i.text)).toEqual([
       '置顶通知',
       '进行中的活动',
-      '上新(旧的)',
+      '上新公告',
       '新的提醒',
       '即将开始的活动',
     ])
@@ -149,6 +149,56 @@ describe('buildHomeTickerItems 首页动态播报装配', () => {
       NOW,
     )
     expect(items.map((i) => i.id)).toEqual(['act-e5'])
+  })
+
+  it('过期公告自动下条:维护日期已过、超保鲜期的旧上新、显式过期均隐藏,有效公告保留', () => {
+    const items = buildHomeTickerItems(
+      [
+        {
+          id: 'm-old',
+          title: '计划维护通知：12 月 10 日凌晨',
+          type: 'maintenance',
+          isPinned: true,
+          publishedAt: iso(-2 * DAY),
+        },
+        {
+          id: 'u-old',
+          title: '平台功能更新：跨端共享屏收编',
+          type: 'update',
+          isPinned: true,
+          publishedAt: iso(-12 * DAY),
+        },
+        {
+          id: 'e-past',
+          title: '显式过期公告',
+          type: 'info',
+          publishedAt: iso(-1 * HOUR),
+          expiresAt: iso(-1 * HOUR),
+        },
+        {
+          id: 'w-keep',
+          title: '安全提醒：请勿在公开渠道分享账号密码',
+          type: 'warning',
+          publishedAt: iso(-12 * DAY),
+        },
+        {
+          id: 'm-keep',
+          title: '计划维护通知：12 月 22 日凌晨',
+          type: 'maintenance',
+          publishedAt: iso(-1 * DAY),
+        },
+        {
+          id: 'e-future',
+          title: '长期有效公告',
+          type: 'info',
+          publishedAt: iso(-60 * DAY),
+          expiresAt: iso(10 * DAY),
+        },
+      ],
+      [],
+      NOW,
+    )
+    expect(items.map((i) => i.id)).toEqual(['ann-m-keep', 'ann-w-keep', 'ann-e-future'])
   })
 
   it(`最多只出 ${HOME_TICKER_LIMIT} 条`, () => {

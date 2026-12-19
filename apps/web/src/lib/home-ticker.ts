@@ -56,6 +56,7 @@ export interface TickerAnnouncement {
   type?: string
   isPinned?: boolean
   publishedAt?: string
+  expiresAt?: string
 }
 
 export interface TickerActivity {
@@ -73,6 +74,52 @@ export const HOME_TICKER_LIMIT = 10
 export const TICKER_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 /** 活动预告提前上条的窗口:只预告 14 天内开始的活动 */
 export const TICKER_UPCOMING_WINDOW_MS = 14 * 24 * 60 * 60 * 1000
+
+/** 无 expiresAt 时的自动保鲜期:过期的旧公告自动下条,避免「最新动态」长期挂着旧内容 */
+const TICKER_UPDATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+const TICKER_MAINTENANCE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+const TICKER_WARNING_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+const TICKER_NOTICE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+const TICKER_CST_OFFSET_MS = 8 * 60 * 60 * 1000
+
+/**
+ * 维护通知标题里常写「12 月 10 日凌晨」:按北京时间取该日期次日零点为过期点,
+ * 这样即使后台忘了填 expiresAt,过了维护日也会自动下条。
+ */
+function maintenanceTitleExpiryMs(title: string, now: number): number | null {
+  const m = /(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(title)
+  if (!m) return null
+  const month = Number(m[2])
+  const day = Number(m[3])
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null
+  const yearNow = new Date(now + TICKER_CST_OFFSET_MS).getUTCFullYear()
+  let year = m[1] ? Number(m[1]) : yearNow
+  let expiry = Date.UTC(year, month - 1, day + 1, 0, 0, 0) - TICKER_CST_OFFSET_MS
+  // 未写年份且命中的日期在半年之后,视为上一年的旧维护通知(跨年期间仍能正确下条)
+  if (!m[1] && expiry - now > 180 * 24 * 60 * 60 * 1000) {
+    expiry = Date.UTC(year - 1, month - 1, day + 1, 0, 0, 0) - TICKER_CST_OFFSET_MS
+  }
+  return expiry
+}
+
+function isAnnouncementExpired(a: TickerAnnouncement, now: number): boolean {
+  const explicit = toTime(a.expiresAt)
+  if (Number.isFinite(explicit)) return explicit <= now
+  const published = toTime(a.publishedAt)
+  if (a.type === 'maintenance') {
+    const parsed = maintenanceTitleExpiryMs(a.title, now)
+    if (parsed !== null) return parsed <= now
+    return Number.isFinite(published) && now - published > TICKER_MAINTENANCE_MAX_AGE_MS
+  }
+  if (!Number.isFinite(published)) return false
+  const maxAge =
+    a.type === 'warning'
+      ? TICKER_WARNING_MAX_AGE_MS
+      : a.type === 'update'
+        ? TICKER_UPDATE_MAX_AGE_MS
+        : TICKER_NOTICE_MAX_AGE_MS
+  return now - published > maxAge
+}
 
 function kindOfAnnouncement(type: string | undefined): TickerKind {
   switch (type) {
@@ -99,13 +146,15 @@ export function buildHomeTickerItems(
   now: number = Date.now(),
   highlights: readonly TickerHighlight[] = [],
 ): TickerItem[] {
-  // 防御性排序:后端已置顶+时间倒序,这里再排一次防数据源变化
-  const sortedAnns = [...announcements].sort((a, b) => {
-    if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1
-    const ta = toTime(a.publishedAt)
-    const tb = toTime(b.publishedAt)
-    return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0)
-  })
+  // 防御性排序:后端已置顶+时间倒序,这里再排一次防数据源变化；过期公告先行剔除
+  const sortedAnns = [...announcements]
+    .filter((a) => !isAnnouncementExpired(a, now))
+    .sort((a, b) => {
+      if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1
+      const ta = toTime(a.publishedAt)
+      const tb = toTime(b.publishedAt)
+      return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0)
+    })
 
   const toAnnItem = (a: TickerAnnouncement): TickerItem => {
     const published = toTime(a.publishedAt)

@@ -697,7 +697,7 @@ const mimo: OfficialPriceEntry[] = [
     billingMode: 'free',
     source: MIMO_PRICING,
     retrievedAt: AT,
-    note: '官方 TTS 系列限时免费(0x 积分)',
+    note: '官方 TTS 系列限时免费(0x 智汇值)',
   },
   {
     providerCode: 'mimo',

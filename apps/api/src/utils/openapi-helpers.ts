@@ -75,7 +75,7 @@ export const IHUI_OPENAPI_TAGS = [
   { name: 'Terminal', description: '终端 PTY 管理(创建 / 读写 / 关闭)' },
   { name: 'Auth', description: '认证(登录 / 注册 / 2FA / Token 刷新)' },
   { name: 'Users', description: '用户管理(资料 / 偏好 / 注销)' },
-  { name: 'Wallet', description: '钱包与积分(余额 / 充值 / 流水)' },
+  { name: 'Wallet', description: '钱包与智汇值(余额 / 充值 / 流水)' },
   { name: 'Finance', description: '财务(订单 / 退款 / 对账)' },
   { name: 'Payment', description: '支付(微信 / PayPal / 支付宝)' },
   { name: 'Order', description: '订单管理(创建 / 状态 / 履约)' },
