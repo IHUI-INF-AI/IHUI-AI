@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -72,18 +73,13 @@ export default function AdminDistributionSettlementsPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmtDate = (v: string | null | undefined) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmtDate = (v: string | null | undefined) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period

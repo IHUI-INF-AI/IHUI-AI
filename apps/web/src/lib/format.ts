@@ -275,6 +275,18 @@ export function formatDateTimeWithSeconds(
  * 本函数不指定 dateStyle —— 这一格是"文章发布时间 / 协议生效日期"用的紧凑形态。
  * 此前 articles/hot、articles/[id]、comments、AgreementDialog 四个文件各写一份逐字相同的副本。
  */
+/** 用指定 Intl 选项格式化日期；空值/无效日期回退为空串(默认 '-')。 */
+export function formatIntlDate(
+  value: unknown,
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+  empty = '-',
+): string {
+  const date = value === null || value === undefined || value === '' ? null : toValidDate(value)
+  if (!date) return empty
+  return new Intl.DateTimeFormat(locale, options).format(date)
+}
+
 export function formatLocaleDate(value: unknown, options: { locale?: string } = {}): string {
   const date = toValidDate(value)
   if (!date) return '-'
@@ -401,19 +413,6 @@ export function formatDurationMinute(ms: number): string {
   if (ms < 1000) return `${ms}ms`
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
   return `${(ms / 60_000).toFixed(1)}min`
-}
-
-/**
- * 剩余秒数转可读文本（下载预计剩余时间）：小于 1 分钟按秒，否则按分/时。
- */
-export function formatDurationShort(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '0s'
-  const total = Math.round(seconds)
-  if (total < 60) return `${total}s`
-  const minutes = Math.floor(total / 60)
-  if (minutes < 60) return `${minutes}m ${total % 60}s`
-  const hours = Math.floor(minutes / 60)
-  return `${hours}h ${minutes % 60}m`
 }
 
 /**

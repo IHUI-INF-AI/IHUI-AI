@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -102,17 +103,13 @@ export default function MyCommissionPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = listQ.data?.items ?? []
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmtDate = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmtDate = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const stats = [
     { label: t('totalAmount'), value: fmtYuan(summaryQ.data?.totalAmount ?? 0) },

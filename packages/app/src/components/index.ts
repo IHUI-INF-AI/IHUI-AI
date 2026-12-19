@@ -29,8 +29,14 @@ export type { PageFrameProps } from './PageFrame'
 export { PageShell } from './PageShell'
 export type { PageShellProps } from './PageShell'
 
-export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './PageHeader'
-export type { PageHeaderProps, HeaderSurfaceProps } from './PageHeader'
+export {
+  HEADER_HEIGHT_PX,
+  HEADER_INSET_PX,
+  PageHeader,
+  PageHeaderTitle,
+  HeaderSurface,
+} from './PageHeader'
+export type { PageHeaderProps, PageHeaderTitleProps, HeaderSurfaceProps } from './PageHeader'
 
 /** 现成的边缘渐变遮罩:与左侧侧边栏 ChatScrollFades / BottomFadeMask edge 同一份停点(bottom-fade-spec) */
 export { EdgeFadeMask } from './EdgeFadeMask'

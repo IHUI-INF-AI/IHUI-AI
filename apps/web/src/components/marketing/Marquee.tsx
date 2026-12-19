@@ -126,11 +126,7 @@ export function Marquee({ items }: MarqueeProps) {
       aria-label={t('ariaLabel')}
     >
       <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground">
-        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-xs bg-primary-foreground opacity-70 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-xs bg-primary-foreground" />
-        </span>
-        <Megaphone className="h-3.5 w-3.5" />
+        <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
         {t('label')}
       </span>
       <div className="relative min-w-0 flex-1 overflow-hidden">

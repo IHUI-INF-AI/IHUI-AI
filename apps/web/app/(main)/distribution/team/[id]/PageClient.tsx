@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -90,17 +91,13 @@ export default function DistributionTeamDetailPage() {
     )
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const member = usersData?.list.find((u) => u.id === params.id) ?? null
   const treeNode = treeData ? findInTree(treeData.tree, params.id) : null

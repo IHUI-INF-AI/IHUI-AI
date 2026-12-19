@@ -676,8 +676,18 @@ export { PageFrame } from './components'
 export type { PageFrameProps } from './components'
 export { PageShell } from './components'
 export type { PageShellProps } from './components'
-export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './components'
-export type { PageHeaderProps, HeaderSurfaceProps } from './components'
+export {
+  HEADER_HEIGHT_PX,
+  HEADER_INSET_PX,
+  PageHeader,
+  PageHeaderTitle,
+  HeaderSurface,
+} from './components'
+export type {
+  PageHeaderProps,
+  PageHeaderTitleProps,
+  HeaderSurfaceProps,
+} from './components'
 /** 现成的边缘渐变遮罩(bottom-fade-spec 24px 停点),与左侧侧边栏同一份 */
 export { EdgeFadeMask } from './components'
 export type { EdgeFadeMaskProps } from './components'

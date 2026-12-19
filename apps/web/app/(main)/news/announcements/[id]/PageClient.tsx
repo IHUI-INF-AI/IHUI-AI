@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -51,16 +52,11 @@ export default function AnnouncementDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v?: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const a = data
 

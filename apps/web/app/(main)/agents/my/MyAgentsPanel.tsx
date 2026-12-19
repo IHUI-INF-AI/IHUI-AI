@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -79,15 +80,11 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const agents = data?.list ?? []
 

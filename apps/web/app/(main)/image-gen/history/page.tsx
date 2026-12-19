@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -54,17 +55,13 @@ export default function ImageGenHistoryPage() {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const items: HistoryItem[] = (data?.list ?? []).map((item) => ({
     id: item.id,
