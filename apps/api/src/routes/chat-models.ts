@@ -18,6 +18,7 @@
  *   AGENT_API_KEY(或 AGENT_PRIVATE_KEY) / AGENT_API_BASE
  *   OPENROUTER_API_KEY 等(multi)
  */
+import { fetchWithTimeout } from '../utils/fetch-with-timeout.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { wsUpgradeRequiresCredential } from '../plugins/ws-helpers.js'
 import { z } from 'zod'
@@ -65,20 +66,6 @@ async function wsAuth(
 // ============================================================================
 // HTTP 辅助
 // ============================================================================
-
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs = 30_000,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...options, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 /** SSE 流式代理:向上游发起 POST,逐行转发为 SSE 事件到客户端。 */
 async function streamSSE(

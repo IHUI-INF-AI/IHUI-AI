@@ -15,6 +15,7 @@
  * 签名要求：业务路由文件（ai-vendors.ts）调用此服务后无需关心签名细节，
  * 也无需感知数据库是否可用（由 FALLBACK_VENDORS 兜底）。
  */
+import { fetchWithTimeout } from '../utils/fetch-with-timeout.js'
 import type { FastifyReply } from 'fastify'
 import { resolveVendor, getVendorCredentials } from './ai-vendor-config-service.js'
 import { authStrategyFactory } from './vendor-auth-strategies.js'
@@ -39,19 +40,6 @@ const DEFAULT_TIMEOUT_MS = 30_000
 /**
  * 带超时的 fetch。AbortController 在 timeoutMs 后触发 abort。
  */
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit,
-  timeoutMs: number,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...options, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 /**
  * 调用厂商 API 并返回 JSON 响应。
