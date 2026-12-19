@@ -84,6 +84,19 @@ function boldFont(): string {
   return cnFont ? `${cnFont.name}-bold` : 'Helvetica-Bold'
 }
 
+/** 供其他专用 PDF 文档复用同一套中文字体探测与注册结果，避免各处重复挑字体。 */
+export function registerPdfChineseFonts(doc: unknown): void {
+  registerChineseFonts(doc as PDFDocumentLike)
+}
+
+export function pdfBodyFontName(): string {
+  return bodyFont()
+}
+
+export function pdfBoldFontName(): string {
+  return boldFont()
+}
+
 // 最小类型描摹，避免未安装时类型解析失败
 type PDFTextOptions = {
   align?: 'left' | 'center' | 'right' | 'justify'

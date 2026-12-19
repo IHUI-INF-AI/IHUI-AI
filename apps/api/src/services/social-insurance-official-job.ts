@@ -30,6 +30,11 @@ import {
 } from './official-channel/profile-hints.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
 import {
+  generateStopApplicationMaterial,
+  shouldAutoGenerateStopMaterial,
+  stopMaterialLimit,
+} from './official-channel/auto-materials.js'
+import {
   isOfficialChannelUrl,
   OFFICIAL_CHANNEL_LABELS,
   OFFICIAL_CHANNELS,
@@ -219,6 +224,16 @@ export async function ensureOfficialJob(
   operatorId: string | null,
   subject?: OfficialJobSubjectInput,
 ) {
+  const finishJob = async (row: typeof socialInsuranceOfficialJob.$inferSelect) => {
+    const jobRow = row as unknown as OfficialJobRow
+    try {
+      const ensured = await ensureOfficialJobAutoMaterials(jobRow.id, operatorId)
+      return toPublicJob(ensured.job)
+    } catch {
+      // 自动生成材料失败不阻断建任务；预检/正式执行时还会再次尝试，并给出明确提示
+      return toPublicJob(jobRow)
+    }
+  }
   const subjectKind = stopSubjectKind(jobType)
   const employeeId = subjectKind === 'employee' ? subject?.employeeId ?? null : null
   const profileId = subjectKind === 'profile' ? subject?.profileId ?? null : null
@@ -345,7 +360,7 @@ export async function ensureOfficialJob(
       })
       .where(eq(socialInsuranceOfficialJob.id, cur.id))
       .returning()
-    return toPublicJob((refreshed ?? cur) as unknown as OfficialJobRow)
+    return finishJob(refreshed ?? cur)
   }
 
   try {
@@ -365,7 +380,8 @@ export async function ensureOfficialJob(
         stopDate: subjectKind === 'profile' ? stopDate : null,
       })
       .returning()
-    return toPublicJob(created as unknown as OfficialJobRow)
+    if (!created) throw new Error('创建代办任务失败')
+    return finishJob(created)
   } catch (err) {
     // 并发建同一任务时唯一索引会冲突:回查已建好的那一条
     const again = await db
@@ -379,7 +395,7 @@ export async function ensureOfficialJob(
         ),
       )
       .limit(1)
-    if (again[0]) return toPublicJob(again[0] as unknown as OfficialJobRow)
+    if (again[0]) return finishJob(again[0])
     throw err
   }
 }
@@ -785,8 +801,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     .where(eq(socialInsuranceOfficialJob.id, jobId))
     .limit(1)
   if (rows.length === 0) throw new Error('代办任务不存在')
-  const job = rows[0]
-  if (!job) throw new Error('代办任务不存在')
+  let job: OfficialJobRow = rows[0] as unknown as OfficialJobRow
   let profileAtRun: typeof socialInsuranceProfile.$inferSelect | null = null
   if (job.profileId) {
     const [profileRow] = await db
@@ -808,6 +823,18 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       '该事项本账期已经办成，无需重复执行；如已重新参保，请先更新参保档案后再办理',
       'JOB_ALREADY_SUCCEEDED',
     )
+  }
+
+  // 必须在标记 running 前挂载材料：材料上传服务会把 running 视为任务正在执行而拒绝写入。
+  let materialLog: string | null = null
+  try {
+    const ensured = await ensureOfficialJobAutoMaterials(jobId, operatorId)
+    job = ensured.job
+    if (ensured.generated) {
+      materialLog = `已根据实名参保档案自动生成并挂载参保材料：${ensured.generated}`
+    }
+  } catch (err) {
+    materialLog = `参保材料自动生成失败：${err instanceof Error ? err.message : '未知原因'}`
   }
 
   await writeJobLog(jobId, {
@@ -890,6 +917,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       material3: materialPaths[2] ?? '',
     }
     const result = await runSteps(session, script.steps, vars)
+    if (materialLog) result.log.unshift(materialLog)
 
     let evidence: { path: string; sha256: string; sourceUrl: string } | null = null
     const file = result.files.certificate
@@ -1023,7 +1051,6 @@ export interface OfficialStopMetaItem {
 
 /** 个人/单位停保界面用:官方原因目录、备注提示、材料上限(服务端唯一口径) */
 export function officialStopMeta(): OfficialStopMetaItem[] {
-  const maxMaterialsByType: Record<string, number> = { resident_medical_stop: 3 }
   return Object.keys(STOP_REASON_OPTIONS)
     .filter((jobType) => isStopJobType(jobType))
     .map((jobType) => {
@@ -1037,7 +1064,7 @@ export function officialStopMeta(): OfficialStopMetaItem[] {
         defaultReason: DEFAULT_STOP_REASON[jobType] ?? '',
         reasonRequired: isStopReasonRequired(jobType),
         noteHint: STOP_NOTE_HINT[jobType] ?? '',
-        maxMaterials: maxMaterialsByType[jobType] ?? 0,
+        maxMaterials: stopMaterialLimit(jobType),
       }
     })
 }
@@ -1081,6 +1108,58 @@ async function loadJobForOperator(jobId: string, operatorId: string | null) {
   return job as unknown as OfficialJobRow
 }
 
+/**
+ * 官方要求上传参保材料的停保事项，若任务上还没有任何材料，就依据已实名参保档案
+ * 自动生成一份标准停保申请材料并挂到任务上；已有材料（用户手传或此前生成）不覆盖。
+ */
+export async function ensureOfficialJobAutoMaterials(
+  jobId: string,
+  operatorId: string | null,
+): Promise<{ job: OfficialJobRow; generated: string | null }> {
+  const job = await loadJobForOperator(jobId, operatorId)
+  if (!shouldAutoGenerateStopMaterial(job.jobType, (job.materials ?? []).length)) {
+    return { job, generated: null }
+  }
+  if (!job.subjectName?.trim() || !job.subjectIdCard?.trim()) {
+    return { job, generated: null }
+  }
+  let profile: typeof socialInsuranceProfile.$inferSelect | null = null
+  if (job.profileId) {
+    const [profileRow] = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+      .limit(1)
+    profile = profileRow ?? null
+  }
+  const material = await generateStopApplicationMaterial({
+    jobType: job.jobType,
+    jobLabel: JOB_TYPE_LABELS[job.jobType] ?? job.jobType,
+    periodMonth: job.periodMonth,
+    subjectName: job.subjectName,
+    subjectIdCard: job.subjectIdCard,
+    phone: profile?.insuredPhone ?? null,
+    regionName: profile?.regionName ?? null,
+    stopReason: job.stopReason ?? null,
+    stopNote: job.stopNote ?? null,
+    stopDate: job.stopDate ?? null,
+  })
+  await addOfficialJobMaterial(jobId, operatorId, {
+    filename: material.filename,
+    mimeType: material.mimeType,
+    buffer: material.buffer,
+  })
+  const [fresh] = await db
+    .select()
+    .from(socialInsuranceOfficialJob)
+    .where(eq(socialInsuranceOfficialJob.id, jobId))
+    .limit(1)
+  return {
+    job: (fresh ?? job) as unknown as OfficialJobRow,
+    generated: material.filename,
+  }
+}
+
 export interface OfficialPreflightResult {
   ok: true
   logLines: string[]
@@ -1098,7 +1177,7 @@ export async function preflightOfficialJob(
   jobId: string,
   operatorId: string | null,
 ): Promise<OfficialPreflightResult> {
-  const job = await loadJobForOperator(jobId, operatorId)
+  let job = await loadJobForOperator(jobId, operatorId)
   if (job.status === 'running') throw jobInputError('该代办任务正在执行，请稍后再试', 'JOB_RUNNING')
   if (job.status === 'succeeded') {
     throw jobInputError('该事项本账期已经办成，无需重复预检', 'JOB_ALREADY_SUCCEEDED')
@@ -1111,6 +1190,16 @@ export async function preflightOfficialJob(
     if ((isStopReasonRequired(job.jobType) && !job.stopReason) || !job.stopDate) {
       throw jobInputError('任务缺少停保原因或停保日期，请先选择后再预检', 'STOP_REASON_REQUIRED')
     }
+  }
+  let materialLog: string | null = null
+  try {
+    const ensured = await ensureOfficialJobAutoMaterials(jobId, operatorId)
+    job = ensured.job
+    if (ensured.generated) {
+      materialLog = `已根据实名参保档案自动生成并挂载参保材料：${ensured.generated}`
+    }
+  } catch (err) {
+    materialLog = `参保材料自动生成失败：${err instanceof Error ? err.message : '未知原因'}`
   }
   const script = await loadOfficialScript(job.jobType)
   const check = validateSteps(script.steps)
@@ -1148,10 +1237,10 @@ export async function preflightOfficialJob(
       }
       throw err
     }
-    await writeJobLog(jobId, { logLines: result.log })
+    await writeJobLog(jobId, { logLines: materialLog ? [materialLog, ...result.log] : result.log })
     return {
       ok: true,
-      logLines: result.log,
+      logLines: materialLog ? [materialLog, ...result.log] : result.log,
       stoppedBeforeCommit: result.stoppedBeforeCommit ?? null,
       calibrated: script.calibrated,
       scriptNote: script.note,
