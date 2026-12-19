@@ -33,7 +33,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, SearchInput } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -296,20 +296,12 @@ export default function KnowledgeRagManageScreen() {
               }}
               placeholder={t('knowledgeRagManage.searchPlaceholder')}
             />
-            {feedback ? (
-              <View
-                style={[styles.feedbackBox, feedback.type === 'error' && styles.feedbackBoxError]}
-              >
-                <Text
-                  style={[
-                    styles.feedbackText,
-                    feedback.type === 'error' && styles.feedbackTextError,
-                  ]}
-                >
-                  {feedback.text}
-                </Text>
+            {feedback?.type === 'success' ? (
+              <View style={styles.feedbackBox}>
+                <Text style={styles.feedbackText}>{feedback.text}</Text>
               </View>
             ) : null}
+            {feedback?.type === 'error' ? <ErrorToast message={feedback.text} /> : null}
             {!loading && !error && docs.length > 0 ? (
               <View style={styles.toolbar}>
                 <View style={styles.selectAll}>
@@ -386,9 +378,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.success.light,
   },
-  feedbackBoxError: { backgroundColor: tokens.danger.light },
   feedbackText: { fontSize: rnType.label.size, color: tokens.success.deepText },
-  feedbackTextError: { color: tokens.danger.deepText },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
