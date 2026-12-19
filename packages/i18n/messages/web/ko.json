@@ -1277,6 +1277,19 @@
       "vipTotalDiscounted": "총 할인액"
     },
     "announcements": {
+      "homePreview": {
+        "title": "홈 소식 미리보기",
+        "desc": "홈페이지 「소식」 영역에 표시되는 현재 내용입니다. 자동 소식은 고정하거나 숨길 수 있습니다.",
+        "openHome": "홈 열기",
+        "loading": "불러오는 중…",
+        "empty": "지금 표시할 소식이 없습니다",
+        "pin": "고정",
+        "unpin": "고정 해제",
+        "hide": "숨기기",
+        "restore": "표시 복원",
+        "hiddenTitle": "숨긴 자동 소식",
+        "saveFailed": "저장에 실패했습니다. 잠시 후 다시 시도해 주세요."
+      },
       "colActions": "작업",
       "colPinned": "고정됨",
       "colPublished": "게시됨",

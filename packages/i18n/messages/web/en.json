@@ -1247,6 +1247,19 @@
       "vipTotalDiscounted": "Total Discounted"
     },
     "announcements": {
+      "homePreview": {
+        "title": "Home ticker preview",
+        "desc": "Shows the current home “News” ticker items; automatic updates can be pinned or hidden.",
+        "openHome": "Open home",
+        "loading": "Loading…",
+        "empty": "No ticker items to show right now",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "hide": "Hide",
+        "restore": "Restore",
+        "hiddenTitle": "Hidden automatic updates",
+        "saveFailed": "Failed to save. Please try again later."
+      },
       "colActions": "Actions",
       "colPinned": "Pinned",
       "colPublished": "Published",

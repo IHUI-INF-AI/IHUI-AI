@@ -10,6 +10,7 @@ import {
   cleanFeatureSubject,
   FEATURE_WINDOW_MS,
   parseGitLogOutput,
+  applyHomeHighlightOverrides,
 } from '../src/services/home-highlights.js'
 
 const NOW = Date.parse('2026-12-19T12:00:00+08:00')
@@ -68,6 +69,7 @@ describe('首页全自动动态 sources', () => {
     expect(cleanFeatureSubject('feat(api): 新增充值下单接口')).toBeNull()
     expect(cleanFeatureSubject('feat(social-insurance): 官方代办异常自动分类并安全重试')).toBeNull()
     expect(cleanFeatureSubject('feat(web): 首页最新动态升级全自动播报')).toBeNull()
+    expect(cleanFeatureSubject('feat(web): 手机网页版总管更多菜单接入服务端操作记录')).toBeNull()
     expect(cleanFeatureSubject('fix(web): 修复样式')).toBeNull()
     const long = cleanFeatureSubject(`feat(web): ${'这是一段特别长的用户可感知新能力描述文案'.repeat(3)}`)
     expect(Array.from(long ?? '')).toHaveLength(34)
@@ -150,6 +152,45 @@ describe('首页全自动动态 sources', () => {
     })
     expect(items.map((i) => i.kind)).toEqual(['app-update', 'feature'])
     expect(items.map((i) => i.text)).toEqual(['手机端 1.34.7 已上线', '新增跨端同步能力'])
+  })
+
+  it('能力上新:同一主题多条提交只保留最新一条，避免把一次升级拆成多条流水', () => {
+    const commits = [
+      { hash: 'q1', date: iso(-1 * HOUR), subject: 'feat(trade): 量化交易模拟升级开源策略与实时大屏' },
+      { hash: 'q2', date: iso(-2 * HOUR), subject: 'feat(trade): 模拟盘接入真实公共行情并升级多智能体交易驾驶舱' },
+    ]
+    const items = buildFeatureHighlights(commits, NOW, 3)
+    expect(items.map((i) => i.text)).toEqual(['量化交易模拟升级开源策略与实时大屏'])
+    expect(items[0]?.id).toBe('feat-q1')
+  })
+
+  it('管理台置顶/隐藏:按文案匹配，置顶排在最前，隐藏不再出现', () => {
+    const baseItems = [
+      {
+        id: 'feat-a',
+        kind: 'feature' as const,
+        text: '功能甲',
+        publishedAt: iso(-HOUR),
+        isNew: true,
+      },
+      {
+        id: 'feat-b',
+        kind: 'feature' as const,
+        text: '功能乙',
+        publishedAt: iso(-2 * HOUR),
+        isNew: true,
+      },
+      {
+        id: 'feat-c',
+        kind: 'feature' as const,
+        text: '功能丙',
+        publishedAt: iso(-3 * HOUR),
+        isNew: true,
+      },
+    ]
+    const result = applyHomeHighlightOverrides(baseItems, { hidden: ['功能乙'], pinned: ['功能丙'] })
+    expect(result.map((i) => i.text)).toEqual(['功能丙', '功能甲'])
+    expect(result[0]?.pinned).toBe(true)
   })
 
   it('解析 git log 每行 hash␟date␟subject,忽略脏行', () => {
