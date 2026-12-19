@@ -40,7 +40,11 @@ vi.mock('@ihui/rn-app/components/SearchInputWeb', async () => ({
   SearchInput: (await import('./search-input-stub')).SearchInputStub,
 }))
 
+const openLoginMock = vi.hoisted(() => vi.fn(() => true))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMock }))
+
 import { MasterSessionBar } from '../master-session-bar'
+import { useAuthStore } from '@/stores/auth'
 
 const SESSIONS = [
   {
@@ -63,6 +67,8 @@ beforeEach(() => {
   toastMock.success.mockReset()
   toastMock.error.mockReset()
   toastMock.info.mockReset()
+  openLoginMock.mockClear()
+  useAuthStore.setState({ isAuthenticated: true })
 })
 
 afterEach(() => {
@@ -307,6 +313,22 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
     expect(toastMock.error.mock.calls[0]?.[0]).toBe('没删掉这段对话')
     expect(onCurrentDeleted).not.toHaveBeenCalled()
+  })
+
+  it('游客点历史对话与值班汇报只唤起登录，不请求接口也不展开空白面板', () => {
+    useAuthStore.setState({ isAuthenticated: false })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    renderBar()
+
+    fireEvent.click(screen.getByText('历史对话'))
+    expect(openLoginMock).toHaveBeenCalledWith('/master')
+    expect(screen.queryByText('整理周报')).toBeNull()
+
+    fireEvent.click(screen.getByText('值班汇报'))
+    expect(openLoginMock).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('dialog', { name: '值班汇报' })).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

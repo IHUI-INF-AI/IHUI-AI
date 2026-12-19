@@ -19,10 +19,11 @@
  * 分组列表与空态在 MasterReportGroups，单条汇报行在 MasterReportItemRow。
  */
 
-import { CheckCheck, Inbox, Loader2, RefreshCw } from 'lucide-react'
+import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { REPORT_INBOX_TITLE, nextReportLimit } from '@ihui/shared/master'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
 import { MasterReportToolbar } from './MasterReportToolbar'
@@ -35,11 +36,12 @@ export type { MasterReportInboxProps }
 
 export function MasterReportInbox({
   open,
+  guest = false,
   onToggle,
   onClose,
   onOpenSession,
 }: MasterReportInboxProps) {
-  const v = useMasterReportInbox({ open, onClose, onOpenSession })
+  const v = useMasterReportInbox({ open: open && !guest, enabled: !guest, onClose, onOpenSession })
   const b = useMasterReportBatch({
     open,
     batchTargets: v.batchTargets,
@@ -54,8 +56,15 @@ export function MasterReportInbox({
       {open ? <div className="fixed inset-0 z-40" aria-hidden onClick={onClose} /> : null}
       <TapTarget
         type="button"
-        onClick={onToggle}
-        aria-expanded={open}
+        onClick={() => {
+          if (guest) {
+            onClose()
+            openLoginDialogOnce('/master')
+            return
+          }
+          onToggle()
+        }}
+        aria-expanded={open && !guest}
         aria-label={`${REPORT_INBOX_TITLE}${v.unread > 0 ? `，${v.unread} 条未读` : ''}${v.pendingCount > 0 ? `，${v.pendingCount} 条待处理` : ''}`}
         className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
@@ -95,7 +104,9 @@ export function MasterReportInbox({
                 onClick={() => void clip.copyBriefing(v.items, v.total, v.execution)}
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
-                {clip.copyingBriefing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                {clip.copyingBriefing ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                ) : null}
                 复制简报
               </Button>
               <Button
@@ -127,7 +138,22 @@ export function MasterReportInbox({
             </div>
           </div>
 
-          {v.reportsQuery.isPending ? (
+          {guest ? (
+            <div className="px-3 py-5 text-center">
+              <p className="text-label leading-5 text-master-ink-muted">
+                登录后查看值班汇报：7×24 常驻与定时任务每轮跑了什么、成没成、有没有待处理的事。
+              </p>
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => openLoginDialogOnce('/master')}
+                className="mt-2 inline-flex h-auto items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink transition-colors hover:bg-master-soft"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden />
+                登录查看值班汇报
+              </Button>
+            </div>
+          ) : v.reportsQuery.isPending ? (
             <p className="px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
           ) : v.reportsQuery.isError ? (
             <div className="px-3 py-5 text-center">

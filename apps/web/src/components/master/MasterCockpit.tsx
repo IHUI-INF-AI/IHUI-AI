@@ -36,6 +36,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { useMasterLayerEscape } from './use-master-layer-escape'
 import { TapTarget } from '@ihui/ui-react'
@@ -167,7 +168,13 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         compactDock={compactDock}
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
-        onOpenWorkspace={() => router.push('/workspace')}
+        onOpenWorkspace={() => {
+          if (personaGuest) {
+            openLoginDialogOnce('/workspace')
+            return
+          }
+          router.push('/workspace')
+        }}
         onOpenOps={() => setOpsView(lastOpsTab)}
         onOpenChat={openMasterChat}
       />

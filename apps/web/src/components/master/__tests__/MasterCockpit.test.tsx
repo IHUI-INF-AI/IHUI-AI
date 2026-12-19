@@ -24,13 +24,15 @@ vi.mock('next-intl', async () => {
   }
 })
 
-
 // MasterCockpit 用 useRouter/usePathname 做「进页归位」与「打开工作台 / 审批」跳转;
 // 单测里没有 App Router 上下文,不 mock 会抛 invariant expected app router to be mounted。
-const { routerPushMock, routerReplaceMock } = vi.hoisted(() => ({
+const { routerPushMock, routerReplaceMock, personaGuestState, openLoginMock } = vi.hoisted(() => ({
   routerPushMock: vi.fn(),
   routerReplaceMock: vi.fn(),
+  personaGuestState: { guest: false },
+  openLoginMock: vi.fn(() => true),
 }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMock }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/master',
   useRouter: () => ({
@@ -91,6 +93,7 @@ vi.mock('@/hooks/use-master-persona', () => ({
   useMasterPersona: () => ({
     persona: { style: null, proactivity: null, preferredName: null },
     loaded: true,
+    guest: personaGuestState.guest,
     save: vi.fn(),
   }),
 }))
@@ -327,6 +330,18 @@ describe('MasterCockpit', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('游客点页头「工作台」先唤起登录，不把游客带进空白工作台', () => {
+    personaGuestState.guest = true
+    routerPushMock.mockClear()
+    openLoginMock.mockClear()
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
+    expect(routerPushMock).not.toHaveBeenCalled()
+    expect(openLoginMock).toHaveBeenCalledWith('/workspace')
+    personaGuestState.guest = false
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

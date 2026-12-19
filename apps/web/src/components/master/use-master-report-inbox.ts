@@ -42,10 +42,13 @@ export function useMasterReportInbox({
   open,
   onClose,
   onOpenSession,
+  enabled = true,
 }: {
   open: boolean
   onClose: () => void
   onOpenSession?: (sid: string) => void
+  /** 游客态传 false：不拉汇报，避免游客一进页面就撞 401。 */
+  enabled?: boolean
 }) {
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState(false)
@@ -58,22 +61,24 @@ export function useMasterReportInbox({
   const reportsQuery = useQuery({
     queryKey: ['master-reports', reportLimit],
     queryFn: () => masterApi<MasterReportsPayload>(`/api/master/chat/reports?limit=${reportLimit}`),
+    enabled,
     staleTime: 10_000,
     refetchInterval: (query) => {
       const payload = query.state.data as MasterReportsPayload | undefined
       return payload?.executing?.length || payload?.suggesting?.length ? 4_000 : 60_000
     },
   })
-  const { executingId, requestingId, executeReport, requestFollowup } =
-    useMasterReportItemActions({ refetch: reportsQuery.refetch })
+  const { executingId, requestingId, executeReport, requestFollowup } = useMasterReportItemActions({
+    refetch: reportsQuery.refetch,
+  })
 
   // 打开时补一拍新鲜数据：角标轮询可能刚好错过刚收口的一轮。
   useEffect(() => {
-    if (!open) return
+    if (!open || !enabled) return
     void reportsQuery.refetch()
     // 只在打开瞬间补拍，不把 refetch 挂进依赖导致每次渲染循环。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, enabled])
 
   useEffect(() => {
     if (!open) return
