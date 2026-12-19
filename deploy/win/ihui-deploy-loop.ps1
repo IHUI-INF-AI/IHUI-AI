@@ -1189,8 +1189,21 @@ if ($Daemon) {
         Invoke-LogRotate
         Invoke-PollOnce
         $sleepSec = if ($script:LastRoundFailed) { [Math]::Max($IntervalSeconds, $FailureBackoffMin * 60) } else { $IntervalSeconds }
-        if ($script:LastRoundFailed) { Log "[loop] 上轮失败,退避 $FailureBackoffMin 分钟后重试(不再 60 秒连打)" }
-        Start-Sleep -Seconds $sleepSec
+        if ($script:LastRoundFailed) {
+            Log "[loop] 上轮失败,退避 $FailureBackoffMin 分钟后重试(不再 60 秒连打)"
+            # 退避期间每 2 秒探一次立即部署请求:主线已修复/人工要求立刻上线时不再干等满 10 分钟。
+            $waitUntil = (Get-Date).AddSeconds($sleepSec)
+            $reqFile = Join-Path $WinDir '.deploy-now.request'
+            while ((Get-Date) -lt $waitUntil) {
+                if (Test-Path -LiteralPath $reqFile) {
+                    Log "[loop] 退避等待期间检测到立即部署请求(marker)⇒ 提前唤醒"
+                    break
+                }
+                Start-Sleep -Seconds 2
+            }
+        } else {
+            Start-Sleep -Seconds $sleepSec
+        }
     }
 } else {
     Invoke-LogRotate
