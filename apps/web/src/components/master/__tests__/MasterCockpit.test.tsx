@@ -120,6 +120,16 @@ vi.mock('../MasterProjectDialog', () => ({
       </div>
     ) : null,
 }))
+vi.mock('../MasterOperationLogDialog', () => ({
+  MasterOperationLogDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div data-testid="master-operation-log-dialog" role="dialog" aria-label="操作记录">
+        <button type="button" onClick={onClose}>
+          关闭操作记录
+        </button>
+      </div>
+    ) : null,
+}))
 vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => 2,
 }))
@@ -272,7 +282,7 @@ describe('MasterCockpit', () => {
     expect(routerPushMock).toHaveBeenCalledWith('/workspace')
   })
 
-  it('「更多」收纳项目 / 记忆 / 偏好 / 工作台四项，键盘可进出，Esc 收起且不误关别层', async () => {
+  it('「更多」收纳项目 / 记忆 / 偏好 / 工作台 / 操作记录五项，键盘可进出，Esc 收起且不误关别层', async () => {
     render(<MasterCockpit />)
 
     expect(screen.queryByRole('menu')).toBeNull()
@@ -283,10 +293,12 @@ describe('MasterCockpit', () => {
     const memory = screen.getByRole('menuitem', { name: /记忆/ })
     const persona = screen.getByRole('menuitem', { name: /偏好/ })
     const workspace = screen.getByRole('menuitem', { name: /工作台/ })
+    const audit = screen.getByRole('menuitem', { name: /操作记录/ })
     expect(project).toBeTruthy()
     expect(memory).toBeTruthy()
     expect(persona).toBeTruthy()
     expect(workspace).toBeTruthy()
+    expect(audit).toBeTruthy()
 
     // 打开即把焦点交给第一项，方向键 / End / Home 在菜单项间移动。
     await waitFor(() => expect(document.activeElement).toBe(project))
@@ -297,14 +309,26 @@ describe('MasterCockpit', () => {
     fireEvent.keyDown(persona, { key: 'ArrowUp' })
     expect(document.activeElement).toBe(memory)
     fireEvent.keyDown(memory, { key: 'End' })
-    expect(document.activeElement).toBe(workspace)
-    fireEvent.keyDown(workspace, { key: 'Home' })
+    expect(document.activeElement).toBe(audit)
+    fireEvent.keyDown(audit, { key: 'Home' })
     expect(document.activeElement).toBe(project)
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
     // 收起后焦点回到「更多操作」触发器，键盘用户不丢位置。
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('「更多」里的操作记录打开服务端操作记录弹层', () => {
+    render(<MasterCockpit />)
+
+    openMoreMenu()
+    const item = screen.getByRole('menuitem', { name: /操作记录/ })
+    item.focus()
+    fireEvent.click(item)
+    expect(screen.getByRole('dialog', { name: '操作记录' })).toBeTruthy()
+    expect(screen.getByTestId('master-operation-log-dialog')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '更多操作' }))
   })
 
   it('「更多」里的项目打开项目档案弹层', () => {

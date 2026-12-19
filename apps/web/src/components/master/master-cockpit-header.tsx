@@ -31,6 +31,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   PanelRightOpen,
+  ScrollText,
   SlidersHorizontal,
 } from 'lucide-react'
 
@@ -83,6 +84,8 @@ export interface MasterCockpitHeaderProps {
   onOpenProject: () => void
   /** 打开运营抽屉（体检 / 经营账本 / 扩编 / 变现四页签，2026-12-17 起页头直达）。 */
   onOpenOps: () => void
+  /** 打开服务端操作记录：在总管里对智能体做过的增删改、启停、恢复与回滚。 */
+  onOpenAudit: () => void
   /** 打开全局唯一的 AI 面板并切到总管对话（这一页自己不再渲染对话框）。 */
   onOpenChat: () => void
 }
@@ -96,6 +99,7 @@ export function MasterCockpitHeader({
   onOpenWorkspace,
   onOpenProject,
   onOpenOps,
+  onOpenAudit,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
   // 2026-12-19：顶栏减负 —— 记忆 / 偏好 / 工作台三枚收进「更多」菜单，
@@ -286,6 +290,16 @@ export function MasterCockpitHeader({
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
               工作台
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={runMoreAction(onOpenAudit)}
+              onKeyDown={onMenuItemKeyDown}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <ScrollText className="h-3.5 w-3.5" aria-hidden />
+              操作记录
             </button>
           </PortalPanel>
         </span>

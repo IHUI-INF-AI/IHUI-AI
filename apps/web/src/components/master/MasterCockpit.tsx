@@ -32,6 +32,7 @@ import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { MasterProjectDialog } from './MasterProjectDialog'
+import { MasterOperationLogDialog } from './MasterOperationLogDialog'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -80,6 +81,7 @@ export function MasterCockpit({
   }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
+  const [auditOpen, setAuditOpen] = React.useState(false)
   const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
   const pendingCount = useMasterPendingCount()
@@ -183,6 +185,7 @@ export function MasterCockpit({
         }}
         onOpenOps={() => setOpsView(lastOpsTab)}
         onOpenProject={() => setProjectOpen(true)}
+        onOpenAudit={() => setAuditOpen(true)}
         onOpenChat={openMasterChat}
       />
 
@@ -283,6 +286,7 @@ export function MasterCockpit({
       ) : null}
 
       <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
+      <MasterOperationLogDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
 
       {/* 2026-12-19：项目档案 / 项目切换弹层（白名单项目列表 + 只读档案 + 交给总管）。 */}
       <MasterProjectDialog open={projectOpen} onClose={closeProject} guest={personaGuest} />
