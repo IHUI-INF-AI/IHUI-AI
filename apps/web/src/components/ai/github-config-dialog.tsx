@@ -13,6 +13,7 @@ import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { apiFailureToError } from '@ihui/shared/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
   clearGithubToken,
@@ -188,23 +189,9 @@ export function GithubConfigDialog() {
 
   const handleCopyCode = async () => {
     if (!userCode) return
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(userCode)
-      } else {
-        // 兜底:无 Clipboard API → 临时 textarea + execCommand
-        const ta = document.createElement('textarea')
-        ta.value = userCode
-        ta.setAttribute('readonly', '')
-        ta.style.position = 'absolute'
-        ta.style.left = '-9999px'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-      }
+    if (await copyTextToClipboard(userCode)) {
       toast.success(t('copied'))
-    } catch {
+    } else {
       toast.error(t('authFail'))
     }
   }

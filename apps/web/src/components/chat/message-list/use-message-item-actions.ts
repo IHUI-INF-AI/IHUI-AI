@@ -8,8 +8,10 @@ import type { ChatMessage } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { plainTextForClipboard } from '@/components/ai/progress-sections/message-context-menu'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
 import { toast } from '@/components/common'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { setMessageFlags } from '@ihui/api-client'
 import { hasSummarizedMetadata } from '@ihui/shared/chat'
 import { useLazyMessageMetadata } from '@/hooks/use-lazy-message-metadata'
@@ -36,9 +38,7 @@ function hasFileChangesAfterMessage(chatStore: ChatStore, messageId: string): bo
   if (idx === -1) return false
   for (let i = idx + 1; i < all.length; i += 1) {
     const toolCalls = all[i]!.toolCalls
-    if (
-      toolCalls?.some((tc) => FILE_MODIFY_TOOLS.has(tc.toolName) && tc.status === 'success')
-    ) {
+    if (toolCalls?.some((tc) => FILE_MODIFY_TOOLS.has(tc.toolName) && tc.status === 'success')) {
       return true
     }
   }
@@ -70,8 +70,7 @@ export function useMessageItemActions({
   const t = useTranslations('chat')
 
   const [flagPending, setFlagPending] = React.useState(false)
-  const [copied, setCopied] = React.useState(false)
-  const copyTimerRef = React.useRef<number | null>(null)
+  const { copied, copy } = useCopyFeedback()
   const [editDialogOpen, setEditDialogOpen] = React.useState(false)
   const [editDraft, setEditDraft] = React.useState('')
   const [editRollbackFiles, setEditRollbackFiles] = React.useState(true)
@@ -93,55 +92,27 @@ export function useMessageItemActions({
     return () => window.removeEventListener('ihui:feedback-survey-open', onOpen)
   }, [m.id])
 
-  React.useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-        copyTimerRef.current = null
-      }
-    }
-  }, [])
-
   const handleCopy = React.useCallback(
     async (e: React.MouseEvent | React.KeyboardEvent) => {
       e.stopPropagation()
       e.preventDefault()
       const text = isUser ? m.content : plainTextForClipboard(m.content)
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = text
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
-        }
-        setCopied(true)
-        const successLabel = t('copied') === 'copied' ? 'Copied' : t('copied')
-        if (successLabel === 'copied') {
-          console.warn('[i18n] Missing translation for key: chat.copied')
-        }
-        toast.success(successLabel)
-        if (copyTimerRef.current !== null) {
-          window.clearTimeout(copyTimerRef.current)
-        }
-        copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500)
-      } catch (err) {
-        const errLabel = t('copyFailed') === 'copyFailed' ? 'Copy failed' : t('copyFailed')
-        if (errLabel === 'copyFailed') {
-          console.warn('[i18n] Missing translation for key: chat.copyFailed')
-        }
-        toast.error(errLabel, {
-          description: err instanceof Error ? err.message : String(err),
-        })
+      const ok = await copy(text)
+      const successLabel = t('copied') === 'copied' ? 'Copied' : t('copied')
+      if (successLabel === 'copied') {
+        console.warn('[i18n] Missing translation for key: chat.copied')
       }
+      if (ok) {
+        toast.success(successLabel)
+        return
+      }
+      const errLabel = t('copyFailed') === 'copyFailed' ? 'Copy failed' : t('copyFailed')
+      if (errLabel === 'copyFailed') {
+        console.warn('[i18n] Missing translation for key: chat.copyFailed')
+      }
+      toast.error(errLabel)
     },
-    [isUser, m.content, t],
+    [isUser, m.content, t, copy],
   )
 
   const handleRegenerate = React.useCallback(() => {
@@ -210,18 +181,8 @@ export function useMessageItemActions({
         const bodyLines = [plainTextForClipboard(m.content).trimEnd(), '', shareUrl]
         const finalText = bodyLines.join('\n')
 
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(finalText)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = finalText
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
+        if (!(await copyTextToClipboard(finalText))) {
+          throw new Error('copy failed')
         }
         toast.success(t('message.shareLinkCopied'))
       } catch {
@@ -240,18 +201,8 @@ export function useMessageItemActions({
 
       try {
         const turnUrl = buildTurnDeepLinkUrl(window.location.origin, convId, turnOrdinal as number)
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(turnUrl)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = turnUrl
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
+        if (!(await copyTextToClipboard(turnUrl))) {
+          throw new Error('copy failed')
         }
         toast.success(t('message.shareTurnCopied'))
       } catch {

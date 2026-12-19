@@ -9,36 +9,10 @@ import {
   createUseClipboard,
   type UseClipboardReturn as BaseUseClipboardReturn,
 } from '@ihui/shared/hooks/use-clipboard'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 const useBaseClipboard = createUseClipboard({
-  writeText: async (text: string): Promise<boolean> => {
-    if (typeof window === 'undefined') return false
-
-    // 现代 API
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(text)
-        return true
-      } catch {
-        /* fall through to legacy */
-      }
-    }
-
-    // 降级方案
-    try {
-      const textarea = document.createElement('textarea')
-      textarea.value = text
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const ok = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      return ok
-    } catch {
-      return false
-    }
-  },
+  writeText: copyTextToClipboard,
 })
 
 export interface UseClipboardReturn extends BaseUseClipboardReturn {

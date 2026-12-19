@@ -25,6 +25,7 @@ import {
 import { AgreementDialog } from './AgreementDialog'
 import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { QrImage, TapTarget } from '@ihui/ui-react'
 import {
@@ -137,31 +138,14 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   const handleCopy = React.useCallback(async () => {
     if (qr.action !== 'copy' || !qr.copyValue) return
     const val = qr.copyValue
-    try {
-      await navigator.clipboard.writeText(val)
+    const ok = await copyTextToClipboard(val)
+    if (ok) {
       toast.success(`已复制微信号 ${val}`, {
         description: '打开微信 → 顶部搜索框粘贴 → 添加到通讯录',
         duration: 4000,
       })
-    } catch {
-      // 兜底:旧浏览器/非 HTTPS 环境(localhost 用 execCommand)
-      const ta = document.createElement('textarea')
-      ta.value = val
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      try {
-        document.execCommand('copy')
-        toast.success(`已复制微信号 ${val}`, {
-          description: '打开微信 → 顶部搜索框粘贴 → 添加到通讯录',
-          duration: 4000,
-        })
-      } catch {
-        toast.error('复制失败,请手动输入微信号')
-      } finally {
-        document.body.removeChild(ta)
-      }
+    } else {
+      toast.error('复制失败,请手动输入微信号')
     }
   }, [qr.action, qr.copyValue])
 
@@ -272,30 +256,13 @@ export function SiteFooter({ className }: { className?: string }) {
   // 通用复制函数(支持任意 url + tooltip key)
   const handleCopyUrl = React.useCallback(
     async (url: string) => {
-      try {
-        await navigator.clipboard.writeText(url)
+      if (await copyTextToClipboard(url)) {
         toast.success(t('repoCopied'), {
           description: url,
           duration: 3000,
         })
-      } catch {
-        const ta = document.createElement('textarea')
-        ta.value = url
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        try {
-          document.execCommand('copy')
-          toast.success(t('repoCopied'), {
-            description: url,
-            duration: 3000,
-          })
-        } catch {
-          toast.error(t('copyFailed'))
-        } finally {
-          document.body.removeChild(ta)
-        }
+      } else {
+        toast.error(t('copyFailed'))
       }
     },
     [t],

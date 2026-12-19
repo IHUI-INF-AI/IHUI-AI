@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clock, MessageSquare } from 'lucide-react'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { useWorkbenchConversations } from '@/components/chat/workbench/use-workbench-conversations'
+import { formatRelativeTimeCompact } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -29,19 +30,6 @@ export interface RecentConversationsProps {
   /** 最多显示几条(默认 3:空态高度有限,多了会挤压提示词与输入框) */
   limit?: number
   className?: string
-}
-
-function formatRelativeTime(raw: string, locale: string): string {
-  if (!raw) return ''
-  const ts = new Date(raw).getTime()
-  if (!Number.isFinite(ts) || ts <= 0) return ''
-  const diffMin = Math.round((Date.now() - ts) / 60_000)
-  // 超过一年不报"多少天前"(历史会话的 createdAt 可能很老,报具体天数没有信息量)
-  if (diffMin > 60 * 24 * 365) return ''
-  const fmt = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  if (diffMin < 60) return fmt.format(-diffMin, 'minute')
-  if (diffMin < 60 * 24) return fmt.format(-Math.round(diffMin / 60), 'hour')
-  return fmt.format(-Math.round(diffMin / (60 * 24)), 'day')
 }
 
 export function RecentConversations({ onSelect, limit = 3, className }: RecentConversationsProps) {
@@ -76,7 +64,7 @@ export function RecentConversations({ onSelect, limit = 3, className }: RecentCo
               </span>
               <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-size-badge tabular-nums text-muted-foreground/70">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                {formatRelativeTime(item.lastMessageAt, locale)}
+                {formatRelativeTimeCompact(item.lastMessageAt, { locale, maxAgeDays: 365 })}
               </span>
             </TapTarget>
           </li>

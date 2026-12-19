@@ -104,7 +104,9 @@ describe('MessageItem · 「分享此回合」入口(差距⑤)', () => {
         `${window.location.origin}/chat?conversationId=conv-1&turn=7`,
       )
     })
-    expect(toastSuccess).toHaveBeenCalledWith('[message.shareTurnCopied]')
+    await vi.waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith('[message.shareTurnCopied]')
+    })
     expect(toastError).not.toHaveBeenCalled()
   })
 

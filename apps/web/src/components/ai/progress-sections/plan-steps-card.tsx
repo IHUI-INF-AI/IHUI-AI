@@ -23,6 +23,7 @@ import { FoldableSection, formatDuration } from '@/components/ai/progress-sectio
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { firstFailedStepId } from './plan-step-failure'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { toast } from '@/components/common'
 import type { PlanStep, PlanStepStatus } from '@/hooks/use-agent-progress'
 import { Button } from '@ihui/ui-react'
@@ -328,8 +329,7 @@ function PlanStepItem({
   const statusLabel = useStreamStatusLabel()
   // reasoning 可点击展开(超过阈值才有展开价值)
   const [expanded, setExpanded] = React.useState(false)
-  const [copied, setCopied] = React.useState(false)
-  const copyTimerRef = React.useRef<number | null>(null)
+  const { copied, copy } = useCopyFeedback()
 
   const explanation = s.explanation
   const hasLongExplanation = (explanation?.length ?? 0) > LONG_REASONING_THRESHOLD
@@ -372,43 +372,20 @@ function PlanStepItem({
       e.preventDefault()
       if (!explanation) return
       try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(explanation)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = explanation
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
+        const ok = await copy(explanation)
+        if (!ok) {
+          toast.error(t('plan.reasoningCopyFailed'))
+          return
         }
-        setCopied(true)
         toast.success(t('plan.reasoningCopied'))
-        if (copyTimerRef.current !== null) {
-          window.clearTimeout(copyTimerRef.current)
-        }
-        copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500)
       } catch (err) {
         toast.error(t('plan.reasoningCopyFailed'), {
           description: err instanceof Error ? err.message : String(err),
         })
       }
     },
-    [explanation, t],
+    [explanation, t, copy],
   )
-
-  // 卸载清理 timer
-  React.useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-        copyTimerRef.current = null
-      }
-    }
-  }, [])
 
   // 长 reasoning 用 MarkdownViewer(支持代码块/列表),思考步骤始终用 MarkdownViewer;
   // 字号交给容器(stream-ui 的 StreamDetail / text-xs),此处不再自配 10/11px

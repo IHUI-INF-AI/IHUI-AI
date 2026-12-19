@@ -20,6 +20,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
   useTimelineStore,
   type TimelineEvent,
@@ -229,7 +230,7 @@ export const TimelineTab = React.memo(function TimelineTab({
   // 搜索 state 仍保留本地(仅本组件使用)
   const [searchQuery, setSearchQuery] = React.useState<string>('')
   // Phase 20 P1-3: 导出按钮"已复制"反馈状态
-  const [exported, setExported] = React.useState<boolean>(false)
+  const { copied: exported, copy } = useCopyFeedback()
 
   // 派生数据(类型过滤用 store filterType,搜索叠加本地)
   const typeCounts = React.useMemo(() => countByType(events), [events])
@@ -246,20 +247,9 @@ export const TimelineTab = React.memo(function TimelineTab({
   }, [setFilterType])
 
   // Phase 20 P1-3: 导出当前过滤后的事件为 Markdown 到剪贴板(2026-07-28 立)
-  const onExportMarkdown = React.useCallback(async () => {
-    const md = eventsToMarkdown(filteredEvents)
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(md)
-        setExported(true)
-        const id = window.setTimeout(() => setExported(false), 1500)
-        return () => window.clearTimeout(id)
-      }
-    } catch {
-      // 忽略剪贴板权限错误
-    }
-    return undefined
-  }, [filteredEvents])
+  const onExportMarkdown = React.useCallback(() => {
+    void copy(eventsToMarkdown(filteredEvents))
+  }, [copy, filteredEvents])
 
   // showTabs=false:简洁路径(agent-task-progress-pane 调用,保持向后兼容)
   if (!showTabs) {

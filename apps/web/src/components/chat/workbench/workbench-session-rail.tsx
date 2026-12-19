@@ -34,7 +34,15 @@ import type { Conversation } from '@/components/chat/conversation-list'
 // 2026-11-23:会话 rail 也是纯文本渲染,历史脏标题在这里同样会露出来。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  TapTarget,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   DropdownMenu,
@@ -44,6 +52,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { useConversationRowActions } from '@/hooks/use-conversation-row-actions'
+import { formatRelativeTimeCompact } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { isRailRowSelected } from '@ihui/shared/ui/chat-workbench-shell-spec'
 import { PANE_CONVERSATION_DRAG_TYPE } from '@ihui/shared/chat/multi-pane'
@@ -52,16 +61,6 @@ export interface WorkbenchSessionRailProps {
   items: readonly Conversation[]
   selectedId: string | null
   onSelect: (conversationId: string) => void
-}
-
-function formatRelativeTime(raw: string, locale: string): string {
-  const ts = new Date(raw).getTime()
-  if (!Number.isFinite(ts)) return ''
-  const diffMin = Math.round((Date.now() - ts) / 60_000)
-  const fmt = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  if (diffMin < 60) return fmt.format(-diffMin, 'minute')
-  if (diffMin < 60 * 24) return fmt.format(-Math.round(diffMin / 60), 'hour')
-  return fmt.format(-Math.round(diffMin / (60 * 24)), 'day')
 }
 
 export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchSessionRailProps) {
@@ -157,7 +156,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                         <Pin className="h-3 w-3 shrink-0 text-primary" aria-hidden />
                       ) : null}
                       <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground/70 group-hover:hidden">
-                        {formatRelativeTime(item.lastMessageAt, locale)}
+                        {formatRelativeTimeCompact(item.lastMessageAt, { locale })}
                       </span>
                       {/* 菜单已外提为行 button 的兄弟(HTML 不允许 button 嵌 button);
                           占位保留原 ⋯ 的 24×24 流内空间,行可见布局不变 */}

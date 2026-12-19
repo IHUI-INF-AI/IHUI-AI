@@ -114,10 +114,7 @@ export function formatBytes(
   if (number === null) return options.empty ?? DEFAULT_EMPTY
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   if (number === 0) return `0${options.space === false ? '' : ' '}B`
-  const index = Math.min(
-    Math.floor(Math.log(Math.abs(number)) / Math.log(1024)),
-    units.length - 1,
-  )
+  const index = Math.min(Math.floor(Math.log(Math.abs(number)) / Math.log(1024)), units.length - 1)
   const scaled = number / 1024 ** index
   const text = formatNumber(scaled, {
     ...options,
@@ -180,10 +177,7 @@ export function formatDate(
  * 本函数不指定 dateStyle —— 这一格是"文章发布时间 / 协议生效日期"用的紧凑形态。
  * 此前 articles/hot、articles/[id]、comments、AgreementDialog 四个文件各写一份逐字相同的副本。
  */
-export function formatLocaleDate(
-  value: unknown,
-  options: { locale?: string } = {},
-): string {
+export function formatLocaleDate(value: unknown, options: { locale?: string } = {}): string {
   const date = toValidDate(value)
   if (!date) return '-'
   return new Intl.DateTimeFormat(options.locale).format(date)
@@ -216,6 +210,31 @@ export function formatRelativeTime(
     }
   }
   return formatter.format(0, 'second')
+}
+
+/**
+ * 紧凑相对时间：只到「分钟 / 小时 / 天」三档，用于会话列表和画布版本。
+ * 传入 maxAgeDays 时，超过该天数的旧记录返回 empty（默认空串）。
+ */
+export function formatRelativeTimeCompact(
+  value: unknown,
+  options: FormatOptions & { now?: Date | number; maxAgeDays?: number } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? ''
+  const now = toValidDate(options.now ?? Date.now())
+  if (!now) return options.empty ?? ''
+  const diffMinutes = Math.round((now.getTime() - date.getTime()) / 60_000)
+  if (options.maxAgeDays !== undefined && diffMinutes > options.maxAgeDays * 24 * 60) {
+    return options.empty ?? ''
+  }
+  const formatter = new Intl.RelativeTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+    numeric: 'auto',
+  })
+  if (Math.abs(diffMinutes) < 60) return formatter.format(-diffMinutes, 'minute')
+  if (Math.abs(diffMinutes) < 60 * 24)
+    return formatter.format(-Math.round(diffMinutes / 60), 'hour')
+  return formatter.format(-Math.round(diffMinutes / (60 * 24)), 'day')
 }
 
 /**
