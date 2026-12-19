@@ -10,6 +10,8 @@
 
 export interface MasterReportInboxProps {
   open: boolean
+  /** 游客态：点击只唤起登录，不发汇报接口。 */
+  guest?: boolean
   onToggle: () => void
   onClose: () => void
   /** 点「打开完整记录」时切到 `master-notify` 会话。 */

@@ -26,6 +26,8 @@ import { useMasterSessionHistory } from './use-master-session-history'
 import { useMasterSessionMutations } from './use-master-session-mutations'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { useAuthStore } from '@/stores/auth'
 
 export interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
@@ -47,6 +49,8 @@ export function MasterSessionBar({
   onCurrentDeleted,
   busy = false,
 }: MasterSessionBarProps) {
+  const authenticated = useAuthStore((state) => state.isAuthenticated)
+  const guest = !authenticated
   const [open, setOpen] = useState(false)
   /** 值班汇报收件箱：与历史对话下拉互斥，避免两层浮层叠在同一行上。 */
   const [inboxOpen, setInboxOpen] = useState(false)
@@ -84,7 +88,7 @@ export function MasterSessionBar({
     historyTriggerRef.current?.querySelector('button')?.focus()
   })
 
-  const { sessionsQuery, allSessions, totalSessions } = useMasterSessionHistory(open)
+  const { sessionsQuery, allSessions, totalSessions } = useMasterSessionHistory(open && !guest)
   const sessionKeyword = sessionFilter.trim().toLowerCase()
 
   // 搜索时若还有更早的会话没加载，自动一页页补齐，保证搜索覆盖全部历史而不只是最近 30 条。
@@ -154,6 +158,11 @@ export function MasterSessionBar({
             variant="bare"
             type="button"
             onClick={() => {
+              if (guest) {
+                setInboxOpen(false)
+                openLoginDialogOnce('/master')
+                return
+              }
               setInboxOpen(false)
               if (open) {
                 setPendingDeleteId(null)
@@ -207,6 +216,7 @@ export function MasterSessionBar({
         </div>
         <MasterReportInbox
           open={inboxOpen}
+          guest={guest}
           onToggle={() => {
             setOpen(false)
             setPendingDeleteId(null)
