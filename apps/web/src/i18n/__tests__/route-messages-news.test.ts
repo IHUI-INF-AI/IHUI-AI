@@ -1,0 +1,37 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+import { describe, expect, it } from 'vitest'
+import type { AbstractIntlMessages } from 'next-intl'
+import { sliceRouteMessages } from '../route-messages'
+
+const allMessages = {
+  common: { ok: 'ok' },
+  news: { title: 'news' },
+  newsDesk: { title: 'desk' },
+  aiNewsFeed: { title: 'feed' },
+  aiNews: { title: 'ai news' },
+  aiAssist: { title: 'assist' },
+  aiWorldCreatePage: { title: 'create' },
+} as unknown as AbstractIntlMessages
+
+describe('按路由词库切片：精确路由优先于通配路由', () => {
+  it('/news 首屏必须带 newsDesk 与 aiNewsFeed', () => {
+    const sliced = sliceRouteMessages('/news', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.messages.newsDesk).toBeTruthy()
+    expect(sliced?.messages.aiNewsFeed).toBeTruthy()
+  })
+
+  it('/news/ai-news 不得被 /news/* 抢占，必须带 aiNewsFeed 与 aiNews', () => {
+    const sliced = sliceRouteMessages('/news/ai-news', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.messages.aiNewsFeed).toBeTruthy()
+    expect(sliced?.messages.aiNews).toBeTruthy()
+  })
+
+  it('/news/ai-world/create 不得被 /news/ai-world/* 抢占，必须带 aiWorldCreatePage', () => {
+    const sliced = sliceRouteMessages('/news/ai-world/create', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.messages.aiWorldCreatePage).toBeTruthy()
+  })
+})
