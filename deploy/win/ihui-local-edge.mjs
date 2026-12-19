@@ -3481,6 +3481,75 @@ function sendStaticEntry(req, res, entry, cacheState, started) {
     .catch((err) => sendBadGateway(res, err))
 }
 
+// R52：生产蓝绿切流只替换 .next-blue/.next-green，main/apps/web/public/sw.js 是同一份源文件，
+// 构建期 stamp-sw-version 只改一次性净面副本，线上 /sw.js 字节并不会随部署变化 ⇒ 老浏览器
+// 永远不触发 SW install/activate 清理旧 cache，切流后可能拿旧页面/旧分片白屏。
+// 边缘在出口按当前活跃构建标识重写 SW_BUILD_ID，保证每次切换字节必变且首部禁缓存。
+const SW_BUILD_DECL_RE = /(const SW_BUILD_ID = ')([^']*)(')/
+function serveServiceWorker(req, res, started) {
+  if (req.method !== 'GET') {
+    proxyToUpstream(req, res, started)
+    return
+  }
+  const headers = upstreamHeaders(req)
+  headers['accept-encoding'] = 'identity'
+  delete headers.cookie
+  delete headers.authorization
+  delete headers['if-none-match']
+  delete headers['if-modified-since']
+  const upstream = http.request(
+    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: '/sw.js', headers, timeout: 30000 },
+    (upRes) => {
+      const chunks = []
+      let size = 0
+      upRes.on('data', (chunk) => {
+        size += chunk.length
+        if (size > 2 * 1024 * 1024) {
+          upstream.destroy(new Error('sw.js too large'))
+          return
+        }
+        chunks.push(chunk)
+      })
+      upRes.on('end', () => {
+        if (upRes.statusCode !== 200) {
+          const body = Buffer.from('Service Worker unavailable')
+          res.writeHead(upRes.statusCode || 502, applyAltSvc({
+            'content-type': 'text/plain; charset=utf-8',
+            'cache-control': 'no-store',
+            'content-length': String(body.length),
+          }))
+          res.end(body)
+          return
+        }
+        const source = Buffer.concat(chunks).toString('utf8')
+        const buildId = (activeWebBuildSignature || 'dev').replace(/[^A-Za-z0-9_-]/g, '-')
+        const rewritten = source.replace(SW_BUILD_DECL_RE, `$1${buildId}$3`)
+        const body = Buffer.from(rewritten, 'utf8')
+        const outHeaders = { ...upRes.headers }
+        for (const hop of HOP_BY_HOP) delete outHeaders[hop]
+        delete outHeaders.etag
+        delete outHeaders['last-modified']
+        delete outHeaders['content-encoding']
+        delete outHeaders['content-length']
+        outHeaders['content-type'] = 'application/javascript; charset=utf-8'
+        outHeaders['cache-control'] = 'no-cache, no-store, must-revalidate'
+        outHeaders['content-length'] = String(body.length)
+        applyAltSvc(outHeaders)
+        res.writeHead(200, outHeaders)
+        res.end(body)
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms sw build=${buildId} ${body.length}`)
+        }
+      })
+    },
+  )
+  upstream.on('timeout', () => upstream.destroy(new Error('sw upstream timeout')))
+  upstream.on('error', (err) => {
+    if (!res.headersSent) sendBadGateway(res, err)
+  })
+  upstream.end()
+}
+
 function serveStatic(req, res, key, started) {
   const opt = pickImgOpt(req, key)
   if (opt) {
@@ -3894,6 +3963,10 @@ function handle(req, res) {
   }
   if (publicFontManifest && String(req.url || '').startsWith(PUBLIC_FONT_PREFIX)) {
     servePublicFont(req, res, started)
+    return
+  }
+  if (String(req.url || '').split('?')[0] === '/sw.js') {
+    serveServiceWorker(req, res, started)
     return
   }
   const staticKey = staticCacheKey(req)
