@@ -13,6 +13,7 @@ import { runPreReceive } from './lib/push-gate-check.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAIN_REPO = path.resolve(HERE, '..');
 const LOG_FILE = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate.log');
+const EMPTY_GITCONFIG = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate', 'empty.gitconfig');
 
 function log(line) {
   try {
@@ -37,11 +38,16 @@ function forward(update) {
   const url = process.env.IHUI_PUSH_GATE_FORWARD_URL || gitCwd(['config', '--get', 'ihui.forwardUrl']);
   if (!url) return { ok: false, error: '中继仓缺少 ihui.forwardUrl，拒绝放行（无法确认代码真的到达远端）' };
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
+  try {
+    fs.mkdirSync(path.dirname(EMPTY_GITCONFIG), { recursive: true });
+    if (!fs.existsSync(EMPTY_GITCONFIG)) fs.writeFileSync(EMPTY_GITCONFIG, '', 'utf8');
+  } catch {}
   const started = Date.now();
   const r = spawnSync('git', ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', url, refspec], {
     cwd: process.cwd(),
     env: {
       ...process.env,
+      GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG) ? EMPTY_GITCONFIG : process.env.GIT_CONFIG_GLOBAL,
       GIT_TERMINAL_PROMPT: '0',
       GIT_PUSH_GATE_FORWARDED: '1',
       GIT_ASKPASS: process.env.GIT_ASKPASS || '',

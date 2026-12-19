@@ -49,14 +49,14 @@ function hookBody(url) {
   return `#!/bin/sh\n# IHUI 主干推送中继门（由 scripts/setup-push-gate.mjs 生成，勿手改）\nexport IHUI_PUSH_GATE_FORWARD_URL=${JSON.stringify(url)}\nexec ${JSON.stringify(msys(NODE_EXE))} ${JSON.stringify(posix(HOOK_ENTRY))}\n`;
 }
 
-function listConfig(key) {
-  const r = git(['config', '--local', '--get-all', key], { allowFail: true });
+function listConfig(key, scope = '--local') {
+  const r = git(['config', scope, '--get-all', key], { allowFail: true });
   return r.out ? r.out.split(/\r?\n/).filter(Boolean) : [];
 }
 
-function unsetAll(key) {
+function unsetAll(key, scope = '--local') {
   for (;;) {
-    const r = git(['config', '--local', '--unset-all', key], { allowFail: true });
+    const r = git(['config', scope, '--unset-all', key], { allowFail: true });
     if (!r.ok) break;
   }
 }
@@ -98,36 +98,41 @@ function install() {
     console.log(`[gate] 中继仓已就绪: ${dir} -> ${t.url}`);
   }
   // 最后一步才改主仓 url 重写，避免门禁半成品就接管推送
+  // 同时写全局 config：并行会话若从其他工作目录/临时检出推送，同样被中继门接管。
   for (const t of targets) {
     const dir = posix(gateDirOf(t.name));
     const prefixes = new Set([t.url, t.url.replace(/\.git$/, '')]);
     for (const prefix of prefixes) {
       const key = `url.${dir}.pushInsteadOf`;
-      if (!listConfig(key).includes(prefix)) git(['config', '--local', '--add', key, prefix]);
+      if (!listConfig(key, '--local').includes(prefix)) git(['config', '--local', '--add', key, prefix]);
+      if (!listConfig(key, '--global').includes(prefix)) git(['config', '--global', '--add', key, prefix]);
     }
   }
   // 显示新增配置
   const all = git(['config', '--local', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true }).out;
-  console.log('[gate] 已启用推送重写:\n' + all);
+  console.log('[gate] 已启用推送重写(本仓 + 全局):\n' + all);
   console.log('[gate] 说明：只影响 git push，不影响 git fetch/pull；检查逻辑在 scripts/lib/push-gate-check.mjs');
 }
 
 function uninstall() {
-  const r = git(['config', '--local', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
-  if (r.out) {
+  for (const scope of ['--local', '--global']) {
+    const r = git(['config', scope, '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
+    if (!r.out) continue;
     for (const line of r.out.split(/\r?\n/).filter(Boolean)) {
       const key = line.split(/\s+/)[0];
-      if (key.includes('deploy/run/push-gate')) unsetAll(key);
+      if (key.includes('deploy/run/push-gate')) unsetAll(key, scope);
     }
   }
-  console.log('[gate] 已移除指向本机中继仓的 pushInsteadOf 配置（中继目录与日志保留，便于审计）');
+  console.log('[gate] 已移除本仓与全局指向本机中继仓的 pushInsteadOf 配置（中继目录与日志保留，便于审计）');
 }
 
 function status() {
   console.log(`主仓: ${MAIN}`);
   console.log(`中继根: ${GATE_ROOT}`);
-  const r = git(['config', '--local', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
-  console.log('pushInsteadOf:\n' + (r.out || '(无)'));
+  for (const scope of ['--local', '--global']) {
+    const r = git(['config', scope, '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true });
+    console.log(`pushInsteadOf(${scope}):\n` + (r.out || '(无)'));
+  }
   for (const t of remoteTargets()) {
     const dir = gateDirOf(t.name);
     const hook = path.join(dir, 'hooks', 'pre-receive');
