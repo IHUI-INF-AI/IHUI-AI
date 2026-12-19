@@ -149,5 +149,73 @@ describe('MasterIdentityHeader', () => {
     expect(screen.queryByLabelText('总智能体名字')).toBeNull()
     expect(document.activeElement).toBe(renameButton)
   })
+
+  it('Tab 焦点在改名弹层内循环：取消按 Tab 回到输入框，输入框 Shift+Tab 回到取消', () => {
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
+    const input = screen.getByLabelText('总智能体名字')
+    const cancelButton = screen.getByRole('button', { name: '取消' })
+
+    cancelButton.focus()
+    fireEvent.keyDown(cancelButton, { key: 'Tab' })
+    expect(document.activeElement).toBe(input)
+
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(cancelButton)
+  })
+
+  it('保存中按 Esc 不打断提交，也不把 Esc 漏给底层 AI 面板', async () => {
+    let resolveRename!: () => void
+    const onRename = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRename = resolve
+        }),
+    )
+    pushOverlay('ai-side-panel-close')
+    const panelEsc = vi.fn()
+    const onPanelKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isTopOverlay('ai-side-panel-close')) panelEsc()
+    }
+    document.addEventListener('keydown', onPanelKeyDown)
+    try {
+      renderHeader({ onRename })
+      fireEvent.click(screen.getByRole('button', { name: '重命名' }))
+      const input = screen.getByLabelText('总智能体名字')
+      fireEvent.change(input, { target: { value: '小度' } })
+      fireEvent.click(screen.getByRole('button', { name: '保存' }))
+      expect(onRename).toHaveBeenCalledTimes(1)
+
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(panelEsc).not.toHaveBeenCalled()
+      expect(screen.getByLabelText('总智能体名字')).toBeTruthy()
+      expect(isTopOverlay('master-identity-rename')).toBe(true)
+
+      resolveRename()
+      await waitFor(() => expect(screen.queryByLabelText('总智能体名字')).toBeNull())
+    } finally {
+      document.removeEventListener('keydown', onPanelKeyDown)
+    }
+  })
+
+  it('保存请求未回来时再按回车不会重复提交改名', async () => {
+    let resolveRename!: () => void
+    const onRename = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRename = resolve
+        }),
+    )
+    renderHeader({ onRename })
+    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
+    const input = screen.getByLabelText('总智能体名字')
+    fireEvent.change(input, { target: { value: '小度' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(onRename).toHaveBeenCalledTimes(1)
+    resolveRename()
+    await waitFor(() => expect(screen.queryByLabelText('总智能体名字')).toBeNull())
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

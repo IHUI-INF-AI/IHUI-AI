@@ -19,7 +19,7 @@ import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
-import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 const RENAME_OVERLAY_ID = 'master-identity-rename'
 
@@ -42,6 +42,7 @@ export function MasterIdentityHeader({
   const [draft, setDraft] = useState(name)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const savingRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const renameButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
@@ -58,18 +59,20 @@ export function MasterIdentityHeader({
     }
   }, [editing])
 
-  // 改名弹层：window 捕获阶段先接管 Esc，只收起本弹层并归还焦点，
-  // 同一事件不再触达底层 AI 侧栏的「Esc 关闭面板」监听；保存中按 Esc 不打断但也不外泄。
-  useMasterLayerEscape(
-    editing,
+  // 改名弹层：走总管共享的浮层陷阱，既圈住 Tab 焦点，又在捕获阶段只消费栈顶 Esc；
+  // 保存中按 Esc 不打断，但同样不得外泄去关闭底层 AI 面板（由回调里的 saving 守卫负责）。
+  useMasterOverlayTrap(
     RENAME_OVERLAY_ID,
+    dialogRef,
     () => {
+      if (saving) return
       setDraft(name)
       setError('')
       setEditing(false)
       renameButtonRef.current?.focus()
     },
-    !saving,
+    inputRef,
+    editing,
   )
 
   // 点弹层外面就收起改名弹层，跟其它轻浮层一致；保存中不打断。
@@ -91,6 +94,8 @@ export function MasterIdentityHeader({
   }, [editing, saving, name])
 
   function beginEdit() {
+    // 先让触发钮接管焦点，关闭时浮层陷阱记住的归还目标才是它（鼠标点开同理）。
+    renameButtonRef.current?.focus()
     setDraft(name)
     setError('')
     setEditing(true)
@@ -105,6 +110,7 @@ export function MasterIdentityHeader({
   }
 
   async function save() {
+    if (savingRef.current) return
     const next = draft.trim()
     if (!next) {
       setError('名字不能为空')
@@ -115,6 +121,7 @@ export function MasterIdentityHeader({
       renameButtonRef.current?.focus()
       return
     }
+    savingRef.current = true
     setSaving(true)
     setError('')
     try {
@@ -124,6 +131,7 @@ export function MasterIdentityHeader({
     } catch (err) {
       setError(describeMasterError(err, '改名失败'))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -219,11 +227,11 @@ export function MasterIdentityHeader({
               {saving ? '保存中' : '保存'}
             </MasterButton>
             <Button
-              variant="bare"
+              variant="tertiary"
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="h-auto rounded-md border border-line-container px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
+              className="h-auto rounded-md px-3 py-1.5 text-size-caption disabled:opacity-40"
             >
               取消
             </Button>
