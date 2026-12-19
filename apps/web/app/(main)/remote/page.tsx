@@ -17,17 +17,13 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Textarea } from '@ihui/ui-react'
-import { Loader2 } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
 import { isTauri } from '@/lib/tauri-bridge'
-import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   GAME_KEY_MAP,
   QUALITY_PRESETS,
   base64ToBytes,
   type MonitorInfo,
-  type OnlineDevice,
   type Phase,
   type QualityKey,
   type RemoteStats,
