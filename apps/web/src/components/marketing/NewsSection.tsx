@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Loader2 } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
-import { fetchApi } from '@/lib/api'
+import { fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 
@@ -20,11 +20,6 @@ interface NewsItem {
   coverImage?: string | null
   authorName?: string | null
   createdAt?: string
-}
-
-function unwrap<T>(r: { success: boolean; data?: T; error?: string }): T {
-  if (!r.success) throw new Error(r.error)
-  return r.data as T
 }
 
 export function NewsSection() {

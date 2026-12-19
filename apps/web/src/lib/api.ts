@@ -344,13 +344,21 @@ export async function apiOrThrow<T>(
   return r.data
 }
 
+/** 同步解包 ApiResult：失败抛错，成功返回 data（兼容宽松 result 形态）。 */
+export function unwrapApiResultValue<T>(result: {
+  success: boolean
+  data?: T
+  error?: string
+}): T {
+  if (!result.success) throw new Error(result.error)
+  return result.data as T
+}
+
 /** 接口结果解包：失败抛错，成功返回 data（@ihui/api-client 的 ApiResult 统一出口）。 */
 export async function unwrapApiResult<T>(
   pending: Promise<{ success: true; data: T } | { success: false; error: string }>,
 ): Promise<T> {
-  const result = await pending
-  if (!result.success) throw new Error(result.error)
-  return result.data
+  return unwrapApiResultValue(await pending)
 }
 
 /** 拉取接口数据；失败抛错，成功但无数据时回退到 fallback。 */

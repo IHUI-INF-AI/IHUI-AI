@@ -18,6 +18,7 @@ import {
   Flame,
 } from 'lucide-react'
 import { ModuleSection } from './ModuleSection'
+import { unwrapApiResultValue as unwrap } from '@/lib/api'
 import {
   getLearnCourses,
   getRecommendLearnCourses,
@@ -30,11 +31,6 @@ import {
   getKnowledgeList,
   listPublicArticles,
 } from '@ihui/api-client'
-
-function unwrap<T>(r: { success: boolean; data?: T; error?: string }): T {
-  if (!r.success) throw new Error(r.error)
-  return r.data as T
-}
 
 interface ArticleListItem {
   id: string

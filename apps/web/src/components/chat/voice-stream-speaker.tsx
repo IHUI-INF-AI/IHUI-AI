@@ -26,9 +26,13 @@ import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useWebAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
+import {
+  isVoicePlaybackEnabled as readEnabled,
+  VOICE_PLAYBACK_KEY,
+  VOICE_PLAYBACK_EVENT,
+} from '@/lib/voice-playback-pref'
 
-export const VOICE_PLAYBACK_KEY = 'ihui_voice_playback'
-const VOICE_PLAYBACK_EVENT = 'ihui-voice-playback-changed'
+export { VOICE_PLAYBACK_KEY }
 export const VOICE_HANDSFREE_KEY = 'ihui_voice_handsfree'
 const VOICE_HANDSFREE_EVENT = 'ihui-voice-handsfree-changed'
 
@@ -40,11 +44,6 @@ export function readHandsFree(): boolean {
 }
 /** 单次朗读上限(字符),超长回复截断(朗读是辅助通道,全文用户可阅读) */
 const SPEAK_MAX_CHARS = 3000
-
-function readEnabled(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.localStorage.getItem(VOICE_PLAYBACK_KEY) === 'on'
-}
 
 function getTtsEndpoint(): string {
   return typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_AI_SERVICE_URL

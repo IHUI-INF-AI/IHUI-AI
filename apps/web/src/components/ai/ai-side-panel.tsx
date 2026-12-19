@@ -29,6 +29,8 @@ import {
   findPanelScrollContainer,
   isPublicDocsRoute,
   isTransientTemplateError,
+  getFloatAnchor,
+  getDefaultFabPosition,
 } from './ai-side-panel.helpers'
 import {
   Maximize2,
@@ -297,45 +299,6 @@ const AI_FLOAT_EDGE_STORAGE_KEY = 'ihui-ai-panel-float-edge'
  *   (AI 面板是全局 docked 组件,与 Sidebar 同性质,不应影响 URL 与右侧工作区)
  * - 监听 WebSocket ai_response 多端同步
  */
-
-/** 浮窗默认位置锚点:工作内容展示区(#work-area-portal-root)左下角,向上弹出
- *  - left: 工作区左边缘 + 16px(紧贴 sidebar 右侧,留 16px 缓冲)
- *  - bottom: 工作区底边 - 16px(底部对齐,面板高度变化时顶部向上扩展 = "向上弹出"视觉效果)
- *  - 测量失败回退: left=256(sidebar 默认 240 + 16), bottom=innerHeight-16
- *  - 仅在 floatPosition 为哨兵(-1)时使用;拖拽后的坐标是**会话级**(不持久化),
- *    出口统一经 lib/ai-panel-bucket 的 resolveFloatRect 做视口收口。
- *  - 2026-09-01 fix:浮窗位置在 workAreaCollapsed 变化时不应跳变 → 缓存,只在首次使用时计算
- *    (每次 render 重新 getBoundingClientRect 会因主界面 reflow 得出不同值,导致浮窗位置抖动) */
-function getDefaultFloatAnchor(): { left: number; bottom: number } {
-  if (typeof window === 'undefined') return { left: 256, bottom: 1000 }
-  const root = document.getElementById('work-area-portal-root')
-  const rect = root?.getBoundingClientRect()
-  return {
-    left: rect ? rect.left + 16 : 256,
-    bottom: rect ? rect.bottom - 16 : window.innerHeight - 16,
-  }
-}
-
-// 锚点缓存(2026-11-11 修):原先是**模块求值**时测量 —— 模块 import 早于工作区挂载,
-// 实测拿不到 #work-area-portal-root 就永久回落 256/innerHeight。改为首次真正用到
-// (浮窗分支渲染 / 拖拽起手)时测量一次并缓存:此时布局已就绪,且不会每帧 reflow。
-let _floatAnchorCache: { left: number; bottom: number } | null = null
-function getFloatAnchor(): { left: number; bottom: number } {
-  if (!_floatAnchorCache) _floatAnchorCache = getDefaultFloatAnchor()
-  return _floatAnchorCache
-}
-
-/**
- * FAB(最小化图标)的固定默认落点(2026-11-11 用户定档):工作区左下角,四向内缩 16px。
- *
- * 此前「没拖过」的落点 = **浮窗矩形左下角** —— 面板被拖到哪,最小化后图标就出现在哪,
- * 同一颗按钮每次出现在不同地方,用户找不到。现在与面板位置彻底解耦:
- *   没拖过 → 永远回工作区左下角这一处;拖过 → 跟随 floatFabPosition。
- */
-function getDefaultFabPosition(size: number): { x: number; y: number } {
-  const anchor = getFloatAnchor()
-  return { x: anchor.left, y: anchor.bottom - size }
-}
 
 /**
  * 浮窗八向缩放手柄(2026-11-15):4 条边 + 4 个角。
