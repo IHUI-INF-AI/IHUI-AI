@@ -32,3 +32,22 @@ export function closeFormDialog(options: FormDialogCloseOptions): void {
   options.setEditing?.(null)
   options.setErr?.(null)
 }
+
+export interface FormSubmitOptions {
+  event: { preventDefault: () => void }
+  setErr?: (value: string | null) => void
+  requiredValue?: string
+  requiredMessage?: string
+  onSubmit: () => void
+}
+
+/** 提交表单：阻止默认提交、清空错误、校验必填文本，通过后触发保存。 */
+export function submitRequiredForm(options: FormSubmitOptions): void {
+  options.event.preventDefault()
+  options.setErr?.(null)
+  if (options.requiredValue !== undefined && !options.requiredValue.trim()) {
+    options.setErr?.(options.requiredMessage ?? '')
+    return
+  }
+  options.onSubmit()
+}

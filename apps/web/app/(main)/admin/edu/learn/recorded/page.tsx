@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog, confirmAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -112,10 +112,13 @@ export default function EduLearnRecordedPage() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.title.trim()) return setErr(t('titleRequired'))
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.title,
+      requiredMessage: t('titleRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
   function handleSearchChange(newQ: RecordedSearch) {
     setQ(newQ)

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openFormDialog, closeFormDialog } from '@/lib/form-dialog'
+import { openFormDialog, closeFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -74,13 +74,13 @@ export default function AdminOssPage() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.name.trim()) {
-      setErr(t('nameRequired'))
-      return
-    }
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.name,
+      requiredMessage: t('nameRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
   function handleDelete(c: OssDriver) {
     void confirm({ title: t('deleteConfirm'), variant: 'destructive' }).then((ok) => {
