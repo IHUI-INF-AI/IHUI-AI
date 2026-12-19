@@ -7,6 +7,7 @@
  * 不绕过白名单、敏感词、限流与审计；单次最多 100 个目标，批间限速。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import type {
   WechatBroadcastInput,
   WechatBroadcastResult,
@@ -15,10 +16,6 @@ import type {
 import { AppError } from '../../errors/AppError.js'
 import { listContacts } from './contacts.js'
 import { wechatHubManager } from './manager.js'
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 /** 纯筛选：标签任一命中；默认跳过 blocked；同一目标去重。 */
 export function selectBroadcastTargets(

@@ -27,6 +27,7 @@
  * 消费点唯一:`routes/chunked-upload.ts` 的 merge 处理器用 `withUploadMergeSlot` 包住
  * 整个磁盘段;回归见 `tests/upload-merge-gate.test.ts`(含"摘掉闸 ⇒ 必红"的装车证明)。
  */
+import { sleep } from '@ihui/shared/utils/async'
 import { PROTOCOL_UPLOAD_LIMITS } from './upload-integrity.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -401,10 +402,6 @@ export interface CreateLayeredUploadMergeGateOptions extends CreateUploadMergeGa
 function defaultLayerNotifier(n: UploadMergeNotice): void {
   if (n.level === 'warn') logger.warn(n.message, n.fields)
   else logger.info(n.message, n.fields)
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 /**

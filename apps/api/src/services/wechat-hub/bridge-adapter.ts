@@ -22,6 +22,7 @@
  * 桥自身回执/错误语义由 HTTP 状态 + JSON 字段表达，适配器不替桥猜。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import type {
   WechatAccountStatus,
   WechatActionResult,
@@ -69,10 +70,6 @@ function asNumber(value: unknown): number | null {
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function firstString(record: JsonRecord, keys: string[]): string | null {
