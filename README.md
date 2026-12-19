@@ -88,6 +88,11 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 修复:品牌封面折行按整词断行，避免英文词/型号被拆开 (fc62f54772)
+- 🔧 工程/其他:治理: 拆分教育历史/API密钥/模型定价/Gen-UI 超大页面，共享类型与小组件独立成文件 (93cf15ef69)
+- 🐞 修复:资讯改为真实 AI 信源采集并自动补齐封面 (1d8c4733d5)
+- 🔧 工程/其他:治理: 拆分教务考勤/排课/成绩三个超大页面，编辑弹窗独立成文件 (7d3f9cb48d)
+- 🐞 修复:补齐页面拆分后的导出与类型，恢复 Web 全量类型检查通过 (3b2b131bf7)
 - 🐞 修复:补齐页面拆分后的导出与类型，恢复 Web 全量类型检查通过 (4b3728b4f6)
 - 🚀 新功能/改进:均值统计动作纳入领域动作契约 (e655319468)
 - ⚡ 性能:登录后应用页(/chat /master 等 13 条)并入 JS 单包：逐请求改写脚本标签、webpack 构建停用 Turbopack 桩 (bd620f9202)
