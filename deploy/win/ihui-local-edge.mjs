@@ -87,8 +87,13 @@ let flightExposeCount = 0
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
 // 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
 const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 60000)
+// R50：60 秒新鲜期过后再保留 5 分钟陈旧窗口。期间第一个访客先立刻拿到旧匿名外壳（不排队冷回源），
+// 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
+const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
+const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
 const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 32
 const dynamicHtmlCache = new Map()
+const dynamicHtmlRefreshing = new Set()
 const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency', 'ihui-fx-snapshot']
 // R49：应用内链接预取（Next 路由 RSC 预取）短缓存。侧栏几十个链接会在首屏后各发一次预取，
 // 原来每次都要回源 300~900ms 且互相排队；同页面壳按 URL + 路由状态树 + 匿名偏好共享缓存后 1ms 返回，
@@ -521,9 +526,20 @@ function dynamicHtmlCacheCookieKey(cookieHeader) {
     const idx = part.indexOf('=')
     if (idx <= 0) continue
     const name = part.slice(0, idx).trim()
-    if (DYNAMIC_HTML_CACHE_COOKIE_NAMES.includes(name)) picked[name] = part.slice(idx + 1).trim()
+    if (!DYNAMIC_HTML_CACHE_COOKIE_NAMES.includes(name)) continue
+    let value = part.slice(idx + 1).trim()
+    // 币种 auto 与未设置同义（都跟随语言），归一后同一份页面壳可复用。
+    if (name === 'ihui-display-currency' && value.toLowerCase() === 'auto') value = ''
+    picked[name] = value
   }
   return DYNAMIC_HTML_CACHE_COOKIE_NAMES.map((name) => `${name}=${picked[name] || ''}`).join('&')
+}
+
+// 服务端只在展示币种为 auto 时读 Accept-Language，且只区分「是否 en 开头」（en → USD，其余 → CNY）。
+// 原始语言头在不同浏览器写法各异（zh-CN、zh-CN,zh;q=0.9…），直接进键会把同一份页面拆成很多桶；
+// 归一到 en / other 两档后，不同浏览器与系统语言写法命中同一份页面壳。
+function dynamicHtmlLanguageBucket(acceptLanguage) {
+  return String(acceptLanguage || '').trim().toLowerCase().startsWith('en') ? 'en' : 'other'
 }
 
 function dynamicHtmlCacheKey(req) {
@@ -535,7 +551,9 @@ function dynamicHtmlCacheKey(req) {
   if (!url.startsWith('/') || url.length > 2048) return ''
   // 合并包清单每次构建都会换 builtAt/head，换构建后旧 HTML 自动失效，避免引用已下线的旧脚本。
   const buildKey = String(jsBundleManifest.builtAt || jsBundleManifest.head || '')
-  return `${buildKey}\n${url}\n${String(req.headers['user-agent'] || '')}\n${String(req.headers['accept-language'] || '')}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
+  // R50：服务端组件不按 User-Agent 分支（已实测桌面/手机 UA 返回的归一化 HTML 完全一致），
+  // 去掉 UA 维度后手机、平板与不同浏览器版本共享同一份页面壳，跨设备命中率显著提高。
+  return `${buildKey}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
 }
 
 function dynamicHtmlFlightOf(entry) {
@@ -549,9 +567,13 @@ function dynamicHtmlFlightOf(entry) {
 function readDynamicHtmlCache(key) {
   const entry = dynamicHtmlCache.get(key)
   if (!entry) return null
-  if (entry.expiresAt <= Date.now()) {
-    dynamicHtmlCache.delete(key)
-    return null
+  const now = Date.now()
+  if (entry.expiresAt <= now) {
+    // 新鲜期过了：陈旧窗口内仍可先返回旧匿名外壳，由调用方同时触发一次后台刷新。
+    if ((entry.staleUntil || 0) <= now) {
+      dynamicHtmlCache.delete(key)
+      return null
+    }
   }
   // LRU：命中后挪到队尾，避免常访问的路由被新页面挤出。
   dynamicHtmlCache.delete(key)
@@ -574,6 +596,7 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   const headers = { ...outHeaders }
   delete headers.etag
   delete headers['content-length']
+  const now = Date.now()
   const entry = {
     status,
     headers,
@@ -583,7 +606,9 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
     flightName,
     flightAsset: flightName ? flightLiveCache.get(flightName) || null : null,
     encoded: Object.create(null),
-    expiresAt: Date.now() + DYNAMIC_HTML_CACHE_TTL_MS,
+    expiresAt: now + DYNAMIC_HTML_CACHE_TTL_MS,
+    staleUntil: now + DYNAMIC_HTML_CACHE_TTL_MS + DYNAMIC_HTML_STALE_MS,
+    lastRefreshAt: 0,
   }
   dynamicHtmlCache.delete(key)
   dynamicHtmlCache.set(key, entry)
@@ -633,7 +658,7 @@ function rscPrefetchCacheKey(req) {
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
   const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
-  return `${buildKey}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${String(req.headers['accept-language'] || '')}\n${segment}\n${nextUrl}\n${stateTree}`
+  return `${buildKey}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}`
 }
 
 function readRscPrefetchCache(key) {
@@ -743,20 +768,15 @@ function serveRscPrefetch(req, res, started, cacheKey) {
   upstream.end()
 }
 
-function serveDynamicBundleHtml(req, res, started, match) {
-  const routePath = match.pathname
-  const bundleKey = match.key
+// R50：把「回源 → 改写单包/字体/flight → 写缓存」收敛成一个公共函数，
+// 前台冷回源与陈旧缓存后台刷新共用同一条路径，避免两份改写逻辑漂移。
+function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
-  // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
-  sendBundleEarlyHints(res, bundleKey)
-  const cacheKey = dynamicHtmlCacheKey(req)
-  if (cacheKey) {
-    const hit = readDynamicHtmlCache(cacheKey)
-    if (hit) {
-      const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': 'DYNAMIC-HTML-HIT' }
-      finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded)
-      return
-    }
+  let done = false
+  const finish = (result) => {
+    if (done) return
+    done = true
+    cb(result)
   }
   const upstream = http.request(
     { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
@@ -769,14 +789,12 @@ function serveDynamicBundleHtml(req, res, started, match) {
         if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
         else { overflow = true; chunks.length = 0 }
       })
-      up.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+      up.on('error', (err) => finish({ error: err }))
       up.on('end', () => {
-        if (res.headersSent || res.writableEnded || res.destroyed) return
         const outHeaders = applyAltSvc(responseHeaders(up))
         const status = up.statusCode || 502
         if (overflow) {
-          res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
-          res.end('upstream html too large')
+          finish({ error: new Error('upstream html too large'), tooLarge: true })
           return
         }
         let body = Buffer.concat(chunks)
@@ -799,21 +817,71 @@ function serveDynamicBundleHtml(req, res, started, match) {
         }
         delete outHeaders.etag
         delete outHeaders['content-length']
+        let stored = null
         if (cacheKey && status === 200 && compressible) {
           storeDynamicHtmlCache(cacheKey, status, outHeaders, body, compressible, rewrote)
-          const stored = dynamicHtmlCache.get(cacheKey)
-          if (stored) {
-            finishDynamicHtml(req, res, started, status, outHeaders, body, compressible, rewrote, stored.encoded)
-            return
-          }
+          stored = dynamicHtmlCache.get(cacheKey) || null
         }
-        finishDynamicHtml(req, res, started, status, outHeaders, body, compressible, rewrote, null)
+        finish({ status, outHeaders, body, compressible, rewrote, stored })
       })
     },
   )
   upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+  upstream.on('error', (err) => finish({ error: err }))
   upstream.end()
+}
+
+function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
+  if (!cacheKey || dynamicHtmlRefreshing.has(cacheKey)) return
+  const now = Date.now()
+  // 同一份陈旧页面刷新失败时不连续打源站：间隔 5 秒再允许下一次尝试。
+  if (entry && entry.lastRefreshAt && now - entry.lastRefreshAt < DYNAMIC_HTML_REFRESH_RETRY_MS) return
+  if (entry) entry.lastRefreshAt = now
+  dynamicHtmlRefreshing.add(cacheKey)
+  const started = Date.now()
+  try {
+    fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
+      dynamicHtmlRefreshing.delete(cacheKey)
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} background dynamic-html refresh ${result.error ? 'failed ' + result.error.message : 'ok'} ${Date.now() - started}ms ${req.url}`)
+      }
+      if (result.error && entry) entry.lastRefreshAt = Date.now()
+    })
+  } catch (err) {
+    dynamicHtmlRefreshing.delete(cacheKey)
+    if (entry) entry.lastRefreshAt = Date.now()
+  }
+}
+
+function serveDynamicBundleHtml(req, res, started, match) {
+  const bundleKey = match.key
+  // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
+  sendBundleEarlyHints(res, bundleKey)
+  const cacheKey = dynamicHtmlCacheKey(req)
+  if (cacheKey) {
+    const hit = readDynamicHtmlCache(cacheKey)
+    if (hit) {
+      const fresh = hit.expiresAt > Date.now()
+      const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE' }
+      finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded)
+      if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+      return
+    }
+  }
+  fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    if (result.error) {
+      if (result.tooLarge) {
+        res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        res.end('upstream html too large')
+        return
+      }
+      sendBadGateway(res, result.error)
+      return
+    }
+    const stored = result.stored
+    finishDynamicHtml(req, res, started, result.status, result.outHeaders, result.body, result.compressible, result.rewrote, stored ? stored.encoded : null)
+  })
 }
 
 
@@ -931,6 +999,26 @@ function flightAssetPathOfHtml(html) {
 function flightNameOfHtml(html) {
   const m = /<script\b[^>]*\bsrc="\/__edge\/flight\/(flight-[0-9a-f]{12}\.js)"[^>]*\bdata-ihui-flight="1"/i.exec(html)
   return m ? m[1] : ''
+}
+
+function flightAssetRefOfHtml(html) {
+  const path = flightAssetPathOfHtml(html)
+  if (!path) return null
+  const live = path.startsWith(FLIGHT_LIVE_PREFIX)
+  const prefix = live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX
+  if (!path.startsWith(prefix)) return null
+  const name = path.slice(prefix.length)
+  if (!name) return null
+  const asset = (live ? flightLiveCache : flightCache).get(name) || null
+  return asset ? { live, name, asset } : null
+}
+
+// Keep flight bytes for cached public HTML so flightCache eviction never returns 404 / React #412.
+function restoreFlightAssetRef(entry) {
+  const ref = entry && entry.flightRef
+  if (!ref || !ref.name || !ref.asset) return
+  const cache = ref.live ? flightLiveCache : flightCache
+  if (!cache.has(ref.name)) cache.set(ref.name, ref.asset)
 }
 
 function externalizeFlightHtml(raw, live = false) {
@@ -1495,6 +1583,7 @@ function syncActiveWebBuild(force = false) {
   loginCache.clear()
   loginInflight.clear()
   rscPrefetchCache.clear()
+  dynamicHtmlCache.clear()
   reloadEdgeManifestsForBuild()
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
@@ -2004,6 +2093,7 @@ function deriveCurrencyHtml(raw, target) {
 }
 
 async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch) {
+  if (!entry.flightRef) entry.flightRef = flightAssetRefOfHtml(entry.raw.toString('utf8'))
   const publicPage = isPublicPageCacheKey(key)
   entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
   entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
@@ -2075,6 +2165,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch) {
   }
   const derived = deriveCurrencyTargetForBase(key)
   if (derived) {
+    restoreFlightAssetRef(entry)
     const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
     if (derivedRaw) {
       const derivedHeaders = { ...entry.headers }
@@ -2652,7 +2743,9 @@ function requestLoginEntry(url, headers) {
           delete outHeaders['etag']
           delete outHeaders['transfer-encoding']
           delete outHeaders['content-length']
-          resolve({ cacheable: true, entry: { status: up.statusCode, headers: outHeaders, raw, variants: new Map() } })
+          const entry = { status: up.statusCode, headers: outHeaders, raw, variants: new Map() }
+          entry.flightRef = flightAssetRefOfHtml(raw.toString('utf8'))
+          resolve({ cacheable: true, entry })
         })
       },
     )
@@ -2687,6 +2780,7 @@ function refreshLogin(key, headers) {
 }
 
 function sendLoginEntry(req, res, entry, cacheState, started) {
+  restoreFlightAssetRef(entry)
   const variant = buildLoginVariant(req, entry)
   const headersOut = entry.etag ? { ...variant.headers, etag: entry.etag } : variant.headers
   if (entry.etag && cacheState !== 'MISS') {
