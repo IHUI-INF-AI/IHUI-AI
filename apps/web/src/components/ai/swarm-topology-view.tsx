@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useSwarmTopology } from '@/hooks/use-subagent-dispatch'
 import { cn } from '@/lib/utils'
 import { PortalPanel } from '@/components/feedback/portal-panel'
+import { TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import {
   CHART_TEXT_LIGHT,
   CHART_RED,
@@ -529,7 +530,12 @@ export function SwarmTopologyView({
             align="start"
             gap={4}
             role="tooltip"
-            className="pointer-events-none w-max max-w-[220px] rounded-xl border border-line-container-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md"
+            className={cn(
+              // 外观复用全站 Tooltip 统一表面（拓扑图节点用 PortalPanel 自绘锚点定位），
+              // 此处只追加宽度差，禁止再另写一套气泡外观。
+              'pointer-events-none w-max max-w-[220px]',
+              TOOLTIP_SURFACE_CLASS,
+            )}
           >
             <div className="font-medium text-foreground">
               {node.label}

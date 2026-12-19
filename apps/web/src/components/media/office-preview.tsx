@@ -16,6 +16,7 @@ import { PreviewSourceText, PreviewViewSwitch, PREVIEW_SOURCE_MAX_CHARS, truncat
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
 import { TapTarget, Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { OFFICE_LAZY_THRESHOLD, OFFICE_HARD_MAX, XLSX_PREVIEW_MAX_ROWS, SUPPORTED_EXTS, type OfficePreviewStatus, officeSourceAvailability, extractOfficeSourceText, xlsxColumnRef, buildDocxReviewBlocks, type XlsxReviewSheet, buildXlsxWorkbookReviewBlocks, officeReviewLabel, xlsxCellCss, xlsxColumnWidths, xlsxMergeMaps, loadXlsx } from './office-preview-helpers'
 
 export {
@@ -377,27 +378,27 @@ function XlsxGrid({
       return start?.row === row && start.col === col
     })
   const pinButton = (pin: PreviewAnnotationPin): React.ReactNode => (
-    <Button
-      variant="bare"
-      key={pin.id}
-      type="button"
-      data-testid="xlsx-annotation-pin"
-      data-annotation-id={pin.id}
-      aria-label={`查看批注：${pin.label}`}
-      title={`${pin.label} · ${pin.body}`}
-      onClick={(event) => {
-        event.stopPropagation()
-        onAnnotationSelect?.(pin.id)
-      }}
-      className={cn(
-        'h-auto',
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[9px] leading-none text-violet-700',
-        pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
-      )}
-    >
-      {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
-      <Circle className="h-1.5 w-1.5 fill-current" aria-hidden />
-    </Button>
+    <Tooltip key={pin.id} content={`${pin.label} · ${pin.body}`}>
+      <Button
+        variant="bare"
+        type="button"
+        data-testid="xlsx-annotation-pin"
+        data-annotation-id={pin.id}
+        aria-label={`查看批注：${pin.label}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          onAnnotationSelect?.(pin.id)
+        }}
+        className={cn(
+          'h-auto',
+          'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[9px] leading-none text-violet-700',
+          pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
+        )}
+      >
+        {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
+        <Circle className="h-1.5 w-1.5 fill-current" aria-hidden />
+      </Button>
+    </Tooltip>
   )
 
   return (
@@ -762,27 +763,32 @@ export function OfficePreview({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {documentId && (kind === 'docx' || kind === 'xlsx' || kind === 'xls') ? (
-            <Button
-              variant="bare"
-              type="button"
-              data-testid="office-ai-full-review"
-              onClick={() => void runOfficeFullReview()}
-              disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
-              aria-label="AI 全文预审"
-              title={
+            <Tooltip
+              content={
                 reviewPayload.truncated
                   ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
                   : 'AI 通读全文并把结论落到段落/单元格'
               }
-              className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
             >
-              {aiReviewBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
-              )}
-              <span>AI 全文预审</span>
-            </Button>
+              <span className="inline-flex">
+                <Button
+                  variant="bare"
+                  type="button"
+                  data-testid="office-ai-full-review"
+                  onClick={() => void runOfficeFullReview()}
+                  disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
+                  aria-label="AI 全文预审"
+                  className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                >
+                  {aiReviewBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>AI 全文预审</span>
+                </Button>
+              </span>
+            </Tooltip>
           ) : null}
           <PreviewViewSwitch mode={view} onModeChange={setView} source={sourceAvailability} />
           <a

@@ -14,6 +14,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
+import { Tooltip } from '@/components/feedback'
 
 interface FiatSummary {
   account: {
@@ -450,18 +451,20 @@ export default function FiatAccountView() {
             </div>
             <div className="flex flex-wrap gap-2">
               {summary.channels.map((c) => (
-                <Button
-                  key={c.code}
-                  type="button"
-                  size="sm"
-                  variant={c.available && payMethod === c.code ? 'default' : 'outline'}
-                  disabled={!c.available}
-                  onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
-                  title={c.note}
-                >
-                  {c.name}
-                  {!c.available ? '（待开通）' : ''}
-                </Button>
+                <Tooltip key={c.code} content={c.note}>
+                  <span className="inline-flex">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={c.available && payMethod === c.code ? 'default' : 'outline'}
+                      disabled={!c.available}
+                      onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
+                    >
+                      {c.name}
+                      {!c.available ? '（待开通）' : ''}
+                    </Button>
+                  </span>
+                </Tooltip>
               ))}
             </div>
             <div className="space-y-1.5">

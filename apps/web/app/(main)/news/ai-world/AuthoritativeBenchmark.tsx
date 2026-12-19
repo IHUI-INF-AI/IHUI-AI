@@ -9,6 +9,7 @@ import { Activity, BarChart3, Globe2, Layers, RefreshCw, Sparkles, Trophy, Users
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
+import { Tooltip } from '@/components/feedback'
 import { formatTokens, MetricCard, type Data } from './benchmark-shared'
 import {
   AaTable,
@@ -70,23 +71,24 @@ export function AuthoritativeBenchmark() {
             <p className="mt-0.5 text-label text-muted-foreground">{data.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-1.5 text-label text-muted-foreground/70">
-            <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
-                data.refresh.mode === 'auto'
+            <Tooltip content={`${data.refresh.schedule} ${data.refresh.timezone}`}>
+              <span
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
+                  data.refresh.mode === 'auto'
+                    ? data.refresh.stale
+                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                <RefreshCw className="h-3 w-3" />
+                {data.refresh.mode === 'auto'
                   ? data.refresh.stale
-                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-muted text-muted-foreground'
-              }`}
-              title={`${data.refresh.schedule} ${data.refresh.timezone}`}
-            >
-              <RefreshCw className="h-3 w-3" />
-              {data.refresh.mode === 'auto'
-                ? data.refresh.stale
-                  ? '自动同步 · 滞后'
-                  : '自动同步'
-                : '内置快照'}
-            </span>
+                    ? '自动同步 · 滞后'
+                    : '自动同步'
+                  : '内置快照'}
+              </span>
+            </Tooltip>
             <span className="hidden shrink-0 min-[640px]:inline">
               更新 {data.generatedAt.slice(0, 10)}
             </span>

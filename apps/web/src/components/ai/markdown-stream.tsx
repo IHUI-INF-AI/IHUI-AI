@@ -26,6 +26,7 @@ import {
   sliceBlocksForWindow,
 } from '@/lib/markdown-block-window'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { STREAM_REMARK_PLUGINS } from './markdown-stream-primitives'
 import { ThemedCodeBlock } from './markdown-stream-code-block'
 import { MarkdownImage, MarkdownVideo, MarkdownLink } from './markdown-stream-links'
@@ -350,16 +351,17 @@ function MarkdownStreamImpl({
         const mention = fileMentionRef.current?.resolve(codeText)
         if (mention) {
           return (
-            <Button
-              variant="bare"
-              type="button"
-              title={mention.path}
-              data-testid="inline-file-mention"
-              onClick={() => fileMentionRef.current?.open(mention.path)}
-              className="h-auto rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-[0.85em] underline decoration-dotted underline-offset-2 hover:bg-muted"
-            >
-              {children}
-            </Button>
+            <Tooltip content={mention.path}>
+              <Button
+                variant="bare"
+                type="button"
+                data-testid="inline-file-mention"
+                onClick={() => fileMentionRef.current?.open(mention.path)}
+                className="h-auto rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-[0.85em] underline decoration-dotted underline-offset-2 hover:bg-muted"
+              >
+                {children}
+              </Button>
+            </Tooltip>
           )
         }
 

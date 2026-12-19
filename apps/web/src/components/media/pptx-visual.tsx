@@ -16,6 +16,7 @@ import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { Tooltip } from '@/components/feedback'
 import { SLIDE_BASE_PX, type PptxTextShape, type PptxTableShape, type PptxVisualShape, type PptxVisualSlide, type PptxVisualDeck, parsePptxVisual, type PptxOutlineSlide, parsePptx } from './pptx-visual-parser'
 
 export { parsePptxVisual, parsePptx } from './pptx-visual-parser'
@@ -197,22 +198,23 @@ function ShapeHit({
   onSelect: (slide: number, element: string) => void
 }) {
   return (
-    <TapTarget
-      type="button"
-      aria-label={label}
-      title={label}
-      className="absolute z-20 rounded-none border-0 border-transparent bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-      style={{
-        left: `${shape.x * 100}%`,
-        top: `${shape.y * 100}%`,
-        width: `${shape.w * 100}%`,
-        height: `${shape.h * 100}%`,
-        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
-      }}
-      onClick={() => onSelect(slide, label)}
-      data-testid="pptx-shape-hit"
-      data-pptx-element={label}
-    />
+    <Tooltip content={label}>
+      <TapTarget
+        type="button"
+        aria-label={label}
+        className="absolute z-20 rounded-none border-0 border-transparent bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        style={{
+          left: `${shape.x * 100}%`,
+          top: `${shape.y * 100}%`,
+          width: `${shape.w * 100}%`,
+          height: `${shape.h * 100}%`,
+          transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+        }}
+        onClick={() => onSelect(slide, label)}
+        data-testid="pptx-shape-hit"
+        data-pptx-element={label}
+      />
+    </Tooltip>
   )
 }
 
@@ -334,34 +336,34 @@ function VisualSlideView({
             ? Math.min(88, Math.max(4, shape.y * 100 + 2 + stack * 6))
             : 6 + stack * 7
           return (
-            <Button
-              variant="bare"
-              size="xs"
-              key={pin.id}
-              type="button"
-              aria-label={`${pin.label}: ${pin.body}`}
-              title={pin.body}
-              onClick={(event) => {
-                event.stopPropagation()
-                onAnnotationSelect?.(pin.id)
-              }}
-              data-testid="pptx-annotation-pin"
-              data-annotation-id={pin.id}
-              data-annotation-status={pin.status}
-              data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
-              className={cn(
-                '',
-                [
-                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
-                  pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                  focusedAnnotationId === pin.id ? 'ring-2 ring-line-selected' : '',
-                ].join(' '),
-              )}
-              style={{ left: `${left}%`, top: `${top}%` }}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span className="tabular-nums">{stack + 1}</span>
-            </Button>
+            <Tooltip key={pin.id} content={pin.body}>
+              <Button
+                variant="bare"
+                size="xs"
+                type="button"
+                aria-label={`${pin.label}: ${pin.body}`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onAnnotationSelect?.(pin.id)
+                }}
+                data-testid="pptx-annotation-pin"
+                data-annotation-id={pin.id}
+                data-annotation-status={pin.status}
+                data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
+                className={cn(
+                  '',
+                  [
+                    'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+                    pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
+                    focusedAnnotationId === pin.id ? 'ring-2 ring-line-selected' : '',
+                  ].join(' '),
+                )}
+                style={{ left: `${left}%`, top: `${top}%` }}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{stack + 1}</span>
+              </Button>
+            </Tooltip>
           )
         })}
         {slide.shapes.length === 0 ? (

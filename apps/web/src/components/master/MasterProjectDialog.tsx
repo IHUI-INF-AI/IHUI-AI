@@ -19,6 +19,7 @@ import * as React from 'react'
 import { Check, Copy, FolderGit2, LogIn, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
@@ -257,12 +258,11 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
             </div>
 
             <div className="mt-2 flex items-center justify-between gap-2">
-              <p
-                className="min-w-0 truncate text-size-caption text-master-ink-subtle"
-                title={selectedPath}
-              >
-                {selectedPath}
-              </p>
+              <Tooltip content={selectedPath}>
+                <p className="min-w-0 truncate text-size-caption text-master-ink-subtle">
+                  {selectedPath}
+                </p>
+              </Tooltip>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   variant="tertiary"
