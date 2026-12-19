@@ -21,9 +21,9 @@
  * ⚠️ 依赖 @simplewebauthn/server(由 provider 懒加载,主 agent 需安装)
  */
 
+import { randomHex as generateChallengeId } from '../utils/crypto-random.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { randomBytes } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import {
   signAccessToken,
@@ -121,9 +121,6 @@ function extractCredentialId(response: unknown): string | undefined {
 }
 
 /** 生成 challengeId(16 字节 CSPRNG hex,32 字符)。 */
-function generateChallengeId(): string {
-  return randomBytes(16).toString('hex')
-}
 
 /** 签发 JWT token 对(复用 auth-extended.ts 的 buildTokenPair 逻辑,避免跨文件依赖)。 */
 async function buildTokenPair(

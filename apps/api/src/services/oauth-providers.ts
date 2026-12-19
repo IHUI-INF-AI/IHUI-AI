@@ -15,6 +15,8 @@
  * - DINGTALK_APP_KEY / DINGTALK_APP_SECRET / DINGTALK_REDIRECT_URI
  */
 
+import { randomHex as generateState } from '../utils/crypto-random.js'
+export { generateState }
 import { env } from 'node:process'
 import { randomBytes } from 'node:crypto'
 import { isProxiedUrl, proxiedFetch, directEgressFetch } from '../utils/proxy-dispatcher'
@@ -806,9 +808,6 @@ export async function getFeishuUserInfo(accessToken: string): Promise<FeishuUser
 // ============================================================================
 
 /** 生成随机 state（CSRF 防护） */
-export function generateState(): string {
-  return randomBytes(16).toString('hex')
-}
 
 /** 生成授权码 code */
 export function generateAuthCode(): string {

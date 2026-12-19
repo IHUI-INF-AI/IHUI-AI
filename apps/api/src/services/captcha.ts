@@ -8,6 +8,8 @@
  * 主存储 Redis（code-store 复用），fallback 到 DB captchas 表。
  */
 
+import { randomHex as generateCaptchaKey } from '../utils/crypto-random.js'
+export { generateCaptchaKey }
 import { randomBytes, randomInt } from 'node:crypto'
 import { env } from 'node:process'
 
@@ -17,10 +19,6 @@ export interface CaptchaResult {
   captchaKey: string
   img: string
   code: string
-}
-
-export function generateCaptchaKey(): string {
-  return randomBytes(16).toString('hex')
 }
 
 export function generateCaptchaCode(): string {

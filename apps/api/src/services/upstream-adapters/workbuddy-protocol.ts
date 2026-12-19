@@ -16,7 +16,9 @@
  * - 错误分类 classifyUpstreamFailure 决定转发层是否罚号:请求级错误(400 系)与限流
  *   不罚号;credit/session_dead/auth 走各自的自愈路径。
  */
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { randomHex as randomHex32 } from '../../utils/crypto-random.js'
+export { randomHex32 }
+import { createHash, createHmac } from 'node:crypto'
 
 // =============================================================================
 // realm(国内 CN / 国际 global)判定与常量
@@ -138,9 +140,6 @@ export function workBuddyIdDeploymentSalt(appSecret: string): string {
 }
 
 /** 每请求随机 32hex(X-Conversation-Message-ID / X-Request-ID) */
-export function randomHex32(): string {
-  return randomBytes(16).toString('hex')
-}
 
 /**
  * X-Conversation-Request-ID(聚合主键):有 conversationId 时由 sha256 前 32 hex 派生

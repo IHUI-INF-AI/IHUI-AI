@@ -19,6 +19,7 @@
  *   await locker.withLock('order:123', 5000, async () => { ... });
  */
 
+import { randomHex as randomToken } from './crypto-random.js'
 import { sleep } from '@ihui/shared/utils/async'
 import { randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
@@ -142,10 +143,6 @@ else
   return 0
 end
 `
-
-function randomToken(): string {
-  return randomBytes(16).toString('hex')
-}
 
 function randomOwner(): string {
   return randomBytes(8).toString('hex')
