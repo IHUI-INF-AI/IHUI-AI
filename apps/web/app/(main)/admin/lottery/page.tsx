@@ -38,7 +38,7 @@ const FORM_FIELDS: CrudField[] = [
       { value: 'cancelled', label: '已取消' },
     ],
   },
-  { key: 'costPoints', label: '消耗积分/次', type: 'number' },
+  { key: 'costPoints', label: '消耗智汇值/次', type: 'number' },
   { key: 'freeQuota', label: '免费次数', type: 'number' },
   { key: 'startTime', label: '开始时间', type: 'datetime' },
   { key: 'endTime', label: '结束时间', type: 'datetime' },
@@ -58,7 +58,7 @@ export default function AdminLotteryPage() {
     },
     {
       key: 'costPoints',
-      title: '消耗积分',
+      title: '消耗智汇值',
       render: (l) => (
         <span className="tabular-nums">
           {l.costPoints}

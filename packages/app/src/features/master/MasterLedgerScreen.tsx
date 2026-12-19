@@ -122,7 +122,7 @@ export function MasterLedgerScreen({
               <Text style={styles.tileValue}>
                 {showNumbers ? costText(summary.totalCostPoints) : '—'}
               </Text>
-              <Text style={styles.tileLabel}>消耗积分</Text>
+              <Text style={styles.tileLabel}>消耗智汇值</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
@@ -186,7 +186,7 @@ export function MasterLedgerScreen({
           {showNumbers && active.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>谁在产出、谁在拖后腿</Text>
-              <Text style={styles.subNote}>按近 7 天消耗积分从高到低</Text>
+              <Text style={styles.subNote}>按近 7 天消耗智汇值从高到低</Text>
               {shown.map((emp, index) => (
                 <View key={emp.id} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>

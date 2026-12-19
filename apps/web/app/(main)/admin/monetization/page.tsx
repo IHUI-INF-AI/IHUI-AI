@@ -52,7 +52,7 @@ export default function AdminMonetizationMarginPage() {
       title: '售价',
       render: (product) => formatCnyCents(product.priceCents, { digits: 2 }),
     },
-    { key: 'pointsIncluded', title: '随赠点数', render: (product) => product.pointsIncluded },
+    { key: 'pointsIncluded', title: '随赠智汇值', render: (product) => product.pointsIncluded },
     {
       key: 'estimatedCostCents',
       title: '估算成本',
@@ -79,7 +79,7 @@ export default function AdminMonetizationMarginPage() {
       <header className="space-y-1">
         <AdminPageTitle>盈利模式毛利看板</AdminPageTitle>
         <p className="text-label text-muted-foreground">
-          按价目源估算点数成本与人工交付成本，低于品类毛利线的商品会标红。
+          按价目源估算智汇值成本与人工交付成本，低于品类毛利线的商品会标红。
         </p>
       </header>
 

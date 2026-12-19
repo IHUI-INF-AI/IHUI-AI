@@ -141,7 +141,7 @@ export default function AdminRelayModelsPage() {
     },
     {
       key: 'points',
-      title: '积分倍数',
+      title: '智汇值倍数',
       align: 'right',
       render: (m) => (
         <span className="tabular-nums">{Number(m.pointsMultiplier ?? 1).toFixed(2)}</span>
@@ -353,7 +353,7 @@ export default function AdminRelayModelsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="model-points">积分倍率</Label>
+                <Label htmlFor="model-points">智汇值倍率</Label>
                 <Input
                   id="model-points"
                   type="number"
