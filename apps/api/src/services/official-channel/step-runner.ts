@@ -80,6 +80,8 @@ export class StepError extends Error {
     readonly stepIndex: number,
     readonly stepType: string,
     readonly partialLog: string[] = [],
+    /** 失败时是否已经进入提交步骤；进入后绝不自动重试，避免重复申报 */
+    readonly committed = false,
   ) {
     super(message)
     this.name = 'StepError'
@@ -606,6 +608,7 @@ export async function runSteps(
   const captured: Record<string, string> = {}
   const files: Record<string, StepFile> = {}
   const log: string[] = []
+  let commitStarted = false
 
   for (const [index, step] of steps.entries()) {
     if (options.stopBeforeCommit && isCommitStep(step)) {
@@ -624,6 +627,8 @@ export async function runSteps(
         },
       }
     }
+    // 正式执行时，一到提交步骤就记为“已进入提交阶段”；哪怕按钮没点到也不自动重试
+    if (isCommitStep(step)) commitStarted = true
     const label = `第${index + 1}步 ${step.type}`
     try {
       switch (step.type) {
@@ -970,11 +975,21 @@ export async function runSteps(
       }
     } catch (err) {
       if (err instanceof StepError) {
-        throw new StepError(err.message, err.stepIndex, err.stepType, [...log])
+        throw new StepError(
+          err.message,
+          err.stepIndex,
+          err.stepType,
+          [...log],
+          commitStarted || err.committed,
+        )
       }
-      throw new StepError(err instanceof Error ? err.message : '步骤执行失败', index, step.type, [
-        ...log,
-      ])
+      throw new StepError(
+        err instanceof Error ? err.message : '步骤执行失败',
+        index,
+        step.type,
+        [...log],
+        commitStarted,
+      )
     }
   }
 
