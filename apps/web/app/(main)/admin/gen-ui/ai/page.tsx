@@ -68,6 +68,7 @@ import {
   AREA_CLASS,
   generatedTableFromSpec,
   FieldLabel,
+  copyTextFeedback,
   type PublishProvenance,
 } from './gen-ui-helpers'
 import { useAuth } from '@/hooks/use-auth'
@@ -131,12 +132,7 @@ export default function GenUiAiPage() {
   )
 
   async function copyText(text: string, okText: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      setMessage(okText)
-    } catch {
-      setMessage('复制失败（浏览器不允许写剪贴板），请手动全选复制下方预览。')
-    }
+    setMessage(await copyTextFeedback(text, okText))
   }
 
   /**
