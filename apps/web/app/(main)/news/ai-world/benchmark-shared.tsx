@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
+import type  { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 
 export type Data = AiWorldAuthoritativeLeaderboard
