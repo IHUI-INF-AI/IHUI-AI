@@ -21,6 +21,7 @@ import {
   Inbox,
   ListTodo,
   Network,
+  ScrollText,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -70,6 +71,8 @@ export function MasterMoreSheet({
   onOpenTeams,
   onOpenMemory,
   onOpenPersona,
+  operationLogLabel = '操作记录',
+  onOpenOperationLog,
   onOpenHistory,
   groupExecLabel = '执行',
   opsGroupLabel = '一人公司',
@@ -113,6 +116,8 @@ export function MasterMoreSheet({
   onOpenTeams?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
+  operationLogLabel?: string
+  onOpenOperationLog?: () => void
   onOpenHistory?: () => void
   groupExecLabel?: string
   opsGroupLabel?: string
@@ -306,6 +311,16 @@ export function MasterMoreSheet({
         historyLabel,
         <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenHistory,
+      ),
+    )
+  }
+  if (onOpenOperationLog) {
+    observeRows.push(
+      row(
+        'operationLog',
+        operationLogLabel,
+        <ScrollText size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenOperationLog,
       ),
     )
   }
