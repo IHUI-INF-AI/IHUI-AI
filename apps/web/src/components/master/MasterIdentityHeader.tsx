@@ -45,6 +45,7 @@ export function MasterIdentityHeader({
   const inputRef = useRef<HTMLInputElement>(null)
   const renameButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!editing) setDraft(name)
@@ -77,9 +78,13 @@ export function MasterIdentityHeader({
     const onPointerDown = (event: PointerEvent) => {
       if (saving) return
       if (sectionRef.current?.contains(event.target as Node)) return
+      // 焦点原本在改名弹层里时，点空白收起后把焦点还给「重命名」触发按钮，
+      // 避免弹层卸载后焦点掉到 body，键盘用户要重新 Tab 一圈。
+      const hadFocus = dialogRef.current?.contains(document.activeElement) ?? false
       setDraft(name)
       setError('')
       setEditing(false)
+      if (hadFocus) renameButtonRef.current?.focus()
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
@@ -157,6 +162,7 @@ export function MasterIdentityHeader({
               aria-label="重命名"
               aria-haspopup="dialog"
               aria-expanded={editing}
+              aria-controls={editing ? 'master-identity-rename-dialog' : undefined}
               onClick={beginEdit}
               className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-60 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 ${MASTER_FOCUS_RING}`}
             >
@@ -180,6 +186,8 @@ export function MasterIdentityHeader({
 
       {editing && (
         <div
+          ref={dialogRef}
+          id="master-identity-rename-dialog"
           role="dialog"
           aria-label="给总智能体改名"
           className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"

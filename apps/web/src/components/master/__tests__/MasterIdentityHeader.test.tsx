@@ -67,16 +67,19 @@ describe('MasterIdentityHeader', () => {
     expect(screen.getByLabelText('总智能体名字')).toBeTruthy()
   })
 
-  it('点改名弹层外面会自动收起，不把输入框留在页面上', () => {
+  it('点改名弹层外面会自动收起，把输入框收走并把焦点还给重命名按钮', () => {
     renderHeader()
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    expect(screen.getByLabelText('总智能体名字')).toBeTruthy()
+    const renameButton = screen.getByRole('button', { name: '重命名' })
+    fireEvent.click(renameButton)
+    const input = screen.getByLabelText('总智能体名字')
+    expect(document.activeElement).toBe(input)
+    expect(renameButton.getAttribute('aria-controls')).toBe('master-identity-rename-dialog')
 
     fireEvent.pointerDown(document.body)
     expect(screen.queryByLabelText('总智能体名字')).toBeNull()
-    expect(screen.getByRole('button', { name: '重命名' }).getAttribute('aria-expanded')).toBe(
-      'false',
-    )
+    expect(renameButton.getAttribute('aria-expanded')).toBe('false')
+    expect(renameButton.getAttribute('aria-controls')).toBeNull()
+    expect(document.activeElement).toBe(renameButton)
   })
 
   it('按 Esc 收起改名弹层，并把焦点还给重命名按钮', () => {
