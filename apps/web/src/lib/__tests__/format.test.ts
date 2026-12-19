@@ -11,7 +11,10 @@ import {
   formatDateTimeFields,
   formatDateTimeLocalInput,
   formatDateTimeWithSeconds,
+  formatClockTime,
   formatDurationMinute,
+  formatMonthDayDash,
+  formatMonthDayTimeDash,
   formatMonthDayTime,
   formatMoney,
   formatNumber,
@@ -160,6 +163,16 @@ describe('formatDateTimeFields / formatMonthDayTime', () => {
       }),
     ).toBe('2026/12/19 20:36:05')
     expect(formatDateTimeWithSeconds('not-a-date')).toBe('')
+  })
+
+  it('横线日期与复用时钟格式输出两位数字，非法日期返回空串', () => {
+    const local = new Date(2026, 0, 2, 3, 4, 5)
+    expect(formatMonthDayDash(local)).toBe('01-02')
+    expect(formatMonthDayTimeDash(local)).toBe('01-02 03:04')
+    expect(formatClockTime(local)).toBe('03:04')
+    expect(formatMonthDayDash('not-a-date')).toBe('')
+    expect(formatMonthDayTimeDash('not-a-date')).toBe('')
+    expect(formatClockTime('not-a-date')).toBe('')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
