@@ -18,6 +18,7 @@
  * 6. GET    /v1/files            — 文件列表(权限: files:read)
  * 7. POST   /v1/files            — 上传文件(权限: files:write)
  */
+import { toSafeTokenInt as safeInt } from '../utils/safe-count.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -2757,15 +2758,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const cacheTokens = parseCacheTokens(data.usage)
       // P0-5 防御:ai-service 偶发把 usage 序列化为 '***' 字符串(LLMMetrics 中间件脱敏),
       // 此时按字符数估算(1 token ≈ 4 字符,中英文混合),避免 recordCall 写库失败。
-      const safeInt = (v: unknown, fallbackChars: number): number => {
-        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
-        if (typeof v === 'string') {
-          const n = Number(v)
-          if (Number.isFinite(n) && n >= 0) return Math.floor(n)
-          return Math.max(1, Math.ceil(fallbackChars / 4))
-        }
-        return Math.max(1, Math.ceil(fallbackChars / 4))
-      }
       const safePrompt = safeInt(promptTokens, promptText.length)
       const safeCompletion = safeInt(completionTokens, (data.content ?? '').length)
       const safeTotal = safeInt(totalTokens, promptText.length + (data.content ?? '').length)

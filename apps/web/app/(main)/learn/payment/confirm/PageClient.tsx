@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatWithDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -122,9 +123,7 @@ function PaymentConfirmContent() {
     minute: '2-digit',
   })
   const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return formatWithDateFormatter(v, dateFmt)
   }
 
   if (!orderNo)
@@ -263,9 +262,7 @@ function PaymentConfirmContent() {
       </Card>
 
       {pollExhausted && isPending && (
-        <p className="text-center text-label text-muted-foreground">
-          {t('pollExhausted')}
-        </p>
+        <p className="text-center text-label text-muted-foreground">{t('pollExhausted')}</p>
       )}
 
       <div className="flex items-center justify-center gap-3">
