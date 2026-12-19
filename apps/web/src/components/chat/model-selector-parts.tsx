@@ -50,11 +50,18 @@ export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline'
  * 挂起会把整个 AISidePanel 所在 Suspense 边界推成 hidden 补流段,首屏只能先看到骨架,
  * 必须等客户端 JS 执行 $RC/$RV 才出现真实面板。
  */
+const BrandIconLoading = () => (
+  <span
+    aria-hidden
+    className="inline-block size-4 shrink-0 rounded bg-muted"
+  />
+)
+
 export const BrandIconLazy = dynamic(
   () => import('@/components/ai/brand-icon').then((m) => m.BrandIcon),
   {
     ssr: false,
-    loading: () => null,
+    loading: BrandIconLoading,
   },
 )
 
