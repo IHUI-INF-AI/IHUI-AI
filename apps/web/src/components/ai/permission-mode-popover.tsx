@@ -730,11 +730,8 @@ export function PermissionModePopover({
   )
 }
 
-/** 暴露给 message-input / use-chat 等外部组件的高风险模式判断函数
- * 用于在 message-input 顶部加视觉警告横幅(顶性警告) + 输入框边框变色 */
-export function isHighRiskPermissionMode(mode: WorkspacePermissionMode | undefined): boolean {
-  return mode === 'bypass-permissions'
-}
+/** 高风险判断住在纯函数模块，供常驻输入区轻量引用；此处保留同名导出兼容既有调用。 */
+export { isHighRiskPermissionMode } from './permission-mode-utils'
 
 /** 切换并广播模式变更(2026-07-25 深化,/permission 斜杠命令专用)
  * - 复用 useAiPanelStore 的乐观更新逻辑
