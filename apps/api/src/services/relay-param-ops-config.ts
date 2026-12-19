@@ -18,6 +18,7 @@
  * - admin/relay-param-ops.ts 路由(CRUD + dry-run)
  * - v1-public.ts / v1-messages.ts / v1-responses.ts 转发点(applyParamOpsToBody)
  */
+import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { eq } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -104,9 +105,6 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v)
-}
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v !== ''

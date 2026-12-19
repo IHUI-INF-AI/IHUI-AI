@@ -24,6 +24,7 @@
  *  - 失败不写 0:任一 SQL 抛错整块上抛,由调用方折成 null(大屏渲染「—」)。
  */
 
+import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
@@ -90,10 +91,6 @@ export interface VisitSourceSnapshot {
   computedAtMs: number
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 /** SQL 侧按 referer 原串聚合出来的一行(主机提取在应用层做,判据只有一份)。 */
 export interface SourceRefererRow {
@@ -120,7 +117,7 @@ export function buildVisitSource(
   let totalPv = 0
 
   for (const row of rows) {
-    const pv = num(row.pv)
+    const pv = finiteNumberOrZero(row.pv)
     totalPv += pv
     const referer = row.referer === null || row.referer === undefined ? '' : String(row.referer)
     const host = extractVisitRefererHost(referer)

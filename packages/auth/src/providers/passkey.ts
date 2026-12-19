@@ -24,6 +24,7 @@
  *   verifyAuthenticationResponse 的 authenticator 参数→credential、@simplewebauthn/types 弃用。
  */
 
+import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -137,9 +138,6 @@ function isString(v: unknown): v is string {
   return typeof v === 'string'
 }
 
-function isNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v)
-}
 
 function isBoolean(v: unknown): v is boolean {
   return typeof v === 'boolean'
@@ -247,7 +245,7 @@ export async function verifyRegistrationResponse(
     verified: true,
     credentialId,
     credentialPublicKey,
-    counter: credential && isNumber(credential.counter) ? credential.counter : undefined,
+    counter: credential && isFiniteNumber(credential.counter) ? credential.counter : undefined,
     deviceType: isString(info.credentialDeviceType) ? info.credentialDeviceType : undefined,
     backedUp: isBoolean(info.credentialBackedUp) ? info.credentialBackedUp : undefined,
     aaguid: toString(info.aaguid),
@@ -317,7 +315,7 @@ export async function verifyAuthenticationResponse(
   const info = isObject(raw.authenticationInfo) ? raw.authenticationInfo : undefined
   return {
     verified: true,
-    newCounter: info && isNumber(info.newCounter) ? info.newCounter : undefined,
+    newCounter: info && isFiniteNumber(info.newCounter) ? info.newCounter : undefined,
     credentialId: info && isString(info.credentialID) ? info.credentialID : undefined,
   }
 }

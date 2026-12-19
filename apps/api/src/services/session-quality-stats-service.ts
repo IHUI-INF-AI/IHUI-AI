@@ -21,6 +21,7 @@
  * 失败不写 0:任一 SQL 抛错整块上抛,由调用方折成 null(大屏渲染"—")。
  */
 
+import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
@@ -125,10 +126,6 @@ function perSession(hours: number) {
     .as('per_session')
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 /**
  * 总量腿的原始行形状。
@@ -179,27 +176,27 @@ export function buildSessionQuality(
   entryRows: SessionEntryRow[],
   exitRows: SessionExitRow[],
 ): Omit<SessionQualitySnapshot, 'computedAtMs'> {
-  const sessions = num(aggRow?.sessions)
-  const singlePageSessions = num(aggRow?.singlePageSessions)
-  const totalPv = num(aggRow?.totalPv)
+  const sessions = finiteNumberOrZero(aggRow?.sessions)
+  const singlePageSessions = finiteNumberOrZero(aggRow?.singlePageSessions)
+  const totalPv = finiteNumberOrZero(aggRow?.totalPv)
   const depth: SessionDepthSlice[] = [
-    { bucket: '1', sessions: num(aggRow?.depth1) },
-    { bucket: '2-3', sessions: num(aggRow?.depth2to3) },
-    { bucket: '4-7', sessions: num(aggRow?.depth4to7) },
-    { bucket: '8+', sessions: num(aggRow?.depth8plus) },
+    { bucket: '1', sessions: finiteNumberOrZero(aggRow?.depth1) },
+    { bucket: '2-3', sessions: finiteNumberOrZero(aggRow?.depth2to3) },
+    { bucket: '4-7', sessions: finiteNumberOrZero(aggRow?.depth4to7) },
+    { bucket: '8+', sessions: finiteNumberOrZero(aggRow?.depth8plus) },
   ]
   const entryPages: SessionEntryPage[] = entryRows
     .map((r) => ({
       url: String(r.entryUrl ?? ''),
-      sessions: num(r.sessions),
-      singlePageSessions: num(r.singlePageSessions),
+      sessions: finiteNumberOrZero(r.sessions),
+      singlePageSessions: finiteNumberOrZero(r.singlePageSessions),
     }))
     .filter((r) => r.url.length > 0)
   const exitPages: SessionExitPage[] = exitRows
     .map((r) => ({
       url: String(r.exitUrl ?? ''),
-      sessions: num(r.sessions),
-      singlePageSessions: num(r.singlePageSessions),
+      sessions: finiteNumberOrZero(r.sessions),
+      singlePageSessions: finiteNumberOrZero(r.singlePageSessions),
     }))
     .filter((r) => r.url.length > 0)
   return {

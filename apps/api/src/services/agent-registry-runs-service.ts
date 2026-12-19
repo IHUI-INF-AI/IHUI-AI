@@ -10,6 +10,7 @@
  * 读权限按 owner / 定义可见性 / 管理员三档，不信任前端传 owner。
  */
 
+import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm'
 import { agentDefinitions, agentRunEvents, agentRuns } from '@ihui/database'
 import { httpStatusForErrorCode, type AgentErrorCode, type RunStatus } from '@ihui/shared'
@@ -557,10 +558,6 @@ function toIso(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 /**
  * 显示名只取冒号前那一段（2026-12-14）。
@@ -631,9 +628,9 @@ export async function summarizeAgentHealth(
   const rows: AgentHealthRow[] = definitions.list.map((def) => {
     const agg = aggById.get(def.id)
     const fail = failById.get(def.id)
-    const total = num(agg?.total)
-    const succeeded = num(agg?.succeeded)
-    const failed = num(agg?.failed)
+    const total = finiteNumberOrZero(agg?.total)
+    const succeeded = finiteNumberOrZero(agg?.succeeded)
+    const failed = finiteNumberOrZero(agg?.failed)
     const recentRaw = (agg?.recent as unknown[] | undefined) ?? []
     const recent = recentRaw.map((s) => String(s))
     const { verdict, reason } = verdictOf({ total, succeeded, failed, recent })
@@ -647,12 +644,12 @@ export async function summarizeAgentHealth(
       total,
       succeeded,
       failed,
-      inFlight: num(agg?.in_flight),
+      inFlight: finiteNumberOrZero(agg?.in_flight),
       successRate: terminal === 0 ? 0 : succeeded / terminal,
       avgDurationMs:
         agg?.avg_duration_ms === null || agg?.avg_duration_ms === undefined
           ? null
-          : Math.round(num(agg.avg_duration_ms)),
+          : Math.round(finiteNumberOrZero(agg.avg_duration_ms)),
       lastRunAt: toIso(agg?.last_run_at),
       lastFailedAt: toIso(agg?.last_failed_at),
       lastErrorCode: fail?.error_code ? String(fail.error_code) : null,

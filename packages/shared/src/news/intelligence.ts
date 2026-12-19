@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { finiteNumberOrZero } from '../utils/number-guard'
+
 /**
  * 资讯情报台共享模型（Web / RN 唯一消费口径）。
  *
@@ -249,8 +251,8 @@ export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
     status: text(row.status) || null,
     digest: text(row.digest),
     latest: text(row.latest),
-    sourceCount: num(row.sourceCount),
-    reportCount: Math.max(num(row.reportCount), reports.length),
+    sourceCount: finiteNumberOrZero(row.sourceCount),
+    reportCount: Math.max(finiteNumberOrZero(row.reportCount), reports.length),
     firstReportAt: text(row.firstReportAt) || null,
     latestAt: text(row.latestAt) || null,
     sourceNames: strList(row.sourceNames),
@@ -271,10 +273,6 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 function strList(value: unknown): string[] {
   return Array.isArray(value)
@@ -290,19 +288,19 @@ export function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
     if (!row) continue
     const title = text(row.title)
     if (!title) continue
-    const storyPublicId = text(row.storyPublicId) || `rank:${num(row.rank)}`
+    const storyPublicId = text(row.storyPublicId) || `rank:${finiteNumberOrZero(row.rank)}`
     out.push({
       id: row.id === null || row.id === undefined ? '' : String(row.id),
       storyPublicId,
       externalItemId: text(row.externalItemId) || null,
-      rank: num(row.rank),
+      rank: finiteNumberOrZero(row.rank),
       title,
       summary: text(row.summary) || null,
       sourceName: text(row.sourceName) || null,
       originalUrl: text(row.originalUrl) || null,
-      sourceCount: num(row.sourceCount),
-      signalCount: num(row.signalCount),
-      participantCount: num(row.participantCount),
+      sourceCount: finiteNumberOrZero(row.sourceCount),
+      signalCount: finiteNumberOrZero(row.signalCount),
+      participantCount: finiteNumberOrZero(row.participantCount),
       sourceNames: strList(row.sourceNames),
       latestAt: text(row.latestAt) || null,
       articleId: text(row.articleId) || null,
@@ -334,12 +332,12 @@ export function normalizeNewsIntelligence(raw: unknown): NewsIntelligencePayload
       : Number(rawScore)
   return {
     stats: {
-      totalArticles: num(statsRow.totalArticles),
-      totalSources: num(statsRow.totalSources),
-      hotTopics: num(statsRow.hotTopics),
+      totalArticles: finiteNumberOrZero(statsRow.totalArticles),
+      totalSources: finiteNumberOrZero(statsRow.totalSources),
+      hotTopics: finiteNumberOrZero(statsRow.hotTopics),
       latestReportPeriod: text(statsRow.latestReportPeriod) || null,
       maxAiScore,
-      selectedCount: num(statsRow.selectedCount),
+      selectedCount: finiteNumberOrZero(statsRow.selectedCount),
     },
     hotTopics: normalizeNewsHotTopics(row.hotTopics),
     reports: {
@@ -529,10 +527,10 @@ export function normalizeNewsStoryContext(raw: unknown): NewsStoryContext | null
     publicId: text(row.publicId),
     hot: hotRow
       ? {
-          rank: num(hotRow.rank),
-          sourceCount: num(hotRow.sourceCount),
-          signalCount: num(hotRow.signalCount),
-          participantCount: num(hotRow.participantCount),
+          rank: finiteNumberOrZero(hotRow.rank),
+          sourceCount: finiteNumberOrZero(hotRow.sourceCount),
+          signalCount: finiteNumberOrZero(hotRow.signalCount),
+          participantCount: finiteNumberOrZero(hotRow.participantCount),
           sourceNames: strList(hotRow.sourceNames),
           latestAt: text(hotRow.latestAt) || null,
         }
