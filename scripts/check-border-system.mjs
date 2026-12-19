@@ -45,9 +45,10 @@
  *       合规出路 = `<Section>`(L1 区域唯一载体:透明无框,或 surface="muted" 给底不给线;
  *       两端薄壳 ui-react/section.tsx、rn-app/Section.tsx,几何单源 @ihui/shared/ui/section-spec)。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
- *   R9  输入壳内控件禁双描边(2026-12-18 立,2026-12-19 扩):外壳只要带 focus-within 的 border/ring/outline
- *       聚焦态(含 .ai-input-shell)就按输入壳识别,不再只认同时带 border 的壳。内嵌的 Textarea/Input/textarea
- *       若未由 InputShell/InputShellProvider 托管,必须同时具备 border-0 与 focus-visible:outline-none,
+ *   R9  输入壳内控件禁双描边(2026-12-18 立,2026-12-19 扩):外壳只要带 focus-within 的 border/ring/outline/shadow
+ *       聚焦态(含 .ai-input-shell 或 has-[…focus…] 描边壳)就按输入壳识别,不再只认同时带 border 的壳。内嵌的
+ *       Input/Textarea/NativeSelect/input/textarea/select 若未由 InputShell/InputShellProvider 托管,必须同时
+ *       具备 border-0 与聚焦轮廓关闭(裸 outline-none/hidden 或 focus(-visible):outline-none/hidden/0),
  *       否则即「外壳一圈 + 控件默认聚焦环又一圈」双圈回归。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R10 静态区域壳 CSS 禁回潮(2026-12-18 立):globals.css 的 .table-shell 与 surfaces.css 的
  *       .shell-page-fallback 基础规则禁止出现非零 border 声明(静态壳靠圆角/底色/间距分层,不画四边描边)。
@@ -1301,7 +1302,20 @@ if (r8Current.length) {
 
 // R9 · 输入壳内控件禁双描边(InputShell/InputShellProvider 托管的控件自动去描边;手写输入壳也必须显示清零)
 const R9_SHELL_TAGS = new Set(['InputShell', 'InputShellProvider'])
-const R9_FIELD_TAGS = new Set(['Textarea', 'Input', 'textarea'])
+const R9_FIELD_TAGS = new Set(['Textarea', 'Input', 'NativeSelect', 'textarea', 'input', 'select'])
+
+function r9HasFocusOffToken(toks) {
+  return toks.some((raw) => {
+    const token = raw.replace(/^!+|!+$/g, '')
+    const parts = token.split(':')
+    const utility = (parts.pop() ?? '').replace(/^!+|!+$/g, '')
+    const hasFocusVariant = parts.some((v) => /^(?:focus|focus-visible|focus-within)$/.test(v))
+    if (/^outline-(?:none|hidden|0)$/.test(utility) && (parts.length === 0 || hasFocusVariant)) {
+      return true
+    }
+    return hasFocusVariant && utility === 'ring-0'
+  })
+}
 
 function r9ClassTokens(open, sf) {
   for (const a of open.attributes.properties) {
@@ -1322,7 +1336,12 @@ function r9ClassTokens(open, sf) {
 
 function r9FramesOf(rel, src) {
   const frames = []
-  if (!/(?:<Textarea[\s/>]|<Input[\s/>]|<textarea[\s>])/.test(src)) return frames
+  if (
+    !/(?:<Textarea[\s/>]|<Input[\s/>]|<NativeSelect[\s/>]|<textarea[\s>]|<input[\s>]|<select[\s>])/.test(
+      src,
+    )
+  )
+    return frames
   const kind = /\.(?:tsx|jsx)$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   let sf
   try {
@@ -1337,14 +1356,15 @@ function r9FramesOf(rel, src) {
       const toks = r9ClassTokens(open, sf)
       const line = sf.getLineAndCharacterOfPosition(open.getStart(sf)).line + 1
       if (ctx.inShell && !ctx.inProvider && R9_FIELD_TAGS.has(tag)) {
-        const hasBorderClear = toks.some((t) => /^!?border-0$/.test(t))
-        const hasFocusClear = toks.some((t) => /^!?focus-visible:outline-(?:none|hidden)$/.test(t))
+        const hasBorderClear = toks.some((t) => /^!?border-0!?$/.test(t))
+        const hasFocusClear = r9HasFocusOffToken(toks)
         if (!hasBorderClear || !hasFocusClear) frames.push({ line, tag })
       }
       const isProvider = R9_SHELL_TAGS.has(tag)
       const ownsFocus =
-        toks.some((t) => t.includes('focus-within:') && /(?:border|ring|outline)/.test(t)) ||
-        toks.includes('ai-input-shell')
+        toks.some((t) => t.includes('focus-within:') && /(?:border|ring|outline|shadow)/.test(t)) ||
+        toks.some((t) => /^has-\[.*focus/.test(t) && /(?:border|ring|outline|shadow)/.test(t)) ||
+        toks.some((t) => t.split(':').pop() === 'ai-input-shell')
       const isShell = !isProvider && ownsFocus
       const next = isProvider
         ? { inShell: true, inProvider: true }
@@ -1396,7 +1416,7 @@ if (r9Current.length) {
         'R9',
         rel,
         frames[0].line,
-        `输入壳内控件双描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请用 @ihui/ui-react 的 InputShell/InputShellProvider 托管外层描边,或同时给内层控件加 border-0 与 focus-visible:outline-none`,
+        `输入壳内控件双描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请用 @ihui/ui-react 的 InputShell/InputShellProvider 托管外层描边,或同时给内层控件加 border-0 与聚焦轮廓关闭(裸 outline-none/hidden 或 focus-visible:outline-none)`,
       )
     }
   }

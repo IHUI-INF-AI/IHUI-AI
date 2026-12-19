@@ -42,15 +42,34 @@ const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
 const InputShellContext = React.createContext(false)
 
 /**
- * 调用方显式关闭原生轮廓(outline-none/outline-hidden)或关闭自绘环(focus-visible:ring-0)时,
- * 共享基座不得再把 focus-visible 默认环叠回去。否则业务写的 outline-none 在 Tailwind v4
- * 下与 focus-visible:outline-* 不同组,twMerge 不会合并,聚焦时就会出现「一层外框 + 又描一圈」。
+ * 调用方自行接管聚焦外观时,共享基座不得再把默认 outline 叠回去。
+ * 判定按类 token 拆解,而不是死盯裸 `outline-none`:以下写法都算接管:
+ *  - 裸 `outline-none` / `outline-hidden` / `outline-0`(旧代码常见);
+ *  - 任意聚焦变体上的 outline 关闭(`focus:outline-none`、`focus-visible:outline-none` 等);
+ *  - 任意聚焦变体上的自定义 outline/ring(`focus:outline-2`、`focus-visible:ring-2`、
+ *    `focus-visible:ring-0` 等)。否则 Tailwind v4 下焦点态两条环会同时生效,出现双圈。
  */
-const CALLER_OUTLINE_OFF_RE =
-  /(?:^|\s)!?(?:outline-none|outline-hidden)(?:\s|$)|\bfocus-visible:ring-0\b/
+const FOCUS_VARIANT_RE = /^(?:focus|focus-visible|focus-within)$/
+const OUTLINE_OFF_UTILITY_RE = /^outline-(?:none|hidden|0)$/
+
+function stripBang(token: string): string {
+  return token.replace(/^!+/, '').replace(/!+$/, '')
+}
+
+function callerManagesFocusRing(className?: string): boolean {
+  for (const raw of (className ?? '').split(/\s+/)) {
+    if (!raw) continue
+    const parts = stripBang(raw).split(':')
+    const utility = stripBang(parts.pop() ?? '')
+    const hasFocusVariant = parts.some((v) => FOCUS_VARIANT_RE.test(v))
+    if (OUTLINE_OFF_UTILITY_RE.test(utility) && (parts.length === 0 || hasFocusVariant)) return true
+    if (hasFocusVariant && /^(?:outline|ring)(?:-|$)/.test(utility)) return true
+  }
+  return false
+}
 
 function fieldFocusRingClass(className?: string): string {
-  if (CALLER_OUTLINE_OFF_RE.test(className ?? '')) return ''
+  if (callerManagesFocusRing(className)) return ''
   return 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 }
 

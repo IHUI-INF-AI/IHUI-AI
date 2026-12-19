@@ -448,7 +448,7 @@ export function UnifiedPasteReferencePreview({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={tc('referencePreview.placeholder')}
           rows={2}
-          className="mt-1.5 w-full resize-y rounded-md border border-line-container bg-background px-2 py-1.5 text-label focus:outline-none"
+          className="mt-1.5 w-full resize-y rounded-md border border-line-container bg-background px-2 py-1.5 text-label"
         />
         {/* 「原始输入正文」分区:固定回显未编辑的粘贴原文,与草稿编辑态对照 */}
         <div className="mt-1 flex min-w-0 items-center gap-2">

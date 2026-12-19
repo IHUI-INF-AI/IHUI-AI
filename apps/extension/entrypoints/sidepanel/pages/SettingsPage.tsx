@@ -76,7 +76,7 @@ export default function SettingsPage() {
             <NativeSelect
               value={locale}
               onChange={(e) => setLocale(e.target.value as Locale)}
-              className="text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:outline-none focus:border-line-container h-auto w-auto"
+              className="text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:border-line-container h-auto w-auto"
             >
               {localeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>

@@ -119,6 +119,60 @@ describe('调用方显式关闭轮廓时不再叠加共享默认聚焦环', () =
     )
     expect(tokens.has('focus-visible:outline-solid')).toBe(false)
   })
+
+  it('Input 传 focus:outline-none 时不输出默认 focus-visible 聚焦环', () => {
+    const tokens = new Set(
+      renderClass(<Input className="focus:outline-none focus:border-line-focus" />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus:outline-none')).toBe(true)
+    expect(tokens.has('focus:border-line-focus')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('Textarea 传 focus-visible:outline-none 时不输出默认聚焦环', () => {
+    const tokens = new Set(
+      renderClass(<Textarea className="focus-visible:outline-none" />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus-visible:outline-none')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('NativeSelect 传自绘 focus-visible:ring-2 时只保留调用方的环', () => {
+    const tokens = new Set(
+      renderClass(
+        <NativeSelect className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus" />,
+      )
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus-visible:ring-2')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('Input 传自定义 focus:outline-2 时不让基座再叠默认环', () => {
+    const tokens = new Set(
+      renderClass(
+        <Input className="outline-none focus:outline-solid focus:outline-2 focus:outline-line-focus" />,
+      )
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus:outline-2')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('只有 hover:outline-none 不误伤默认聚焦环', () => {
+    const tokens = new Set(
+      renderClass(<Input className="hover:outline-none" />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus-visible:outline-solid')).toBe(true)
+  })
 })
 
 describe('InputShell 单描边不变量', () => {
@@ -204,6 +258,26 @@ describe('InputShell 单描边不变量', () => {
     expect(tokens.has('border-line-container')).toBe(false)
     expect(tokens.has('shadow-elevation-sm')).toBe(false)
     expect(tokens.has('focus-visible:outline-none')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('InputShell 内的 NativeSelect 同样自动去描边', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    React.act(() => {
+      root.render(
+        <InputShell>
+          <NativeSelect />
+        </InputShell>,
+      )
+    })
+    const tokens = new Set(
+      (host.querySelector('select') as HTMLElement).className.split(/\s+/).filter(Boolean),
+    )
+    expect(tokens.has('border-0')).toBe(true)
+    expect(tokens.has('border-line-container')).toBe(false)
+    expect(tokens.has('shadow-elevation-sm')).toBe(false)
     expect(tokens.has('focus-visible:outline-solid')).toBe(false)
   })
 

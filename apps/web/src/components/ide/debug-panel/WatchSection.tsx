@@ -40,7 +40,7 @@ export function WatchSection() {
           onChange={(e) => setWatchInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addWatch()}
           placeholder={t('debug.watchPlaceholder')}
-          className="flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label focus:outline-none h-auto"
+          className="flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
         />
         <TapTarget
           onClick={addWatch}

@@ -1342,7 +1342,7 @@ export default function ChatPage() {
           bareModel={models.find((m) => m.id === model)?.bare_model}
         />
         <NativeSelect
-          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:outline-none focus:border-line-container h-auto"
+          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-line-container rounded-md bg-card cursor-pointer transition-colors hover:border-line-container focus:border-line-container h-auto"
           value={model}
           onChange={(e) => {
             const next = e.target.value

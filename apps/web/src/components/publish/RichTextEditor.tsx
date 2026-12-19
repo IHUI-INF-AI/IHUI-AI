@@ -30,7 +30,7 @@ import {
   ListOrdered,
   Table as TableIcon,
 } from 'lucide-react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, InputShellProvider, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
@@ -468,111 +468,113 @@ export function RichTextEditor({
   }, [mode, value])
 
   return (
-    <div className="overflow-hidden rounded-md border border-line-container">
-      {/* 工具栏 */}
-      <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-1.5">
-        <div className="flex items-center gap-0.5">
-          {(['markdown', 'richtext'] as const).map((m) => (
-            <Button
-              key={m}
-              type="button"
-              variant={mode === m ? 'default' : 'ghost'}
-              size="xs"
-              className="font-[weight:inherit] px-2 text-label"
-              onClick={() => setMode(m)}
-            >
-              {t(m === 'markdown' ? 'editor.markdown' : 'editor.richText')}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-0.5">
-          {ACTIONS.map((act, i) => {
-            const Icon = act.icon
-            return (
-              <Tooltip
-                key={`${act.labelKey}-${i}`}
-                content={t(act.labelKey as never) + (act.shortcut ? ` (${act.shortcut})` : '')}
-              >
-                <span className="inline-flex">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => runAction(act)}
-                    disabled={mode === 'richtext' && !act.rich}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </Button>
-                </span>
-              </Tooltip>
-            )
-          })}
-          {onImageUpload && (
-            <Tooltip content={t('editor.image')}>
+    <InputShellProvider>
+      <div className="overflow-hidden rounded-md border border-line-container transition-colors focus-within:border-line-focus">
+        {/* 工具栏 */}
+        <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-1.5">
+          <div className="flex items-center gap-0.5">
+            {(['markdown', 'richtext'] as const).map((m) => (
               <Button
+                key={m}
                 type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => fileInputRef.current?.click()}
+                variant={mode === m ? 'default' : 'ghost'}
+                size="xs"
+                className="font-[weight:inherit] px-2 text-label"
+                onClick={() => setMode(m)}
               >
-                <ImageIcon className="h-3.5 w-3.5" />
+                {t(m === 'markdown' ? 'editor.markdown' : 'editor.richText')}
               </Button>
-            </Tooltip>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
-              if (f) void handleImageSelect(f)
-            }}
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-0.5">
+            {ACTIONS.map((act, i) => {
+              const Icon = act.icon
+              return (
+                <Tooltip
+                  key={`${act.labelKey}-${i}`}
+                  content={t(act.labelKey as never) + (act.shortcut ? ` (${act.shortcut})` : '')}
+                >
+                  <span className="inline-flex">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => runAction(act)}
+                      disabled={mode === 'richtext' && !act.rich}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
+            })}
+            {onImageUpload && (
+              <Tooltip content={t('editor.image')}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />
+                </Button>
+              </Tooltip>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) void handleImageSelect(f)
+              }}
+            />
+          </div>
+        </div>
+
+        {/* 编辑区 */}
+        {mode === 'markdown' ? (
+          <Textarea
+            ref={taRef}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            rows={12}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            className="font-[weight:inherit] block w-full resize-y bg-transparent px-3 py-2.5 text-body leading-relaxed focus-visible:outline-none"
           />
+        ) : (
+          <div
+            ref={ceRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={handleRichInput}
+            onPaste={handleRichPaste}
+            data-placeholder={placeholder}
+            className={cn(
+              'min-h-[260px] w-full px-3 py-2.5 text-body leading-relaxed focus-visible:outline-none',
+              '[&_.h1]:text-lg [&_.h1]:font-bold [&_.h2]:text-base [&_.h2]:font-semibold [&_.h3]:text-body [&_.h3]:font-semibold',
+              '[&_blockquote]:border-l-2 [&_blockquote]:border-line-container [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground',
+              '[&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-2 [&_pre]:text-label',
+              '[&_img]:max-w-full [&_img]:rounded-md',
+            )}
+          />
+        )}
+
+        {/* 底部状态栏 */}
+        <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+          <span>{t('editor.wordCount', { count: stats.chars })}</span>
+          <span>{t('editor.readingTime', { minutes: stats.minutes })}</span>
+          {autoSaved && (
+            <span className="text-emerald-600 dark:text-emerald-400">{t('editor.autoSaved')}</span>
+          )}
         </div>
       </div>
-
-      {/* 编辑区 */}
-      {mode === 'markdown' ? (
-        <Textarea
-          ref={taRef}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          rows={12}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          className="font-[weight:inherit] block w-full resize-y bg-transparent px-3 py-2.5 text-body leading-relaxed focus-visible:outline-none"
-        />
-      ) : (
-        <div
-          ref={ceRef}
-          contentEditable
-          suppressContentEditableWarning
-          onInput={handleRichInput}
-          onPaste={handleRichPaste}
-          data-placeholder={placeholder}
-          className={cn(
-            'min-h-[260px] w-full px-3 py-2.5 text-body leading-relaxed focus-visible:outline-none',
-            '[&_.h1]:text-lg [&_.h1]:font-bold [&_.h2]:text-base [&_.h2]:font-semibold [&_.h3]:text-body [&_.h3]:font-semibold',
-            '[&_blockquote]:border-l-2 [&_blockquote]:border-line-container [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground',
-            '[&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-2 [&_pre]:text-label',
-            '[&_img]:max-w-full [&_img]:rounded-md',
-          )}
-        />
-      )}
-
-      {/* 底部状态栏 */}
-      <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
-        <span>{t('editor.wordCount', { count: stats.chars })}</span>
-        <span>{t('editor.readingTime', { minutes: stats.minutes })}</span>
-        {autoSaved && (
-          <span className="text-emerald-600 dark:text-emerald-400">{t('editor.autoSaved')}</span>
-        )}
-      </div>
-    </div>
+    </InputShellProvider>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

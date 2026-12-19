@@ -24,7 +24,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             onChange={(e) =>
               p.setRequirementFormat(e.target.value as 'text' | 'markdown' | 'image_description')
             }
-            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
+            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
           >
             <option value="text">纯文本</option>
             <option value="markdown">markdown</option>

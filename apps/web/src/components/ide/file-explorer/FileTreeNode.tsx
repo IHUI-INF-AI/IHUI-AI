@@ -264,7 +264,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 setRenaming(false)
               }
             }}
-            className="w-full rounded-md border border-line-container bg-background px-1 text-label focus:outline-none h-auto"
+            className="w-full rounded-md border border-line-container bg-background px-1 text-label h-auto"
           />
         ) : deleting ? (
           <div className="flex flex-1 items-center gap-1">

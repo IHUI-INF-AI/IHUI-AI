@@ -110,7 +110,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             <NativeSelect
               value={p.selectedVersion}
               onChange={(e) => void p.handleLoadVersion(e.target.value)}
-              className="h-6 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
+              className="h-6 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
             >
               <option value="latest">最新</option>
               {p.history.map((h) => (

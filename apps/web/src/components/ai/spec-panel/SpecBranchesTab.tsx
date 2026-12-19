@@ -29,7 +29,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           <NativeSelect
             value={p.branchBaseVersion}
             onChange={(e) => p.setBranchBaseVersion(e.target.value)}
-            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
+            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
           >
             <option value="latest">最新</option>
             {p.history.map((h) => (
