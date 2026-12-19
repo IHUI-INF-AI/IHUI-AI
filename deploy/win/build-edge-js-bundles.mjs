@@ -22,7 +22,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = process.env.IHUI_EDGE_JS_OUT_DIR || join(HERE, 'public-edge', 'js-bundles')
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
-const ROUTES = [
+const BASE_ROUTES = [
   '/', '/pricing', '/plugins', '/agents', '/artifacts', '/community', '/about',
   '/company', '/news', '/all',
   '/vip/enterprise', '/vip', '/vip/details', '/vip/license', '/vip/referral',
@@ -46,6 +46,10 @@ const ROUTES = [
   '/schedule', '/student', '/exam', '/comments', '/following', '/ranking', '/playground',
   '/agent-canvas',
 ]
+// 2026-12-19 第五轮：站内其余静态页面（匿名实测 200 且初始脚本齐全的 327 条）统一由清单文件维护。
+const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
+const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
+const ROUTES = Array.from(new Set([...BASE_ROUTES, ...EXTRA_ROUTES]))
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
 // 且运行时天然排在 HTML 脚本序最后）。旧版只认 /turbopack-*.js 运行时，遇到 webpack 构建直接

@@ -177,10 +177,19 @@ function publicRouteFontFacesFor(route, html, localeHint) {
   return null
 }
 
+// 公开页与登录后应用页统一启用字体子集：应用页原先首屏会下 3 个字重 core+rest 共约 1.1MB，
+// 命中单包清单的路由复用公开页已生成的 PublicFull 常用字子集（3 个字重合计约 212KB），
+// 子集外字符按字体栈回落系统字体；样式覆盖规则由主 CSS 末尾已追加的 publicFontManifest.style 提供。
+function publicFontRouteAllowed(route) {
+  if (!publicFontManifest) return false
+  if (publicFontManifest.routeSet.has(route)) return true
+  return !!(jsBundleManifest && jsBundleManifest.routes && Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, route))
+}
+
 function rewritePublicFontsHtml(raw, routePath, localeHint) {
   if (!publicFontManifest) return raw
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
-  if (!publicFontManifest.routeSet.has(route)) return raw
+  if (!publicFontRouteAllowed(route)) return raw
   const html = raw.toString('utf8')
   const routeLocaleFaces = publicRouteFontFacesFor(route, html, localeHint)
   const faceOf = (weight) => (
@@ -251,7 +260,7 @@ function rewritePublicFontsHtml(raw, routePath, localeHint) {
 function rewritePublicFontLinkHeader(linkHeader, routePath, html, localeHint) {
   if (!linkHeader || !publicFontManifest) return linkHeader
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
-  if (!publicFontManifest.routeSet.has(route)) return linkHeader
+  if (!publicFontRouteAllowed(route)) return linkHeader
   const faces = publicRouteFontFacesFor(route, html, localeHint) || publicFontManifest.faces
   const weightByFile = { regular: '400', medium: '500', bold: '700' }
   return String(linkHeader).replace(/\/fonts\/HarmonyOS_SansSC_(Regular|Medium|Bold)\.(core|rest)\.woff2/g, (m, name) => {
@@ -447,6 +456,10 @@ function serveDynamicBundleHtml(req, res, started, routePath) {
           body = shrinkAppPageMessagesHtml(body, routePath)
           const next = rewriteBundleScriptsHtml(body, routePath)
           if (next !== body) { body = next; rewrote = true }
+          const fonted = rewritePublicFontsHtml(Buffer.from(body, 'utf8'), routePath, '')
+          const fontedHtml = fonted.toString('utf8')
+          if (fontedHtml !== body) body = fontedHtml
+          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, body, '')
         }
         delete outHeaders.etag
         delete outHeaders['content-length']
