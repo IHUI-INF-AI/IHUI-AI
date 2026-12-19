@@ -21,6 +21,8 @@
  * `createWorker` 的 BullMQ 并发、事件循环探针节拍。三者都订阅同一份快照。
  */
 
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
 import fs from 'node:fs'
 import path from 'node:path'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
@@ -49,9 +51,6 @@ export interface RuntimePolicyChange {
   /** 拒绝时的理由码;应用成功为 null。 */
   reason: string | null
 }
-
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const INTEGER_RANGES = {
   'probe.intervalMs': [1_000, 3_600_000] as const,

@@ -20,6 +20,8 @@
  * **交叉核对** —— 审计说 Gemini 会丢 N 处，桥实际就该记 N 条 note，两边不一致说明有一边错了。
  */
 
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
 import { degradeToGeminiSchema, type SchemaNote } from './gemini-tool-bridge.js';
 
 export type ProtocolId = 'anthropic' | 'openai' | 'gemini';
@@ -53,10 +55,6 @@ export interface PortabilityReport {
 }
 
 const MAX_DEPTH = 32;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** 关键字在三家协议下的处境 */
 interface KeywordRule {

@@ -10,9 +10,10 @@
  * （`businessLicense` 这类命名空间在 shared 与 web 两本里各占一半子键），
  * 因此把纯函数抽到这里：两端共用一份口径，又不会把整本词库带进客户端包。
  */
-export function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
+
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
+export { isPlainObject }
 
 /** 两本词库同名命名空间的安全并集：右侧覆盖同名叶子，左侧独有键保留。 */
 export function mergeNamespace(a: unknown, b: unknown): unknown {

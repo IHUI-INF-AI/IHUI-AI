@@ -14,6 +14,8 @@
  * - 校验器只做本地结构/时效检查,不探测上游(账号是否可用交给健康检查);
  * - 报告绝不回显 token 明文,只给 uid / 到期时刻 / 指纹。
  */
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import { createHash } from 'node:crypto'
 
 /** 支持反代的第三方 AI IDE 平台(2026-10-27 扩容:8 平台五件套,提取器 raw 直通;2026-11-14 收录 cursor) */
@@ -530,10 +532,6 @@ export interface ValidateOptions {
   providerCode: RelayProviderCode
   now?: Date
   strict?: boolean
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
 function cstr(v: unknown): string {

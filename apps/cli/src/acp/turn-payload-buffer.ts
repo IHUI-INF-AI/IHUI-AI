@@ -25,6 +25,8 @@
  * 客户端拿到 `hasMore=false` 时明确知道"已经追平当前流",不会把空页当成结束。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path'
@@ -107,10 +109,6 @@ export function turnPayloadPath(sessionId: string, turnId: string): string {
     `${sanitizeSessionSegment(turnId)}.json`,
   )
   return assertPathInside(root, target, '回合载荷')
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** `update` 必须是 ACP session/update 的载荷;空壳/非对象一律拒。 */

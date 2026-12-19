@@ -16,6 +16,8 @@
  *
  * 调用方:relay-channel-router.ts 在选定 key 后、转发前调用 applyParamOps。
  */
+import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
+
 import { logger } from '../utils/logger.js'
 import { hasNestedQuantifier } from './rules-service.js'
 // ReDoS 闸(2026-10-31 安全强化第 16 批):ops 配置来自管理面写入 DB,regex_replace
@@ -175,10 +177,6 @@ const NUMERIC_MATCHES: ReadonlySet<string> = new Set<string>(['gt', 'gte', 'lt',
 // ============================================================================
 // 类型守卫
 // ============================================================================
-
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
 
 function isContainer(v: unknown): v is Record<string, unknown> | unknown[] {
   return isPlainObject(v) || Array.isArray(v)

@@ -46,6 +46,8 @@
 //   · undetermined —— frontmatter 是块状 mapping 等非法形态(null)⇒ 判不了,逐条报名。
 //   · invalid      —— 技能名取不出(非字符串/空串)⇒ 整条不进声明面并计一档,不静默丢。
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getIhuiRoot } from '../plugins/paths.js';
@@ -512,10 +514,6 @@ function sortPairs(rows: ShadowPairCount[]): ShadowPairCount[] {
 }
 
 // ==================== 读台账 ====================
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
 
 function nonNegInt(v: unknown): number | null {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;

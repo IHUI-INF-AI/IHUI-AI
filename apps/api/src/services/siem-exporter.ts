@@ -22,6 +22,8 @@
  * prevHash→currentHash 连续、端点与行数对得上。无 chainAnchor 的旧信封整步跳过,
  * 验签路径逐字不变(收件方兼容底线)。canonicalStringify 已合一到 `@ihui/shared`。
  */
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 import { createHash, createSign, createVerify } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { env } from 'node:process'
@@ -671,10 +673,6 @@ export async function buildSignedAuditExport(
 
   const signature = rsaSign(canonicalPayloadBytes(payload), getPrivateKeyPem())
   return { payload, signature }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function isStringArray(value: unknown): value is string[] {

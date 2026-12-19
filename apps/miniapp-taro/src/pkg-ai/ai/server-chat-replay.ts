@@ -17,6 +17,7 @@
 // ③ 逐条、逐字段类型守卫:脏条目单条丢弃而不是整表作废;缺字段就不造(宁缺不造),
 //    与 mobile-rn ChatScreen 的 G-166 口径一致。
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { ConversationMessage, GetMessagesResult } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import type { ChatMessage } from '@/api'
@@ -37,9 +38,6 @@ import { readSubagentTasksFromMetadata } from './cards/element-pack-history'
 export type ReplayOutcome =
   | { ok: true; messages: ChatMessage[]; hasMore: boolean; nextCursor: string | null }
   | { ok: false; reason: 'request-failed' | 'bad-payload' }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 /** 可选文本:空串按「没有」处理 —— 渲染层用真值判存在,塞个空串进去就是多一行空内容 */
