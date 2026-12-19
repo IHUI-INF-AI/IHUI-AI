@@ -1419,6 +1419,115 @@ def normalize_sort_intent(tool_calls: Iterable[Any], goal: str) -> list[Any]:
     return calls
 
 
+def copied_file_destination(name: str, args: Any) -> tuple[str, str] | None:
+    """从成功的 cp/mv 调用提取 ``(源文件名小写, 目标文件夹)``。
+
+    BFCL 文件系统里 ``destination`` 既可能是文件夹(如 ``'Research2023'``),
+    也可能是改名后的文件名(带扩展名)。只有前者才需要后续轮次 ``cd`` 进目录;
+    文件名目标不记,避免把重命名误当成换目录。
+    """
+    if not isinstance(args, dict):
+        return None
+    lower = (str(name or "") or "").strip().lower()
+    if lower not in {"cp", "copy", "copy_file", "copyfile", "mv", "move", "move_file"}:
+        return None
+    source = ""
+    for key in ("source", "src", "file_name", "filename", "file"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            source = value.strip()
+            break
+    destination = ""
+    for key in ("destination", "dest", "target_folder", "folder"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            destination = value.strip()
+            break
+    if not source or not destination:
+        return None
+    dest = destination.replace("\\", "/").rstrip("/")
+    tail = dest.rsplit("/", 1)[-1]
+    if not tail or "." in tail:
+        return None
+    base = source.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1].lower()
+    if not base:
+        return None
+    return base, dest
+
+
+def _folder_tail(folder: Any) -> str:
+    value = str(folder or "").strip().replace("\\", "/").rstrip("/")
+    if not value:
+        return ""
+    return value.rsplit("/", 1)[-1].lower()
+
+
+def copied_folder_cd_target(
+    tool_calls: Iterable[Any],
+    goal: str,
+    copied_file_folders: dict[str, str] | None,
+    current_folder: str = "",
+    available_tools: Iterable[str] = (),
+) -> str | None:
+    """上一轮被复制/移动进某目录的文件，本轮操作前若不在该目录则补 ``cd``。
+
+    BFCL base_0/base_1/base_25/base_31 实测:上一轮把文件 mv/cp 进目录，下一轮
+    用户只说“查这个文件/整理它/统计它”，真值会先 ``cd`` 进副本所在目录再操作。
+    模型常直接 ``grep/sort/wc/tail`` 同名文件，于是操作到原目录里的旧副本。
+    判据只认**已成功执行**的 cp/mv 目标目录(由循环层记账)，并跳过已带路径、
+    已显式 cd、或当前目录已在目标目录的调用；不改写工具名/参数。
+    """
+    calls = list(tool_calls)
+    if not calls or not copied_file_folders:
+        return None
+    available = {str(item).lower() for item in available_tools}
+    if "cd" not in available:
+        return None
+    if any(
+        str(getattr(call, "name", "") or "").strip().lower() == "cd"
+        for call in calls
+    ):
+        return None
+    if re.search(r"\b(?:original|root|parent)\b", goal or "", re.IGNORECASE):
+        return None
+    here = _folder_tail(current_folder)
+    destinations: set[str] = set()
+    for call in calls:
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            continue
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name == "cd":
+            continue
+        if args.get("folder") or args.get("directory"):
+            continue
+        raw_file = ""
+        keys = (
+            ("source", "src", "file_name", "filename", "file")
+            if name in {"cp", "copy", "copy_file", "copyfile", "mv", "move", "move_file"}
+            else ("file_name", "filename", "file", "path")
+        )
+        for key in keys:
+            value = args.get(key)
+            if isinstance(value, str) and value.strip():
+                raw_file = value.strip()
+                break
+        if not raw_file:
+            continue
+        normalized = raw_file.replace("\\", "/").strip()
+        if "/" in normalized:
+            continue
+        folder = (copied_file_folders or {}).get(normalized.lower())
+        if not folder:
+            continue
+        if _folder_tail(folder) == here:
+            continue
+        destinations.add(folder)
+    if len(destinations) != 1:
+        return None
+    return next(iter(destinations))
+
+
 def build_completion_nudge(
     goal: str,
     executed_tools: Iterable[str | tuple[str, str]],

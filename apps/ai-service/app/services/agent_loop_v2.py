@@ -217,6 +217,8 @@ from .engine_tool_bridge import capability_equivalent as _capability_equivalent
 from .multi_action_guard import (
     build_completion_nudge,
     build_write_intent_nudge,
+    copied_file_destination,
+    copied_folder_cd_target,
     extract_tool_field,
     is_multi_action_goal,
     is_write_intent_goal,
@@ -4179,6 +4181,12 @@ class AgentLoopV2:
         self._focus_file = getattr(self, "_focus_file", "")
         self._focus_folders = list(getattr(self, "_focus_folders", []))
         self._airport_by_city = dict(getattr(self, "_airport_by_city", {}))
+        # 工作目录上下文跨用户轮保留:上一轮 cp/mv 把某文件放进目录,下一轮
+        # 只说“查/整理这个文件”时,先 cd 到该目录再操作同名文件。
+        self._copied_file_folders = dict(
+            getattr(self, "_copied_file_folders", {})
+        )
+        self._current_folder = getattr(self, "_current_folder", "")
         # 业务回执跨用户轮保留:同一会话的“fill that in / 用排序结果发推”
         # 必须在下一轮还能读到上一轮的工具结果;它不是幂等台账,不随 run 清零。
         self._no_progress_state = {}
@@ -4597,6 +4605,8 @@ class AgentLoopV2:
         if lower not in {"cd", "mkdir", "mv", "cp", "cat", "grep", "sort", "wc", "diff"}:
             return
         folder = args.get("folder") or args.get("dir_name") or args.get("directory")
+        if lower == "cd" and isinstance(folder, str) and folder.strip():
+            self._current_folder = folder.strip()
         if lower in {"cd", "mkdir"} and isinstance(folder, str) and folder.strip():
             value = folder.strip().rsplit("/", 1)[-1]
             folders = getattr(self, "_focus_folders", [])
@@ -4618,6 +4628,11 @@ class AgentLoopV2:
                 if parent[0].lower() not in {str(item).lower() for item in folders}:
                     folders.append(parent[0])
                     self._focus_folders = folders[-4:]
+        copied = copied_file_destination(lower, args)
+        if copied:
+            mapping = dict(getattr(self, "_copied_file_folders", {}))
+            mapping[copied[0]] = copied[1]
+            self._copied_file_folders = mapping
 
     def _observe_plan(
         self,
@@ -4862,6 +4877,33 @@ class AgentLoopV2:
         # 的场景;上限 3 次,不会无限逼工具。
         self._force_tool_choice_retry = True
         return _build_action_coverage_nudge(missing, executed, available)
+
+    def _repair_copied_file_cwd_calls(
+        self,
+        tool_calls: list["ToolCall"],
+        tools_schema: list[dict[str, Any]] | None,
+    ) -> list["ToolCall"]:
+        """上一轮 cp/mv 进目录的文件,本轮操作前缺 cd 时补一条。"""
+        if not tool_calls:
+            return tool_calls
+        target = copied_folder_cd_target(
+            tool_calls,
+            self._run_goal or "",
+            getattr(self, "_copied_file_folders", {}),
+            getattr(self, "_current_folder", ""),
+            tool_names_of(tools_schema),
+        )
+        if not target:
+            return tool_calls
+        logger.info("跨轮目录上下文修正:补 cd(folder=%s)", target)
+        return [
+            ToolCall(
+                id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                name="cd",
+                args={"folder": target},
+            ),
+            *tool_calls,
+        ]
 
     def _repair_copy_rename_calls(
         self,
@@ -10200,6 +10242,9 @@ class AgentLoopV2:
                 )
                 if "sort" in tool_names_of(tools_schema):
                     tool_calls = normalize_sort_intent(tool_calls, self._run_goal)
+                tool_calls = self._repair_copied_file_cwd_calls(
+                    tool_calls, tools_schema
+                )
                 tool_calls = normalize_target_name_fidelity(
                     tool_calls, self._run_goal
                 )
