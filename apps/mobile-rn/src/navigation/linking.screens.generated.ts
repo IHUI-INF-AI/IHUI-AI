@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=8ec54a412d80d82cfed28f39c23d588b9b6ba54d9c936debf8ae54527f839366 navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=694adeec7005da29c8ee5ff421ff33e13b1f74f74629faf4931de2823ed9eedf navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -545,7 +545,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MasterApprovals: 'master/approvals',
   McpProjects: 'mcp-projects',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
-  MemberDashboard: { path: 'members', alias: ['member/dashboard'] },
+  MemberDashboard: 'members',
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',
@@ -672,7 +672,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   UserPublic: { path: 'user/:userId', alias: ['app-square/authors/:userId'] },
   VideoTasks: 'ai-generation/video-tasks',
   Vip: { path: 'vip', alias: ['pricing', 'vip/details'] },
-  VipBenefit: 'member/benefits',
   VipEnterprise: { path: 'vip/enterprise', alias: ['developer/enterprise'] },
   VipLicense: 'vip/license',
   VipRefund: 'vip/refund',

@@ -28233,7 +28233,16 @@
     "creating": "注文を作成中...",
     "topupNote": "決済完了後、金額はアカウント残高に加算され、モデル呼び出しやプラン購入に利用できます。",
     "redeemHint": "引換コードをお持ちですか?",
-    "goRedeem": "引換する"
+    "goRedeem": "引換する",
+    "memberOverview": "会員概要",
+    "memberLevel": "一般会員",
+    "memberPoints": "ポイント",
+    "memberCoupons": "クーポン",
+    "memberOrders": "注文",
+    "memberRecentOrders": "最近の注文",
+    "memberNoOrders": "注文はまだありません",
+    "memberViewBenefits": "ランク特典を見る",
+    "memberExpireAt": "有効期限"
   },
   "channelStatus": {
     "title": "チャネル状態",

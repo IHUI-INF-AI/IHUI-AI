@@ -104,7 +104,7 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(isHrefActive('/domains/content', '/community/plaza')).toBe(true)
     expect(isHrefActive('/domains/content', '/news')).toBe(true)
     // 交易:/member 与大量顶层单页
-    expect(isHrefActive('/domains/trade', '/member/dashboard')).toBe(true)
+    expect(isHrefActive('/domains/trade', '/member/coupons')).toBe(true)
     expect(isHrefActive('/domains/trade', '/assets')).toBe(true)
     // AI:/models 与子项、/agents
     expect(isHrefActive('/domains/ai', '/models/usage')).toBe(true)

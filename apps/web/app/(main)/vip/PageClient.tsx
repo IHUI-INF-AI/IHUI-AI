@@ -388,7 +388,7 @@ export default function VipPage() {
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
+        <div id="benefits" className="grid scroll-mt-24 grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
           {cardLevels.map((level, idx) => {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)

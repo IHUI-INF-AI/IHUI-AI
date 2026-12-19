@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { formatCents, formatCountdown, formatDate, formatTokens, windowPercent } from './helpers'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { MemberOverviewPanel } from './MemberOverviewPanel'
 
 type WindowType = SubscriptionWindowStatus['windowType']
 
@@ -216,6 +217,8 @@ export function SubscribeTab() {
 
   return (
     <div className="space-y-4">
+      <MemberOverviewPanel />
+
       {error && (
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.purchase.error' }}

@@ -1,6 +1,6 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 471,
+  "totalRoutes": 470,
   "totalScreens": 135,
   "decidedNotApplicable": 135,
   "decidedPlatformDifference": 125,
@@ -774,7 +774,6 @@
         "developer/relay",
         "developer/relay/benefits",
         "developer/relay/keys",
-        "developer/relay/subscriptions",
         "developer/relay/usage",
         "developer/sandbox",
         "developer/versions",

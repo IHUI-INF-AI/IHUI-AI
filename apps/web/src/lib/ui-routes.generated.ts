@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: eac1cdafb1c4a70d63e8e0d6f60ac9c77eb79281
-// inputsSha256: caf961a668869d04719169c3351db6fd00eeb9cc82bd1da36de7dfcf08590836
+// sourceCommit: 2bdc64ddb0f8e9555ef6fbf8243b76b8c7c83a33
+// inputsSha256: 125e103336209a0b029174e9baa63c2ba481e16378022855970577b1bfe19e20
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -551,9 +551,7 @@
 // input: apps/web/app/(main)/mcp-store/page.tsx 9eef5040f103a881b79a3ef546bcc1418cd6e88d90f8a836ac9ecc0134d485a6
 // input: apps/web/app/(main)/media-tasks/page.tsx ce573fa21d038099470ea8bf98b415439a6d94a2d0b5aaac2039f1bf7ca2e567
 // input: apps/web/app/(main)/member/addresses/page.tsx 973a30be8cbdb1a380566b1ea5ef87ae5ec154c7cdf1ee0e2132ff2c72f962eb
-// input: apps/web/app/(main)/member/benefits/page.tsx 8e838404abc12c6d974d09289fd171d8faf851cf784f05db9f2e478ae2bb7ca9
 // input: apps/web/app/(main)/member/coupons/page.tsx ed3ef371cc19a25cb52dc2c0811579e7a8f59d16b35dd2c13ec4beaf7b4c95ea
-// input: apps/web/app/(main)/member/dashboard/page.tsx 85604b4b35dbd516bec4901b51969760314286485496b68c25f36a673459e335
 // input: apps/web/app/(main)/member/exam/record/page.tsx 2d00085bd4634d8bbe10cf44ba82e9e6cb76e04bb49c75742ba311bf96a3aceb
 // input: apps/web/app/(main)/member/exam/sign-up/page.tsx e55ed54c5c3f1726dd2ed6aa64ce11a9cba39115c4cf38194b68c7cf24bc63fe
 // input: apps/web/app/(main)/member/history/page.tsx 7b342f6921e1af7694692b1d9b3b9d315c324c453fcfb40cac72fccd3c7e8fcd
@@ -765,7 +763,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-18T22:03:13.055Z
+// generatedAt: 2026-12-19T04:46:28.751Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1318,9 +1316,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/mcp-store', param: false, group: 'mcp-store' },
   { path: '/media-tasks', param: false, group: 'media-tasks' },
   { path: '/member/addresses', param: false, group: 'member' },
-  { path: '/member/benefits', param: false, group: 'member' },
   { path: '/member/coupons', param: false, group: 'member' },
-  { path: '/member/dashboard', param: false, group: 'member' },
   { path: '/member/exam/record', param: false, group: 'member' },
   { path: '/member/exam/sign-up', param: false, group: 'member' },
   { path: '/member/history', param: false, group: 'member' },
