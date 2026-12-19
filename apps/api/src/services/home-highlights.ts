@@ -152,7 +152,19 @@ const BLOCKED_SCOPES = new Set([
 
 /** 开发向/样式向/内部流程词:命中即不上公开播报条 */
 const BLOCKED_TEXT_RE =
-  /定向说明|守门|棘轮|暂存|快照|基线|哨兵|自愈|迁移|单测|测试|编译|构建|部署|预取|缓存|本地化|第\s*[\d一二三四五六七八九十]+\s*轮|收口|收尾|描边|圆角|字号|间距|键盘导航|焦点|弹层|页签|顶栏|底栏|空态|薄壳|契约|判据|脚本|回归|样式|美化|打磨|接口|组件|表单|弹窗|样式表|i18n|Hook|Section|BlurTarget|onDark|Esc|\bAPI\b|\bRN\b|SQL|token|CSS|HTML/i
+  /定向说明|守门|棘轮|暂存|快照|基线|哨兵|自愈|迁移|单测|测试|编译|构建|部署|预取|缓存|本地化|第\s*[\d一二三四五六七八九十]+\s*轮|收口|收尾|收编|描边|圆角|字号|间距|键盘导航|焦点|弹层|页签|顶栏|底栏|空态|薄壳|契约|判据|脚本|回归|样式|美化|打磨|接口|组件|表单|弹窗|样式表|异常自动分类|安全重试|全自动播报|预检|校准|执行引擎|兜底|回滚|白名单|黑名单|重试|幂等|落库|编排|审计|告警|并发|竞态|i18n|Hook|Section|BlurTarget|onDark|Esc|\bAPI\b|\bRN\b|SQL|token|CSS|HTML/i
+
+/** 近期自动上条文案的友好化改写（key = 清洗后的原文；未命中时原样展示） */
+const FEATURE_FRIENDLY_TITLES: Record<string, string> = {
+  'AIHOT 实时同步与情报台升级': '资讯情报台升级，热点内容实时同步',
+  '无限画布收进 AI 面板并支持自适应网格整理': '无限画布接入 AI 面板，支持网格自动整理',
+  '停保参保材料自动生成并挂载': '停保参保材料自动生成，办理更省心',
+  '派单详情接入时间线视图，组织视图支持搜索': '派单详情新增时间线，组织视图支持搜索',
+}
+
+function friendlyFeatureTitle(text: string): string {
+  return FEATURE_FRIENDLY_TITLES[text] ?? text
+}
 
 const FEAT_SUBJECT_RE = /^feat(?:\(([^)]+)\))?!?:\s*(.+)$/i
 
@@ -210,7 +222,9 @@ export function buildFeatureHighlights(
     if (!c?.hash || !c?.subject) continue
     const t = toTime(c.date)
     if (!Number.isFinite(t) || now - t < 0 || now - t > FEATURE_WINDOW_MS) continue
-    const text = cleanFeatureSubject(c.subject)
+    const cleaned = cleanFeatureSubject(c.subject)
+    if (!cleaned) continue
+    const text = friendlyFeatureTitle(cleaned)
     if (!text || seen.has(text)) continue
     seen.add(text)
     items.push({

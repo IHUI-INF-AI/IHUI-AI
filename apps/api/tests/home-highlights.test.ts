@@ -66,6 +66,8 @@ describe('首页全自动动态 sources', () => {
     expect(cleanFeatureSubject('feat(search): 搜索面板第 12 轮 — 美化')).toBeNull()
     expect(cleanFeatureSubject('feat(master): 驾驶舱页签键盘导航与草稿留存')).toBeNull()
     expect(cleanFeatureSubject('feat(api): 新增充值下单接口')).toBeNull()
+    expect(cleanFeatureSubject('feat(social-insurance): 官方代办异常自动分类并安全重试')).toBeNull()
+    expect(cleanFeatureSubject('feat(web): 首页最新动态升级全自动播报')).toBeNull()
     expect(cleanFeatureSubject('fix(web): 修复样式')).toBeNull()
     const long = cleanFeatureSubject(`feat(web): ${'这是一段特别长的用户可感知新能力描述文案'.repeat(3)}`)
     expect(Array.from(long ?? '')).toHaveLength(34)
@@ -92,6 +94,38 @@ describe('首页全自动动态 sources', () => {
     )
     expect(items[1]?.id).toBe('feat-a1'
     )
+  })
+
+  it('能力上新:内部流程/自我宣传标题不上条,近期能力自动改写为易懂播报文案', () => {
+    const commits = [
+      {
+        hash: 'c1',
+        date: iso(-1 * HOUR),
+        subject: 'feat(news): AIHOT 实时同步与情报台升级（封面远程直链/多源热点/日报/编辑流）',
+      },
+      {
+        hash: 'c2',
+        date: iso(-2 * HOUR),
+        subject: 'feat(social-insurance): 官方代办异常自动分类并安全重试',
+      },
+      { hash: 'c3', date: iso(-3 * HOUR), subject: 'feat(ui): 统一提示气泡进出场动效' },
+      {
+        hash: 'c4',
+        date: iso(-4 * HOUR),
+        subject: 'feat(web): 首页最新动态升级全自动播报（定向说明:守门 --no-guard）',
+      },
+      {
+        hash: 'c5',
+        date: iso(-5 * HOUR),
+        subject: 'feat(canvas): 无限画布收进 AI 面板并支持自适应网格整理',
+      },
+    ]
+    const items = buildFeatureHighlights(commits, NOW, 3)
+    expect(items.map((i) => i.text)).toEqual([
+      '资讯情报台升级，热点内容实时同步',
+      '无限画布接入 AI 面板，支持网格自动整理',
+    ])
+    expect(items[0]).toEqual(expect.objectContaining({ id: 'feat-c1', kind: 'feature', isNew: true }))
   })
 
   it('能力上新:去重后仍按时间倒序,且不超过上限', () => {
