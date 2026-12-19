@@ -1945,7 +1945,7 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
           402: {
             type: 'object',
             additionalProperties: true,
-            description: '积分不足',
+            description: '智汇值不足',
           },
           403: {
             type: 'object',
@@ -2032,7 +2032,7 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(503).send({
           code: 503,
           errorCode: 'POINTS_SERVICE_UNAVAILABLE',
-          message: '积分服务暂不可用,请稍后重试',
+          message: '智汇值服务暂不可用,请稍后重试',
         })
       }
       if (!preflight.ok) {
@@ -2261,7 +2261,7 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
             return reply.status(402).send({
               code: 402,
               errorCode: task.errorCode,
-              message: task.error ?? '积分不足',
+              message: task.error ?? '智汇值不足',
             })
           }
           if (

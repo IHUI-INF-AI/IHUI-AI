@@ -256,7 +256,7 @@ export async function reserveLlmPoints(input: {
       ok: false,
       status: 402,
       errorCode: 'INSUFFICIENT_POINTS',
-      message: '积分不足,请充值、兑换积分或升级会员(会员每日 100 点起,每月再送 2,000 点)后重试',
+      message: '智汇值不足,请充值、兑换智汇值或升级会员(会员每日 100 智汇值起,每月再送 2,000 智汇值)后重试',
       data: {
         balance: reservation.remaining,
         required: quote.points,
@@ -319,7 +319,7 @@ export async function ensureLlmPointsBalance(
     reply.status(503).send({
       code: 503,
       errorCode: 'POINTS_SERVICE_UNAVAILABLE',
-      message: '积分服务暂不可用,请稍后重试',
+      message: '智汇值服务暂不可用,请稍后重试',
     })
     return false
   }

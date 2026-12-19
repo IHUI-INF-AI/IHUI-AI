@@ -723,7 +723,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             event: 'capability.error',
             code: billing?.status ?? 503,
             errorCode: billing?.errorCode ?? 'POINTS_SERVICE_UNAVAILABLE',
-            message: billing?.message ?? '积分服务暂不可用,请稍后重试',
+            message: billing?.message ?? '智汇值服务暂不可用,请稍后重试',
             data: billing?.data,
           })
           return
@@ -967,7 +967,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               provider,
               code: billing?.status ?? 503,
               errorCode: billing?.errorCode ?? 'POINTS_SERVICE_UNAVAILABLE',
-              message: billing?.message ?? '积分服务暂不可用,请稍后重试',
+              message: billing?.message ?? '智汇值服务暂不可用,请稍后重试',
               data: billing?.data,
             })
             return
@@ -1486,7 +1486,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               send(socket, {
                 code: billing?.status ?? 503,
                 event: 'conversation.chat.failed',
-                message: billing?.message ?? '积分服务暂不可用,请稍后重试',
+                message: billing?.message ?? '智汇值服务暂不可用,请稍后重试',
               })
               return
             }
