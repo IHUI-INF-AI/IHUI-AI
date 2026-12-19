@@ -200,7 +200,7 @@ export function NewsArticleScreen({
               testID="news-article-favorite"
             >
               <Bookmark
-                size={ICON_SIZES.xs}
+                size={ICON_SIZES.sm}
                 color={favorite ? tk.brandAccent.deep : tk.text.primary}
                 fill={favorite ? tk.brandAccent.deep : 'none'}
                 strokeWidth={2}

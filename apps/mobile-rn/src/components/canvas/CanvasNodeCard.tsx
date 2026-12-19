@@ -30,7 +30,14 @@ import {
 } from 'lucide-react-native'
 import { AppImage } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type { CanvasStore } from '@ihui/shared/canvas'
 import {
   getCanvasNodeSpec,
@@ -66,7 +73,7 @@ const CATEGORY_ICON: Record<
 
 /** 与 Web 节点卡头部同源的类型图标,替代重复的「画本 画本」文字标签。 */
 function CanvasNodeIcon({ node, color }: { node: CanvasNode; color: string }) {
-  const props = { size: 12, color, strokeWidth: 1.8 }
+  const props = { size: ICON_SIZES.xs, color, strokeWidth: 1.8 }
   if (node.type.startsWith('ai-panel:')) return <Sparkles {...props} />
   if (node.type === 'image') return <ImageIcon {...props} />
   if (node.type === 'video') return <Video {...props} />
@@ -189,7 +196,9 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
             <Text style={[styles.nodeTitleText, { color: tk.text.primary }]} numberOfLines={1}>
               {title}
             </Text>
-            {node.locked ? <Lock size={11} color={tk.text.tertiary} strokeWidth={1.8} /> : null}
+            {node.locked ? (
+              <Lock size={ICON_SIZES.xs} color={tk.text.tertiary} strokeWidth={1.8} />
+            ) : null}
           </View>
           <View style={styles.nodeBody}>
             {isAiPanel ? (

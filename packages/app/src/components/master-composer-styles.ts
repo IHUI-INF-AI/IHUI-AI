@@ -180,7 +180,7 @@ export const masterComposerStyles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
   },
   disclaimer: {
-    marginTop: 1,
+    marginTop: 1, // spacing-role-exempt: 语音区与免责声明间 1px 贴合微调
     textAlign: 'center',
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,

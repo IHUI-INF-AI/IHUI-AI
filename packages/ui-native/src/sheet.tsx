@@ -79,7 +79,7 @@ export interface SheetProps {
 const ANIM_DURATION = SHEET_ANIM_DURATION_MS
 const SWIPE_THRESHOLD = 80
 // 浮空卡片的内距比通栏面板更从容一档(16):它是独立小弹窗,四周都要留出呼吸
-const SHEET_FLOAT_PADDING_PX = 16
+const SHEET_FLOAT_PADDING_PX = rnSpacing.lg
 // 浮空卡片的垂直落点比例(几何比例,不是间距):取视口高度的 8%,卡片靠近页头但仍有呼吸,
 // 不像 18% 那样掉到页面中段(李总 2026-12-18 定档:太低了)。
 const FLOATING_TOP_RATIO = 0.08
