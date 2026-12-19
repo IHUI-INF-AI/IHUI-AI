@@ -31,7 +31,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -242,12 +242,13 @@ export default function PublishCalendarScreen() {
         {loading ? (
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
-            <Button variant="ghost" size="sm" onPress={() => void load()}>
-              <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={t('publishCalendar.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : tasks.length === 0 ? (
           <View style={styles.stateBox}>
             <CalendarDays size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
@@ -334,6 +335,7 @@ export default function PublishCalendarScreen() {
               {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
             </Text>
             {panel.error ? (
+              // error-presentation-exempt: 任务执行失败详情（业务记录字段），不是请求错误提示条
               <Text style={styles.errorText} numberOfLines={3}>
                 {panel.error}
               </Text>
@@ -436,11 +438,6 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
     // ── 任务详情:容器/遮罩/标题栏已交 BottomPops ──
     cardTitle: {
       fontSize: rnType.body.size,
