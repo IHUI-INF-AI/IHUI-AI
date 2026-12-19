@@ -35,6 +35,7 @@
  *     的 EventTarget 总线执行 —— 本模块是它的**跨重启持久兜底**,不是替代
  */
 
+import { writeJsonAtomic } from '../util/json-file-store.js'
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -102,17 +103,7 @@ function inboxDir(): string {
   return path.join(os.homedir(), '.ihui', 'inbox');
 }
 
-function ensureDir(dir: string): void {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-}
-
 /** 原子写(与 turn-store 同一处置:临时文件 + rename,防半截 JSON)。 */
-function writeJsonAtomic(file: string, data: unknown): void {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, file);
-}
 
 function readJson<T>(file: string): T | null {
   if (!fs.existsSync(file)) return null;

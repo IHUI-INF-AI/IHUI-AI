@@ -23,6 +23,7 @@
  * 但复用同一个判据函数(单一真相源)。
  */
 
+import { writeJsonAtomic } from '../util/json-file-store.js'
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -82,21 +83,11 @@ function goalsDir(): string {
   return path.join(os.homedir(), '.ihui', 'goals');
 }
 
-function ensureDir(dir: string): void {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-}
-
 /**
  * 原子写:先写临时文件再 rename。
  * 直接 writeFileSync 在断电/被杀时会留下半截 JSON —— 而运行态的读者无法区分
  * "半截"与"空",会把挂起的回合当成不存在,静默丢失。
  */
-function writeJsonAtomic(file: string, data: unknown): void {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, file);
-}
 
 function readJson<T>(file: string): T | null {
   if (!fs.existsSync(file)) return null;
