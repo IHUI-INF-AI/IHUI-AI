@@ -50,7 +50,12 @@ export function NewsArticleInsightPanel({
           </View>
         ) : null}
         {article.sourceUrl ? (
-          <Tappable onPress={() => openExternal(article.sourceUrl)} style={styles.originLink}>
+          <Tappable
+            onPress={() => {
+              if (article.sourceUrl) void openExternal(article.sourceUrl)
+            }}
+            style={styles.originLink}
+          >
             <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
           </Tappable>
         ) : null}
@@ -114,7 +119,12 @@ export function NewsStoryTracePanel({
             </Text>
           </Tappable>
           {item.sourceUrl ? (
-            <Tappable onPress={() => openExternal(item.sourceUrl)} style={styles.coverageLink}>
+            <Tappable
+              onPress={() => {
+                if (item.sourceUrl) void openExternal(item.sourceUrl)
+              }}
+              style={styles.coverageLink}
+            >
               <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
             </Tappable>
           ) : null}
