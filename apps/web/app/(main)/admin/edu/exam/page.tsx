@@ -11,8 +11,6 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { FileText, ListChecks, Settings2 } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
 
 import { EMPTY, PAGE_SIZE, API } from './helpers'
 import type { Paper, PaperForm } from './types'
@@ -20,37 +18,7 @@ import { ExamFilter } from './ExamFilter'
 import { ExamTable } from './ExamTable'
 import { ExamDialog } from './ExamDialog'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  gradient,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: string | number
-  gradient: string
-}) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-        <div
-          className={cn(
-            'flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white',
-            gradient,
-          )}
-        >
-          <Icon className="h-7 w-7" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-body text-muted-foreground">{label}</div>
-          <div className="mt-1 text-display font-semibold tracking-tight">{value}</div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
+import { StatCard } from '@/components/common/stat-card'
 
 export default function EduExamPage() {
   const t = useTranslations('admin.edu.exam.index')
