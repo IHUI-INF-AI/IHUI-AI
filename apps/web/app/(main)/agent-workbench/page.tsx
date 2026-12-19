@@ -13,6 +13,7 @@ import { Loader2, Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } 
 import { Button, Card, CardContent, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, cn } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   AgentCard,
@@ -123,10 +124,9 @@ export default function AgentWorkbenchPage() {
         maxIterations: agent.maxIterations ?? 25,
         systemPrompt: agent.systemPrompt ?? '',
       }
-      try {
-        await navigator.clipboard.writeText(JSON.stringify(config, null, 2))
+      if (await copyTextToClipboard(JSON.stringify(config, null, 2))) {
         showToast(`已复制 ${agent.name} 配置到剪贴板`)
-      } catch {
+      } else {
         showToast('剪贴板不可用')
       }
       return

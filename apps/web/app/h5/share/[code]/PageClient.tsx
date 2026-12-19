@@ -18,6 +18,7 @@ import {
 } from '@ihui/rn-app/features/share-landing/ShareLandingScreen'
 import type { TFunction } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { formatDate } from '@/lib/date-utils'
 import { Button } from '@ihui/ui-react'
 import { TraceReplay } from '@/components/ai/trace-replay'
@@ -96,11 +97,10 @@ export default function H5SharePage(): React.JSX.Element {
   }
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
+    if (await copyTextToClipboard(window.location.href)) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
-    } catch {
+    } else {
       setShareTip(th('copyFail'))
       setTimeout(() => setShareTip(''), 2000)
     }

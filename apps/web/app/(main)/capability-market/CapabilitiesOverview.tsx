@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/data'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { copyTextToClipboard } from '@/lib/clipboard'
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
   IhuiCapability['maturity'],
@@ -63,7 +64,7 @@ export function CapabilitiesOverview() {
   }, [q, category])
 
   const copyTarget = (target: string) => {
-    void navigator.clipboard.writeText(target)
+    void copyTextToClipboard(target)
   }
 
   return (

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Textarea, Input } from '@ihui/ui-react'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
@@ -117,9 +118,10 @@ export default function WebToolsPage() {
 
   const copyContent = async () => {
     if (!result?.content) return
-    await navigator.clipboard.writeText(result.content)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    if (await copyTextToClipboard(result.content)) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    }
   }
 
   const tools: ToolKey[] = ['fetch_readable', 'map_site', 'extract_web']
