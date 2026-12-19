@@ -2000,10 +2000,11 @@ iframe::-webkit-scrollbar {
   box-shadow: var(--shadow-elevation-lg);
   pointer-events: none;
   opacity: 0;
-  transform: translate(3px, -50%);
+  transform: translate(4px, -50%);
+  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入,退场对称还原。 */
   transition:
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 200ms var(--ease-unified),
+    transform 200ms var(--ease-unified);
 }
 .group:hover > .ai-panel-handle-tooltip,
 .group:focus-within > .ai-panel-handle-tooltip {
@@ -2123,9 +2124,10 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   pointer-events: none;
   opacity: 0;
   transform: translate(4px, -50%);
+  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入,退场对称还原。 */
   transition:
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 200ms var(--ease-unified),
+    transform 200ms var(--ease-unified);
 }
 .group:hover > .ai-panel-resize-tooltip,
 .group:focus-within > .ai-panel-resize-tooltip {
