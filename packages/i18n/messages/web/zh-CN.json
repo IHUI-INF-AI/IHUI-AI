@@ -28514,7 +28514,16 @@
     "paymentChannelUnavailable": "支付通道暂未开通（商户配置缺失），请联系管理员。",
     "countdownHoursMinutes": "{h}小时{m}分",
     "countdownMinutesSeconds": "{m}分{sec}秒",
-    "countdownSeconds": "{sec}秒"
+    "countdownSeconds": "{sec}秒",
+    "memberOverview": "会员概览",
+    "memberLevel": "普通会员",
+    "memberPoints": "积分",
+    "memberCoupons": "优惠券",
+    "memberOrders": "订单",
+    "memberRecentOrders": "最近订单",
+    "memberNoOrders": "暂无订单",
+    "memberViewBenefits": "查看等级权益",
+    "memberExpireAt": "到期时间"
   },
   "channelStatus": {
     "title": "渠道状态",

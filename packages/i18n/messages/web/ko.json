@@ -28231,7 +28231,16 @@
     "creating": "주문 생성 중...",
     "topupNote": "결제 완료 후 금액이 계정 잔액에 충전되며 모델 호출이나 요금제 구매에 사용할 수 있습니다.",
     "redeemHint": "교환 코드가 있으신가요?",
-    "goRedeem": "교환하기"
+    "goRedeem": "교환하기",
+    "memberOverview": "회원 개요",
+    "memberLevel": "일반 회원",
+    "memberPoints": "포인트",
+    "memberCoupons": "쿠폰",
+    "memberOrders": "주문",
+    "memberRecentOrders": "최근 주문",
+    "memberNoOrders": "주문 내역이 없습니다",
+    "memberViewBenefits": "등급 혜택 보기",
+    "memberExpireAt": "만료일"
   },
   "channelStatus": {
     "title": "채널 상태",

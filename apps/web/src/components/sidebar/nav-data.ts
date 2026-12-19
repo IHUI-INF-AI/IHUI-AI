@@ -384,10 +384,8 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
  * 原条目移到这里由域入口页消费。
  */
 
-/** /member 10 项整合到交易组下 */
+/** /member 入口整合到交易组下(2026-12-19 治理:原会员中心/会员权益已并入 /purchase 与 /vip) */
 const MEMBER_ITEMS: NavItem[] = [
-  { href: '/member/dashboard', labelKey: 'memberDashboard', icon: LayoutDashboard, quick: true },
-  { href: '/member/benefits', labelKey: 'memberBenefits', icon: Award },
   { href: '/member/coupons', labelKey: 'memberCoupons', icon: Ticket },
   { href: '/refund', labelKey: 'memberRefunds', icon: RotateCcw },
   { href: '/member/addresses', labelKey: 'memberAddresses', icon: MapPin },

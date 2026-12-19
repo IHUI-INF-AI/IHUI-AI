@@ -79,14 +79,6 @@ declare module '@rn-shells/AgentEditScreen' {
   export const AgentEditScreen: ComponentType<Record<string, unknown>>
 }
 
-declare module '@rn-shells/AgentMarketScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/AgentMarketScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  export const AgentMarketScreen: ComponentType<Record<string, unknown>>
-}
-
 declare module '@rn-shells/AgentReviewListScreen' {
   import type { ComponentType } from 'react'
   /** 真相源 apps/mobile-rn/src/screens/AgentReviewListScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
@@ -213,15 +205,6 @@ declare module '@rn-shells/AnnouncementScreen' {
   // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   export const AnnouncementScreen: ComponentType<Record<string, unknown>>
-}
-
-declare module '@rn-shells/ApiKeysScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/ApiKeysScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  const Shell: ComponentType<Record<string, unknown>>
-  export default Shell
 }
 
 declare module '@rn-shells/ApiSettingsScreen' {
@@ -410,15 +393,6 @@ declare module '@rn-shells/CloudRunsScreen' {
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   const Shell: ComponentType<Record<string, unknown>>
   export const CloudRunsScreen: ComponentType<Record<string, unknown>>
-  export default Shell
-}
-
-declare module '@rn-shells/CommunityMainScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/CommunityMainScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  const Shell: ComponentType<Record<string, unknown>>
   export default Shell
 }
 
@@ -691,15 +665,6 @@ declare module '@rn-shells/FeedbackScreen' {
   // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   export const FeedbackScreen: ComponentType<Record<string, unknown>>
-}
-
-declare module '@rn-shells/GroupsScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/GroupsScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  const Shell: ComponentType<Record<string, unknown>>
-  export default Shell
 }
 
 declare module '@rn-shells/HistoryScreen' {
@@ -1296,14 +1261,6 @@ declare module '@rn-shells/PlanScreen' {
   export default Shell
 }
 
-declare module '@rn-shells/PointHistoryScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/PointHistoryScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  export const PointHistoryScreen: ComponentType<Record<string, unknown>>
-}
-
 declare module '@rn-shells/PointRuleScreen' {
   import type { ComponentType } from 'react'
   /** 真相源 apps/mobile-rn/src/screens/PointRuleScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
@@ -1441,14 +1398,6 @@ declare module '@rn-shells/RefundHistoryScreen' {
   // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   export const RefundHistoryScreen: ComponentType<Record<string, unknown>>
-}
-
-declare module '@rn-shells/RepoWikiScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/RepoWikiScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  export const RepoWikiScreen: ComponentType<Record<string, unknown>>
 }
 
 declare module '@rn-shells/SearchHistoryScreen' {
@@ -1636,14 +1585,6 @@ declare module '@rn-shells/TeamDetailScreen' {
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   const Shell: ComponentType<Record<string, unknown>>
   export default Shell
-}
-
-declare module '@rn-shells/TeamKnowledgeScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  export const TeamKnowledgeScreen: ComponentType<Record<string, unknown>>
 }
 
 declare module '@rn-shells/TeamScreen' {

@@ -9,20 +9,20 @@
 ALTER TABLE "social_insurance_official_job"
   ADD COLUMN IF NOT EXISTS "profile_id" uuid,
   ADD COLUMN IF NOT EXISTS "stop_date" varchar(10);
-
+--> statement-breakpoint
 ALTER TABLE "social_insurance_profile"
   ADD COLUMN IF NOT EXISTS "insured_id_card" varchar(32) DEFAULT '' NOT NULL,
   ADD COLUMN IF NOT EXISTS "insured_phone" varchar(20) DEFAULT '' NOT NULL;
-
+--> statement-breakpoint
 DROP INDEX IF EXISTS "uq_social_ins_official_job_period_type_plain";
-
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "uq_social_ins_official_job_period_type_plain"
   ON "social_insurance_official_job" ("period_month", "job_type")
   WHERE "employee_id" IS NULL AND "profile_id" IS NULL;
-
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_social_ins_official_job_profile"
   ON "social_insurance_official_job" ("profile_id");
-
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "uq_social_ins_official_job_period_type_profile"
   ON "social_insurance_official_job" ("period_month", "job_type", "profile_id")
   WHERE "profile_id" IS NOT NULL;

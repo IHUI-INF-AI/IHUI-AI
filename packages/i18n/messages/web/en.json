@@ -28408,7 +28408,16 @@
     "creating": "Creating order...",
     "topupNote": "The amount is credited to your account balance after payment, usable for model calls or plans.",
     "redeemHint": "Have a redeem code?",
-    "goRedeem": "Redeem"
+    "goRedeem": "Redeem",
+    "memberOverview": "Member Overview",
+    "memberLevel": "Regular Member",
+    "memberPoints": "Points",
+    "memberCoupons": "Coupons",
+    "memberOrders": "Orders",
+    "memberRecentOrders": "Recent Orders",
+    "memberNoOrders": "No orders yet",
+    "memberViewBenefits": "View tier benefits",
+    "memberExpireAt": "Expires"
   },
   "channelStatus": {
     "title": "Channel status",

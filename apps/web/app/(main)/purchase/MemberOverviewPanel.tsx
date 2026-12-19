@@ -4,20 +4,22 @@
 
 'use client'
 
+/**
+ * 会员概览面板(2026-12-19 页面治理)：
+ * 原 /member/dashboard「会员中心首页」并入 /purchase?tab=subscribe，保留等级、积分、
+ * 优惠券、订单数与最近订单，权益入口指向 /vip 等级权益卡。
+ */
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
+import { Crown, Coins, Loader2, ShoppingBag, Ticket } from 'lucide-react'
 import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
+
+import { Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
-import {
-  MemberDashboardScreen,
-  type MemberCardKey,
-  type MemberOrderRow,
-} from '@ihui/rn-app/pilot'
 
 interface MemberSummary {
   levelName?: string
@@ -27,28 +29,9 @@ interface MemberSummary {
   expireAt?: string | null
 }
 
-const CARD_HREF: Record<MemberCardKey, string> = {
-  level: '/member/benefits',
-  points: '/assets?tab=zhihui-value',
-  coupons: '/member/coupons',
-  orders: '/orders',
-}
-
-/**
- * 会员中心首页承载器。
- *
- * 数据面照共享屏注释里的 recon(2026-10-29):`GET /api/members/me` 只回
- * `{member:{user, vipLevel}}`,**不返回** points / couponCount / orderCount ——
- * 旧页对三个字段做 `?? 0` 静默回退,于是三个数字长期显示 0。
- * 本承载器改为组合取数:积分 `getUserStatistics().points`、券数 `getCoupons().total`、
- * 订单数 `getOrders().total`、最近订单 `getOrders({pageSize:5})`;金额统一走
- * shared 的 `formatPrice`(按分入参)。
- */
-export default function MemberDashboardPage() {
-  const router = useRouter()
-  const t = useTranslations()
+export function MemberOverviewPanel() {
+  const t = useTranslations('purchase')
   const locale = useLocale()
-  const { resolvedTheme } = useTheme()
   const { allow } = useAuthGate()
 
   const summaryQ = useQuery({
@@ -97,54 +80,124 @@ export default function MemberDashboardPage() {
 
   const summary = (summaryQ.data ?? {}) as MemberSummary
   const ordersData = ordersQ.data ?? { total: 0, list: [] }
+  const loading =
+    allow && (summaryQ.isLoading || statsQ.isLoading || couponsQ.isLoading || ordersQ.isLoading)
+  const error = summaryQ.error || statsQ.error || couponsQ.error || ordersQ.error
 
-  const recentOrders: MemberOrderRow[] = React.useMemo(
-    () =>
-      ordersData.list.map((o) => {
-        const d = new Date(o.createdAt)
-        return {
-          orderNo: o.orderNo,
-          title: o.targetTitle ?? o.orderNo,
-          amountText: formatPrice(o.payAmount),
-          statusText: o.status,
-          createdAt: Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d),
-        }
-      }),
-    [ordersData.list, dateFmt],
-  )
-
-  const expireAtText = React.useMemo(() => {
+  const expireText = React.useMemo(() => {
     if (!summary.expireAt) return null
     const d = new Date(summary.expireAt)
     return Number.isNaN(d.getTime()) ? null : dateFmt.format(d)
   }, [summary.expireAt, dateFmt])
 
-  const loading =
-    allow &&
-    (summaryQ.isLoading || statsQ.isLoading || couponsQ.isLoading || ordersQ.isLoading)
-  const err = summaryQ.error || statsQ.error || couponsQ.error || ordersQ.error
+  const tiles = [
+    {
+      key: 'points',
+      label: t('memberPoints'),
+      value: String(statsQ.data?.points ?? summary.points ?? 0),
+      icon: Coins,
+      href: '/assets?tab=zhihui-value',
+    },
+    {
+      key: 'coupons',
+      label: t('memberCoupons'),
+      value: String(couponsQ.data ?? summary.couponCount ?? 0),
+      icon: Ticket,
+      href: '/member/coupons',
+    },
+    {
+      key: 'orders',
+      label: t('memberOrders'),
+      value: String(ordersData.total || (summary.orderCount ?? 0)),
+      icon: ShoppingBag,
+      href: '/orders',
+    },
+  ]
 
   return (
-    <MemberDashboardScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      levelName={summary.levelName ?? t('memberDashboardPage.defaultLevel')}
-      expireAtText={expireAtText}
-      points={statsQ.data?.points ?? summary.points ?? 0}
-      couponCount={couponsQ.data ?? summary.couponCount ?? 0}
-      orderCount={ordersData.total || (summary.orderCount ?? 0)}
-      recentOrders={recentOrders}
-      loading={loading}
-      error={err ? (err as Error).message : ''}
-      onRetry={() => {
-        void summaryQ.refetch()
-        void statsQ.refetch()
-        void couponsQ.refetch()
-        void ordersQ.refetch()
-      }}
-      onBack={() => router.back()}
-      onPressCard={(key) => router.push(CARD_HREF[key])}
-    />
+    <Card className="border-primary/15 bg-primary/[0.03]">
+      <CardContent className="space-y-3 p-3 min-[640px]:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Crown className="h-4 w-4 text-amber-500" aria-hidden />
+            <span className="text-body font-semibold">{t('memberOverview')}</span>
+            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
+              {summary.levelName ?? t('memberLevel')}
+            </span>
+            {expireText && (
+              <span className="text-label text-muted-foreground">
+                {t('memberExpireAt')} {expireText}
+              </span>
+            )}
+          </div>
+          <Link
+            href="/vip#benefits"
+            className="text-label font-medium text-primary hover:underline"
+          >
+            {t('memberViewBenefits')}
+          </Link>
+        </div>
+
+        {error && (
+          <p className="text-label text-destructive">{(error as Error).message}</p>
+        )}
+
+        {loading ? (
+          <div className="flex items-center py-2 text-label text-muted-foreground">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {t('loading')}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {tiles.map(({ key, label, value, icon: Icon, href }) => (
+                <Link
+                  key={key}
+                  href={href}
+                  className="flex items-center gap-2 rounded-lg border border-line-container bg-background/60 px-2.5 py-2 transition-colors hover:border-primary/40"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="truncate text-label text-muted-foreground">{label}</p>
+                    <p className="text-base font-semibold tabular-nums">{value}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {ordersData.list.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-label font-medium text-muted-foreground">
+                  {t('memberRecentOrders')}
+                </p>
+                <ul className="space-y-1">
+                  {ordersData.list.map((o) => {
+                    const d = new Date(o.createdAt)
+                    return (
+                      <li
+                        key={o.orderNo}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background/50 px-2 py-1.5 text-label"
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          {o.targetTitle ?? o.orderNo}
+                        </span>
+                        <span className="tabular-nums">{formatPrice(o.payAmount)}</span>
+                        <span className="text-muted-foreground">
+                          {Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+            {ordersData.list.length === 0 && !loading && (
+              <p className="text-label text-muted-foreground">{t('memberNoOrders')}</p>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

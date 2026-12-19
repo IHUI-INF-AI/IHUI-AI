@@ -586,9 +586,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '会员中心',
             summary: '会员总览、权益、优惠券、地址、收藏、历史、邀请、反馈、帮助与设置。',
-            href: '/member/dashboard',
+            href: '/purchase?tab=subscribe',
             pages: [
-              p('会员权益', '/member/benefits'),
               p('优惠券', '/member/coupons'),
               p('收货地址', '/member/addresses'),
               p('我的收藏', '/favorites'),

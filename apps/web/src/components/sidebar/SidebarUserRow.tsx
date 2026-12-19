@@ -815,7 +815,7 @@ export function SidebarUserRow({
       label: t('benefitsCenter'),
       icon: Gift,
       onSelect: () => {
-        navigate('/member/benefits')
+        navigate('/vip#benefits')
         onCloseMobile()
       },
     },

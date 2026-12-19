@@ -34,6 +34,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { formatCents, formatCountdown, formatDate, formatTokens, windowPercent } from './helpers'
+import { MemberOverviewPanel } from './MemberOverviewPanel'
 
 type WindowType = SubscriptionWindowStatus['windowType']
 
@@ -217,6 +218,8 @@ export function SubscribeTab() {
 
   return (
     <div className="space-y-4">
+      <MemberOverviewPanel />
+
       {error && (
         <ErrorState
           message={t('loadPlansFailed')}

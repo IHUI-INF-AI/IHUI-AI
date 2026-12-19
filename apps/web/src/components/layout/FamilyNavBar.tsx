@@ -156,8 +156,6 @@ const FAMILIES: Family[] = [
       { href: '/vip', labelKey: 'membershipCenter' },
       { href: '/pricing', labelKey: 'membershipPricing' },
       { href: '/models-pricing', labelKey: 'modelPricingNav' },
-      { href: '/member/dashboard', labelKey: 'memberDashboard' },
-      { href: '/member/benefits', labelKey: 'memberBenefits' },
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
       { href: '/member/history', labelKey: 'browseHistory' },

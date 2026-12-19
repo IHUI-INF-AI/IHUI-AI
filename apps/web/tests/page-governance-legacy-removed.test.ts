@@ -106,6 +106,9 @@ const legacyPageDirs = [
   'asks',
   'circles',
   'home',
+  // 2026-12-19 页面治理：会员中心/会员权益并入 /purchase?tab=subscribe 与 /vip，旧目录不得回潮
+  'member/benefits',
+  'member/dashboard',
   'member/favorites',
   'member/feedback',
   'member/help',

@@ -28504,7 +28504,16 @@
     "paymentChannelUnavailable": "支付通道尚未開通（商戶設定缺失），請聯絡管理員。",
     "countdownHoursMinutes": "{h}小時{m}分",
     "countdownMinutesSeconds": "{m}分{sec}秒",
-    "countdownSeconds": "{sec}秒"
+    "countdownSeconds": "{sec}秒",
+    "memberOverview": "會員概覽",
+    "memberLevel": "普通會員",
+    "memberPoints": "積分",
+    "memberCoupons": "優惠券",
+    "memberOrders": "訂單",
+    "memberRecentOrders": "最近訂單",
+    "memberNoOrders": "暫無訂單",
+    "memberViewBenefits": "查看等級權益",
+    "memberExpireAt": "到期時間"
   },
   "channelStatus": {
     "title": "渠道狀態",
