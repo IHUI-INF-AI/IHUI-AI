@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 // D198:渲染成功图表一键「复制为图片」(SVG→PNG→剪贴板),落盘实现见 lib/copy-as-image.ts
 import { svgElementToPngBlob } from '@/lib/copy-as-image'
+import { copyBlobToClipboard } from '@/lib/clipboard'
 // G-854:倍率域 / 适应视口 / 定点缩放的算式改走共享层唯一出口,组件内不得再留第二份
 // (改造前这里是 `MermaidDiagram.tsx` 里的私有 `clampZoom` + 三个常量,逐字搬走了)
 import { ZOOM_STEP, clampZoom, fitZoom } from '@ihui/shared/utils/diagram-viewport'
@@ -286,8 +287,8 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
     if (!svgEl) return
     const background = resolvedTheme === 'dark' ? '#09090b' : '#ffffff'
     svgElementToPngBlob(svgEl, { background })
-      .then((blob) => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]))
-      .then(() => {
+      .then(async (blob) => {
+        if (!(await copyBlobToClipboard(blob))) return
         setImageCopied(true)
         if (imageTimerRef.current !== null) window.clearTimeout(imageTimerRef.current)
         imageTimerRef.current = window.setTimeout(() => setImageCopied(false), 1500)

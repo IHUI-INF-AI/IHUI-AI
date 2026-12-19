@@ -32,6 +32,8 @@ import { useCanvasStore } from '@/stores/canvas-store'
 import { applyCodeBlockToFile } from '@/lib/apply-code-block'
 import { useCodeBlockPrefsStore } from '@/stores/code-block-prefs'
 import { codeTextToPngBlob } from '@/lib/copy-as-image'
+import { copyBlobToClipboard } from '@/lib/clipboard'
+import { PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import { useCodeBlockRun, isRunnableLanguage, type RunResult } from '@/components/ai/code-block-run'
 import { TapTarget, Button } from '@ihui/ui-react'
 import {
@@ -68,8 +70,8 @@ export class CodeBlockErrorBoundary extends React.PureComponent<
   }
 }
 
-// 这些语言用纯文本渲染,不走 SyntaxHighlighter(避免开销)
-export const PLAIN_TEXT_LANGS = new Set(['', 'text', 'plain', 'txt'])
+// 纯文本语言表已收口到 @/lib/code-highlight-style，这里保留原导出名给既有调用方。
+export { PLAIN_TEXT_LANGS }
 
 // G-842(2026-09-29):代码块 header —— 文件图标 + 语言名映射出的示例文件名。
 // 形态对齐上游 ai-elements/code-block.tsx 的「language → 示例文件名映射 + header」结构
@@ -255,8 +257,8 @@ export const CodeBlockImpl = function CodeBlock({
   const handleCopyImage = React.useCallback(() => {
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return
     void codeTextToPngBlob(code, { dark })
-      .then((blob) => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]))
-      .then(() => {
+      .then(async (blob) => {
+        if (!(await copyBlobToClipboard(blob))) return
         setImageCopied(true)
         if (imageTimerRef.current !== null) window.clearTimeout(imageTimerRef.current)
         imageTimerRef.current = window.setTimeout(() => setImageCopied(false), 1500)
