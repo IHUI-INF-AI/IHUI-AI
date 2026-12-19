@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 
-import { fetchApi } from '@/lib/api'
+import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { OrdersTable } from './OrdersTable'
@@ -17,12 +17,6 @@ import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
 import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-
-async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  const r = await fetchApi<T>(url)
-  if (!r.success) throw new Error(r.error || '加载失败')
-  return r.data ?? fallback
-}
 
 export default function AdminDistributionOrdersPage() {
   const locale = useLocale()

@@ -344,6 +344,32 @@ export async function apiOrThrow<T>(
   return r.data
 }
 
+/** 接口结果解包：失败抛错，成功返回 data（@ihui/api-client 的 ApiResult 统一出口）。 */
+export async function unwrapApiResult<T>(
+  pending: Promise<{ success: true; data: T } | { success: false; error: string }>,
+): Promise<T> {
+  const result = await pending
+  if (!result.success) throw new Error(result.error)
+  return result.data
+}
+
+/** 拉取接口数据；失败抛错，成功但无数据时回退到 fallback。 */
+export async function fetchApiOrThrow<T>(url: string, fallback: T): Promise<T> {
+  const r = await fetchApi<T>(url)
+  if (!r.success) throw new Error(r.error || '加载失败')
+  return r.data ?? fallback
+}
+
+/** 拉取接口数据；失败或异常时静默回退到 fallback（概览/规则等弱依赖区）。 */
+export async function fetchApiOrFallback<T>(url: string, fallback: T): Promise<T> {
+  try {
+    const r = await fetchApi<T>(url)
+    return r.success ? r.data : fallback
+  } catch {
+    return fallback
+  }
+}
+
 export function getStreamBaseUrl(): string {
   return detectStreamBaseUrl()
 }

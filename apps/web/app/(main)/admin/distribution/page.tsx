@@ -19,7 +19,7 @@ import {
   Banknote,
 } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
+import { fetchApiOrFallback as safeFetch } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -33,15 +33,6 @@ interface Overview {
   availableCommission?: number
   withdrawnCommission?: number
   frozenCommission?: number
-}
-
-async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const r = await fetchApi<T>(url)
-    return r.success ? r.data : fallback
-  } catch {
-    return fallback
-  }
 }
 
 const fmtYuan = (n: number) => `¥${formatPrice(n)}`
