@@ -44,6 +44,7 @@
  *   - 快照不可变:已写入的 revision 永不修改(只追加),这是"可复现"的根基
  */
 
+import { writeJsonAtomic } from '../util/json-file-store.js'
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -94,17 +95,7 @@ function chainFile(chainId: string): string {
   return segmentFilePathInside(storeDir(), chainId, '.json', '配置版本链文件');
 }
 
-function ensureDir(dir: string): void {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-}
-
 /** 原子写(临时文件 + rename,防半截 JSON;与 turn-store / inbox / skill-evolution 同处置)。 */
-function writeJsonAtomic(file: string, data: unknown): void {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, file);
-}
 
 /** 读一个配置链。不存在/损坏/版本不符 → 空态(不抛、不静默覆盖)。 */
 export function loadChain(chainId: string): RevisionChain {
