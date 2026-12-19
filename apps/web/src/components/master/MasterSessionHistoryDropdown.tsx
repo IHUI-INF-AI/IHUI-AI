@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
@@ -62,6 +63,17 @@ export function MasterSessionHistoryDropdown({
   isFetchingNextPage: boolean
   onLoadMore: () => void
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const autoFocusedRef = useRef(false)
+  // 会话读回来后把焦点交给搜索框：打开历史对话就能直接输入标题/关键词筛选。
+  useEffect(() => {
+    if (autoFocusedRef.current) return
+    const input = rootRef.current?.querySelector<HTMLInputElement>('input')
+    if (!input) return
+    autoFocusedRef.current = true
+    input.focus()
+  })
+
   if (isPending) {
     return (
       <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
@@ -94,7 +106,7 @@ export function MasterSessionHistoryDropdown({
     )
   }
   return (
-    <div>
+    <div ref={rootRef}>
       <SearchInput
         value={sessionFilter}
         onChange={(event) => onSessionFilterChange(event.target.value)}

@@ -195,6 +195,21 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('offset=30'))).toBe(true)
   })
 
+  it('打开历史对话后焦点直接进入搜索框，输入就能筛选', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    const search = await screen.findByLabelText('搜索历史对话')
+    await waitFor(() => expect(document.activeElement).toBe(search))
+
+    fireEvent.change(search, { target: { value: '蓝色钥匙' } })
+    expect(screen.getByText('整理周报')).toBeTruthy()
+    expect(screen.queryByText('核对运行账本')).toBeNull()
+  })
+
   it('按 Esc 只收起历史下拉，不把正在改名的输入态留在后台', async () => {
     vi.stubGlobal(
       'fetch',
