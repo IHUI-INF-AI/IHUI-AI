@@ -3256,7 +3256,15 @@ function Build-Web {
                 $lastBoostAt = [DateTime]::MinValue
                 $bldDeadline = [DateTime]::UtcNow.AddMinutes(90)
                 while ($true) {
-                    if ($bldProc.WaitForExit(250)) { $exitCode = $bldProc.ExitCode; break }
+                    # 2026-12-19 根治构建等待挂死:进程已退出时不要再用阻塞式 WaitForExit(250)
+                    # (实测曾在 next build 子进程消失后卡死 17 分钟且锁心跳停更);改无阻塞轮询 HasExited,
+                    # 并在等待循环里持续续部署锁心跳,避免长构建被误判陈旧。
+                    if ($bldProc.HasExited) {
+                        try { $exitCode = $bldProc.ExitCode } catch { $exitCode = 1 }
+                        break
+                    }
+                    Update-DeployLockHeartbeat
+                    Start-Sleep -Milliseconds 250
                     $nowUtc = [DateTime]::UtcNow
                     if ($nowUtc -ge $bldDeadline) {
                         Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
