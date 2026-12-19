@@ -52,6 +52,8 @@ import { useRemoteConnection } from './use-remote-connection'
 import { useRemoteGamepad } from './use-remote-gamepad'
 import { useRemoteMseDecoder } from './use-remote-mse-decoder'
 import { useRemoteP2PSignaling } from './use-remote-p2p-signaling'
+import { useRemoteActions } from './use-remote-actions'
+import { useRemoteVideoReceiver } from './use-remote-video-receiver'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
@@ -495,102 +497,22 @@ export default function RemotePage() {
     tr,
   })
 
-  const handleVideoBinary = React.useCallback(
-    (buffer: ArrayBuffer) => {
-      if (transportRef.current === 'fmp4') {
-        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
-        bytesRef.current += buffer.byteLength
-        mseQueueRef.current.push(buffer)
-        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
-        if (mseQueueRef.current.length > 120)
-          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
-        flushMse()
-        framesRef.current += 1
-        lastFrameAtRef.current = Date.now()
-        return
-      }
-      if (buffer.byteLength < 9) return
-      bytesRef.current += buffer.byteLength
-      const decoder = decoderRef.current
-      if (!decoder || decoder.state !== 'configured') return
-      const view = new DataView(buffer)
-      const flags = view.getUint8(0)
-      const ptsMs = Number(view.getBigUint64(1, true))
-      const data = new Uint8Array(buffer, 9)
-      try {
-        decoder.decode(
-          new EncodedVideoChunk({
-            type: (flags & 1) !== 0 ? 'key' : 'delta',
-            timestamp: ptsMs * 1000,
-            duration: 16_666,
-            data,
-          }),
-        )
-      } catch {
-        // 个别坏帧不打断整条流，等下一个关键帧
-      }
-    },
-    [flushMse],
-  )
-
-  /**
-   * P2P 视频段重组：被控端把一帧切成多段（frameId + segIndex/segCount），
-   * 收齐后拼回完整单元再交给解码面。只保留最近 8 帧，丢段不拖内存。
-   */
-  const onDcUnit = React.useCallback(
-    (buffer: ArrayBuffer) => {
-      const cur = p2pRef.current
-      if (!cur || buffer.byteLength < 8) return
-      lastDcAtRef.current = Date.now()
-      const view = new DataView(buffer)
-      const fid = view.getUint32(0, true)
-      const idx = view.getUint16(4, true)
-      const cnt = view.getUint16(6, true)
-      if (cnt <= 0 || idx >= cnt) return
-      let entry = cur.segs.get(fid)
-      if (!entry) {
-        entry = { parts: new Array(cnt).fill(null), got: 0, at: Date.now() }
-        cur.segs.set(fid, entry)
-        if (cur.segs.size > 8) {
-          const oldest = [...cur.segs.keys()].sort((a, b) => a - b)[0]
-          if (oldest !== undefined && oldest !== fid) cur.segs.delete(oldest)
-        }
-      }
-      if (entry.parts[idx]) return
-      entry.parts[idx] = new Uint8Array(buffer.slice(8))
-      entry.got += 1
-      if (entry.got < cnt) return
-      cur.segs.delete(fid)
-      let total = 0
-      for (const part of entry.parts) total += part?.byteLength ?? 0
-      const out = new Uint8Array(total)
-      let offset = 0
-      for (const part of entry.parts) {
-        if (!part) return
-        out.set(part, offset)
-        offset += part.byteLength
-      }
-      handleVideoBinary(out.buffer as ArrayBuffer)
-    },
-    [handleVideoBinary],
-  )
-
-  /**
-   * 发起 P2P 打洞：两条 DataChannel（video 收帧、input 发事件），offer 走 WS 信令，
-   * 公共免费 STUN 拿公网映射。非 trickle：等候选收集完成（最多 3 秒）再一次性发 SDP。
-   * 任何一步失败都静默回落中继，绝不劣化原路径。
-   */
-  const { startP2P, sendStart } = useRemoteP2PSignaling({
+  const { handleVideoBinary, onDcUnit } = useRemoteVideoReceiver({
+    bytesRef,
+    decoderRef,
+    framesRef,
     lastDcAtRef,
+    lastFrameAtRef,
     linkRef,
     monitorRef,
+    mseQueueRef,
     p2pRef,
     qualityRef,
     sendStartRef,
     startSentAt,
     transportRef,
     wsRef,
-    onDcUnit,
+    flushMse,
     setLinkState,
   })
 
@@ -753,102 +675,25 @@ export default function RemotePage() {
   // 手柄映射：左摇杆控光标，A/B/X 对应左/右/中键，LB/RB 滚轮，Start 退格，十字键方向键
   useRemoteGamepad({ padOn, sendInput, tr, setPadInfo })
 
-  const toggleAudio = React.useCallback(() => {
-    const next = !audioOn
-    setAudioOn(next)
-    audioOnRef.current = next
-    sendJson({ type: next ? 'audio_start' : 'audio_stop' })
-    if (next) {
-      // 必须在用户手势里建/恢复 AudioContext，否则浏览器会挂起播放
-      const ctx = audioCtxRef.current
-      if (!ctx) {
-        audioCtxRef.current = new AudioContext({ sampleRate: 24000 })
-      } else if (ctx.state === 'suspended') {
-        void ctx.resume()
-      }
-      setMessage(tr('audioOnHint'))
-    } else {
-      setMessage('')
-    }
-  }, [audioOn, sendJson])
+  const { toggleAudio, toggleClipboard, runTerm, pushClipboard, uploadFile, downloadFile } =
+    useRemoteActions({
+      audioOn,
+      clipboardOn,
+      termInput,
+      downloadPath,
+      audioCtxRef,
+      audioOnRef,
+      termSeqRef,
+      sendJson,
+      setMessage,
+      setTermInput,
+      setTermLines,
+      setTransfer,
+      setAudioOn,
+      setClipboardOn,
+      tr,
+    })
 
-  const toggleClipboard = React.useCallback(() => {
-    const next = !clipboardOn
-    setClipboardOn(next)
-    sendJson({ type: 'clipboard_watch', on: next })
-    setMessage(next ? tr('clipboardSyncOn') : '')
-  }, [clipboardOn, sendJson])
-
-  // 远程终端：命令先乐观上屏，被控端执行完再把输出追加进来
-  const runTerm = React.useCallback(() => {
-    const command = termInput.trim()
-    if (!command) return
-    setTermLines((prev) => [
-      ...prev.slice(-200),
-      { id: termSeqRef.current++, kind: 'cmd', text: command },
-    ])
-    setTermInput('')
-    sendJson({ type: 'term_run', command })
-  }, [termInput, sendJson])
-
-  const pushClipboard = React.useCallback(async () => {
-    try {
-      const text = await navigator.clipboard.readText()
-      if (!text) {
-        setMessage(tr('clipboardEmpty'))
-        return
-      }
-      sendJson({ type: 'clipboard_set', text })
-      setMessage(tr('clipboardPasted'))
-    } catch {
-      setMessage(tr('clipboardReadDenied'))
-    }
-  }, [sendJson])
-
-  const uploadFile = React.useCallback(
-    async (file: File) => {
-      if (file.size <= 0) return
-      if (file.size > 200 * 1024 * 1024) {
-        setMessage(tr('fileTooLarge'))
-        return
-      }
-      const id = window.crypto?.randomUUID?.() ?? String(Date.now())
-      setTransfer({ name: file.name, pct: 0, note: tr('uploading') })
-      sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
-      const buffer = new Uint8Array(await file.arrayBuffer())
-      const chunk = 128 * 1024
-      for (let off = 0; off < buffer.length; off += chunk) {
-        sendJson({ type: 'file_chunk', id, data: bytesToBase64(buffer.subarray(off, off + chunk)) })
-        setTransfer({
-          name: file.name,
-          pct: Math.min(99, Math.round(((off + chunk) / buffer.length) * 100)),
-          note: tr('uploading'),
-        })
-        // 让出主线程，否则连续 base64 会让画面卡住
-        await new Promise((resolve) => window.setTimeout(resolve, 8))
-      }
-      sendJson({ type: 'file_end', id })
-    },
-    [sendJson],
-  )
-
-  const downloadFile = React.useCallback(() => {
-    const path = downloadPath.trim()
-    if (!path) {
-      setMessage(tr('emptyDownloadPath'))
-      return
-    }
-    sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
-    setTransfer({ name: path.split(/[\\/]/).pop() || tr('downloadingFallback'), pct: 0, note: tr('retrieving') })
-  }, [downloadPath, sendJson])
-
-  // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
-  // 手势与 UU 远程（网易）通行手感对齐：
-  //   单指轻点 = 左键单击              单指拖动 = 移动光标（点按打哪指哪 / 触控板推光标）
-  //   双指轻点 = 右键单击              双指上下滑 = 滚轮
-  //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
-  //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
-  //   三指轻点 = 唤起/收起软键盘
   const [touchMode, setTouchMode] = React.useState<TouchMode>('direct')
   const touchModeRef = React.useRef<TouchMode>('direct')
   // 桌面指针「虚拟鼠标」模式：用事件增量推光标（对齐 UU 触控板语义），
