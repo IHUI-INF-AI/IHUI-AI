@@ -7,6 +7,7 @@
  * - Atom 格式对 GitHub Pages / Netlify / Cloudflare Pages 兼容性更好
  * - 部分 feed 聚合器优先识别 Atom
  */
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import { getAllRoutesForFeed, type FeedItem } from '../rss.xml/feed-source'
 
 // 2026-07-26 修复:Next.js output: 'export' 静态导出模式要求所有 Route Handler
@@ -17,15 +18,6 @@ const SITE_URL = 'https://www.aizhs.top'
 const SITE_TITLE = 'IHUI AI — 全栈 AI 操作系统'
 const SITE_DESCRIPTION =
   '智汇 AI(IHUI AI)是一站式全栈 AI 操作系统,集成 Agent 市场、知识库 RAG、多模型统一调度、MCP 工具协议,支持 Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI 六端同源,Apache 2.0 开源。'
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
-}
 
 export async function GET() {
   const items = getAllRoutesForFeed()

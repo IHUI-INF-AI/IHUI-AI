@@ -10,6 +10,7 @@
  * ZIP 采用 store(不压缩),避免引入 zip 依赖;DOCX 体积小,足够用。
  */
 
+import { escapeXml as escapeXmlChars } from './xml-escape.js'
 import { Buffer } from 'node:buffer'
 
 export interface DocxSection {
@@ -134,12 +135,7 @@ function xmlText(value: string): string {
 }
 
 function escapeXml(value: string): string {
-  return xmlText(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
+  return escapeXmlChars(xmlText(value))
 }
 
 function normalizeColor(value: string | undefined, fallback: string): string {
