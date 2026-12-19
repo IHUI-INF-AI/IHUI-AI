@@ -12,8 +12,11 @@
 export function moveMenuFocus(menu: HTMLElement | null, key: string): boolean {
   if (!menu) return false
   if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return false
+  // 原生 disabled 的按钮 focus() 不会生效：必须一起跳过，否则方向键会在禁用项上卡住。
   const items = Array.from(
-    menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'),
+    menu.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])',
+    ),
   )
   if (items.length === 0) return false
   const active = document.activeElement as HTMLElement | null
