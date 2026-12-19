@@ -79,10 +79,6 @@ const BADGE: Record<string, string> = {
   pending_sign: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
 }
 
-function Badge({ status }: { status: string }) {
-  return <ToneBadge status={status} tone={BADGE} />
-}
-
 export default function DeveloperEnterprisePage() {
   const qc = useQueryClient()
   const [msg, setMsg] = React.useState('')
@@ -217,7 +213,7 @@ export default function DeveloperEnterprisePage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             企业认证
-            {p && <Badge status={p.status} />}
+            {p && <ToneBadge status={p.status} tone={BADGE} />}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -344,7 +340,7 @@ export default function DeveloperEnterprisePage() {
                 key={v.id}
                 className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
-                <Badge status={v.status} />
+                <ToneBadge status={v.status} tone={BADGE} />
                 <span className="font-medium">{v.title}</span>
                 <span className="text-muted-foreground">{v.orderNo}</span>
                 <span>{yuan(v.amountCents)}</span>
@@ -403,7 +399,7 @@ export default function DeveloperEnterprisePage() {
                 key={v.id}
                 className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
-                <Badge status={v.status} />
+                <ToneBadge status={v.status} tone={BADGE} />
                 <span className="font-medium">{v.payerCompany}</span>
                 <span className="text-muted-foreground">{v.orderNo}</span>
                 <span>{yuan(v.amountCents)}</span>
@@ -437,7 +433,7 @@ export default function DeveloperEnterprisePage() {
                 key={c.id}
                 className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
-                <Badge status={c.status} />
+                <ToneBadge status={c.status} tone={BADGE} />
                 <span className="font-medium">{c.title}</span>
                 <span className="text-muted-foreground">{c.contractNo}</span>
                 <span>{yuan(c.amountCents)}</span>

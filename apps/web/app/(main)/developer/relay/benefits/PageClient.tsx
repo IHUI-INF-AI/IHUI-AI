@@ -10,7 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Gift, Loader2, Ticket, TrendingUp } from 'lucide-react'
 import { Card, CardContent, Button, Input } from '@ihui/ui-react'
 
-import { fetchApi } from '@/lib/api'
+import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty, PageShell } from '@/components/common'
@@ -74,12 +74,6 @@ interface CouponsData {
   total: number
 }
 
-async function apiGet<T>(url: string): Promise<T> {
-  const r = await fetchApi<T>(url)
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
 export default function RelayBenefitsPage() {
   const t = useTranslations('developer')
   const locale = useLocale()
@@ -92,24 +86,22 @@ export default function RelayBenefitsPage() {
   const tierQ = useQuery({
     queryKey: ['developer', 'relay', 'tiered-progress', model],
     queryFn: () =>
-      apiGet<TieredProgress>(
+      apiOrThrow<TieredProgress>(
         `/api/developer/relay/tiered-progress?model=${encodeURIComponent(model)}`,
       ),
     enabled: model.trim().length > 0,
   })
   const couponsQ = useQuery({
     queryKey: ['developer', 'relay', 'coupons'],
-    queryFn: () => apiGet<CouponsData>('/api/developer/relay/coupons'),
+    queryFn: () => apiOrThrow<CouponsData>('/api/developer/relay/coupons'),
   })
   const claimM = useMutation({
     mutationFn: async (inputCode: string) => {
-      const r = await fetchApi<UserCoupon>('/api/developer/relay/coupons/redeem', {
+      return apiOrThrow<UserCoupon>('/api/developer/relay/coupons/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: inputCode }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
     },
     onSuccess: () => {
       toastSuccess(t('couponClaimed'))

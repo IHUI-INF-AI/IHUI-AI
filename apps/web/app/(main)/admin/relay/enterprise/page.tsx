@@ -95,10 +95,6 @@ const BADGE: Record<string, string> = {
   pending_sign: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
 }
 
-function Badge({ status }: { status: string }) {
-  return <ToneBadge status={status} tone={BADGE} />
-}
-
 function Row({ children }: { children: React.ReactNode }) {
   return <div className="rounded-lg bg-card p-3 space-y-1.5">{children}</div>
 }
@@ -258,7 +254,7 @@ export default function EnterprisePage() {
               <Row key={p.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-body font-medium">{p.companyName}</p>
-                  <Badge status={p.status} />
+                  <ToneBadge status={p.status} tone={BADGE} />
                 </div>
                 <Meta label="信用代码" value={p.creditCode} />
                 <Meta label="联系人" value={`${p.contactName} ${p.contactPhone}`} />
@@ -295,7 +291,7 @@ export default function EnterprisePage() {
               <Row key={v.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-body font-medium">{v.title}</p>
-                  <Badge status={v.status} />
+                  <ToneBadge status={v.status} tone={BADGE} />
                 </div>
                 <Meta label="订单" value={`${v.orderNo}(${yuan(v.amountCents)})`} />
                 <Meta label="税号" value={v.taxId} />
@@ -328,7 +324,7 @@ export default function EnterprisePage() {
               <Row key={c.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-body font-medium">{c.title}</p>
-                  <Badge status={c.status} />
+                  <ToneBadge status={c.status} tone={BADGE} />
                 </div>
                 <Meta label="合同号" value={c.contractNo} />
                 <Meta label="金额" value={yuan(c.amountCents)} />
@@ -350,7 +346,7 @@ export default function EnterprisePage() {
               <Row key={v.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-body font-medium">{v.payerCompany}</p>
-                  <Badge status={v.status} />
+                  <ToneBadge status={v.status} tone={BADGE} />
                 </div>
                 <Meta label="订单" value={`${v.orderNo}(${yuan(v.amountCents)})`} />
                 {v.voucherUrl && <Meta label="回单" value={v.voucherUrl} />}
