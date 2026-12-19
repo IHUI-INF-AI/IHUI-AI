@@ -53,7 +53,7 @@ export function MasterAssistantPanel() {
   const running = runPulse.active !== null && runPulse.active > 0 ? runPulse.active : null
   // 2026-12-16：偏好改走全站同一个 hook（GET/PUT /api/master/profile + 跨组件广播），
   // 对话工具条的档位选择器与这里读同一份 modelTier，不再各存一份 state。
-  const { persona, save: savePersona } = useMasterPersona()
+  const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 2026-12-18：体检红灯直接进快捷入口的角标；读不到不画 0（与动态栏同一份读数）。
   const health = useMasterHealth()
   const sickCount = health.unavailable ? null : health.counts.critical
@@ -119,7 +119,11 @@ export function MasterAssistantPanel() {
         sickCount={sickCount}
         onOpenAudit={() => setAuditOpen(true)}
       />
-      <MasterOperationLogDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
+      <MasterOperationLogDialog
+        open={auditOpen}
+        onClose={() => setAuditOpen(false)}
+        guest={personaGuest}
+      />
 
       <div className="min-h-0 flex-1">
         <MasterChatPanel

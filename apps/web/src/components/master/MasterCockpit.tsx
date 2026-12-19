@@ -286,7 +286,11 @@ export function MasterCockpit({
       ) : null}
 
       <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
-      <MasterOperationLogDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
+      <MasterOperationLogDialog
+        open={auditOpen}
+        onClose={() => setAuditOpen(false)}
+        guest={personaGuest}
+      />
 
       {/* 2026-12-19：项目档案 / 项目切换弹层（白名单项目列表 + 只读档案 + 交给总管）。 */}
       <MasterProjectDialog open={projectOpen} onClose={closeProject} guest={personaGuest} />
