@@ -9,6 +9,8 @@
  * 超出单文件守门。这里只放"多份要共用"的东西 —— schema 与 guard/badRequest;
  * 端点本身留在各自的插件里,路径与权限一字未改。
  */
+import { userIdOf } from '../utils/request-user.js'
+export { userIdOf }
 import { z } from 'zod'
 
 import { AppError } from '../errors/AppError.js'
@@ -125,12 +127,6 @@ export const statementBody = z.object({
   serialNo: z.string().max(100).optional(),
   sourceRef: z.string().max(200).optional(),
 })
-
-export function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
-}
 
 export async function guard<T>(
   reply: { status: (n: number) => { send: (b: unknown) => void }; send: (b: unknown) => void },

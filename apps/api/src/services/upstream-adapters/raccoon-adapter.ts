@@ -25,6 +25,7 @@
  *      适配器仍保留 refresh 腿,只作到期前校验/告警;同票未延长会显式拒绝,不把回显当续期。
  *   详见 docs/raccoon-relay-api.md §2 与 §2.1。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
@@ -122,10 +123,6 @@ function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
   if (opts.fetchImpl) return opts.fetchImpl
   if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
   return globalThis.fetch.bind(globalThis)
-}
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 function readToken(ctx: AdapterAccountContext): string {

@@ -7,6 +7,7 @@
  * 权限族照抄 hr-shift-social:hr:employee:view|manage,路由只校验参数,
  * 重叠/停用判定全在服务层(§0.6 判据单源)。
  */
+import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 
@@ -42,12 +43,6 @@ async function guard<T>(reply: FastifyReply, fn: () => Promise<T>) {
     }
     throw err
   }
-}
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
 }
 
 export const hrGradeRoutes: FastifyPluginAsync = async (server) => {

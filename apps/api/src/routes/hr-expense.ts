@@ -12,6 +12,7 @@
  *       列表/详情、decide(服务层认当前步审批人)、pay/link-voucher/void
  * 路由只做参数校验,状态推进与授权判定全在服务层(§0.6 判据单源)。
  */
+import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
@@ -37,12 +38,6 @@ import {
 
 const FIN_VIEW = 'finance:ledger:view'
 const FIN_MANAGE = 'finance:ledger:manage'
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
-}
 
 function badRequest(reply: FastifyReply, message: string) {
   return reply.status(400).send(error(400, message, 'BAD_REQUEST'))

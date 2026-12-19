@@ -7,6 +7,7 @@
  * 自助面 requireSelf + 服务端解析本人档案;管理面 hr:employee:view|manage;
  * 流转判据全在服务层 reviewTransition(§0.6)。
  */
+import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
@@ -38,12 +39,6 @@ const SCORE = z.number().int().min(0).max(100)
 
 function badRequest(reply: FastifyReply, message: string) {
   return reply.status(400).send(error(400, message, 'BAD_REQUEST'))
-}
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
 }
 
 async function guard<T>(reply: FastifyReply, fn: () => Promise<T>) {

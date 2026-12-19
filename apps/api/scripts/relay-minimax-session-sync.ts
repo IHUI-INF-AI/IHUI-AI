@@ -38,6 +38,7 @@
  * 退出码:0 全部处理完(含 skip/自动入池)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文(只报 uid / 区域 / 到期 / 计数)。
  */
+import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -173,10 +174,6 @@ export interface MinimaxSyncSummary {
   /** 本轮写下的客户端心跳行数(client-first 让位判据的产地;0 = 载荷没带心跳) */
   heartbeat?: number
   rows: RowOutcome[]
-}
-
-function cstr(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 /** 凭据取值:accessToken 优先,token 为手写别名 */

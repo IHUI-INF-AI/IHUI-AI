@@ -22,6 +22,7 @@
  * {"code":"...","message":"...","request_id":"..."}(HTTP 200 也可能出现)或
  * {"error":{...}}(兼容模式),两形都识别为错误帧,不得当成功。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import type {
@@ -83,10 +84,6 @@ function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
 // =============================================================================
 // 凭证读取(零映射:适配器只认 token;地域面读 secrets.region)
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** 灵码登录态 token;缺 token 抛错(该账号不可转发,由链路层摘除) */
 function readToken(ctx: AdapterAccountContext): string {

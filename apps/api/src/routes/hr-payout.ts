@@ -10,6 +10,7 @@
  *     (导出文件含明文卡号,必须走这一档)
  *   · hr:payslip:view    —— 看工资条与自己签收(员工侧)
  */
+import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
@@ -37,12 +38,6 @@ import {
 const MANAGE = 'hr:payroll:manage'
 const SLIP_VIEW = 'hr:payslip:view'
 const PERIOD = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, '月份必须是 YYYY-MM')
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
-}
 
 async function guard<T>(
   reply: { status: (n: number) => { send: (b: unknown) => void }; send: (b: unknown) => void },

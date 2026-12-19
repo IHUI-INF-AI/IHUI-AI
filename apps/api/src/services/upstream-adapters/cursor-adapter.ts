@@ -27,6 +27,7 @@
  * - 聊天是 HTTP/2 长连接,账号级代理(proxyUrl)暂不支持 —— 显式报错,绝不静默直连绕过出口约束;
  * - 额度 / 模型清单走普通 fetch,支持账号级代理(与 raccoon 同款实现)。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { randomBytes, randomUUID } from 'node:crypto'
 import http2 from 'node:http2'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
@@ -289,10 +290,6 @@ export function buildCursorUnaryHeaders(token: string, machineId: string): Recor
 // =============================================================================
 // 账号读数
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 function readToken(ctx: AdapterAccountContext): string {
   const token = str(ctx.credentials.token)

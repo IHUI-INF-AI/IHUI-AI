@@ -18,6 +18,7 @@
  * 凭证映射(服务端导入层负责,本文件只读):tokenEnc←tokens.access_token;
  * refreshTokenEnc←tokens.refresh_token;secretsEnc←JSON{accountId}(tokens.account_id)。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -60,10 +61,6 @@ const MODELS_CLIENT_VERSION = '0.162.1'
 // =============================================================================
 // secrets 读取
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** account_id 非密钥(会随 tokens raw 直通入库),缺省不带头(上游可能拒绝,由健康检查暴露) */
 function readAccountId(ctx: AdapterAccountContext): string {
