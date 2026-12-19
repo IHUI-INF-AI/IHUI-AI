@@ -75,7 +75,10 @@ let cssBundleManifest = null
 // HTML 主文档可少传约 10-13KB（约 40%-67%），浏览器仍拿到完全相同的负载。
 const FLIGHT_PREFIX = '/__edge/flight/'
 const FLIGHT_RE = /^flight-[0-9a-f]{12}\.js$/
+const FLIGHT_LIVE_PREFIX = '/__edge/flight-live/'
+const FLIGHT_LIVE_RE = /^flight-[0-9a-f]{24}\.js$/
 const flightCache = new Map()
+const flightLiveCache = new Map()
 let flightExposeCount = 0
 
 // 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
@@ -507,8 +510,13 @@ function serveDynamicBundleHtml(req, res, started, match) {
           if (next !== body) { body = next; rewrote = true }
           const fonted = rewritePublicFontsHtml(body, bundleKey, '')
           if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+          // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
+          // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
+          const flighted = externalizeFlightHtml(body, true)
+          if (flighted !== body) { body = flighted; rewrote = true }
           if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
           appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
+          retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
         }
         delete outHeaders.etag
         delete outHeaders['content-length']
@@ -605,22 +613,31 @@ function serveJsBundle(req, res, started) {
   }
 }
 
-function pruneFlightCache() {
-  if (flightCache.size <= FLIGHT_CACHE_MAX_ENTRIES) return
-  const cutoff = Date.now() - FLIGHT_CACHE_PROTECT_MS
-  for (const [key, value] of flightCache) {
-    if (flightCache.size <= FLIGHT_CACHE_MAX_ENTRIES) break
-    if ((value.createdAt || 0) <= cutoff) flightCache.delete(key)
+function pruneFlightCache(cache, maxEntries, protectMs) {
+  if (cache.size <= maxEntries) return
+  const cutoff = Date.now() - protectMs
+  for (const [key, value] of cache) {
+    if (cache.size <= maxEntries) break
+    if ((value.createdAt || 0) <= cutoff) cache.delete(key)
+  }
+  // R45：动态 app 页 flight 可能含登录态数据，不对外共享；浏览器已用 private immutable 缓存，
+  // 边缘只作失效兜底，超出上限按插入顺序淘汰最旧一份，避免常驻内存无限增长。
+  while (cache.size > maxEntries) {
+    const oldest = cache.keys().next().value
+    if (oldest === undefined) break
+    cache.delete(oldest)
   }
 }
 
 // R40：Flight 载荷约 150KB，同步 Brotli q11 单份要 ~190ms；启动预热 100+ 页面时会连续阻塞事件循环数秒，
 // 造成缓存 HIT 也要等 2~3 秒。改为 q6（实测 ~4ms，体积只多 ~4KB）并把 gzip 降到 6 档。
 const FLIGHT_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_FLIGHT_BR_QUALITY || 6)
-function registerFlightAsset(scriptBody) {
+function registerFlightAsset(scriptBody, live = false) {
   const raw = Buffer.from(scriptBody, 'utf8')
-  const name = `flight-${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)}.js`
-  if (!flightCache.has(name)) {
+  const hash = crypto.createHash(live ? 'sha256' : 'sha1').update(raw).digest('hex').slice(0, live ? 24 : 12)
+  const name = `flight-${hash}.js`
+  const cache = live ? flightLiveCache : flightCache
+  if (!cache.has(name)) {
     const br = zlib.brotliCompressSync(raw, {
       params: {
         [zlib.constants.BROTLI_PARAM_QUALITY]: FLIGHT_BROTLI_QUALITY,
@@ -628,21 +645,28 @@ function registerFlightAsset(scriptBody) {
       },
     })
     // R42：gzip 档改成按需生成；现代浏览器都用 br，预热时不必为每个新 flight 同步压一份 gzip（10ms/份）。
-    flightCache.set(name, { raw, br, gz: null, createdAt: Date.now() })
-    pruneFlightCache()
+    cache.set(name, { raw, br, gz: null, createdAt: Date.now() })
+    if (live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
+    else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
   }
-  return name
+  return { name, prefix: live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX }
 }
 
+function flightAssetPathOfHtml(html) {
+  const m = /<script\b[^>]*\bsrc="(\/__edge\/(?:flight|flight-live)\/flight-[0-9a-f]{12,24}\.js)"[^>]*\bdata-ihui-flight="1"/i.exec(html)
+  return m ? m[1] : ''
+}
+
+// 公开页货币变体派生只处理公开 /__edge/flight/ 资产（登录页/派生的动态 flight 不参与货币改写）。
 function flightNameOfHtml(html) {
   const m = /<script\b[^>]*\bsrc="\/__edge\/flight\/(flight-[0-9a-f]{12}\.js)"[^>]*\bdata-ihui-flight="1"/i.exec(html)
   return m ? m[1] : ''
 }
 
-function externalizeFlightHtml(raw) {
+function externalizeFlightHtml(raw, live = false) {
   if (!raw) return raw
   const html = raw.toString('utf8')
-  if (flightNameOfHtml(html)) return raw
+  if (flightAssetPathOfHtml(html)) return raw
   // 必须把 [0] 初始化与 [1, 负载] 两个紧邻脚本一起搬到同一个外部文件：
   // 只搬后者时，核心包可能趁两次内联脚本之间的网络空档先执行并把空流关闭（React #412）。
   const pair = /<script\b([^>]*)>((?:\(self\.__next_f=self\.__next_f\|\|\[\]\)\.push\(\[0\]\)|self\.__next_f\.push\(\[0\]\)))<\/script>\s*<script\b([^>]*)>([\s\S]*?)<\/script>/i.exec(html)
@@ -654,16 +678,19 @@ function externalizeFlightHtml(raw) {
   // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
   // R26k：只改写 .js chunk 地址，CSS chunk 地址保持原样：flight 预载逻辑会等待 CSS 链接，改写后形成重复 CSS 请求并拖到流关闭之后（React #412）。
   const scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
-  const name = registerFlightAsset(scriptBody)
+  const { name, prefix } = registerFlightAsset(scriptBody, live)
+  const assetPath = `${prefix}${name}`
   // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
   // 原先 tag 留在 body 原位置，85 个 async 分片会抢在 100KB+ 外置 flight 之前执行，
   // React 客户端把空流提前关闭（#412），页面永远停在骨架屏。把 preload 与阻塞脚本
   // 一起提升到 <head> 最前面，并从 body 原位置移除，兼顾外置体积优化与确定性水合。
   // R44：外置 flight 改用 defer，不再卡住 <head> 解析，让浏览器先解析并绘制首屏骨架；
   // 它仍排在 head/route/tail 三个 defer 包之前（defer 严格按文档顺序执行），水合前数据流就绪，#412 风险不变。
-  const tag = `<script src="${FLIGHT_PREFIX}${name}" data-ihui-flight="1" defer=""></script>`
+  // R45：登录后动态应用页（/student、/chat 等）也外置 flight：HTML 从 ~140KB 降到 ~20KB，
+  // 拆出的 flight 走独立缓存（内容哈希 URL + 只读浏览器的 private immutable），解析不再被 379KB 内联数据卡住。
+  const tag = `<script src="${assetPath}" data-ihui-flight="1" defer=""></script>`
   let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
-  const preload = `<link rel="preload" href="${FLIGHT_PREFIX}${name}" as="script"/>`
+  const preload = `<link rel="preload" href="${assetPath}" as="script"/>`
   if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tag)
   else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload + tag)
   else next = preload + tag + next
@@ -671,8 +698,13 @@ function externalizeFlightHtml(raw) {
 }
 
 function serveFlightAsset(req, res, started) {
-  const name = String(req.url || '').split('?')[0].slice(FLIGHT_PREFIX.length)
-  const entry = FLIGHT_RE.test(name) ? flightCache.get(name) : null
+  const rawUrl = String(req.url || '').split('?')[0]
+  const live = rawUrl.startsWith(FLIGHT_LIVE_PREFIX)
+  const prefix = live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX
+  const re = live ? FLIGHT_LIVE_RE : FLIGHT_RE
+  const cache = live ? flightLiveCache : flightCache
+  const name = rawUrl.startsWith(prefix) ? rawUrl.slice(prefix.length) : ''
+  const entry = re.test(name) ? cache.get(name) : null
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('not found')
@@ -689,10 +721,10 @@ function serveFlightAsset(req, res, started) {
   const headers = {
     'content-type': 'application/javascript; charset=utf-8',
     'content-length': String(body.length),
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': live ? 'private, max-age=31536000, immutable' : 'public, max-age=31536000, immutable',
     'x-content-type-options': 'nosniff',
     'vary': 'Accept-Encoding',
-    'x-ihui-edge-cache': 'FLIGHT',
+    'x-ihui-edge-cache': live ? 'FLIGHT-LIVE' : 'FLIGHT',
   }
   if (enc) {
     headers['content-encoding'] = enc
@@ -702,7 +734,7 @@ function serveFlightAsset(req, res, started) {
   res.writeHead(200, headers)
   res.end(req.method === 'HEAD' ? undefined : body)
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms flight ${enc || 'identity'} ${body.length}`)
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms ${live ? 'flight-live' : 'flight'} ${enc || 'identity'} ${body.length}`)
   }
 }
 
@@ -710,14 +742,13 @@ function retargetFlightLinkHeader(headers, raw) {
   if (!headers || !headers.link) return
   let html = ''
   try { html = raw ? raw.toString('utf8') : '' } catch {}
-  const name = flightNameOfHtml(html)
-  if (!name) return
-  const flightPath = `${FLIGHT_PREFIX}${name}`
+  const flightPath = flightAssetPathOfHtml(html)
+  if (!flightPath) return
   const parts = String(headers.link).split(/,\s*(?=<)/)
   let found = false
   const kept = []
   for (const part of parts) {
-    if (/^<(?:\/__edge\/flight\/flight-[0-9a-f]{12}\.js)>;\s*rel=preload;\s*as=script/i.test(part.trim())) {
+    if (/^<(?:\/__edge\/(?:flight|flight-live)\/flight-[0-9a-f]{12,24}\.js)>;\s*rel=preload;\s*as=script/i.test(part.trim())) {
       if (part.includes(`<${flightPath}>`)) found = true
       continue
     }
@@ -1683,7 +1714,7 @@ function deriveCurrencyHtml(raw, target) {
         js = js.split(from).join(to)
       }
       if (jsCount !== 2) return null
-      const newName = registerFlightAsset(js)
+      const newName = registerFlightAsset(js).name
       html = html.split(replacements[0][0]).join(replacements[0][1])
       html = html.split(`${FLIGHT_PREFIX}${flightName}`).join(`${FLIGHT_PREFIX}${newName}`)
       return Buffer.from(html, 'utf8')
@@ -3189,6 +3220,10 @@ const API_CACHE_EXTRA_JSON_RE = /^\/(?:github-stars|downloads)\.json(?:\?|$)/
 const FLIGHT_CACHE_MAX_ENTRIES = 64
 // HTML 缓存最长 stale 窗口 30 分钟：比它更老的 flight 包不会再被任何缓存 HTML 引用，才允许淘汰。
 const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
+// R45：登录后动态应用页 flight 不进共享缓存，浏览器侧 private immutable 已承担重复访问；
+// 边缘最多留 32 份、10 分钟内优先保护，防止大量动态路由把常驻内存撑大。
+const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 32
+const FLIGHT_LIVE_CACHE_PROTECT_MS = 10 * 60 * 1000
 
 function publicApiCacheKey(req) {
   if (req.method !== 'GET' || req.headers.range) return null
@@ -3465,7 +3500,7 @@ function handle(req, res) {
       req.url = mappedChunkPath + (qIdx >= 0 ? reqUrl.slice(qIdx) : '')
     }
   }
-  if (String(req.url || '').startsWith(FLIGHT_PREFIX)) {
+  if (String(req.url || '').startsWith(FLIGHT_PREFIX) || String(req.url || '').startsWith(FLIGHT_LIVE_PREFIX)) {
     serveFlightAsset(req, res, started)
     return
   }
