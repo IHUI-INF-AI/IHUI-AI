@@ -19,14 +19,77 @@
  */
 
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import { z } from 'zod'
 
+import { requireAuth } from '../plugins/require-permission.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { error, success } from '../utils/response.js'
 
 /** 与 ai-service `master_runs.py` 的四条端点逐字对齐；多一个都会在源头 404。 */
 const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk'])
 const UPSTREAM_RUNS_PATH = '/api/v1/ai/master/runs'
 /** runId 由 agent_ops 账本生成，形态是字母数字下划线短横；只做防拼接的最小校验。 */
 const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+/**
+ * 总管操作记录的类别 → 注册表审计链里的动作白名单。
+ * 每条智能体定义变更都经 writeRegistryAudit 落到 audit_logs_chain（resource_type=agent_definition），
+ * 这里只按当前登录用户过滤，绝不把别人的操作串进来。
+ */
+const AUDIT_CATEGORY_ACTIONS: Record<string, readonly string[]> = {
+  create: ['agent.definition.created'],
+  update: ['agent.definition.updated'],
+  toggle: ['agent.definition.enabled', 'agent.definition.disabled'],
+  delete: [
+    'agent.definition.delete_requested',
+    'agent.definition.delete_rejected',
+    'agent.definition.deleted',
+    'agent.definition.purge_requested',
+    'agent.definition.purged',
+  ],
+  rollback: [
+    'agent.definition.restored',
+    'agent.definition.rollback_requested',
+    'agent.definition.rolled_back',
+  ],
+}
+
+const AUDIT_RESOURCE_TYPE = 'agent_definition'
+const auditQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  category: z.enum(['all', 'create', 'update', 'toggle', 'delete', 'rollback']).default('all'),
+})
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+/** 审计链原行 → 前端可安全展示的字段（不吐 IP / UA / requestId / traceId）。 */
+function toMasterAuditView(row: {
+  id: string
+  action: string
+  result: string | null
+  timestamp: string
+  metadata: Record<string, unknown> | null
+}) {
+  const meta = row.metadata ?? {}
+  return {
+    id: row.id,
+    action: row.action,
+    result: row.result ?? 'success',
+    timestamp: row.timestamp,
+    agentName: textOrNull(meta.name),
+    version: numberOrNull(meta.version),
+    changeSummary: textOrNull(meta.changeSummary) ?? textOrNull(meta.reason),
+    fromVersion: numberOrNull(meta.fromVersion),
+    toVersion: numberOrNull(meta.toVersion) ?? numberOrNull(meta.newVersion),
+  }
+}
 
 /**
  * 出站头。
@@ -43,6 +106,51 @@ function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
 }
 
 export const masterRunsRoutes: FastifyPluginAsync = async (server) => {
+  /**
+   * GET /audit：当前登录用户在总管里对智能体做过的服务端操作记录。
+   * 数据源是审计链 audit_logs_chain（只读副本），不另建第二套日志表；
+   * 仅返回本人、仅返回脱敏后的展示字段，筛选白名单由后端固定。
+   */
+  server.get('/audit', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (reply.sent) return
+    const parsed = auditQuerySchema.safeParse(request.query ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '查询参数不合法'))
+    }
+    const { page, pageSize, category } = parsed.data
+    try {
+      const { queryAuditLogs } = await import('../services/audit-log-service.js')
+      const result = await queryAuditLogs(
+        {
+          userId: request.userId!,
+          resourceType: AUDIT_RESOURCE_TYPE,
+          actions: category === 'all' ? undefined : [...AUDIT_CATEGORY_ACTIONS[category]!],
+        },
+        page,
+        pageSize,
+      )
+      return reply.send(
+        success({
+          list: result.list.map(toMasterAuditView),
+          total: result.total,
+          page,
+          pageSize,
+        }),
+      )
+    } catch (err) {
+      request.log.warn({ err }, 'master audit query failed')
+      const statusCode =
+        (err as Error & { statusCode?: number }).statusCode &&
+        (err as Error & { statusCode?: number }).statusCode! >= 500
+          ? (err as Error & { statusCode?: number }).statusCode!
+          : 503
+      return reply
+        .status(statusCode)
+        .send(error(statusCode, '操作记录暂时读不到，审计链查询未完成'))
+    }
+  })
+
   server.post('/runs/:runId/:action', async (request, reply) => {
     const params = request.params as { runId?: string; action?: string }
     const runId = String(params.runId ?? '')

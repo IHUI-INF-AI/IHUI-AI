@@ -58,6 +58,8 @@ export interface AuditLogChainRow {
 export interface AuditLogFilters {
   userId?: string
   action?: string
+  /** 动作白名单（与 action 互斥或叠加均可），供业务面按一组有关联的审计动作收口。 */
+  actions?: string[]
   resourceType?: string
   startDate?: string
   endDate?: string
@@ -133,6 +135,14 @@ function buildWhere(f: AuditLogFilters): SQL {
   const conds: SQL[] = []
   if (f.userId) conds.push(sql`user_id = ${f.userId}::uuid`)
   if (f.action) conds.push(sql`action = ${f.action}`)
+  if (f.actions && f.actions.length > 0) {
+    conds.push(
+      sql`action IN (${sql.join(
+        f.actions.map((action) => sql`${action}`),
+        sql`, `,
+      )})`,
+    )
+  }
   if (f.resourceType) conds.push(sql`resource_type = ${f.resourceType}`)
   if (f.startDate) conds.push(sql`timestamp >= ${new Date(f.startDate)}`)
   if (f.endDate) conds.push(sql`timestamp <= ${new Date(f.endDate)}`)

@@ -23,7 +23,7 @@ import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { MasterAssistantQuickLinks } from './MasterAssistantQuickLinks'
-import { MasterAuditDialog } from './MasterAuditDialog'
+import { MasterOperationLogDialog } from './MasterOperationLogDialog'
 import { masterPanelApi, type MasterProfileView } from './master-assistant-panel-model'
 import { MASTER_PERSONA_CHANGED_EVENT, useMasterPersona } from '@/hooks/use-master-persona'
 import { useMasterHealth } from '@/hooks/use-master-health'
@@ -119,7 +119,7 @@ export function MasterAssistantPanel() {
         sickCount={sickCount}
         onOpenAudit={() => setAuditOpen(true)}
       />
-      <MasterAuditDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
+      <MasterOperationLogDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
 
       <div className="min-h-0 flex-1">
         <MasterChatPanel
