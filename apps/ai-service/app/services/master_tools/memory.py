@@ -370,6 +370,97 @@ def _project_brief(project: Path) -> dict[str, Any]:
     }
 
 
+_PROJECT_LIST_MAX = 30
+_PROJECT_MARKERS = ("package.json", "PROJECT_PLAN.md", "pyproject.toml", ".git")
+
+
+def _looks_like_project(path: Path) -> bool:
+    return any((path / marker).exists() for marker in _PROJECT_MARKERS)
+
+
+def _project_list_item(project: Path) -> dict[str, Any]:
+    package = _package_summary(project)
+    plan = _plan_summary(project)
+    return {
+        "path": str(project),
+        "name": project.name,
+        "git": _git_snapshot(project),
+        "package": (
+            {
+                "name": str(package.get("name") or ""),
+                "version": str(package.get("version") or ""),
+            }
+            if package
+            else {}
+        ),
+        "plan": (
+            {
+                "openCount": int(plan.get("openCount") or 0),
+                "closedCount": int(plan.get("closedCount") or 0),
+            }
+            if plan
+            else {}
+        ),
+    }
+
+
+def project_catalog() -> dict[str, Any]:
+    """列出 MASTER_PROJECT_ROOTS 白名单内像项目的目录，供驾驶舱「项目档案」切换。
+
+    只扫描每个白名单根自身与它的一级子目录；是否像项目只认几个固定标记文件/目录，
+    不递归、不读任意文件。最多 30 条，超出时 truncated=True。
+    """
+    roots = _project_roots()
+    seen: set[str] = set()
+    items: list[dict[str, Any]] = []
+    truncated = False
+    for root in roots:
+        candidates: list[Path] = [root]
+        try:
+            candidates.extend(
+                sorted(
+                    (
+                        child
+                        for child in root.iterdir()
+                        if child.is_dir()
+                        and child.name not in _PROJECT_SCAN_SKIP_DIRS
+                        and not child.name.startswith(".")
+                    ),
+                    key=lambda item: item.name.lower(),
+                )
+            )
+        except OSError:
+            pass
+        for candidate in candidates:
+            if not _looks_like_project(candidate):
+                continue
+            try:
+                resolved = candidate.resolve()
+            except (OSError, RuntimeError):
+                continue
+            key = str(resolved).lower() if os.name == "nt" else str(resolved)
+            if key in seen:
+                continue
+            seen.add(key)
+            if len(items) >= _PROJECT_LIST_MAX:
+                truncated = True
+                break
+            items.append(_project_list_item(resolved))
+        if truncated:
+            break
+    return {
+        "items": items,
+        "roots": [str(root) for root in roots],
+        "truncated": truncated,
+    }
+
+
+def project_brief_for_path(raw_path: str) -> dict[str, Any]:
+    """HTTP 面与工具面共用的唯一入口：白名单校验 + 项目摘要。"""
+    project = _resolve_project_path({"projectPath": raw_path})
+    return _project_brief(project)
+
+
 def _project_search(project: Path, query: str, limit: int) -> list[dict[str, Any]]:
     needle = query.casefold()
     results: list[dict[str, Any]] = []

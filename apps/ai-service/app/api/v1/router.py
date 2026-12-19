@@ -21,6 +21,7 @@ from . import (
     knowledge_graph,
     knowledge_write,
     master_chat,
+    master_projects,
     master_remote,
     master_runs,
     master_schedule,
@@ -41,6 +42,9 @@ api_v1_router.include_router(master_runs.router, prefix="/ai/master", tags=["v1-
 # 总管定时任务 HTTP 面（2026-12-11）：/ai/master/schedule 的列表与撤销，
 # 供 Web 控制台展示/撤销；归属过滤与 stub 防御全在 MasterScheduleTool 内。
 api_v1_router.include_router(master_schedule.router, prefix="/ai/master", tags=["v1-master-schedule"])
+# 总管项目档案 HTTP 面（2026-12-19）：/ai/master/projects 列表与 /projects/brief 只读档案，
+# 供驾驶舱「项目档案 / 项目切换」；白名单与摘要实现全在 master_tools/memory.py。
+api_v1_router.include_router(master_projects.router, prefix="/ai/master", tags=["v1-master-projects"])
 # 云端执行器入口（2026-12-03）：只有 CLOUD_EXECUTOR_ENABLED=true 才执行，内部票主体鉴权
 api_v1_router.include_router(master_remote.router, prefix="/ai/master", tags=["v1-master-remote"])
 api_v1_router.include_router(agent.router, prefix="/ai", tags=["v1-agent"])

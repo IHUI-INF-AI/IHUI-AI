@@ -32,6 +32,7 @@ import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
+import { MasterProjectDialog } from './MasterProjectDialog'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -62,6 +63,8 @@ type CockpitOverlay = ConsoleView | 'schedule'
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
 /** 页头「偏好 / 记忆」两颗弹层同占一格：它们互斥，一次只开一个。 */
 const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
+/** 「项目档案」弹层同样独占一格：开它时上面不叠别的弹层。 */
+const PROJECT_OVERLAY_ID = 'master-cockpit-project'
 
 export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
   const router = useRouter()
@@ -76,6 +79,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
+  const [projectOpen, setProjectOpen] = React.useState(false)
   const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
   const pendingCount = useMasterPendingCount()
@@ -147,6 +151,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
     setPersonaOpen(false)
     setMemoryOpen(false)
   })
+  useMasterLayerEscape(projectOpen, PROJECT_OVERLAY_ID, () => setProjectOpen(false))
   useMasterLayerEscape(Boolean(opsView), OPS_OVERLAY_ID, closeOps)
 
   const openMasterChat = React.useCallback(() => {
@@ -178,6 +183,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           router.push('/workspace')
         }}
         onOpenOps={() => setOpsView(lastOpsTab)}
+        onOpenProject={() => setProjectOpen(true)}
         onOpenChat={openMasterChat}
       />
 
@@ -320,6 +326,13 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       ) : null}
 
       <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
+
+      {/* 2026-12-19：项目档案 / 项目切换弹层（白名单项目列表 + 只读档案 + 交给总管）。 */}
+      <MasterProjectDialog
+        open={projectOpen}
+        onClose={() => setProjectOpen(false)}
+        guest={personaGuest}
+      />
 
       <MasterPersonaDialog
         open={personaOpen}

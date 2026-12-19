@@ -110,6 +110,10 @@ vi.mock('../MasterScheduleDialog', () => ({
       </div>
     ) : null,
 }))
+vi.mock('../MasterProjectDialog', () => ({
+  MasterProjectDialog: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="master-project-dialog" role="dialog" aria-label="项目档案" /> : null,
+}))
 vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => 2,
 }))
@@ -262,22 +266,26 @@ describe('MasterCockpit', () => {
     expect(routerPushMock).toHaveBeenCalledWith('/workspace')
   })
 
-  it('「更多」菜单收纳记忆 / 偏好 / 工作台三项，键盘可进出，Esc 收起且不误关别层', async () => {
+  it('「更多」收纳项目 / 记忆 / 偏好 / 工作台四项，键盘可进出，Esc 收起且不误关别层', async () => {
     render(<MasterCockpit />)
 
     expect(screen.queryByRole('menu')).toBeNull()
     const trigger = screen.getByRole('button', { name: '更多操作' })
     openMoreMenu()
     expect(screen.getByRole('menu')).toBeTruthy()
+    const project = screen.getByRole('menuitem', { name: /项目/ })
     const memory = screen.getByRole('menuitem', { name: /记忆/ })
     const persona = screen.getByRole('menuitem', { name: /偏好/ })
     const workspace = screen.getByRole('menuitem', { name: /工作台/ })
+    expect(project).toBeTruthy()
     expect(memory).toBeTruthy()
     expect(persona).toBeTruthy()
     expect(workspace).toBeTruthy()
 
     // 打开即把焦点交给第一项，方向键 / End / Home 在菜单项间移动。
-    await waitFor(() => expect(document.activeElement).toBe(memory))
+    await waitFor(() => expect(document.activeElement).toBe(project))
+    fireEvent.keyDown(project, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(memory)
     fireEvent.keyDown(memory, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(persona)
     fireEvent.keyDown(persona, { key: 'ArrowUp' })
@@ -285,12 +293,21 @@ describe('MasterCockpit', () => {
     fireEvent.keyDown(memory, { key: 'End' })
     expect(document.activeElement).toBe(workspace)
     fireEvent.keyDown(workspace, { key: 'Home' })
-    expect(document.activeElement).toBe(memory)
+    expect(document.activeElement).toBe(project)
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
     // 收起后焦点回到「更多操作」触发器，键盘用户不丢位置。
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('「更多」里的项目打开项目档案弹层', () => {
+    render(<MasterCockpit />)
+
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /项目/ }))
+    expect(screen.getByRole('dialog', { name: '项目档案' })).toBeTruthy()
+    expect(screen.getByTestId('master-project-dialog')).toBeTruthy()
   })
 
   it('「更多」里的偏好打开沟通偏好弹层，关闭即收起', () => {

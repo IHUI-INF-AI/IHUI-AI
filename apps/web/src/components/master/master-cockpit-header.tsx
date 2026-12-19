@@ -25,6 +25,7 @@ import * as React from 'react'
 import {
   Bot,
   Brain,
+  FolderGit2,
   LayoutDashboard,
   LayoutGrid,
   MessageSquare,
@@ -78,6 +79,8 @@ export interface MasterCockpitHeaderProps {
   onOpenMemory: () => void
   onOpenPersona: () => void
   onOpenWorkspace: () => void
+  /** 打开「项目档案」弹层：切换总管可读取的项目，看档案并交给总管（2026-12-19）。 */
+  onOpenProject: () => void
   /** 打开运营抽屉（体检 / 经营账本 / 扩编 / 变现四页签，2026-12-17 起页头直达）。 */
   onOpenOps: () => void
   /** 打开全局唯一的 AI 面板并切到总管对话（这一页自己不再渲染对话框）。 */
@@ -91,6 +94,7 @@ export function MasterCockpitHeader({
   onOpenMemory,
   onOpenPersona,
   onOpenWorkspace,
+  onOpenProject,
   onOpenOps,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
@@ -240,6 +244,16 @@ export function MasterCockpitHeader({
             panelRef={moreMenuRef}
             className="w-[168px] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
           >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={runMoreAction(onOpenProject)}
+              onKeyDown={onMenuItemKeyDown}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
+              项目
+            </button>
             <button
               type="button"
               role="menuitem"

@@ -202,6 +202,7 @@ import { userAgentFreeTimesRoutes, adminUserAgentFreeTimesRoutes } from './user-
 import { masterProfileRoutes } from './master-profile.js'
 import { masterRunsRoutes } from './master-runs.js'
 import { masterScheduleRoutes } from './master-schedule.js'
+import { masterProjectsRoutes } from './master-projects.js'
 // 总管变现路径 · 上架草案（2026-12-17）：/api/master/monetize-draft，LLM 生成结构化上架草案
 import { masterMonetizeRoutes } from './master-monetize.js'
 import { serviceCatalogRoutes, adminServiceCatalogRoutes } from './service-catalog.js'
@@ -1070,6 +1071,9 @@ export function registerRoutes(server: FastifyInstance) {
   // 总管定时任务转发：/api/master/schedule（列表）与 /api/master/schedule/:taskId（撤销）
   // 2026-12-11 补：调度器在 ai-service，本层只透传身份与响应，归属过滤在 MasterScheduleTool。
   server.register(masterScheduleRoutes, { prefix: '/api/master' })
+  // 总管项目档案转发（2026-12-19）：/api/master/projects（白名单项目列表）与
+  // /api/master/projects/brief（只读项目摘要）；白名单与摘要实现留在 ai-service master_tools/memory.py。
+  server.register(masterProjectsRoutes, { prefix: '/api/master' })
   // 总管变现路径 · 上架草案（2026-12-17）：/api/master/monetize-draft，失败回 { draft: null } 不阻塞前端
   server.register(masterMonetizeRoutes, { prefix: '/api/master' })
   // 服务注册发现：/api/service-catalog/* + /api/admin/service-catalog/*
