@@ -21,6 +21,7 @@ import {
 import { getNewsById } from '@ihui/api-client'
 import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
 import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/shared/news'
+import { SITE_ORIGIN } from '@ihui/shared/share'
 import { ArticleInsightPanel } from './ArticleInsightPanel'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import { NEWS_WEB_STORAGE } from '../news-storage'
@@ -105,7 +106,7 @@ export default function NewsDetailPage() {
   const articleJsonLd = generateArticleSchema({
     headline: article.title,
     description: article.summary || article.title,
-    url: `https://www.aizhs.top/news/${article.id}`,
+    url: `${SITE_ORIGIN}/news/${article.id}`,
     datePublished: article.originalPublishedAt || article.publishedAt || new Date().toISOString(),
     authorName: article.authorName || '智汇 AI',
     keywords: tags.length > 0 ? tags : ['IHUI AI', 'AI 资讯'],

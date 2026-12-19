@@ -22,6 +22,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { createComment, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { tokens } from '../theme/active-tokens'
 import {
   TextField,
@@ -172,7 +173,7 @@ export function ArticleDetailScreen() {
     void share({
       title: article.title,
       text: article.content.slice(0, 100) + (article.content.length > 100 ? '…' : ''),
-      url: `https://www.aizhs.top/news/${id}`,
+      url: buildSiteShareUrl(`/news/${id}`),
     })
   }, [article, id, share])
 

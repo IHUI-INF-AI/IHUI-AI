@@ -24,6 +24,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 
 import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -83,7 +84,7 @@ export function ShareLandingScreen() {
     void share({
       title: content?.question || content?.modelName || t('share.creation.title'),
       text: content?.question || undefined,
-      url: `https://aizhs.top/h5/share/${code}`,
+      url: buildSiteShareUrl(`/h5/share/${code}`),
     })
   }, [content, code, share, t])
 

@@ -19,19 +19,13 @@ import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import { Button, ShareButton } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
-import {
-  FONT_WEIGHTS,
-
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -100,7 +94,7 @@ export function ChatShareScreen() {
   const onShare = useCallback(() => {
     void share({
       title,
-      url: `https://aizhs.top/chat/share/${token}`,
+      url: buildSiteShareUrl(`/chat/share/${token}`),
     })
   }, [share, title, token])
 

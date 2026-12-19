@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 守门:全项目分享单一真相源(零存量,新增即红)
@@ -20,6 +21,8 @@
  *   S4 RN/共享屏不得直接导入 ShareSheet(唯一消费方是 share-service)
  *   S5 RN/共享屏不得直调微信原生分享 shareWebPageToSession/Timeline(唯一出口是 share-service)
  *   S6 不得直接从 lucide-react / lucide-react-native 具名引入 Share 图标(必须用 ShareButton 或 ShareGlyph)
+ *   S7 不得硬编码站内分享链接域名 aizhs.top,也不得自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量
+ *      (统一用 packages/shared/src/share/share-core.ts 的 SITE_ORIGIN / buildSiteShareUrl)
  *
  * 豁免:文件内出现 `share-single-source-exempt: <原因>` 即整文件免(原因至少 4 字);
  * 测试文件不判。
@@ -80,6 +83,11 @@ const RULES = [
     id: 'S6',
     label: '直接引入 lucide Share 图标',
     fix: '分享按钮用 <ShareButton>,只读/菜单/统计位置用 <ShareGlyph>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react)',
+  },
+  {
+    id: 'S7',
+    label: '硬编码站内分享链接域名',
+    fix: "统一从 '@ihui/shared/share' 取 SITE_ORIGIN 或 buildSiteShareUrl('/path'),不再自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量",
   },
 ]
 
@@ -209,6 +217,13 @@ export function countShareViolations(text, file) {
       if (names.includes('Share')) out.S6 += 1
     }
   }
+
+  // S7 硬编码站内分享链接域名(统一走 share-core 的 SITE_ORIGIN / buildSiteShareUrl)
+  const SHARE_PATH_RE =
+    /['"`]https?:\/\/(?:www\.)?aizhs\.top\/(?:news|chat\/share|h5\/share|business-card\/share|invite|register)/g
+  const LOCAL_ORIGIN_RE =
+    /\b(?:const|let|var)\s+[A-Z0-9_]*(?:INVITE|SHARE|CARD)[A-Z0-9_]*(?:URL|ORIGIN)\s*=\s*['"`]https?:\/\/(?:www\.)?aizhs\.top\b/g
+  out.S7 = countRe(code, SHARE_PATH_RE) + countRe(code, LOCAL_ORIGIN_RE)
 
   if (isRnOrShared(file)) {
     // S3 RN/共享屏直调系统分享底层
@@ -343,6 +358,48 @@ function selfTest() {
       text: "import { Share2 as Share } from 'lucide-react'",
       file: 'apps/web/app/x.tsx',
       id: 'S6',
+      want: 0,
+    },
+    {
+      text: 'const url = `https://www.aizhs.top/news/${id}`',
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 1,
+    },
+    {
+      text: 'const url = `https://aizhs.top/h5/share/${code}`',
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 1,
+    },
+    {
+      text: "const INVITE_BASE_URL = 'https://www.aizhs.top'",
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 1,
+    },
+    {
+      text: "const CARD_BASE_URL = 'https://www.aizhs.top'",
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 1,
+    },
+    {
+      text: "import { SITE_ORIGIN } from '@ihui/shared/share'\nconst url = `${SITE_ORIGIN}/news/${id}`",
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 0,
+    },
+    {
+      text: "const avatar = 'https://aizhs.top/remote-images/x.png'",
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
+      want: 0,
+    },
+    {
+      text: '// const url = `https://aizhs.top/news/${id}`\nexport const A = 1',
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S7',
       want: 0,
     },
     {
@@ -481,3 +538,4 @@ if (
 ) {
   main()
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

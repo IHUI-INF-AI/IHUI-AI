@@ -24,7 +24,7 @@ import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getCommissionRates } from '@ihui/api-client'
-import { buildInviteRegisterUrl } from '@ihui/shared'
+import { buildInviteRegisterUrl, SITE_ORIGIN } from '@ihui/shared'
 import {
   DistributionScreen as SharedDistributionScreen,
   type DistributionInfo,
@@ -53,9 +53,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 收益卡 Tab(注入共享屏 earningsCard;切换只回传 key) */
 type EarningsTabKey = 'today' | 'month' | 'total'
-
-/** 邀请链接域名(对齐 ProfileScreen WEBSITE_URL 'https://www.aizhs.top') */
-const INVITE_BASE_URL = 'https://www.aizhs.top'
 
 /** 最低提现(分):后端 /distribution/overview 无最低提现配置,按 0 处理 */
 const WITHDRAW_MIN = 0
@@ -101,7 +98,7 @@ export function DistributionScreen() {
   }, [])
   // 邀请链接统一走 /sso/register?inviteCode=...(与二维码/共享屏同源,注册页自动填入并绑定)
   const inviteCode = user?.inviteCode
-  const inviteLink = inviteCode ? buildInviteRegisterUrl(inviteCode, INVITE_BASE_URL) : ''
+  const inviteLink = inviteCode ? buildInviteRegisterUrl(inviteCode, SITE_ORIGIN) : ''
 
   /** 复制邀请链接到剪贴板(对齐 Uniapp 分销页 copyInviteLink,非阻断 Toast 反馈) */
   const handleCopyInviteLink = useCallback(() => {

@@ -22,6 +22,7 @@ import {
   listConversations,
 } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { tokens } from '../theme/active-tokens'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -427,47 +428,47 @@ export default function NewsScreenWrapper() {
               list.refresh()
               intel.refresh()
             }}
-          onToast={(msg) => showFloat(msg, 'error')}
-          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          items={list.items}
-          loading={list.loading}
-          refreshing={list.refreshing}
-          error={list.error}
-          keyword={feed.searchText}
-          onKeywordChange={feed.setSearchText}
-          onSearch={() => feed.submitSearch()}
-          searchPlaceholder={t('common.searchPlaceholder')}
-          categories={categoriesForShared}
-          selectedCategory={feed.categoryId}
-          onSelectCategory={feed.selectCategory}
-          pinnedItem={pinnedItem}
-          readIds={readIds}
-          onRefresh={() => {
-            list.refresh()
-            intel.refresh()
-          }}
-          onEndReached={list.loadMore}
-          onPressItem={handleItemClick}
-          onShareItem={(item) => {
-            void share({
-              title: item.title,
-              text: item.summary || undefined,
-              url: `https://www.aizhs.top/news/${encodeURIComponent(String(item.id))}`,
-            })
-          }}
-          favoriteIds={favorites.favoriteIds}
-          onToggleFavorite={(item) => favorites.toggleFavorite(String(item.id))}
-          onBack={() => navigation.goBack()}
-          showBackTop={true}
-          onBackToTop={handleBackToTop}
-          onListRef={(ref) => {
-            listRef.current = ref as FlatList<ArticleListItem> | null
-          }}
-          hideHeader
-          contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
-          contentBottomPadding={tabBarScrollReserve(insets.bottom)}
-          noMore={!list.hasMore}
-          listHeader={deskHeader}
+            onToast={(msg) => showFloat(msg, 'error')}
+            colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+            items={list.items}
+            loading={list.loading}
+            refreshing={list.refreshing}
+            error={list.error}
+            keyword={feed.searchText}
+            onKeywordChange={feed.setSearchText}
+            onSearch={() => feed.submitSearch()}
+            searchPlaceholder={t('common.searchPlaceholder')}
+            categories={categoriesForShared}
+            selectedCategory={feed.categoryId}
+            onSelectCategory={feed.selectCategory}
+            pinnedItem={pinnedItem}
+            readIds={readIds}
+            onRefresh={() => {
+              list.refresh()
+              intel.refresh()
+            }}
+            onEndReached={list.loadMore}
+            onPressItem={handleItemClick}
+            onShareItem={(item) => {
+              void share({
+                title: item.title,
+                text: item.summary || undefined,
+                url: buildSiteShareUrl(`/news/${encodeURIComponent(String(item.id))}`),
+              })
+            }}
+            favoriteIds={favorites.favoriteIds}
+            onToggleFavorite={(item) => favorites.toggleFavorite(String(item.id))}
+            onBack={() => navigation.goBack()}
+            showBackTop={true}
+            onBackToTop={handleBackToTop}
+            onListRef={(ref) => {
+              listRef.current = ref as FlatList<ArticleListItem> | null
+            }}
+            hideHeader
+            contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
+            contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+            noMore={!list.hasMore}
+            listHeader={deskHeader}
           />
         ) : deskView === 'favorites' ? (
           <SharedArticleListScreen
@@ -581,7 +582,7 @@ export default function NewsScreenWrapper() {
         blurTarget={blurRef}
         blurVersion={blurVersion}
       />
-      </View>
+    </View>
   )
 }
 

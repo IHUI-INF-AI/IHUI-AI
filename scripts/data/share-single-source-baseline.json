@@ -33,6 +33,11 @@
       "id": "S6",
       "label": "直接引入 lucide Share 图标",
       "fix": "分享按钮用 <ShareButton>,只读/菜单/统计位置用 <ShareGlyph>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react)"
+    },
+    {
+      "id": "S7",
+      "label": "硬编码站内分享链接域名",
+      "fix": "统一从 '@ihui/shared/share' 取 SITE_ORIGIN 或 buildSiteShareUrl('/path'),不再自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量"
     }
   ],
   "totals": {
@@ -41,7 +46,8 @@
     "S3": 0,
     "S4": 0,
     "S5": 0,
-    "S6": 0
+    "S6": 0,
+    "S7": 0
   },
   "files": {
     "S1": {},
@@ -49,6 +55,7 @@
     "S3": {},
     "S4": {},
     "S5": {},
-    "S6": {}
+    "S6": {},
+    "S7": {}
   }
 }

@@ -118,6 +118,7 @@ import { KnowledgePlanet, type KnowledgePlanetItem } from '../components/Knowled
 import PopularCourses, { type PopularCourse } from '../components/PopularCourses'
 import { FunctionBlockColumn, type FunctionBlock } from '../components/FunctionBlockColumn'
 import { ShareRewardDialog } from '../components/ShareRewardDialog'
+import { SITE_ORIGIN } from '@ihui/shared/share'
 import { useShare } from '../share/share-service'
 import { SearchOverlay } from '../components/SearchOverlay'
 import { BottomFigure, type BottomFigureItem } from '../components/BottomFigure'
@@ -713,7 +714,7 @@ export function HomeScreen() {
   const [drawerVisible, setDrawerVisible] = useState(false)
   // ── 二维码弹窗(对齐 Uniapp ai_index showQrCodeModal;图片 assets/images/common/qewm.png) ──
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
-    // 搜索弹层(2026-10-15 用户定:顶栏搜索按钮与 web 端一致 —— 弹窗形态,弹窗内直接出结果;
+  // 搜索弹层(2026-10-15 用户定:顶栏搜索按钮与 web 端一致 —— 弹窗形态,弹窗内直接出结果;
   // 三处入口(NavBar 搜索钮 / 九宫格「搜索」/ AgentScreen 顶栏钮)统一开同一个 SearchOverlay)
   const [searchOverlayVisible, setSearchOverlayVisible] = useState(false)
   // ── FloatBox toast(对齐 Uniapp uni.showToast 顶部悬浮提示,替代阻塞式 Alert) ──
@@ -1383,7 +1384,7 @@ export function HomeScreen() {
 
   // ── AiModelCard 交互接线(2026-10-15:收藏接真后端 / 警告跳反馈页 / 分享用 ShareSheet) ──
   const [assistantFavorited, setAssistantFavorited] = useState(false)
-  
+
   // 已登录时同步收藏状态(GET /favorites/check)
   useEffect(() => {
     if (!token) return
@@ -1453,7 +1454,7 @@ export function HomeScreen() {
     void share({
       title: t('home.shareDefaultTitle'),
       text: t('home.shareDefaultDesc'),
-      url: 'https://aizhs.top',
+      url: SITE_ORIGIN,
     })
   }, [share, t])
 
@@ -1649,7 +1650,7 @@ export function HomeScreen() {
                 void share({
                   title: t('home.shareDefaultTitle'),
                   text: t('home.shareDefaultDesc'),
-                  url: 'https://aizhs.top',
+                  url: SITE_ORIGIN,
                 })
               }
               a11yLabel={t('home.navShare')}

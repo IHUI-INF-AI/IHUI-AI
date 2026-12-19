@@ -15,10 +15,9 @@ import { useHostPorts } from '../host/use-host-ports'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { copyText } from '../lib/clipboard-copy'
+import { SITE_ORIGIN } from '@ihui/shared'
 import { useShare } from '../share/share-service'
 
-/** 站内邀请链接补全为可分享的绝对地址(服务端下发站内相对路径) */
-const INVITE_ORIGIN = 'https://www.aizhs.top'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function QrCodeScreen() {
@@ -59,7 +58,7 @@ export function QrCodeScreen() {
     if (!info) return
     const url = /^https?:\/\//i.test(info.url)
       ? info.url
-      : `${INVITE_ORIGIN}${info.url.startsWith('/') ? '' : '/'}${info.url}`
+      : `${SITE_ORIGIN}${info.url.startsWith('/') ? '' : '/'}${info.url}`
     await share({ title: t('qrCode.share'), url })
   }
 

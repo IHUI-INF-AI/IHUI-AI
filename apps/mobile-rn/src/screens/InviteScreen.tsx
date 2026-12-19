@@ -8,16 +8,13 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { InviteScreen as SharedInviteScreen } from '@ihui/rn-app'
-import { buildInviteRegisterUrl } from '@ihui/shared'
+import { buildInviteRegisterUrl, SITE_ORIGIN } from '@ihui/shared'
 import type { InviteInfo, InviteRecordItem } from '@ihui/types'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-/** 与 DistributionScreen 同源的邀请落地页(对齐 Uniapp 分销页分享链接的拼法) */
-const INVITE_BASE_URL = 'https://www.aizhs.top'
 
 /** GET /distribution/overview 的真实回包字段(routes/distribution.ts:87-99) */
 interface DistributionOverview {
@@ -70,9 +67,7 @@ export function InviteScreen() {
           ? {
               inviteCode,
               // 邀请链接统一走 /sso/register?inviteCode=(单一源 buildInviteRegisterUrl);无邀请码就不给这个字段。
-              ...(inviteCode
-                ? { inviteUrl: buildInviteRegisterUrl(inviteCode, INVITE_BASE_URL) }
-                : {}),
+              ...(inviteCode ? { inviteUrl: buildInviteRegisterUrl(inviteCode, SITE_ORIGIN) } : {}),
               totalInvited: ov.invitedCount,
               totalReward: ov.totalCommission,
             }

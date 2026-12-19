@@ -24,14 +24,13 @@ import {
   type BusinessCardManageItem,
 } from '@ihui/rn-app'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
-
-const CARD_BASE_URL = 'https://www.aizhs.top'
 
 /** /api/business-card/list 返回的单条名片(仅取所需字段) */
 interface BusinessCardListItem {
@@ -154,7 +153,7 @@ function BusinessCardManage() {
     async (id: string) => {
       await share({
         title: t('businesscard.title'),
-        url: `${CARD_BASE_URL}/business-card/share/${id}`,
+        url: buildSiteShareUrl(`/business-card/share/${id}`),
       })
     },
     [share, t],
@@ -247,7 +246,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
     return {
       title: t('businesscard.title'),
       text: buildShareMessage(card, t),
-      url: card.id ? `${CARD_BASE_URL}/business-card/share/${card.id}` : undefined,
+      url: card.id ? buildSiteShareUrl(`/business-card/share/${card.id}`) : undefined,
     }
   }
 
