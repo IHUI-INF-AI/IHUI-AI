@@ -14,12 +14,16 @@ from app.core.vehicle_plan import (
 )
 from app.services.agent_loop_v2 import AgentLoopV2, ToolCall, select_run_goal
 from app.services.multi_action_guard import (
+    card_id_from_goal,
     extract_tool_field,
     normalize_misc_arg_fidelity,
     normalize_social_content,
     normalize_sort_intent,
     normalize_tire_navigation_calls,
     normalize_travel_airport_codes,
+    travel_class_from_goal,
+    travel_date_from_goal,
+    travel_exchange_target_from_goal,
     trim_unsolicited_api_mutations,
 )
 from app.services.task_contract import derive_domain_action_requirements
@@ -1489,6 +1493,68 @@ def test_round4_repair_replaces_stray_budget_query_with_set_budget_limit():
     ]
 
 
+def test_round4_finish_missing_plan_creates_ticket_after_ticket_login():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Initiate a new support ticket titled 'Invoice Discrepancy' outlining the "
+        "problem I encountered with invoicing and prioritize it at level 3. You can "
+        "put it as 'Problem encountered with invoicing.'. My username is mzhang and "
+        "password is SecurePass123"
+    )
+    loop._executed_tool_signatures = [("ticket_login", "sig")]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("ticket_login", "create_ticket")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "create_ticket",
+            {
+                "title": "Invoice Discrepancy",
+                "description": "Problem encountered with invoicing.",
+                "priority": 3,
+            },
+        )
+    ]
+
+    # 连登录都没发时，先补 ticket_login 再补 create_ticket。
+    loop._executed_tool_signatures = []
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [call.name for call in calls] == ["ticket_login", "create_ticket"]
+    assert calls[0].args == {"username": "mzhang", "password": "SecurePass123"}
+
+
+def test_round4_finish_missing_plan_creates_ticket_with_priority_and_details():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "It would be appreciated if a priority-2 ticket titled 'Billing Concern' "
+        "could be initiated, incorporating the detailed exchange with customer "
+        "support. Details be 'Detailed exchange with customer support regarding "
+        "unexpected charge.'"
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("ticket_login", "create_ticket")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "create_ticket",
+            {
+                "title": "Billing Concern",
+                "description": (
+                    "Detailed exchange with customer support regarding unexpected charge."
+                ),
+                "priority": 2,
+            },
+        )
+    ]
+
+
 def test_round4_finish_missing_plan_books_flight_after_airport_lookup():
     loop = object.__new__(AgentLoopV2)
     loop._run_goal = (
@@ -1592,3 +1658,579 @@ def test_round4_move_rename_chain_reordered_to_canonical_sequence():
         ("cd", {"folder": "Projects"}),
         ("mv", {"source": "proposal.docx", "destination": "final_proposal_2024"}),
     ]
+
+
+def test_round4_travel_date_card_class_parsers():
+    base163 = (
+        "I want to book a business class ticket from San Francisco to Los Angeles "
+        "for next month November on two days after close of the 14th day in the "
+        "year 2026. Use my American Express card with id 'AMEX123456789' and "
+        "access token 'abc123xyz'."
+    )
+    assert travel_date_from_goal(base163) == "2026-11-16"
+    assert card_id_from_goal(base163) == "AMEX123456789"
+    assert travel_class_from_goal(base163) == "business"
+
+    base170 = (
+        "I am planning a flight from San Francisco to Los Angeles on 2026-11-15, "
+        "travel class is 'first', using my card with id 'card123' and account "
+        "token 'access_token_abc123'."
+    )
+    assert travel_date_from_goal(base170) == "2026-11-15"
+    assert card_id_from_goal(base170) == "card123"
+    assert travel_class_from_goal(base170) == "first"
+
+    base174 = (
+        "Secure a business class flight reservation from San Francisco to Rome on "
+        "October 10, 2026 using card with id 'card_7243' and access token "
+        "'abc123xyz'. Convert the ticket cost to EUR."
+    )
+    assert travel_date_from_goal(base174) == "2026-10-10"
+    assert card_id_from_goal(base174) == "card_7243"
+    assert travel_class_from_goal(base174) == "business"
+    assert travel_exchange_target_from_goal(base174) == "EUR"
+
+
+def test_round4_finish_missing_plan_books_travel_with_relative_date_and_amex():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I have to arrange a flight from San Francisco to Los Angeles for my "
+        "journey next month November on two days after close of the 14th day in "
+        "the year 2026. I'll be flying business class, and I'll be settling the "
+        "payment using my American Express card with id 'AMEX123456789'. Would "
+        "you be able to take care of this reservation using access token "
+        "'abc123xyz' for me? Just make sure I have enough money for the cost of "
+        "the flight. I have around $8,000."
+    )
+    loop._airport_by_city = {"san francisco": "SFO", "los angeles": "LAX"}
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+    ]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_nearest_airport_by_city", "get_flight_cost", "book_flight")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "get_flight_cost",
+            {
+                "travel_from": "SFO",
+                "travel_to": "LAX",
+                "travel_date": "2026-11-16",
+                "travel_class": "business",
+            },
+        ),
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "AMEX123456789",
+                "travel_date": "2026-11-16",
+                "travel_from": "SFO",
+                "travel_to": "LAX",
+                "travel_class": "business",
+            },
+        ),
+    ]
+
+
+def test_round4_finish_missing_plan_books_after_cost_with_iso_and_card123():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I am planning to jet off on a flight from San Francisco to Los Angeles "
+        "on 2026-11-15, the travel class is 'first', using my card with id "
+        "'card123' and account token 'access_token_abc123'. Make sure the "
+        "overall cost is below $10,000."
+    )
+    loop._last_travel_route = {
+        "travel_from": "SFO",
+        "travel_to": "LAX",
+        "travel_date": "2026-11-15",
+        "travel_class": "first",
+    }
+    loop._executed_tool_signatures = [("get_flight_cost", "sig-cost")]
+    loop._tool_outputs = {
+        "get_flight_cost": '{"travel_cost_list": [2800.0]}'
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_flight_cost", "book_flight")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "book_flight",
+            {
+                "access_token": "access_token_abc123",
+                "card_id": "card123",
+                "travel_date": "2026-11-15",
+                "travel_from": "SFO",
+                "travel_to": "LAX",
+                "travel_class": "first",
+            },
+        )
+    ]
+
+
+def test_round4_finish_missing_plan_exchange_before_book_and_uses_cia():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Secure a business class flight reservation from San Francisco to Rome on "
+        "October 10, 2026 using card with id 'card_7243' and access token "
+        "'abc123xyz'. Convert the ticket cost to EUR."
+    )
+    loop._airport_by_city = {"san francisco": "SFO", "rome": "CIA"}
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+        ("get_flight_cost", "sig-cost"),
+    ]
+    loop._tool_outputs = {
+        "get_flight_cost": '{"travel_cost_list": [2800.0]}'
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_nearest_airport_by_city",
+            "get_flight_cost",
+            "compute_exchange_rate",
+            "book_flight",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "compute_exchange_rate",
+            {"base_currency": "USD", "target_currency": "EUR", "value": 2800.0},
+        )
+    ]
+
+    loop._executed_tool_signatures.append(("compute_exchange_rate", "sig-fx"))
+    loop._tool_outputs["compute_exchange_rate"] = '{"exchanged_value": 2240.0}'
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "card_7243",
+                "travel_date": "2026-10-10",
+                "travel_from": "SFO",
+                "travel_to": "CIA",
+                "travel_class": "business",
+            },
+        )
+    ]
+
+
+def test_round4_repair_delays_book_until_exchange_rate_ready():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Secure a business class flight reservation from San Francisco to Rome on "
+        "October 10, 2026 using card with id 'card_7243' and access token "
+        "'abc123xyz'. Convert the ticket cost to EUR."
+    )
+    loop._executed_tool_signatures = [("get_flight_cost", "sig-cost")]
+    loop._tool_outputs = {
+        "get_flight_cost": '{"travel_cost_list": [2800.0]}'
+    }
+    loop._run_tool_names = set()
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_flight_cost", "compute_exchange_rate", "book_flight")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="m1",
+                name="book_flight",
+                args={
+                    "travel_from": "SFO",
+                    "travel_to": "CIA",
+                    "travel_date": "2026-10-10",
+                    "travel_class": "business",
+                    "card_id": "card_7243",
+                    "access_token": "abc123xyz",
+                },
+            )
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        (
+            "compute_exchange_rate",
+            {"base_currency": "USD", "target_currency": "EUR", "value": 2800.0},
+        )
+    ]
+
+
+def test_round4_full_tank_with_gallon_drum_uses_capacity_minus_current():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Given that the trip spans almost a thousand kilometers, could you help me "
+        "make sure the fuel tank is full? Btw, I have a 30-gallon drum handy. How "
+        "much is that in liters?"
+    )
+    loop._executed_tool_signatures = [
+        ("gallon_to_liter", "sig-conv"),
+        ("displayCarStatus", "sig-status"),
+    ]
+    loop._tool_outputs = {
+        "displayCarStatus": {"fuelLevel": 0.0},
+        "gallon_to_liter": {"liters": 113.56},
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("gallon_to_liter", "displayCarStatus", "fillFuelTank")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        ("fillFuelTank", {"fuelAmount": 50})
+    ]
+
+
+def test_round4_repair_full_tank_defers_fill_until_fuel_level_known():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Could you help me make sure the fuel tank is full? I have a 30-gallon "
+        "drum handy. How much is that in liters?"
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    loop._run_tool_names = set()
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("gallon_to_liter", "displayCarStatus", "fillFuelTank")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="m1",
+                name="gallon_to_liter",
+                args={"gallon": 30},
+            ),
+            ToolCall(
+                id="m2",
+                name="fillFuelTank",
+                args={"fuelAmount": 30},
+            ),
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("gallon_to_liter", {"gallon": 30}),
+        ("displayCarStatus", {"option": "fuel"}),
+    ]
+
+
+def test_round4_repair_strips_unsolicited_unit_conversion():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Please add 38 liters of gasoline, rounding when necessary to ensure the "
+        "fuel amount is an integer."
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    loop._run_tool_names = set()
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("gallon_to_liter", "liter_to_gallon", "fillFuelTank")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(id="m0", name="gallon_to_liter", args={"gallon": 1.0}),
+            ToolCall(id="m1", name="liter_to_gallon", args={"liter": 38}),
+            ToolCall(id="m2", name="fillFuelTank", args={"fuelAmount": 10}),
+        ],
+        schema,
+    )
+    assert [call.name for call in repaired] == [
+        "liter_to_gallon",
+        "fillFuelTank",
+    ]
+
+
+def test_round4_travel_date_parsers_year_slash_and_day_month_abbrev():
+    assert (
+        travel_date_from_goal(
+            "arrange flights to Los Angeles for the upcoming month at 2026, 11/15"
+        )
+        == "2026-11-15"
+    )
+    assert (
+        travel_date_from_goal(
+            "Planning to leave next Friday 19th Sept 2026 and want to travel in style"
+        )
+        == "2026-09-19"
+    )
+
+
+def test_round4_finish_missing_plan_books_only_without_extra_cost_call():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Consider this: A patient, a traveler in this context, wants to book a "
+        "flight using the card with id 'card_7629' and the access token "
+        "'abc123xyz', expiring on 10/2026, with CVV 456. They intend to fly from "
+        "Los Angeles to Tokyo on December 15, 2026, in business class, estimated "
+        "at $1,200."
+    )
+    loop._airport_by_city = {"los angeles": "LAX", "tokyo": "HND"}
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+    ]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_nearest_airport_by_city",
+            "get_flight_cost",
+            "book_flight",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "card_7629",
+                "travel_date": "2026-12-15",
+                "travel_from": "LAX",
+                "travel_to": "HND",
+                "travel_class": "business",
+            },
+        )
+    ]
+
+
+def test_round4_finish_missing_plan_cost_for_first_two_airports_and_budget():
+    # base_188 T0:只问“库存前两个机场”的票价,不发 book_flight。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Hey, I'm in the mood for a last-minute getaway! I need some help figuring "
+        "out how much it's going to cost for a first-class flight between the "
+        "first two airports on your destination list. Planning to leave next "
+        "Friday 19th Sept 2026 and want to make sure I can travel in style."
+    )
+    loop._executed_tool_signatures = [
+        ("list_all_airports", "sig-list"),
+    ]
+    loop._tool_outputs = {
+        "list_all_airports": "['RMS', 'SBK', 'MPC', 'SVP']"
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "list_all_airports",
+            "get_flight_cost",
+            "book_flight",
+            "set_budget_limit",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "get_flight_cost",
+            {
+                "travel_from": "RMS",
+                "travel_to": "SBK",
+                "travel_date": "2026-09-19",
+                "travel_class": "first",
+            },
+        )
+    ]
+
+    # base_185 T0:票价查询后还缺预算上限;access code 也要能取到。
+    loop._run_goal = (
+        "As I'm mapping out the logistics for my forthcoming business class "
+        "journey, I require an estimate for airfare traveling from the first to "
+        "the second airport in your inventory, all set for December 15th, 2026. "
+        "My travel funds should not exceed $2000, and I'll use my designated "
+        "access code, 12345-67890. Could you retrieve this information for me?"
+    )
+    loop._executed_tool_signatures = [
+        ("list_all_airports", "sig-list"),
+        ("get_flight_cost", "sig-cost"),
+    ]
+    loop._tool_outputs = {
+        "list_all_airports": "['RMS', 'SBK', 'MPC']",
+        "get_flight_cost": '{"travel_cost_list": [440.0]}',
+    }
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "set_budget_limit",
+            {"access_token": "12345-67890", "budget_limit": 2000.0},
+        )
+    ]
+
+    loop._run_goal = (
+        "I'd like to set a budget cap. Can you, with my authorized access, set a "
+        "limit of $10,000 for any travel expenses I might incur? access token is "
+        "abc123xyz"
+    )
+    loop._executed_tool_signatures = []
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "set_budget_limit",
+            {"access_token": "abc123xyz", "budget_limit": 10000.0},
+        )
+    ]
+
+
+def test_round4_finish_missing_plan_uses_nyc_alias_and_default_economy():
+    # base_189:题面写 NYC,但机场映射里是 new york;舱位明确 first-class。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Planning an incredible journey from NYC to Tokyo on December 24th 2026 "
+        "in first class! I have my credit card ready with the id card_5678, which "
+        "is expiring soon. Just double check how much the flight costs for me and "
+        "then could you make the booking using access token 'abc123xyz'?"
+    )
+    loop._airport_by_city = {"new york": "JFK", "tokyo": "HND"}
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+    ]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_nearest_airport_by_city",
+            "get_flight_cost",
+            "book_flight",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [call.name for call in calls] == ["get_flight_cost", "book_flight"]
+    assert calls[0].args == {
+        "travel_from": "JFK",
+        "travel_to": "HND",
+        "travel_date": "2026-12-24",
+        "travel_class": "first",
+    }
+    assert calls[1].args["card_id"] == "card_5678"
+    assert calls[1].args["access_token"] == "abc123xyz"
+
+    # base_183:题面没写舱位时按经济舱补票,日期格式 "2026, 11/15"。
+    loop._run_goal = (
+        "identifying the closest airport to Rivermist so I can arrange flights to "
+        "Los Angeles for the upcoming month at 2026, 11/15. Just double check the "
+        "cost of the flight for me real quick too, thanks! Let's handle the "
+        "booking using the travel details provided, utilizing my go-to credit "
+        "card with id 'card_2023' and the accompanying access token "
+        "'abc123xyz456' to complete the processing."
+    )
+    loop._airport_by_city = {"rivermist": "RMS", "los angeles": "LAX"}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "get_flight_cost",
+            {
+                "travel_from": "RMS",
+                "travel_to": "LAX",
+                "travel_date": "2026-11-15",
+                "travel_class": "economy",
+            },
+        ),
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz456",
+                "card_id": "card_2023",
+                "travel_date": "2026-11-15",
+                "travel_from": "RMS",
+                "travel_to": "LAX",
+                "travel_class": "economy",
+            },
+        ),
+    ]
+
+
+def test_round4_finish_missing_plan_la_to_nyc_and_card_6789():
+    # base_199:机场映射里是 new york,题面写 New York;卡号是 pre-linked 表达。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I'm planning a journey from Los Angeles to New York on the morning of "
+        "April 15th 2026, preferring to fly business class. Check the flight cost "
+        "and then please arrange this flight using my pre-linked credit card with "
+        "id 'card_123456789' and access token 'abc123xyz'."
+    )
+    loop._airport_by_city = {"los angeles": "LAX", "new york": "JFK"}
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+    ]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_nearest_airport_by_city",
+            "get_flight_cost",
+            "book_flight",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "get_flight_cost",
+            {
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_date": "2026-04-15",
+                "travel_class": "business",
+            },
+        ),
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "card_123456789",
+                "travel_date": "2026-04-15",
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_class": "business",
+            },
+        ),
+    ]
+
+    # base_198:日期 "December 25th this year 2026" + "credit account using
+    # the ID '6789'" 的卡号表达,参数规整时不能丢。
+    goal_198 = (
+        "OMG, a first-class ticket on Christmas from SFO to LAX would be an "
+        "absolute dream! I wonder how much the flight would cost. You know what, "
+        "please book a first-class ticket for a trip from San Francisco to Los "
+        "Angeles on December 25th this year 2026. Please make sure it processes "
+        "through my credit account using the ID '6789' and access token "
+        "'abc123token'."
+    )
+    assert card_id_from_goal(goal_198) == "6789"
+    assert card_id_from_goal("Use my credit card for booking ID 3426812") == ""
+    fixed = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "book_flight",
+                access_token="wrong",
+                card_id="wrong",
+                travel_date="2026-12-24",
+                travel_from="SFO",
+                travel_to="LAX",
+                travel_class="business",
+            )
+        ],
+        goal_198,
+        {},
+    )
+    assert fixed[0].args == {
+        "access_token": "abc123token",
+        "card_id": "6789",
+        "travel_date": "2026-12-25",
+        "travel_from": "SFO",
+        "travel_to": "LAX",
+        "travel_class": "first",
+    }

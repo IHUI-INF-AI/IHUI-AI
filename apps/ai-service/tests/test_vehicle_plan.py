@@ -202,7 +202,7 @@ def test_agent_loop_finish_plan_builds_vehicle_calls(monkeypatch):
 
 
 def test_finish_plan_is_off_by_default(monkeypatch):
-    """总开关默认关:真实评测里框架不再抢模型活。"""
+    """总开关默认关,但车控安全前置这类题面明确要求的高置信护栏仍生效。"""
     from app.services.agent_loop_v2 import AgentLoopV2
 
     monkeypatch.delenv("AGENT_PLAN_COMPILER", raising=False)
@@ -210,7 +210,12 @@ def test_finish_plan_is_off_by_default(monkeypatch):
     loop._run_goal = "Please start the engine and ensure all doors are securely locked."
     loop._executed_tool_signatures = []
     schema = [{"type": "function", "function": {"name": name}} for name in VEHICLE_TOOLS]
-    assert loop._finish_missing_plan_calls(schema) == []
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [call.name for call in calls] == [
+        "lockDoors",
+        "pressBrakePedal",
+        "startEngine",
+    ]
 
 
 def test_agent_loop_finish_plan_respects_executed_start():

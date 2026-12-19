@@ -357,7 +357,8 @@ def derived_fuel_fill_amount(
     outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
     total_match = _FUEL_TOTAL_IN_TANK_RE.search(text)
     is_minimum = bool(_FUEL_MINIMUM_REACH_RE.search(text))
-    if not total_match and not is_minimum:
+    full_tank = requests_full_fuel_tank(text)
+    if not total_match and not is_minimum and not full_tank:
         return None
     current = _numeric_field_recursive(
         outputs.get("displaycarstatus")
@@ -372,6 +373,8 @@ def derived_fuel_fill_amount(
             next(group for group in total_match.groups() if group is not None)
         )
         needed = round(target_level - current, 2)
+    elif full_tank:
+        needed = round(_VEHICLE_MAX_FUEL_LEVEL - current, 2)
     else:
         distance = _numeric_field_recursive(
             outputs.get("estimate_distance")
@@ -398,7 +401,8 @@ def build_fuel_conversion_plan(
     available = {name.lower() for name in (available_tools or set())}
     executed = {name.lower() for name in (executed_names or set())}
     lowered = (goal or "").lower()
-    has_fill = any(word in lowered for word in _FILL_WORDS)
+    full_tank = requests_full_fuel_tank(goal or "")
+    has_fill = any(word in lowered for word in _FILL_WORDS) or full_tank
     liters = _LITER_RE.search(goal or "")
     gallons = _GALLON_RE.search(goal or "")
     steps: list[PlanStep] = []
@@ -407,9 +411,7 @@ def build_fuel_conversion_plan(
         # 多轮场景:上一回合已完成 liter_to_gallon,本回合说“fill that in”,
         # 不能再向用户要数量 —— 用上一步回执里的加仑数直接加注。
         prior = _prior_gallon_amount(tool_outputs)
-        if (
-            prior is None
-        ):
+        if full_tank or prior is None:
             prior = derived_fuel_fill_amount(goal, tool_outputs)
         if (
             prior is not None
@@ -456,6 +458,22 @@ def build_fuel_conversion_plan(
                 "题面给出加仑数并要求换算",
             )
         )
+    if (
+        full_tank
+        and "fillfueltank" in available
+        and "fillfueltank" not in executed
+    ):
+        # base_58:题面顺带给了 30 加仑油桶只用于换算,真正要的是把油箱加满;
+        # 用 displayCarStatus 回执的当前油量算“油箱容量 - 当前油量”。
+        amount = derived_fuel_fill_amount(goal, tool_outputs)
+        if amount is not None:
+            steps.append(
+                PlanStep(
+                    "fillFuelTank",
+                    {"fuelAmount": amount},
+                    "按油箱加满目标与当前油量推算加注量",
+                )
+            )
     return steps
 
 

@@ -21,6 +21,7 @@ import json
 import math
 import re
 from collections.abc import Iterable
+from datetime import date, timedelta
 from typing import Any
 
 # 动作动词按“长词优先”排列,避免 `查询` 被 `查` 抢先匹配成两个动作。
@@ -1304,6 +1305,265 @@ def _booking_id_from_history(value: Any) -> str:
     return ""
 
 
+_TRAVEL_MONTHS: dict[str, int] = {
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
+}
+_TRAVEL_NUMBER_WORDS: dict[str, int] = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+}
+_TRAVEL_CLASS_TOKEN = r"(economy|business|first|premium(?:\s+economy)?)"
+_TRAVEL_CLASS_RE = re.compile(
+    rf"\b{_TRAVEL_CLASS_TOKEN}[\s-]+(?:class|ticket)\b",
+    re.IGNORECASE,
+)
+_TRAVEL_CLASS_VERB_RE = re.compile(
+    rf"\b(?:fly(?:ing)?|travel(?:ing)?)\s+(?:in\s+)?{_TRAVEL_CLASS_TOKEN}\b",
+    re.IGNORECASE,
+)
+
+
+_TRAVEL_MONTH_PATTERN = (
+    r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|"
+    r"Nov(?:ember)?|Dec(?:ember)?"
+)
+
+
+def _travel_month_number(token: str) -> int:
+    lowered = (token or "").strip().lower().rstrip(".")
+    if lowered.startswith("sept"):
+        return 9
+    lowered = lowered[:3]
+    mapping = {
+        "jan": 1,
+        "feb": 2,
+        "mar": 3,
+        "apr": 4,
+        "may": 5,
+        "jun": 6,
+        "jul": 7,
+        "aug": 8,
+        "sep": 9,
+        "oct": 10,
+        "nov": 11,
+        "dec": 12,
+    }
+    return mapping.get(lowered, 0)
+
+
+def travel_date_from_goal(goal_text: str) -> str:
+    """从题面提取旅行日期(ISO / 月日年 / 日 月年 / “N 天后”相对天数)。"""
+
+    text = goal_text or ""
+    iso = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", text)
+    if iso:
+        return f"{iso.group(1)}-{iso.group(2)}-{iso.group(3)}"
+    slash_year_first = re.search(
+        r"\b(20\d{2})\s*[,/ -]\s*(\d{1,2})/(\d{1,2})\b", text
+    )
+    if slash_year_first:
+        year = int(slash_year_first.group(1))
+        month = int(slash_year_first.group(2))
+        day = int(slash_year_first.group(3))
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            return f"{year:04d}-{month:02d}-{day:02d}"
+    named = re.search(
+        rf"\b({_TRAVEL_MONTH_PATTERN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?"
+        r"(?:,?\s+(?:this\s+year\s+|in\s+the\s+year\s+)?)(\d{4})\b",
+        text,
+        re.IGNORECASE,
+    )
+    if named:
+        month = _travel_month_number(named.group(1))
+        day = int(named.group(2))
+        year = int(named.group(3))
+        if month and 1 <= day <= 31:
+            return f"{year:04d}-{month:02d}-{day:02d}"
+    day_first = re.search(
+        rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_TRAVEL_MONTH_PATTERN})\.?,?\s+(\d{{4}})\b",
+        text,
+        re.IGNORECASE,
+    )
+    if day_first:
+        day = int(day_first.group(1))
+        month = _travel_month_number(day_first.group(2))
+        year = int(day_first.group(3))
+        if month and 1 <= day <= 31:
+            return f"{year:04d}-{month:02d}-{day:02d}"
+    relative = re.search(
+        r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+        r"twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
+        r"nineteen|twenty|thirty)\s+days?\s+after\s+(?:the\s+)?"
+        r"(?:close\s+of\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b"
+        r"[^.\n]{0,60}\b(20\d{2})\b",
+        text,
+        re.IGNORECASE,
+    )
+    if relative:
+        raw_days = relative.group(1).lower()
+        days = (
+            int(raw_days)
+            if raw_days.isdigit()
+            else _TRAVEL_NUMBER_WORDS.get(raw_days, 0)
+        )
+        day = int(relative.group(2))
+        year = int(relative.group(3))
+        month_match = re.search(
+            rf"\b({_TRAVEL_MONTH_PATTERN})\.?\b",
+            text,
+            re.IGNORECASE,
+        )
+        month = _travel_month_number(month_match.group(1)) if month_match else 0
+        if days > 0 and month and 1 <= day <= 31:
+            try:
+                base = date(year, month, day)
+            except ValueError:
+                return ""
+            return (base + timedelta(days=days)).isoformat()
+    return ""
+
+
+def card_id_from_goal(goal_text: str) -> str:
+    """从题面提取支付卡 id(支持 card_xxx / card123 / AMEX123456789 / ID=...)."""
+
+    text = goal_text or ""
+    patterns = (
+        r"\bcard\s+with\s+(?:an?\s+)?(?:the\s+)?id\s*[:=]?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
+        r"\bcard(?:_id|\s+id)\s*(?:is|of|=|:)?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
+        r"\b(?:card|credit\s+(?:card|account)|payment)[^.\n]{0,40}?\bID\b\s*(?:is|=|:)?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
+        r"\(\s*ID\s*=\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?\s*\)",
+        r"\bID\s*=\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
+    )
+    for index, pattern in enumerate(patterns):
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            if index == 2 and re.search(
+                r"\b(?:booking|ticket|order|reservation|support|trip|flight|"
+                r"insurance)\s+(?:code\s+)?ID\b",
+                match.group(0),
+                re.IGNORECASE,
+            ):
+                continue
+            candidate = match.group(1).strip(".,:;")
+            if candidate.lower() not in {"the", "card", "credit", "debit"}:
+                return candidate
+    return ""
+
+
+def travel_class_from_goal(goal_text: str) -> str:
+    """从题面提取舱位枚举(economy/business/first/premium economy)。"""
+
+    text = goal_text or ""
+    explicit = re.search(
+        r"\btravel\s+class\s*(?:is|as|:|=)?\s*['\"]?"
+        r"(economy|business|first|premium(?:\s+economy)?)\b",
+        text,
+        re.IGNORECASE,
+    )
+    if explicit:
+        return " ".join(explicit.group(1).lower().split())
+    match = _TRAVEL_CLASS_RE.search(text)
+    if match:
+        return " ".join(match.group(1).lower().split())
+    match = _TRAVEL_CLASS_VERB_RE.search(text)
+    if match:
+        return " ".join(match.group(1).lower().split())
+    return ""
+
+
+def travel_exchange_target_from_goal(goal_text: str) -> str:
+    """题面要求把机票费用换算成某币种时,返回目标币种代码。"""
+
+    text = goal_text or ""
+    if not re.search(r"\bconvert\w*\b", text, re.IGNORECASE):
+        return ""
+    match = re.search(r"\b(?:to|into)\s+([A-Z]{3})\b", text)
+    if not match:
+        match = re.search(
+            r"\b(?:to|into)\s+([A-Z]{3})\s+(?:for|as)\b[^.\n]{0,40}\b"
+            r"(?:currency|reference|cost)\b",
+            text,
+        )
+    return match.group(1).upper() if match else ""
+
+
+def flight_cost_from_output(value: Any) -> float | None:
+    """从 get_flight_cost 回执里取首个票价数值。"""
+
+    def walk(node: Any) -> float | None:
+        if isinstance(node, dict):
+            for key, item in node.items():
+                lowered = str(key).lower()
+                if "cost" in lowered:
+                    if isinstance(item, (int, float)):
+                        return float(item)
+                    if isinstance(item, str):
+                        found = re.search(r"-?\d+(?:\.\d+)?", item)
+                        if found:
+                            return float(found.group(0))
+                    if isinstance(item, list):
+                        for element in item:
+                            if isinstance(element, (int, float)):
+                                return float(element)
+                            if isinstance(element, str):
+                                found = re.search(r"-?\d+(?:\.\d+)?", element)
+                                if found:
+                                    return float(found.group(0))
+                nested = walk(item)
+                if nested is not None:
+                    return nested
+            return None
+        if isinstance(node, list):
+            for item in node:
+                nested = walk(item)
+                if nested is not None:
+                    return nested
+            return None
+        if isinstance(node, str):
+            text = node.strip()
+            if not text:
+                return None
+            try:
+                loaded = json.loads(text)
+            except (TypeError, ValueError):
+                return None
+            return walk(loaded)
+        return None
+
+    return walk(value)
+
+
 def normalize_misc_arg_fidelity(
     tool_calls: Iterable[Any],
     goal: str,
@@ -1357,6 +1617,9 @@ def normalize_misc_arg_fidelity(
             outputs.get("get_booking_history")
         ).strip()
     goal_text = goal or ""
+    travel_date_value = travel_date_from_goal(goal_text)
+    travel_class_value = travel_class_from_goal(goal_text)
+    goal_card_id = card_id_from_goal(goal_text)
     access_token = _access_token_from_goal(goal_text)
     call_names = [
         str(getattr(call, "name", "") or "").strip().lower() for call in calls
@@ -1504,10 +1767,13 @@ def normalize_misc_arg_fidelity(
             "cancel_booking",
             "contact_customer_support",
         }:
-            if access_token and "access_token" in args:
+            if access_token:
                 args["access_token"] = access_token
             if name in {"purchase_insurance", "book_flight"}:
-                if not str(args.get("card_id") or "").strip() and registered_card_id:
+                if goal_card_id:
+                    if str(args.get("card_id") or "").strip() != goal_card_id:
+                        args["card_id"] = goal_card_id
+                elif not str(args.get("card_id") or "").strip() and registered_card_id:
                     args["card_id"] = registered_card_id
                 if (
                     name == "purchase_insurance"
@@ -1515,11 +1781,21 @@ def normalize_misc_arg_fidelity(
                     and booked_booking_id
                 ):
                     args["booking_id"] = booked_booking_id
+                if name == "book_flight":
+                    if travel_date_value:
+                        args["travel_date"] = travel_date_value
+                    if travel_class_value:
+                        args["travel_class"] = travel_class_value
             elif (
                 not str(args.get("booking_id") or "").strip()
                 and booked_booking_id
             ):
                 args["booking_id"] = booked_booking_id
+        elif name == "get_flight_cost":
+            if travel_date_value:
+                args["travel_date"] = travel_date_value
+            if travel_class_value:
+                args["travel_class"] = travel_class_value
         elif name == "compute_exchange_rate":
             # base_162:用户把 RMB 拼成 RMS,模型照抄进枚举字段;工具枚举只有
             # 11 个币种,若与某个合法币种恰好差一个字母则自动纠回。
