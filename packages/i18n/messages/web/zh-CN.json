@@ -1548,6 +1548,19 @@
       "vipTotalDiscounted": "折扣总额"
     },
     "announcements": {
+      "homePreview": {
+        "title": "首页播报预览",
+        "desc": "展示官网首页「动态」栏目当前内容；自动动态可置顶或隐藏",
+        "openHome": "打开首页",
+        "loading": "加载中…",
+        "empty": "当前没有可播报的动态",
+        "pin": "置顶",
+        "unpin": "取消置顶",
+        "hide": "隐藏",
+        "restore": "恢复显示",
+        "hiddenTitle": "已隐藏的自动动态",
+        "saveFailed": "保存失败，请稍后重试"
+      },
       "colActions": "操作",
       "colPinned": "置顶",
       "colPublished": "发布状态",

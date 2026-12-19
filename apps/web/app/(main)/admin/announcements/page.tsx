@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { AnnouncementFilter } from './AnnouncementFilter'
 import { AnnouncementTable } from './AnnouncementTable'
 import { AnnouncementDialog } from './AnnouncementDialog'
+import { HomeTickerPreview } from './HomeTickerPreview'
 import { MaintenanceNoticeDialog } from './MaintenanceNoticeDialog'
 import { api, fetchList, EMPTY_FORM, announcementToForm, buildAnnouncementPayload } from './helpers'
 import type { Announcement, AnnouncementForm } from './types'
@@ -86,6 +87,7 @@ export default function AdminAnnouncementsPage() {
 
   return (
     <AdminPageContainer>
+      <HomeTickerPreview />
       <AnnouncementFilter onCreate={openCreate} onSendNotice={() => setNoticeOpen(true)} />
 
       <AnnouncementTable

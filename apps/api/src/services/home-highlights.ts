@@ -47,6 +47,8 @@ export interface HomeHighlightItem {
   href?: string
   publishedAt: string
   isNew: boolean
+  /** 管理台置顶（首页播报条会排在普通自动动态之前） */
+  pinned?: boolean
 }
 
 export interface AppVersionRow {
@@ -67,6 +69,8 @@ export interface HomeHighlightsInput {
   versions: readonly AppVersionRow[]
   commits: readonly GitCommitRow[]
   now?: number
+  /** 管理台置顶/隐藏配置（按文案匹配，换提交后仍保持生效） */
+  overrides?: HomeHighlightOverrides
 }
 
 function toTime(value: string | Date | null | undefined): number {
@@ -152,7 +156,7 @@ const BLOCKED_SCOPES = new Set([
 
 /** 开发向/样式向/内部流程词:命中即不上公开播报条 */
 const BLOCKED_TEXT_RE =
-  /定向说明|守门|棘轮|暂存|快照|基线|哨兵|自愈|迁移|单测|测试|编译|构建|部署|预取|缓存|本地化|第\s*[\d一二三四五六七八九十]+\s*轮|收口|收尾|收编|描边|圆角|字号|间距|键盘导航|焦点|弹层|页签|顶栏|底栏|空态|薄壳|契约|判据|脚本|回归|样式|美化|打磨|接口|组件|表单|弹窗|样式表|异常自动分类|安全重试|全自动播报|预检|校准|执行引擎|兜底|回滚|白名单|黑名单|重试|幂等|落库|编排|审计|告警|并发|竞态|i18n|Hook|Section|BlurTarget|onDark|Esc|\bAPI\b|\bRN\b|SQL|token|CSS|HTML/i
+  /定向说明|守门|棘轮|暂存|快照|基线|哨兵|自愈|迁移|单测|测试|编译|构建|部署|预取|缓存|本地化|第\s*[\d一二三四五六七八九十]+\s*轮|收口|收尾|收编|描边|圆角|字号|间距|键盘导航|焦点|弹层|页签|顶栏|底栏|空态|薄壳|契约|判据|脚本|回归|样式|美化|打磨|接口|组件|表单|弹窗|样式表|异常自动分类|安全重试|全自动播报|预检|校准|执行引擎|兜底|回滚|白名单|黑名单|重试|幂等|落库|编排|审计|告警|并发|竞态|i18n|Hook|Section|BlurTarget|onDark|Esc|\bAPI\b|\bRN\b|SQL|token|CSS|HTML|总管|服务端|操作记录|菜单接入|数据库|数据表|状态码|错误码|解析器|依赖|协议|字段|治理|抽取|复用|去重|拆分|枚举/i
 
 /** 近期自动上条文案的友好化改写（key = 清洗后的原文；未命中时原样展示） */
 const FEATURE_FRIENDLY_TITLES: Record<string, string> = {
@@ -167,6 +171,22 @@ function friendlyFeatureTitle(text: string): string {
 }
 
 const FEAT_SUBJECT_RE = /^feat(?:\(([^)]+)\))?!?:\s*(.+)$/i
+
+/** 同主题归并规则：同一能力连续多条提交只保留最新一条，避免把一次升级拆成多条播报 */
+const FEATURE_TOPIC_RULES: ReadonlyArray<{ key: string; re: RegExp }> = [
+  { key: 'quant-trading', re: /量化|模拟盘|交易驾驶舱|实盘/i },
+  { key: 'ai-panel', re: /AI\s*面板|无限画布/i },
+  { key: 'aihot-news', re: /AIHOT|情报台/i },
+  { key: 'home-ticker', re: /播报条|首页动态|动态播报/i },
+]
+
+function normalizeFeatureTextKey(text: string): string {
+  return text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
+}
+
+function featureTopicKeysOf(text: string): string[] {
+  return FEATURE_TOPIC_RULES.filter((r) => r.re.test(text)).map((r) => r.key)
+}
 
 function countCjk(text: string): number {
   const matched = text.match(/[\u4e00-\u9fff]/g)
@@ -212,6 +232,7 @@ export function buildFeatureHighlights(
   limit: number = FEATURE_HIGHLIGHT_LIMIT,
 ): HomeHighlightItem[] {
   const seen = new Set<string>()
+  const seenTopics = new Set<string>()
   const items: HomeHighlightItem[] = []
   const sorted = [...commits].sort((a, b) => {
     const ta = toTime(a.date)
@@ -225,8 +246,12 @@ export function buildFeatureHighlights(
     const cleaned = cleanFeatureSubject(c.subject)
     if (!cleaned) continue
     const text = friendlyFeatureTitle(cleaned)
-    if (!text || seen.has(text)) continue
-    seen.add(text)
+    const textKey = normalizeFeatureTextKey(text)
+    if (!textKey || seen.has(textKey)) continue
+    const topicKeys = featureTopicKeysOf(text)
+    if (topicKeys.some((k) => seenTopics.has(k))) continue
+    seen.add(textKey)
+    for (const k of topicKeys) seenTopics.add(k)
     items.push({
       id: `feat-${c.hash.slice(0, 12)}`,
       kind: 'feature',
@@ -239,13 +264,61 @@ export function buildFeatureHighlights(
   return items
 }
 
-/** 首页自动播报合并结果:应用更新在前,能力上新在后 */
+export interface HomeHighlightOverrides {
+  hidden: string[]
+  pinned: string[]
+}
+
+export const EMPTY_HOME_HIGHLIGHT_OVERRIDES: HomeHighlightOverrides = { hidden: [], pinned: [] }
+
+/** 清洗后台提交的置顶/隐藏配置：去空、去重、限长、限条数 */
+export function normalizeHomeHighlightOverrides(input: unknown): HomeHighlightOverrides {
+  const raw = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+  const clean = (value: unknown): string[] => {
+    if (!Array.isArray(value)) return []
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const item of value) {
+      if (typeof item !== 'string') continue
+      const text = item.trim().slice(0, 120)
+      if (!text || seen.has(text)) continue
+      seen.add(text)
+      out.push(text)
+      if (out.length >= 50) break
+    }
+    return out
+  }
+  return { hidden: clean(raw.hidden), pinned: clean(raw.pinned) }
+}
+
+/** 按后台配置隐藏/置顶自动动态；置顶顺序按配置顺序排在最前 */
+export function applyHomeHighlightOverrides(
+  items: readonly HomeHighlightItem[],
+  overrides: HomeHighlightOverrides,
+): HomeHighlightItem[] {
+  const normalized = normalizeHomeHighlightOverrides(overrides)
+  const hidden = new Set(normalized.hidden)
+  const visible = items.filter((item) => !hidden.has(item.text) && !hidden.has(item.id))
+  const byText = new Map(visible.map((item) => [item.text, item]))
+  const pinned: HomeHighlightItem[] = []
+  const pinnedTexts = new Set<string>()
+  for (const text of normalized.pinned) {
+    const item = byText.get(text)
+    if (!item || pinnedTexts.has(text)) continue
+    pinnedTexts.add(text)
+    pinned.push({ ...item, pinned: true })
+  }
+  return [...pinned, ...visible.filter((item) => !pinnedTexts.has(item.text))]
+}
+
+/** 首页自动播报合并结果:应用更新在前,能力上新在后,再套用后台置顶/隐藏 */
 export function buildHomeHighlights(input: HomeHighlightsInput): HomeHighlightItem[] {
   const now = input.now ?? Date.now()
-  return [
+  const items = [
     ...buildAppVersionHighlights(input.versions, now),
     ...buildFeatureHighlights(input.commits, now),
   ]
+  return input.overrides ? applyHomeHighlightOverrides(items, input.overrides) : items
 }
 
 interface ParsedLogLine {
