@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import DOMPurify from 'dompurify'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
+import { useDebounce } from '@/hooks/use-debounce'
 
 export interface PlatformPreviewProps {
   readonly content: string
@@ -77,15 +78,6 @@ function mdToHtml(md: string): string {
   return s
 }
 
-function useDebounced<T>(value: T, delay: number): T {
-  const [v, setV] = React.useState(value)
-  React.useEffect(() => {
-    const t = setTimeout(() => setV(value), delay)
-    return () => clearTimeout(t)
-  }, [value, delay])
-  return v
-}
-
 export function PlatformPreview({ content, platform, title }: PlatformPreviewProps) {
   const t = useTranslations('publish')
   const [view, setView] = React.useState<ViewMode>('mobile')
@@ -94,7 +86,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
       ? platform
       : 'wechat') as PreviewPlatform,
   )
-  const debouncedContent = useDebounced(content, 500)
+  const debouncedContent = useDebounce(content, 500)
   const html = React.useMemo(() => mdToHtml(debouncedContent), [debouncedContent])
 
   const platformClass = PLATFORM_STYLES[selectedPlatform]

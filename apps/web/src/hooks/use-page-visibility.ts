@@ -13,7 +13,9 @@ import * as React from 'react'
  * 用于后台轮询降频:隐藏时低频、回到前台立即刷新。
  */
 export function usePageVisibility(): boolean {
-  const [visible, setVisible] = React.useState(true)
+  const [visible, setVisible] = React.useState(() =>
+    typeof document === 'undefined' ? true : document.visibilityState === 'visible',
+  )
 
   React.useEffect(() => {
     const sync = (): void => setVisible(document.visibilityState === 'visible')

@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Card, CardContent, CardFooter, CardHeader, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { formatCompact } from '@ihui/shared/utils/number-format'
 import type {
   RegistryItem,
   RegistryInstallStatus,
@@ -16,7 +17,10 @@ import type {
   RegistrySourceType,
 } from '@ihui/types'
 
-const SOURCE_BADGE: Record<RegistryUpstreamSource, { label: string; labelKey?: string; cls: string }> = {
+const SOURCE_BADGE: Record<
+  RegistryUpstreamSource,
+  { label: string; labelKey?: string; cls: string }
+> = {
   github: {
     label: 'GitHub',
     cls: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -46,21 +50,16 @@ const STATUS_BADGE: Record<RegistryInstallStatus, { labelKey: string; cls: strin
     labelKey: 'statusUpgradable',
     cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   },
-  failed: { labelKey: 'statusFailed', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
+  failed: {
+    labelKey: 'statusFailed',
+    cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+  },
 }
 
 const TYPE_LABEL: Record<RegistrySourceType, string> = {
   mcp: 'MCP',
   skill: 'Skill',
   plugin: 'Plugin',
-}
-
-function formatCount(n: number, locale: string): string {
-  if (n >= 10000)
-    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
-      n,
-    )
-  return String(n)
 }
 
 export interface RegistryItemCardProps {
@@ -113,15 +112,19 @@ export function RegistryItemCard({
 
       <CardContent className="flex-1 min-w-0 space-y-3 pb-3">
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', src.cls)}>{src.labelKey ? t(src.labelKey) : src.label}</span>
+          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', src.cls)}>
+            {src.labelKey ? t(src.labelKey) : src.label}
+          </span>
           {item.version && <span>v{item.version}</span>}
           {item.author && <span className="truncate">· {item.author}</span>}
         </div>
 
         <div className="font-[weight:inherit] flex items-center gap-4 text-label text-muted-foreground">
-          <span>{t('downloads', { count: formatCount(item.installCount, locale) })}</span>
-          <span>{t('heat', { count: formatCount(item.heatScore, locale) })}</span>
-          <span>{t('quality', { score: item.qualityScore > 0 ? item.qualityScore.toFixed(1) : '-' })}</span>
+          <span>{t('downloads', { count: formatCompact(item.installCount, locale) })}</span>
+          <span>{t('heat', { count: formatCompact(item.heatScore, locale) })}</span>
+          <span>
+            {t('quality', { score: item.qualityScore > 0 ? item.qualityScore.toFixed(1) : '-' })}
+          </span>
         </div>
 
         {item.tags.length > 0 && (
