@@ -30,7 +30,10 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 
 const SCREEN = 'apps/mobile-rn/src/screens/NewsScreen.tsx'
 const API_CLIENT_NEWS = 'packages/api-client/src/endpoints/community.ts'
+const API_CLIENT_NEWS_CATEGORY = 'packages/api-client/src/endpoints/news-category.ts'
 const API_NEWS_ROUTE = 'apps/api/src/routes/news.ts'
+const SHARED_HOOK = 'packages/shared/src/hooks/use-news-feed.ts'
+const SHARED_FEED = 'packages/shared/src/news/feed.ts'
 
 /** 取 `const articlesQuerySchema = z.object({...})` 这一段源码体(顶层花括号配平,不猜形态) */
 function articlesQuerySchemaSource(): string {
@@ -82,10 +85,19 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
 
   it('分类 chips 由源头驱动,端内不得再有硬编码 code 组', () => {
     const src = read(SCREEN)
-    expect(src, '分类必须现读 /api/news/categories').toMatch(/\/api\/news\/categories/)
-    expect(src, '端内硬编码 code 是"点了不筛"的成因,不得回来').not.toMatch(/code:\s*['"`]ARTF_INTG['"`]/)
+    // 2026-12-19 收口:分类请求改走 api-client 统一端点 getNewsCategories(),真实路径在端点文件里钉住
+    expect(src, '分类必须经共享端点 getNewsCategories 现读').toMatch(/getNewsCategories\s*\(/)
+    expect(read(API_CLIENT_NEWS_CATEGORY), '端点必须指向 /api/news/categories').toContain(
+      "'/api/news/categories'",
+    )
+    expect(src, '端内硬编码 code 是"点了不筛"的成因,不得回来').not.toMatch(
+      /code:\s*['"`]ARTF_INTG['"`]/,
+    )
     for (const dead of ['news.catAi', 'news.catMl', 'news.catChip']) {
-      expect(src, `写死的分类 i18n 键 ${dead} 不得回来(分类名住在 news_categories 表)`).not.toContain(dead)
+      expect(
+        src,
+        `写死的分类 i18n 键 ${dead} 不得回来(分类名住在 news_categories 表)`,
+      ).not.toContain(dead)
     }
   })
 
@@ -97,18 +109,39 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     }
     expect(schemaSrc, '服务端不认的键不得被算进认的集合').not.toContain('notARealQueryParam:')
 
-    // 屏实际下传的键:categoryId(「全部」时整键不下传)
+    // 2026-12-19 跨端共享收口:参数构造唯一真相源 = shared/news/feed.ts,端内经 useNewsFeed → queryFor 消费。
+    // 沿「RN 屏 → 共享 hook → 共享参数构造器」整条链钉死,防止任一端再手拼第二套参数。
     const screen = read(SCREEN)
-    expect(screen).toContain('categoryId')
-    expect(schemaSrc, 'categoryId 必须是服务端顶层键(Zod 会静默剥掉不认的键 ⇒ 筛不动还不报错)').toContain(
-      'categoryId:',
+    expect(screen, 'RN 屏必须消费共享状态 hook').toContain('useNewsFeed')
+    expect(screen, 'RN 屏取数必须经共享参数构造(queryFor)').toMatch(/feed\.queryFor\s*\(/)
+    const hook = read(SHARED_HOOK)
+    expect(hook, '共享 hook 必须把参数构造委托给唯一构造器').toContain('buildNewsArticlesQuery')
+    const feed = read(SHARED_FEED)
+    expect(feed, '共享参数构造器必须处理后端认的 categoryId').toContain('categoryId')
+    expect(feed, '共享序列化必须发后端认的 search 键').toMatch(/sp\.set\(\s*'search'/)
+    expect(feed, 'RN 搜索失效根因:keyword 键绝不能再被序列化').not.toMatch(
+      /set\(\s*['"`]keyword['"`]/,
     )
+    expect(screen, '屏内不得再出现手拼的 keyword 查询字段').not.toMatch(/keyword\s*\?:/)
+    expect(
+      schemaSrc,
+      'categoryId 必须是服务端顶层键(Zod 会静默剥掉不认的键 ⇒ 筛不动还不报错)',
+    ).toContain('categoryId:')
 
     // api-client 的真实路径必须就是后端注册的资讯列表路由
     const p = getNewsPath()
     const routeSrc = read(API_NEWS_ROUTE)
     expect(routeSrc, `${p} 必须有对应注册形态`).toContain(`'/news/articles'`)
     expect(p).toContain('news/articles')
+  })
+
+  it('置顶与分类选项同源:置顶走 pinned 端点,不再拿列表首条冒充', () => {
+    const src = read(SCREEN)
+    expect(src, '置顶必须走共享端点').toMatch(/getPinnedNewsArticles\s*\(/)
+    expect(src, '置顶挑选走共享 pickPinnedNewsArticle').toContain('pickPinnedNewsArticle')
+    expect(src, '分类「全部」选项走共享 buildNewsCategoryOptions').toContain(
+      'buildNewsCategoryOptions',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

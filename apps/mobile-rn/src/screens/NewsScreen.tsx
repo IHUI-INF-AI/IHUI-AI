@@ -5,7 +5,8 @@
 /**
  * NewsScreen AI资讯页(mobile-rn 端 wrapper)
  *
- * 保留 RN 特定逻辑: useState/useEffect/useNavigation/useAuth/fetchApi/Drawer/FloatBox/NavBar
+ * 保留 RN 特定逻辑: 导航/抽屉/浮层/底栏/已读持久化;数据与行为(搜索防抖/分类/参数构造/置顶)
+ * 全部消费 @ihui/shared 跨端共享实现(Web 资讯页同一份)
  * 主 UI 委托给 @ihui/rn-app SquareScreen 共享组件
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,7 +14,13 @@ import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { deleteConversation, fetchApi, getNews, listConversations } from '@ihui/api-client'
+import {
+  deleteConversation,
+  getNews,
+  getNewsCategories,
+  getPinnedNewsArticles,
+  listConversations,
+} from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { tokens } from '../theme/active-tokens'
@@ -29,6 +36,20 @@ import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
+import {
+  buildNewsCategoryOptions,
+  NEWS_PAGE_SIZE,
+  NEWS_READ_IDS_STORAGE_KEY,
+  normalizeNewsArticleList,
+  normalizeNewsCategories,
+  parseNewsReadIds,
+  pickPinnedNewsArticle,
+  toArticleListItem,
+  withNewsReadId,
+  type NewsListArticle,
+  type NewsNormalizedCategory,
+} from '@ihui/shared/news'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -57,24 +78,13 @@ interface FloatBoxState {
 
 const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message: '' }
 
-const PAGE_SIZE = 20
-
 /**
- * 「全部」伪分类 —— 与 web 资讯首页同口径(`apps/web/app/(main)/news/PageClient.tsx:31-34`:
- * 分类 chips 来自 `GET /api/news/categories`,「全部」是端内合成、请求时不带 categoryId)。
- *
- * 此前这里是 7 枚**硬编码** chip(`code: 'AI'|'ML'|'CV'|'NLP'|'CHIP'|'REC'`),而后端
- * `paginationSchema`(apps/api/src/routes/user/_shared.ts:14-18)只认 page/pageSize/search
- * ⇒ `code` 被当场丢弃,7 枚 chip 纯装饰、点哪一枚都是同一份列表。分类名也来自 `news_categories`
- * 表而非端内写死,所以 chips 必须跟着源头走。
+ * 资讯列表的搜索防抖(300ms)/分类筛选/参数构造/条目归一/置顶挑选/已读集合全部来自跨端共享层
+ * (`@ihui/shared/hooks/use-news-feed` + `@ihui/shared/news`),与 Web `/news` 是同一份实现:
+ * - 搜索键只认后端 `articlesQuerySchema` 认的 `search`(此前这里发 `keyword` 被 Zod 静默剥掉 ⇒ 搜索失效);
+ * - 分类 chips 由 `GET /api/news/categories` 驱动(端内不再硬编码);
+ * - 置顶只认 `/api/news/articles/pinned` 实回,不再「置顶为空拿首条顶替」。
  */
-const ALL_CATEGORY = { id: 'all', labelKey: 'home.matAll' } as const
-
-/** `news_categories` 裸行的最小读面(id/name),字段实回见 packages/types/src/news-category.ts 头注 */
-interface NewsCategoryRow {
-  id?: string | number
-  name?: string
-}
 
 export default function NewsScreenWrapper() {
   const { t } = useI18n()
@@ -91,15 +101,14 @@ export default function NewsScreenWrapper() {
   }
 
   /** 列表状态(items/loading/refreshing/loadingMore/error/page/hasMore)统一由 usePaginatedList 持有 */
-  /** 搜索框输入值(未提交;提交后才进 searchKeyword 触发请求) */
-  const [keyword, setKeyword] = useState('')
-  /** 已提交的搜索词(参与资讯请求,避免每敲一个字都重拉) */
-  const [searchKeyword, setSearchKeyword] = useState('')
+  /** 搜索输入 / 防抖生效词 / 分类筛选 / 请求参数:与 Web 资讯页共用同一个跨端状态 hook */
+  const feed = useNewsFeed()
   /** 已读 id(显式注入共享屏,屏内不碰存储;本端持久化在 AsyncStorage) */
   const [readIds, setReadIds] = useState<string[]>([])
-  /** 分类 chips:「全部」恒在,其余按 `news_categories` 表实回追加(取不到就只留「全部」,不冒充判过) */
-  const [categories, setCategories] = useState<readonly { id: string; name: string }[]>([])
-  const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORY.id)
+  /** 分类选项数据源:`news_categories` 表实回(「全部」由 buildNewsCategoryOptions 统一合成在最前) */
+  const [categories, setCategories] = useState<readonly NewsNormalizedCategory[]>([])
+  /** 置顶资讯(只认 /api/news/articles/pinned 实回,与 Web 侧栏同源) */
+  const [pinnedArticles, setPinnedArticles] = useState<NewsListArticle[]>([])
 
   const [floatBox, setFloatBox] = useState<FloatBoxState>(FLOAT_BOX_DEFAULT)
   const [drawerVisible, setDrawerVisible] = useState(false)
@@ -113,19 +122,14 @@ export default function NewsScreenWrapper() {
   const [blurVersion, setBlurVersion] = useState(0)
   const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
-  /** 已读集合:进页读一次,点击时乐观写入(与本端存储 key 对齐小程序 news_read_ids) */
+  /** 已读集合:进页读一次,点击时乐观写入(存储键与解析/追加规则均来自共享层) */
   useEffect(() => {
     let cancelled = false
-    void AsyncStorage.getItem('news_read_ids')
+    void AsyncStorage.getItem(NEWS_READ_IDS_STORAGE_KEY)
       .then((raw) => {
         // 已离开资讯页就丢弃这份已读表:用户看不到列表,不必再回填,也避免卸载后 setState
         if (cancelled || !raw) return
-        try {
-          const arr: unknown = JSON.parse(raw)
-          if (Array.isArray(arr)) setReadIds(arr.map(String))
-        } catch {
-          // 脏数据忽略,不阻塞列表
-        }
+        setReadIds(parseNewsReadIds(raw))
       })
       .catch(() => {
         // 存储读取失败时静默忽略(已读集合非关键路径)
@@ -283,44 +287,25 @@ export default function NewsScreenWrapper() {
   )
 
   /**
-   * 取一页资讯。分类与已提交的搜索词进依赖 —— 换分类/换词时 hook 自动重取首屏(替换语义),
-   * 不再手工 setLoading(true) + setItems([]) + setPage(1) + setHasMore(true)。
-   * 接口只回 list 不回 total ⇒ 回数组形态,按"本页是否取满"判到底(与原 list.length >= PAGE_SIZE 一致)。
+   * 取一页资讯。分类与生效搜索词进依赖(经共享 hook 的 queryFor) —— 换分类/换词/输入停顿 300ms 后
+   * hook 自动重取首屏(替换语义),不再手工 setLoading(true) + setItems([]) + setPage(1)。
+   * 请求参数由 `@ihui/shared/news` 的 buildNewsArticlesQuery 统一构造:只发后端认的
+   * page/pageSize/categoryId/search,绝不再发 keyword。
    */
   const fetcher = useCallback(
     async (q: { page: number; pageSize: number }) => {
       try {
-        // 资讯域:`GET /api/news/articles`(news_articles 表)。
-        // 此前这一屏取的是 `/api/knowledge`(knowledge_base 表),而列表项点进去的详情按
-        // `/api/articles/:id`(同样是 news_articles)查 ⇒ 列表给 knowledge 的 id、详情按 news 的
-        // id 查,两条腿跨了两个域,点击恒查不到。域统一到 news 后,详情才能真打开。
-        const categoryId = selectedCategory === ALL_CATEGORY.id ? undefined : selectedCategory
-        const query: { page: number; pageSize: number; categoryId?: string; keyword?: string } = {
-          page: q.page,
-          pageSize: q.pageSize,
-        }
-        if (categoryId) query.categoryId = categoryId
-        if (searchKeyword) query.keyword = searchKeyword
-        const res = await getNews(query)
+        // 资讯域:`GET /api/news/articles`(news_articles 表),与 Web 同一端点封装 getNews。
+        const res = await getNews(feed.queryFor(q.page, q.pageSize))
         if (!res.success || !res.data) {
           return {
             success: false as const,
             error: apiFailureToText(res, t('chat.notes.loadFailShort')),
           }
         }
-        const rows: ArticleListItem[] = (res.data.list ?? []).map((n) => ({
-          id: String(n.id),
-          title: n.title,
-          author: n.authorName || t('news.anonAuthor'),
-          views: n.viewCount ?? 0,
-          publishedAt: n.publishedAt ?? '',
-          summary: n.summary,
-          category: n.categoryName ?? undefined,
-          pinned: Boolean(
-            (n as { isPinned?: boolean; isTop?: boolean }).isPinned ??
-            (n as { isTop?: boolean }).isTop,
-          ),
-        }))
+        const rows: ArticleListItem[] = normalizeNewsArticleList(res.data.list).map((article) =>
+          toArticleListItem(article, { anonymousAuthor: t('news.anonAuthor') }),
+        )
         return { success: true as const, data: rows }
       } catch (e: unknown) {
         const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
@@ -330,81 +315,76 @@ export default function NewsScreenWrapper() {
         }
       }
     },
-    [selectedCategory, t, searchKeyword],
+    [feed.queryFor, t],
   )
 
-  const list = usePaginatedList<ArticleListItem>(fetcher, PAGE_SIZE, {
+  const list = usePaginatedList<ArticleListItem>(fetcher, NEWS_PAGE_SIZE, {
     dedupeBy: (item) => item.id,
   })
 
   /**
-   * 分类 chips 取源头(`GET /api/news/categories` → news_categories 表,按 sort 升序)。
-   * 失效方向:取不到 ⇒ 只留「全部」一枚,与 web 同口径(`d.list ?? []`);
-   * 绝不拿端内硬编码那一组顶上 —— 那正是这次要根治的「chip 是装饰、点了不筛」成因。
+   * 分类 chips 取源头(GET /api/news/categories → news_categories 表,按 sort 升序),走 api-client 统一端点。
+   * 失效方向:取不到 ⇒ 只留「全部」一枚,与 web 同口径;绝不拿端内硬编码那一组顶上。
    */
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const res = await fetchApi<{ list?: NewsCategoryRow[] | null }>('/api/news/categories')
-      if (cancelled || !res.success || !res.data) return
-      setCategories(
-        (res.data.list ?? [])
-          .filter(
-            (c) =>
-              typeof c.name === 'string' && c.name !== '' && c.id !== undefined && c.id !== null,
-          )
-          .map((c) => ({ id: String(c.id), name: String(c.name) })),
-      )
+      try {
+        const res = await getNewsCategories()
+        if (cancelled || !res.success || !res.data) return
+        setCategories(normalizeNewsCategories(res.data.list))
+      } catch {
+        // 静默降级:分类拉取失败只留「全部」
+      }
     })()
     return () => {
       cancelled = true
     }
   }, [])
 
-  const handleSelectCategory = useCallback(
-    (id: string) => {
-      setSelectedCategory(id)
-    },
-    [setSelectedCategory],
-  )
+  /** 置顶资讯:与 Web 侧栏同走 /api/news/articles/pinned,不再从列表里挑或拿首条冒充 */
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getPinnedNewsArticles()
+        if (cancelled || !res.success || !res.data) return
+        setPinnedArticles(normalizeNewsArticleList(res.data.list))
+      } catch {
+        // 置顶非关键路径:失败则不显示置顶卡
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleItemClick = useCallback(
     (item: ArticleListItem) => {
-      // 已读态:乐观更新 + 落 AsyncStorage(key 与小程序 news_read_ids 对齐)
+      // 已读态:乐观更新 + 落 AsyncStorage(共享层提供幂等追加与存储键)
       setReadIds((prev) => {
-        if (prev.includes(item.id)) return prev
-        const next = [...prev, item.id]
-        void AsyncStorage.setItem('news_read_ids', JSON.stringify(next))
+        const next = withNewsReadId(prev, item.id)
+        if (next === prev) return prev
+        void AsyncStorage.setItem(NEWS_READ_IDS_STORAGE_KEY, JSON.stringify(next))
         return next
       })
-      // 列表与详情同域(news_articles)后才能真打开:web 资讯列表项跳 `/news/${id}`
-      // (apps/web/app/(main)/news/NewsSidebar.tsx:74),RN 等价已注册路由 = NewsArticle。
-      // 旧写法接的是 ArticleDetail —— 那条路由按 `/api/articles/:id` 查 news_articles,
-      // 而列表此前给的是 knowledge_base 的 id,所以是恒 404 的坏链路。
+      // 列表与详情同域(news_articles)后才能真打开:web 资讯列表项跳 `/news/${id}`,RN 等价路由 = NewsArticle。
       rootNav?.navigate('NewsArticle', { id: item.id })
     },
     [rootNav],
   )
 
-  /** 搜索提交:只提交词,请求由 load 的依赖变化触发(避免每敲一个字重拉) */
-  const handleSearch = useCallback(() => {
-    setSearchKeyword(keyword.trim())
-  }, [keyword])
-
+  /** 分类选项(含「全部」在最前):与 Web 共用 buildNewsCategoryOptions,端内不再自拼「全部」 */
   const categoriesForShared = useMemo<CategoryItem[]>(
-    () => [
-      { id: ALL_CATEGORY.id, label: t(ALL_CATEGORY.labelKey) },
-      ...categories.map((c) => ({ id: c.id, label: c.name })),
-    ],
+    () => buildNewsCategoryOptions(categories, t('home.matAll')),
     [categories, t],
   )
 
-  /** 置顶条目:优先带 isPinned/isTop 的实回,否则「全部」分类下取首条(与小程序页同口径) */
+  /** 置顶条目:只认置顶接口实回的 isPinned 行,取第一条;没有就为空(与 Web 同口径) */
   const pinnedItem = useMemo<ArticleListItem | null>(() => {
-    const hit = list.items.find((i) => i.pinned)
-    if (hit) return hit
-    return selectedCategory === ALL_CATEGORY.id ? (list.items[0] ?? null) : null
-  }, [list.items, selectedCategory])
+    const hit = pickPinnedNewsArticle(pinnedArticles)
+    return hit ? toArticleListItem(hit, { anonymousAuthor: t('news.anonAuthor') }) : null
+  }, [pinnedArticles, t])
 
   /** 返回顶部(对齐 Uniapp backToTop → pageScrollTo,RN 端用列表 ref scrollToOffset) */
   const handleBackToTop = useCallback(() => {
@@ -414,11 +394,7 @@ export default function NewsScreenWrapper() {
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
         <SharedArticleListScreen
           t={t}
           onRetry={list.refresh}
@@ -428,13 +404,13 @@ export default function NewsScreenWrapper() {
           loading={list.loading}
           refreshing={list.refreshing}
           error={list.error}
-          keyword={keyword}
-          onKeywordChange={setKeyword}
-          onSearch={handleSearch}
+          keyword={feed.searchText}
+          onKeywordChange={feed.setSearchText}
+          onSearch={() => feed.submitSearch()}
           searchPlaceholder={t('common.searchPlaceholder')}
           categories={categoriesForShared}
-          selectedCategory={selectedCategory}
-          onSelectCategory={handleSelectCategory}
+          selectedCategory={feed.categoryId}
+          onSelectCategory={feed.selectCategory}
           pinnedItem={pinnedItem}
           readIds={readIds}
           onRefresh={list.refresh}
@@ -483,8 +459,8 @@ export default function NewsScreenWrapper() {
             /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;hideHeader 共享列表不再重复渲染 */
             <CategoryMenu
               items={categoriesForShared.map((c) => ({ id: c.id, label: c.label }))}
-              selectedId={selectedCategory}
-              onSelect={handleSelectCategory}
+              selectedId={feed.categoryId}
+              onSelect={feed.selectCategory}
               colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
               testID="news-category-bar"
             />

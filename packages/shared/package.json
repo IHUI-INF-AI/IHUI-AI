@@ -288,6 +288,16 @@
       "import": "./src/hooks/*.ts",
       "default": "./src/hooks/*.ts"
     },
+    "./news": {
+      "types": "./src/news/index.ts",
+      "import": "./src/news/index.ts",
+      "default": "./src/news/index.ts"
+    },
+    "./news/*": {
+      "types": "./src/news/*.ts",
+      "import": "./src/news/*.ts",
+      "default": "./src/news/*.ts"
+    },
     "./jobs/*": {
       "types": "./src/jobs/*.ts",
       "import": "./src/jobs/*.ts",

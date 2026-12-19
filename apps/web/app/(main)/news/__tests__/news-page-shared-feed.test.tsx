@@ -1,0 +1,272 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * Web 资讯首页 × 跨端共享模型回归锁(2026-12-19 立)。
+ *
+ * 钉四件事:
+ *  ① 请求参数由 @ihui/shared/news 唯一构造:只发 page/pageSize/categoryId/search,搜索键是 search 不是 keyword;
+ *  ② 输入停顿 300ms 防抖自动搜、回车立即提交(与 RN NewsScreen 同一个 useNewsFeed);
+ *  ③ 分类/置顶走统一端点并归一成共享形状(「全部」由 buildNewsCategoryOptions 合成,置顶只认 pinned 接口);
+ *  ④ 网页内不得再手写第二套防抖/拼参/类型文件(RN 端也钉在同一条链上)。
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import React from 'react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+import NewsPageClient from '../PageClient'
+
+const TEST_DIR = dirname(fileURLToPath(import.meta.url))
+const NEWS_DIR = resolve(TEST_DIR, '..')
+const REPO_ROOT = resolve(TEST_DIR, '../../../../../..')
+const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), 'utf8')
+
+interface HeaderProps {
+  search: string
+  onSearchChange: (v: string) => void
+  onSearchSubmit?: () => void
+}
+interface ListProps {
+  items: { id: string; title: string; isPinned: boolean; summary: string | null }[]
+  isLoading: boolean
+  error: unknown
+  page: number
+  totalPages: number
+  total: number
+  onPageChange: (p: number) => void
+  onRetry?: () => void
+}
+interface Option {
+  id: string
+  label: string
+}
+interface SidebarProps {
+  options: Option[]
+  categoryId: string
+  onCategoryChange: (id: string) => void
+  pinned: { id: string; title: string; isPinned: boolean }[]
+}
+type BarProps = Pick<SidebarProps, 'options' | 'categoryId' | 'onCategoryChange'>
+
+const mocks = vi.hoisted(() => ({
+  capture: {
+    header: null as HeaderProps | null,
+    list: null as ListProps | null,
+    sidebar: null as SidebarProps | null,
+    bar: null as BarProps | null,
+  },
+  calls: [] as Array<Record<string, unknown>>,
+  getNews: vi.fn(),
+  getNewsCategories: vi.fn(),
+  getPinnedNewsArticles: vi.fn(),
+}))
+
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('lucide-react', () => ({ Newspaper: () => null }))
+vi.mock('@/components/layout', () => ({
+  FeaturePageShell: ({ children }: { children: React.ReactNode }) =>
+    React.createElement('div', { 'data-testid': 'shell' }, children),
+}))
+vi.mock('../NewsHeader', () => ({
+  NewsHeader: (props: HeaderProps) => {
+    mocks.capture.header = props
+    return React.createElement('div', { 'data-testid': 'news-header' })
+  },
+}))
+vi.mock('../NewsList', () => ({
+  NewsList: (props: ListProps) => {
+    mocks.capture.list = props
+    return React.createElement('div', { 'data-testid': 'news-list' })
+  },
+}))
+vi.mock('../NewsSidebar', () => ({
+  NewsCategoryBar: (props: BarProps) => {
+    mocks.capture.bar = props
+    return React.createElement('div', { 'data-testid': 'news-category-bar' })
+  },
+  NewsSidebar: (props: SidebarProps) => {
+    mocks.capture.sidebar = props
+    return React.createElement('div', { 'data-testid': 'news-sidebar' })
+  },
+}))
+vi.mock('@ihui/api-client', () => ({
+  getNews: (...args: unknown[]) => mocks.getNews(...args),
+  getNewsCategories: (...args: unknown[]) => mocks.getNewsCategories(...args),
+  getPinnedNewsArticles: (...args: unknown[]) => mocks.getPinnedNewsArticles(...args),
+}))
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(NewsPageClient)),
+  )
+}
+
+async function waitReady() {
+  await waitFor(() => expect(mocks.capture.sidebar).not.toBeNull())
+  await waitFor(() => expect(mocks.capture.list?.isLoading).toBe(false))
+  await waitFor(() => expect(mocks.capture.sidebar?.options.length).toBeGreaterThan(1))
+}
+
+beforeEach(() => {
+  mocks.capture.header = null
+  mocks.capture.list = null
+  mocks.capture.sidebar = null
+  mocks.capture.bar = null
+  mocks.calls = []
+  mocks.getNewsCategories.mockReset()
+  mocks.getPinnedNewsArticles.mockReset()
+  mocks.getNews.mockReset()
+
+  mocks.getNewsCategories.mockResolvedValue({
+    success: true,
+    data: {
+      list: [
+        { id: 'CAT1', name: 'AI', sort: 1, status: 1 },
+        { id: '', name: '' },
+      ],
+    },
+  })
+  mocks.getPinnedNewsArticles.mockResolvedValue({
+    success: true,
+    data: {
+      list: [
+        {
+          id: 'p1',
+          title: '置顶一',
+          summary: null,
+          coverImage: '/uploads/p.png',
+          authorName: null,
+          categoryId: 'CAT1',
+          categoryName: null,
+          viewCount: 2,
+          publishedAt: '2026-12-18T00:00:00.000Z',
+          isPinned: true,
+        },
+      ],
+    },
+  })
+  mocks.getNews.mockImplementation(async (query: Record<string, unknown>) => {
+    mocks.calls.push(query)
+    return {
+      success: true,
+      data: {
+        list: [
+          {
+            id: 'a1',
+            title: '资讯一',
+            summary: '摘要',
+            coverImage: null,
+            authorName: '作者',
+            categoryName: 'AI',
+            viewCount: 5,
+            publishedAt: '2026-12-19T00:00:00.000Z',
+            isPinned: false,
+          },
+        ],
+        total: 45,
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 20,
+      },
+    }
+  })
+})
+
+afterEach(cleanup)
+
+describe('Web 资讯首页 × 共享资讯模型', () => {
+  it('首屏发标准参数,分类/文章/置顶都归一成共享形状', async () => {
+    renderPage()
+    await waitReady()
+    expect(mocks.calls[0]).toEqual({ page: 1, pageSize: 20 })
+    expect(mocks.calls.every((q) => !('keyword' in q))).toBe(true)
+    expect(mocks.capture.sidebar?.options).toEqual([
+      { id: 'all', label: 'allCategories' },
+      { id: 'CAT1', label: 'AI' },
+    ])
+    expect(mocks.capture.bar?.options).toEqual(mocks.capture.sidebar?.options)
+    expect(mocks.capture.list?.total).toBe(45)
+    expect(mocks.capture.list?.totalPages).toBe(3)
+    expect(mocks.capture.list?.items[0]).toMatchObject({
+      id: 'a1',
+      title: '资讯一',
+      isPinned: false,
+      summary: '摘要',
+    })
+    expect(mocks.capture.sidebar?.pinned[0]).toMatchObject({
+      id: 'p1',
+      title: '置顶一',
+      isPinned: true,
+    })
+  })
+
+  it('输入走 300ms 防抖,发 search 键绝不发 keyword', async () => {
+    renderPage()
+    await waitReady()
+    const before = mocks.calls.length
+    act(() => mocks.capture.header?.onSearchChange('  具身AI  '))
+    // 防抖未到,不许立刻打请求
+    expect(mocks.calls.length).toBe(before)
+    await waitFor(() => expect(mocks.calls.some((q) => q.search === '具身AI')).toBe(true), {
+      timeout: 2000,
+    })
+    const hit = mocks.calls.find((q) => q.search === '具身AI')
+    expect(hit).toEqual({ page: 1, pageSize: 20, search: '具身AI' })
+    expect(mocks.calls.some((q) => 'keyword' in q)).toBe(false)
+  })
+
+  it('回车提交立即生效,不等防抖', async () => {
+    renderPage()
+    await waitReady()
+    act(() => mocks.capture.header?.onSearchChange('即时'))
+    act(() => mocks.capture.header?.onSearchSubmit?.())
+    await waitFor(() => expect(mocks.calls.some((q) => q.search === '即时')).toBe(true))
+  })
+
+  it('切换分类带 categoryId 且页码立即回落第 1 页(不拿旧页码多打一次请求)', async () => {
+    renderPage()
+    await waitReady()
+    act(() => mocks.capture.list?.onPageChange(2))
+    await waitFor(() => expect(mocks.calls.some((q) => q.page === 2)).toBe(true))
+    act(() => mocks.capture.bar?.onCategoryChange('CAT1'))
+    await waitFor(() =>
+      expect(mocks.calls.some((q) => q.categoryId === 'CAT1' && q.page === 1)).toBe(true),
+    )
+    expect(mocks.capture.sidebar?.categoryId).toBe('CAT1')
+    expect(mocks.calls.some((q) => q.categoryId === 'CAT1' && q.page === 2)).toBe(false)
+  })
+})
+
+describe('资讯页单一真相源结构锁', () => {
+  it('Web 首页只做薄视图:防抖/拼参/本地类型文件都已退场', () => {
+    const page = readFileSync(join(NEWS_DIR, 'PageClient.tsx'), 'utf8')
+    expect(page).toContain('useNewsFeed')
+    expect(page).toContain('@ihui/shared/news')
+    expect(page, '页面内不得再写第二套防抖').not.toContain('setTimeout(')
+    expect(page, '页面内不得再手拼 URLSearchParams').not.toContain('URLSearchParams')
+    expect(page, '搜索键不得再出现 keyword').not.toMatch(/['"`]keyword['"`]/)
+    expect(existsSync(join(NEWS_DIR, 'types.ts')), '本地重复类型文件应已删除').toBe(false)
+    const sidebar = readFileSync(join(NEWS_DIR, 'NewsSidebar.tsx'), 'utf8')
+    expect(sidebar).toContain("from '@ihui/shared/news'")
+    const list = readFileSync(join(NEWS_DIR, 'NewsList.tsx'), 'utf8')
+    expect(list).toContain("from '@ihui/shared/news'")
+    expect(list, '分页常量不得在端内写死').not.toMatch(/PAGE_SIZE\s*=\s*20/)
+  })
+
+  it('RN 资讯屏与 Web 消费同一个共享 hook 和参数构造器', () => {
+    const rn = read('apps/mobile-rn/src/screens/NewsScreen.tsx')
+    expect(rn).toContain('useNewsFeed')
+    expect(rn).toContain('@ihui/shared/news')
+    expect(rn, 'RN 屏不得再手拼 keyword 字段').not.toMatch(/keyword\s*\?:/)
+    expect(rn).toContain('getNewsCategories')
+    expect(rn).toContain('getPinnedNewsArticles')
+    const feed = read('packages/shared/src/news/feed.ts')
+    expect(feed).toMatch(/sp\.set\(\s*'search'/)
+    expect(feed).not.toMatch(/set\(\s*['"`]keyword['"`]/)
+  })
+})
