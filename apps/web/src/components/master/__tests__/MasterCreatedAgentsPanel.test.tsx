@@ -959,6 +959,14 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(more.getAttribute('aria-expanded')).toBe('false'))
     expect(document.activeElement).toBe(more)
+
+    // 焦点在菜单里时点空白处收起，同样把焦点还给触发钮。
+    fireEvent.click(more)
+    const copyItem = within(row).getByRole('menuitem', { name: '复制' })
+    copyItem.focus()
+    fireEvent.pointerDown(document.body)
+    await waitFor(() => expect(more.getAttribute('aria-expanded')).toBe('false'))
+    expect(document.activeElement).toBe(more)
   })
 
   it('全部（三套）里能派活的行就地弹输入框，写完回车交给总管派发', async () => {

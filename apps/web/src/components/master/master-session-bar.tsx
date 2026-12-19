@@ -74,6 +74,12 @@ export function MasterSessionBar({
   // Esc 由共享捕获钩子接管：只关历史下拉，不穿到底下把 AI 面板也收掉；关掉后焦点回「历史对话」。
   // 层级和用户预期一致：正在改名/待删确认时，第一次 Esc 只退那一小步，不把整个下拉收掉。
   const historyTriggerRef = useRef<HTMLDivElement | null>(null)
+  const focusHistoryTrigger = () =>
+    historyTriggerRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  const closeHistoryDropdown = () => {
+    setOpen(false)
+    focusHistoryTrigger()
+  }
   useMasterLayerEscape(open, 'master-session-history', () => {
     if (renamingId) {
       setRenamingId(null)
@@ -84,8 +90,7 @@ export function MasterSessionBar({
       setPendingDeleteId(null)
       return
     }
-    setOpen(false)
-    historyTriggerRef.current?.querySelector('button')?.focus()
+    closeHistoryDropdown()
   })
 
   const { sessionsQuery, allSessions, totalSessions } = useMasterSessionHistory(open && !guest)
@@ -123,6 +128,7 @@ export function MasterSessionBar({
       return
     }
     setOpen(false)
+    focusHistoryTrigger()
     if (sid === sessionId) return
     onSwitch(sid)
   }
@@ -135,6 +141,7 @@ export function MasterSessionBar({
       return
     }
     setOpen(false)
+    focusHistoryTrigger()
     onNew()
   }
 
@@ -152,7 +159,7 @@ export function MasterSessionBar({
       <div className="flex items-center gap-1">
         <div className="relative" ref={historyTriggerRef}>
           {open ? (
-            <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
+            <div className="fixed inset-0 z-40" aria-hidden onClick={closeHistoryDropdown} />
           ) : null}
           <Button
             variant="bare"

@@ -214,9 +214,9 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     // 下拉里再按 Esc 才收起整块
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByText('整理周报')).toBeNull()
-    expect(screen.getByText('历史对话').closest('button')?.getAttribute('aria-expanded')).toBe(
-      'false',
-    )
+    const trigger = screen.getByText('历史对话').closest('button')
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('会话列表读取失败时给「重新读取」，点了真的再拉一次', async () => {

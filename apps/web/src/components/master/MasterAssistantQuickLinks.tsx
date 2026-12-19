@@ -110,7 +110,10 @@ export function MasterAssistantQuickLinks({
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
       if (moreRef.current?.contains(event.target as Node)) return
+      // 焦点在菜单里时点空白收起，把焦点还给「更多」触发器。
+      const hadFocus = moreRef.current?.contains(document.activeElement)
       setMoreOpen(false)
+      if (hadFocus) moreButtonRef.current?.focus()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       // 菜单打开后焦点可能已 Tab 到别处，方向键不该被这个菜单截走。

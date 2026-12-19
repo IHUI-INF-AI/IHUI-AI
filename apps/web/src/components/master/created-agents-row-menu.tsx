@@ -50,7 +50,10 @@ export function CreatedAgentsRowMenu({ items }: { items: RowMenuItem[] }) {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
       if (wrapRef.current?.contains(event.target as Node)) return
+      // 焦点还在菜单里时还给「管理」按钮，别让键盘焦点落到页面根部。
+      const hadFocus = wrapRef.current?.contains(document.activeElement)
       setOpen(false)
+      if (hadFocus) buttonRef.current?.focus()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       // 焦点已 Tab 到页面别处时，方向键不该被这个菜单截走。
@@ -106,6 +109,8 @@ export function CreatedAgentsRowMenu({ items }: { items: RowMenuItem[] }) {
                 disabled={item.disabled}
                 onClick={() => {
                   setOpen(false)
+                  // 先还焦点再执行动作：后续抽屉/确认框关闭时焦点能回到「管理」按钮。
+                  buttonRef.current?.focus()
                   item.onSelect()
                 }}
                 className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption transition ${
