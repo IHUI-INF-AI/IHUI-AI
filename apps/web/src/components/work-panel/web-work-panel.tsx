@@ -136,6 +136,8 @@ import type {
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
+import { useDockDialogFocus } from './use-dock-dialog-focus'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import {
   buildDockedPageReference,
@@ -150,6 +152,9 @@ import { CdpBrowserView } from './cdp-browser-view'
 import { PipWall } from './pip-wall'
 import { AiPipMonitor } from '@/components/browser-pip/ai-pip-monitor'
 import { cn } from '@/lib/utils'
+
+/** 停靠浏览器浮层在全局 Esc 层栈里的身份（设置/书签历史/源码/下载/权限/菜单同属一组）。 */
+const DOCK_OVERLAY_STACK_ID = 'work-panel-dock-overlay'
 
 /** 两组停靠标签是否等价(字段级逐项比对,避免无意义的状态替换)。 */
 function dockTabsEqual(a: DockedBrowserTab[], b: DockedBrowserTab[]): boolean {
@@ -1091,6 +1096,10 @@ export function WebWorkPanel() {
   const downloadRatesRef = React.useRef<Record<string, { speed: number; eta: number | null }>>({})
   downloadRatesRef.current = downloadRates
   const [permissionData, setPermissionData] = React.useState<DockedBrowserPermissions | null>(null)
+  const downloadsPanelRef = React.useRef<HTMLDivElement>(null)
+  const permissionsPanelRef = React.useRef<HTMLDivElement>(null)
+  useDockDialogFocus(downloadsPanelRef, downloadsOpen)
+  useDockDialogFocus(permissionsPanelRef, permissionsOpen)
   const permissionPromptOpen = permissionRequests.length > 0
   const modalOpen =
     downloadsOpen ||
@@ -1323,41 +1332,58 @@ export function WebWorkPanel() {
     }
   }, [isDockedMode, modalOpen])
 
+  // 停靠浏览器自己的浮层统一占全局层栈一层：只有它处于栈顶时才响应 Esc，
+  // 不会在别的弹层（命令面板/确认框等）开着时被一次 Esc 连带关掉。
+  React.useEffect(() => {
+    if (!isDockedMode || !modalOpen) return
+    pushOverlay(DOCK_OVERLAY_STACK_ID)
+    return () => popOverlay(DOCK_OVERLAY_STACK_ID)
+  }, [isDockedMode, modalOpen])
+
   // Esc 逐层关闭停靠浏览器自己的弹层/面板（查找条、地址建议、库内搜索等已在各自输入框里
   // preventDefault，这里只看未消费的 Esc）。
   React.useEffect(() => {
     if (!isDockedMode) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (!modalOpen || !isTopOverlay(DOCK_OVERLAY_STACK_ID)) return
       if (sourceOpen) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setSourceOpen(false)
       } else if (settingsOpen) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setSettingsOpen(false)
       } else if (libraryOpen) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setLibraryOpen(false)
       } else if (permissionsOpen) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setPermissionsOpen(false)
       } else if (downloadsOpen) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setDownloadsOpen(false)
       } else if (pageToolsMenu) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setPageToolsMenu(null)
       } else if (tabMenu) {
         event.preventDefault()
+        event.stopImmediatePropagation()
         setTabMenu(null)
       }
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [
     downloadsOpen,
     isDockedMode,
     libraryOpen,
+    modalOpen,
     pageToolsMenu,
     permissionsOpen,
     settingsOpen,
@@ -3022,7 +3048,15 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setDownloadsOpen(false)
           }}
         >
-          <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
+          <div
+            ref={downloadsPanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={tw('downloadsTitle')}
+            data-testid="dock-downloads-modal"
+            className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
               <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
                 <Download className="h-4 w-4 shrink-0" />
@@ -3272,9 +3306,12 @@ export function WebWorkPanel() {
           }}
         >
           <div
+            ref={permissionsPanelRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={tw('sitePermissions')}
+            data-testid="dock-permissions-modal"
             className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
           >
             <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">

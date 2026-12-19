@@ -17,6 +17,7 @@ import { Button, Input, SearchInput } from '@ihui/ui-react'
 import { formatMonthDayTime } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
+import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -64,6 +65,12 @@ export function DockLibraryModal({
   const [newUrl, setNewUrl] = React.useState('')
   const [newTitle, setNewTitle] = React.useState('')
   const [importing, setImporting] = React.useState(false)
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const editInputRef = React.useRef<HTMLInputElement>(null)
+  useDockDialogFocus(panelRef)
+  React.useEffect(() => {
+    if (editingId) editInputRef.current?.focus()
+  }, [editingId])
 
   const q = query.trim().toLowerCase()
   const bookmarks = q
@@ -116,6 +123,8 @@ export function DockLibraryModal({
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t('libraryTitle')}
@@ -240,9 +249,9 @@ export function DockLibraryModal({
                       {editingId === b.id ? (
                         <div className="flex items-center gap-1">
                           <Input
+                            ref={editInputRef}
                             type="text"
                             value={editTitle}
-                            autoFocus
                             onChange={(e) => setEditTitle(e.target.value)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') void handleSaveEdit(b)

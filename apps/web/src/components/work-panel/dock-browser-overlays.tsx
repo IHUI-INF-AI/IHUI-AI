@@ -2,9 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
+import * as React from 'react'
 import { ShieldCheck, X, FileCode2, Copy } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { DockPermissionRequest } from '@/lib/tauri-bridge'
+import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -78,6 +80,8 @@ export interface DockSourceModalProps {
 
 /** 查看网页源码浮层：展示渲染后的 HTML 并支持一键复制。 */
 export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceModalProps) {
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  useDockDialogFocus(panelRef)
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
     <div
@@ -87,6 +91,8 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t('pageSourceTitle')}

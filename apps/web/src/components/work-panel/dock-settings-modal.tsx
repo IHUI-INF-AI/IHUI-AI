@@ -7,6 +7,7 @@ import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings } from '@/lib/tauri-bridge'
+import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -41,6 +42,8 @@ export function DockSettingsModal({
   const [maxTabs, setMaxTabs] = React.useState(String(settings.maxTabs))
   const [idleDiscardSecs, setIdleDiscardSecs] = React.useState(settings.idleDiscardSecs)
   const [saving, setSaving] = React.useState(false)
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  useDockDialogFocus(panelRef)
 
   React.useEffect(() => {
     setHomePage(settings.homePage)
@@ -89,6 +92,8 @@ export function DockSettingsModal({
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t('browserSettingsTitle')}
