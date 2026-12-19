@@ -47,7 +47,7 @@ export async function earnPoints(
   referenceId?: string,
   tx?: DbTx,
 ): Promise<PointsResult> {
-  if (amount <= 0) throw new Error('获得积分必须为正数')
+  if (amount <= 0) throw new Error('获得智汇值必须为正数')
   return adjustPoints(
     {
       userId,
@@ -72,7 +72,7 @@ export async function spendPoints(
   referenceId?: string,
   tx?: DbTx,
 ): Promise<PointsResult> {
-  if (amount <= 0) throw new Error('消费积分必须为正数')
+  if (amount <= 0) throw new Error('消费智汇值必须为正数')
   // tx 透传给 adjustPoints:兑换这类"扣积分 + 占库存 + 落单"的多写链路必须全有或全无,
   // 各自开事务会出现"积分已扣、订单没落"或反过来的半截态(留钱不留货的资金黑洞)。
   return adjustPoints(
@@ -150,7 +150,7 @@ export async function reservePointsUsage(
       .where(eq(zhihuiValueAccounts.userId, input.userId))
       .limit(1)
       .for('update')
-    if (!account) throw new Error('积分账户不存在')
+    if (!account) throw new Error('智汇值账户不存在')
 
     const [existingHold] = await tx
       .select({ id: zhihuiValueHolds.id, amount: zhihuiValueHolds.amountCents })
@@ -218,7 +218,7 @@ export async function reservePointsUsage(
       })
       .where(eq(zhihuiValueAccounts.userId, input.userId))
       .returning()
-    if (!updated) throw new Error('积分冻结失败')
+    if (!updated) throw new Error('智汇值冻结失败')
 
     const expiresAt = new Date(Date.now() + (input.ttlMs ?? POINTS_HOLD_TTL_MS))
     const [hold] = await tx
@@ -234,7 +234,7 @@ export async function reservePointsUsage(
         expiresAt,
       })
       .returning({ id: zhihuiValueHolds.id })
-    if (!hold) throw new Error('积分冻结流水创建失败')
+    if (!hold) throw new Error('智汇值冻结流水创建失败')
 
     return {
       holdId: hold.id,
@@ -469,7 +469,7 @@ export async function settlePointsUsage(
           .where(eq(zhihuiValueAccounts.userId, input.userId))
           .limit(1)
           .for('update')
-        if (!account) throw new Error('积分账户不存在')
+        if (!account) throw new Error('智汇值账户不存在')
 
         let hold: { id: string; amount: number } | null = null
         if (holdReferenceId) {
@@ -574,7 +574,7 @@ export async function settlePointsUsage(
           })
           .where(eq(zhihuiValueAccounts.userId, input.userId))
           .returning()
-        if (!updated) throw new Error('积分扣减失败')
+        if (!updated) throw new Error('智汇值扣减失败')
 
         await tx.insert(zhihuiValueTransactions).values({
           userId: input.userId,
@@ -605,7 +605,7 @@ export async function settlePointsUsage(
     }
   }
 
-  throw lastError instanceof Error ? lastError : new Error('积分结算失败')
+  throw lastError instanceof Error ? lastError : new Error('智汇值结算失败')
 }
 
 /** 只对连接/死锁类瞬时错误重试;业务错误重试也不会成功,反而放大延迟。 */

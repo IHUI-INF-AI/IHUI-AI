@@ -135,7 +135,7 @@ export async function ensureMediaPointsBalance(
       reply.status(402).send({
         code: 402,
         errorCode: 'INSUFFICIENT_POINTS',
-        message: `积分不足:本次${categoryLabel(category)}约需 ${quote.points} 积分,当前可用 ${reservation.remaining}`,
+        message: `智汇值不足:本次${categoryLabel(category)}约需 ${quote.points} 智汇值,当前可用 ${reservation.remaining}`,
         data: {
           balance: reservation.remaining,
           required: quote.points,
@@ -154,7 +154,7 @@ export async function ensureMediaPointsBalance(
     reply.status(503).send({
       code: 503,
       errorCode: 'POINTS_SERVICE_UNAVAILABLE',
-      message: '积分服务暂不可用,请稍后重试',
+      message: '智汇值服务暂不可用,请稍后重试',
     })
     return false
   }

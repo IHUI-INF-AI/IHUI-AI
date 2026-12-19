@@ -68,7 +68,7 @@ vi.mock('../src/services/ai-points-billing.js', () => ({
     if (quote.points > balance.available) {
       reply.status(402).send({
         code: 402,
-        message: '积分不足,请充值或兑换积分后重试',
+        message: '智汇值不足,请充值或兑换智汇值后重试',
         data: { balance: balance.available, required: quote.points },
       })
       return false

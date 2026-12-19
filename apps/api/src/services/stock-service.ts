@@ -257,7 +257,7 @@ export async function executeStockAnalysis(
     })
     if (reservation.shortfall > 0) {
       throw new AppError(
-        `积分不足: 需要 ${quote.points} 积分, 剩余 ${reservation.remaining} 积分`,
+        `智汇值不足: 需要 ${quote.points} 智汇值, 剩余 ${reservation.remaining} 智汇值`,
         402,
         'INSUFFICIENT_POINTS',
       )

@@ -152,7 +152,7 @@ export async function callRealLlm(opts: LlmCallOptions): Promise<LlmCallResult> 
       modelId: model,
     })
     if (reservation.shortfall > 0) {
-      throw new AppError('积分不足,请充值或兑换积分后重试', 402, 'INSUFFICIENT_POINTS')
+      throw new AppError('智汇值不足,请充值或兑换智汇值后重试', 402, 'INSUFFICIENT_POINTS')
     }
   }
 

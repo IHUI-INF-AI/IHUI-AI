@@ -2699,7 +2699,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     }).catch(() => null)
     if (!billing?.ok) {
       reply.raw.write(
-        `data: ${JSON.stringify({ error: billing?.message ?? '积分服务暂不可用,请稍后重试' })}\n\n`,
+        `data: ${JSON.stringify({ error: billing?.message ?? '智汇值服务暂不可用,请稍后重试' })}\n\n`,
       )
       reply.raw.end()
       return
