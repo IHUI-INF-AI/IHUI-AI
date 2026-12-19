@@ -5875,6 +5875,20 @@ if ($webBg) {
                     if ($sj.active -eq $webTarget) {
                         $webSwitchSeen = $true
                         Log "OK    web 蓝绿状态已切换 active=$webTarget(旧色排空与 ai-service 重启并行进行)"
+                        # R50：切流后立刻后台触发边缘合并包重建 + 边缘服务重启。
+                        # 原来要等外部守望下一轮拉起，切换后 2~6 分钟里合并包清单被判过期，
+                        # 边缘退回未优化的原始分片 HTML/JS（首屏明显变慢）。部署服务以系统身份运行，
+                        # 从这里拉起的隐藏守望可同步新清单并让新脚本立即生效；失败只记日志不阻断部署。
+                        try {
+                            $edgeWatchScript = Join-Path $Root 'deploy\win\edge-bundle-watch.mjs'
+                            $edgeWatchNode = Resolve-NodeExe
+                            if ($edgeWatchNode -and (Test-Path -LiteralPath $edgeWatchScript)) {
+                                $edgeWatchProc = Start-Process -FilePath $edgeWatchNode -ArgumentList @($edgeWatchScript) -WorkingDirectory $Root -WindowStyle Hidden -PassThru
+                                Log "[EDGE-WATCH] 切流后已后台触发边缘合并包重建与重载(pid=$($edgeWatchProc.Id))"
+                            } else {
+                                Log "[EDGE-WATCH] WARN 跳过触发(取不到 node 或脚本缺失:$edgeWatchNode / $edgeWatchScript)"
+                            }
+                        } catch { Log "[EDGE-WATCH] WARN 触发失败(不影响本轮发布):$($_.Exception.Message)" }
                         if (-not $script:AiRestartDone) {
                             try {
                                 $script:AiEarlyResult = Invoke-IhuiAiServiceRestart
