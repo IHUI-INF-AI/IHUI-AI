@@ -24,6 +24,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell, AdminPageTitle } from '@/components/common'
+import { ColorField } from '../../color-field'
 
 interface ThemeForm {
   name: string
@@ -52,35 +53,6 @@ const EMPTY_FORM: ThemeForm = {
 }
 
 const FONTS = ['system-ui', 'PingFang SC', 'Microsoft YaHei', 'Arial', 'Helvetica', 'Georgia']
-
-function ColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-label">{label}</Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
-        />
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-8 text-label"
-        />
-      </div>
-    </div>
-  )
-}
 
 export default function EditThemePage() {
   const router = useRouter()

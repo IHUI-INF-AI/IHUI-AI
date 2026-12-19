@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, LogIn, LogOut, QrCode, Settings, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -20,13 +21,7 @@ import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string | null): string {
-  if (!value) return '从未'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+  return formatWechatMonthDayTime(value, '从未')
 }
 
 export default function AccountsPanel({

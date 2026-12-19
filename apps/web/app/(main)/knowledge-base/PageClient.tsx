@@ -28,6 +28,7 @@ import {
   type KnowledgeBaseCategoryItem,
   type KnowledgeBaseListItem,
 } from '@ihui/rn-app/pilot'
+import { toKnowledgeBaseItem, type KBArticle } from './kb-list-item'
 
 const PAGE_SIZE = 20
 
@@ -37,29 +38,9 @@ interface KBCategory {
   count?: number
 }
 
-interface KBArticle {
-  id: string
-  title: string
-  summary?: string | null
-  categoryName?: string | null
-  authorName?: string | null
-  updatedAt?: string | null
-}
-
 interface KBListData {
   list: KBArticle[]
   total: number
-}
-
-function toItem(a: KBArticle): KnowledgeBaseListItem {
-  return {
-    id: a.id,
-    title: a.title,
-    summary: a.summary ?? null,
-    categoryName: a.categoryName ?? null,
-    authorName: a.authorName ?? null,
-    updatedAt: a.updatedAt ?? null,
-  }
 }
 
 export default function KnowledgeBasePageClient() {
@@ -123,7 +104,7 @@ export default function KnowledgeBasePageClient() {
         })
         if (!res.success) throw new Error(res.error || 'loadFailed')
         const data = res.data as KBListData
-        const next = (data.list ?? []).map(toItem)
+        const next = (data.list ?? []).map(toKnowledgeBaseItem)
         setTotal(data.total ?? 0)
         setPage(targetPage)
         setItems((prev) => (mode === 'more' ? [...prev, ...next] : next))

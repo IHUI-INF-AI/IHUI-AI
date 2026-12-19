@@ -32,6 +32,7 @@ import {
   type RepoWikiFileInput,
 } from '@ihui/api-client'
 import { useTheme } from '@/hooks/use-theme'
+import { formatDateTimeFields } from '@/lib/format'
 import { fileExtOf } from '@ihui/shared/utils'
 
 // =============================================================================
@@ -166,17 +167,7 @@ interface PickerWindow {
 // =============================================================================
 
 function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
+  return formatDateTimeFields(iso, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }, { locale: 'zh-CN', empty: iso })
 }
 
 export default function RepoWikiPage() {

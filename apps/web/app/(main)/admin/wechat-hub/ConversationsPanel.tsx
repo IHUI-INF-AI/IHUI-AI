@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
@@ -19,13 +20,7 @@ import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
 function formatTime(value: string | null): string {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+  return formatWechatMonthDayTime(value, '')
 }
 
 function MessageBubble({
