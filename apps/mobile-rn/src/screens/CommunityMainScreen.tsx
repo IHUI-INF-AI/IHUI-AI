@@ -41,7 +41,7 @@ import {
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { showHostToast } from '../host/host-toast'
 import { NavBar } from '../components/NavBar'
-import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -372,7 +372,8 @@ export default function CommunityMainScreen(): React.JSX.Element {
           onPressMore={() => rootNav?.navigate('Main', { screen: 'AiMain' })}
           onVoiceHint={() => showHostToast(labels.voiceHint, { kind: 'info' })}
           onImageHint={() => showHostToast(labels.imageHint, { kind: 'info' })}
-          contentPaddingTop={NAV_CHROME_OVERLAY_HEIGHT}
+          // 共享 CommunityHomeScreen 首块已消费 pagePadTop,这里只让出顶栏壳高,标题栏下沿到首块统一 pagePadTop
+          contentPaddingTop={NAV_CHROME_BAR_HEIGHT}
           // 2026-12-10 单源收口：原硬编码 180 比 tabBarScrollReserve() 的 108 多出 72，
           // 横屏 360dp 屏高下等于一半内容被一段不存在的"预留"挤掉（h5 分类 chip 被切）。
           contentPaddingBottom={tabBarScrollReserve(insets.bottom)}

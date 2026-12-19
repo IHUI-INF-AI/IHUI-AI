@@ -952,7 +952,8 @@ const styles = StyleSheet.create({
   // 总管入口卡(2026-12-17):共享 BrandHero 承接暖金纸感 / 墨色双主题品牌锚点,
   // 只保留页面级外边距;卡内排版、图标槽、星芒纹理统一由组件单一源维护。
   masterEntry: {
-    marginTop: rnSpacing['sm-loose'],
+    // 顶部呼吸统一由外层 NAV_CHROME_OVERLAY_HEIGHT 里的 pagePadTop 承担,
+    // 这里不再叠自己的 marginTop(2026-12-19 顶部间距全页统一)。
     marginHorizontal: rnSpacingFor.pagePadX,
   },
   viewSwitch: {

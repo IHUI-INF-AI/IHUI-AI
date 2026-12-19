@@ -215,6 +215,7 @@ export function ResourcesScreen() {
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
           paddingHorizontal: rnSpacingFor.pagePadX,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
@@ -285,6 +286,7 @@ export function ResourcesScreen() {
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
           paddingHorizontal: rnSpacingFor.pagePadX,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

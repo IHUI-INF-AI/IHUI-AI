@@ -219,7 +219,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingVertical: rnSpacing['sm-loose'],
+    // 标题栏下沿到首块统一 pagePadTop;下沿沿用原 sm-loose 档
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacing['sm-loose'],
   },
   // 外层裸 Pressable 的命中层:只承接行内等分这一条纯布局档,不画任何底色/描边。
   entryBtnHit: {

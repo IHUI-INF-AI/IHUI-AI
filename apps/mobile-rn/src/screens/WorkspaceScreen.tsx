@@ -311,7 +311,11 @@ export function WorkspaceScreen() {
         value={tab}
         onChange={(id) => setTab(id as TabKey)}
         colorScheme={resolvedTheme}
-        style={{ marginHorizontal: rnSpacingFor.pagePadX, marginBottom: rnSpacing.sm }}
+        style={{
+          marginTop: rnSpacingFor.pagePadTop,
+          marginHorizontal: rnSpacingFor.pagePadX,
+          marginBottom: rnSpacing.sm,
+        }}
         testID="workspace-tab-switch"
       />
 

@@ -6,9 +6,10 @@
  * PageFrame 间距角色回归锁(2026-12-16,李总「容器上下间距要统一唯一」)。
  *
  * 钉的是三件事,全部取自唯一角色而非硬编码数字:
- *   1. 页面顶部呼吸 = rnSpacingFor.pagePadTop(改 spacing.ts 一处全站同步);
+ *   1. 页面顶部呼吸 = rnSpacingFor.pagePadTop(改 spacing.ts 一处全站同步),有页头时锁死为
+ *      「页头高 + pagePadTop」,屏内写更大的 paddingTop 也不得放大顶部呼吸(2026-12-19);
  *   2. 页面底部留白 = rnSpacingFor.pageBottom,没自己写 paddingBottom 的屏一律取角色;
- *   3. 屏内写了更大值(TabBar 遮挡预留 96 等)必须保留,不被骨架兜底值冲掉;
+ *   3. 屏内写了更大的底部值(TabBar 遮挡预留 96 等)必须保留,不被骨架兜底值冲掉;
  *   4. 页面水平留白 = rnSpacingFor.pagePadX,屏内旧 paddingHorizontal 被骨架 gut 覆盖不叠加;
  *   5. 固定顶部区(搜索条/分类条/错误条)与主滚动体走同一条 gut 竖线(2026-12-16 真机「我的订单」实证):
  *      固定区每个元素由骨架包一层 paddingHorizontal: gut,主滚动体自己吃 gut,两者不叠成 32dp。
@@ -108,7 +109,7 @@ describe('PageFrame 间距唯一角色', () => {
     expect(contentStyleOf(container).paddingBottom).toBe(96)
   })
 
-  it('屏内写了更大的 paddingTop:保留为屏内额外上边距(页头高 + 屏内值)', () => {
+  it('屏内写了更大的 paddingTop:顶部呼吸仍锁死为 页头高 + pagePadTop(统一唯一数值)', () => {
     const { container } = render(
       createElement(
         PageFrame,
@@ -116,8 +117,8 @@ describe('PageFrame 间距唯一角色', () => {
         createElement(ScrollView as never, { contentContainerStyle: { paddingTop: 24 } }, 'x'),
       ),
     )
-    // 24 > pagePadTop 时呼吸归零,总上边距 = 页头高 + 屏内 24
-    expect(contentStyleOf(container).paddingTop).toBe(FRAME_HEADER_INITIAL + 24)
+    // 2026-12-19 起有页头时统一锁死 pagePadTop,屏内 24 不再放大顶部间距
+    expect(contentStyleOf(container).paddingTop).toBe(FRAME_HEADER_INITIAL + rnSpacingFor.pagePadTop)
   })
 
   it('非滚动体兜底分支:同样带 pagePadTop 呼吸与 pageBottom 底部留白', () => {
