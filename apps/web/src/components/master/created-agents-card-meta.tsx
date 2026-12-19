@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
 
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { formatDateTimeFields } from '@/lib/format'
 import type { AiAssistContext } from '@ihui/types/ai-assist'
 
 export interface AgentDefinitionView {
@@ -55,9 +56,11 @@ export const SCOPE_LABELS: Record<string, string> = {
 }
 
 export function dateText(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+  return formatDateTimeFields(
+    iso,
+    { month: 'numeric', day: 'numeric' },
+    { locale: 'zh-CN', empty: '' },
+  )
 }
 
 /**

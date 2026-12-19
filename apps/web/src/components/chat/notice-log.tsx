@@ -29,6 +29,7 @@ import { Info } from 'lucide-react'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
 import { groupNoticesForDisplay } from '@ihui/shared/chat/notice-log'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { formatDateTimeFields } from '@/lib/format'
 
 // success/error/warning 语义走全端真相源(不再两端各用旧别名 X/AlertTriangle);
 // info 真相源无对应语义 key,保留 Info。
@@ -47,8 +48,11 @@ const COLORS: Readonly<Record<NoticeKind, string>> = {
 }
 
 function fmtTime(ts: number): string {
-  const d = new Date(ts)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return formatDateTimeFields(
+    ts,
+    { hour: '2-digit', minute: '2-digit' },
+    { locale: null, hour12: false, empty: '' },
+  )
 }
 
 /** 渲染一簇提示(挂在某条消息之后;空簇返回 null,不占位) */

@@ -19,6 +19,7 @@ import { StreamRow, useLiveElapsed } from '@/components/chat/stream/stream-ui'
 import { streamKindForTool } from '@/components/ai/progress-sections/tool-category'
 import { computeMessageCostCny, formatCompactTokens, useModelPriceCny } from './use-model-price'
 import { formatCny, formatUsd } from '@/lib/display-currency'
+import { formatDateTimeFields } from '@/lib/format'
 
 /**
  * next-intl locale → 等待池 locale;未知回退 zh-CN(不抛错)。
@@ -176,10 +177,11 @@ export function formatMessageTimestamp(
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate()
-  const timeText =
-    format === '12h'
-      ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true })
-      : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const timeText = formatDateTimeFields(
+    d,
+    { hour: '2-digit', minute: '2-digit' },
+    { locale: null, hour12: format === '12h', empty: '' },
+  )
   if (sameDay) return timeText
   const mo = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
