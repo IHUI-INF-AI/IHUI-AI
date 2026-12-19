@@ -64,7 +64,7 @@ function parseDigest(markdown: string): Block[] {
         flushList()
         list = { ordered: true, items: [] }
       }
-      list.items.push(ordered[1].trim())
+      list.items.push(ordered[1]!.trim())
       continue
     }
     flushList()
