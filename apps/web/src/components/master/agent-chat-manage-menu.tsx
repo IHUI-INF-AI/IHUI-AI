@@ -45,7 +45,10 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
       if (wrapRef.current?.contains(event.target as Node)) return
+      // 焦点还在菜单里（键盘打开后点空白处）时还给「管理」按钮，别让焦点落到页面根部。
+      const hadFocus = wrapRef.current?.contains(document.activeElement)
       setOpen(false)
+      if (hadFocus) buttonRef.current?.focus()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       // 菜单打开时焦点可能已 Tab 到抽屉别处，这时方向键不该被这个菜单截走。
@@ -100,6 +103,8 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
                 data-testid={item.testId}
                 onClick={() => {
                   setOpen(false)
+                  // 先还焦点再执行动作：若动作会打开抽屉/确认框，关闭后焦点能回到「管理」按钮。
+                  buttonRef.current?.focus()
                   item.onSelect()
                 }}
                 className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption transition ${
