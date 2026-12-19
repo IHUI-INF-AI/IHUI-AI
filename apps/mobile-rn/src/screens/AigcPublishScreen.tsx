@@ -51,19 +51,23 @@ export default function AigcPublishScreen() {
   /** 真实上传进度端口:0-100,来自 expo UploadTask 的 bytesSent/totalBytes;undefined = 未知 */
   const [uploadProgress, setUploadProgress] = useState<number | undefined>(undefined)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [urlInput, setUrlInput] = useState('')
 
   const addFileByUrl = () => {
     const url = urlInput.trim()
     if (!url) {
       setError(t('aigcPublish.errorNoUrl'))
+      setToastError('')
       return
     }
     if (files.length >= 5) {
       setError(t('aigcPublish.errorMaxFiles'))
+      setToastError('')
       return
     }
     setError('')
+    setToastError('')
     setFiles((prev) => [...prev, { id: `file-${Date.now()}`, url }])
     setUrlInput('')
   }
@@ -73,6 +77,7 @@ export default function AigcPublishScreen() {
     uploadingRef.current = true
     if (files.length >= 5) {
       setError(t('aigcPublish.errorMaxFiles'))
+      setToastError('')
       uploadingRef.current = false
       return
     }
@@ -95,6 +100,7 @@ export default function AigcPublishScreen() {
       setUploading(true)
       setUploadProgress(0)
       setError('')
+      setToastError('')
       const isVideo = asset.type === 'video'
       const res = await uploadFileWithProgress(
         {
@@ -113,10 +119,10 @@ export default function AigcPublishScreen() {
         const url = resolveFileUrl(res.data.path)
         setFiles((prev) => [...prev, { id: res.data!.id, url }])
       } else {
-        setError(apiFailureToText(res, t('aigcPublish.errorUploadFailed')))
+        setToastError(apiFailureToText(res, t('aigcPublish.errorUploadFailed')))
       }
     } catch {
-      if (mountedRef.current) setError(t('aigcPublish.errorPickFailed'))
+      if (mountedRef.current) setToastError(t('aigcPublish.errorPickFailed'))
     } finally {
       uploadingRef.current = false
       if (mountedRef.current) {
@@ -129,6 +135,7 @@ export default function AigcPublishScreen() {
   const removeFile = (id: string) => setFiles((prev) => prev.filter((f) => f.id !== id))
 
   const validate = (): boolean => {
+    setToastError('')
     if (workType === 'text') {
       if (!textContent.trim()) {
         setError(t('aigcPublish.errorNoText'))
@@ -157,6 +164,7 @@ export default function AigcPublishScreen() {
   const onSubmit = async () => {
     if (!validate()) return
     setSaving(true)
+    setToastError('')
     try {
       const res = await createAigcTask({
         type: workType,
@@ -173,10 +181,10 @@ export default function AigcPublishScreen() {
           { text: t('common.ok'), onPress: () => navigation.goBack() },
         ])
       } else {
-        setError(apiFailureToText(res, t('aigcPublish.errorPublishFailed')))
+        setToastError(apiFailureToText(res, t('aigcPublish.errorPublishFailed')))
       }
     } catch {
-      setError(t('aigcPublish.errorPublishRetry'))
+      setToastError(t('aigcPublish.errorPublishRetry'))
     } finally {
       setSaving(false)
     }
@@ -198,6 +206,7 @@ export default function AigcPublishScreen() {
       uploading={uploading}
       uploadProgress={uploadProgress}
       error={error}
+      toastError={toastError}
       onWorkTypeChange={(wt) => {
         setWorkType(wt)
         setFiles([])

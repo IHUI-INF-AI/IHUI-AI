@@ -27,6 +27,8 @@ export function useAgentCreateModel({
   onSubmit: (draft: AgentCreateDraft) => void | Promise<void>
 }) {
   const t = useTranslations('agentCreateModel')
+  // 只把失败文案字符串放进依赖：翻译函数若每次渲染都换新，会把团队列表拉取变成循环。
+  const teamsLoadFailedText = t('teamsLoadFailed')
   const [displayName, setDisplayName] = useState('')
   const [role, setRole] = useState('custom')
   const [scope, setScope] = useState<'personal' | 'team'>('personal')
@@ -59,12 +61,12 @@ export function useAgentCreateModel({
         if (alive) setTeams(list ?? [])
       })
       .catch(() => {
-        if (alive) setTeamsError(t('teamsLoadFailed'))
+        if (alive) setTeamsError(teamsLoadFailedText)
       })
     return () => {
       alive = false
     }
-  }, [t])
+  }, [teamsLoadFailedText])
 
   const toolOptions = useMemo(() => Array.from(new Set(knownTools)).sort(), [knownTools])
   const skillOptions = useMemo(() => Array.from(new Set(knownSkills)).sort(), [knownSkills])

@@ -557,7 +557,15 @@
     "ctxCloseRight": "右側のタブを閉じる",
     "ctxCopied": "URL をコピーしました",
     "reopenNone": "再開できるタブがありません",
-    "tabActionFailed": "操作に失敗: {error}"
+    "tabActionFailed": "操作に失敗: {error}",
+    "pageToolsSendScreenshot": "スクリーンショットを撮ってチャットに送信",
+    "pageToolsSendPage": "現在のページをチャットに送信",
+    "sendScreenshotDone": "ページのスクリーンショットをチャットに追加しました",
+    "sendScreenshotFailed": "スクリーンショットのチャット送信に失敗: {error}",
+    "sendPageDone": "現在のページをチャットに追加しました",
+    "sendPageFailed": "ページのチャット送信に失敗: {error}",
+    "sendPageEmpty": "このページには送信できる内容がありません",
+    "chatUnavailable": "チャット入力欄が開いていません。AI チャットを開いて再試行してください。"
   },
   "a11y": {
     "download": "ダウンロード",

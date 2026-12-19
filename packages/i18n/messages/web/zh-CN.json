@@ -557,7 +557,15 @@
     "ctxCloseRight": "关闭右侧标签页",
     "ctxCopied": "已复制网址",
     "reopenNone": "没有可恢复的标签页",
-    "tabActionFailed": "操作失败：{error}"
+    "tabActionFailed": "操作失败：{error}",
+    "pageToolsSendScreenshot": "截图并发送到对话",
+    "pageToolsSendPage": "将当前页发送到对话",
+    "sendScreenshotDone": "已将页面截图添加到对话",
+    "sendScreenshotFailed": "截图发送到对话失败：{error}",
+    "sendPageDone": "已将当前页内容添加到对话",
+    "sendPageFailed": "发送当前页到对话失败：{error}",
+    "sendPageEmpty": "当前页面没有可发送的内容",
+    "chatUnavailable": "对话框未打开，请打开 AI 对话后重试"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",

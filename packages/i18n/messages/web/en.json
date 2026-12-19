@@ -557,7 +557,15 @@
     "ctxCloseRight": "Close tabs to the right",
     "ctxCopied": "URL copied",
     "reopenNone": "No closed tab to reopen",
-    "tabActionFailed": "Action failed: {error}"
+    "tabActionFailed": "Action failed: {error}",
+    "pageToolsSendScreenshot": "Capture screenshot and send to chat",
+    "pageToolsSendPage": "Send current page to chat",
+    "sendScreenshotDone": "Page screenshot added to chat",
+    "sendScreenshotFailed": "Failed to send screenshot to chat: {error}",
+    "sendPageDone": "Current page added to chat",
+    "sendPageFailed": "Failed to send page to chat: {error}",
+    "sendPageEmpty": "Nothing on this page to send",
+    "chatUnavailable": "Chat composer is not open. Open AI chat and try again."
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",

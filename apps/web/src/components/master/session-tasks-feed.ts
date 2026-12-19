@@ -59,6 +59,9 @@ export function titleOf(run: MasterRunView, t: SessionTasksT): string {
 
 export function useSessionTasks(sessionId?: string) {
   const t = useTranslations('masterSessionTasks')
+  // 翻译函数走 ref：任务轮询依赖不再随每次渲染变化，避免 8 秒轮询被反复重挂、重复拉取。
+  const tRef = React.useRef(t)
+  tRef.current = t
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
   const [expanded, setExpanded] = React.useState(false)
   const [openLogsFor, setOpenLogsFor] = React.useState<string | null>(null)
@@ -74,7 +77,7 @@ export function useSessionTasks(sessionId?: string) {
       const data = await api<{ items?: MasterRunView[] }>(
         `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=50&excludeHidden=1`,
         undefined,
-        t,
+        tRef.current,
       )
       const items = (data.items ?? [])
         .filter((run) => !run.parentRunId)
@@ -84,7 +87,7 @@ export function useSessionTasks(sessionId?: string) {
       // 首轮取不到就保持 null（整条不渲染）；已有数据时保持上一轮，不闪空。
       // 成功返回空 items 才代表「确实没有任务」。
     }
-  }, [sessionId, t])
+  }, [sessionId])
 
   React.useEffect(() => {
     setRuns(null)

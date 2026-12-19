@@ -76,9 +76,7 @@ function durationText(
   if (seconds < 60) return t('durationSec', { seconds })
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return rest > 0
-    ? t('durationMinSec', { minutes, seconds: rest })
-    : t('durationMin', { minutes })
+  return rest > 0 ? t('durationMinSec', { minutes, seconds: rest }) : t('durationMin', { minutes })
 }
 
 function titleOf(run: MasterRunView, t: NudgeT): string {
@@ -101,6 +99,9 @@ interface RunReport {
 
 export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
   const t = useTranslations('masterNudge')
+  // 翻译函数走 ref：轮询回调与结果播报副作用保持稳定，不随每次渲染重挂或重复请求。
+  const tRef = React.useRef(t)
+  tRef.current = t
   const pending = useMasterPendingCount()
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
   const [report, setReport] = React.useState<RunReport | null>(null)
@@ -110,13 +111,13 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     try {
       const data = await api<{ items?: MasterRunView[] }>(
         `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
-        t,
+        tRef.current,
       )
       setRuns(data.items ?? [])
     } catch {
       // 取不到就保持上一轮：一条已经说过的提醒，不该因为一次网络抖动突然消失。
     }
-  }, [sessionId, t])
+  }, [sessionId])
 
   React.useEffect(() => {
     setRuns(null)
@@ -148,17 +149,19 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     const latest = pickFinishedRunsSince(runs, since)[0]
     if (!latest) return
     advanceReportWatermark(storage, key, latest.endedAt ?? new Date().toISOString())
-    const title = titleOf(latest, t)
+    const title = titleOf(latest, tRef.current)
     if (latest.status === 'succeeded') {
       const parts: string[] = []
-      if (latest.artifactCount > 0) parts.push(t('artifactCount', { count: latest.artifactCount }))
-      const spent = durationText(latest.startedAt ?? latest.createdAt, latest.endedAt, t)
-      if (spent) parts.push(t('durationCost', { duration: spent }))
+      if (latest.artifactCount > 0) {
+        parts.push(tRef.current('artifactCount', { count: latest.artifactCount }))
+      }
+      const spent = durationText(latest.startedAt ?? latest.createdAt, latest.endedAt, tRef.current)
+      if (spent) parts.push(tRef.current('durationCost', { duration: spent }))
       setReport({
         runId: latest.id,
         ok: true,
-        title: t('resultTitle'),
-        detail: t('resultDetail', {
+        title: tRef.current('resultTitle'),
+        detail: tRef.current('resultDetail', {
           title,
           parts: parts.length > 0 ? `，${parts.join('，')}` : '',
         }),
@@ -168,11 +171,14 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
       setReport({
         runId: latest.id,
         ok: false,
-        title: t('failedTitle'),
-        detail: t('failedDetail', { title, reasonPart: reason ? `：${reason}` : '' }),
+        title: tRef.current('failedTitle'),
+        detail: tRef.current('failedDetail', {
+          title,
+          reasonPart: reason ? `：${reason}` : '',
+        }),
       })
     }
-  }, [runs, sessionId, t])
+  }, [runs, sessionId])
 
   const pendingCount = pending ?? 0
 

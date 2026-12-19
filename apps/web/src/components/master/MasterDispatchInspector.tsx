@@ -40,6 +40,7 @@ interface MasterDispatchInspectorProps {
 export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProps) {
   const t = useTranslations('masterDispatch')
   const roleT = useTranslations('masterAgentForm')
+  const listFailedText = t('listFailed')
   const locale = useLocale()
   const [dispatches, setDispatches] = useState<SubagentDispatch[]>([])
   const [listLoading, setListLoading] = useState(false)
@@ -51,18 +52,21 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
   const stackId = `dispatch-inspector:${useId()}`
   useMasterOverlayTrap(stackId, panelRef, onClose)
 
-  const loadList = useCallback(async (silent = false) => {
-    if (!silent) setListLoading(true)
-    try {
-      const result = await getAllSubagentDispatches({ limit: 100 })
-      setDispatches(result.dispatches ?? [])
-      setListError('')
-    } catch (err) {
-      setListError(describeMasterError(err, t('listFailed')))
-    } finally {
-      if (!silent) setListLoading(false)
-    }
-  }, [t])
+  const loadList = useCallback(
+    async (silent = false) => {
+      if (!silent) setListLoading(true)
+      try {
+        const result = await getAllSubagentDispatches({ limit: 100 })
+        setDispatches(result.dispatches ?? [])
+        setListError('')
+      } catch (err) {
+        setListError(describeMasterError(err, listFailedText))
+      } finally {
+        if (!silent) setListLoading(false)
+      }
+    },
+    [listFailedText],
+  )
 
   // 有在跑的单就 2.5 秒一拍，静止 12 秒；页面隐藏不跑，切回来立即补一拍。
   const hasActive = dispatches.some(
@@ -156,7 +160,9 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               {listError}
             </MasterInlineNotice>
           ) : listLoading && dispatches.length === 0 ? (
-            <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loadingList')}</p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">
+              {t('loadingList')}
+            </p>
           ) : dispatches.length === 0 ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">
               {t('emptyList')}
@@ -184,8 +190,12 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-                      {dispatch.agentRole && <span>{roleT(masterRoleLabelKey(dispatch.agentRole))}</span>}
-                      <span>· {t('dispatchedAt', { time: timeText(dispatch.createdAt, locale) })}</span>
+                      {dispatch.agentRole && (
+                        <span>{roleT(masterRoleLabelKey(dispatch.agentRole))}</span>
+                      )}
+                      <span>
+                        · {t('dispatchedAt', { time: timeText(dispatch.createdAt, locale) })}
+                      </span>
                       <span>{t('dispatchNumber', { id: dispatch.id.slice(0, 8) })}</span>
                     </div>
                   </TapTarget>

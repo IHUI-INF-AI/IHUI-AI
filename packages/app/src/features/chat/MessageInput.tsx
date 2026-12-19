@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 import type { MessageInputAgentVariable, MessageInputFile, MessageInputProps } from '../../types'
 import {
@@ -340,7 +341,7 @@ export function MessageInput({
         </View>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
     </View>
   )
 }
@@ -501,12 +502,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    errorText: {
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
   })
 }

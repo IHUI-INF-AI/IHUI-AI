@@ -1087,14 +1087,46 @@ async fn capture_page(app: &AppHandle, docked: bool) -> Result<Value, String> {
 /// 内部抓帧只问渲染器要一帧 —— 窗口在后台、被遮挡、最小化都能拿到正确画面,零打扰。
 #[cfg(windows)]
 async fn capture_webview(app: &AppHandle) -> Result<Value, String> {
+    let webview = crate::embedded_browser::active_webview(app)
+        .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    capture_webview_frame(&webview).await
+}
+
+/// 停靠浏览器“页面工具”里的截图（用户主动触发，不走 AI 控制权闸门）。
+/// 用户点过页面即进入 user_taken 态，若复用 `embedded_browser_agent` 会被
+/// `USER_TAKEOVER` 拦下；这里直接对活动停靠 webview 抓帧，失败再退回屏幕抓取。
+pub(crate) async fn capture_dock_for_user(app: &AppHandle) -> Result<Value, String> {
+    #[cfg(windows)]
+    {
+        if let Some(webview) = crate::embedded_browser_dock::active_webview(app) {
+            match capture_webview_frame(&webview).await {
+                Ok(mut value) => {
+                    value["docked"] = json!(true);
+                    return Ok(value);
+                }
+                Err(inner) => {
+                    return capture_dock(app).map_err(|screen| {
+                        format!("内部抓帧失败({inner});屏幕抓取也失败({screen})")
+                    });
+                }
+            }
+        }
+        capture_dock(app)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("停靠浏览器截图仅支持 Windows".to_string())
+    }
+}
+
+#[cfg(windows)]
+async fn capture_webview_frame(webview: &tauri::webview::Webview) -> Result<Value, String> {
     use base64::Engine;
     use std::sync::mpsc;
     use webview2_com::CapturePreviewCompletedHandler;
     use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
     use windows::Win32::System::Com::IStream;
-
-    let webview = crate::embedded_browser::active_webview(app)
-        .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
     let (tx, rx) = mpsc::channel::<Result<Vec<u8>, String>>();
     let tx_fail = tx.clone();
     let delivered = webview.with_webview(move |pw| {

@@ -5,16 +5,13 @@
 /** 注册台的四段副作用（2026-12-10 O76 第十二刀）：加载/轮询、让宽、总管名、切视图复位。 */
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { masterApi as api } from './master-api'
 import { isMasterOpsView } from './registry-console-meta'
-import {
-  type ConsoleView,
-  type MasterProfileView,
-} from './registry-console-shared'
+import { type ConsoleView, type MasterProfileView } from './registry-console-shared'
 
 export interface RegistryConsoleEffectsArgs {
   embedded: boolean
@@ -46,6 +43,9 @@ export function useRegistryConsoleEffects({
   setSelected,
 }: RegistryConsoleEffectsArgs) {
   const t = useTranslations('registryConsole')
+  // 翻译函数走 ref：改标题的副作用不再因翻译函数换新而每次渲染重跑；masterName 变时仍会更新标题。
+  const tRef = useRef(t)
+  tRef.current = t
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
     // 否则未登录或注册表接口暂不可用时会弹错,而用户只是想在总管首页看这次产物。
@@ -97,9 +97,9 @@ export function useRegistryConsoleEffects({
       monetize: 'docMonetize',
       collab: 'docCollab',
     }
-    const label = t(keys[view] ?? 'docArtifacts')
-    document.title = t('docTitle', { name: masterName, label })
-  }, [masterName, t, view])
+    const label = tRef.current(keys[view] ?? 'docArtifacts')
+    document.title = tRef.current('docTitle', { name: masterName, label })
+  }, [masterName, view])
 
   useEffect(() => {
     if (view !== 'approvals') {

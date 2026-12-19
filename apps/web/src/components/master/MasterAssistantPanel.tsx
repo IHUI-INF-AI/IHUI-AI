@@ -34,6 +34,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 
 export function MasterAssistantPanel() {
   const t = useTranslations('masterQuickLinks')
+  const defaultMasterNameText = t('defaultMasterName')
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   // 停靠面板也把「当前这一页」带给总管（2026-12-16）：此前只有桌面悬浮窗
@@ -63,7 +64,7 @@ export function MasterAssistantPanel() {
       try {
         const profile = await masterPanelApi<MasterProfileView>('/api/master/profile')
         if (!alive) return
-        setMasterName(profile.displayName || t('defaultMasterName'))
+        setMasterName(profile.displayName || defaultMasterNameText)
         if (profile.maxLength) setMaxLength(profile.maxLength)
       } catch {
         // 未登录/接口暂不可用时保持默认名,不阻断对话。
@@ -72,7 +73,7 @@ export function MasterAssistantPanel() {
     return () => {
       alive = false
     }
-  }, [t])
+  }, [defaultMasterNameText])
 
   async function renameMaster(next: string) {
     const profile = await masterPanelApi<MasterProfileView>('/api/master/profile', {

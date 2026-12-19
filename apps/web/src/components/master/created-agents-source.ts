@@ -40,6 +40,10 @@ export interface BulkActionReceipt {
 
 export function useCreatedAgentsSource() {
   const t = useTranslations('createdAgentsSource')
+  // 稳定文案依赖：避免翻译函数换新导致轮询回调/事件监听反复重挂与重复请求。
+  const loadFailedText = t('loadFailed')
+  const loadUnifiedFailedText = t('loadUnifiedFailed')
+  const createFailedText = t('createFailed')
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -210,12 +214,12 @@ export function useCreatedAgentsSource() {
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(describeMasterError(err, t('loadFailed')))
+        setError(describeMasterError(err, loadFailedText))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [t, view],
+    [loadFailedText, view],
   )
 
   /**
@@ -279,14 +283,14 @@ export function useCreatedAgentsSource() {
           setUnifiedError('')
           setUnifiedStale(true)
         } else {
-          setUnifiedError(describeMasterError(err, t('loadUnifiedFailed')))
+          setUnifiedError(describeMasterError(err, loadUnifiedFailedText))
         }
       } finally {
         unifiedAtRef.current = Date.now()
         if (!silent) setUnifiedLoading(false)
       }
     },
-    [hydrateUnifiedDetails, t],
+    [hydrateUnifiedDetails, loadUnifiedFailedText],
   )
 
   /**
@@ -330,12 +334,12 @@ export function useCreatedAgentsSource() {
         await load(true)
         await loadUnified(true)
       } catch (err) {
-        setCreateError(describeMasterError(err, t('createFailed')))
+        setCreateError(describeMasterError(err, createFailedText))
       } finally {
         setCreating(false)
       }
     },
-    [creating, load, loadUnified, t],
+    [createFailedText, creating, load, loadUnified],
   )
 
   // 对话里刚把某个智能体停用/启用/删除/改完，列表要当场跟着变；
