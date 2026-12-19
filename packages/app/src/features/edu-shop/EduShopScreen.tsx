@@ -309,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
     // 切换条外观交给唯一分段页签,这里只留外边距
     tabSwitch: { marginBottom: rnSpacing.md },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    list: { gap: rnSpacing.md },
+    list: { gap: rnSpacingFor.cardGap },
     listGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

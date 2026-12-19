@@ -755,7 +755,7 @@ function createStyles(tk: AppThemeTokens) {
     productCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     },
     productTitle: {
       fontSize: rnType.title.size,

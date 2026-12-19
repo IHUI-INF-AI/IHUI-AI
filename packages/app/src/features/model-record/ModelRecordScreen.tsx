@@ -558,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     content: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     // 统计卡:两列自适应(flexBasis 定宽格必须带 minWidth,读数才不被压折)
     statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -641,7 +641,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
-    listBody: { gap: rnSpacing.md },
+    listBody: { gap: rnSpacingFor.cardGap },
     // 记录卡片
     recordCard: {
       ...cardSurface(tk),

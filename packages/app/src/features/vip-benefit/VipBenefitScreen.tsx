@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardIcon: {
@@ -410,7 +410,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionGap: { marginTop: rnSpacing.lg },
     tierCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       overflow: 'hidden',
     },
     tierHead: {

@@ -567,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollBody: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     noticeBar: {
       marginBottom: rnSpacing.sm,
@@ -725,7 +725,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacingFor.cardGap,
     },
     dispatchInput: {
       minHeight: rnControlHeight.touch * 1.4,

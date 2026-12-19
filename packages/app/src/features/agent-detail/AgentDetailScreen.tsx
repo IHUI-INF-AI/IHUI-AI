@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     capabilitiesCard: {
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,

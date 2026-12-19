@@ -235,7 +235,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      margin: rnSpacing['sm-loose'],
+      marginVertical: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },

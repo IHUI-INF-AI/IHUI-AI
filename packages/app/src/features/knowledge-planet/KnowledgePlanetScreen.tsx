@@ -148,7 +148,7 @@ function createStyles(tk: AppThemeTokens) {
     flex: { flex: 1 } as ViewStyle,
     list: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     } as ViewStyle,
     itemCard: {
       ...cardSurface(tk),
@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     } as ViewStyle,
     planetIcon: {

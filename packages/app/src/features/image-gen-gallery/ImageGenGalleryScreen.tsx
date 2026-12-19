@@ -5,13 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -210,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
     },
     column: { gap: rnSpacing['sm-loose'] },
     header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },

@@ -176,7 +176,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       padding: rnSpacing.lg,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     rowMain: {
       flex: 1,

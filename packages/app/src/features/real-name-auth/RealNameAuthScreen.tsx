@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     statusLabel: {
       fontSize: rnType.body.size,

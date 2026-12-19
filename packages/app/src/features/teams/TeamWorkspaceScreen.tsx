@@ -515,7 +515,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    tabBody: { gap: rnSpacing.sm },
+    tabBody: { gap: rnSpacingFor.cardGap },
     rowCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

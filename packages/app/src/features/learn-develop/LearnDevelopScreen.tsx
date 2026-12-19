@@ -276,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'stretch',
       marginTop: rnSpacing['2xs'],
     } as ViewStyle,
-    courseList: { gap: rnSpacing.sm } as ViewStyle,
+    courseList: { gap: rnSpacingFor.cardGap } as ViewStyle,
     courseCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

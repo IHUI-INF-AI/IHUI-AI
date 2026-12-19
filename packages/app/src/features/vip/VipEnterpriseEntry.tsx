@@ -53,7 +53,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     head: { flexDirection: 'row', alignItems: 'flex-start' },

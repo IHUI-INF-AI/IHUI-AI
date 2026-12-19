@@ -596,7 +596,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     sectionTitle: {
       fontSize: rnType.title.size,

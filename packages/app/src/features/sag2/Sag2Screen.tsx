@@ -419,7 +419,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       borderColor: tk.line.selected,
     } as ViewStyle,
-    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.line.containerStrong } as ViewStyle,
+    badgeMuted: {
+      backgroundColor: tk.surface.muted,
+      borderColor: tk.line.containerStrong,
+    } as ViewStyle,
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
@@ -506,7 +509,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     } as TextStyle,
 
-    resultList: { gap: rnSpacing.sm } as ViewStyle,
+    resultList: { gap: rnSpacingFor.cardGap } as ViewStyle,
     resultCard: {
       ...cardSurface(tk),
       padding: rnSpacing.sm,

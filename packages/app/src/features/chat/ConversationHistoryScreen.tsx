@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     },
     rowIcon: {
       width: 40,

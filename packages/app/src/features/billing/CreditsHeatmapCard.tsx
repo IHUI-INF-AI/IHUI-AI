@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       // 水平留白由页面骨架 PageFrame 统一给(pagePadX),卡片自身不再垫 marginHorizontal,
       // 否则「订单页」热力图会比搜索框/订单卡窄一圈(2026-12-16 李总真机反馈)。
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },

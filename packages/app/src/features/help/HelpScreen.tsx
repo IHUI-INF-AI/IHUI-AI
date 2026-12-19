@@ -440,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     feedbackCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     fieldLabel: {

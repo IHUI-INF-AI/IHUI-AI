@@ -874,7 +874,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 选择区 */
     filterCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -1039,7 +1039,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 详情 */
     detailCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     detailTitle: {

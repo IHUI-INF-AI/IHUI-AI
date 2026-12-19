@@ -197,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     desc: { ...rnType.body, color: tk.text.secondary },
     readOnlyHint: { marginTop: rnSpacing.sm, color: tk.text.medium },

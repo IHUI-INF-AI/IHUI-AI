@@ -235,7 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     questionCard: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     questionTitle: {
       fontSize: rnType.title.size,

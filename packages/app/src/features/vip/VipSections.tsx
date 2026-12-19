@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     plansCard: {
       ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     plansHeader: {

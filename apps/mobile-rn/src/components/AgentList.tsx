@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.line.containerStrong,
-    marginVertical: rnSpacing['2xs'],
+    marginVertical: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.xs,
   },
   rowActive: {

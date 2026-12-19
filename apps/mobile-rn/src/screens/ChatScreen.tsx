@@ -4923,7 +4923,7 @@ const styles = StyleSheet.create({
   // ── D135 执行/交互帧最小可视态 ──
   interactionCard: {
     ...cardSurface(tokens),
-    marginBottom: rnSpacing.sm,
+    marginBottom: rnSpacingFor.cardGap,
     padding: rnSpacing['xs-loose'],
     gap: rnSpacing.xs,
   },

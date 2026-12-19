@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 频道卡 */
     channelCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       overflow: 'hidden',
     },
     coverWrap: {

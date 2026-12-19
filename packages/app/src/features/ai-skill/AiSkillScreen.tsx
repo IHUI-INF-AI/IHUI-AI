@@ -219,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md, // mb-3
+      marginBottom: rnSpacingFor.cardGap, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
       padding: rnSpacing.lg, // p-4
     },

@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 卡片 */
     card: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },

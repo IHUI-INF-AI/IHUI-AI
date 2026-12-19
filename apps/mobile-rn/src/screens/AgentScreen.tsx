@@ -36,7 +36,12 @@ import {
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
-import { AgentScreen as SharedAgentScreen, BarHaloBlurTarget, BrandHero, type AgentScreenItem } from '@ihui/rn-app'
+import {
+  AgentScreen as SharedAgentScreen,
+  BarHaloBlurTarget,
+  BrandHero,
+  type AgentScreenItem,
+} from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
@@ -669,11 +674,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   return (
     <View style={styles.shell}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -968,7 +969,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rnSpacing.md,
+    marginTop: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['sm-loose'],
   },

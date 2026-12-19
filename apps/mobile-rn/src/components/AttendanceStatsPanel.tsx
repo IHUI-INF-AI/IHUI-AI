@@ -194,7 +194,7 @@ function SegmentBar({
 
 function createPanelStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
-    group: { gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
+    group: { gap: rnSpacingFor.cardGap, paddingHorizontal: rnSpacing.lg },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,

@@ -798,7 +798,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['md-loose'],
     },
     treeHeader: {

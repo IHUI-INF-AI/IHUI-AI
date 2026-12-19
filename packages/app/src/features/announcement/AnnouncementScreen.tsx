@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     }, // §4 禁分割线:列表用间距 + 卡面底色对比分隔
     card: {
       ...cardSurface(tk),

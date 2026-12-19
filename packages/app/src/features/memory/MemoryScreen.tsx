@@ -576,7 +576,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 记忆条目卡片 */
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
     },
     entryHeadRow: {

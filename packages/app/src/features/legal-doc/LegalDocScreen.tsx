@@ -165,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     subtitle: {
       fontSize: rnType.body.size,

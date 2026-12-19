@@ -2863,7 +2863,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rnSpacing.xs,
-    marginBottom: rnSpacing['sm-loose'],
+    marginBottom: rnSpacingFor.cardGap,
   },
   levelIntroItemHeader: {
     marginBottom: rnSpacing.sm,

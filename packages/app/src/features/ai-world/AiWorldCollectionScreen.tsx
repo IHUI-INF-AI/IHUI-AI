@@ -194,7 +194,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     listContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     rowCard: {
       ...cardSurface(tk),
@@ -202,7 +202,6 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
     },
     rowCover: {
       width: 48,

@@ -86,7 +86,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     }, // §4 禁分割线:卡片整圈描边 + 间距分隔
     card: {
       ...cardSurface(tk),

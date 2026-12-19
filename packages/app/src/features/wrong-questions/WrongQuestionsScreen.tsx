@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

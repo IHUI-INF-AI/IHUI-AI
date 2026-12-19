@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.line.containerStrong,
     borderRadius: rnRadiusFor.card,
-    marginTop: rnSpacing['sm-loose'],
+    marginTop: rnSpacingFor.cardGap,
     backgroundColor: tokens.surface.card,
     padding: rnSpacing['sm-loose'],
   } as ViewStyle,

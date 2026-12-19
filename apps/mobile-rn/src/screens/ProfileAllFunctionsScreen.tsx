@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   section: {
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   sectionHeader: {
     ...cardSurface(tokens),

@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flex: 2,
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardTime: {
@@ -395,7 +395,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 2,
       flexDirection: 'row',
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       alignItems: 'center',
     },
     audioCover: {

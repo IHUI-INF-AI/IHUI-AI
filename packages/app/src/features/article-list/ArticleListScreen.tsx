@@ -429,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       borderColor: tk.line.selected,
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     pinnedBadge: {
       ...badgeBox,

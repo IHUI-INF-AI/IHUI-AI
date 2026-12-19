@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       width: '100%',
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       overflow: 'hidden',
       borderWidth: STROKE_WIDTH.hairline,
     },

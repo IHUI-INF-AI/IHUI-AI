@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     /* 空态 */
     emptyCard: {

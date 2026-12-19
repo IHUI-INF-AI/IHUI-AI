@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     newBtn: { alignSelf: 'flex-end' },
     formCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },

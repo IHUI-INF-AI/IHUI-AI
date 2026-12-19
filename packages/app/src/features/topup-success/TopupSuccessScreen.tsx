@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     titleText: {
       fontSize: rnType.heading.size,

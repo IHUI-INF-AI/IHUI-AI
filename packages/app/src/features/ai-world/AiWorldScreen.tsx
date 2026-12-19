@@ -613,7 +613,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 条目卡片 */
     entryCard: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
     },
     entryRow: {
@@ -670,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },
@@ -737,7 +737,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     benchmarkCard: {
       ...cardSurface(tk),
-      margin: rnSpacing.lg,
+      marginVertical: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     benchmarkTitle: {

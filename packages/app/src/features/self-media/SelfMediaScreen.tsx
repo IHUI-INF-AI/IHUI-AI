@@ -376,10 +376,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
-      gap: rnSpacing.md, // gap-3
+      gap: rnSpacingFor.cardGap, // gap-3
     },
     stackGapMd: {
-      gap: rnSpacing['sm-loose'], // gap-2.5
+      gap: rnSpacingFor.cardGap, // gap-2.5
     },
     /* 卡片(技能/记录通用) */
     card: {
@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 结果卡 */
     resultCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.sm, // mt-2
+      marginTop: rnSpacingFor.cardGap, // mt-2
       borderRadius: rnRadiusFor.card, // rounded-md
       padding: rnSpacing['sm-loose'], // p-2.5
     },

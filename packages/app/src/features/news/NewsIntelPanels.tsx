@@ -133,7 +133,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     panel: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     traceCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

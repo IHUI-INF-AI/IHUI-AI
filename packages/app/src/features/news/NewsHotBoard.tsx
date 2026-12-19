@@ -80,7 +80,7 @@ export function NewsHotBoard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     content: {
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing['3xl'],
     },

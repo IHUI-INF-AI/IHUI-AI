@@ -294,7 +294,7 @@ function makeStyles() {
     listBody: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

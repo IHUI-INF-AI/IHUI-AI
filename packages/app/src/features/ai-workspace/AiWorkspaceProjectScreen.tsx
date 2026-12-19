@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 通用卡片区 */
     sectionCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
