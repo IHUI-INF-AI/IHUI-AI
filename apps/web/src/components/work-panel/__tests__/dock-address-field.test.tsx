@@ -1,0 +1,118 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { searchEngineUrl, useWorkPanelStore } from '@/stores/work-panel'
+import { WorkPanelAddressField } from '../dock-address-field'
+import type { WorkPanelAddressFieldProps } from '../dock-address-field'
+
+const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn(async () => null) }))
+
+vi.mock('@/lib/tauri-bridge', () => ({
+  dockedBrowserNavigate: navigateMock,
+}))
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, string | number>) => {
+    if (key === 'searchWith') return `用 ${values?.engine} 搜索 ${values?.query}`
+    if (key === 'addressSuggestionsAria') return '地址栏建议'
+    if (key === 'switchSearchEngineAria') return '切换搜索引擎'
+    if (key === 'addressSuggestBookmarks') return '书签'
+    if (key === 'addressSuggestHistory') return '历史'
+    return key
+  },
+}))
+
+function renderField(overrides: Partial<WorkPanelAddressFieldProps> = {}) {
+  const props: WorkPanelAddressFieldProps = {
+    isReadOnlyPip: false,
+    isDockedMode: true,
+    isSecure: true,
+    isLoading: false,
+    placeholder: '搜索或输入网址',
+    bookmarks: [{ url: 'https://aizhs.top', title: '智汇AI' } as never],
+    history: [{ url: 'https://ai.example.com', title: 'AI 浏览器' } as never],
+    searchEngine: 'bing',
+    onCycleSearchEngine: vi.fn(),
+    onSuggestOpenChange: vi.fn(),
+    runDockAction: async (action) => {
+      await action()
+    },
+    ...overrides,
+  }
+  return { ...render(<WorkPanelAddressField {...props} />), props }
+}
+
+beforeEach(() => {
+  navigateMock.mockClear()
+  useWorkPanelStore.setState({ addressInput: 'ai' })
+})
+
+afterEach(cleanup)
+
+describe('WorkPanelAddressField', () => {
+  it('聚焦后以 combobox/listbox/option 暴露建议，方向键选择并可用回车执行搜索', () => {
+    const { props } = renderField()
+    const input = screen.getByRole('combobox', { name: '搜索或输入网址' }) as HTMLInputElement
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+    expect(input.getAttribute('aria-autocomplete')).toBe('list')
+
+    fireEvent.focus(input)
+    const listbox = screen.getByRole('listbox', { name: '地址栏建议' })
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(input.getAttribute('aria-controls')).toBe(listbox.id)
+    expect(props.onSuggestOpenChange).toHaveBeenLastCalledWith(true)
+
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(4)
+    expect(options.every((option) => option.tabIndex === -1)).toBe(true)
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]!.id)
+    expect(options[0]!.getAttribute('aria-selected')).toBe('true')
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[2]!.id)
+    expect(options[2]!.getAttribute('aria-selected')).toBe('true')
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(navigateMock).toHaveBeenCalledWith(searchEngineUrl('ai', 'bing'))
+  })
+
+  it('建议项上按 Esc 只收起列表并保留输入焦点，继续输入会重新展开', () => {
+    const { props } = renderField()
+    const input = screen.getByRole('combobox') as HTMLInputElement
+    fireEvent.focus(input)
+    const option = screen.getAllByRole('option')[0]!
+    option.focus()
+    expect(document.activeElement).toBe(option)
+
+    fireEvent.keyDown(option, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(input)
+    expect(props.onSuggestOpenChange).toHaveBeenLastCalledWith(false)
+
+    fireEvent.change(input, { target: { value: 'aizhs' } })
+    expect(screen.getByRole('listbox')).toBeTruthy()
+  })
+
+  it('方向键可以选到切换搜索引擎项并用回车触发切换', () => {
+    const { props } = renderField()
+    const input = screen.getByRole('combobox') as HTMLInputElement
+    fireEvent.focus(input)
+    const options = screen.getAllByRole('option')
+
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[3]!.id)
+    expect(options[3]!.getAttribute('aria-selected')).toBe('true')
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(props.onCycleSearchEngine).toHaveBeenCalledTimes(1)
+    expect(navigateMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('listbox')).toBeTruthy()
+  })
+})

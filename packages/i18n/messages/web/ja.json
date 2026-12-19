@@ -544,6 +544,8 @@
     "addressSuggestRecent": "最近の閲覧",
     "addressSuggestBookmarks": "ブックマーク",
     "addressSuggestHistory": "履歴",
+    "addressSuggestionsAria": "アドレスバーの候補",
+    "browserTabsAria": "ブラウザーのタブ",
     "ctxReopenClosed": "閉じたタブを再度開く",
     "ctxDuplicate": "タブを複製",
     "ctxReload": "再読み込み",

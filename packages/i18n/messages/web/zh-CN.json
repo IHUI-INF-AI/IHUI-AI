@@ -544,6 +544,8 @@
     "addressSuggestRecent": "最近访问",
     "addressSuggestBookmarks": "书签",
     "addressSuggestHistory": "历史",
+    "addressSuggestionsAria": "地址栏建议",
+    "browserTabsAria": "浏览器标签页",
     "ctxReopenClosed": "重新打开关闭的标签页",
     "ctxDuplicate": "复制标签页",
     "ctxReload": "刷新",

@@ -544,6 +544,8 @@
     "addressSuggestRecent": "最近造訪",
     "addressSuggestBookmarks": "書籤",
     "addressSuggestHistory": "歷史記錄",
+    "addressSuggestionsAria": "網址列建議",
+    "browserTabsAria": "瀏覽器分頁",
     "ctxReopenClosed": "重新開啟關閉的分頁",
     "ctxDuplicate": "複製分頁",
     "ctxReload": "重新載入",

@@ -544,6 +544,8 @@
     "addressSuggestRecent": "Recent",
     "addressSuggestBookmarks": "Bookmarks",
     "addressSuggestHistory": "History",
+    "addressSuggestionsAria": "Address suggestions",
+    "browserTabsAria": "Browser tabs",
     "ctxReopenClosed": "Reopen closed tab",
     "ctxDuplicate": "Duplicate tab",
     "ctxReload": "Reload",

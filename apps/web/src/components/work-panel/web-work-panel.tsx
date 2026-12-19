@@ -6,20 +6,10 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import {
-  WorkPanel,
-  WebViewFrame,
-  TapTarget,
-  Button,
-  Input,
-  InputShell,
-  InputShellProvider,
-} from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
-  Lock,
-  Loader2,
   PictureInPicture2,
   Plus,
   X,
@@ -34,8 +24,6 @@ import {
   Pause,
   Play,
   Trash2,
-  Bookmark,
-  History,
   Settings,
   BookOpen,
   Camera,
@@ -54,12 +42,7 @@ import {
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
-import {
-  useWorkPanelStore,
-  normalizeUrl,
-  SEARCH_ENGINE_OPTIONS,
-  searchEngineUrl,
-} from '@/stores/work-panel'
+import { useWorkPanelStore, normalizeUrl, SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
@@ -140,6 +123,7 @@ import { DockLibraryModal } from './dock-library-modal'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 import { useDockMenuFocus } from './use-dock-menu-focus'
 import { captureDockOverlaySnapshot, setDockPageVisibleWithRetry } from './dock-overlay-snapshot'
+import { WorkPanelAddressField } from './dock-address-field'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import {
@@ -255,257 +239,6 @@ const PERMISSION_LABELS: Record<string, string> = {
   files: '文件读写',
   other: '其他权限',
 }
-
-/**
- * 2026-12-17 对标 Chrome（输入不再拖累整块工作面板）：
- * 原来 addressInput 挂在 WebWorkPanel 的大 selector 里，地址栏每敲一个字都会让
- * 整块工作面板(标签条/收藏夹/子视图)重渲染一轮；现在输入态只由这个小表单订阅，
- * 敲键只重渲染地址栏自己，提交时再从 store 现取最新值。
- */
-const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
-  isReadOnlyPip,
-  isDockedMode,
-  isSecure,
-  isLoading,
-  placeholder,
-  bookmarks,
-  history,
-  searchEngine,
-  onCycleSearchEngine,
-  onSuggestOpenChange,
-  runDockAction,
-}: {
-  isReadOnlyPip: boolean
-  isDockedMode: boolean
-  isSecure: boolean
-  isLoading: boolean
-  placeholder: string
-  bookmarks: DockBrowserData['bookmarks']
-  history: DockBrowserData['history']
-  searchEngine: string
-  onCycleSearchEngine: () => void
-  onSuggestOpenChange: (open: boolean) => void
-  runDockAction: (action: () => Promise<string | null>) => Promise<void>
-}) {
-  const tw = useTranslations('workPanel')
-  const addressInput = useWorkPanelStore((s) => s.addressInput)
-  const inputRef = React.useRef<HTMLInputElement>(null)
-  const [focused, setFocused] = React.useState(false)
-  const [activeIndex, setActiveIndex] = React.useState(-1)
-  const currentEngine =
-    SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === searchEngine) ?? SEARCH_ENGINE_OPTIONS[0]
-  const engineLabel = currentEngine?.label ?? 'Bing'
-  const engineId = currentEngine?.id ?? 'bing'
-
-  const query = addressInput.trim()
-  const queryNorm = query.toLowerCase()
-  const suggestItems = React.useMemo(() => {
-    const out: Array<{ kind: 'bookmark' | 'history'; url: string; title: string }> = []
-    const seen = new Set<string>()
-    for (const b of bookmarks) {
-      if (out.length >= 8) break
-      if (
-        queryNorm &&
-        !b.title.toLowerCase().includes(queryNorm) &&
-        !b.url.toLowerCase().includes(queryNorm)
-      ) {
-        continue
-      }
-      if (seen.has(b.url)) continue
-      seen.add(b.url)
-      out.push({ kind: 'bookmark', url: b.url, title: b.title || b.url })
-    }
-    for (const h of history) {
-      if (out.length >= 8) break
-      if (
-        queryNorm &&
-        !h.title.toLowerCase().includes(queryNorm) &&
-        !h.url.toLowerCase().includes(queryNorm)
-      ) {
-        continue
-      }
-      if (seen.has(h.url)) continue
-      seen.add(h.url)
-      out.push({ kind: 'history', url: h.url, title: h.title || h.url })
-    }
-    return out
-  }, [bookmarks, history, queryNorm])
-
-  const showSuggest =
-    isDockedMode && !isReadOnlyPip && focused && (suggestItems.length > 0 || query.length > 0)
-
-  React.useEffect(() => {
-    onSuggestOpenChange(showSuggest)
-  }, [showSuggest, onSuggestOpenChange])
-  React.useEffect(() => () => onSuggestOpenChange(false), [onSuggestOpenChange])
-
-  const navigateNormalized = React.useCallback(
-    (raw: string, forceSearch = false) => {
-      if (!raw.trim()) return
-      let target = forceSearch ? searchEngineUrl(raw.trim(), engineId) : normalizeUrl(raw, engineId)
-      if (!target) return
-      if (target.startsWith('/')) {
-        try {
-          target = new URL(target, window.location.origin).toString()
-        } catch {
-          return
-        }
-      }
-      setFocused(false)
-      setActiveIndex(-1)
-      inputRef.current?.blur()
-      void runDockAction(() => dockedBrowserNavigate(target))
-    },
-    [engineId, runDockAction],
-  )
-
-  const handleSubmit = React.useCallback(() => {
-    // 停靠/画中画监看都是"跟随已有 Browser Hub 会话",地址栏不是导航入口。
-    if (isReadOnlyPip) return
-    const store = useWorkPanelStore.getState()
-    if (!isDockedMode) {
-      store.navigate(store.addressInput, 'user')
-      return
-    }
-    navigateNormalized(store.addressInput)
-  }, [isDockedMode, isReadOnlyPip, navigateNormalized])
-
-  const handleChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setActiveIndex(-1)
-    useWorkPanelStore.getState().setAddressInput(e.target.value)
-  }, [])
-
-  return (
-    <div
-      className="relative flex min-w-0 flex-1 items-center"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setFocused(false)
-          setActiveIndex(-1)
-        }
-      }}
-    >
-      <form
-        className="flex min-w-0 flex-1 items-center"
-        onSubmit={(e) => {
-          e.preventDefault()
-          handleSubmit()
-        }}
-      >
-        <InputShellProvider>
-          <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-            {isSecure === false ? null : isSecure ? (
-              <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
-            ) : null}
-            <Input
-              ref={inputRef}
-              data-ihui-address-input=""
-              type="text"
-              value={addressInput}
-              onChange={handleChange}
-              onFocus={() => setFocused(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape' && showSuggest) {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setFocused(false)
-                  setActiveIndex(-1)
-                  inputRef.current?.blur()
-                  return
-                }
-                if (!showSuggest || suggestItems.length === 0) return
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault()
-                  setActiveIndex((i) => (i + 1) % suggestItems.length)
-                } else if (e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  setActiveIndex((i) => (i <= 0 ? suggestItems.length - 1 : i - 1))
-                } else if (e.key === 'Enter' && activeIndex >= 0) {
-                  const chosen = suggestItems[activeIndex]
-                  if (chosen) {
-                    e.preventDefault()
-                    navigateNormalized(chosen.url)
-                  }
-                }
-              }}
-              placeholder={placeholder}
-              className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
-            />
-            {isLoading && (
-              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
-            )}
-          </div>
-        </InputShellProvider>
-      </form>
-
-      {showSuggest ? (
-        <div
-          data-testid="dock-address-suggestions"
-          className="absolute left-0 right-0 top-full z-[1250] mt-1 max-h-72 overflow-y-auto rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
-        >
-          {suggestItems.map((item, index) => (
-            <button
-              key={`${item.kind}:${item.url}`}
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => navigateNormalized(item.url)}
-              className={cn(
-                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
-                activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
-              )}
-            >
-              {item.kind === 'bookmark' ? (
-                <Bookmark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              ) : (
-                <History className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs text-foreground">{item.title}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">{item.url}</span>
-              </span>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
-                {item.kind === 'bookmark'
-                  ? tw('addressSuggestBookmarks')
-                  : tw('addressSuggestHistory')}
-              </span>
-            </button>
-          ))}
-          {query ? (
-            <div className="mt-1 border-t border-line-divider pt-1">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => navigateNormalized(query, true)}
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground hover:bg-muted/60"
-                >
-                  <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">
-                    {tw('searchWith', { engine: engineLabel, query })}
-                  </span>
-                </button>
-                <Tooltip content={tw('switchSearchEngineAria')}>
-                  <Button
-                    type="button"
-                    size="2xs"
-                    variant="tertiary"
-                    aria-label={tw('switchSearchEngineAria')}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={onCycleSearchEngine}
-                    className="shrink-0"
-                  >
-                    {engineLabel}
-                  </Button>
-                </Tooltip>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  )
-})
 
 export function WebWorkPanel() {
   const mounted = useMounted()
@@ -2397,7 +2130,11 @@ export function WebWorkPanel() {
   // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
   const dockTabStrip = isDockedMode ? (
     <div data-ihui-dock-strip className="flex shrink-0 items-center gap-2 bg-muted/30 px-2 py-1">
-      <div className="hover-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <div
+        role="tablist"
+        aria-label={tw('browserTabsAria')}
+        className="hover-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+      >
         {dockTabs.map((t) => (
           <div
             key={t.id}
@@ -2446,10 +2183,12 @@ export function WebWorkPanel() {
             <Tooltip content={t.title || t.url}>
               <TapTarget
                 type="button"
+                role="tab"
+                aria-selected={t.active}
                 onClick={() => handleDockTabSelect(t.id)}
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               >
-                {t.pinned ? <Pin className="h-3 w-3 shrink-0" /> : null}
+                {t.pinned ? <Pin aria-hidden className="h-3 w-3 shrink-0" /> : null}
                 {t.favicon ? (
                   <img
                     src={t.favicon}
@@ -2460,22 +2199,22 @@ export function WebWorkPanel() {
                     }}
                   />
                 ) : (
-                  <Globe className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                  <Globe aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-60" />
                 )}
                 <span className="min-w-0 flex-1 truncate">{dockTabLabel(t)}</span>
-                {t.muted ? <VolumeX className="h-3 w-3 shrink-0 opacity-70" /> : null}
+                {t.muted ? <VolumeX aria-hidden className="h-3 w-3 shrink-0 opacity-70" /> : null}
               </TapTarget>
             </Tooltip>
             <TapTarget
               type="button"
-              aria-label={workPanelLabels.closeTab}
+              aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
               onClick={() => handleDockTabClose(t.id)}
               className={cn(
                 'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted',
                 !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
               )}
             >
-              <X className="h-3 w-3" />
+              <X aria-hidden className="h-3 w-3" />
             </TapTarget>
           </div>
         ))}
@@ -3018,7 +2757,10 @@ export function WebWorkPanel() {
               Aa
             </Button>
           </Tooltip>
-          <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
+          <span
+            role="status"
+            className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground"
+          >
             {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
           </span>
           <Tooltip content={tw('findPrevious')}>
@@ -3153,8 +2895,16 @@ export function WebWorkPanel() {
                         {d.state === 'progress' ? (
                           <div className="mt-1.5 space-y-1">
                             <div className="flex items-center gap-2">
-                              <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
+                              <div
+                                role="progressbar"
+                                aria-label={d.fileName}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={percent}
+                                className="h-1 flex-1 overflow-hidden rounded-xs bg-muted"
+                              >
                                 <div
+                                  aria-hidden
                                   className="h-full rounded-xs bg-brand transition-all"
                                   style={{ width: `${percent}%` }}
                                 />

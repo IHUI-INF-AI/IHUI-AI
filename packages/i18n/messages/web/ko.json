@@ -544,6 +544,8 @@
     "addressSuggestRecent": "최근 방문",
     "addressSuggestBookmarks": "북마크",
     "addressSuggestHistory": "방문 기록",
+    "addressSuggestionsAria": "주소창 추천",
+    "browserTabsAria": "브라우저 탭",
     "ctxReopenClosed": "닫은 탭 다시 열기",
     "ctxDuplicate": "탭 복제",
     "ctxReload": "새로고침",
