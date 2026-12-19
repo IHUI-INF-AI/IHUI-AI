@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 771be3ac9c7eece08424cfdb75acc90fd11e2a77
-// inputsSha256: 165a3ae7785a43621dfceadc6f73c62afabeac617d87982bf8d8a73afabf8133
+// sourceCommit: 5df5256424e8e012e023daae79b2f3fa651de6f4
+// inputsSha256: 5bfba7d93a681b24c0206c4e0bb6195a62aab8ebaacfdc3c91b84068a1024280
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -173,7 +173,7 @@
 // input: apps/web/app/(main)/admin/refund/[id]/page.tsx f82e73834a671e4ffed1452e0c58fe5291cd024508158fef098dd783428cdcf3
 // input: apps/web/app/(main)/admin/refund/page.tsx 6ef8b1384ca401e540a20eb0607e45386dba653255324d61d7f328cf1c6f1061
 // input: apps/web/app/(main)/admin/relay-param-ops/page.tsx 9c9e93330da3246aaa207e9fdc9bef8575c2c69895d7b369af411605c3acf6c9
-// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx 06e1cfaaa429b030999b2024f6853e069c7b49952763875603aa26b63776b5c7
+// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx 9e157d5a13a74d4f35a9f1bf66d683b97f259020b3eb94c39c7fe29fb44a08b6
 // input: apps/web/app/(main)/admin/relay/alert-rules/page.tsx 46e843bf9f4f3cfbdd179ec3c7f35c7188556acdb1a73482d6eec0ea3ee50ee7
 // input: apps/web/app/(main)/admin/relay/auth-sessions/page.tsx 5968adf98946f0e15bf70ce1db7c759fb850141dd321a394e2fe64052d5f6275
 // input: apps/web/app/(main)/admin/relay/capacity/page.tsx 5d225cd8fec15f9018d91b3782a966cba44d47542ff6d3a9ceaf3722a107afed
@@ -625,7 +625,7 @@
 // input: apps/web/app/(main)/refund/page.tsx 91eddc19c6dc0777ff8186f92186cfcbf4207dee81b76f09bc45cbcad89a9708
 // input: apps/web/app/(main)/registry/page.tsx e8049c8dcd7cd5136268f7b267ed8d416964f7a6d0200486451a5b85d2ba250d
 // input: apps/web/app/(main)/remote-terminal/page.tsx ee8094697ac3ce3cad15d3eb5341396b30ad5ac71bd7b1018d016894307666c3
-// input: apps/web/app/(main)/remote/page.tsx 1a65e94e012b48be8010eed6b36408abc2630017d2f3604b02f4efc075135a8e
+// input: apps/web/app/(main)/remote/page.tsx 4dd7fcce7a2ef20c3081a783daee64899ea0f9e663501f2c42d0fe92b53e52bb
 // input: apps/web/app/(main)/repo-wiki/page.tsx f9e340981d224e06e5bcf69887a9a2cb23f9b831831d3ab9df66aa0b93818e80
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 328a1d143d0a5cfb197748ca15940ceac786a31ad6d511f0bac8caf1ba7cfd3e
@@ -763,7 +763,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-19T06:40:07.452Z
+// generatedAt: 2026-12-19T07:17:58.157Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
