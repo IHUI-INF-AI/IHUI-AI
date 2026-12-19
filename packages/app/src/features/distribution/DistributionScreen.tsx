@@ -43,7 +43,6 @@ import {
   Avatar,
   Dialog,
   Button,
-  ShareButton,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -424,16 +423,15 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <ShareButton
-                    label={qrSheet.shareLabel}
-                    hideIcon
+                  <Button
                     variant="default"
                     size="touch"
                     style={styles.qrActionBtn}
-                    textStyle={styles.qrActionText}
                     onPress={qrSheet.onShare}
                     accessibilityLabel={qrSheet.shareLabel}
-                  />
+                  >
+                    <Text style={styles.qrActionText}>{qrSheet.shareLabel}</Text>
+                  </Button>
                 ) : null)}
               {qrSheet.copyLabel && qrSheet.onCopy ? (
                 <Button
