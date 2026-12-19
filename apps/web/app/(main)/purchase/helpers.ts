@@ -11,6 +11,7 @@
 
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { formatCny } from '@/lib/display-currency'
+import { formatQuotaTokens } from '@/lib/number-format'
 
 /** 分 → 人民币显示(整数元;不足 1 元保留 2 位小数)。 */
 export function formatCents(cents: number): string {
@@ -20,14 +21,7 @@ export function formatCents(cents: number): string {
 }
 
 /** token 紧凑显示;-1 = 不限,0 = 未配置(显示为 "-")。 */
-export function formatTokens(n: number): string {
-  const v = Number(n ?? 0)
-  if (v === -1) return '∞'
-  if (v <= 0) return '-'
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v % 1_000_000 === 0 ? 0 : 1)}M`
-  if (v >= 1_000) return `${(v / 1_000).toFixed(v % 1_000 === 0 ? 0 : 1)}K`
-  return String(v)
-}
+export const formatTokens = formatQuotaTokens
 
 type CountdownTranslator = (
   key: 'countdownHoursMinutes' | 'countdownMinutesSeconds' | 'countdownSeconds',

@@ -31,6 +31,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 import { cn } from '@/lib/utils'
+import { formatQuotaTokens as formatTokens } from '@/lib/number-format'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
@@ -60,18 +61,6 @@ interface DashboardUsage {
     upstreamCostCents: number
     platformFeeCents: number
   }
-}
-
-// 本地复用 apps/web/app/(main)/purchase/helpers.ts 的纯格式化工具(2026-09-16 立)。
-// 因 tsconfig alias '@/*' -> './src/*',而 purchase/helpers.ts 位于 apps/web/app/(非 src),
-// '@/app/(main)/purchase/helpers' 无法解析,故就地复制三个函数并注明来源。
-function formatTokens(n: number): string {
-  const v = Number(n ?? 0)
-  if (v === -1) return '∞'
-  if (v <= 0) return '-'
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v % 1_000_000 === 0 ? 0 : 1)}M`
-  if (v >= 1_000) return `${(v / 1_000).toFixed(v % 1_000 === 0 ? 0 : 1)}K`
-  return String(v)
 }
 
 function windowPercent(used: number, limit: number): number {

@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatCompactCount as formatTokens } from '@/lib/number-format'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -51,13 +52,6 @@ interface TrendPoint {
   failed?: number
   created?: number
   active?: number
-}
-
-function formatTokens(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
 }
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
