@@ -1579,6 +1579,22 @@ function reloadEdgeManifestsForBuild() {
   } catch {}
 }
 
+let edgeManifestFileStamp = ''
+function syncEdgeManifestFiles() {
+  let stamp = ''
+  try {
+    stamp = `${statSync(join(JS_BUNDLE_DIR, 'manifest.json')).mtimeMs}|${statSync(join(CSS_BUNDLE_DIR, 'manifest.json')).mtimeMs}`
+  } catch {}
+  if (!stamp || stamp === edgeManifestFileStamp) return false
+  if (!edgeManifestFileStamp) {
+    edgeManifestFileStamp = stamp
+    return false
+  }
+  edgeManifestFileStamp = stamp
+  reloadEdgeManifestsForBuild()
+  return true
+}
+
 function syncActiveWebBuild(force = false) {
   const now = Date.now()
   if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
@@ -1593,6 +1609,9 @@ function syncActiveWebBuild(force = false) {
   }
   if (next === activeWebBuildSignature) {
     activeWebBuildMtimeMs = info.mtimeMs
+    if (syncEdgeManifestFiles()) {
+      try { dynamicHtmlCache.clear() } catch {}
+    }
     return false
   }
   const prev = activeWebBuildSignature
@@ -3935,23 +3954,20 @@ function handle(req, res) {
     serveJsBundle(req, res, started)
     return
   }
-  if (jsBundleCoreChunks && jsBundleCoreChunks.size > 0) {
+  {
     const reqUrl = String(req.url || '')
     const qIdx = reqUrl.indexOf('?')
     const stubPath = qIdx >= 0 ? reqUrl.slice(0, qIdx) : reqUrl
-    let mappedChunkPath = ''
     if (stubPath.startsWith('/__edge/chunks/')) {
-      mappedChunkPath = '/_next/' + stubPath.slice('/__edge/chunks/'.length)
-    } else if (stubPath.startsWith('/_next/static/chunks/')) {
-      mappedChunkPath = stubPath
-    }
-    if (mappedChunkPath && jsBundleCoreChunks.has(mappedChunkPath)) {
+      const mappedChunkPath = '/_next/' + stubPath.slice('/__edge/chunks/'.length)
+      if (jsBundleCoreChunks && jsBundleCoreChunks.size > 0 && jsBundleCoreChunks.has(mappedChunkPath)) {
+        serveCoreChunkStub(req, res, started)
+        return
+      }
+      req.url = mappedChunkPath + (qIdx >= 0 ? reqUrl.slice(qIdx) : '')
+    } else if (jsBundleCoreChunks && jsBundleCoreChunks.size > 0 && stubPath.startsWith('/_next/static/chunks/') && jsBundleCoreChunks.has(stubPath)) {
       serveCoreChunkStub(req, res, started)
       return
-    }
-    if (stubPath.startsWith('/__edge/chunks/')) {
-      // 非核心 chunk / CSS chunk 走原始静态资源链路（静态缓存或回源）
-      req.url = mappedChunkPath + (qIdx >= 0 ? reqUrl.slice(qIdx) : '')
     }
   }
   if (String(req.url || '').startsWith(FLIGHT_PREFIX) || String(req.url || '').startsWith(FLIGHT_LIVE_PREFIX)) {
