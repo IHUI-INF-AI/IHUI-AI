@@ -22,7 +22,12 @@ import { and, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
-import { CdpSession, findOfficialTarget, type CdpTarget } from './official-channel/cdp-client.js'
+import { CdpSession, findOfficialTarget, listCdpTargets, type CdpTarget } from './official-channel/cdp-client.js'
+import {
+  classifyOfficialLogin,
+  parseOfficialProfileHints,
+  type OfficialProfileHints,
+} from './official-channel/profile-hints.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
 import {
   isOfficialChannelUrl,
@@ -492,15 +497,7 @@ export async function inspectOfficialChannelTarget(
     const url = info?.url || target.url
     const title = info?.title || target.title
     const text = info?.text || ''
-    const urlLooksLogin = /(?:personLogin|unitLogin|\/login(?:[/?#]|$)|#\/login)/i.test(url)
-    const hasLoginPrompt =
-      /扫码登录|统一身份认证|请先登录|请登录后|立即登录|验证码登录|用户登录|账号登录|登录账号/.test(text)
-    const hasLoggedInMarker =
-      /退出登录|退出系统|我的办件|我要办|个人网厅|单位网厅|用户中心|个人中心|业务办理|参保信息/.test(text)
-    let loggedIn: boolean | null = null
-    if (urlLooksLogin || /扫码登录|统一身份认证/.test(text)) loggedIn = false
-    else if (hasLoggedInMarker && !hasLoginPrompt) loggedIn = true
-    else if (hasLoginPrompt) loggedIn = false
+    const loggedIn = classifyOfficialLogin({ url, title, text })
     const message =
       loggedIn === true
         ? `已登录${label}`
@@ -543,6 +540,113 @@ export async function probeOfficialSession() {
       : tax.message,
     channels,
   }
+}
+
+export interface OfficialProfileSyncResult {
+  available: boolean
+  loggedIn: boolean
+  channels: Partial<
+    Record<
+      OfficialChannel,
+      { available: boolean; loggedIn: boolean | null; url: string | null; title: string | null }
+    >
+  >
+  hints: OfficialProfileHints
+  sources: string[]
+  message: string
+}
+
+/** 读取官方页面正文与表单标签值,供参保信息解析(不输入、不点击、不改官方页面) */
+const OFFICIAL_PROFILE_PAGE_EXPRESSION = `(() => {
+  const body = document.body ? document.body.innerText : ''
+  const rows = Array.from(document.querySelectorAll('input,select,textarea')).slice(0, 200).map((el) => {
+    const labelNode = el.labels && el.labels[0]
+      ? el.labels[0]
+      : el.closest('label,td,li,.el-form-item,.ant-form-item,.van-field,.form-item')
+    const label = String(
+      (labelNode && labelNode.innerText) ||
+        el.getAttribute('aria-label') ||
+        el.getAttribute('placeholder') ||
+        el.getAttribute('name') ||
+        ''
+    ).replace(/\\s+/g, ' ').trim().slice(0, 80)
+    const value = 'value' in el && el.value ? String(el.value) : ''
+    return label && value ? label + '：' + value : ''
+  }).filter(Boolean).join('\\n')
+  return (body + '\\n' + rows).slice(0, 30000)
+})()`
+
+/**
+ * 从已登录的人社/医保个人网厅页面读取参保信息。
+ * 只读取当前已打开的页面文本,不导航、不填表、不提交;未登录或读不到时返回空 hints。
+ */
+export async function readOfficialProfileHints(): Promise<OfficialProfileSyncResult> {
+  const targets = await listCdpTargets()
+  const channels: OfficialProfileSyncResult['channels'] = {}
+  const sources: string[] = []
+  const merged: OfficialProfileHints = { detectedFields: [] }
+  let available = false
+  let loggedIn = false
+  const mergeHints = (hints: OfficialProfileHints) => {
+    if (!merged.insuredName && hints.insuredName) merged.insuredName = hints.insuredName
+    if (!merged.insuredIdCard && hints.insuredIdCard) merged.insuredIdCard = hints.insuredIdCard
+    if (!merged.insuredPhone && hints.insuredPhone) merged.insuredPhone = hints.insuredPhone
+    if (!merged.insuredType && hints.insuredType) merged.insuredType = hints.insuredType
+    if (!merged.regionName && hints.regionName) merged.regionName = hints.regionName
+    if (!merged.pensionStatus && hints.pensionStatus) merged.pensionStatus = hints.pensionStatus
+    if (!merged.medicalStatus && hints.medicalStatus) merged.medicalStatus = hints.medicalStatus
+    if (!merged.pensionBase && hints.pensionBase) merged.pensionBase = hints.pensionBase
+    if (!merged.medicalBase && hints.medicalBase) merged.medicalBase = hints.medicalBase
+    if (!merged.startMonth && hints.startMonth) merged.startMonth = hints.startMonth
+    for (const field of hints.detectedFields) {
+      if (!merged.detectedFields.includes(field)) merged.detectedFields.push(field)
+    }
+  }
+  for (const channel of ['hrss', 'medical'] as const) {
+    const channelTargets = targets.filter(
+      (target) => target.type === 'page' && isOfficialChannelUrl(channel, target.url),
+    )
+    if (channelTargets.length > 0) available = true
+    let channelLoggedIn = false
+    for (const target of channelTargets) {
+      let session: CdpSession | null = null
+      try {
+        session = await CdpSession.open(target)
+        const info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
+          `(() => ({ url: location.href, title: document.title, text: ${OFFICIAL_PROFILE_PAGE_EXPRESSION} }))()`,
+        )
+        const url = info?.url || target.url
+        const title = info?.title || target.title
+        const text = info?.text || ''
+        if (classifyOfficialLogin({ url, title, text }) !== true) continue
+        channelLoggedIn = true
+        mergeHints(parseOfficialProfileHints(text))
+        const label = OFFICIAL_CHANNEL_LABELS[channel]
+        if (!sources.includes(label)) sources.push(label)
+      } catch {
+        // 单页读不到继续尝试其他官方页面,不把整次同步判死
+      } finally {
+        session?.close()
+      }
+    }
+    if (channelTargets.length > 0) {
+      loggedIn = loggedIn || channelLoggedIn
+      channels[channel] = {
+        available: true,
+        loggedIn: channelLoggedIn ? true : null,
+        url: channelTargets[0]?.url ?? null,
+        title: channelTargets[0]?.title ?? null,
+      }
+    }
+  }
+  const message = !available
+    ? '内置浏览器里还没有打开人社或医保官方个人网厅，请先在右侧工作区打开网厅并完成登录'
+    : !loggedIn
+      ? '已打开官方网厅页面，但尚未检测到已登录的个人网厅，请先完成扫码登录'
+      : merged.detectedFields.length > 0
+        ? `已从${sources.join('、')}读取到：${merged.detectedFields.join('、')}`
+        : '已登录官方个人网厅，但当前页面没有可识别的参保信息（可进入“参保信息”页面后再同步）'
+  return { available, loggedIn, channels, hints: merged, sources, message }
 }
 
 async function writeJobLog(jobId: string, patch: Record<string, unknown>) {
