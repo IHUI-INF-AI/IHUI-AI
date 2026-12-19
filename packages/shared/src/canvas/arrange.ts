@@ -20,6 +20,81 @@ export interface CanvasAutoLayoutOptions {
 }
 
 
+interface CanvasPlacementRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function overlapsWithGap(
+  candidate: CanvasPlacementRect,
+  nodes: readonly CanvasPlacementRect[],
+  gap: number,
+): boolean {
+  return nodes.some(
+    (node) =>
+      candidate.x < node.x + node.width + gap &&
+      candidate.x + candidate.width + gap > node.x &&
+      candidate.y < node.y + node.height + gap &&
+      candidate.y + candidate.height + gap > node.y,
+  )
+}
+
+function nearestCoordinates(values: Iterable<number>, target: number, limit: number): number[] {
+  return [...new Set(values)]
+    .sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b)
+    .slice(0, limit)
+}
+
+/**
+ * 为新增节点找落点：期望位置不压节点时原地落位；被占用时在期望位置附近
+ * 沿已有节点四边的候选网格寻找最近空位，避免新节点被旧节点遮住半截。
+ * 只服务交互式新增(store.addNode)，不改动已由用户摆放的既有节点。
+ */
+export function findCanvasNodePlacement(
+  nodes: readonly CanvasNode[],
+  desired: CanvasPlacementRect,
+  gapInput = CANVAS_GRID_GAP,
+): { x: number; y: number } {
+  const gap = Math.max(0, Number.isFinite(gapInput) ? gapInput : CANVAS_GRID_GAP)
+  if (!overlapsWithGap(desired, nodes, gap)) {
+    return { x: roundCoord(desired.x), y: roundCoord(desired.y) }
+  }
+  const xs: number[] = [desired.x]
+  const ys: number[] = [desired.y]
+  for (const node of nodes) {
+    xs.push(node.x - desired.width - gap, node.x + node.width + gap)
+    ys.push(node.y - desired.height - gap, node.y + node.height + gap)
+  }
+  const xCandidates = nearestCoordinates(xs, desired.x, 32)
+  const yCandidates = nearestCoordinates(ys, desired.y, 32)
+  let best: { x: number; y: number } | null = null
+  let bestScore = Number.POSITIVE_INFINITY
+  for (const x of xCandidates) {
+    for (const y of yCandidates) {
+      if (x === desired.x && y === desired.y) continue
+      const candidate = { x, y, width: desired.width, height: desired.height }
+      if (overlapsWithGap(candidate, nodes, gap)) continue
+      const dx = x - desired.x
+      const dy = y - desired.y
+      // 距离优先；距离相同时优先向右/向下展开，符合画布阅读顺序。
+      const score = dx * dx + dy * dy + (dx < 0 ? 0.01 : 0) + (dy < 0 ? 0.01 : 0)
+      if (score < bestScore) {
+        bestScore = score
+        best = { x: roundCoord(x), y: roundCoord(y) }
+      }
+    }
+  }
+  if (best) return best
+  // 极端拥挤兜底：整体现有节点下方另起一行，必定无遮挡。
+  const bottom = nodes.reduce(
+    (max, node) => Math.max(max, node.y + node.height),
+    desired.y + desired.height,
+  )
+  return { x: roundCoord(desired.x), y: roundCoord(bottom + gap) }
+}
+
 function applyPositions(
   document: CanvasDocument,
   positions: Map<string, { x: number; y: number }>,

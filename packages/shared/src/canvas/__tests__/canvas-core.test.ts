@@ -545,6 +545,35 @@ describe('CanvasStore 编辑语义', () => {
     expect(store.getState().doc.nodes.filter((item) => item.type === node.type).length).toBe(2)
   })
 
+  it('新增节点自动避让已有节点,不重叠也不遮挡;空位保持原落点', () => {
+    const store = createCanvasStore(createStarterCanvasDocument())
+    const added = store.addNode('video', { x: 675, y: 220 })
+    expect(added).not.toBeNull()
+    const placed = store.getState().doc.nodes.find((node) => node.id === added!.id)!
+    // 期望点压在图片节点上,应自动落到图片下方最近空位,而不是盖住图片或被盖住。
+    expect(placed.x).toBe(675)
+    expect(placed.y).toBe(308)
+    const clash = (a: typeof placed, b: typeof placed) =>
+      a.x < b.x + b.width + CANVAS_GRID_GAP &&
+      a.x + a.width + CANVAS_GRID_GAP > b.x &&
+      a.y < b.y + b.height + CANVAS_GRID_GAP &&
+      a.y + a.height + CANVAS_GRID_GAP > b.y
+    for (const other of store.getState().doc.nodes) {
+      if (other.id === placed.id) continue
+      expect(clash(placed, other), `${placed.id} 与 ${other.id} 不应重叠`).toBe(false)
+    }
+    // 继续在同一落点新增第二个视频节点:仍自动找到新空位,不与任何已摆节点冲突。
+    const second = store.addNode('video', { x: 675, y: 220 })!
+    for (const other of store.getState().doc.nodes) {
+      if (other.id === second.id) continue
+      expect(clash(second, other), `${second.id} 与 ${other.id} 不应重叠`).toBe(false)
+    }
+    // 未被占用的位置保持用户期望落点,不无故挪动。
+    const free = store.addNode('text', { x: 2200, y: 1200 })!
+    expect(free.x).toBe(2200)
+    expect(free.y).toBe(1200)
+  })
+
   it('importAiPanelComponents 补全全部组件并选中保留', () => {
     const store = createCanvasStore(createStarterCanvasDocument())
     expect(store.importAiPanelComponents()).toBe(28)

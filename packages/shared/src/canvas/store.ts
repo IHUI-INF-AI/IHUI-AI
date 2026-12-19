@@ -8,6 +8,7 @@ import {
   autoLayoutCanvasNodes,
   distributeCanvasNodes,
   duplicateCanvasNodes,
+  findCanvasNodePlacement,
   setCanvasNodesLocked,
   type CanvasAlignMode,
   type CanvasAutoLayoutMode,
@@ -280,11 +281,21 @@ export class CanvasStore {
   ): CanvasNode | null {
     if (this.state.doc.nodes.length >= 600) return null
     const node = createCanvasNode(type, point, overrides)
-    const nextDocument = addCanvasNode(this.state.doc, node)
+    const placement = findCanvasNodePlacement(this.state.doc.nodes, {
+      x: node.x,
+      y: node.y,
+      width: node.width,
+      height: node.height,
+    })
+    const placedNode: CanvasNode =
+      placement.x === node.x && placement.y === node.y
+        ? node
+        : { ...node, x: placement.x, y: placement.y }
+    const nextDocument = addCanvasNode(this.state.doc, placedNode)
     if (nextDocument === this.state.doc) return null
     this.commit(nextDocument)
-    this.emitState({ selectedNodeIds: [node.id], selectedEdgeId: null })
-    return node
+    this.emitState({ selectedNodeIds: [placedNode.id], selectedEdgeId: null })
+    return placedNode
   }
 
   updateNode(
