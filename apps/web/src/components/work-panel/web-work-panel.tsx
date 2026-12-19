@@ -2010,15 +2010,14 @@ export function WebWorkPanel() {
                     >
                       <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-label text-foreground" title={d.fileName}>
-                          {d.fileName}
-                        </div>
-                        <div
-                          className="mt-0.5 truncate text-[10px] text-muted-foreground"
-                          title={d.path}
-                        >
-                          {d.path}
-                        </div>
+                        <Tooltip content={d.fileName}>
+                          <div className="truncate text-label text-foreground">{d.fileName}</div>
+                        </Tooltip>
+                        <Tooltip content={d.path}>
+                          <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                            {d.path}
+                          </div>
+                        </Tooltip>
                         {d.state === 'progress' ? (
                           <div className="mt-1.5 space-y-1">
                             <div className="flex items-center gap-2">
@@ -2172,12 +2171,11 @@ export function WebWorkPanel() {
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-[10px] text-muted-foreground">{tw('currentPage')}</div>
-                      <div
-                        className="truncate text-label text-foreground"
-                        title={permissionData.origin}
-                      >
-                        {permissionData.origin || tw('currentPage')}
-                      </div>
+                      <Tooltip content={permissionData.origin}>
+                        <div className="truncate text-label text-foreground">
+                          {permissionData.origin || tw('currentPage')}
+                        </div>
+                      </Tooltip>
                     </div>
                     <Button
                       type="button"
@@ -2223,9 +2221,9 @@ export function WebWorkPanel() {
                               className="rounded-lg bg-muted/30 px-2 py-1.5"
                             >
                               <summary className="flex cursor-pointer items-center justify-between gap-2 text-label text-foreground">
-                                <span className="min-w-0 truncate" title={site.origin}>
-                                  {site.origin}
-                                </span>
+                                <Tooltip content={site.origin}>
+                                  <span className="min-w-0 truncate">{site.origin}</span>
+                                </Tooltip>
                                 <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
                                   {allowedCount}/{PERMISSION_KINDS.length}
                                 </span>
