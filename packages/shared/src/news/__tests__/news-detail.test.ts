@@ -7,7 +7,7 @@ import { normalizeNewsArticleDetail, normalizeNewsTags } from '../detail'
 describe('资讯详情共享模型', () => {
   it('标签归一：逗号串去空白去空项，数组保序去重', () => {
     expect(normalizeNewsTags(' AI, 大模型 , ,AI,Agent ')).toEqual(['AI', '大模型', 'Agent'])
-    expect(normalizeNewsTags([' AI ', null, 'Agent', 'AI', 3 as unknown as string])).toEqual(['AI', 'Agent'])
+    expect(normalizeNewsTags([' AI ', null, 'Agent', 'AI', 3])).toEqual(['AI', 'Agent'])
     expect(normalizeNewsTags(null)).toEqual([])
     expect(normalizeNewsTags(undefined)).toEqual([])
   })
@@ -46,6 +46,14 @@ describe('资讯详情共享模型', () => {
       likeCount: 3,
       favoriteCount: 4,
       commentCount: 5,
+      aiScore: null,
+      recommendReason: null,
+      sourceUrl: null,
+      originalTitle: null,
+      originalPublishedAt: null,
+      isSelected: false,
+      storyPublicId: null,
+      topicTags: [],
     })
   })
 
@@ -93,6 +101,14 @@ describe('资讯详情共享模型', () => {
       publishedAt: null,
       isPinned: false,
       tags: [],
+      aiScore: null,
+      recommendReason: null,
+      sourceUrl: null,
+      originalTitle: null,
+      originalPublishedAt: null,
+      isSelected: false,
+      storyPublicId: null,
+      topicTags: [],
     })
   })
 

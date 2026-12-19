@@ -56,6 +56,7 @@ import {
   drainLlmBacklog,
 } from '../services/ai-feed-service.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
+import { syncAihotNews } from '../jobs/aihot-news.js'
 import {
   externalDeliveryMissed,
   parseRemindChannels,
@@ -924,6 +925,41 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             }
             return result
           }
+          case 'aihot-news-sync': {
+            // AIHOT 实时情报同步: 拉取精选/24h 条目 → ai_world_items + news_articles 双写,
+            // 并抓取远程 og:image 直链作为封面(不落本地盘)。互斥锁防止多实例叠加抓取。
+            const locker = new DistributedLock(server.redis)
+            const aihotLock = await locker.tryLock(
+              'aihot-news-sync:mutex',
+              'scheduler-worker',
+              { ttlMs: 8 * 60 * 1000 },
+            )
+            if (!aihotLock) {
+              server.log.info(
+                { jobId: job.id, jobName: name },
+                'aihot-news-sync skipped: another sync running',
+              )
+              return { skipped: true, reason: 'another-sync-running' }
+            }
+            try {
+              const result = await syncAihotNews({ full7d: false })
+              await server.redis
+                .set('aihot-news-sync:last-success', String(Date.now()), 'PX', 7 * 24 * 3600 * 1000)
+                .catch(() => undefined)
+              server.log.info(result, 'aihot news synced')
+              if (result.errors.length > 0) {
+                server.log.warn({ errors: result.errors }, 'aihot news sync partial errors')
+              }
+              try {
+                server.recordJobExecution(name, 'success')
+              } catch {
+                /* 指标采集失败不影响业务 */
+              }
+              return result
+            } finally {
+              await locker.release(aihotLock.name, aihotLock.token).catch(() => false)
+            }
+          }
           case 'budget-alert-check': {
             const result = await checkBudgetAlerts(server)
             server.log.info(
@@ -1247,6 +1283,37 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
     { count: SCHEDULED_JOBS.length, names: SCHEDULED_JOBS.map((j) => j.name) },
     'scheduler worker started',
   )
+
+  // 启动补同步: 部署/重启后若距上次成功同步超过 20 分钟, 延迟 8 秒立即补跑一轮,
+  // 不等下一个 */10 周期, 避免发布后首页长时间空窗。与定时任务共用一把互斥锁。
+  const bootTimer = setTimeout(() => {
+    void (async () => {
+      try {
+        const lastRaw = await server.redis.get('aihot-news-sync:last-success')
+        const lastAt = lastRaw ? Number(lastRaw) : 0
+        if (Number.isFinite(lastAt) && Date.now() - lastAt < 20 * 60 * 1000) return
+        const locker = new DistributedLock(server.redis)
+        const lock = await locker.tryLock(
+          'aihot-news-sync:mutex',
+          'scheduler-worker-boot',
+          { ttlMs: 8 * 60 * 1000 },
+        )
+        if (!lock) return
+        try {
+          const result = await syncAihotNews({ full7d: false })
+          await server.redis
+            .set('aihot-news-sync:last-success', String(Date.now()), 'PX', 7 * 24 * 3600 * 1000)
+            .catch(() => undefined)
+          server.log.info(result, 'aihot boot catch-up sync done')
+        } finally {
+          await locker.release(lock.name, lock.token).catch(() => false)
+        }
+      } catch (err) {
+        server.log.warn({ error: jobErrorSummary(err) }, 'aihot boot catch-up sync failed')
+      }
+    })()
+  }, 8_000)
+  bootTimer.unref?.()
   return worker
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

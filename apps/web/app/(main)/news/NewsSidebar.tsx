@@ -1,13 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Pin } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
 import type { NewsCategoryOption, NewsListArticle } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { fmtDate } from './helpers'
@@ -23,101 +22,80 @@ interface Props {
   className?: string
 }
 
-function categoryItemClass(active: boolean) {
-  return cn(
-    'block w-full rounded-lg px-3 py-2 text-left text-body transition-colors',
-    active
-      ? 'bg-primary/10 font-medium text-primary'
-      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-  )
-}
-
-/** 窄容器下的横向分类条：超过 960px 容器宽度时由右侧分类栏接管 */
+/** 横向分类胶囊条(AIHOT 式):所有宽度共用,不再由右侧竖栏重复一份分类。 */
 export function NewsCategoryBar({
   options,
   categoryId,
   onCategoryChange,
 }: Omit<Props, 'pinned' | 'className' | 'onItemOpen'>) {
+  const t = useTranslations('news')
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[960px]:hidden">
-      {options.map((option) => (
-        <TapTarget
-          key={option.id}
-          type="button"
-          aria-pressed={categoryId === option.id}
-          onClick={() => onCategoryChange(option.id)}
-          className={cn(
-            'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
-            categoryId === option.id
-              ? 'bg-primary/10 font-medium text-primary'
-              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-          )}
-        >
-          {option.label}
-        </TapTarget>
-      ))}
+    <div
+      role="tablist"
+      aria-label={t('categories')}
+      className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {options.map((option) => {
+        const active = categoryId === option.id
+        return (
+          <TapTarget
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-pressed={active}
+            onClick={() => onCategoryChange(option.id)}
+            className={cn(
+              'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
+              active
+                ? 'bg-foreground font-medium text-background shadow-sm'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground',
+            )}
+          >
+            {option.label}
+          </TapTarget>
+        )
+      })}
     </div>
   )
 }
 
+/** 置顶资讯条:压成主栏上方的轻量横条,不再用 252px 右栏挤压正文。 */
 export function NewsSidebar({
-  options,
-  categoryId,
-  onCategoryChange,
   pinned,
   onItemOpen,
   className,
 }: Props) {
   const t = useTranslations('news')
+  if (pinned.length === 0) return null
 
   return (
-    <aside className={cn('min-w-0 space-y-3', className)}>
-      <Card>
-        <CardHeader className="p-4 pb-2 min-[640px]:p-4 min-[640px]:pb-2">
-          <CardTitle className="text-label font-medium uppercase tracking-wide text-muted-foreground">
-            {t('categories')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-0.5 p-2 pt-0 min-[640px]:p-2 min-[640px]:pt-0">
-          {options.map((option) => (
-            <TapTarget
-              key={option.id}
-              type="button"
-              aria-pressed={categoryId === option.id}
-              onClick={() => onCategoryChange(option.id)}
-              className={categoryItemClass(categoryId === option.id)}
-            >
-              {option.label}
-            </TapTarget>
-          ))}
-        </CardContent>
-      </Card>
-
-      {pinned.length > 0 && (
-        <Card>
-          <CardHeader className="p-4 pb-2 min-[640px]:p-4 min-[640px]:pb-2">
-            <CardTitle className="flex items-center gap-1.5 text-label font-medium uppercase tracking-wide text-muted-foreground">
-              <Pin className="h-3.5 w-3.5 text-primary" />
-              {t('pinned')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0.5 p-2 pt-0 min-[640px]:p-2 min-[640px]:pt-0">
-            {pinned.map((item) => (
-              <Link
-                key={item.id}
-                href={`/news/${item.id}`}
-                onClick={() => onItemOpen?.(item.id)}
-                className="block rounded-lg px-3 py-2 transition-colors hover:bg-accent"
-              >
-                <p className="line-clamp-2 text-body-sm font-medium">{item.title}</p>
-                <p className="mt-1 text-caption text-muted-foreground">
-                  {t('publishedAt', { date: fmtDate(item.publishedAt) })}
-                </p>
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-    </aside>
+    <section
+      aria-label={t('pinned')}
+      className={cn('rounded-2xl bg-card p-3 shadow-sm @[680px]:p-4', className)}
+    >
+      <div className="mb-2 flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
+        <Pin className="h-3.5 w-3.5 text-primary" />
+        {t('pinned')}
+      </div>
+      <div className="grid grid-cols-1 gap-1 @[640px]:grid-cols-2">
+        {pinned.map((item) => (
+          <Link
+            key={item.id}
+            href={`/news/${item.id}`}
+            onClick={() => onItemOpen?.(item.id)}
+            className="group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent"
+          >
+            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70" />
+            <span className="line-clamp-1 min-w-0 flex-1 text-body-sm font-medium text-foreground group-hover:text-primary">
+              {item.title}
+            </span>
+            <span className="hidden shrink-0 text-caption text-muted-foreground @[560px]:inline">
+              {fmtDate(item.publishedAt)}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }

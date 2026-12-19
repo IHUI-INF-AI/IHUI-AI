@@ -1,17 +1,15 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Eye, Pin, FileText } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { ArrowUpRight, Eye, FileText, Pin, Sparkles } from 'lucide-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import type { NewsListArticle } from '@ihui/shared/news'
-import { NEWS_PAGE_SIZE } from '@ihui/shared/news'
-import { fmtDate } from './helpers'
+import { NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
+import { cn } from '@/lib/utils'
 import { ListPager, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -30,6 +28,60 @@ interface Props {
   onItemOpen?: (id: string) => void
 }
 
+function dayKeyOf(iso: string | null | undefined): string {
+  if (!iso) return 'unknown'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'unknown'
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+function formatDayHeading(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    }).format(date)
+  } catch {
+    return date.toLocaleDateString()
+  }
+}
+
+function formatTimeOfDay(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date)
+  } catch {
+    return date.toLocaleTimeString()
+  }
+}
+
+function groupByDay(items: NewsListArticle[]): Array<{ key: string; items: NewsListArticle[] }> {
+  const groups: Array<{ key: string; items: NewsListArticle[] }> = []
+  for (const item of items) {
+    const key = dayKeyOf(item.publishedAt)
+    const last = groups.at(-1)
+    if (last && last.key === key) last.items.push(item)
+    else groups.push({ key, items: [item] })
+  }
+  return groups
+}
+
+function scoreTone(score: number): string {
+  if (score >= 80) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+  if (score >= 70) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+  return 'bg-muted text-muted-foreground'
+}
+
 export function NewsList({
   items,
   isLoading,
@@ -43,126 +95,203 @@ export function NewsList({
   onItemOpen,
 }: Props) {
   const t = useTranslations('news')
+  const tf = useTranslations('aiNewsFeed')
   const tc = useTranslations('common')
+  const groups = groupByDay(items)
 
   return (
     <div className="min-w-0 space-y-4">
       {isLoading ? (
-        <div className="space-y-3" role="status" aria-label={t('loading')}>
-          {[0, 1, 2, 3].map((i) => (
-            <Card key={i}>
-              <CardContent className="p-4 min-[640px]:p-4">
-                <div className="animate-pulse space-y-2.5">
-                  <div className="h-4 w-3/4 rounded-md bg-muted" />
-                  <div className="h-3.5 w-full rounded-md bg-muted/80" />
-                  <div className="h-3.5 w-2/3 rounded-md bg-muted/80" />
-                  <div className="flex gap-3 pt-1">
-                    <div className="h-3 w-16 rounded-md bg-muted/70" />
-                    <div className="h-3 w-24 rounded-md bg-muted/70" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        <div className="space-y-4" role="status" aria-label={t('loading')}>
+          <div className="h-4 w-28 rounded-md bg-muted" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-2xl bg-card p-4 shadow-sm @[560px]:flex @[560px]:gap-4">
+              <div className="animate-pulse space-y-2.5 @[560px]:flex-1">
+                <div className="h-3 w-32 rounded-md bg-muted" />
+                <div className="h-4 w-4/5 rounded-md bg-muted" />
+                <div className="h-3.5 w-full rounded-md bg-muted/80" />
+                <div className="h-3.5 w-2/3 rounded-md bg-muted/80" />
+              </div>
+              <div className="mt-3 h-28 w-full animate-pulse rounded-xl bg-muted @[560px]:mt-0 @[560px]:w-[188px]" />
+            </div>
           ))}
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={error.message || tc('loadFailed')}
           onRetry={onRetry}
           retryLabel={tc('retry')}
         />
       ) : items.length === 0 ? (
         <Empty icon={FileText} title={t('empty')} />
       ) : (
-        <div className="space-y-3">
-          {items.map((item, idx) => {
-            const read = readIds.includes(item.id)
-            return (
-              <Link
-                key={item.id}
-                href={`/news/${item.id}`}
-                className="group block"
-                onClick={() => onItemOpen?.(item.id)}
-              >
-                <Card
-                  className={`overflow-hidden transition-colors hover:bg-accent/40${read ? ' opacity-60' : ''}`}
+        <div className="space-y-5">
+          {groups.map((group, groupIdx) => (
+            <section key={group.key} className="space-y-2.5">
+              <div className="flex items-center gap-3 px-1">
+                <h2
+                  className="shrink-0 text-body-sm font-semibold text-foreground/85"
+                  suppressHydrationWarning
                 >
-                  <CardContent className="flex gap-4 p-4 min-[640px]:p-4">
-                    {item.coverImage ? (
-                      <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted @[520px]:h-[88px] @[520px]:w-[132px]">
-                        <NewsCoverImage
-                          fill
-                          src={item.coverImage}
-                          alt={item.title}
-                          // 首条新闻封面是列表 LCP,加 priority 预加载;其余懒加载
-                          priority={idx === 0 && page === 1}
-                          loading={idx === 0 && page === 1 ? 'eager' : 'lazy'}
-                          sizes="(max-width: 640px) 112px, 132px"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ) : null}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="flex items-start gap-2">
-                        {item.isPinned && (
-                          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium leading-none text-primary">
-                            <Pin className="h-3 w-3" />
-                            {t('pinned')}
-                          </span>
+                  {formatDayHeading(group.items[0]?.publishedAt)}
+                </h2>
+                <span aria-hidden className="h-px flex-1 bg-line-divider" />
+              </div>
+              <div className="overflow-hidden rounded-2xl bg-card shadow-sm">
+                {group.items.map((item, idx) => {
+                  const read = readIds.includes(item.id)
+                  const isLead = page === 1 && groupIdx === 0 && idx === 0
+                  return (
+                    <article
+                      key={item.id}
+                      className="border-t border-line-divider first:border-t-0"
+                    >
+                      <Link
+                        href={`/news/${item.id}`}
+                        className={cn(
+                          'group flex flex-col gap-3.5 p-4 transition-colors hover:bg-accent/30 @[560px]:flex-row @[560px]:items-start @[640px]:p-5',
+                          read && 'opacity-60',
                         )}
-                        <h2
-                          className={`min-w-0 flex-1 text-title transition-colors group-hover:text-primary${read ? ' text-muted-foreground' : ''}`}
-                        >
-                          <span className="line-clamp-2">{item.title}</span>
-                        </h2>
-                      </div>
-                      {item.summary && (
-                        <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
-                          {item.summary}
-                        </p>
+                        onClick={() => onItemOpen?.(item.id)}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
+                            {item.isPinned && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                                <Pin className="h-3 w-3" />
+                                {t('pinned')}
+                              </span>
+                            )}
+                            {typeof item.aiScore === 'number' && (
+                              <span
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums',
+                                  scoreTone(item.aiScore),
+                                )}
+                                title="AI 精选评分（0-100）"
+                              >
+                                AI {item.aiScore}
+                              </span>
+                            )}
+                            {item.isSelected && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
+                                <Sparkles className="h-3 w-3" />
+                                {tf('badgeSelected')}
+                              </span>
+                            )}
+                            {item.categoryName && (
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground/75">
+                                {item.categoryName}
+                              </span>
+                            )}
+                            {item.authorName && (
+                              <span className="truncate font-medium text-foreground/70">
+                                {item.authorName}
+                              </span>
+                            )}
+                            <span aria-hidden>·</span>
+                            <span suppressHydrationWarning>
+                              {formatTimeOfDay(item.originalPublishedAt ?? item.publishedAt)}
+                            </span>
+                          </div>
+                          <h3 className="mt-2 text-title font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
+                            <span className="line-clamp-2">{item.title}</span>
+                          </h3>
+                          {item.summary && (
+                            <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
+                              {item.summary}
+                            </p>
+                          )}
+                          {item.recommendReason && (
+                            <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/50 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
+                              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                              <span className="line-clamp-2">
+                                <span className="font-medium text-foreground">推荐理由：</span>
+                                {item.recommendReason}
+                              </span>
+                            </div>
+                          )}
+                          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <Eye className="h-3.5 w-3.5" />
+                              {t('viewCount', { count: item.viewCount })}
+                            </span>
+                            {item.topicTags.slice(0, 2).map((slug) => (
+                              <span
+                                key={slug}
+                                className="rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground"
+                              >
+                                #{newsTopicLabel(slug)}
+                              </span>
+                            ))}
+                            {item.storyPublicId && (
+                              <span className="rounded-md bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-700 dark:text-orange-300">
+                                事件聚合
+                              </span>
+                            )}
+                            <span className="ml-auto inline-flex items-center gap-1 font-medium text-foreground/60 transition-colors group-hover:text-primary">
+                              {t('detail')}
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                        {item.coverImage && (
+                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-muted @[560px]:aspect-[16/10] @[560px]:w-[188px] @[700px]:w-[208px]">
+                            <NewsCoverImage
+                              fill
+                              src={item.coverImage}
+                              alt={item.title}
+                              sizes="(max-width: 640px) 100vw, 208px"
+                              priority={isLead}
+                              loading={isLead ? 'eager' : 'lazy'}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                        )}
+                      </Link>
+                      {(item.authorName || item.sourceUrl) && (
+                        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 pb-3 text-caption text-muted-foreground @[640px]:px-5">
+                          {item.authorName && (
+                            <span className="truncate text-foreground/60">
+                              来源：{item.authorName}
+                            </span>
+                          )}
+                          {item.sourceUrl && (
+                            <a
+                              href={item.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-foreground/70 transition-colors hover:text-primary"
+                            >
+                              查看原文
+                              <ArrowUpRight className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
                       )}
-                      <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-label text-muted-foreground">
-                        {item.authorName && (
-                          <>
-                            <span className="font-medium text-foreground/75">
-                              {item.authorName}
-                            </span>
-                            <span aria-hidden className="text-muted-foreground/40">
-                              ·
-                            </span>
-                          </>
-                        )}
-                        <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
-                        <span aria-hidden className="text-muted-foreground/40">
-                          ·
-                        </span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Eye className="h-3.5 w-3.5" />
-                          {t('viewCount', { count: item.viewCount })}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            )
-          })}
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
       {total > NEWS_PAGE_SIZE && (
-        <ListPager
-          summary={t('total', { total })}
-          page={page}
-          totalPages={totalPages}
-          pageLabel={`${page} / ${totalPages}`}
-          prevLabel={t('prev')}
-          nextLabel={t('next')}
-          onPrev={() => onPageChange(Math.max(1, page - 1))}
-          onNext={() => onPageChange(page + 1)}
-        />
+        <div className="overflow-hidden rounded-2xl bg-card px-3 py-2 shadow-sm">
+          <ListPager
+            summary={t('total', { total })}
+            page={page}
+            totalPages={totalPages}
+            pageLabel={`${page} / ${totalPages}`}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
+            onPrev={() => onPageChange(Math.max(1, page - 1))}
+            onNext={() => onPageChange(page + 1)}
+          />
+        </div>
       )}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

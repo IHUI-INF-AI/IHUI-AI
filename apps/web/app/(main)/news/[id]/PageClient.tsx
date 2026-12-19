@@ -20,7 +20,9 @@ import {
 } from 'lucide-react'
 
 import { getNewsById } from '@ihui/api-client'
-import { normalizeNewsArticleDetail } from '@ihui/shared/news'
+import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/shared/news'
+import { ArticleInsightPanel } from './ArticleInsightPanel'
+import { StoryTracePanel } from './StoryTracePanel'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { SafeHtml, PageShell, Empty } from '@/components/common'
@@ -43,9 +45,16 @@ export default function NewsDetailPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'article', id],
     // 详情取数/裸行归一/标签拆分统一走 api-client + @ihui/shared/news,与 RN 详情屏同一份实现。
-    queryFn: async () =>
-      normalizeNewsArticleDetail(unwrapNewsResult(await getNewsById(id)).article),
+    queryFn: async () => {
+      const payload = unwrapNewsResult(await getNewsById(id))
+      return {
+        article: normalizeNewsArticleDetail(payload.article),
+        story: normalizeNewsStoryContext(payload.story),
+      }
+    },
   })
+  const article = data?.article ?? null
+  const story = data?.story ?? null
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
@@ -57,7 +66,7 @@ export default function NewsDetailPage() {
       </div>
     )
 
-  if (error || !data)
+  if (error || !data || !article)
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
         <Link
@@ -79,7 +88,6 @@ export default function NewsDetailPage() {
       </div>
     )
 
-  const article = data
   const tags = article.tags
   const likeCount = article.likeCount
   const favoriteCount = article.favoriteCount
@@ -90,7 +98,7 @@ export default function NewsDetailPage() {
     headline: article.title,
     description: article.summary || article.title,
     url: `https://www.aizhs.top/news/${article.id}`,
-    datePublished: article.publishedAt || new Date().toISOString(),
+    datePublished: article.originalPublishedAt || article.publishedAt || new Date().toISOString(),
     authorName: article.authorName || '智汇 AI',
     keywords: tags.length > 0 ? tags : ['IHUI AI', 'AI 资讯'],
     articleBody: article.content.replace(/<[^>]*>/g, '').slice(0, 5000),
@@ -124,7 +132,9 @@ export default function NewsDetailPage() {
                   {article.authorName && (
                     <span className="font-medium text-foreground">{article.authorName}</span>
                   )}
-                  <span>{t('publishedAt', { date: fmtDate(article.publishedAt) })}</span>
+                  <span>
+                    {t('publishedAt', { date: fmtDate(article.originalPublishedAt ?? article.publishedAt) })}
+                  </span>
                   <span className="inline-flex items-center gap-1">
                     <Eye className="h-3.5 w-3.5" />
                     {t('viewCount', { count: article.viewCount })}
@@ -149,6 +159,8 @@ export default function NewsDetailPage() {
                   )}
                 </div>
               </header>
+
+              <ArticleInsightPanel article={article} />
 
               {article.coverImage && (
                 <div className="my-4 overflow-hidden rounded-lg">
@@ -190,6 +202,8 @@ export default function NewsDetailPage() {
               </div>
             </CardContent>
           </Card>
+
+          {story && <StoryTracePanel story={story} />}
 
           <NewsComments articleId={id} />
         </div>

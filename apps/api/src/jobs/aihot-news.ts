@@ -9,6 +9,21 @@ import { Agent, fetch as undiciFetch } from 'undici'
 import { db } from '../db/index.js'
 import { aiWorldItems } from '@ihui/database'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import {
+  classifyAihotCategory,
+  fallbackAihotCover,
+  fetchAihotCover,
+  syncAihotArticles,
+  type AihotArticleInput,
+} from './aihot-news-articles.js'
+import {
+  syncHotTopicsToDb,
+  syncReportToDb,
+  syncStoryToDb,
+  type AihotReportPayload,
+  type AihotStoryPayload,
+  type NewsReportKind,
+} from './aihot-intelligence-sync.js'
 
 const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1').replace(
   /\/$/,
@@ -33,7 +48,7 @@ export interface AihotItem {
   originalTitle?: string | null
   summary?: string | null
   source?: { id?: string | null; name?: string | null } | null
-  links?: { aihot?: string | null; original?: string | null } | null
+  links?: { aihot?: string | null; original?: string | null; story?: string | null } | null
   publishedAt?: string | null
   discoveredAt?: string | null
   category?: string | null
@@ -70,7 +85,7 @@ interface AihotDailyItem {
   attribution?: { name?: string | null; url?: string | null } | null
 }
 
-interface AihotHotTopic {
+export interface AihotHotTopic {
   rank: number
   id: string
   storyPublicId?: string | null
@@ -158,6 +173,84 @@ const TOPICS_CACHE_TTL = 60 * 60_000
 let lastDaily: { data: AihotDailyReport; at: number } | null = null
 let lastTopics: { data: AihotHotTopic[]; at: number } | null = null
 
+const REPORT_PATH: Record<NewsReportKind, string> = {
+  daily: '/dailies/latest',
+  weekly: '/weeklies/latest',
+  monthly: '/monthlies/latest',
+}
+
+export async function fetchAihotReport(
+  kind: NewsReportKind,
+): Promise<AihotReportPayload | null> {
+  try {
+    const data = await aihotGet<{ report?: AihotReportPayload | null }>(REPORT_PATH[kind])
+    return data.report ?? null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchAihotStory(storyPublicId: string): Promise<AihotStoryPayload | null> {
+  try {
+    const data = await aihotGet<{ story?: AihotStoryPayload | null }>(
+      `/stories/${encodeURIComponent(storyPublicId)}`,
+    )
+    return data.story ?? null
+  } catch {
+    return null
+  }
+}
+
+/** 同步热点榜与日报/周报/月报快照到站内表；单块失败不拖垮资讯主同步。 */
+export async function syncAihotIntelligence(): Promise<{
+  hotTopics: number
+  storiesEnriched: number
+  reports: Record<NewsReportKind, boolean>
+  errors: string[]
+}> {
+  const errors: string[] = []
+  let hotTopics = 0
+  let storiesEnriched = 0
+  const reports: Record<NewsReportKind, boolean> = {
+    daily: false,
+    weekly: false,
+    monthly: false,
+  }
+  try {
+    const topics = await fetchAihotHotTopics(10)
+    hotTopics = await syncHotTopicsToDb(topics)
+    // 拉取事件详情：拿到事件综述（digest）与全部报道 id，把站内文章挂到同一事件下。
+    const storyIds = topics
+      .map((t) => t.storyPublicId?.trim())
+      .filter((id): id is string => Boolean(id))
+    for (let i = 0; i < storyIds.length; i += 4) {
+      const batch = storyIds.slice(i, i + 4)
+      const settled = await Promise.allSettled(batch.map((id) => fetchAihotStory(id)))
+      for (const item of settled) {
+        if (item.status === 'fulfilled' && item.value) {
+          try {
+            await syncStoryToDb(item.value)
+            storiesEnriched += 1
+          } catch (err) {
+            errors.push(`story: ${err instanceof Error ? err.message : String(err)}`)
+          }
+        }
+      }
+    }
+  } catch (err) {
+    errors.push(`hot-topics: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  for (const kind of ['daily', 'weekly', 'monthly'] as const) {
+    try {
+      const report = await fetchAihotReport(kind)
+      reports[kind] = await syncReportToDb(kind, report)
+    } catch (err) {
+      errors.push(`${kind}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  return { hotTopics, storiesEnriched, reports, errors }
+}
+
 export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
   try {
     const data = await aihotGet<{ report?: AihotDailyReport | null }>('/dailies/latest')
@@ -203,6 +296,9 @@ export interface AihotBrief {
     title: string
     sourceName: string
     sourceCount: number
+    signalCount: number
+    participantCount: number
+    sourceNames: string[]
     latestAt: string | null
     url: string
     originalUrl: string
@@ -245,6 +341,11 @@ export async function getAihotBrief(): Promise<AihotBrief> {
       title: topic.title,
       sourceName: topic.source?.name ?? 'AIHOT',
       sourceCount: Number(topic.sourceCount ?? 0),
+      signalCount: Number(topic.signalCount ?? 0),
+      participantCount: Number(topic.participantCount ?? 0),
+      sourceNames: Array.isArray(topic.sourceNames)
+        ? topic.sourceNames.filter((name): name is string => typeof name === 'string').slice(0, 8)
+        : [],
       latestAt: topic.latestAt ?? null,
       url: topic.links?.aihot ?? 'https://aihot.news',
       originalUrl: topic.links?.original ?? '',
@@ -268,7 +369,10 @@ function parseDate(value: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-function toRow(item: AihotItem): typeof aiWorldItems.$inferInsert | null {
+function toRow(
+  item: AihotItem,
+  coverImage: string | null = null,
+): typeof aiWorldItems.$inferInsert | null {
   const originalUrl = item.links?.original?.trim() || ''
   const aihotUrl = item.links?.aihot?.trim() || ''
   const sourceUrl = originalUrl || aihotUrl
@@ -290,7 +394,7 @@ function toRow(item: AihotItem): typeof aiWorldItems.$inferInsert | null {
     content,
     slug: item.id,
     url: originalUrl || aihotUrl,
-    coverImage: null,
+    coverImage,
     source: 'AIHOT',
     sourceUrl,
     publishedAt: parseDate(item.publishedAt),
@@ -328,7 +432,30 @@ export interface AihotSyncResult {
   upserted: number
   selected: number
   latestAt: string | null
+  articlesInserted: number
+  articlesUpdated: number
+  articlesSkipped: number
+  articlesFailed: number
+  coversResolved: number
+  hotTopics: number
+  reportsSynced: number
   errors: string[]
+}
+
+async function mapWithConcurrency<T>(
+  list: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  let index = 0
+  const runners = Array.from({ length: Math.min(concurrency, list.length) }, async () => {
+    while (index < list.length) {
+      const current = list[index]
+      index += 1
+      if (current !== undefined) await worker(current)
+    }
+  })
+  await Promise.all(runners)
 }
 
 export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<AihotSyncResult> {
@@ -358,15 +485,39 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
   await collect('all', '24h', 1)
   if (opts.full7d) await collect('all', '7d', 6)
 
+  const itemList = Array.from(items.values()).filter((item) => {
+    const originalUrl = item.links?.original?.trim() || ''
+    const aihotUrl = item.links?.aihot?.trim() || ''
+    return Boolean(item.title && (originalUrl || aihotUrl))
+  })
+
+  // 只为最近 64 条抓远程 og:image(并发 8, 单站 3.5s 超时),与主资讯流按时间倒序的首屏一致;
+// 其余用分类默认封面,避免每十分钟一轮同步被慢站点拖住;封面始终存远程直链,不占本地磁盘。
+  const coverTargets = [...itemList]
+    .sort(
+      (a, b) =>
+        (parseDate(b.publishedAt)?.getTime() ?? 0) - (parseDate(a.publishedAt)?.getTime() ?? 0),
+    )
+    .slice(0, 64)
+  const remoteCoverById = new Map<string, string>()
+  await mapWithConcurrency(coverTargets, 8, async (item) => {
+    const cover = await fetchAihotCover(item)
+    if (cover) remoteCoverById.set(item.id, cover)
+  })
+
   const rows: Array<typeof aiWorldItems.$inferInsert> = []
+  const articleInputs: AihotArticleInput[] = []
   const seen = new Set<string>()
   let selected = 0
-  for (const item of items.values()) {
+  for (const item of itemList) {
     if (item.selected) selected += 1
-    const row = toRow(item)
+    const remoteCover = remoteCoverById.get(item.id) ?? null
+    const cover = remoteCover ?? fallbackAihotCover(classifyAihotCategory(item))
+    const row = toRow(item, cover)
     if (!row?.sourceUrl || seen.has(row.sourceUrl)) continue
     seen.add(row.sourceUrl)
     rows.push(row)
+    articleInputs.push({ item, remoteCover })
   }
 
   let upserted = 0
@@ -397,6 +548,32 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
     upserted += chunk.length
   }
 
+  let articlesInserted = 0
+  let articlesUpdated = 0
+  let articlesSkipped = 0
+  let articlesFailed = 0
+  try {
+    const mirror = await syncAihotArticles(articleInputs)
+    articlesInserted = mirror.inserted
+    articlesUpdated = mirror.updated
+    articlesSkipped = mirror.skipped
+    articlesFailed = mirror.failed
+    if (mirror.failed > 0) errors.push(`news_articles mirror failed: ${mirror.failed}`)
+  } catch (err) {
+    errors.push(`news_articles mirror: ${err instanceof Error ? err.message : String(err)}`)
+  }
+
+  let hotTopics = 0
+  let reportsSynced = 0
+  try {
+    const intel = await syncAihotIntelligence()
+    hotTopics = intel.hotTopics
+    reportsSynced = Object.values(intel.reports).filter(Boolean).length
+    errors.push(...intel.errors)
+  } catch (err) {
+    errors.push(`intelligence: ${err instanceof Error ? err.message : String(err)}`)
+  }
+
   const latestAt =
     rows
       .map((row) => (row.publishedAt instanceof Date ? row.publishedAt.toISOString() : null))
@@ -405,11 +582,18 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
       .at(-1) ?? null
 
   return {
-    fetched: Array.from(items.values()).length,
+    fetched: itemList.length,
     unique: rows.length,
     upserted,
     selected,
     latestAt,
+    articlesInserted,
+    articlesUpdated,
+    articlesSkipped,
+    articlesFailed,
+    coversResolved: remoteCoverById.size,
+    hotTopics,
+    reportsSynced,
     errors,
   }
 }

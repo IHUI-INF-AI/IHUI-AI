@@ -104,6 +104,9 @@ export interface AiWorldNewsBrief {
     title: string
     sourceName: string
     sourceCount: number
+    signalCount?: number
+    participantCount?: number
+    sourceNames?: string[]
     latestAt: string | null
     url: string
     originalUrl: string

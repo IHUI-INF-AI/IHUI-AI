@@ -71,6 +71,14 @@ export interface News {
   isPinned?: boolean
   /** 历史命名兼容(isTop 与 isPinned 同义) */
   isTop?: boolean
+  aiScore?: number | null
+  recommendReason?: string | null
+  sourceUrl?: string | null
+  originalTitle?: string | null
+  originalPublishedAt?: string | null
+  isSelected?: boolean | null
+  storyPublicId?: string | null
+  topicTags?: string[] | null
 }
 
 /**
@@ -97,6 +105,14 @@ export interface NewsDetailRow {
   favoriteCount?: number | null
   commentCount?: number | null
   commentNum?: number | null
+  aiScore?: number | null
+  recommendReason?: string | null
+  sourceUrl?: string | null
+  originalTitle?: string | null
+  originalPublishedAt?: string | null
+  isSelected?: boolean | null
+  storyPublicId?: string | null
+  topicTags?: string[] | null
 }
 
 export type CircleListQuery = {
@@ -131,6 +147,12 @@ export type NewsListQuery = {
    * 资讯页参数统一由 `@ihui/shared/news` 的 `buildNewsArticlesQuery` 构造,不要端内手拼。
    */
   search?: string
+  /** 只看 AI 精选 */
+  selected?: '1'
+  /** score=AI 评分优先 */
+  sort?: 'score'
+  /** 主题 slug（@ihui/shared/news 主题目录） */
+  topic?: string
 }
 
 export async function getCircles(
@@ -313,8 +335,27 @@ export async function getNews(query: NewsListQuery = {}): Promise<ApiResult<Page
  * Web 与 RN 详情页统一走本函数,再交给 `@ihui/shared/news` 的
  * `normalizeNewsArticleDetail` 归一,禁止页面自己拼 URL 或另定义裸行类型。
  */
-export async function getNewsById(id: string): Promise<ApiResult<{ article: NewsDetailRow }>> {
-  return fetchApi<{ article: NewsDetailRow }>(`/news/articles/${encodeURIComponent(id)}`)
+export async function getNewsById(
+  id: string,
+): Promise<ApiResult<{ article: NewsDetailRow; story?: unknown }>> {
+  return fetchApi<{ article: NewsDetailRow; story?: unknown }>(
+    `/news/articles/${encodeURIComponent(id)}`,
+  )
+}
+
+/** AI 情报台首屏聚合：统计 + 热点事件榜 + 三刊摘要（消费方用 normalizeNewsIntelligence 归一） */
+export async function getNewsIntelligence(): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/news/intelligence')
+}
+
+/** 多源热点事件榜（实时兜底版，首屏聚合已含时可不必单独调用） */
+export async function getNewsHotTopics(): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/news/hot-topics')
+}
+
+/** AI 日报/周报/月报最新一期 + 往期目录（消费方用 normalizeNewsReportResponse 归一） */
+export async function getNewsReport(kind: 'daily' | 'weekly' | 'monthly'): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>(`/news/reports${buildQs({ kind })}`)
 }
 
 /** 批量查询资源点赞数 */

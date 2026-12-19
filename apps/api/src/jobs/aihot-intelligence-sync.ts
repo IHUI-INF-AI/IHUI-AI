@@ -1,0 +1,199 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]: aihot-intelligence-sync-20261219
+
+/**
+ * 把上游热点事件与 AI 日报/周报/月报落到站内表（news_hot_topics / news_reports）。
+ *
+ * 落库而不是每次请求实时转发：
+ * 1) 游客访问不走外网，页面稳定；
+ * 2) 可与站内文章按 storyPublicId 关联，形成「事件脉络」；
+ * 3) 上游短暂抖动时仍展示最近一次成功快照。
+ */
+import { eq, inArray, notInArray } from 'drizzle-orm'
+import { db } from '../db/index.js'
+import { newsArticles, newsHotTopics, newsReports } from '@ihui/database'
+import type { AihotHotTopic } from './aihot-news.js'
+
+export interface AihotStoryPayload {
+  publicId: string
+  title?: string | null
+  status?: string | null
+  sourceCount?: number | null
+  reportCount?: number | null
+  firstReportAt?: string | null
+  latestAt?: string | null
+  latest?: string | null
+  digest?: string | null
+  reports?: Array<{ id?: string | null }> | null
+}
+
+export type NewsReportKind = 'daily' | 'weekly' | 'monthly'
+
+export interface AihotReportPayload {
+  date?: string
+  week?: string
+  month?: string
+  generatedAt?: string | null
+  lead?: { title?: string | null; leadParagraph?: string | null } | null
+  headline?: string | null
+  overview?: string | null
+  [key: string]: unknown
+}
+
+function clean(value: unknown, max: number): string {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+}
+
+function parseDate(value: unknown): Date | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+export function reportPeriodOf(kind: NewsReportKind, report: AihotReportPayload): string {
+  if (kind === 'daily') return clean(report.date, 32)
+  if (kind === 'weekly') return clean(report.week, 32)
+  return clean(report.month, 32)
+}
+
+export function reportSummaryOf(kind: NewsReportKind, report: AihotReportPayload): string {
+  if (kind === 'daily') {
+    const lead = report.lead ?? {}
+    return [clean(lead.title, 200), clean(lead.leadParagraph, 500)].filter(Boolean).join('：')
+  }
+  return [clean(report.headline, 200), clean(report.overview, 500)].filter(Boolean).join('：')
+}
+
+export async function syncHotTopicsToDb(topics: AihotHotTopic[]): Promise<number> {
+  if (topics.length === 0) return 0
+  const now = new Date()
+  const seen: string[] = []
+  const rows = topics.map((topic) => {
+    const storyId = (topic.storyPublicId || `item:${topic.id}`).slice(0, 64)
+    seen.push(storyId)
+    return {
+      storyPublicId: storyId,
+      externalItemId: topic.id ? String(topic.id).slice(0, 64) : null,
+      rank: Number(topic.rank ?? 0) || 0,
+      title: clean(topic.title, 300) || '未命名热点',
+      summary: null as string | null,
+      sourceName: clean(topic.source?.name, 120) || null,
+      originalUrl: (topic.links?.original?.trim() || topic.links?.aihot?.trim() || null)?.slice(
+        0,
+        1024,
+      ) ?? null,
+      sourceCount: Math.max(0, Number(topic.sourceCount ?? 0) || 0),
+      signalCount: Math.max(0, Number(topic.signalCount ?? 0) || 0),
+      participantCount: Math.max(0, Number(topic.participantCount ?? 0) || 0),
+      sourceNames: Array.isArray(topic.sourceNames)
+        ? topic.sourceNames
+            .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+            .map((n) => n.slice(0, 120))
+            .slice(0, 20)
+        : [],
+      latestAt: parseDate(topic.latestAt),
+      fetchedAt: now,
+      updatedAt: now,
+    }
+  })
+
+  for (const row of rows) {
+    await db
+      .insert(newsHotTopics)
+      .values(row)
+      .onConflictDoUpdate({
+        target: newsHotTopics.storyPublicId,
+        set: {
+          externalItemId: row.externalItemId,
+          rank: row.rank,
+          title: row.title,
+          summary: row.summary,
+          sourceName: row.sourceName,
+          originalUrl: row.originalUrl,
+          sourceCount: row.sourceCount,
+          signalCount: row.signalCount,
+          participantCount: row.participantCount,
+          sourceNames: row.sourceNames,
+          latestAt: row.latestAt,
+          fetchedAt: now,
+          updatedAt: now,
+        },
+      })
+  }
+  // 榜单只展示最新一轮，清理掉已经掉出榜单的旧事件，避免历史热点伪装成当前热点。
+  await db.delete(newsHotTopics).where(notInArray(newsHotTopics.storyPublicId, seen))
+  return rows.length
+}
+
+/** 事件详情回写：综述落到热点 summary，并把所有报道 id 对应站内文章挂到同一事件下。 */
+export async function syncStoryToDb(story: AihotStoryPayload): Promise<void> {
+  const storyId = clean(story.publicId, 64)
+  if (!storyId) return
+  const now = new Date()
+  const digest = clean(story.digest, 6000) || null
+  await db
+    .update(newsHotTopics)
+    .set({
+      summary: digest,
+      sourceCount: Math.max(0, Number(story.sourceCount ?? 0) || 0),
+      latestAt: parseDate(story.latestAt),
+      updatedAt: now,
+    })
+    .where(eq(newsHotTopics.storyPublicId, storyId))
+  const reportIds = (story.reports ?? [])
+    .map((r) => clean(r.id, 64))
+    .filter((id) => id.length > 0)
+  if (reportIds.length > 0) {
+    await db
+      .update(newsArticles)
+      .set({ storyPublicId: storyId, updatedAt: now })
+      .where(inArray(newsArticles.externalId, reportIds))
+  }
+}
+
+export async function syncReportToDb(
+  kind: NewsReportKind,
+  report: AihotReportPayload | null | undefined,
+): Promise<boolean> {
+  if (!report || typeof report !== 'object') return false
+  const period = reportPeriodOf(kind, report)
+  if (!period) return false
+  const now = new Date()
+  const reportKey = `${kind}:${period}`
+  const titleMap: Record<NewsReportKind, string> = {
+    daily: `AI 日报 · ${period}`,
+    weekly: `AI 周报 · ${period}`,
+    monthly: `AI 月报 · ${period}`,
+  }
+  const generatedAt = parseDate(report.generatedAt)
+  const row = {
+    reportKey,
+    kind,
+    period,
+    title: titleMap[kind].slice(0, 300),
+    summary: reportSummaryOf(kind, report).slice(0, 4000) || null,
+    payload: report as unknown as Record<string, unknown>,
+    generatedAt,
+    fetchedAt: now,
+    updatedAt: now,
+  }
+  await db
+    .insert(newsReports)
+    .values(row)
+    .onConflictDoUpdate({
+      target: newsReports.reportKey,
+      set: {
+        title: row.title,
+        summary: row.summary,
+        payload: row.payload,
+        generatedAt: row.generatedAt,
+        fetchedAt: now,
+        updatedAt: now,
+      },
+    })
+  return true
+}

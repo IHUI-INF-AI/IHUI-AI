@@ -123,6 +123,13 @@ describe('文章行归一', () => {
       viewCount: 0,
       publishedAt: null,
       isPinned: true,
+      aiScore: null,
+      recommendReason: null,
+      sourceUrl: null,
+      originalPublishedAt: null,
+      isSelected: false,
+      storyPublicId: null,
+      topicTags: [],
     })
     expect(isNewsPinned({ pinned: true })).toBe(true)
     expect(isNewsPinned({ isPinned: false, isTop: true })).toBe(false)

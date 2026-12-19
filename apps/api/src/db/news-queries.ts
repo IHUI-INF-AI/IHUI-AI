@@ -2,9 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, desc, asc, sql, ilike, inArray } from 'drizzle-orm'
+import { eq, and, or, desc, asc, sql, ilike, inArray } from 'drizzle-orm'
 import { db } from './index.js'
-import { newsCategories, newsArticles, type NewsCategory, type NewsArticle } from '@ihui/database'
+import {
+  newsCategories,
+  newsArticles,
+  newsHotTopics,
+  newsReports,
+  type NewsCategory,
+  type NewsArticle,
+  type NewsHotTopic,
+  type NewsReport,
+} from '@ihui/database'
 
 // =============================================================================
 // Categories
@@ -85,22 +94,53 @@ export async function findPublishedArticles(opts: {
   pageSize: number
   categoryId?: string
   search?: string
+  /** 只看 AI 精选条目（is_selected=true） */
+  selected?: boolean
+  /** 排序：latest=时间优先，score=AI 评分优先（无评分回退时间） */
+  sort?: 'latest' | 'score'
+  /** 主题关键词（任一命中标题/摘要/推荐理由即算该主题） */
+  topicKeywords?: readonly string[]
 }): Promise<{ list: ArticleWithCategory[]; total: number; page: number; pageSize: number }> {
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
   if (opts.categoryId) conds.push(eq(newsArticles.categoryId, opts.categoryId))
-  if (opts.search) conds.push(ilike(newsArticles.title, `%${opts.search}%`))
+  if (opts.search) {
+    conds.push(
+      or(
+        ilike(newsArticles.title, `%${opts.search}%`),
+        ilike(newsArticles.summary, `%${opts.search}%`),
+      )!,
+    )
+  }
+  if (opts.selected) conds.push(eq(newsArticles.isSelected, true))
+  if (opts.topicKeywords?.length) {
+    const topicConds = opts.topicKeywords.flatMap((keyword) => [
+      ilike(newsArticles.title, `%${keyword}%`),
+      ilike(newsArticles.summary, `%${keyword}%`),
+      ilike(newsArticles.recommendReason, `%${keyword}%`),
+    ])
+    conds.push(or(...topicConds)!)
+  }
   const where = and(...conds)
+  const orderBy =
+    opts.sort === 'score'
+      ? [
+          desc(newsArticles.isPinned),
+          desc(sql`coalesce(${newsArticles.aiScore}, 0)`),
+          desc(newsArticles.publishedAt),
+          desc(newsArticles.createdAt),
+        ]
+      : [
+          desc(newsArticles.isPinned),
+          desc(newsArticles.publishedAt),
+          desc(newsArticles.createdAt),
+        ]
   const [rows, totalRows] = await Promise.all([
     db
       .select({ article: newsArticles, categoryName: newsCategories.name })
       .from(newsArticles)
       .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
       .where(where)
-      .orderBy(
-        desc(newsArticles.isPinned),
-        desc(newsArticles.publishedAt),
-        desc(newsArticles.createdAt),
-      )
+      .orderBy(...orderBy)
       .limit(opts.pageSize)
       .offset((opts.page - 1) * opts.pageSize),
     db
@@ -113,6 +153,142 @@ export async function findPublishedArticles(opts: {
     categoryName: r.categoryName,
   }))
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
+}
+
+export type HotTopicWithArticle = NewsHotTopic & {
+  articleId: string | null
+  articleSummary: string | null
+}
+
+/** 当前热点事件 + 与站内文章按事件 ID/外部条目 ID 关联出的详情入口。 */
+export async function findHotTopicsWithArticles(limit = 10): Promise<HotTopicWithArticle[]> {
+  const topics = await db
+    .select()
+    .from(newsHotTopics)
+    .orderBy(asc(newsHotTopics.rank), desc(newsHotTopics.latestAt))
+    .limit(Math.max(1, Math.min(limit, 20)))
+  if (topics.length === 0) return []
+  const storyIds = topics.map((t) => t.storyPublicId).filter(Boolean)
+  const itemIds = topics
+    .map((t) => t.externalItemId)
+    .filter((id): id is string => Boolean(id))
+  const related = await db
+    .select({
+      id: newsArticles.id,
+      storyPublicId: newsArticles.storyPublicId,
+      externalId: newsArticles.externalId,
+      summary: newsArticles.summary,
+      title: newsArticles.title,
+    })
+    .from(newsArticles)
+    .where(
+      and(
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+        or(
+          storyIds.length ? inArray(newsArticles.storyPublicId, storyIds) : sql`false`,
+          itemIds.length ? inArray(newsArticles.externalId, itemIds) : sql`false`,
+        ),
+      ),
+    )
+  const byStory = new Map<string, (typeof related)[number]>()
+  const byExternal = new Map<string, (typeof related)[number]>()
+  for (const row of related) {
+    if (row.storyPublicId && !byStory.has(row.storyPublicId)) byStory.set(row.storyPublicId, row)
+    if (row.externalId && !byExternal.has(row.externalId)) byExternal.set(row.externalId, row)
+  }
+  return topics.map((topic) => {
+    const match =
+      byStory.get(topic.storyPublicId) ??
+      (topic.externalItemId ? byExternal.get(topic.externalItemId) : undefined)
+    return {
+      ...topic,
+      articleId: match?.id ?? null,
+      articleSummary: match?.summary ?? null,
+    }
+  })
+}
+
+export async function findLatestNewsReport(kind: 'daily' | 'weekly' | 'monthly'): Promise<NewsReport | undefined> {
+  const rows = await db
+    .select()
+    .from(newsReports)
+    .where(eq(newsReports.kind, kind))
+    .orderBy(desc(newsReports.period))
+    .limit(1)
+  return rows[0]
+}
+
+export async function findNewsReports(
+  kind: 'daily' | 'weekly' | 'monthly',
+  limit = 30,
+): Promise<Array<Pick<NewsReport, 'reportKey' | 'kind' | 'period' | 'title' | 'generatedAt'>>> {
+  return db
+    .select({
+      reportKey: newsReports.reportKey,
+      kind: newsReports.kind,
+      period: newsReports.period,
+      title: newsReports.title,
+      generatedAt: newsReports.generatedAt,
+    })
+    .from(newsReports)
+    .where(eq(newsReports.kind, kind))
+    .orderBy(desc(newsReports.period))
+    .limit(Math.max(1, Math.min(limit, 90)))
+}
+
+/** 同一事件（storyPublicId）下的其他报道，供详情页事件脉络展示。 */
+export async function findStoryRelatedArticles(
+  article: Pick<NewsArticle, 'id' | 'storyPublicId'>,
+  limit = 8,
+): Promise<NewsArticle[]> {
+  if (!article.storyPublicId) return []
+  return db
+    .select()
+    .from(newsArticles)
+    .where(
+      and(
+        eq(newsArticles.storyPublicId, article.storyPublicId),
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+        sql`${newsArticles.id} <> ${article.id}`,
+      ),
+    )
+    .orderBy(desc(newsArticles.publishedAt))
+    .limit(limit)
+}
+
+export interface NewsDeskStats {
+  totalArticles: number
+  totalSources: number
+  hotTopics: number
+  latestReportPeriod: string | null
+  maxAiScore: number | null
+  selectedCount: number
+}
+
+export async function findNewsDeskStats(): Promise<NewsDeskStats> {
+  const [articleStats] = await db
+    .select({
+      totalArticles: sql<number>`count(*)::int`,
+      totalSources: sql<number>`count(distinct ${newsArticles.authorName})::int`,
+      maxAiScore: sql<number | null>`max(${newsArticles.aiScore})`,
+      selectedCount: sql<number>`count(*) filter (where ${newsArticles.isSelected})::int`,
+    })
+    .from(newsArticles)
+    .where(and(eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)))
+  const [topicStats] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(newsHotTopics)
+  const latest = await findLatestNewsReport('daily')
+  return {
+    totalArticles: articleStats?.totalArticles ?? 0,
+    totalSources: articleStats?.totalSources ?? 0,
+    hotTopics: topicStats?.count ?? 0,
+    latestReportPeriod: latest?.period ?? null,
+    maxAiScore: articleStats?.maxAiScore ?? null,
+    selectedCount: articleStats?.selectedCount ?? 0,
+  }
 }
 
 export async function findAllArticles(opts: {

@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
 import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
+import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
 import { useNewsReadIds, type NewsReadIdStorage } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
@@ -17,8 +18,12 @@ import {
 } from '@ihui/shared/news'
 
 import { NewsHeader } from './NewsHeader'
+import { NewsHero } from './NewsHero'
 import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
+import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
+import { NewsHotBoard } from './NewsHotBoard'
+import { NewsDailyBoard } from './NewsDailyBoard'
 import { FeaturePageShell } from '@/components/layout'
 import { useTranslations } from 'next-intl'
 import { Newspaper } from 'lucide-react'
@@ -37,15 +42,18 @@ const NEWS_READ_STORAGE: NewsReadIdStorage = {
 
 export default function NewsPageClient() {
   const t = useTranslations('news')
+  const queryClient = useQueryClient()
   // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
   // 与 RN NewsScreen 是同一份实现(页面内不再手写第二套防抖或查询串拼接)。
   const feed = useNewsFeed()
+  const desk = useNewsIntelligence()
+  const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
   // 已读状态与 RN NewsScreen 共用同一个 useNewsReadIds(localStorage / AsyncStorage 只换适配器)
   const { readIds, markRead } = useNewsReadIds(NEWS_READ_STORAGE)
 
-  // 页码与「生效搜索词 + 分类」绑定:任一筛选条件变化当帧即回落第 1 页,
+  // 页码与「搜索 + 分类 + 精选 + 排序 + 主题」绑定:任一筛选条件变化当帧即回落第 1 页,
   // 不用 useEffect 事后 reset(否则会拿旧页码多打一次请求)。
-  const feedKey = `${feed.search}\u0000${feed.categoryId}`
+  const feedKey = feed.filterKey
   const [pager, setPager] = React.useState<{ key: string; page: number }>({ key: feedKey, page: 1 })
   const page = pager.key === feedKey ? pager.page : 1
   const setPage = React.useCallback(
@@ -62,8 +70,17 @@ export default function NewsPageClient() {
     [categories, t],
   )
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['news', 'articles', feed.search, feed.categoryId, page],
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: [
+      'news',
+      'articles',
+      feed.search,
+      feed.categoryId,
+      feed.onlySelected,
+      feed.sort,
+      feed.topic,
+      page,
+    ],
     queryFn: async () => unwrapNewsResult(await getNews(feed.queryFor(page))),
   })
 
@@ -77,44 +94,82 @@ export default function NewsPageClient() {
   const totalPages = Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))
   const items = React.useMemo(() => normalizeNewsArticleList(data?.list), [data])
 
+  const handleRefresh = React.useCallback(() => {
+    void refetch()
+    desk.refresh()
+    void queryClient.invalidateQueries({ queryKey: ['news'] })
+    void queryClient.invalidateQueries({ queryKey: ['ai-world', 'news-brief'] })
+    void queryClient.invalidateQueries({ queryKey: ['ai-world', 'news-facets'] })
+  }, [refetch, queryClient, desk])
+
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + NewsHeader 手写页头收编为页头卡,
-    // 标题/副标题迁入外壳(取 news.title/subtitle),NewsHeader 只保留搜索栏;
-    // 资讯已是一级导航,不再显示「教育」返回 chip;域内互链由工作区顶部的族导航承担。
+    // 统一子功能页外壳;主体改为单栏编辑流(首屏 AIHOT 日报/热点 + 分类胶囊 + 时间轴列表),
+    // 不再用 252px 右侧栏挤压正文宽度,适配左侧导航 + AI 任务面板后的中等容器。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain={null}>
       <div className="@container space-y-4">
         <NewsHeader
           search={feed.searchText}
           onSearchChange={feed.setSearchText}
-          onSearchSubmit={() => feed.submitSearch()}
+          onSearchSubmit={() => {
+            setDeskView('feed')
+            feed.submitSearch()
+          }}
+          onRefresh={handleRefresh}
+          isRefreshing={isFetching || desk.isLoading}
         />
-        <NewsCategoryBar
-          options={categoryOptions}
-          categoryId={feed.categoryId}
-          onCategoryChange={feed.selectCategory}
+        <NewsHero
+          intelligence={desk.data}
+          isLoading={desk.isLoading}
+          onOpenHot={() => setDeskView('hot')}
+          onOpenDaily={() => setDeskView('daily')}
         />
-        <div className="grid grid-cols-1 items-start gap-5 @[960px]:grid-cols-[minmax(0,1fr)_252px]">
-          <NewsList
-            items={items}
-            isLoading={isLoading}
-            error={error}
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            onPageChange={setPage}
-            onRetry={() => void refetch()}
-            readIds={readIds}
-            onItemOpen={markRead}
+        <NewsFeedToolbar
+          view={deskView}
+          onViewChange={setDeskView}
+          onlySelected={feed.onlySelected}
+          onOnlySelectedChange={feed.setOnlySelected}
+          sort={feed.sort}
+          onSortChange={feed.setSort}
+          topic={feed.topic}
+          onTopicChange={feed.selectTopic}
+        />
+        {deskView === 'feed' && (
+          <div className="space-y-3">
+            <NewsCategoryBar
+              options={categoryOptions}
+              categoryId={feed.categoryId}
+              onCategoryChange={feed.selectCategory}
+            />
+            <NewsSidebar
+              options={categoryOptions}
+              categoryId={feed.categoryId}
+              onCategoryChange={feed.selectCategory}
+              pinned={pinned}
+              onItemOpen={markRead}
+            />
+            <NewsList
+              items={items}
+              isLoading={isLoading}
+              error={error}
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              onPageChange={setPage}
+              onRetry={() => void refetch()}
+              readIds={readIds}
+              onItemOpen={markRead}
+            />
+          </div>
+        )}
+        {deskView === 'hot' && (
+          <NewsHotBoard
+            topics={desk.data.hotTopics}
+            isLoading={desk.isLoading}
+            error={desk.error}
+            onRetry={desk.refresh}
           />
-          <NewsSidebar
-            className="hidden @[960px]:block"
-            options={categoryOptions}
-            categoryId={feed.categoryId}
-            onCategoryChange={feed.selectCategory}
-            pinned={pinned}
-            onItemOpen={markRead}
-          />
-        </div>
+        )}
+        {deskView === 'daily' && <NewsDailyBoard />}
       </div>
     </FeaturePageShell>
   )

@@ -3784,6 +3784,13 @@
       "when": 1797682200000,
       "tag": "20261219201000_points_mall_order_fulfillment",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 543,
+      "when": 1797685200000,
+      "tag": "20261219210000_news_intelligence_layer",
+      "breakpoints": true
     }
   ]
 }

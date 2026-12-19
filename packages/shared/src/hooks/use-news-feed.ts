@@ -45,8 +45,20 @@ export interface UseNewsFeedResult {
   categoryId: string
   /** 选择分类(「全部」/空 归一为 NEWS_ALL_CATEGORY_ID) */
   selectCategory: (id: string) => void
-  /** 按当前搜索 + 分类构造某页请求参数(唯一参数入口) */
+  /** 按当前搜索 + 分类 + 筛选构造某页请求参数(唯一参数入口) */
   queryFor: (page: number, pageSize?: number) => NewsArticlesQuery
+  /** 只看 AI 精选(默认 false：全部最新信息流，用户可一键切精选) */
+  onlySelected: boolean
+  setOnlySelected: (next: boolean) => void
+  /** 排序：latest=最新 / score=AI 高分优先 */
+  sort: 'latest' | 'score'
+  setSort: (next: 'latest' | 'score') => void
+  /** 当前主题 slug(空串=不筛主题) */
+  topic: string
+  /** 选择/取消主题 */
+  selectTopic: (slug: string | null | undefined) => void
+  /** 任一筛选态变化都会变的键，供宿主绑定页码/reset */
+  filterKey: string
 }
 
 export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult {
@@ -76,11 +88,43 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
     setCategoryId(resolveNewsCategoryFilter(id) ?? NEWS_ALL_CATEGORY_ID)
   }, [])
 
+  const [onlySelected, setOnlySelected] = useState(false)
+  const [sort, setSortState] = useState<'latest' | 'score'>('latest')
+  const [topic, setTopic] = useState('')
+  const setSort = useCallback((next: 'latest' | 'score') => setSortState(next), [])
+  const selectTopic = useCallback((slug: string | null | undefined) => {
+    setTopic(typeof slug === 'string' ? slug.trim() : '')
+  }, [])
+
   const queryFor = useCallback(
     (page: number, pageSize: number = NEWS_PAGE_SIZE): NewsArticlesQuery =>
-      buildNewsArticlesQuery({ page, pageSize, categoryId, search }),
-    [categoryId, search],
+      buildNewsArticlesQuery({
+        page,
+        pageSize,
+        categoryId,
+        search,
+        selected: onlySelected,
+        sort,
+        topic,
+      }),
+    [categoryId, search, onlySelected, sort, topic],
   )
+  const filterKey = `${search}\u0000${categoryId}\u0000${onlySelected ? '1' : '0'}\u0000${sort}\u0000${topic}`
 
-  return { searchText, setSearchText, submitSearch, search, categoryId, selectCategory, queryFor }
+  return {
+    searchText,
+    setSearchText,
+    submitSearch,
+    search,
+    categoryId,
+    selectCategory,
+    queryFor,
+    onlySelected,
+    setOnlySelected,
+    sort,
+    setSort,
+    topic,
+    selectTopic,
+    filterKey,
+  }
 }

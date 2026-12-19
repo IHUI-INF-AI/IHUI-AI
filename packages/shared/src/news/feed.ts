@@ -57,6 +57,20 @@ export interface NewsListArticle {
   viewCount: number
   publishedAt: string | null
   isPinned: boolean
+  /** AI 精选评分 0-100，旧数据可能为空 */
+  aiScore: number | null
+  /** AI 推荐理由 */
+  recommendReason: string | null
+  /** 原文链接（独立字段，不再让前端从正文 HTML 里抠） */
+  sourceUrl: string | null
+  /** 原文真实发布时间 */
+  originalPublishedAt: string | null
+  /** 是否入选「精选」流 */
+  isSelected: boolean
+  /** 同一事件聚合 ID（事件脉络） */
+  storyPublicId: string | null
+  /** 主题标签 slug 列表（来自共享主题目录） */
+  topicTags: string[]
 }
 
 /** 资讯表裸行(列表 / 置顶 / 分类列表接口实回同形,多出的字段忽略) */
@@ -75,6 +89,13 @@ export interface NewsArticleSourceRow {
   isTop?: boolean | null
   /** 兼容共享列表项命名(归一化入口也接受已归一行二次归一) */
   pinned?: boolean | null
+  aiScore?: number | null
+  recommendReason?: string | null
+  sourceUrl?: string | null
+  originalPublishedAt?: string | null
+  isSelected?: boolean | null
+  storyPublicId?: string | null
+  topicTags?: readonly unknown[] | null
 }
 
 /** GET /api/news/articles 的响应信封(分页信息为可选,缺省按 0/undefined) */
@@ -95,6 +116,12 @@ export interface NewsArticlesQuery {
   pageSize: number
   categoryId?: string
   search?: string
+  /** '1' 表示只看 AI 精选；缺省为全部 */
+  selected?: '1'
+  /** latest 默认按时间；score 按 AI 评分优先 */
+  sort?: 'score'
+  /** 主题 slug */
+  topic?: string
 }
 
 /** 归一分类表实回:过滤无效行、id/name 统一为字符串 */
@@ -144,6 +171,9 @@ export function buildNewsArticlesQuery(
     pageSize?: number
     categoryId?: string | null
     search?: string | null
+    selected?: boolean
+    sort?: 'latest' | 'score'
+    topic?: string | null
   } = {},
 ): NewsArticlesQuery {
   const rawPage = Number(input.page)
@@ -156,6 +186,10 @@ export function buildNewsArticlesQuery(
   if (categoryId) query.categoryId = categoryId
   const search = normalizeNewsSearchText(input.search)
   if (search) query.search = search
+  if (input.selected) query.selected = '1'
+  if (input.sort === 'score') query.sort = 'score'
+  const topic = typeof input.topic === 'string' ? input.topic.trim() : ''
+  if (topic) query.topic = topic
   return query
 }
 
@@ -167,6 +201,9 @@ export function newsArticlesQueryString(query: NewsArticlesQuery): string {
   if (query.categoryId) sp.set('categoryId', query.categoryId)
   // 搜索键唯一真相源:服务端只认 search;keyword / category 都会被 Zod 剥掉
   if (query.search) sp.set('search', query.search)
+  if (query.selected) sp.set('selected', query.selected)
+  if (query.sort) sp.set('sort', query.sort)
+  if (query.topic) sp.set('topic', query.topic)
   return sp.toString()
 }
 
@@ -198,6 +235,16 @@ export function pickPinnedNewsArticle<T extends NewsArticleSourceRow>(
 /** 归一单条资讯行:字段缺省统一(null / 0 / false),两端同一口径 */
 export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle {
   const rawViews = Number(row.viewCount)
+  const rawScore = Number(row.aiScore)
+  const aiScore =
+    row.aiScore === null || row.aiScore === undefined || !Number.isFinite(rawScore)
+      ? null
+      : Math.max(0, Math.min(100, Math.round(rawScore)))
+  const topicTags = Array.isArray(row.topicTags)
+    ? row.topicTags
+        .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+        .map((t) => t.trim())
+    : []
   return {
     id: row.id === undefined || row.id === null ? '' : String(row.id),
     title: typeof row.title === 'string' ? row.title : '',
@@ -210,6 +257,20 @@ export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle
     viewCount: Number.isFinite(rawViews) ? rawViews : 0,
     publishedAt: typeof row.publishedAt === 'string' && row.publishedAt ? row.publishedAt : null,
     isPinned: isNewsPinned(row),
+    aiScore,
+    recommendReason:
+      typeof row.recommendReason === 'string' && row.recommendReason.trim()
+        ? row.recommendReason
+        : null,
+    sourceUrl: typeof row.sourceUrl === 'string' && row.sourceUrl ? row.sourceUrl : null,
+    originalPublishedAt:
+      typeof row.originalPublishedAt === 'string' && row.originalPublishedAt
+        ? row.originalPublishedAt
+        : null,
+    isSelected: row.isSelected === true,
+    storyPublicId:
+      typeof row.storyPublicId === 'string' && row.storyPublicId ? row.storyPublicId : null,
+    topicTags,
   }
 }
 
@@ -244,6 +305,12 @@ export function toArticleListItem(
     pinned: article.isPinned,
   }
   if (article.coverImage) item.cover = article.coverImage
+  if (article.aiScore !== null) item.aiScore = article.aiScore
+  if (article.recommendReason) item.recommendReason = article.recommendReason
+  if (article.isSelected) item.isSelected = true
+  if (article.sourceUrl) item.sourceUrl = article.sourceUrl
+  if (article.storyPublicId) item.storyPublicId = article.storyPublicId
+  if (article.topicTags.length > 0) item.topicTags = [...article.topicTags]
   return item
 }
 

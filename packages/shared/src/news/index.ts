@@ -8,3 +8,5 @@
  */
 export * from './feed'
 export * from './detail'
+export * from './topics'
+export * from './intelligence'

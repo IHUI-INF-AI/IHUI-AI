@@ -70,10 +70,12 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
-vi.mock('lucide-react', () => ({ Newspaper: () => null }))
 vi.mock('@/components/layout', () => ({
   FeaturePageShell: ({ children }: { children: React.ReactNode }) =>
     React.createElement('div', { 'data-testid': 'shell' }, children),
+}))
+vi.mock('../NewsHero', () => ({
+  NewsHero: () => React.createElement('div', { 'data-testid': 'news-hero' }),
 }))
 vi.mock('../NewsHeader', () => ({
   NewsHeader: (props: HeaderProps) => {
@@ -97,11 +99,36 @@ vi.mock('../NewsSidebar', () => ({
     return React.createElement('div', { 'data-testid': 'news-sidebar' })
   },
 }))
-vi.mock('@ihui/api-client', () => ({
-  getNews: (...args: unknown[]) => mocks.getNews(...args),
-  getNewsCategories: (...args: unknown[]) => mocks.getNewsCategories(...args),
-  getPinnedNewsArticles: (...args: unknown[]) => mocks.getPinnedNewsArticles(...args),
-}))
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ihui/api-client')>()
+  return {
+    ...actual,
+    getNews: (...args: unknown[]) => mocks.getNews(...args),
+    getNewsCategories: (...args: unknown[]) => mocks.getNewsCategories(...args),
+    getPinnedNewsArticles: (...args: unknown[]) => mocks.getPinnedNewsArticles(...args),
+    getNewsIntelligence: async () => ({
+      success: true,
+      data: {
+        stats: {
+          totalArticles: 0,
+          totalSources: 0,
+          hotTopics: 0,
+          latestReportPeriod: null,
+          maxAiScore: null,
+          selectedCount: 0,
+        },
+        hotTopics: [],
+        reports: { daily: null, weekly: null, monthly: null },
+        updatedAt: '',
+        source: 'test',
+      },
+    }),
+    getNewsReport: async (kind: string) => ({
+      success: true,
+      data: { kind, report: null, archive: [] },
+    }),
+  }
+})
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -317,7 +344,7 @@ describe('资讯页单一真相源结构锁', () => {
     const api = read('packages/api-client/src/endpoints/community.ts')
     expect(api).toContain('interface NewsDetailRow')
     expect(api).toMatch(
-      /getNewsById\(id: string\): Promise<ApiResult<\{ article: NewsDetailRow \}>>/,
+      /getNewsById\(\s*id: string,?\s*\): Promise<ApiResult<\{ article: NewsDetailRow; story\?: unknown \}>>/,
     )
     expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
   })

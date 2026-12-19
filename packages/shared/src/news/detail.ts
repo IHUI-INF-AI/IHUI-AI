@@ -22,13 +22,24 @@ export interface NewsArticleDetailSource {
   publishedAt?: string | null
   isPinned?: boolean | null
   /** 后端表无 tags 列;兼容逗号串与数组两种既有读法 */
-  tags?: string | readonly (string | null | undefined)[] | null
+  tags?: string | readonly unknown[] | null
   /** 详情接口目前不回交互计数;只有真拿到有效数字才保留,不拿 0 冒充 */
   likeCount?: number | null
   favoriteCount?: number | null
   commentCount?: number | null
   /** 历史命名:部分接口/旧字段用 commentNum 表达同一语义 */
   commentNum?: number | null
+  /** 情报层字段（2026-12-19）：AI 评分、推荐理由、原文链接、原文时间、事件脉络 */
+  aiScore?: number | null
+  recommendReason?: string | null
+  sourceUrl?: string | null
+  originalTitle?: string | null
+  originalPublishedAt?: string | null
+  isSelected?: boolean | null
+  storyPublicId?: string | null
+  topicTags?: readonly unknown[] | null
+  externalId?: string | null
+  ingestSource?: string | null
 }
 
 /** 归一后的资讯详情(Web/RN 同一消费形状,兼容 @ihui/types NewsArticleItem) */
@@ -48,6 +59,14 @@ export interface NewsArticleDetail {
   likeCount?: number
   favoriteCount?: number
   commentCount?: number
+  aiScore: number | null
+  recommendReason: string | null
+  sourceUrl: string | null
+  originalTitle: string | null
+  originalPublishedAt: string | null
+  isSelected: boolean
+  storyPublicId: string | null
+  topicTags: string[]
 }
 
 function normalizeNullableText(value: unknown): string | null {
@@ -94,6 +113,16 @@ export function normalizeNewsArticleDetail(
   const favoriteCount = normalizeOptionalCount(raw.favoriteCount)
   const commentCount =
     normalizeOptionalCount(raw.commentCount) ?? normalizeOptionalCount(raw.commentNum)
+  const rawScore = Number(raw.aiScore)
+  const aiScore =
+    raw.aiScore == null || !Number.isFinite(rawScore)
+      ? null
+      : Math.max(0, Math.min(100, Math.round(rawScore)))
+  const topicTags = Array.isArray(raw.topicTags)
+    ? raw.topicTags
+        .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+        .map((t) => t.trim())
+    : []
 
   return {
     id,
@@ -111,5 +140,13 @@ export function normalizeNewsArticleDetail(
     ...(likeCount !== undefined ? { likeCount } : {}),
     ...(favoriteCount !== undefined ? { favoriteCount } : {}),
     ...(commentCount !== undefined ? { commentCount } : {}),
+    aiScore,
+    recommendReason: normalizeNullableText(raw.recommendReason),
+    sourceUrl: normalizeNullableText(raw.sourceUrl),
+    originalTitle: normalizeNullableText(raw.originalTitle),
+    originalPublishedAt: normalizeNullableText(raw.originalPublishedAt),
+    isSelected: raw.isSelected === true,
+    storyPublicId: normalizeNullableText(raw.storyPublicId),
+    topicTags,
   }
 }
