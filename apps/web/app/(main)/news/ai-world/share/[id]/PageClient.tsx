@@ -14,6 +14,7 @@ import { Loader2, ArrowLeft, Share2, Copy, Eye, Calendar, Sparkles } from 'lucid
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -59,16 +60,16 @@ export default function AiWorldSharePage() {
   const shareUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/news/ai-world/${params.id}` : ''
 
-  function copyLink() {
+  async function copyLink() {
     if (!shareUrl) return
-    navigator.clipboard
-      .writeText(shareUrl)
-      .then(() => {
-        setCopied(true)
-        toast.success(t('linkCopied'))
-        setTimeout(() => setCopied(false), 2000)
-      })
-      .catch(() => toast.error(t('copyFailed')))
+    const ok = await copyTextToClipboard(shareUrl)
+    if (!ok) {
+      toast.error(t('copyFailed'))
+      return
+    }
+    setCopied(true)
+    toast.success(t('linkCopied'))
+    setTimeout(() => setCopied(false), 2000)
   }
 
   if (isLoading) {

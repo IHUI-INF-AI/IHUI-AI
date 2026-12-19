@@ -12,6 +12,7 @@ import { TrendingUp, TrendingDown, Minus, ExternalLink, Zap, Copy } from 'lucide
 import { Tooltip } from '@/components/feedback'
 import { Button, CloseButton } from '@ihui/ui-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { CapabilityRadar } from './CapabilityRadar'
 import { getVendorPlatform, encodePrefill } from './vendor-platforms'
@@ -122,31 +123,28 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
 
   async function handleCopyBaseUrl() {
     if (!platform?.defaultBaseUrl) return
-    try {
-      await navigator.clipboard.writeText(platform.defaultBaseUrl)
-      toast.success(t('baseUrlCopied'))
-    } catch {
-      toast.error(t('copyFailed'))
-    }
+    const ok = await copyTextToClipboard(platform.defaultBaseUrl)
+    if (ok) toast.success(t('baseUrlCopied'))
+    else toast.error(t('copyFailed'))
   }
 
   async function handleCopyAndImport() {
     if (!platform?.defaultBaseUrl) return
-    try {
-      await navigator.clipboard.writeText(platform.defaultBaseUrl)
-      const payload = encodePrefill({
-        providerCode: platform.providerCode,
-        name: `${entry.vendor} ${entry.modelName}`,
-        baseUrlOverride: platform.defaultBaseUrl,
-        apiFormat: platform.apiFormat,
-        modelName: entry.modelName,
-        vendor: entry.vendor,
-      })
-      toast.success(t('copyAndImport'), { description: platform.defaultBaseUrl })
-      window.open(`/settings/llm?prefill=${payload}`, '_blank')
-    } catch {
+    const ok = await copyTextToClipboard(platform.defaultBaseUrl)
+    if (!ok) {
       toast.error(t('copyFailed'))
+      return
     }
+    const payload = encodePrefill({
+      providerCode: platform.providerCode,
+      name: `${entry.vendor} ${entry.modelName}`,
+      baseUrlOverride: platform.defaultBaseUrl,
+      apiFormat: platform.apiFormat,
+      modelName: entry.modelName,
+      vendor: entry.vendor,
+    })
+    toast.success(t('copyAndImport'), { description: platform.defaultBaseUrl })
+    window.open(`/settings/llm?prefill=${payload}`, '_blank')
   }
 
   return (

@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { FileText, Loader2, Copy, ExternalLink, BookMarked } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useToast } from '@/hooks/use-toast'
 import { formatCount, formatDate, type DouyinVideo, type TranscriptState } from './types'
 
@@ -49,12 +50,9 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
   const copy = async (): Promise<void> => {
     const text = transcript?.text ?? ''
     if (!text) return
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success(t('copied'))
-    } catch {
-      toast.error(t('errLoad'))
-    }
+    const ok = await copyTextToClipboard(text)
+    if (ok) toast.success(t('copied'))
+    else toast.error(t('errLoad'))
   }
 
   const saveToKnowledge = async (): Promise<void> => {

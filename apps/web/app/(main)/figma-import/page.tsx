@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Palette, Copy, Check, Loader2, AlertTriangle, Code2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Input } from '@ihui/ui-react'
 
 /** D31 设计稿转码(2026-09-26 立):Figma Frame/组件 → 可运行前端代码。
@@ -73,7 +74,8 @@ export default function FigmaImportPage() {
 
   const copyCode = async () => {
     if (!result?.code) return
-    await navigator.clipboard.writeText(result.code)
+    const ok = await copyTextToClipboard(result.code)
+    if (!ok) return
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }

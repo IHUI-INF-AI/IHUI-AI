@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { Loader2, ArrowLeft, Share2, Copy, User, Bot } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared'
 import { cn } from '@/lib/utils'
@@ -83,16 +84,16 @@ export default function ChatSharePage() {
   const shareUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/chat/share/${params.id}` : ''
 
-  function copyLink() {
+  async function copyLink() {
     if (!shareUrl) return
-    navigator.clipboard
-      .writeText(shareUrl)
-      .then(() => {
-        setCopied(true)
-        toast.success(t('shareCopied'))
-        setTimeout(() => setCopied(false), 2000)
-      })
-      .catch(() => toast.error(t('copyFailed')))
+    const ok = await copyTextToClipboard(shareUrl)
+    if (!ok) {
+      toast.error(t('copyFailed'))
+      return
+    }
+    setCopied(true)
+    toast.success(t('shareCopied'))
+    setTimeout(() => setCopied(false), 2000)
   }
 
   const conversation = data?.conversation

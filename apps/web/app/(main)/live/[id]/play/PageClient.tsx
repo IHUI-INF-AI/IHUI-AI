@@ -12,6 +12,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, Loader2, Radio, Share2, Bell } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { toast } from '@/components/common/Toaster'
@@ -97,8 +98,9 @@ export default function LivePlayPage() {
         await navigator.share({ title: channel?.title, url })
         return
       }
-      await navigator.clipboard.writeText(url)
-      toast.success(t('shareCopied'))
+      const ok = await copyTextToClipboard(url)
+      if (ok) toast.success(t('shareCopied'))
+      else toast.error(t('shareFailed'))
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
       toast.error(t('shareFailed'))
