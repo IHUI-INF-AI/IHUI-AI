@@ -17,7 +17,7 @@ import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import {

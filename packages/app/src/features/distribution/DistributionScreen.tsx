@@ -20,6 +20,7 @@ import type {
 } from '../../types'
 
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,

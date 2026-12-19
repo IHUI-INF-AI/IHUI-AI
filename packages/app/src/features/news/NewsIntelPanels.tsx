@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacingFor, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { NewsArticleItem, NewsStoryContextView, TFunction } from '@ihui/types'
 import { newsTopicLabel } from '@ihui/shared/news'

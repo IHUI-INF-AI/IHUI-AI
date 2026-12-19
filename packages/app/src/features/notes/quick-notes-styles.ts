@@ -9,6 +9,7 @@
 
 import { StyleSheet, type TextStyle } from 'react-native'
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,

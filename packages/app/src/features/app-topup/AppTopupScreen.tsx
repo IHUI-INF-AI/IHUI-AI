@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
+  rnSpacingFor,
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,

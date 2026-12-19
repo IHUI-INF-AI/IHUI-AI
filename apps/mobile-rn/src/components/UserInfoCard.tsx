@@ -47,6 +47,7 @@ import {
 } from '@ihui/shared/ui/user-info-card-spec'
 
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnRadius,
