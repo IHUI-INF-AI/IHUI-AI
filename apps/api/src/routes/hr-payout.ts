@@ -10,6 +10,7 @@
  *     (导出文件含明文卡号,必须走这一档)
  *   · hr:payslip:view    —— 看工资条与自己签收(员工侧)
  */
+import { guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -17,7 +18,7 @@ import { and, eq } from 'drizzle-orm'
 
 import { AppError } from '../errors/AppError.js'
 import { requirePermission, requireSelf } from '../plugins/require-permission.js'
-import { success, error } from '../utils/response.js'
+import { error } from '../utils/response.js'
 import { db } from '../db/index.js'
 import { hrEmployee, hrPayslip } from '@ihui/database'
 import {
@@ -38,21 +39,6 @@ import {
 const MANAGE = 'hr:payroll:manage'
 const SLIP_VIEW = 'hr:payslip:view'
 const PERIOD = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, '月份必须是 YYYY-MM')
-
-async function guard<T>(
-  reply: { status: (n: number) => { send: (b: unknown) => void }; send: (b: unknown) => void },
-  fn: () => Promise<T>,
-) {
-  try {
-    reply.send(success(await fn()))
-  } catch (err) {
-    if (err instanceof AppError) {
-      reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-      return
-    }
-    throw err
-  }
-}
 
 export const hrPayoutRoutes: FastifyPluginAsync = async (server) => {
   // ---------- 员工收款账户 ----------
