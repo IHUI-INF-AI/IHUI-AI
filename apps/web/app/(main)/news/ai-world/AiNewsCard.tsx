@@ -24,7 +24,7 @@ const SOURCE_TONES = [
 function sourceTone(name: string): string {
   let hash = 0
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-  return SOURCE_TONES[hash % SOURCE_TONES.length]
+  return SOURCE_TONES[hash % SOURCE_TONES.length]!
 }
 
 function asText(value: unknown): string {

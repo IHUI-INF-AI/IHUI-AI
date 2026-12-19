@@ -359,7 +359,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     await waitFor(() =>
       expect(JSON.parse(window.localStorage.getItem('news_favorite_ids') ?? '[]')).toEqual(['p1']),
     )
-    expect(mocks.capture.list?.favoriteIds).toEqual(['p1'])
+    expect((mocks.capture as { list: ListProps | null }).list?.favoriteIds).toEqual(['p1'])
   })
 })
 

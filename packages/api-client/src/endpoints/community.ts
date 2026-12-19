@@ -150,7 +150,7 @@ export type NewsListQuery = {
   /** 只看 AI 精选 */
   selected?: '1'
   /** score=AI 评分优先 */
-  sort?: 'score'
+  sort?: 'latest' | 'score'
   /** 主题 slug（@ihui/shared/news 主题目录） */
   topic?: string
 }
