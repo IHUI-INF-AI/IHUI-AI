@@ -67,12 +67,9 @@ import type {
   UsedUnionData,
   UsedRecord,
 } from './types'
+import { MAX_AUTO_ROUNDS, type Phase } from './constants'
+import { UsageTag } from './usage-tag'
 
-// waiting=手动模式已取号,等待用户点「查询验证码」(不自动轮询);polling=自动筛新号的 5s 轮询
-type Phase = 'idle' | 'waiting' | 'polling' | 'received' | 'timeout'
-
-/** 自动筛新号轮次上限:防止全是已注册号时无限烧钱(每个验证码约 0.45 元) */
-const MAX_AUTO_ROUNDS = 20
 
 export default function SmsReceivePage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -1000,22 +997,4 @@ export default function SmsReceivePage() {
   )
 }
 
-/** 台账用途小标签:注册=新号首次接码 / 登录=该号已注册过该平台 */
-function UsageTag({ kind }: { kind: PhoneHistoryItem['usageKind'] }) {
-  if (kind === 'register')
-    return (
-      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-label text-emerald-600">
-        注册
-      </span>
-    )
-  if (kind === 'login')
-    return (
-      <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-label text-amber-600">
-        登录(已注册过)
-      </span>
-    )
-  return (
-    <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">其他</span>
-  )
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
