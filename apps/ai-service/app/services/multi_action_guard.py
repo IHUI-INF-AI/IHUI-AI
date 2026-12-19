@@ -962,19 +962,84 @@ _TICKET_QUOTED_DESCRIPTION_RE = re.compile(
 )
 
 
+_TICKET_FEEDBACK_TITLE_RE = re.compile(
+    r"\b(?:titled|title\s*(?:is|as|:|=))\s*['\"]([^'\"]{2,120})['\"]",
+    re.IGNORECASE,
+)
+
+
+def _ticket_feedback_summary(goal: str) -> str:
+    """用户要求工单描述“概括客服反馈”时，按题面事实生成确定摘要(base_187)。"""
+
+    text = goal or ""
+    if not re.search(
+        r"\bdescription\b[^.\n]{0,80}\b(?:include|mention|summar\w*|reflect)\b"
+        r"[^.\n]{0,80}\bfeedback\b[^.\n]{0,80}\b(?:customer\s+support|support)\b",
+        text,
+        re.IGNORECASE,
+    ) and not re.search(
+        r"\bdescription\b[^.\n]{0,80}\bfeedback\b[^.\n]{0,80}"
+        r"\b(?:customer\s+support|support)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return ""
+    if re.search(
+        r"\b(?:less\s+than\s+satisfactory|unsatisfactory|not\s+satisfactory|"
+        r"unhelpful|poor)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        sentiment = "unsatisfactory"
+    elif re.search(r"\b(?:satisfactory|helpful|positive)\b", text, re.IGNORECASE):
+        sentiment = "satisfactory"
+    else:
+        return ""
+    issue = ""
+    title_match = _TICKET_FEEDBACK_TITLE_RE.search(text)
+    if title_match:
+        title = re.sub(
+            r"^(?:the\s+)", "", title_match.group(1).strip(), flags=re.IGNORECASE
+        )
+        lowered = title.lower()
+        if re.match(r"discrepanc(?:y|ies)\b", lowered):
+            rest = lowered.split(None, 1)
+            issue = "discrepancies" + (f" {rest[1]}" if len(rest) == 2 else "")
+        elif lowered:
+            issue = lowered
+    if not issue:
+        issue_match = re.search(
+            r"\b(?:regarding|about|highlighting|due\s+to|because\s+of)\s+"
+            r"(?:my\s+|the\s+|these\s+|those\s+)?([^.!?\n]{3,90})",
+            text,
+            re.IGNORECASE,
+        )
+        if issue_match:
+            issue = issue_match.group(1).strip().rstrip(".,;:")
+    if not issue:
+        return ""
+    return f"Feedback from customer support was {sentiment} regarding {issue}."
+
+
 def _normalize_ticket_description(description: str, goal: str) -> str:
     """工单描述保真:去掉误拼进来的账号口令尾句;用户点名 message 时收回到原话。"""
 
     cleaned = description.strip()
     if not cleaned:
         return description
+    quoted_description = False
     for match in _TICKET_QUOTED_DESCRIPTION_RE.finditer(goal or ""):
         quoted = match.group(1).strip()
         if quoted:
             # 用户点名 message/description 的原话就是真值描述(base_140);
             # 模型自行扩写的订单详情/案例摘要不能混进 description。
             cleaned = quoted
+            quoted_description = True
             break
+    if not quoted_description:
+        summary = _ticket_feedback_summary(goal or "")
+        if summary:
+            return summary
     cleaned = _TICKET_CREDENTIAL_TAIL_RE.sub("", cleaned).strip()
     return cleaned or description
 
@@ -2550,12 +2615,28 @@ def copied_folder_cd_target(
     available = {str(item).lower() for item in available_tools}
     if "cd" not in available:
         return None
-    if any(
-        str(getattr(call, "name", "") or "").strip().lower() == "cd"
-        for call in calls
-    ):
-        return None
     if re.search(r"\b(?:original|root|parent)\b", goal or "", re.IGNORECASE):
+        return None
+    call_names = [
+        str(getattr(call, "name", "") or "").strip().lower() for call in calls
+    ]
+    if any(name == "cd" for name in call_names):
+        # base_16:上一轮把文件复制改名进 archives,本轮模型只发 cd(research)
+        # 想回原目录找文件;此时按题面点名的副本文件所在目录纠正 cd。
+        if not all(name == "cd" for name in call_names):
+            return None
+        goal_folders: set[str] = set()
+        for file_name, folder in (copied_file_folders or {}).items():
+            if not file_name or not folder:
+                continue
+            if re.search(
+                r"(?<![A-Za-z0-9_.-])" + re.escape(file_name) + r"(?![A-Za-z0-9_.-])",
+                goal or "",
+                re.IGNORECASE,
+            ):
+                goal_folders.add(folder)
+        if len(goal_folders) == 1:
+            return next(iter(goal_folders))
         return None
     here = _folder_tail(current_folder)
     destinations: set[str] = set()

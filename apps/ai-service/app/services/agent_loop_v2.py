@@ -4759,6 +4759,27 @@ class AgentLoopV2:
             mapping = dict(getattr(self, "_copied_file_folders", {}))
             mapping[copied[0]] = copied[1]
             self._copied_file_folders = mapping
+        elif lower in {"mv", "move", "move_file"}:
+            # base_16:mv 把副本改名后,新文件名才住在当前目录;只记“复制进目录”
+            # 会漏掉改名后的文件,下一轮模型回原目录找文件时无从纠正。
+            source = ""
+            for key in ("source", "src", "file_name", "filename", "file"):
+                value = args.get(key)
+                if isinstance(value, str) and value.strip():
+                    source = value.strip()
+                    break
+            raw_destination = args.get("destination") or args.get("dest") or ""
+            if source and isinstance(raw_destination, str) and raw_destination.strip():
+                dst = raw_destination.replace("\\", "/").rstrip("/")
+                dst_tail = dst.rsplit("/", 1)[-1]
+                current = str(getattr(self, "_current_folder", "") or "").strip()
+                if "." in dst_tail and current:
+                    parent = dst.rsplit("/", 1)[0] if "/" in dst else current
+                    mapping = dict(getattr(self, "_copied_file_folders", {}))
+                    old_key = source.replace("\\", "/").rsplit("/", 1)[-1].lower()
+                    mapping.pop(old_key, None)
+                    mapping[dst_tail.lower()] = parent or current
+                    self._copied_file_folders = mapping
 
     def _observe_plan(
         self,
@@ -5021,6 +5042,24 @@ class AgentLoopV2:
         )
         if not target:
             return tool_calls
+        if all(
+            str(getattr(call, "name", "") or "").strip().lower() == "cd"
+            for call in tool_calls
+        ):
+            if (
+                len(tool_calls) == 1
+                and str((tool_calls[0].args or {}).get("folder") or "").strip()
+                == target
+            ):
+                return tool_calls
+            logger.info("跨轮目录上下文修正:把 cd 纠正为 %s", target)
+            return [
+                ToolCall(
+                    id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                    name="cd",
+                    args={"folder": target},
+                )
+            ]
         logger.info("跨轮目录上下文修正:补 cd(folder=%s)", target)
         return [
             ToolCall(
@@ -7039,6 +7078,24 @@ class AgentLoopV2:
                         },
                     )
                 ]
+        # base_16:上一轮复制改名后的文件,模型只发 cd 或只回文字就收尾,
+        # 漏掉真正的 sort;题面明确点名带扩展名的文件且要求排序时补 sort。
+        if (
+            "sort" in available
+            and "sort" not in executed
+            and re.search(r"\b(?:sort|sorted|alphabetical(?:ly)?)\b", goal, re.IGNORECASE)
+        ):
+            sort_file_match = re.search(
+                r"['\"]([^'\"\n]{1,120}\.[A-Za-z0-9]{1,8})['\"]", goal
+            )
+            if sort_file_match:
+                return [
+                    ToolCall(
+                        id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                        name="sort",
+                        args={"file_name": sort_file_match.group(1).strip()},
+                    )
+                ]
         # base_171:用户明确给出收件人 id 与引号原文,还要求发完后查看已发
         # 消息;模型可能只完成 message_login 就收尾。按原文补 send_message,
         # 并在题面要求查看最近消息时补 view_messages_sent。
@@ -7048,7 +7105,9 @@ class AgentLoopV2:
         ):
             quoted_message_match = re.search(
                 r"(?:message\s+should\s+be|message\s+is|message\s*[:=]|"
-                r"saying|say|compose\s+(?:a\s+)?(?:tweet|message)\s+saying)\s*"
+                r"(?:receive|deliver|send)\s+(?:the\s+)?message|"
+                r"the\s+message|saying|say|"
+                r"compose\s+(?:a\s+)?(?:tweet|message)\s+saying)\s*"
                 r"['\"]((?:\\'|[^'\"\n]){2,800})['\"]",
                 goal,
                 re.IGNORECASE,

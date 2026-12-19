@@ -2425,3 +2425,102 @@ def test_round4_finish_missing_plan_budget_then_book_with_labeled_card():
             },
         )
     ]
+
+
+def test_round4_finish_missing_plan_message_login_then_send_message():
+    # base_145 T3:模型只发 message_login 就收尾,漏掉带引号原文的 send_message。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I've been trying to get urgent information to my colleague with user id "
+        "'USR003' about these insights. Could you make sure they receive the "
+        "message 'Zeta Corp seems to have potential. What do you think of their "
+        "recent financial report?'in their inbox? My user id is '1234'."
+    )
+    loop._executed_tool_signatures = [("message_login", "sig-login")]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("message_login", "send_message", "view_messages_sent")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "send_message",
+            {
+                "receiver_id": "USR003",
+                "message": (
+                    "Zeta Corp seems to have potential. What do you think of "
+                    "their recent financial report?"
+                ),
+            },
+        )
+    ]
+
+
+def test_round4_ticket_description_summarizes_support_feedback():
+    # base_187 T3:描述要求“包含客服反馈”,题面给出标题与不满情绪时生成确定摘要。
+    goal = (
+        "The reply I received from customer support was less than satisfactory. "
+        "Let's take this a step further by submitting a high-priority ticket. The "
+        "ticket should be titled 'Discrepancy in Travel Costs' and the description "
+        "ought to include the feedback we got from customer support. My ticket "
+        "username is 'mthompson' and password is 'SecurePass123"
+    )
+    fixed = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "create_ticket",
+                priority=4,
+                title="Discrepancy in Travel Costs",
+                description=(
+                    "Customer support replied with a long transcript about the "
+                    "booking and asked the customer to wait."
+                ),
+            )
+        ],
+        goal,
+        {},
+    )
+    assert fixed[0].args["description"] == (
+        "Feedback from customer support was unsatisfactory regarding "
+        "discrepancies in travel costs."
+    )
+
+
+def test_round4_copied_rename_file_corrects_wrong_cd_and_finishes_sort():
+    # base_16 T1:上一轮 cp+cd+mv 改名进 archives;本轮模型只想 cd 回 research,
+    # 既要把错误 cd 纠正到副本所在目录,也要在只回文字时补 sort。
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._focus_file = ""
+    loop._focus_folders = []
+    loop._cwd_parts = []
+    loop._current_folder = ""
+    loop._copied_file_folders = {}
+    loop._remember_file_focus("cd", {"folder": "research"})
+    loop._remember_file_focus(
+        "cp", {"source": "research_notes.txt", "destination": "archives"}
+    )
+    loop._remember_file_focus("cd", {"folder": "archives"})
+    loop._remember_file_focus(
+        "mv",
+        {"source": "research_notes.txt", "destination": "2024_research_backup.txt"},
+    )
+    loop._run_goal = (
+        "Now, take the contents of '2024_research_backup.txt' that we just "
+        "created and sort the lines alphabetically."
+    )
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("cd", "sort")
+    ]
+    wrong_cd = [ToolCall(id="c1", name="cd", args={"folder": "research"})]
+    repaired = loop._repair_copied_file_cwd_calls(wrong_cd, schema)
+    assert [(call.name, call.args) for call in repaired] == [
+        ("cd", {"folder": "archives"})
+    ]
+    loop._executed_tool_signatures = [("cd", "sig-cd-archives")]
+    loop._tool_outputs = {}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        ("sort", {"file_name": "2024_research_backup.txt"})
+    ]
