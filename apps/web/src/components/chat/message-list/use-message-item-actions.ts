@@ -10,6 +10,7 @@ import { plainTextForClipboard } from '@/components/ai/progress-sections/message
 import { fetchApi } from '@/lib/api'
 import { shareOnWeb } from '@/lib/share'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { setMessageFlags } from '@ihui/api-client'
@@ -175,8 +176,7 @@ export function useMessageItemActions({
         return
       }
 
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
-      const shareUrl = `${baseUrl}/chat/share/${shareToken}`
+      const shareUrl = `${SITE_ORIGIN}/chat/share/${shareToken}`
       const shareText = plainTextForClipboard(m.content).trimEnd()
       await shareOnWeb(
         { text: shareText, url: shareUrl },
@@ -193,7 +193,7 @@ export function useMessageItemActions({
       const convId = chatStore.getState().conversationId
       if (!convId) return
 
-      const turnUrl = buildTurnDeepLinkUrl(window.location.origin, convId, turnOrdinal as number)
+      const turnUrl = buildTurnDeepLinkUrl(SITE_ORIGIN, convId, turnOrdinal as number)
       await shareOnWeb(
         { url: turnUrl },
         { copiedMessage: t('message.shareTurnCopied'), failedMessage: t('copyFailed') },

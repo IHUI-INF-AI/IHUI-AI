@@ -27142,6 +27142,9 @@
     "desc": "활성화할 보안 기능을 선택하세요"
   },
   "share": {
+    "linkCopied": "링크가 복사되었습니다",
+    "textCopied": "텍스트가 복사되었습니다",
+    "failed": "공유에 실패했습니다. 다시 시도해 주세요",
     "title": "공유",
     "remark": "메모",
     "remarkPlaceholder": "메모 입력(선택)",

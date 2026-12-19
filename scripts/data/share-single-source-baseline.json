@@ -38,6 +38,11 @@
       "id": "S7",
       "label": "硬编码站内分享链接域名",
       "fix": "统一从 '@ihui/shared/share' 取 SITE_ORIGIN 或 buildSiteShareUrl('/path'),不再自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量"
+    },
+    {
+      "id": "S8",
+      "label": "分享链接使用当前页 origin",
+      "fix": "对外分享链接统一用 '@ihui/shared/share'(Web 可用 '@/lib/site-origin')的 SITE_ORIGIN,不要用 window.location.origin 拼"
     }
   ],
   "totals": {
@@ -47,7 +52,8 @@
     "S4": 0,
     "S5": 0,
     "S6": 0,
-    "S7": 0
+    "S7": 0,
+    "S8": 0
   },
   "files": {
     "S1": {},
@@ -56,6 +62,7 @@
     "S4": {},
     "S5": {},
     "S6": {},
-    "S7": {}
+    "S7": {},
+    "S8": {}
   }
 }

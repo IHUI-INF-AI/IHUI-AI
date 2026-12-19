@@ -17,6 +17,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared'
 import { cn } from '@/lib/utils'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
 import { ToolCallCard } from '@/components/ai/tool-call-card'
@@ -81,8 +82,7 @@ export default function ChatSharePage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  const shareUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/chat/share/${params.id}` : ''
+  const shareUrl = `${SITE_ORIGIN}/chat/share/${params.id}`
 
   function copyLink() {
     if (!shareUrl) return

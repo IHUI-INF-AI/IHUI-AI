@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 type GenAppPlanPage = {
@@ -86,7 +87,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
     if (!publicPath) return
     const absolute = publicPath.startsWith('http')
       ? publicPath
-      : `${window.location.origin}${publicPath}`
+      : `${SITE_ORIGIN}${publicPath.startsWith('/') ? '' : '/'}${publicPath}`
     const ok = await copyTextToClipboard(absolute)
     if (ok) {
       markCopied()

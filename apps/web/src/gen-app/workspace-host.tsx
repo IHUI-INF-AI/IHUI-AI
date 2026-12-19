@@ -39,6 +39,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { ShareButton } from '@ihui/ui-react'
 import { shareOnWeb } from '@/lib/share'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import type { GenAppApiCollection, GenAppDetail, GenAppPublicPayload } from './types'
@@ -110,6 +111,7 @@ function PublicPayloadToDetail(payload: GenAppPublicPayload): GenAppDetail {
 
 export function GenAppWorkspaceHost() {
   const t = useTranslations('genAppWorkspace')
+  const ts = useTranslations('share')
   const pathname = usePathname()
   const router = useRouter()
   const { ready, allow } = useAuthGate()
@@ -229,13 +231,16 @@ export function GenAppWorkspaceHost() {
 
   const shareApp = React.useCallback(async () => {
     if (!app) return
-    const url = `${window.location.origin}/s/${app.shortCode}`
-    const outcome = await shareOnWeb({ title: app.name, url }, { copiedMessage: t('copied') })
+    const url = `${SITE_ORIGIN}/s/${app.shortCode}`
+    const outcome = await shareOnWeb(
+      { title: app.name, url },
+      { copiedMessage: t('copied'), failedMessage: ts('failed') },
+    )
     if (outcome === 'copied') {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     }
-  }, [app, t])
+  }, [app, t, ts])
 
   if (!mounted) {
     return null

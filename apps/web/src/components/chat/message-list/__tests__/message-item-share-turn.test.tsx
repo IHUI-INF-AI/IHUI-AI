@@ -9,6 +9,7 @@
 //  ③ 会话未落库(无 conversationId)⇒ 静默不写剪贴板。
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SITE_ORIGIN } from '@ihui/shared/share'
 
 vi.mock('next-intl', () => ({
   useTranslations:
@@ -104,9 +105,7 @@ describe('MessageItem · 「分享此回合」入口(差距⑤)', () => {
     openMore('a4')
     fireEvent.click(screen.getByTestId('message-share-turn-a4'))
     await vi.waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(
-        `${window.location.origin}/chat?conversationId=conv-1&turn=7`,
-      )
+      expect(writeText).toHaveBeenCalledWith(`${SITE_ORIGIN}/chat?conversationId=conv-1&turn=7`)
     })
     await vi.waitFor(() => {
       expect(toastSuccess).toHaveBeenCalledWith('[message.shareTurnCopied]')

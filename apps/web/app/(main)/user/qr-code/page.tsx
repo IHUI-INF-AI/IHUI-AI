@@ -15,6 +15,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { shareOnWeb } from '@/lib/share'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -31,19 +32,15 @@ interface QrCodeItem {
  *
  * 2026-12-07 修假功能:原实现用 content 的字符和当种子画 13×13 随机点阵,
  * 肉眼像二维码但任何扫码器都读不出 —— 现改用 qrcode.react 生成可扫描的 SVG。
- * 接口返回的 url/content 是站内分享路径(/share/xxx),必须补当前站点 origin 才能扫开;
- * 服务端渲染阶段拿不到 origin,先留同尺寸空框,挂载后再画,避免 hydration 不一致。
+ * 接口返回的 url/content 是站内分享路径(/share/xxx),必须补规范站点基址才能扫开;
+ * 与全端分享链接共用 SITE_ORIGIN,不依赖当前访问域名或挂载时序。
  */
 function QrPlaceholder({ content }: { content: string }) {
-  const [origin, setOrigin] = React.useState('')
-  React.useEffect(() => setOrigin(window.location.origin), [])
-
   const value = React.useMemo(() => {
     if (!content) return ''
     if (/^https?:\/\//i.test(content)) return content
-    if (!origin) return ''
-    return `${origin}${content.startsWith('/') ? '' : '/'}${content}`
-  }, [content, origin])
+    return `${SITE_ORIGIN}${content.startsWith('/') ? '' : '/'}${content}`
+  }, [content])
 
   if (!value) {
     return <div className="mx-auto h-56 w-56 rounded-md bg-white" aria-hidden="true" />
@@ -92,7 +89,7 @@ export default function QrCodePage(): React.JSX.Element {
     if (!url) return
     const absoluteUrl = /^https?:\/\//i.test(url)
       ? url
-      : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`
+      : `${SITE_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`
     await shareOnWeb(
       { url: absoluteUrl },
       { copiedMessage: t('copied'), failedMessage: t('copyFailed') },

@@ -18,6 +18,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent, Input, ShareGlyph } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 
 interface AiWorldItem {
   id: string
@@ -57,8 +58,7 @@ export default function AiWorldSharePage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  const shareUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/news/ai-world/${params.id}` : ''
+  const shareUrl = `${SITE_ORIGIN}/news/ai-world/${params.id}`
 
   function copyLink() {
     if (!shareUrl) return

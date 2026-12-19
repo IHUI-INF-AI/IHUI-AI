@@ -27406,6 +27406,9 @@
     "desc": "選擇要開啟的安全功能"
   },
   "share": {
+    "linkCopied": "連結已複製",
+    "textCopied": "文字已複製",
+    "failed": "分享失敗，請重試",
     "title": "分享",
     "remark": "備註",
     "remarkPlaceholder": "請輸入備註(選填)",

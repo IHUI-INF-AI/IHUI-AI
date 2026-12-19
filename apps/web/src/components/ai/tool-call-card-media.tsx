@@ -454,6 +454,7 @@ export function ImageResultBlock({
   onGalleryIndexChange?: (index: number) => void
 }) {
   const t = useTranslations('ai.toolCall')
+  const ts = useTranslations('share')
   const [loaded, setLoaded] = React.useState(false)
   const [errored, setErrored] = React.useState(false)
   const { copy, copied } = useClipboard()
@@ -501,8 +502,11 @@ export function ImageResultBlock({
 
   // 统一分享:支持系统分享面板则拉起,否则自动复制链接并 toast
   const handleShare = React.useCallback(async () => {
-    await shareOnWeb({ title: fileName, url: imageUrl })
-  }, [imageUrl, fileName])
+    await shareOnWeb(
+      { title: fileName, url: imageUrl },
+      { copiedMessage: ts('linkCopied'), failedMessage: ts('failed') },
+    )
+  }, [imageUrl, fileName, ts])
 
   const actionBtn =
     'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
@@ -645,6 +649,7 @@ export function AudioResultBlock({ audioUrl, prompt }: { audioUrl: string; promp
 /** video_generation 工具结果渲染:视频播放器 + 提示词 + 新窗口打开链接 */
 export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; prompt?: string }) {
   const t = useTranslations('ai.toolCall')
+  const ts = useTranslations('share')
   const { copy, copied } = useClipboard()
   const [saving, setSaving] = React.useState(false)
   const [saved, setSaved] = React.useState(false)
@@ -703,8 +708,11 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
 
   // 统一分享:支持系统分享面板(navigator.share)则拉起;否则自动复制链接并 toast
   const handleShare = React.useCallback(async () => {
-    await shareOnWeb({ title: fileName, url: videoUrl })
-  }, [videoUrl, fileName])
+    await shareOnWeb(
+      { title: fileName, url: videoUrl },
+      { copiedMessage: ts('linkCopied'), failedMessage: ts('failed') },
+    )
+  }, [videoUrl, fileName, ts])
 
   const actionBtn =
     'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'

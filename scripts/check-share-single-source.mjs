@@ -23,6 +23,7 @@
  *   S6 不得直接从 lucide-react / lucide-react-native 具名引入 Share 图标(必须用 ShareButton 或 ShareGlyph)
  *   S7 不得硬编码站内分享链接域名 aizhs.top,也不得自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量
  *      (统一用 packages/shared/src/share/share-core.ts 的 SITE_ORIGIN / buildSiteShareUrl)
+ *   S8 不得用 window.location.origin 拼对外分享链接(统一用 SITE_ORIGIN,防当前域名/localhost 泄漏)
  *
  * 豁免:文件内出现 `share-single-source-exempt: <原因>` 即整文件免(原因至少 4 字);
  * 测试文件不判。
@@ -88,6 +89,11 @@ const RULES = [
     id: 'S7',
     label: '硬编码站内分享链接域名',
     fix: "统一从 '@ihui/shared/share' 取 SITE_ORIGIN 或 buildSiteShareUrl('/path'),不再自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量",
+  },
+  {
+    id: 'S8',
+    label: '分享链接使用当前页 origin',
+    fix: "对外分享链接统一用 '@ihui/shared/share'(Web 可用 '@/lib/site-origin')的 SITE_ORIGIN,不要用 window.location.origin 拼",
   },
 ]
 
@@ -224,6 +230,12 @@ export function countShareViolations(text, file) {
   const LOCAL_ORIGIN_RE =
     /\b(?:const|let|var)\s+[A-Z0-9_]*(?:INVITE|SHARE|CARD)[A-Z0-9_]*(?:URL|ORIGIN)\s*=\s*['"`]https?:\/\/(?:www\.)?aizhs\.top\b/g
   out.S7 = countRe(code, SHARE_PATH_RE) + countRe(code, LOCAL_ORIGIN_RE)
+
+  // S8 对外分享链接不得用当前页 origin 拼(当前域名可能是裸域/预览域/localhost)
+  const ORIGIN_SHARE_PATH_RE =
+    /\$\{\s*window\.location\.origin\s*\}\/(?:chat\/share|news\/ai-world|h5\/share|s\/|chat\?)/g
+  const ORIGIN_TURN_LINK_RE = /\bbuildTurnDeepLinkUrl\(\s*window\.location\.origin\b/g
+  out.S8 = countRe(code, ORIGIN_SHARE_PATH_RE) + countRe(code, ORIGIN_TURN_LINK_RE)
 
   if (isRnOrShared(file)) {
     // S3 RN/共享屏直调系统分享底层
@@ -400,6 +412,48 @@ function selfTest() {
       text: '// const url = `https://aizhs.top/news/${id}`\nexport const A = 1',
       file: 'apps/mobile-rn/src/screens/X.tsx',
       id: 'S7',
+      want: 0,
+    },
+    {
+      text: 'const url = `${window.location.origin}/chat/share/${token}`',
+      file: 'apps/web/src/x.tsx',
+      id: 'S8',
+      want: 1,
+    },
+    {
+      text: "const url = typeof window !== 'undefined' ? `${window.location.origin}/news/ai-world/${id}` : ''",
+      file: 'apps/web/app/x.tsx',
+      id: 'S8',
+      want: 1,
+    },
+    {
+      text: 'const url = `${window.location.origin}/s/${code}`',
+      file: 'apps/web/src/x.tsx',
+      id: 'S8',
+      want: 1,
+    },
+    {
+      text: 'const url = buildTurnDeepLinkUrl(window.location.origin, convId, 1)',
+      file: 'apps/web/src/x.ts',
+      id: 'S8',
+      want: 1,
+    },
+    {
+      text: "import { SITE_ORIGIN } from '@/lib/site-origin'\nconst url = `${SITE_ORIGIN}/chat/share/${token}`",
+      file: 'apps/web/src/x.tsx',
+      id: 'S8',
+      want: 0,
+    },
+    {
+      text: 'const url = `${window.location.origin}/api/webhooks/trigger/${id}`',
+      file: 'apps/web/src/x.tsx',
+      id: 'S8',
+      want: 0,
+    },
+    {
+      text: '// const url = `${window.location.origin}/chat/share/${token}`\nexport const A = 1',
+      file: 'apps/web/src/x.tsx',
+      id: 'S8',
       want: 0,
     },
     {

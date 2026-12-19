@@ -27318,6 +27318,9 @@
     "desc": "Choose the security features to enable"
   },
   "share": {
+    "linkCopied": "Link copied",
+    "textCopied": "Text copied",
+    "failed": "Share failed. Please try again",
     "title": "Share",
     "remark": "Note",
     "remarkPlaceholder": "Add a note",

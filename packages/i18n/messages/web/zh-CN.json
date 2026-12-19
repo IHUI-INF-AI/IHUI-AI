@@ -27416,6 +27416,9 @@
     "desc": "选择要开启的安全功能"
   },
   "share": {
+    "linkCopied": "链接已复制",
+    "textCopied": "文本已复制",
+    "failed": "分享失败，请重试",
     "title": "分享",
     "remark": "备注",
     "remarkPlaceholder": "添加备注",

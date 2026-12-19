@@ -14,6 +14,7 @@ import { getMessages, exportConversationZip } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { shareOnWeb } from '@/lib/share'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { downloadBlob, downloadText } from '@/lib/download'
 import {
   buildConversationMarkdown,
@@ -349,22 +350,8 @@ export async function shareConversationLink(
     method: 'POST',
   })
   if (!r.success || !r.data?.token) throw new Error(r.error || options?.failedMessage || '分享失败')
-  const shareUrl = `${window.location.origin}/chat/share/${r.data.token}`
+  const shareUrl = `${SITE_ORIGIN}/chat/share/${r.data.token}`
   await shareOnWeb({ title, url: shareUrl }, options)
-}
-
-/** 创建分享链接并写入剪贴板，返回分享 URL。失败抛错（消息已本地化由调用方兜底）。 */
-export async function copyConversationShareLink(
-  id: string,
-  fallbackError: string,
-): Promise<string> {
-  const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${id}/share`, {
-    method: 'POST',
-  })
-  if (!r.success || !r.data?.token) throw new Error(r.error || fallbackError)
-  const shareUrl = `${window.location.origin}/chat/share/${r.data.token}`
-  if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
-  return shareUrl
 }
 
 function escapeHtml(s: string): string {
