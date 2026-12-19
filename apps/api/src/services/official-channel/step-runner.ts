@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌‌​‍​‍‌​​‌‌​‌‍‍‌‍‍‌‌​‌‍‌​‌‌​​‌‍‍‌‌‌​​‍​‍​‌‌‌‌​​‌‍‍‌‌​​‌‌‌‍​‌‍‌‌‌‍‍​​‌‌‌​​​‍​‍‍‍⁠
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​‌​‌‌‌​​‍⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 步骤执行器(2026-12-14,2026-12-19 补全)。
@@ -332,6 +331,164 @@ async function pageHasAnyText(
   return waitUntil(session, `${wants}.some((t) => __ihuiText().includes(t))`, timeoutMs)
 }
 
+/**
+ * 日期选择器专用:官方停保日期常见三种形态——
+ *   1) 原生 input[type=date](上面的初始分支已直接写值);
+ *   2) 只读输入框 + 手机端滚轮选择器(Vant:年/月/日三列 + 确定);
+ *   3) 只读输入框 + 桌面端日历面板(Element/Ant:表头年月 + 日期格子)。
+ * 通用下拉按“整段文字等于 2026-12-19”永远匹配不到 19 日,所以在通用分支之前先走这里。
+ */
+async function pickDateFromDialog(session: CdpSession, rawValue: string): Promise<string> {
+  const value = rawValue.trim()
+  if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(value)) return 'NOT_DATE'
+  return session.evaluate<string>(
+    `(async () => {
+      ${BROWSER_HELPERS}
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const m = ${JSON.stringify(value)}.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+      if (!m) return 'NOT_DATE';
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+      const day = Number(m[3]);
+      const pad = (n) => String(n).padStart(2, '0');
+      const visibleAll = (selector) => {
+        const out = [];
+        for (const d of __ihuiDocs) {
+          try {
+            for (const el of Array.from(d.querySelectorAll(selector))) {
+              if (__ihuiVisible(el)) out.push(el);
+            }
+          } catch (e) {}
+        }
+        return out;
+      };
+      const clickEl = async (el, ms) => {
+        try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
+        try { el.click(); } catch (e) {}
+        await wait(ms || 200);
+      };
+
+      // 优先认带完整日期属性的日期格子(Ant 的 title=2026-12-19 等),不依赖当前面板月份
+      const exactAttr = visibleAll('[title],[data-date],[aria-label]').find((el) => {
+        const attrs = ['title', 'data-date', 'aria-label']
+          .map((name) => __ihuiClean(el.getAttribute(name) || ''))
+          .filter(Boolean);
+        return attrs.some((text) => text === ${JSON.stringify(value)} || text.includes(${JSON.stringify(value)}));
+      });
+      if (exactAttr) {
+        const target = exactAttr.closest('td,button,[role=gridcell],[class*=cell],li') || exactAttr;
+        await clickEl(target, 250);
+        return 'OK';
+      }
+
+      // 形态一:Vant 滚轮选择器(年/月/日三列) + 底部“确定”
+      const columns = visibleAll('.van-picker-column');
+      if (columns.length >= 2) {
+        const seen = [];
+        let picked = 0;
+        for (let ci = 0; ci < columns.length; ci += 1) {
+          const col = columns[ci];
+          const items = Array.from(col.querySelectorAll('.van-picker-column__item')).filter((el) => __ihuiVisible(el));
+          const texts = items.map((el) => __ihuiClean(el.innerText || el.textContent || ''));
+          texts.forEach((t) => { if (t && !seen.includes(t)) seen.push(t); });
+          const sample = texts.join(' ');
+          let role = '';
+          if (sample.includes('年')) role = 'year';
+          else if (sample.includes('月') && !sample.includes('日')) role = 'month';
+          else if (sample.includes('日')) role = 'day';
+          else if (items.length === 3) role = ['year', 'month', 'day'][ci] || '';
+          let hit = -1;
+          for (let i = 0; i < texts.length; i += 1) {
+            const digits = (texts[i].match(/\\d+/) || [''])[0];
+            if (!digits) continue;
+            const num = Number(digits);
+            if (role === 'year' && num === year && digits.length === 4) { hit = i; break; }
+            if (role === 'month' && num === month) { hit = i; break; }
+            if (role === 'day' && num === day) { hit = i; break; }
+          }
+          if (hit >= 0) {
+            await clickEl(items[hit], 160);
+            picked += 1;
+          }
+        }
+        const confirm = visibleAll('.van-picker__confirm,.van-picker-confirm,.van-picker__finish').find((el) => /确定|完成|确认/.test(__ihuiClean(el.innerText || el.textContent || '')));
+        if (picked >= 2) {
+          if (confirm) await clickEl(confirm, 260);
+          return 'OK';
+        }
+        return 'MISSING_OPTION:' + seen.slice(0, 24).join(' / ');
+      }
+
+      // 形态二:桌面端日历面板(Element / Ant / 通用日期面板)
+      const panelSelectors = '.el-picker-panel,.el-date-picker,.ant-picker-dropdown,.ant-picker-panel,.ant-calendar-picker-container,.layui-laydate,[class*=date-picker][class*=panel]';
+      let panel = visibleAll(panelSelectors).find((el) => el.querySelector('td,button,[role=gridcell],.ant-picker-cell,.el-date-table td'));
+      if (!panel) {
+        const table = visibleAll('.el-date-table,.el-picker-panel__content,.ant-picker-content,.ant-picker-body').find((el) => el.querySelector('td,[role=gridcell]'));
+        if (table) panel = table.closest(panelSelectors) || table;
+      }
+      if (panel) {
+        const readYearMonth = () => {
+          const txt = __ihuiClean(panel.innerText || '');
+          const hit = txt.match(/(\\d{4})\\s*年[\\s\\S]{0,16}?(\\d{1,2})\\s*月/);
+          if (hit) return { year: Number(hit[1]), month: Number(hit[2]) };
+          const head = Array.from(panel.querySelectorAll('.el-date-picker__header-label,.el-date-picker__header span,.ant-picker-header-view button,.ant-picker-header-view,[class*=picker-header]'))
+            .map((el) => __ihuiClean(el.innerText || el.textContent || ''))
+            .join(' ');
+          const y = head.match(/(\\d{4})/);
+          const mo = head.match(/(\\d{1,2})\\s*月/);
+          if (y && mo) return { year: Number(y[1]), month: Number(mo[1]) };
+          return null;
+        };
+        for (let tries = 0; tries < 48; tries += 1) {
+          const cur = readYearMonth();
+          if (!cur) break;
+          const diff = (year - cur.year) * 12 + (month - cur.month);
+          if (diff === 0) break;
+          const navButtons = Array.from(panel.querySelectorAll('button,[role=button],.el-picker-panel__icon-btn,.ant-picker-header-next-btn,.ant-picker-header-prev-btn,.el-date-picker__next-btn,.el-date-picker__prev-btn'))
+            .filter((el) => __ihuiVisible(el));
+          const wantNext = diff > 0;
+          const nav = navButtons.find((el) => {
+            const meta = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + String(el.className || '')).toLowerCase();
+            if (wantNext) return /next|arrow-right|d-arrow-right|下一|后一/.test(meta);
+            return /prev|arrow-left|d-arrow-left|上一|前一/.test(meta);
+          });
+          if (!nav) break;
+          await clickEl(nav, 180);
+        }
+        const cur = readYearMonth();
+        if (cur && cur.year === year && cur.month === month) {
+          const allCells = Array.from(panel.querySelectorAll('td,[role=gridcell],.ant-picker-cell,.el-date-table td')).filter((el) => __ihuiVisible(el));
+          const inView = allCells.filter((el) => {
+            const cls = String(el.className || '');
+            if (/disabled|prev-month|next-month|old|new/i.test(cls)) return false;
+            if (panel.querySelector('.ant-picker-cell-in-view') && !/ant-picker-cell-in-view/.test(cls)) return false;
+            return true;
+          });
+          const cell = inView.find((el) => {
+            const title = el.getAttribute('title') || '';
+            if (title && title.includes(${JSON.stringify(value)})) return true;
+            const t = __ihuiClean(el.innerText || el.textContent || '');
+            return t === String(day) || t === pad(day);
+          });
+          if (cell) {
+            await clickEl(cell, 260);
+            return 'OK';
+          }
+        }
+        const seen = [];
+        for (const el of Array.from(panel.querySelectorAll('td,th,button,[role=gridcell],.ant-picker-cell,[class*=header]'))) {
+          if (!__ihuiVisible(el)) continue;
+          const t = __ihuiClean(el.innerText || el.textContent || '');
+          if (t && t.length <= 24 && !seen.includes(t)) seen.push(t);
+        }
+        return 'MISSING_OPTION:未能在日历中选到 ${value};面板可见：' + seen.slice(0, 24).join(' / ');
+      }
+      return 'NO_DIALOG';
+    })()`,
+    12000,
+  )
+}
+
 async function runSelectByLabel(
   session: CdpSession,
   fieldLabel: string,
@@ -388,6 +545,12 @@ async function runSelectByLabel(
     throw new StepError(`“${fieldLabel}”下拉框没有响应`, index, stepType)
   }
   await new Promise((resolve) => setTimeout(resolve, 450))
+  // 日期值先按官方日期选择器处理;不是日期或没弹出日期面板时再走通用下拉
+  const datePicked = await pickDateFromDialog(session, value)
+  if (datePicked === 'OK') return 'OK'
+  if (datePicked.startsWith('MISSING_OPTION:')) {
+    return { missingOption: datePicked.slice('MISSING_OPTION:'.length) }
+  }
   const picked = await session.evaluate<string>(
     `(() => {
       ${BROWSER_HELPERS}
@@ -827,3 +990,4 @@ export function decodeDataUrl(dataUrl: string): { bytes: Buffer; mime: string } 
   const payload = dataUrl.slice(comma + 1)
   return { bytes: Buffer.from(payload, 'base64'), mime }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
