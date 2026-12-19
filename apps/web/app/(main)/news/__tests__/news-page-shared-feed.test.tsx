@@ -334,7 +334,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.getNewsFavorites).toHaveBeenCalledWith(['a1', 'p1'])
 
     mocks.capture.list = null
-    const listAfterSwitch = () => mocks.capture.list
+    const listAfterSwitch = (): ListProps | null => mocks.capture.list
     fireEvent.click(screen.getByRole('tab', { name: 'viewFavorites' }))
     await waitFor(() => expect(listAfterSwitch()?.items.map((item) => item.id)).toEqual(['a1', 'p1']))
 
